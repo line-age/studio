@@ -162,6 +162,8 @@ const claim = z
     notice: z.string().min(1).optional(),
     /** No value of the section's own: read from its pipeline. */
     fromPipeline: z.literal(true).optional(),
+    /** The values a person's edit replaced, where the data keeps no entries. */
+    replaced: z.array(z.string().min(1)).optional(),
   })
   .superRefine((c, ctx) => {
     if (c.value !== null && c.citations.length === 0) {

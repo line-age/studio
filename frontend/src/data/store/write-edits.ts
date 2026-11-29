@@ -2,6 +2,7 @@ import { appliesTo, isTyped, readTyped, ruleFor } from "../edit-rules"
 import { attributeStoreKey } from "./to-network"
 import {
   claimIdsOf,
+  correctClaim,
   postBundle,
   SYSTEM,
   type Bundle,
@@ -201,4 +202,59 @@ export async function saveEditsToStore(
     )
   )
   return claimIdsOf(answer)
+}
+
+/**
+ * Replaces one accepted claim with a person's typed value (R28): a "Studio
+ * edit" citation is written first, then store's correction points the new
+ * claim at it. The old claim is kept, rejected and tied to the new one.
+ * Resolves with the new claim's id.
+ */
+export async function correctOnStore(
+  claimId: string,
+  edit: SectionEdit,
+  note: string,
+  key?: string
+): Promise<string | null> {
+  const storeKey = attributeStoreKey(edit.attribute)
+  const read = storeKey ? readTyped(storeKey, edit.value) : null
+  if (!read || !read.ok) {
+    throw new Error(
+      `${edit.attribute} "${edit.value}": ${read?.message ?? "not typed."} Nothing was changed.`
+    )
+  }
+  const { sources, citations } = editsBundle([], note)
+  const citation = {
+    ref: "citation-0",
+    source: STUDIO_SOURCE_REF,
+    ...(note.trim() ? { quote: note.trim() } : {}),
+    ...(key
+      ? {
+          external_key: {
+            system: SYSTEM,
+            key: `${key}:correct:${claimId}`,
+          },
+        }
+      : {}),
+  }
+  const answer = await postBundle({
+    sources,
+    citations: [...citations, citation],
+  })
+  const ids =
+    answer && typeof answer === "object" && "ids" in answer
+      ? (answer as { ids: Record<string, unknown> }).ids
+      : {}
+  const citationId = ids?.["citation-0"]
+  if (citationId == null) {
+    throw new Error("Couldn't save. Nothing was changed.")
+  }
+  return correctClaim(
+    claimId,
+    {
+      ...read.value,
+      citations: [{ citation: String(citationId), role: "confirms" }],
+    },
+    note.trim() || undefined
+  )
 }

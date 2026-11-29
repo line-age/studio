@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import { testNetwork } from "@/test/network"
 
+import { entriesOf } from "./facts"
+
 import { parseNetwork, withClaims } from "./schema"
 import {
   NO_CRITERIA,
@@ -650,5 +652,47 @@ describe("a Build date typed on the sample", () => {
     expect(values.find((v) => v.attribute === "Build date")?.value).toBe(
       "In service by 1941"
     )
+  })
+})
+
+describe("an edit of one section's only value on the sample", () => {
+  it("keeps the value it replaced, for the fact window", () => {
+    const network = testNetwork()
+    const [alder] = network.sections
+    const once = applySectionEdits(
+      network,
+      [alder.id],
+      [{ attribute: "Diameter", value: "14 in" }],
+      ""
+    )
+    const twice = applySectionEdits(
+      once,
+      [alder.id],
+      [{ attribute: "Diameter", value: "16 in" }],
+      ""
+    )
+    const diameter = twice.sections[0].claims!.find(
+      (c) => c.attribute === "Diameter"
+    )!
+    expect(diameter.value).toBe("16 in")
+    expect(entriesOf(diameter)[0].replaced).toEqual(["12 in", "14 in"])
+    // The row carries no mark: one value holds.
+    expect(
+      twice.sections[0].values.find((v) => v.attribute === "Diameter")?.notice
+    ).toBeUndefined()
+  })
+
+  it("adds, replacing nothing, when several sections are edited at once", () => {
+    const network = testNetwork()
+    const next = applySectionEdits(
+      network,
+      ["s-1", "s-3"],
+      [{ attribute: "Diameter", value: "14 in" }],
+      ""
+    )
+    const diameter = next.sections[0].claims!.find(
+      (c) => c.attribute === "Diameter"
+    )!
+    expect(diameter.replaced).toBeUndefined()
   })
 })

@@ -250,6 +250,36 @@ export function postBundle(bundle: Bundle): Promise<unknown> {
   return post("/bundles", bundle)
 }
 
+/** A person's own value in place of a claim's: store's correction. */
+export interface Replacement {
+  value_text?: string
+  value_num?: number
+  value_unit?: string | null
+  citations: { citation: string; role: string }[]
+}
+
+/**
+ * Corrects a claim: store rejects it and writes the replacement as accepted,
+ * tied to it, so the value it replaced stays reachable. Resolves with the
+ * replacement's id.
+ */
+export async function correctClaim(
+  claimId: string,
+  replacement: Replacement,
+  note?: string
+): Promise<string | null> {
+  const answer = await post(`/claims/${encodeURIComponent(claimId)}/reviews`, {
+    verdict: "correct",
+    ...(note ? { note } : {}),
+    replacement,
+  })
+  const id =
+    answer && typeof answer === "object" && "replaced_by_claim_id" in answer
+      ? (answer as { replaced_by_claim_id: unknown }).replaced_by_claim_id
+      : null
+  return id == null ? null : String(id)
+}
+
 export function reviewLink(
   linkId: string,
   verdict: "confirm" | "reject"

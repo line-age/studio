@@ -123,7 +123,8 @@ describe("EditSectionsDialog", () => {
   })
 
   it("says how many sections it updated, by count, even for one", async () => {
-    const user = await renderDialog(testNetwork(), ["s-1"])
+    // Birch to Cedar's diameter is Unknown: the edit adds a value.
+    const user = await renderDialog(testNetwork(), ["s-2"])
     const diameter = screen.getByLabelText("Diameter")
     await user.clear(diameter)
     await user.type(diameter, "14 in")
@@ -131,6 +132,18 @@ describe("EditSectionsDialog", () => {
     expect(toast.success).toHaveBeenCalledWith(
       "Updated Diameter on 1 section.",
       expect.anything()
+    )
+  })
+
+  it("replaces one section's only value, says the earlier one is kept, and offers no Undo", async () => {
+    const user = await renderDialog(testNetwork(), ["s-1"])
+    const diameter = screen.getByLabelText("Diameter")
+    await user.clear(diameter)
+    await user.type(diameter, "14 in")
+    await user.click(screen.getByRole("button", { name: "Save" }))
+    expect(toast.success).toHaveBeenCalledWith(
+      "Replaced 12 in with 14 in. The earlier value is kept.",
+      undefined
     )
   })
 

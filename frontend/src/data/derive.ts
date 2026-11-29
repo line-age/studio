@@ -131,6 +131,18 @@ export function applySectionEdits(
                 ...(note.trim() ? { quote: note.trim() } : {}),
               },
             ]
+      const at = claims.findIndex((c) => c.attribute === edit.attribute)
+      const old = at === -1 ? null : claims[at]
+      // One section's value replaced by a person: the old one stays known.
+      const replaced =
+        targets.size === 1 &&
+        typed.attribute !== BUILD_DATE_ATTRIBUTE &&
+        value !== null &&
+        old?.value &&
+        old.value !== value &&
+        !old.fromPipeline
+          ? [...(old.replaced ?? []), old.value]
+          : []
       const claim: Claim = {
         attribute: edit.attribute,
         value,
@@ -138,8 +150,8 @@ export function applySectionEdits(
         citations,
         proposals: [],
         madeAt,
+        ...(replaced.length > 0 ? { replaced } : {}),
       }
-      const at = claims.findIndex((c) => c.attribute === edit.attribute)
       claims =
         at === -1
           ? [...claims, claim]

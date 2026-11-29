@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { persistableEdits, saveEditsToStore, typedError } from "./write-edits"
+import {
+  correctOnStore,
+  persistableEdits,
+  saveEditsToStore,
+  typedError,
+} from "./write-edits"
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -184,5 +189,51 @@ describe("an edit sent with its action's key", () => {
     })
     expect(editsBundle([edit], "", "press-1")).toEqual(keyed)
     expect(editsBundle([edit], "").claims[0].external_key).toBeUndefined()
+  })
+})
+
+describe("correctOnStore", () => {
+  it("writes a Studio edit citation, then corrects the claim with the typed value", async () => {
+    const fetchMock = vi.fn<
+      (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    >((input) =>
+      Promise.resolve(
+        String(input).endsWith("/bundles")
+          ? json({ ids: { "citation-0": "cit-1" }, created: {} })
+          : json({ review_id: "r-1", replaced_by_claim_id: "claim-2" })
+      )
+    )
+    vi.stubGlobal("fetch", fetchMock)
+    const id = await correctOnStore(
+      "claim-1",
+      { sectionId: "s-1", attribute: "Diameter", value: "16 in" },
+      "Read off the 1937 sheet"
+    )
+    expect(id).toBe("claim-2")
+    const [bundle, review] = fetchMock.mock.calls
+    expect(JSON.parse(bundle[1]!.body as string).claims ?? []).toEqual([])
+    expect(String(review[0])).toContain("/claims/claim-1/reviews")
+    expect(JSON.parse(review[1]!.body as string)).toEqual({
+      verdict: "correct",
+      note: "Read off the 1937 sheet",
+      replacement: {
+        value_num: 16,
+        value_unit: "in",
+        citations: [{ citation: "cit-1", role: "confirms" }],
+      },
+    })
+  })
+
+  it("refuses a value the rules refuse, and sends nothing", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(json({})))
+    vi.stubGlobal("fetch", fetchMock)
+    await expect(
+      correctOnStore(
+        "claim-1",
+        { sectionId: "s-1", attribute: "Diameter", value: "wide" },
+        ""
+      )
+    ).rejects.toThrow("Nothing was changed.")
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

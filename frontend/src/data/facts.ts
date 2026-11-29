@@ -28,7 +28,7 @@ export function entriesOf(claim: Claim): ClaimEntry[] {
             ...(claim.valid ? { valid: claim.valid } : {}),
             ...(claim.madeAt ? { madeAt: claim.madeAt } : {}),
             ...(inherited ? { inheritedFrom: inherited } : {}),
-            replaced: [],
+            replaced: claim.replaced ?? [],
             citations: claim.citations,
           },
         ]
