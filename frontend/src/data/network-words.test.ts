@@ -34,6 +34,14 @@ describe("the words of a network", () => {
     const w = wordsOf({ network: "water" })
     expect(w).toMatchObject({ name: "Water", Line: "Line", size: null })
     expect(requiredFor(w)).toEqual(["Build date"])
+    // Help then explains the statuses by the one fact the rule has.
+    const meaning = (term: string) =>
+      helpWords(w).find((word) => word.term === term)?.meaning
+    expect(meaning("Not started")).toBe("Build date is not cited.")
+    expect(meaning("Sufficient")).toBe("Build date is cited.")
+    expect(meaning("Claim")).toBe(
+      "One statement about one attribute of one section, such as its owner."
+    )
   })
 
   it("name every network's size fact once", () => {

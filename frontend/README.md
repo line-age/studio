@@ -22,8 +22,12 @@ app still runs; the lists and panels work and the map area says what is missing.
 
 ## Data
 
-The app reads `public/fixtures/sample.json`, a small invented network. To use your own
-file without changing code, see `docs/fixtures.md`.
+The app reads the sample: two small invented networks, natural gas
+(`public/fixtures/sample.json`) and electricity (`public/fixtures/sample-electric.json`).
+The top bar names the network on screen and switches to the other; `?net=electric` in
+the address opens electricity. Each network has its own words (a gas network has
+pipelines, an electricity network lines) and its own size fact (Diameter, Voltage). To
+use your own file without changing code, see `docs/fixtures.md`.
 
 ## Real data from store
 

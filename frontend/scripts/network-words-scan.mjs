@@ -93,53 +93,21 @@ export function scan(path, source) {
   return found
 }
 
-/**
- * TEMPORARY (plan 2026-11-29-002; deleted in unit 9). The source with the gas
- * words written back in where it reads them from the words (`w.line`,
- * `words.size.attribute`), so the sentences can be compared with the ones the
- * code held before the refactor.
- */
-const GAS = {
-  line: "pipeline",
-  lines: "pipelines",
-  Line: "Pipeline",
-  Lines: "Pipelines",
-}
-export function withGasWords(source) {
-  return source
-    .replace(/\$\{(?:w|words)\.(line|lines|Line|Lines)\}/g, (_, k) => GAS[k])
-    .replace(/\{(?:w|words)\.(line|lines|Line|Lines)\}/g, (_, k) => GAS[k])
-    .replace(
-      /\b(?:w|words)\.(line|lines|Line|Lines)\b/g,
-      (_, k) => `"${GAS[k]}"`
-    )
-    .replace(/\$\{(?:w|words)\.size\.attribute\}/g, "Diameter")
-    .replace(/\{(?:w|words)\.size\.attribute\}/g, "Diameter")
-    .replace(/\b(?:w|words)\.size\.attribute\b/g, '"Diameter"')
-}
-
-export function scanAll({ expand = false, allowed = ALLOWED } = {}) {
+export function scanAll() {
   return filesUnder(join(ROOT, "src"))
     .map((path) => relative(ROOT, path))
-    .filter((path) => !isTested(path) && !allowed.includes(path))
-    .flatMap((path) => {
-      const source = readFileSync(join(ROOT, path), "utf8")
-      return scan(path, expand ? withGasWords(source) : source).map((hit) => ({
+    .filter((path) => !isTested(path) && !ALLOWED.includes(path))
+    .flatMap((path) =>
+      scan(path, readFileSync(join(ROOT, path), "utf8")).map((hit) => ({
         path,
         ...hit,
       }))
-    })
+    )
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const expand = process.argv.includes("--expand")
-  const hits = scanAll({ expand, allowed: expand ? [] : ALLOWED })
-  for (const hit of hits)
-    console.log(
-      expand
-        ? `${hit.path}: ${hit.text}`
-        : `${hit.path}:${hit.line}: ${hit.text}`
-    )
+  const hits = scanAll()
+  for (const hit of hits) console.log(`${hit.path}:${hit.line}: ${hit.text}`)
   console.log(
     `${hits.length} in ${new Set(hits.map((h) => h.path)).size} files`
   )

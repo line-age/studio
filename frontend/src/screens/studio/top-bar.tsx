@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { wordsOf } from "@/data/network-words"
+import { cn } from "@/lib/utils"
 
 import { AccountMenu } from "./account/account-menu"
 import { HELP_BUTTON_ID } from "./help/help-store"
@@ -67,21 +68,32 @@ const nameOf = (key: string) => wordsOf({ network: key }).name
  * `587:24984`). It always names the network; it lists only networks that
  * have sections, so with one it opens to that one, ticked.
  */
-function NetworkSelect({ current, offered, onPick, disabled }: NetworkChoice) {
+function NetworkSelect({
+  current,
+  offered,
+  onPick,
+  disabled,
+  here,
+}: NetworkChoice & {
+  /** Nothing is selected under it: the network is where the person is. */
+  here: boolean
+}) {
   const keys = offered.includes(current) ? offered : [current, ...offered]
   return (
     <DropdownMenu>
+      {/* One step of the trail, drawn as the others: bright where the person
+          is, dimmed once something under it is selected. */}
       <DropdownMenuTrigger
         disabled={disabled}
-        render={
-          <TopbarButton
-            aria-label={`Network: ${nameOf(current)}`}
-            className="gap-1 pr-1.5 disabled:opacity-70"
-          />
-        }
+        aria-label={`Network: ${nameOf(current)}`}
+        className={cn(
+          "-mx-1.5 inline-flex h-7 items-center gap-1 rounded-md pr-1 pl-1.5 whitespace-nowrap transition-[opacity,background-color] duration-100 outline-none hover:bg-topbar-hover hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring data-popup-open:bg-topbar-hover data-popup-open:opacity-100",
+          !here && "opacity-70",
+          disabled && "pointer-events-none"
+        )}
       >
         {nameOf(current)}
-        <Icon name="chevron-down" className="size-3.5 opacity-70" />
+        <Icon name="chevron-down" className="size-3 opacity-70" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-44">
         <DropdownMenuGroup>
@@ -139,26 +151,38 @@ export function TopBar({
                 <button
                   type="button"
                   onClick={onRoot}
-                  className="rounded-sm opacity-70 transition-opacity duration-100 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
+                  className="rounded-sm whitespace-nowrap opacity-70 transition-opacity duration-100 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
                 >
                   Lineage Studio
                 </button>
               ) : (
-                <BreadcrumbPage className="text-topbar-foreground">
+                // With a network named after it, the app's name is the step
+                // before where the person is.
+                <BreadcrumbPage
+                  className={cn(
+                    "whitespace-nowrap text-topbar-foreground",
+                    networks && "opacity-70"
+                  )}
+                >
                   Lineage Studio
                 </BreadcrumbPage>
               )}
             </BreadcrumbItem>
             {networks && (
-              <BreadcrumbItem>
-                <NetworkSelect {...networks} />
-              </BreadcrumbItem>
+              <>
+                <BreadcrumbSeparator className="text-topbar-foreground opacity-50">
+                  <Icon name="chevron-right" className="size-3.5" />
+                </BreadcrumbSeparator>
+                <BreadcrumbItem>
+                  <NetworkSelect {...networks} here={trail.length === 0} />
+                </BreadcrumbItem>
+              </>
             )}
             {trail.map((crumb, i) => {
               const last = i === trail.length - 1
               return (
                 <Fragment key={i}>
-                  <BreadcrumbSeparator>
+                  <BreadcrumbSeparator className="text-topbar-foreground opacity-50">
                     <Icon name="chevron-right" className="size-3.5" />
                   </BreadcrumbSeparator>
                   <BreadcrumbItem className="min-w-0">
