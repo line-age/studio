@@ -68,32 +68,23 @@ const nameOf = (key: string) => wordsOf({ network: key }).name
  * `587:24984`). It always names the network; it lists only networks that
  * have sections, so with one it opens to that one, ticked.
  */
-function NetworkSelect({
-  current,
-  offered,
-  onPick,
-  disabled,
-  here,
-}: NetworkChoice & {
-  /** Nothing is selected under it: the network is where the person is. */
-  here: boolean
-}) {
+function NetworkSelect({ current, offered, onPick, disabled }: NetworkChoice) {
   const keys = offered.includes(current) ? offered : [current, ...offered]
   return (
     <DropdownMenu>
-      {/* One step of the trail, drawn as the others: bright where the person
-          is, dimmed once something under it is selected. */}
       <DropdownMenuTrigger
         disabled={disabled}
-        aria-label={`Network: ${nameOf(current)}`}
-        className={cn(
-          "-mx-1.5 inline-flex h-7 items-center gap-1 rounded-md pr-1 pl-1.5 whitespace-nowrap transition-[opacity,background-color] duration-100 outline-none hover:bg-topbar-hover hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring data-popup-open:bg-topbar-hover data-popup-open:opacity-100",
-          !here && "opacity-70",
-          disabled && "pointer-events-none"
-        )}
+        render={
+          <TopbarButton
+            aria-label={`Network: ${nameOf(current)}`}
+            // A pill: its down arrow is inside the control, so it does not read
+            // as one more arrow of the trail that follows.
+            className="h-7 gap-1 rounded-md bg-topbar-hover pr-1.5 pl-2.5 whitespace-nowrap hover:bg-topbar-pressed disabled:opacity-70"
+          />
+        }
       >
         {nameOf(current)}
-        <Icon name="chevron-down" className="size-3 opacity-70" />
+        <Icon name="chevron-down" className="size-3.5 opacity-70" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-44">
         <DropdownMenuGroup>
@@ -170,11 +161,16 @@ export function TopBar({
             </BreadcrumbItem>
             {networks && (
               <>
-                <BreadcrumbSeparator className="text-topbar-foreground opacity-50">
-                  <Icon name="chevron-right" className="size-3.5" />
-                </BreadcrumbSeparator>
+                {/* A rule, not an arrow: the network is a control beside
+                    the app's name, and the trail starts after it (the
+                    owner, 2026-11-29). */}
+                <li
+                  role="presentation"
+                  aria-hidden="true"
+                  className="h-4 w-px shrink-0 bg-topbar-foreground/30"
+                />
                 <BreadcrumbItem>
-                  <NetworkSelect {...networks} here={trail.length === 0} />
+                  <NetworkSelect {...networks} />
                 </BreadcrumbItem>
               </>
             )}
@@ -182,7 +178,7 @@ export function TopBar({
               const last = i === trail.length - 1
               return (
                 <Fragment key={i}>
-                  <BreadcrumbSeparator className="text-topbar-foreground opacity-50">
+                  <BreadcrumbSeparator>
                     <Icon name="chevron-right" className="size-3.5" />
                   </BreadcrumbSeparator>
                   <BreadcrumbItem className="min-w-0">
