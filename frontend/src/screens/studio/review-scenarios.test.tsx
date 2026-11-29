@@ -102,9 +102,7 @@ describe("reviewing", () => {
     )
     await user.click(rowOf("Alder to Birch", "Diameter"))
     // A click on the value opens where it comes from, and Done puts it away.
-    expect(
-      screen.getByRole("dialog", { name: "Diameter: 12 in" })
-    ).toBeInTheDocument()
+    expect(screen.getByRole("dialog", { name: "Diameter" })).toBeInTheDocument()
     const detail = screen.getByRole("region", {
       name: "Diameter of Alder to Birch",
     })
@@ -209,11 +207,12 @@ describe("reviewing", () => {
     const detail = screen.getByRole("region", {
       name: "Diameter of Birch to Cedar",
     })
-    const proposal = within(detail).getByRole("article")
-    expect(proposal).toHaveTextContent("Unknown")
-    expect(proposal).toHaveTextContent("8 in")
-    expect(proposal).toHaveTextContent("1937 edition.")
-    expect(detail).toHaveTextContent("No source cites this claim yet.")
+    const proposal = within(
+      within(detail).getByRole("list", { name: "Proposed · 1" })
+    ).getByRole("listitem", { name: "8 in" })
+    expect(proposal).toHaveTextContent("Proposed")
+    expect(proposal).toHaveTextContent("1937 edition")
+    expect(detail).toHaveTextContent("No accepted claim yet.")
     // Deciding is not built: nothing here pretends to accept or reject.
     expect(
       within(detail).queryByRole("button", { name: /Accept|Reject/ })

@@ -47,11 +47,16 @@ const dialog = () => screen.getByRole("dialog")
 const sources = () => within(dialog()).getByRole("list", { name: "Sources" })
 
 describe("the sources pop-up", () => {
-  it("opens on a click on a claim, named after the claim and its value", async () => {
+  it("opens on a click on a claim, named after the fact, with each claim a card", async () => {
     await openClaim("Diameter")
-    expect(dialog()).toHaveAccessibleName("Diameter: 12 in")
+    expect(dialog()).toHaveAccessibleName("Diameter")
     expect(dialog()).toHaveTextContent("Elm to Fir")
-    expect(dialog()).toHaveTextContent(/\d+ sources?/)
+    const accepted = within(dialog()).getByRole("list", {
+      name: "Accepted · 1",
+    })
+    expect(
+      within(accepted).getByRole("listitem", { name: "12 in" })
+    ).toHaveTextContent(/\d+ sources?/)
     expect(within(sources()).getAllByRole("listitem").length).toBeGreaterThan(0)
   })
 
@@ -59,7 +64,7 @@ describe("the sources pop-up", () => {
     await openClaim("Diameter")
     expect(sources()).not.toHaveTextContent("Invented trunk map, 1931")
     const others = within(dialog()).getByRole("navigation", {
-      name: "Other claims of this section",
+      name: "Other facts of this section",
     })
     expect(
       within(others).getByRole("button", { name: /^Geometry/ })
@@ -75,7 +80,7 @@ describe("the sources pop-up", () => {
       screen.queryByRole("button", { name: /Previous|Next/ })
     ).not.toBeInTheDocument()
     const others = within(dialog()).getByRole("navigation", {
-      name: "Other claims of this section",
+      name: "Other facts of this section",
     })
     await user.click(within(others).getByRole("button", { name: /^Geometry/ }))
     expect(dialog()).toHaveAccessibleName(/^Geometry/)
@@ -101,7 +106,7 @@ describe("the sources pop-up", () => {
     expect(within(sources()).queryByRole("link")).toBeNull()
     const { user } = { user: userEvent.setup() }
     const others = within(dialog()).getByRole("navigation", {
-      name: "Other claims of this section",
+      name: "Other facts of this section",
     })
     await user.click(within(others).getByRole("button", { name: /^Diameter/ }))
     const link = within(sources()).getByRole("link", { name: "Open source" })

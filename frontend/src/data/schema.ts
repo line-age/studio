@@ -106,6 +106,33 @@ const proposedEnd = z.object({
   citations: z.array(citation).default([]),
 })
 
+/**
+ * One claim as store holds it, behind a row: an accepted one, or a proposed
+ * one waiting for a person. The fact window shows one card per entry. Who
+ * found, accepted or set it is shown there only, never in a list.
+ */
+const claimEntry = z.object({
+  id: z.string().min(1).optional(),
+  value: z.string().min(1),
+  state: z.enum(["accepted", "proposed"]),
+  /** The period the claim holds for, as the source gave it. */
+  valid: z.string().min(1).optional(),
+  /** When the claim was made, as a date. */
+  madeAt: z.string().min(1).optional(),
+  /** The tool that found it; absent when a person wrote it. */
+  foundBy: z.string().min(1).optional(),
+  /** The person who wrote it directly. */
+  setBy: z.string().min(1).optional(),
+  /** The person who accepted it, and when. */
+  acceptedBy: z.string().min(1).optional(),
+  acceptedAt: z.string().min(1).optional(),
+  /** The values this claim took the place of, by a person's correction. */
+  replaced: z.array(z.string().min(1)).default([]),
+  /** The section's history it comes from (a feature id), when not its own. */
+  inheritedFrom: z.string().min(1).optional(),
+  citations: z.array(citation).default([]),
+})
+
 const claim = z
   .object({
     /** The claim's id where the data has one. */
@@ -120,6 +147,13 @@ const claim = z
     citations: z.array(citation).default([]),
     /** What the AI proposes. Shown, never applied. */
     proposals: z.array(proposal).default([]),
+    /**
+     * Every claim behind the row, one each, accepted first. Absent where the
+     * data does not keep them apart (the sample): `entriesOf` derives them.
+     */
+    entries: z.array(claimEntry).optional(),
+    /** Accepted claims with no citation: not values, counted so a person sees why. */
+    uncited: z.number().int().min(1).optional(),
   })
   .superRefine((c, ctx) => {
     if (c.value !== null && c.citations.length === 0) {
@@ -452,6 +486,7 @@ export type Claim = NonNullable<Section["claims"]>[number]
 export type ClaimValue = z.infer<typeof claimValue>
 export type Citation = Claim["citations"][number]
 export type Proposal = Claim["proposals"][number]
+export type ClaimEntry = z.infer<typeof claimEntry>
 export type ProposedEnd = Section["proposedEnds"][number]
 export type ProposedMembership = Section["proposedMemberships"][number]
 export type CitationRole = (typeof citationRoles)[number]

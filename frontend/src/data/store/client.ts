@@ -9,10 +9,11 @@ import { studioFetch } from "../session"
  * on with the person's token, which the browser never holds (../session.ts).
  * Writing is in write.ts.
  *
- * Only the fields Studio uses are read. The name of whoever asserted or
- * reviewed a claim is in store's answer and is left out here on purpose. For a
- * link the name is read, because a link proposed by a tool is shown with the
- * tool's name; to-network.ts drops it whenever it may be a person's.
+ * Only the fields Studio uses are read. Who asserted and who reviewed a claim
+ * are read from a feature's answer: the fact window says who found a claim and
+ * who accepted it (the owner, 2026-11-29). For a link the name is read because
+ * a link proposed by a tool is shown with the tool's name; to-network.ts drops
+ * it whenever it may be a person's.
  */
 
 const BASE = "/store"
@@ -107,12 +108,23 @@ const citation = z.object({
   archive_url: z.string().nullish(),
 })
 
+/** A person's decision on a claim. */
+const review = z.object({
+  verdict: z.string().min(1),
+  reviewer_name: z.string().nullish(),
+  created_at: z.string().nullish(),
+  /** For a correction: the claim that took this one's place. */
+  replaced_by_claim_id: z.string().nullish(),
+})
+
 const claim = z.object({
   id: z.string().min(1).nullish(),
   attribute_key: z.string().min(1),
   /** The period the claim holds for, as the source gave it. */
   valid_edtf: z.string().nullish(),
   asserted_by: z.string().nullish(),
+  /** Whoever asserted it: a person's name, or a tool's. */
+  asserted_by_name: z.string().nullish(),
   asserted_by_kind: z.string().nullish(),
   value_text: z.string().nullish(),
   value_num: z.number().nullish(),
@@ -121,6 +133,8 @@ const claim = z.object({
   status: z.string(),
   created_at: z.string().nullish(),
   citations: z.array(citation).default([]),
+  /** Absent in answers that do not carry them (store's list). */
+  reviews: z.array(review).optional(),
   /** Set on an inherited claim: the feature it is on. */
   inherited_from: z.string().nullish(),
 })
@@ -161,6 +175,7 @@ export type StoreSectionRow = RowFeature["properties"] & {
 export type StoreAccepted = z.infer<typeof accepted>
 export type StoreCitation = z.infer<typeof citation>
 export type StoreClaim = z.infer<typeof claim>
+export type StoreReview = z.infer<typeof review>
 export type StoreFeature = z.infer<typeof feature>
 
 async function get<T>(

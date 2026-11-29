@@ -22,6 +22,7 @@ import {
 import { claimValues } from "@/data/schema"
 
 import { StoreError } from "./client"
+import { factFeatures, factNetwork } from "@/test/fact-payloads"
 import { toNetwork } from "@/test/full-network"
 
 import { attributeStoreKey, toDetail, toSummary } from "./to-network"
@@ -262,13 +263,18 @@ describe("toNetwork", () => {
     expect(section(ID_C).name).toBe("Dale to Elm")
   })
 
-  it("carries no name of whoever asserted a claim", () => {
+  it("names whoever asserted a claim in a section's detail only, never in the list", () => {
     const features = storeFeatures().map((f) => ({
       ...f,
       claims: f.claims.map((c) => ({ ...c, asserted_by_name: "A. Tracer" })),
     }))
+    const summary = toSummary("Gas network", storeRows())
+    expect(JSON.stringify(summary)).not.toContain("A. Tracer")
     const out = toNetwork("Gas network", storeRows(), features)
-    expect(JSON.stringify(out)).not.toContain("A. Tracer")
+    const geometry = out.sections[0].claims!.find(
+      (c) => c.attribute === "Geometry"
+    )!
+    expect(geometry.entries?.[0]).toMatchObject({ setBy: "A. Tracer" })
   })
 
   it("puts a section confirmed part of a line in that pipeline", () => {
@@ -445,5 +451,72 @@ describe("the list and the detail", () => {
     ).toEqual([null])
     // C stays C: one section, its own id and route.
     expect(network.sections.filter((s) => s.id === ID_Z)).toEqual([])
+  })
+})
+
+describe("a fact's claims, one entry each", () => {
+  const diameter = (features = factFeatures()) =>
+    factNetwork(features).sections[0].claims!.find(
+      (c) => c.attribute === "Diameter"
+    )!
+
+  it("keeps each accepted claim apart, newest first, then each proposal", () => {
+    expect(diameter().entries!.map((e) => [e.id, e.value, e.state])).toEqual([
+      ["d-hand", "8 in", "accepted"],
+      ["d-cite", "10 in", "accepted"],
+      ["d-proposed", "16 in", "proposed"],
+    ])
+  })
+
+  it("keeps every citation of a proposal", () => {
+    const proposal = diameter().entries!.find((e) => e.state === "proposed")!
+    expect(proposal.citations.map((c) => c.source)).toEqual([
+      "First journal",
+      "Second journal",
+    ])
+  })
+
+  it("counts accepted claims with no citation, never as a value", () => {
+    expect(diameter().uncited).toBe(1)
+    expect(diameter().entries!.map((e) => e.value)).not.toContain("30 in")
+  })
+
+  it("names a tool as finder, the reviewer as accepter, and a person's own claim as set by them", () => {
+    const [hand, cite] = diameter().entries!
+    expect(cite).toMatchObject({
+      foundBy: "cite",
+      acceptedBy: "Sample Person",
+      acceptedAt: "2026-11-25",
+    })
+    expect(cite.setBy).toBeUndefined()
+    expect(hand).toMatchObject({ setBy: "Sample Person" })
+    expect(hand.foundBy).toBeUndefined()
+  })
+
+  it("says which value a person's correction replaced", () => {
+    const features = factFeatures()
+    const claims = features[0].claims
+    // d-cite was corrected to d-hand: rejected, pointing at its replacement.
+    const cite = claims.find((c) => c.id === "d-cite")!
+    cite.status = "rejected"
+    cite.reviews = [
+      {
+        verdict: "correct",
+        reviewer_name: "Sample Person",
+        created_at: "2026-11-26T10:00:00Z",
+        replaced_by_claim_id: "d-hand",
+      },
+    ]
+    const entries = diameter(features).entries!
+    expect(entries.map((e) => e.value)).toEqual(["8 in", "16 in"])
+    expect(entries[0].replaced).toEqual(["10 in"])
+  })
+
+  it("says a claim from the section's history is the other feature's", () => {
+    const c = section(ID_C)
+      .claims!.find((x) => x.attribute === "Status")!
+      .entries!.find((e) => e.inheritedFrom)
+    expect(c?.inheritedFrom).toBe(ID_Z)
+    expect(c?.citations.every((x) => x.inheritedFrom === ID_Z)).toBe(true)
   })
 })

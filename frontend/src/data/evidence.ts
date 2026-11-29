@@ -141,6 +141,28 @@ export function formatValid(valid: string): string {
   return valid
 }
 
+/**
+ * A claim's period as a card's Period line: "1929 to 1935", "From 1940",
+ * "By 1931", "1939"; "Not stated" with none. A form Studio cannot read is
+ * given back as written.
+ */
+export function periodWords(valid: string | undefined): string {
+  if (valid === undefined) return "Not stated"
+  const said = formatValid(valid)
+  if (said === valid) return valid
+  return said
+    .replace(/^between (.+) and (.+)$/, "$1 to $2")
+    .replace(/^(in|on) /, "")
+    .replace(/^./, (first) => first.toUpperCase())
+}
+
+/** A day as a card says it: "25 Nov 2026". */
+export function shortDay(day: string): string {
+  const date = parseDate(day)
+  if (!date || date.day === undefined || date.month === undefined) return day
+  return `${date.day} ${MONTHS[date.month - 1].slice(0, 3)} ${date.year}`
+}
+
 /** A map's date in full: "as of 31 December 1953" for "1953". */
 export function formatAsOf(asOf: string): string {
   const date = parseDate(asOf)

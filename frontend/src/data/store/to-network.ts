@@ -3,6 +3,7 @@ import { shownBy, yearOf } from "../evidence"
 import {
   citationRoles,
   parseNetwork,
+  type ClaimEntry,
   type ClaimValue,
   type Network,
   type Section,
@@ -51,11 +52,11 @@ import {
  *    Neither changes the section: the geometry stays the route as traced, and
  *    Last seen stays Unknown until a person confirms the link in store. Then
  *    it is cited to both maps.
- *  - Who proposed a link is shown only when it is a tool. The one person
- *    named is a section's tracer (the owner, 2026-11-19): store's list gives
- *    who asserted its route, and the Traced by filter reads it. No other
- *    person's name leaves this file: who asserted or reviewed a claim is
- *    dropped.
+ *  - Who proposed a link is shown only when it is a tool. In the list the one
+ *    person named is a section's tracer (the owner, 2026-11-19): store's list
+ *    gives who asserted its route, and the Traced by filter reads it. A
+ *    section's detail names who found, accepted or set each claim, for the
+ *    fact window only (the owner, 2026-11-29).
  *  - A line is a pipeline. A section confirmed part of a line is in that
  *    pipeline; a part_of link that is only proposed is a proposed
  *    membership and changes nothing. A pipeline's name, owner and operator
@@ -91,6 +92,8 @@ interface Claim {
   madeAt?: string
   citations: Citation[]
   proposals: { id?: string; value: string; citation: Citation }[]
+  entries?: ClaimEntry[]
+  uncited?: number
 }
 
 type Geometry = ReturnType<typeof lineGeometry>
@@ -659,6 +662,21 @@ export function toDetail(
     )
     const behind = claimsOf(key, [...statedOf.keys()])
     const { value, only } = wordRow(key, behind)
+    const words = wordsFor(key)
+    const candidates = feature.claims.filter(
+      (c) =>
+        c.attribute_key === key &&
+        c.status === "candidate" &&
+        c.citations.length > 0 &&
+        valueOf(statedFromClaim(c)) !== null
+    )
+    const uncited = inScope.filter(
+      (c) =>
+        c.attribute_key === key &&
+        c.status === "accepted" &&
+        c.citations.length === 0 &&
+        words(statedFromClaim(c)) !== null
+    ).length
     return {
       ...(only?.id ? { id: only.id } : {}),
       attribute,
@@ -668,6 +686,15 @@ export function toDetail(
       citations:
         value === null ? [] : behind.flatMap((s) => cite(statedOf.get(s)!)),
       proposals: proposalsOf(feature.claims, key),
+      entries: [
+        ...behind.map((s) =>
+          entryOf(statedOf.get(s)!, words(s)!, "accepted", inScope)
+        ),
+        ...newest(candidates).map((c) =>
+          entryOf(c, valueOf(statedFromClaim(c))!, "proposed", inScope)
+        ),
+      ],
+      ...(uncited > 0 ? { uncited } : {}),
     }
   })
 
@@ -696,6 +723,54 @@ export function toDetail(
   })
 
   return { claims, proposedEnds }
+}
+
+/**
+ * One claim as the fact window shows it: its value, its period, who found it
+ * and who accepted it, or who set it, the values it replaced, and every
+ * citation. A person's claim accepted with no review of its own was set by
+ * them directly (a typed edit, a correction).
+ */
+function entryOf(
+  claim: StoreClaim,
+  value: string,
+  state: ClaimEntry["state"],
+  inScope: readonly StoreClaim[]
+): ClaimEntry {
+  const reviews = claim.reviews ?? []
+  const accept = reviews.find((r) => r.verdict === "accept")
+  const person = claim.asserted_by_kind === "person"
+  const name = claim.asserted_by_name || undefined
+  const replaced = inScope.flatMap((other) =>
+    (other.reviews ?? []).some(
+      (r) =>
+        r.verdict === "correct" &&
+        claim.id != null &&
+        r.replaced_by_claim_id === claim.id
+    )
+      ? (valueOf(statedFromClaim(other)) ?? [])
+      : []
+  )
+  return {
+    ...(claim.id ? { id: claim.id } : {}),
+    value,
+    state,
+    ...(claim.valid_edtf ? { valid: claim.valid_edtf } : {}),
+    ...(claim.created_at ? { madeAt: claim.created_at.slice(0, 10) } : {}),
+    ...(name && (!person || state === "proposed" || accept)
+      ? { foundBy: name }
+      : {}),
+    ...(name && person && state === "accepted" && !accept
+      ? { setBy: name }
+      : {}),
+    ...(accept?.reviewer_name ? { acceptedBy: accept.reviewer_name } : {}),
+    ...(accept?.created_at
+      ? { acceptedAt: accept.created_at.slice(0, 10) }
+      : {}),
+    replaced,
+    ...(claim.inherited_from ? { inheritedFrom: claim.inherited_from } : {}),
+    citations: claim.citations.map((x) => toCitation(x, claim.inherited_from)),
+  }
 }
 
 /** The lines traced as gone that a section's proposed ends point at. */
