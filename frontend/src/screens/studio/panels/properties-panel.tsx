@@ -46,6 +46,7 @@ import {
 import { SectionPeek } from "../peek/section-peek"
 import { usePeek, type PeekAnchor } from "../peek/use-peek"
 import { useStudio } from "../studio-store"
+import { useWords } from "../words-context"
 
 export function PropertiesPanel() {
   const groups = useSelectionGroups()
@@ -70,6 +71,7 @@ export function PropertiesPanel() {
  * selected ones ticked. Several pipelines are listed one under the other.
  */
 function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
+  const w = useWords()
   const selectedSectionId = useStudio((s) => s.selectedSectionId)
   const selectedAttribute = useStudio((s) => s.selectedAttribute)
   const sectionPicked = useStudio((s) => s.sectionPicked)
@@ -185,7 +187,14 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
     <>
       <PanelHeader
         icon="line"
-        title={multi ? groupsLabel(groups.map((g) => g.summary)) : single.name}
+        title={
+          multi
+            ? groupsLabel(
+                groups.map((g) => g.summary),
+                w
+              )
+            : single.name
+        }
         // An unnamed pipeline goes by its code: do not say it twice.
         meta={
           multi || single.name === single.code
@@ -363,7 +372,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
                                 aria-selected={chosen}
                                 data-roving
                                 tabIndex={-1}
-                                label={PIPELINE_ROW}
+                                label={w.Line}
                                 value={
                                   pipeline
                                     ? pipelineLabel(pipeline)
@@ -416,7 +425,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
         ))}
       </div>
       <PanelFooter>
-        <span className="truncate">{selectionSize(groups)}</span>
+        <span className="truncate">{selectionSize(groups, w)}</span>
       </PanelFooter>
       <SectionPeek peek={peek} />
     </>

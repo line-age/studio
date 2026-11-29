@@ -11,7 +11,7 @@ import {
   formatCount,
   narrowRows,
   plural,
-  SCOPE,
+  scopeWords,
 } from "@/data/derive"
 
 import { HidePanels } from "../panel-toggle"
@@ -25,14 +25,16 @@ import {
 } from "../studio-data"
 import { filtersApplied, listFollowsMap, useStudio } from "../studio-store"
 import { CameraStatus } from "./camera-status"
-import { FilterChips, SEARCH_PAST, useFilterChips } from "./filter-chips"
+import { FilterChips, searchPast, useFilterChips } from "./filter-chips"
 import { FiltersPanel } from "./filters-panel"
 import { PipelineList, useOpenHit } from "./pipeline-list"
 import { ScopeSwitch } from "./scope-switch"
+import { useWords } from "../words-context"
 
 export const SEARCH_INPUT_ID = "pipeline-search"
 
 export function PipelinesPanel() {
+  const w = useWords()
   const { summaries, scoped, scope } = useStudioData()
   const visible = useVisiblePipelines()
   const { hits, outside } = useSearchHits()
@@ -134,7 +136,7 @@ export function PipelinesPanel() {
   return (
     <>
       <PanelHeader
-        title={SCOPE[scope].title}
+        title={scopeWords(w)[scope].title}
         // Sections, whatever the rows are; on Pipelines, the pipelines too.
         meta={
           searching
@@ -142,7 +144,7 @@ export function PipelinesPanel() {
             : onlyInView && shown.inView < shown.all
               ? `${formatCount(shown.inView)} of ${formatCount(shown.all)} in view`
               : scope === "pipelines"
-                ? `${plural(pipelineCount, "pipeline")} · ${plural(shown.all, "section")}`
+                ? `${plural(pipelineCount, w.line)} · ${plural(shown.all, "section")}`
                 : plural(shown.all, "section")
         }
       >
@@ -253,13 +255,13 @@ export function PipelinesPanel() {
         <div className="flex shrink-0 items-center justify-between gap-2 border-t px-3 py-1.5">
           <Hint>
             {whole
-              ? `Searching ${SEARCH_PAST[scope].all}.`
+              ? `Searching ${searchPast(w)[scope].all}.`
               : `${formatCount(outside)} more ${outside === 1 ? "matches" : "match"} outside the filters.`}
           </Hint>
           <Button variant="ghost" size="xs" onClick={() => setWhole(!whole)}>
             {whole
               ? "Search inside the filters"
-              : `Search ${SEARCH_PAST[scope].all}`}
+              : `Search ${searchPast(w)[scope].all}`}
           </Button>
         </div>
       )}

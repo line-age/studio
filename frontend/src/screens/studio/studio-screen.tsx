@@ -51,6 +51,7 @@ import { EditingModals } from "./panels/editing-modals"
 import { TopBar, type Crumb } from "./top-bar"
 import { applyUrl, followView, type UrlView } from "./url-state"
 import { TABLE_SHOWN } from "./panels/table-shown"
+import { useWords } from "./words-context"
 
 /**
  * The first read of the network, started once however often React runs the
@@ -357,6 +358,7 @@ function Frame({
  * `home` clears the selection and shows the whole network again.
  */
 function useTrail(): { trail: Crumb[]; home: () => void } {
+  const w = useWords()
   const { everySection: summaries, sectionById } = useStudioData()
   const groups = useSelectionGroups()
   const sectionId = useStudio((s) => s.selectedSectionId)
@@ -378,7 +380,10 @@ function useTrail(): { trail: Crumb[]; home: () => void } {
     trail.push({ label: groups[0].summary.name, onClick: whole })
   } else if (groups.length > 1) {
     trail.push({
-      label: groupsLabel(groups.map((g) => g.summary)),
+      label: groupsLabel(
+        groups.map((g) => g.summary),
+        w
+      ),
       onClick: whole,
     })
   }

@@ -23,12 +23,13 @@ import {
 } from "@/data/agent/change-offer"
 import { pipelineLabel, sectionLabel } from "@/data/derive"
 import type { OutcomeState } from "@/data/question"
-import { WriteError } from "@/data/store/write"
+import { reasonWords, WriteError } from "@/data/store/write"
 
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { AgentCards, CardQuestion } from "./agent-cards"
 import { useSaveSectionEdits } from "./section-edits"
+import { useWords } from "../words-context"
 
 /*
  * A change the person asked for in words, as one card (Figma section 28,
@@ -71,6 +72,7 @@ export function AgentChangeCard({
   title: string
   offer: ChangeOffer
 }) {
+  const w = useWords()
   const { network, sectionById, change, readAgain } = useStudioData()
   const saveEdits = useSaveSectionEdits()
   const select = useStudio((s) => s.select)
@@ -114,7 +116,7 @@ export function AgentChangeCard({
     } catch (error) {
       const reason =
         error instanceof WriteError
-          ? error.reason
+          ? reasonWords(error.kind, w)
           : error instanceof Error
             ? error.message
             : ""
@@ -161,7 +163,7 @@ export function AgentChangeCard({
           </DecisionCardRow>
         )}
         {pipelineWords && (
-          <DecisionCardRow label="Pipeline" code>
+          <DecisionCardRow label={w.Line} code>
             {pipelineWords}
           </DecisionCardRow>
         )}

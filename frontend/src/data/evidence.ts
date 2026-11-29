@@ -1,3 +1,4 @@
+import { GAS_WORDS, type NetworkWords } from "./network-words"
 import { shortId } from "./short-id"
 import type {
   Citation,
@@ -19,7 +20,7 @@ import type {
  * The row that says which pipeline a section is in. Not a claim with a
  * source: membership is a judgement a person confirms.
  */
-export const PIPELINE_ROW = "Pipeline"
+export const PIPELINE_ROW = "Pipeline" // words: a key
 export const LAST_SEEN_ATTRIBUTE = "Last seen"
 export const GEOMETRY_ATTRIBUTE = "Geometry"
 
@@ -241,14 +242,15 @@ export function proposedEndsFor(
 /** A proposed membership in words: which pipeline, by which tool, how sure. */
 export function proposedMembershipWords(
   proposed: { score: number; proposer?: string },
-  pipeline: { name: string | null; code: string }
+  pipeline: { name: string | null; code: string },
+  w: NetworkWords = GAS_WORDS
 ): string {
   const who = proposed.proposer ? `The ${proposed.proposer} tool` : "A tool"
   const which =
     pipeline.name === null
       ? `${pipeline.code}, whose name is Unknown`
       : `${pipeline.name} (${pipeline.code})`
-  return `${who} proposes that this section is part of ${which}. Score ${proposed.score.toFixed(2)}. Nobody has confirmed it, so the section is in no pipeline.`
+  return `${who} proposes that this section is part of ${which}. Score ${proposed.score.toFixed(2)}. Nobody has confirmed it, so the section is in no ${w.line}.`
 }
 
 /** A section's own identity line, for the citation pop-up's header. */

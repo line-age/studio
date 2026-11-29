@@ -1,3 +1,4 @@
+import { GAS_WORDS, wordsOf, type NetworkWords } from "./network-words"
 import { buildSpanOf } from "./facts"
 import { formatValid } from "./evidence"
 import { withClaims, withDerivedRows } from "./schema"
@@ -167,7 +168,8 @@ export function applySectionEdits(
       targets.has(section.id) && section.claims
         ? withDerivedRows(
             withClaims(section, nextClaims(section.claims)),
-            network.pipelines
+            network.pipelines,
+            wordsOf(network)
           )
         : section
     ),
@@ -187,13 +189,14 @@ export const isScope = (value: unknown): value is Scope =>
   SCOPES.some((scope) => scope === value)
 
 /** Each scope in words: on the switch, as the panel's title, as the column. */
-export const SCOPE: Record<
-  Scope,
-  { label: string; title: string; column: string }
-> = {
-  all: { label: "All", title: "Network", column: "Pipeline or edition" },
-  pipelines: { label: "Pipelines", title: "Pipelines", column: "Pipeline" },
-  unplaced: { label: "Unplaced", title: "Unplaced", column: "Edition" },
+export function scopeWords(
+  w: NetworkWords = GAS_WORDS
+): Record<Scope, { label: string; title: string; column: string }> {
+  return {
+    all: { label: "All", title: "Network", column: `${w.Line} or edition` },
+    pipelines: { label: w.Lines, title: w.Lines, column: w.Line },
+    unplaced: { label: "Unplaced", title: "Unplaced", column: "Edition" },
+  }
 }
 
 /**
@@ -333,13 +336,16 @@ export function groupSelection(
 }
 
 /** "14 sections in 3 pipelines": the size of a selection in words. */
-export function selectionSize(groups: SelectionGroup[]): string {
+export function selectionSize(
+  groups: SelectionGroup[],
+  w: NetworkWords = GAS_WORDS
+): string {
   const sections = groups.reduce((n, g) => n + g.sections.length, 0)
   const pipelines = groups.filter((g) => !g.summary.unassigned).length
   const words = plural(sections, "section")
   if (pipelines === 0) return words
-  if (pipelines < groups.length) return `${words}, some in no pipeline`
-  return `${words} in ${plural(pipelines, "pipeline")}`
+  if (pipelines < groups.length) return `${words}, some in no ${w.line}`
+  return `${words} in ${plural(pipelines, w.line)}`
 }
 
 /*
@@ -373,10 +379,13 @@ export function summaryProgress(
 }
 
 /** "3 pipelines", or "3 groups" when some of them are not pipelines. */
-export function groupsLabel(groups: { unassigned: boolean }[]): string {
+export function groupsLabel(
+  groups: { unassigned: boolean }[],
+  w: NetworkWords = GAS_WORDS
+): string {
   return groups.some((g) => g.unassigned)
     ? plural(groups.length, "group")
-    : plural(groups.length, "pipeline")
+    : plural(groups.length, w.line)
 }
 
 export function sectionStats(section: Section): Stats {

@@ -1,3 +1,4 @@
+import { GAS_WORDS, wordsOf, type NetworkWords } from "./network-words"
 import {
   COMPANY_ATTRIBUTE,
   DIAMETER_ATTRIBUTE,
@@ -34,7 +35,9 @@ export interface SectionFacts {
   proposals: number
 }
 
-export const NO_PIPELINE = "In no pipeline"
+/** What stands where a pipeline's name would, for a section in none. */
+export const noLine = (w: NetworkWords = GAS_WORDS) => `In no ${w.line}`
+export const NO_PIPELINE = noLine()
 const FIRST_SEEN_ATTRIBUTE = "First seen"
 
 /** "8.4 km" under ten, "112 km" from there: a traced line is no surveyed one. */
@@ -44,7 +47,7 @@ export function formatLength(km: number): string {
 
 export function sectionFacts(
   section: Section,
-  network: Pick<Network, "pipelines">
+  network: Pick<Network, "pipelines" | "network">
 ): SectionFacts {
   const pipeline = section.pipelineId
     ? network.pipelines.find((p) => p.id === section.pipelineId)
@@ -69,7 +72,7 @@ export function sectionFacts(
       ? pipeline.name === null
         ? pipeline.code
         : `${pipelineLabel(pipeline)} · ${pipeline.code}`
-      : NO_PIPELINE,
+      : noLine(wordsOf(network)),
     facts: [
       // A named section says its name in the title.
       ...(section.name === null ? [{ label: "Name", value: null }] : []),

@@ -10,6 +10,7 @@ import {
 } from "./schema"
 import { fetchFeatures, fetchLinks, fetchSectionRows } from "./store/client"
 import { removalIdsOf, toDetail, toSummary } from "./store/to-network"
+import { wordsOf } from "./network-words"
 
 /*
  * The one place the app gets its data. By default it reads a fixture file.
@@ -159,6 +160,7 @@ function storeDetailReader(network: Network): DetailReader {
             removals,
             pipeline: pipelineById.get(section.pipelineId ?? "") ?? null,
             isSection: (id) => byId.has(id),
+            words: wordsOf(network),
           })
         )
         answer.set(

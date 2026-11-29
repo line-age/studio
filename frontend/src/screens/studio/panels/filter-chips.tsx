@@ -14,19 +14,25 @@ import { tracerNames, type Scope } from "@/data/derive"
 import { filterState, filtersInForce, type FilterWords } from "../filters"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
+import type { NetworkWords } from "@/data/network-words"
+import { useWords } from "../words-context"
 
 /**
  * What a search widened past the filters looks through. It stays inside what
  * the switch shows (the owner, 2026-11-21), so it says that and never "the
  * whole network" where it is not.
  */
-export const SEARCH_PAST: Record<Scope, { chip: string; all: string }> = {
-  all: { chip: "Whole network", all: "the whole network" },
-  pipelines: { chip: "Every pipeline", all: "every pipeline" },
-  unplaced: {
-    chip: "Every unplaced section",
-    all: "every unplaced section",
-  },
+export function searchPast(
+  w: NetworkWords
+): Record<Scope, { chip: string; all: string }> {
+  return {
+    all: { chip: "Whole network", all: "the whole network" },
+    pipelines: { chip: `Every ${w.line}`, all: `every ${w.line}` },
+    unplaced: {
+      chip: "Every unplaced section",
+      all: "every unplaced section",
+    },
+  }
 }
 
 /** One filter in force, as a chip. */
@@ -49,6 +55,7 @@ export function useFilterChips(widened: boolean): Chip[] {
   const parts = useStudio(useShallow(filterState))
   const takeOff = useStudio((s) => s.takeOff)
   const setWhole = useStudio((s) => s.setSearchPastFilters)
+  const past = searchPast(useWords())
   // The words a chip needs for what the state holds by id.
   const words = useMemo<FilterWords>(() => {
     const editions = new Map(network.editions.map((e) => [e.id, e.label]))
@@ -61,8 +68,8 @@ export function useFilterChips(widened: boolean): Chip[] {
   if (widened) {
     return [
       {
-        label: SEARCH_PAST[scope].chip,
-        hint: `The search looks through ${SEARCH_PAST[scope].all}, not only what the filters leave.`,
+        label: past[scope].chip,
+        hint: `The search looks through ${past[scope].all}, not only what the filters leave.`,
         remove: () => setWhole(false),
       },
     ]

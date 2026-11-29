@@ -15,7 +15,7 @@ import {
   isProposedEndKind,
   plural,
   PROPOSED_END_LABEL,
-  SCOPE,
+  scopeWords,
 } from "@/data/derive"
 import { isSectionStatus, STATUSES, STATUS_LABEL } from "@/data/status"
 
@@ -30,6 +30,7 @@ import {
   OptionRow,
 } from "./filter-controls"
 import { useFilterOptions } from "./filter-options"
+import { useWords } from "../words-context"
 
 /*
  * The second level of the list panel: every filter on one screen, in place
@@ -65,6 +66,7 @@ export const inchesOf = (diameters: readonly string[]): string =>
   diameters.map((d) => d.replace(/\s*in$/, "")).join(", ")
 
 export function FiltersPanel({ onBack }: { onBack: () => void }) {
+  const w = useWords()
   // Only what this view reads, so panning the map does not redraw it.
   const s = useStudio(
     useShallow((x) => ({
@@ -128,7 +130,7 @@ export function FiltersPanel({ onBack }: { onBack: () => void }) {
     <>
       <PanelHeader
         // Which tab it filters, and how many are on (Figma `406:15648`).
-        title={`Filters · ${SCOPE[scope].label}`}
+        title={`Filters · ${scopeWords(w)[scope].label}`}
         meta={onCount === 0 ? "None on" : `${formatCount(onCount)} on`}
         divider
         className="pl-1.5"
@@ -303,7 +305,7 @@ export function FiltersPanel({ onBack }: { onBack: () => void }) {
             onClear={() => s.setCompanies([])}
           >
             {companies.length === 0 ? (
-              <Hint>No section or pipeline has a cited owner yet.</Hint>
+              <Hint>No section or {w.line} has a cited owner yet.</Hint>
             ) : (
               <MultiPick
                 noun="companies"

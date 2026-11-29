@@ -43,6 +43,7 @@ import {
 } from "./section-features"
 import { MapKey } from "./map-key"
 import { AgentBar } from "./selection-bar"
+import { useWords } from "../words-context"
 
 const MAP_STYLE = "mapbox://styles/mapbox/light-v11"
 const HIT_LAYER = "sections-hit"
@@ -73,6 +74,7 @@ function toBounds(map: MapRef): Bounds | null {
 }
 
 export function StudioMap({ token }: { token: string }) {
+  const w = useWords()
   const { network, everySection, scoped: summaries } = useStudioData()
   const { openPanel } = useLeftPanel()
   const mapRef = useRef<MapRef>(null)
@@ -480,7 +482,7 @@ export function StudioMap({ token }: { token: string }) {
           ? `In ${nameOf(section.pipelineId)}`
           : section.pipelineId
             ? `In ${nameOf(section.pipelineId)}`
-            : "In no pipeline"
+            : `In no ${w.line}`
     const click =
       draft.add.includes(section.id) || draft.remove.includes(section.id)
         ? "click to undo"

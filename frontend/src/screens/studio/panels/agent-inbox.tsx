@@ -35,6 +35,7 @@ import { actionKey, WriteError } from "@/data/store/write"
 
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
+import { useWords } from "../words-context"
 
 /*
  * The Agent as an inbox of what tools proposed (Figma `216:9658`): proposed
@@ -236,6 +237,7 @@ export function AgentInbox() {
 }
 
 function InboxItem({ item }: { item: Item }) {
+  const w = useWords()
   switch (item.kind) {
     case "pipeline": {
       const { decision } = item
@@ -245,7 +247,7 @@ function InboxItem({ item }: { item: Item }) {
       const scores = decision.proposed.map((p) => p.score)
       const detail = [
         decision.placed.length > 0
-          ? `Confirms ${confirms} ${confirms === 1 ? "section" : "sections"}. ${decision.placed.length} ${decision.placed.length === 1 ? "is" : "are"} already in another pipeline and ${decision.placed.length === 1 ? "stays" : "stay"} there.`
+          ? `Confirms ${confirms} ${confirms === 1 ? "section" : "sections"}. ${decision.placed.length} ${decision.placed.length === 1 ? "is" : "are"} already in another ${w.line} and ${decision.placed.length === 1 ? "stays" : "stay"} there.`
           : `${n} ${n === 1 ? "section" : "sections"}.`,
         scores.some((s) => s > 0)
           ? `Best score ${Math.max(...scores).toFixed(2)}.`
@@ -256,10 +258,10 @@ function InboxItem({ item }: { item: Item }) {
       return (
         <>
           <p className="type-ui-sm">
-            {n} {n === 1 ? "section" : "sections"} could be one pipeline.
+            {n} {n === 1 ? "section" : "sections"} could be one {w.line}.
           </p>
           <ProposalCard
-            now="Not in a pipeline"
+            now={`Not in a ${w.line}`}
             proposed={pipelineLabel(decision.pipeline)}
             evidence={detail}
             by={by ? `the ${by} tool` : undefined}

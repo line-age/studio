@@ -35,6 +35,7 @@ import {
   detailReaderOf,
   type DataSource,
 } from "@/data/load-network"
+import { wordsOf } from "@/data/network-words"
 import type { Network, Section } from "@/data/schema"
 import { actionKey } from "@/data/store/write"
 import { statesBySection, type StatesLookup } from "@/data/us-states"
@@ -42,6 +43,7 @@ import { statesBySection, type StatesLookup } from "@/data/us-states"
 import { DEFAULT_REQUIRED } from "@/data/status"
 import { filterCriteria, filterState } from "./filters"
 import { listFollowsMap, useStudio } from "./studio-store"
+import { WordsContext } from "./words-context"
 
 /*
  * The loaded network plus what the Studio screen derives from it once: the
@@ -276,7 +278,11 @@ export function StudioDataProvider({
     updateNetwork,
   ])
 
-  return <StudioDataContext value={value}>{children}</StudioDataContext>
+  return (
+    <StudioDataContext value={value}>
+      <WordsContext value={wordsOf(loaded)}>{children}</WordsContext>
+    </StudioDataContext>
+  )
 }
 
 export function useStudioData(): StudioData {

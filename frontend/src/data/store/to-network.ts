@@ -1,3 +1,4 @@
+import { GAS_WORDS, wordsOf, type NetworkWords } from "@/data/network-words"
 import { buildDateOf, factRow, FROM_PIPELINE_KEYS } from "../facts"
 import { shortId } from "../short-id"
 import { shownBy, yearOf } from "../evidence"
@@ -287,12 +288,13 @@ function claimsOf(key: string, stated: readonly Stated[]): Stated[] {
 function wordRow(
   key: string,
   shown: readonly Stated[],
-  pipeline: readonly Said[] | null = null
+  pipeline: readonly Said[] | null = null,
+  w: NetworkWords = GAS_WORDS
 ) {
   const words = wordsFor(key)
   const said = shown.map((c) => ({ value: words(c)!, valid: c.valid }))
   return {
-    ...factRow(key, said, pipeline),
+    ...factRow(key, said, pipeline, w),
     only: shown.length === 1 ? shown[0] : undefined,
   }
 }
@@ -392,6 +394,8 @@ export interface StoreExtras {
   links?: readonly StoreLink[]
   /** The line features: the pipelines. */
   lines?: readonly StoreFeature[]
+  /** Which of store's networks the rows are of. */
+  network?: string
 }
 
 /**
@@ -402,8 +406,9 @@ export interface StoreExtras {
 export function toSummary(
   name: string,
   rows: readonly StoreSectionRow[],
-  { links = [], lines = [] }: StoreExtras = {}
+  { links = [], lines = [], network }: StoreExtras = {}
 ): Network {
+  const w = wordsOf({ network })
   // One section per section id, whatever rows store draws it as: a proposed
   // cut makes pieces, each its own row.
   const bySection = new Map<string, StoreSectionRow[]>()
@@ -546,7 +551,8 @@ export function toSummary(
       geometry: lineGeometry(route, id, own.whole_route == null),
       values: rowValues(
         own,
-        pipelineClaimsOf.get(pipelineOf(id) ?? "") ?? null
+        pipelineClaimsOf.get(pipelineOf(id) ?? "") ?? null,
+        w
       ),
       proposedEnds: proposedEnds.get(id) ?? [],
       ...(own.created_at ? { addedAt: own.created_at.slice(0, 10) } : {}),
@@ -603,12 +609,14 @@ function buildDateFrom(stated: readonly Stated[]) {
 function rowWords(
   key: string,
   stated: readonly Stated[],
-  pipeline: readonly Said[] | null
+  pipeline: readonly Said[] | null,
+  w: NetworkWords
 ) {
   const { value, notice, fromPipeline } = wordRow(
     key,
     claimsOf(key, stated),
-    pipeline
+    pipeline,
+    w
   )
   return {
     value,
@@ -639,7 +647,8 @@ function pipelineSaid(
  */
 function rowValues(
   row: StoreSectionRow,
-  pipeline: Pipeline["claims"] | null
+  pipeline: Pipeline["claims"] | null,
+  w: NetworkWords
 ): ClaimValue[] {
   const holdsName =
     (row.accepted.name ?? []).length > 0 || (row.candidates.name ?? 0) > 0
@@ -670,7 +679,7 @@ function rowValues(
     const stated = (row.accepted[key] ?? []).map((c) => statedFromRow(key, c))
     return {
       attribute,
-      ...rowWords(key, stated, pipelineSaid(pipeline, attribute)),
+      ...rowWords(key, stated, pipelineSaid(pipeline, attribute), w),
       proposals: row.candidates[key] ?? 0,
     }
   })
@@ -688,7 +697,10 @@ export function toDetail(
     removals = [],
     pipeline = null,
     isSection = () => false,
+    words: w = GAS_WORDS,
   }: {
+    /** The words of the section's network. */
+    words?: NetworkWords
     /** The lines traced as gone its proposed ends point at. */
     removals?: readonly StoreFeature[]
     /** The section's pipeline as the network has it; null when it is in none. */
@@ -820,7 +832,12 @@ export function toDetail(
     )
     const behind = claimsOf(key, [...statedOf.keys()])
     const fromLine = pipelineSaid(pipeline?.claims ?? null, attribute)
-    const { value, only, notice, fromPipeline } = wordRow(key, behind, fromLine)
+    const { value, only, notice, fromPipeline } = wordRow(
+      key,
+      behind,
+      fromLine,
+      w
+    )
     // No value of its own: the pipeline's claims, each its card.
     const lineClaims = fromPipeline
       ? pipeline!.claims.filter(

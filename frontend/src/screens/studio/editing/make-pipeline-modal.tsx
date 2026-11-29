@@ -16,6 +16,7 @@ import { actionKey } from "@/data/store/write"
 
 import { useStudioData } from "../studio-data"
 import { useSave } from "./use-save-change"
+import { useWords } from "../words-context"
 
 /*
  * Make pipeline (Figma `471:17383`), from several sections selected. The
@@ -29,6 +30,7 @@ export function MakePipelineModal({
   sections: Section[]
   onClose: () => void
 }) {
+  const w = useWords()
   const { network } = useStudioData()
   const [name, setName] = useState("")
   const key = useRef(actionKey())
@@ -38,7 +40,7 @@ export function MakePipelineModal({
   const leaving = sections.filter((s) => s.pipelineId !== null)
   const leavingWords = leaving.map((s) => {
     const from = network.pipelines.find((p) => p.id === s.pipelineId)
-    return `${s.code} is in ${from ? pipelineLabel(from) : "a pipeline"} and will leave it.`
+    return `${s.code} is in ${from ? pipelineLabel(from) : `a ${w.line}`} and will leave it.`
   })
   const given = name.trim()
   return (
@@ -55,12 +57,12 @@ export function MakePipelineModal({
           },
           key.current,
           given
-            ? `Made ${given}, a pipeline of ${count}.`
-            : `Made a pipeline of ${count}. Its name is Unknown until a source gives one.`
+            ? `Made ${given}, a ${w.line} of ${count}.`
+            : `Made a ${w.line} of ${count}. Its name is Unknown until a source gives one.`
         )
       }}
     >
-      <EditModalHeader title="Make pipeline" meta={count} />
+      <EditModalHeader title={`Make ${w.line}`} meta={count} />
       <EditModalBody>
         <EditModalField
           id="make-name"
@@ -103,14 +105,14 @@ export function MakePipelineModal({
             <p className="pl-[7.5rem] type-ui-xs text-muted-foreground">
               {leavingWords.length <= 2
                 ? leavingWords.join(" ")
-                : `${listWords(leaving.map((s) => s.code))} are in other pipelines and will leave them.`}
+                : `${listWords(leaving.map((s) => s.code))} are in other ${w.lines} and will leave them.`}
             </p>
           )}
         </div>
       </EditModalBody>
       <EditModalFooter
-        summary={`Will make a pipeline of ${count}${given ? ` named ${given}` : ""}`}
-        action="Make pipeline"
+        summary={`Will make a ${w.line} of ${count}${given ? ` named ${given}` : ""}`}
+        action={`Make ${w.line}`}
         ready={!error}
         saving={saving}
         failure={failure}

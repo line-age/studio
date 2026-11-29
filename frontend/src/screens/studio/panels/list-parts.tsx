@@ -4,6 +4,8 @@ import { plural, type Scope, type SearchHit } from "@/data/derive"
 import { isActivate } from "@/lib/roving"
 
 import { AddToAgentMenu } from "../add-to-agent"
+import type { NetworkWords } from "@/data/network-words"
+import { useWords } from "../words-context"
 
 /** Most sections listed under one hit before the rest are counted. */
 const SECTION_ROWS = 6
@@ -69,8 +71,8 @@ export function FoundSections({
 }
 
 /** What the Pipelines list says while the data has none (Figma `419:15535`). */
-const NO_PIPELINES =
-  "No pipelines yet. A pipeline is several sections that a person confirmed belong together. To make one, select sections and choose Make pipeline in the right-click menu, or ask the Agent to propose one. Every section is under Unplaced until then."
+const noLines = (w: NetworkWords) =>
+  `No ${w.lines} yet. A ${w.line} is several sections that a person confirmed belong together. To make one, select sections and choose Make ${w.line} in the right-click menu, or ask the Agent to propose one. Every section is under Unplaced until then.`
 
 /** What an empty list says, so it is never a blank. */
 export function EmptyList({
@@ -91,6 +93,7 @@ export function EmptyList({
   /** The list shows only what is in the map view. */
   followsMap: boolean
 }) {
+  const w = useWords()
   if (search) {
     return (
       <Hint className="p-3" role="status">
@@ -103,9 +106,9 @@ export function EmptyList({
     <Hint className="p-3">
       {total === 0
         ? scope === "pipelines"
-          ? NO_PIPELINES
+          ? noLines(w)
           : scope === "unplaced" && hasSections
-            ? "Every section is in a pipeline."
+            ? `Every section is in a ${w.line}.`
             : "This network has no sections."
         : followsMap
           ? "Nothing in the map view. Zoom out or pan, or switch off “List follows the map” on the map."

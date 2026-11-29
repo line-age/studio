@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/dialog"
 
 import { useHelp } from "./help-store"
-import { HELP_STEPS, HELP_WORDS } from "./steps"
+import { helpSteps, helpWords } from "./steps"
+import { useWords } from "../words-context"
 
 const WORDS = "words"
 
@@ -23,9 +24,11 @@ export function HelpDialog() {
   const setOpen = useHelp((s) => s.setDialogOpen)
   const start = useHelp((s) => s.start)
   const seen = useHelp((s) => s.seen)
-  const [topic, setTopic] = useState(HELP_STEPS[0].id)
-  const index = HELP_STEPS.findIndex((step) => step.id === topic)
-  const step = index === -1 ? null : HELP_STEPS[index]
+  const w = useWords()
+  const steps = helpSteps(w)
+  const [topic, setTopic] = useState(steps[0].id)
+  const index = steps.findIndex((step) => step.id === topic)
+  const step = index === -1 ? null : steps[index]
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -42,7 +45,7 @@ export function HelpDialog() {
             className="flex w-48 shrink-0 flex-col gap-0.5 overflow-y-auto border-r p-2"
           >
             {[
-              ...HELP_STEPS.map((s) => ({ id: s.id, label: s.title })),
+              ...steps.map((s) => ({ id: s.id, label: s.title })),
               { id: WORDS, label: "Words" },
             ].map((item) => (
               <Button
@@ -77,7 +80,7 @@ export function HelpDialog() {
               <>
                 <h3 className="type-ui-sm-semibold">Words</h3>
                 <dl className="grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-3">
-                  {HELP_WORDS.map((word) => (
+                  {helpWords(w).map((word) => (
                     <div key={word.term} className="contents">
                       <dt className="type-ui-sm-medium">{word.term}</dt>
                       <dd className="type-ui-sm text-muted-foreground">

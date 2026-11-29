@@ -16,6 +16,7 @@ import {
 } from "@/data/derive"
 import { useStudioData } from "../studio-data"
 import { useStudio, type AgentAttachment } from "../studio-store"
+import { useWords } from "../words-context"
 
 interface Choice {
   key: string
@@ -29,6 +30,7 @@ interface Choice {
  * the composer's attach button and "#" open. A pick attaches it and closes.
  */
 export function AttachPicker({ onClose }: { onClose: () => void }) {
+  const w = useWords()
   const { network } = useStudioData()
   const attach = useStudio((s) => s.attachToAgent)
 
@@ -40,7 +42,7 @@ export function AttachPicker({ onClose }: { onClose: () => void }) {
       return {
         key: `pipeline:${pipeline.id}`,
         label: pipelineLabel(pipeline),
-        meta: `Pipeline, ${plural(ids.length, "section")}`,
+        meta: `${w.Line}, ${plural(ids.length, "section")}`,
         attachment: { pipelineId: pipeline.id, sectionIds: ids },
       }
     })
@@ -54,7 +56,7 @@ export function AttachPicker({ onClose }: { onClose: () => void }) {
       },
     }))
     return [...pipelines, ...sections]
-  }, [network])
+  }, [network, w.Line])
 
   return (
     <Combobox<Choice>
@@ -75,8 +77,8 @@ export function AttachPicker({ onClose }: { onClose: () => void }) {
       <ComboboxInput
         autoFocus
         showTrigger={false}
-        aria-label="Find a section or pipeline to attach"
-        placeholder="Find a section or pipeline"
+        aria-label={`Find a section or ${w.line} to attach`}
+        placeholder={`Find a section or ${w.line}`}
       />
       <ComboboxContent>
         <ComboboxEmpty>Nothing goes by that name.</ComboboxEmpty>
