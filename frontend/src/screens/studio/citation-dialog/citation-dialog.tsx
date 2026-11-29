@@ -40,7 +40,7 @@ import {
   type AgentRef,
 } from "@/data/question"
 import type { Citation, Claim, Section } from "@/data/schema"
-import { ON_PIPELINE } from "@/data/status"
+import { NOT_A_SECTION_ROW } from "@/data/status"
 
 import { AddToAgentMenu, useAskAgent } from "../add-to-agent"
 import { useStudioData } from "../studio-data"
@@ -275,7 +275,7 @@ function OtherClaims({
 }) {
   const openCitation = useStudio((s) => s.openCitation)
   const others = section.values.filter(
-    (v) => v.attribute !== current && !ON_PIPELINE.includes(v.attribute)
+    (v) => v.attribute !== current && !NOT_A_SECTION_ROW.includes(v.attribute)
   )
   if (others.length === 0) return null
   return (

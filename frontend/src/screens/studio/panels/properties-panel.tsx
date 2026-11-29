@@ -32,7 +32,7 @@ import {
   PIPELINE_ROW,
   proposedEndsFor,
 } from "@/data/evidence"
-import { ON_PIPELINE } from "@/data/status"
+import { NOT_A_SECTION_ROW } from "@/data/status"
 import { useSectionDetail } from "@/data/detail-store"
 import type { Geometry, Section } from "@/data/schema"
 import { Button } from "@/components/ui/button"
@@ -483,7 +483,7 @@ function SectionClaimRows({
     <>
       {section.values
         // Never a section's own: they are on the pipeline.
-        .filter((c) => !ON_PIPELINE.includes(c.attribute))
+        .filter((c) => !NOT_A_SECTION_ROW.includes(c.attribute))
         .map((value) => {
           const claim = detail?.claims.find(
             (c) => c.attribute === value.attribute
