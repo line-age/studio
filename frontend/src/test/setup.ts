@@ -38,12 +38,23 @@ if (process.env.WORDS_FREEZE) {
   const dir = process.env.WORDS_FREEZE
   mkdirSync(dir, { recursive: true })
   let seen = new Set<string>()
+  // The text of an element that holds text itself, as one string: a sentence
+  // with a word put in is still one sentence.
+  const say = (el: Element | null) => {
+    if (el) seen.add((el.textContent ?? "").replace(/\s+/g, " ").trim())
+  }
   const take = (node: Node) => {
-    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
-    if (node.nodeType === Node.TEXT_NODE) seen.add(node.textContent ?? "")
-    while (walker.nextNode()) seen.add(walker.currentNode.textContent ?? "")
+    if (node.nodeType === Node.TEXT_NODE) say(node.parentElement)
     if (node instanceof Element) {
       for (const el of [node, ...node.querySelectorAll("*")]) {
+        if (
+          [...el.childNodes].some(
+            (child) =>
+              child.nodeType === Node.TEXT_NODE &&
+              (child.textContent ?? "").trim() !== ""
+          )
+        )
+          say(el)
         for (const name of ["aria-label", "placeholder", "title"]) {
           const value = el.getAttribute(name)
           if (value) seen.add(`[${name}] ${value}`)

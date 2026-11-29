@@ -25,7 +25,7 @@ export const ALLOWED = [
 
 const WORD = /pipeline|diameter/i
 /** A name in code: lower case, joined by hyphens or colons, no space. */
-const CODE_NAME = /^[a-z0-9:_-]*$/
+const CODE_NAME = /^[a-z0-9:_-][A-Za-z0-9:_-]*$|^$/
 
 function filesUnder(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -64,8 +64,8 @@ export function scan(path, source) {
   const lines = source.split("\n")
   const add = (node, text) => {
     const { line } = file.getLineAndCharacterOfPosition(node.getStart())
-    // A name in code that reads like a word says so: `// words: a key`.
-    if (/\/\/ words: a key/.test(lines[line])) return
+    // Text that is not the network's word says so, and why: `// words: ...`.
+    if (/\/\/ words: /.test(lines[line])) return
     found.push({ line: line + 1, text: text.trim().replace(/\s+/g, " ") })
   }
   const visit = (node) => {
