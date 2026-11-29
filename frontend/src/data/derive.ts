@@ -13,7 +13,7 @@ import {
   DEFAULT_REQUIRED,
   groupStatus,
   needsDecision,
-  ON_PIPELINE,
+  NOT_EDITABLE_ON_SECTION,
   sectionStatus,
   statusCounts,
   unknownByAttribute,
@@ -69,7 +69,7 @@ export function editableAttributes(sections: readonly Section[]): string[] {
   const out: string[] = []
   for (const section of sections) {
     for (const claim of section.values) {
-      if (ON_PIPELINE.includes(claim.attribute)) continue
+      if (NOT_EDITABLE_ON_SECTION.includes(claim.attribute)) continue
       if (!seen.has(claim.attribute)) {
         seen.add(claim.attribute)
         out.push(claim.attribute)
@@ -825,9 +825,14 @@ export function lengthKm(section: Pick<Section, "geometry">): number {
   return km
 }
 
+/** A section's build date as its row reads; null when Unknown. */
+export function buildDateOf(section: Section): string | null {
+  return valueOf(section, BUILD_DATE_ATTRIBUTE)
+}
+
 /** The first four-digit year in the section's build date; null when Unknown. */
 export function buildYear(section: Section): number | null {
-  const year = valueOf(section, BUILD_DATE_ATTRIBUTE)?.match(/\d{4}/)?.[0]
+  const year = buildDateOf(section)?.match(/\d{4}/)?.[0]
   return year ? Number(year) : null
 }
 

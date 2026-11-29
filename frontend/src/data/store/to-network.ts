@@ -249,25 +249,29 @@ function statusWords(c: Stated): string | null {
 const wordsFor = (key: string) => (key === "status" ? statusWords : valueOf)
 
 /**
- * One claim row from the accepted claims behind it, newest first: their
- * values once each, joined. One claim behind the value: its id and period
- * can be shown. Several are joined into one row, which then speaks for none
- * of them alone.
+ * The accepted claims behind one claim row that have words to show: the
+ * section's own first, then those from its history, each as given (newest
+ * first). The route is the section's own only: a line traced as gone has a
+ * route of its own, which is not this section's.
  */
-function rowOf(key: string, stated: readonly Stated[]) {
+function claimsOf(key: string, stated: readonly Stated[]): Stated[] {
   const words = wordsFor(key)
-  // The section's own claims first, then those from its history; newest
-  // first within each. The route is the section's own only: a line traced
-  // as gone has a route of its own, which is not this section's.
-  const ordered = [
+  return [
     ...stated.filter((c) => !c.inherited),
     ...(key === "route" ? [] : stated.filter((c) => c.inherited)),
-  ]
-  const shown = ordered.filter((c) => words(c) !== null)
+  ].filter((c) => words(c) !== null)
+}
+
+/**
+ * One claim row's value from the claims behind it: their values once each,
+ * joined. One claim behind the value: its id and period can be shown.
+ * Several are joined into one row, which then speaks for none of them alone.
+ */
+function wordRow(key: string, shown: readonly Stated[]) {
+  const words = wordsFor(key)
   const values = [...new Set(shown.map((c) => words(c)!))]
   return {
     value: values.length > 0 ? values.join("; ") : null,
-    shown,
     only: shown.length === 1 ? shown[0] : undefined,
   }
 }
@@ -563,7 +567,7 @@ function rowValues(row: StoreSectionRow): ClaimValue[] {
     const stated = (row.accepted[key] ?? []).map((c) => statedFromRow(key, c))
     return {
       attribute,
-      value: rowOf(key, stated).value,
+      value: wordRow(key, claimsOf(key, stated)).value,
       proposals: row.candidates[key] ?? 0,
     }
   })
@@ -653,7 +657,8 @@ export function toDetail(
     const statedOf = new Map(
       stated.map((c) => [statedFromClaim(c, Boolean(c.inherited_from)), c])
     )
-    const { value, shown: behind, only } = rowOf(key, [...statedOf.keys()])
+    const behind = claimsOf(key, [...statedOf.keys()])
+    const { value, only } = wordRow(key, behind)
     return {
       ...(only?.id ? { id: only.id } : {}),
       attribute,
