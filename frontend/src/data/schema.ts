@@ -232,6 +232,18 @@ const proposedMembership = z.object({
   proposer: z.string().min(1).optional(),
 })
 
+/**
+ * A link from a section to another section, read only: the same stretch on
+ * two maps, two that overlap, or one cut into pieces. Deciding on it is the
+ * merge work, not here.
+ */
+const sectionLink = z.object({
+  id: z.string().min(1),
+  relation: z.enum(["same_as", "overlaps", "cut_from", "cut_into"]),
+  otherSectionId: z.string().min(1),
+  status: z.enum(["confirmed", "proposed"]),
+})
+
 const section = z.object({
   id: z.string().min(1),
   code: z.string().min(1),
@@ -260,6 +272,11 @@ const section = z.object({
    */
   claims: z.array(claim).optional(),
   proposedEnds: z.array(proposedEnd).default([]),
+  /**
+   * Links to other sections, part of the detail like `claims`: the sample
+   * may hold them; on store's data they come with the section's detail.
+   */
+  links: z.array(sectionLink).optional(),
   changedSinceReview: z.boolean().default(false),
   /** The day the section's record was added to Lineage, "2026-11-12". */
   addedAt: z.iso.date().optional(),
@@ -623,9 +640,12 @@ export const networkSchema = z
 export const sectionDetailSchema = z.object({
   claims: z.array(claim),
   proposedEnds: z.array(proposedEnd),
+  /** Links to other sections; the sample has none. */
+  links: z.array(sectionLink).optional(),
 })
 
 export type SectionDetail = z.infer<typeof sectionDetailSchema>
+export type SectionLink = z.infer<typeof sectionLink>
 
 export type Network = z.infer<typeof networkSchema>
 export type Edition = Network["editions"][number]

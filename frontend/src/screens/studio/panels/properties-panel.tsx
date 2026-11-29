@@ -7,6 +7,8 @@ import {
 } from "react"
 
 import { AttributeRow } from "@/components/attribute-row"
+import { GroupLabel } from "@/components/group-label"
+import { SectionLinkRow } from "@/components/section-link-row"
 import { Hint } from "@/components/hint"
 import { ListGroupHeader } from "@/components/list-group-header"
 import { ListHeader } from "@/components/list-header"
@@ -28,14 +30,19 @@ import {
 } from "@/data/derive"
 import { citedCount, PIPELINE_ROW, proposedEndsFor } from "@/data/evidence"
 import { useSectionDetail } from "@/data/detail-store"
-import type { Geometry, Section } from "@/data/schema"
+import type { Geometry, Section, SectionLink } from "@/data/schema"
 import { Button } from "@/components/ui/button"
 import { isActivate, moveRovingFocus } from "@/lib/roving"
 import { cn } from "@/lib/utils"
 
 import { AddToAgentMenu, useSelectionAttachments } from "../add-to-agent"
 import { useSectionChanges } from "../pipeline-actions"
-import { useCriteria, useSelectionGroups, useStudioData } from "../studio-data"
+import {
+  useCriteria,
+  useRevealSection,
+  useSelectionGroups,
+  useStudioData,
+} from "../studio-data"
 import { SectionPeek } from "../peek/section-peek"
 import { usePeek, type PeekAnchor } from "../peek/use-peek"
 import { useStudio } from "../studio-store"
@@ -417,6 +424,54 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
 }
 
 /**
+ * A section's links to other sections, under its facts, once its detail is
+ * read (Figma section 30, board D). Read only: a row opens the other section.
+ */
+function OtherSections({ links }: { links: readonly SectionLink[] }) {
+  const { sectionById } = useStudioData()
+  const reveal = useRevealSection()
+  const focusSection = useStudio((s) => s.focusSection)
+  const requestFit = useStudio((s) => s.requestFit)
+  const shown = links.flatMap((link) => {
+    const other = sectionById.get(link.otherSectionId)
+    return other ? [{ link, other }] : []
+  })
+  if (shown.length === 0) return null
+  return (
+    <div role="group" aria-label="Other sections">
+      <GroupLabel className="pl-12.5">Other sections</GroupLabel>
+      {shown.map(({ link, other }) => {
+        const open = () => {
+          reveal(other.id)
+          focusSection(other.id)
+          requestFit(geometryBounds(other.geometry))
+        }
+        return (
+          <SectionLinkRow
+            key={link.id}
+            role="treeitem"
+            aria-level={2}
+            data-roving
+            tabIndex={-1}
+            relation={link.relation}
+            name={other.name ?? other.code}
+            code={other.code}
+            proposed={link.status === "proposed"}
+            onClick={open}
+            onKeyDown={(event) => {
+              if (isActivate(event)) {
+                event.preventDefault()
+                open()
+              }
+            }}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
+/**
  * The claim rows of one opened section. Values and the proposals waiting are
  * there at once; the number of sources comes with the section's detail, which
  * is read when the section is opened. Until then its place pulses. If it
@@ -511,6 +566,7 @@ function SectionClaimRows({
           </AddToAgentMenu>
         )
       })}
+      <OtherSections links={detail?.links ?? []} />
       {status === "failed" && (
         <div
           role="alert"

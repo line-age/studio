@@ -9,6 +9,7 @@ import {
   type Network,
   type Pipeline,
   type Section,
+  type SectionLink,
 } from "../schema"
 import {
   StoreError,
@@ -122,6 +123,7 @@ interface ProposedEnd {
 interface Detail {
   claims: Claim[]
   proposedEnds: ProposedEnd[]
+  links: SectionLink[]
 }
 
 /** The attributes Studio lists for a section, in order, and store's key for each. */
@@ -682,9 +684,18 @@ function rowValues(
 export function toDetail(
   feature: StoreFeature,
   section: Pick<Section, "proposedEnds">,
-  removals: readonly StoreFeature[] = [],
-  /** The section's pipeline as the network has it; null when it is in none. */
-  pipeline: Pick<Pipeline, "id" | "claims"> | null = null
+  {
+    removals = [],
+    pipeline = null,
+    isSection = () => false,
+  }: {
+    /** The lines traced as gone its proposed ends point at. */
+    removals?: readonly StoreFeature[]
+    /** The section's pipeline as the network has it; null when it is in none. */
+    pipeline?: Pick<Pipeline, "id" | "claims"> | null
+    /** Whether a feature is a section of the network: only those are its links. */
+    isSection?: (id: string) => boolean
+  } = {}
 ): Detail {
   // In scope: the section's own claims and those it has through confirmed
   // links, which stay the other feature's (store names it on each).
@@ -892,7 +903,44 @@ export function toDetail(
     }
   })
 
-  return { claims, proposedEnds }
+  return { claims, proposedEnds, links: sectionLinksOf(feature, isSection) }
+}
+
+/** Store's relation between two sections, as each end reads it. */
+const SECTION_RELATIONS: Record<
+  string,
+  { from: SectionLink["relation"]; to: SectionLink["relation"] }
+> = {
+  same_as: { from: "same_as", to: "same_as" },
+  overlaps: { from: "overlaps", to: "overlaps" },
+  // A section split into pieces: the one cut is the link's from.
+  split_into: { from: "cut_into", to: "cut_from" },
+}
+
+/**
+ * A section's links to other sections, confirmed or proposed, read only.
+ * A link to a line traced as gone is not here: it is a proposed end or cut.
+ */
+function sectionLinksOf(
+  feature: StoreFeature,
+  isSection: (id: string) => boolean
+): SectionLink[] {
+  return feature.links.flatMap((link) => {
+    const words = SECTION_RELATIONS[link.relation]
+    const status = link.status
+    if (!words || (status !== "confirmed" && status !== "proposed")) return []
+    const from = link.from_feature_id === feature.id
+    const other = from ? link.to_feature_id : link.from_feature_id
+    if (other === feature.id || !isSection(other)) return []
+    return [
+      {
+        id: link.id,
+        relation: from ? words.from : words.to,
+        otherSectionId: other,
+        status,
+      },
+    ]
+  })
 }
 
 /**

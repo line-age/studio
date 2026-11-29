@@ -35,11 +35,16 @@ export function toNetwork(
       const pipeline = summary.pipelines.find(
         (p) => p.id === section.pipelineId
       )
-      const detail = toDetail(feature, section, removals, pipeline ?? null)
+      const detail = toDetail(feature, section, {
+        removals,
+        pipeline: pipeline ?? null,
+        isSection: (id) => summary.sections.some((s) => s.id === id),
+      })
       return {
         ...section,
         claims: detail.claims,
         proposedEnds: detail.proposedEnds,
+        ...(detail.links.length > 0 ? { links: detail.links } : {}),
       }
     }),
   })

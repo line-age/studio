@@ -527,11 +527,9 @@ describe("the list and the detail", () => {
     })
     const features = new Map(storeFeatures().map((f) => [f.id, f]))
     for (const section of summary.sections) {
-      const detail = toDetail(
-        features.get(section.id)!,
-        section,
-        storeRemovals()
-      )
+      const detail = toDetail(features.get(section.id)!, section, {
+        removals: storeRemovals(),
+      })
       expect(claimValues(detail.claims)).toEqual(section.values)
     }
     // C has a claim from its history: it counts in the list as in the
@@ -712,5 +710,69 @@ describe("Build date, read from the status", () => {
     )
     expect(value(section, "Build date")).toBeNull()
     expect(value(section, "Status")).toBe("Shown by 1931")
+  })
+})
+
+describe("a section's links to other sections", () => {
+  const link = (
+    id: string,
+    from: string,
+    to: string,
+    relation: string,
+    status = "confirmed"
+  ) => ({
+    id,
+    from_feature_id: from,
+    to_feature_id: to,
+    relation,
+    status,
+  })
+  const sections = new Set([ID_A, ID_B, ID_C])
+  const linksOf = (id: string, links: ReturnType<typeof link>[]) => {
+    const feature = { ...storeFeatures().find((f) => f.id === id)!, links }
+    return toDetail(
+      feature,
+      { proposedEnds: [] },
+      {
+        isSection: (x) => sections.has(x),
+      }
+    ).links
+  }
+
+  it("reads same as and overlaps the same from either end", () => {
+    const links = [
+      link("l1", ID_A, ID_B, "same_as", "proposed"),
+      link("l2", ID_C, ID_A, "overlaps"),
+    ]
+    expect(linksOf(ID_A, links)).toEqual([
+      {
+        id: "l1",
+        relation: "same_as",
+        otherSectionId: ID_B,
+        status: "proposed",
+      },
+      {
+        id: "l2",
+        relation: "overlaps",
+        otherSectionId: ID_C,
+        status: "confirmed",
+      },
+    ])
+  })
+
+  it("reads a cut as cut into from the section cut, and cut from on the piece", () => {
+    const links = [link("l3", ID_A, ID_B, "split_into")]
+    expect(linksOf(ID_A, links).map((l) => l.relation)).toEqual(["cut_into"])
+    expect(linksOf(ID_B, links).map((l) => l.relation)).toEqual(["cut_from"])
+  })
+
+  it("leaves out a link to a line traced as gone, a rejected one, and any other relation", () => {
+    const links = [
+      link("l4", ID_X, ID_A, "same_as", "proposed"),
+      link("l5", ID_B, ID_A, "same_as", "rejected"),
+      link("l6", ID_A, LINE_1, "part_of"),
+      link("l7", ID_A, ID_B, "parallel_to"),
+    ]
+    expect(linksOf(ID_A, links)).toEqual([])
   })
 })

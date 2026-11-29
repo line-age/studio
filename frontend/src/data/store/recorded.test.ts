@@ -72,7 +72,7 @@ describe("store's own answers", () => {
     for (const section of summary.sections) {
       const feature = features.find((f) => f.id === section.id)!
       const detail = sectionDetailSchema.parse(
-        toDetail(feature, section, removals)
+        toDetail(feature, section, { removals })
       )
       expect(claimValues(detail.claims)).toEqual(section.values)
     }

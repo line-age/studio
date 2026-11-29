@@ -155,12 +155,11 @@ function storeDetailReader(network: Network): DetailReader {
       if (!section) continue
       try {
         const parsed = sectionDetailSchema.safeParse(
-          toDetail(
-            feature,
-            section,
+          toDetail(feature, section, {
             removals,
-            pipelineById.get(section.pipelineId ?? "") ?? null
-          )
+            pipeline: pipelineById.get(section.pipelineId ?? "") ?? null,
+            isSection: (id) => byId.has(id),
+          })
         )
         answer.set(
           feature.id,
