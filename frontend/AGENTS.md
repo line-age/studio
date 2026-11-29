@@ -309,15 +309,32 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   Unknown. A `line` is a pipeline: a section is in it once its `part_of` link is
   confirmed, and a proposed `part_of` link is a proposed membership that changes
   nothing. A pipeline's name, owner and operator are the line's own accepted claims,
-  one row per claim, each with its period; an owner store holds on a section is not
-  shown. It keeps each claim's id and the period it holds for, and each citation's
+  one row per claim, each with its period. A section's own owner, operator and name
+  are its rows; with none it reads its pipeline's (`fromPipeline`), and an own value
+  that is not the pipeline's is marked (`factRow` in `src/data/facts.ts`; the owner,
+  2026-11-29). It keeps each claim's id and the period it holds for, and each citation's
   role and, for a map, the date the map is as of; a map reading's locator in store is
   the trace file, so it is kept apart as `file`. It never changes a section because of
-  an end store only proposes. It drops who asserted or reviewed a claim, but for a
-  section's tracer, which store's list names (the owner, 2026-11-19); the proposer
-  of a link is kept only when it is a tool (store names the kind of an agent on claims
-  only, so an agent seen asserting a claim as a person is never named). Keep it pure
-  and test it with invented answers (`src/test/store-payloads.ts`).
+  an end store only proposes. In the list the one person named is a section's tracer
+  (the owner, 2026-11-19); a section's detail names who found, accepted or set each
+  claim, for the fact window only (`ClaimEntry`; the owner, 2026-11-29); the proposer
+  of a link is kept only when it is a tool. Keep it pure and test it with invented
+  answers (`src/test/store-payloads.ts`, `src/test/fact-payloads.ts`).
+- A section's facts (studio#21, Figma section 30, `563:24267`; plan
+  `2026-11-29-001`). One row per fact, as today; its value is what holds now: the
+  latest accepted claim (in force latest, then written last), or every owner together
+  (store's cardinality, from the rules file). A warning icon after the value
+  (`WarningMark`, in the text colour) marks two claims of a one-at-a-time fact whose
+  years overlap or are missing, and a section's own name, owner or operator that is
+  not its pipeline's; pointing at it says why in one sentence, which is also its
+  spoken label and the fact window's notice. Years that follow each other are history:
+  no mark. The rules are pure, in `src/data/facts.ts`, and the list and the detail word
+  a row through them, so the two never disagree. Build date has no claims of its own:
+  it is read from accepted status claims (`buildDateOf`): "1939 to 1940", "Under
+  construction in 1939", "In service by 1940"; never from a status store's list gives
+  a map's date for. The sample's sections get the same rows when the file is read
+  (`withDerivedRows` in `schema.ts`). A section lists its links to other sections,
+  read only, under its facts ("Other sections", `SectionLinkRow`).
 - Evidence is worded in `src/data/evidence.ts`, nowhere else: the role ("Shown on",
   "Not on", "States"), a map's date ("1953 edition, as of 31 December 1953"), a period
   (`formatValid`: "by August 1929", "between 1929 and 1931") and a proposed end or cut.
@@ -338,7 +355,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   `524:23541`; the owner, 2026-11-23): on the map beside the pointer, and beside a
   section's row in the right panel, on the map's side. `sectionFacts`
   (`src/data/section-facts.ts`) says what is in it: name and code, the pipeline or "In no
-  pipeline", then Owner (the pipeline's), Diameter, First seen, Last seen and Length
+  pipeline", then Owner (as its row reads), Diameter, First seen, Last seen and Length
   (worked out, in km). No counts of cited facts; a proposed value is never the value,
   the card says a proposal waits. `usePeek` holds the timing (150 ms before it shows,
   100 ms to fade out) and `placePeek` where it sits. It takes no pointer and changes
@@ -377,7 +394,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   is `pipeline`, `proposed` or `first-seen`: do not write "pipeline" into a string that
   covers them all. A group handed to the Agent goes as its section ids, never "all":
   its row is not in every list. Only a pipeline row sets `selectedPipelineId` and `p`.
-  Something that leads to a pipeline (a link with `p`, "On the pipeline", a reference
+  Something that leads to a pipeline (a link with `p`, "From the pipeline", a reference
   in an answer) calls `showPipelines`, which moves the switch off Unplaced. Something
   that opens one section from outside the list and the map (a reference in an answer,
   a link with `sel`) calls `useRevealSection`, which moves the switch to All when it
@@ -394,18 +411,19 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   alone). On Unplaced it has no Code and no
   progress column: an edition has neither. On All, where pipelines and editions are
   listed together, an edition's row leaves those two cells empty.
-- A pipeline's own claims are name, owner and operator (`ON_PIPELINE`), never a
-  section's. The right panel shows them above its sections when one pipeline is
-  selected (`pipelineClaims`, `datedValue`: "Alder Gas Co., by 1931"; an owner that
-  changed is two rows). A section has a Pipeline row: the pipeline's name, "Not yet
-  <code>'s" with the proposal, or Unknown; its detail says which, and who proposed it.
-  In a pipeline it also has an Owner row reading "On the pipeline" that selects the
-  pipeline as a whole (`selectPipeline`, `p` in the URL). A section in no pipeline has
-  no Owner row. The Company filter and search read the pipeline's owners
-  (`ownersBySection`).
+- A pipeline's own claims are name, owner and operator. The right panel shows them
+  above its sections when one pipeline is selected (`pipelineClaims`, `datedValue`:
+  "Alder Gas Co., by 1931"; an owner that changed is two rows; a contradicting pair is
+  marked). A section has a Pipeline row: the pipeline's name, "Not yet <code>'s" with
+  the proposal, or Unknown; its detail says which, and who proposed it. Then its Owner
+  and Operator rows (Name only when the section holds a name claim): its own, or its
+  pipeline's, whose fact window links to the pipeline as a whole (`useOpenPipeline`,
+  `p` in the URL). The Company filter reads the pipeline's owners
+  (`ownersBySection`) and a section's own; search finds a value read from the
+  pipeline as the pipeline's.
 - Status (Not started, In progress, Sufficient, Done) is computed in
   `src/data/status.ts` from the claims and the rule in Settings, never stored. The rule
-  never holds Owner, Name or Operator: they are the pipeline's (the owner, 2026-11-13).
+  never holds Owner, Name or Operator (the owner, 2026-11-13; kept by studio#21, R21).
   A saved rule that names Owner loads without it. A proposal
   waiting is a mark ("Needs your decision"), not a status. An attribute looked for and
   not found stays Unknown (the owner, 2026-11-13).
@@ -523,7 +541,8 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   typed value still reads as the text the claim opened with, and the Last-before-First
   error under Last seen) is disabled with a short note on real store, since store cannot
   yet take a date write from Studio — the simpler of the two options the owner allowed,
-  over blocking Save; building the store write for dates is a later round. Status is
+  over blocking Save. Build date is the exception: a year typed is saved as status
+  "operational" from that year, on store and on the sample (R8). Status is
   left out of this window for now. What can be typed, and how text becomes a value, is Studio's one rules file
   (`src/data/edit-rules.ts`, zod schemas from `src/data/attribute-rules.json`: store's
   registry plus a quantity's units and lower bound, which store does not enforce yet; the
@@ -531,7 +550,12 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   rule under it ("Give the unit: in or mm.") and Save waits. Never a check of a typed value
   anywhere else. Saving a person's edit on the fixture, or on store
   for a field store does take (a diameter today), writes it as an accepted claim
-  at once: a person's edit needs no citation to be believed. An agent's claim is never
+  at once: a person's edit needs no citation to be believed. An edit of one section's
+  fact with exactly one accepted value of its own replaces it: store's correction,
+  the old claim kept and tied to the new one, so its fact window says "Replaced";
+  no Undo, and the toast says the earlier value is kept (R28, `claimToReplace` in
+  `panels/section-edits.ts`). Several sections, two values, Build date or a value
+  read from the pipeline add, with Undo. An agent's claim is never
   changed this way; it stays a candidate until a review accepts or rejects it, same as
   before.
 - On the map a click selects one section, replacing the selection; a second click on
@@ -558,18 +582,20 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 - A move the app makes to show a selection is quiet (`requestFit` without `follow`): it
   does not change the "in view" list. Pass `follow` only when the person asked to go
   somewhere (search hit, the app name in the breadcrumb).
-- A claim chosen in the right panel opens the sources pop-up (`citation-dialog/`,
-  Figma section 21, `488:19869`; the owner, 2026-11-22): there is no detail docked at
-  the bottom of the panel. The pop-up is one claim at a time: its title is the claim
-  and its value; under it what is proposed for it (`ProposalCard`, a proposed end
-  told, "Ask the Agent about this", which closes the pop-up), whose record it is when
-  it comes from the section's history, and its sources, one `SourceCard` each (kind,
-  title, what it does and the map's edition and where, the words it quotes or "No
-  quote, scanned map", Open source when it has an address). A value typed in Studio
-  ("Studio edit") reads "Entered by hand", never a source. A claim cited to maps only
-  says a map is no build date. Then the section's other claims, one line each with
-  how many sources; a click swaps the pop-up to that one. No Identifier, Confidence or
-  role rows, no stepping. Show on map and Done close it, back to the row. A claim that
+- A row chosen in the right panel opens the fact window (`citation-dialog/`, Figma
+  section 30 over section 21's sources window; studio#21): there is no detail docked
+  at the bottom of the panel. Its title is the fact and the section; under it the
+  notice when the row is marked; then every claim of that fact as a card
+  (`ClaimCard`: the value, its period, who found it and who accepted it or who set
+  it, what it replaced, then its sources, one `SourceCard` each), "Accepted · n"
+  first, then "Proposed · n" with every citation of a proposal, a proposed end told
+  and "Ask the Agent about this". An accepted claim with no source is counted ("1
+  claim has no source"). Build date says it is read from the status and its cards are
+  those status claims. A value typed in Studio ("Studio edit") reads "Entered by
+  hand", never a source. Then "Other facts of this section" (the owner's words for
+  this window, 2026-11-29), one line each with how many sources; a click swaps the
+  window to that one. Edit (the section's Edit window, only for a fact it can change),
+  Show on map and Done close it, back to the row. A claim that
   is Unknown with nothing proposed opens nothing (Ask is in its menu). The Pipeline
   row opens the same pop-up with which pipeline and why. A source pill in an Agent's
   answer opens it too.

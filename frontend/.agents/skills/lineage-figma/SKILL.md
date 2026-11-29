@@ -311,3 +311,22 @@ fixed lines of board C are `agent-notice.tsx`; the empty chat's examples (board 
 out and Leads with sources numbered once (board C 4), the 720 wide chat (board D), a
 set found by a rule, the running minutes on a search card, and the inbox's proposals on
 the card. The grey block's colours are under AA on `muted` (a token question).
+
+Section "30. A section shows every fact it has" (`563:24267`, drawn with the owner and
+built 2026-11-29, studio#21, plan `2026-11-29-001`). Boards A to F: a section's own
+owner, with the warning icon when it is not its pipeline's (`563:24271`); Build date read
+from the status (`563:24676`); several claims on one fact, the latest shown and the icon
+on a contradiction (`563:25007`); links to other sections (`563:25450`); a proposal with
+every citation (`563:25827`); the hover card with the row's value (`563:26161`); the rules
+card (`563:26185`). Then the fact window in five states (`573:24980` one accepted claim,
+`573:25066` two that disagree, `573:25195` Unknown with a proposal, `574:25082` differs
+from the pipeline, `574:25177` Build date from status). In code: `AttributeRow`'s
+`notice` and `components/warning-mark.tsx` (the icon, in the text colour, with a stock
+Tooltip), `components/claim-card.tsx` (`ClaimCard`, frames in Figma, not a library
+component), `components/section-link-row.tsx` and the window in
+`screens/studio/citation-dialog/`. Where the code differs: the notice is one sentence
+built from the two values ("Sources disagree: 8 in and 10 in hold for the same years.");
+an own owner's card reads "Applies to: This section only", a pipeline's "From the
+pipeline <name>" as a link; the Build date group reads "Status · n accepted". Not drawn,
+built: "Replaced 12 in" on a card after a person's correction, and "1 claim has no
+source".

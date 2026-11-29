@@ -217,6 +217,10 @@ Everything here is optional, so a version 1 file still loads.
   the section's `Last seen` claim and a cut on its `Geometry` claim, so the section
   needs those claims for the proposal to be seen. Last seen stays Unknown while an end
   is only proposed.
+- `links` on a section, optional: its links to other sections, read only, under its
+  facts. Each has an `id`, a `relation` (`"same_as"`, `"overlaps"`, `"cut_from"`,
+  `"cut_into"`), the `otherSectionId` and a `status` (`"confirmed"` or `"proposed"`).
+  The sample has none.
 
 ## Words
 
