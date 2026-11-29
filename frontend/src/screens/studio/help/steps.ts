@@ -115,6 +115,7 @@ export interface HelpWord {
 
 /** The words a new reviewer meets on the screen. */
 export function helpWords(w: NetworkWords): readonly HelpWord[] {
+  const size = w.size?.attribute
   return [
     {
       term: "Section",
@@ -127,8 +128,7 @@ export function helpWords(w: NetworkWords): readonly HelpWord[] {
     },
     {
       term: "Claim",
-      meaning:
-        "One statement about one attribute of one section, such as its owner or its diameter.",
+      meaning: `One statement about one attribute of one section, such as its owner${w.size ? ` or its ${w.size.word}` : ""}.`,
     },
     {
       term: "Citation",
@@ -157,15 +157,21 @@ export function helpWords(w: NetworkWords): readonly HelpWord[] {
     },
     {
       term: "Not started",
-      meaning: "Neither Diameter nor Build date is cited.",
+      meaning: size
+        ? `Neither ${size} nor Build date is cited.`
+        : "Build date is not cited.",
     },
     {
       term: "In progress",
-      meaning: "One of Diameter and Build date is cited.",
+      meaning: size
+        ? `One of ${size} and Build date is cited.`
+        : "Never: one fact is cited or it is not.",
     },
     {
       term: "Sufficient",
-      meaning: "Diameter and Build date are both cited.",
+      meaning: size
+        ? `${size} and Build date are both cited.`
+        : "Build date is cited.",
     },
     { term: "Done", meaning: `Sufficient, and the section is in a ${w.line}.` },
   ]

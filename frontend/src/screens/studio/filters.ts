@@ -8,6 +8,7 @@ import {
 import { STATUS_LABEL } from "@/data/status"
 
 import type { StudioState } from "./studio-store"
+import { GAS_WORDS, type SizeFact } from "@/data/network-words"
 
 /*
  * Every filter behind the filter button, once each, in the order its chip is
@@ -47,6 +48,8 @@ export interface FilterWords {
   editionLabel: (editionId: string) => string
   /** A tracer's name; never written anywhere but the screen. */
   tracerName: (agentId: string) => string
+  /** The network's size fact; natural gas's when not given. */
+  size?: SizeFact | null
 }
 
 export interface Filter {
@@ -239,9 +242,9 @@ export const FILTERS: readonly Filter[] = [
     aboutSection: false,
     isOn: (s) => s.diameters.length > 0,
     off: { diameters: [] },
-    chip: (s) => ({
-      label: `Diameter ${s.diameters.join(", ")}`,
-      hint: "Only sections with one of these cited diameters. Unknown is left out.",
+    chip: (s, { size = GAS_WORDS.size }) => ({
+      label: `${size?.attribute} ${s.diameters.join(", ")}`,
+      hint: `Only sections with one of these cited ${size?.words}. Unknown is left out.`,
     }),
     criteria: (s) => ({ diameters: s.diameters }),
   },

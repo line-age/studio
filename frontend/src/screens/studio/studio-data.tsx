@@ -40,10 +40,10 @@ import type { Network, Section } from "@/data/schema"
 import { actionKey } from "@/data/store/write"
 import { statesBySection, type StatesLookup } from "@/data/us-states"
 
-import { DEFAULT_REQUIRED } from "@/data/status"
+import { requiredFor } from "@/data/status"
 import { filterCriteria, filterState } from "./filters"
 import { listFollowsMap, useStudio } from "./studio-store"
-import { WordsContext } from "./words-context"
+import { useWords, WordsContext } from "./words-context"
 
 /*
  * The loaded network plus what the Studio screen derives from it once: the
@@ -206,7 +206,8 @@ export function StudioDataProvider({
     },
     [fetched, loaded]
   )
-  const rule = DEFAULT_REQUIRED
+  const words = wordsOf(loaded)
+  const rule = useMemo(() => requiredFor(words), [words])
   const scope = useStudio((s) => s.scope)
 
   // These depend on the network only, not on the edition or the rule.
@@ -280,7 +281,7 @@ export function StudioDataProvider({
 
   return (
     <StudioDataContext value={value}>
-      <WordsContext value={wordsOf(loaded)}>{children}</WordsContext>
+      <WordsContext value={words}>{children}</WordsContext>
     </StudioDataContext>
   )
 }
@@ -393,7 +394,8 @@ export function useRevealSection(): (sectionId: string) => void {
 export function useCriteria(): SectionCriteria {
   // From the table in ./filters: a filter paused on Pipelines asks nothing.
   const parts = useStudio(useShallow(filterState))
-  const rule = DEFAULT_REQUIRED
+  const words = useWords()
+  const rule = useMemo(() => requiredFor(words), [words])
   const { owners, editionYears, statesOf } = useStudioData()
   return useMemo(
     () => ({
@@ -403,8 +405,9 @@ export function useCriteria(): SectionCriteria {
       editionYears,
       statesOf,
       rule,
+      words,
     }),
-    [parts, owners, editionYears, statesOf, rule]
+    [parts, owners, editionYears, statesOf, rule, words]
   )
 }
 

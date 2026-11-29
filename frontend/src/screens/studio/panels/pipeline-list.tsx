@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 
 import { ListCell } from "@/components/list-cell"
 import { ListGroupHeader } from "@/components/list-group-header"
@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils"
 import { AddToAgentMenu, useSelectionAttachments } from "../add-to-agent"
 import { usePanelWidth } from "../panel-width-context"
 import { usePipelineRowChanges, useSectionChanges } from "../pipeline-actions"
-import { DEFAULT_REQUIRED } from "@/data/status"
+import { requiredFor } from "@/data/status"
 import { useSelectionGroups, useStudioData } from "../studio-data"
 import { listFollowsMap, useStudio } from "../studio-store"
 import { EmptyList, FoundSections } from "./list-parts"
@@ -83,7 +83,7 @@ export function PipelineList({
   const { scope, network } = useStudioData()
   const hasSections = network.sections.length > 0
   const followsMap = useStudio(listFollowsMap)
-  const rule = DEFAULT_REQUIRED
+  const rule = useMemo(() => requiredFor(w), [w])
   const groups = useSelectionGroups()
   const select = useStudio((s) => s.select)
   const selectPipeline = useStudio((s) => s.selectPipeline)

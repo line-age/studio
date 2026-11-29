@@ -55,7 +55,8 @@ export function useFilterChips(widened: boolean): Chip[] {
   const parts = useStudio(useShallow(filterState))
   const takeOff = useStudio((s) => s.takeOff)
   const setWhole = useStudio((s) => s.setSearchPastFilters)
-  const past = searchPast(useWords())
+  const w = useWords()
+  const past = searchPast(w)
   // The words a chip needs for what the state holds by id.
   const words = useMemo<FilterWords>(() => {
     const editions = new Map(network.editions.map((e) => [e.id, e.label]))
@@ -63,8 +64,9 @@ export function useFilterChips(widened: boolean): Chip[] {
     return {
       editionLabel: (id) => editions.get(id) ?? id,
       tracerName: (id) => tracers.get(id) ?? "someone",
+      size: w.size,
     }
-  }, [network])
+  }, [network, w.size])
   if (widened) {
     return [
       {

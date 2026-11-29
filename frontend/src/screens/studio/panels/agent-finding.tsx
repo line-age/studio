@@ -12,7 +12,7 @@ import {
   type DecisionTone,
 } from "@/components/decision-card"
 import { Button } from "@/components/ui/button"
-import type { AgentFinding } from "@/data/agent/answer"
+import { ATTRIBUTE_LABEL, type AgentFinding } from "@/data/agent/answer"
 import { sectionLabel } from "@/data/derive"
 
 import { useStudioData } from "../studio-data"
@@ -65,7 +65,8 @@ function confidenceWords(f: AgentFinding): string {
 /** The card's title: what was found, as a fact would read. */
 function titleOf(f: AgentFinding): string {
   if (f.attribute === "owner") return `Owner: ${f.value}`
-  if (f.attribute === "diameter") return `Diameter: ${f.value}`
+  if (f.attribute === "diameter")
+    return `${ATTRIBUTE_LABEL[f.attribute]}: ${f.value}`
   return `Built: ${f.date_words}`
 }
 

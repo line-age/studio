@@ -1,4 +1,9 @@
-import { GAS_WORDS, wordsOf, type NetworkWords } from "@/data/network-words"
+import {
+  GAS_WORDS,
+  SIZE_FACTS,
+  wordsOf,
+  type NetworkWords,
+} from "@/data/network-words"
 import { buildDateOf, factRow, FROM_PIPELINE_KEYS } from "../facts"
 import { shortId } from "../short-id"
 import { shownBy, yearOf } from "../evidence"
@@ -133,7 +138,8 @@ const ATTRIBUTES: { attribute: string; key: string | null }[] = [
   { attribute: "Name", key: "name" },
   { attribute: "Owner", key: "owner" },
   { attribute: "Operator", key: "operator" },
-  { attribute: "Diameter", key: "diameter" },
+  // The size fact of whichever network the section is in.
+  ...SIZE_FACTS.map(({ attribute, key }) => ({ attribute, key })),
   { attribute: "Status", key: "status" },
   { attribute: "First seen", key: null },
   { attribute: "Last seen", key: null },
@@ -142,6 +148,13 @@ const ATTRIBUTES: { attribute: string; key: string | null }[] = [
 ]
 
 const ATTRIBUTE_KEYS = new Map(ATTRIBUTES.map((a) => [a.attribute, a.key]))
+
+/** The attributes listed on a network: no other network's size fact. */
+const listedFor = (w: NetworkWords) =>
+  ATTRIBUTES.filter(
+    ({ key }) =>
+      key === w.size?.key || !SIZE_FACTS.some((fact) => fact.key === key)
+  )
 
 /** Store's attribute_key for a section attribute Studio shows; null when the
  * attribute is narrative or computed and has no claim of its own to write. */
@@ -652,37 +665,41 @@ function rowValues(
 ): ClaimValue[] {
   const holdsName =
     (row.accepted.name ?? []).length > 0 || (row.candidates.name ?? 0) > 0
-  return ATTRIBUTES.filter(
-    ({ attribute }) => attribute !== "Name" || holdsName
-  ).map(({ attribute, key }) => {
-    if (attribute === "First seen") {
-      return { attribute, value: firstSeenWords(row.shown_years), proposals: 0 }
-    }
-    if (attribute === "Last seen") {
+  return listedFor(w)
+    .filter(({ attribute }) => attribute !== "Name" || holdsName)
+    .map(({ attribute, key }) => {
+      if (attribute === "First seen") {
+        return {
+          attribute,
+          value: firstSeenWords(row.shown_years),
+          proposals: 0,
+        }
+      }
+      if (attribute === "Last seen") {
+        return {
+          attribute,
+          value: lastSeenWords(row.shown_years, row.gone_year ?? null),
+          proposals: 0,
+        }
+      }
+      if (attribute === "Build date") {
+        const stated = (row.accepted.status ?? []).map((c) =>
+          statedFromRow("status", c)
+        )
+        return {
+          attribute,
+          value: buildDateFrom(stated)?.value ?? null,
+          proposals: 0,
+        }
+      }
+      if (key === null) return { attribute, value: null, proposals: 0 }
+      const stated = (row.accepted[key] ?? []).map((c) => statedFromRow(key, c))
       return {
         attribute,
-        value: lastSeenWords(row.shown_years, row.gone_year ?? null),
-        proposals: 0,
+        ...rowWords(key, stated, pipelineSaid(pipeline, attribute), w),
+        proposals: row.candidates[key] ?? 0,
       }
-    }
-    if (attribute === "Build date") {
-      const stated = (row.accepted.status ?? []).map((c) =>
-        statedFromRow("status", c)
-      )
-      return {
-        attribute,
-        value: buildDateFrom(stated)?.value ?? null,
-        proposals: 0,
-      }
-    }
-    if (key === null) return { attribute, value: null, proposals: 0 }
-    const stated = (row.accepted[key] ?? []).map((c) => statedFromRow(key, c))
-    return {
-      attribute,
-      ...rowWords(key, stated, pipelineSaid(pipeline, attribute), w),
-      proposals: row.candidates[key] ?? 0,
-    }
-  })
+    })
 }
 
 /**
@@ -756,145 +773,145 @@ export function toDetail(
         c.citations.length > 0 &&
         valueOf(statedFromClaim(c)) !== null
     )
-  const claims: Claim[] = ATTRIBUTES.filter(
-    ({ attribute }) => attribute !== "Name" || holdsName
-  ).map(({ attribute, key }) => {
-    if (attribute === "First seen") {
-      const value = firstSeenWords(shownYears)
-      const first = Math.min(...shownYears)
-      return {
-        attribute,
-        value,
-        citations:
-          value === null
-            ? []
-            : shown
-                .filter((c) => sheetYear(c) === first)
-                .map((c) => toCitation(c)),
-        proposals: [],
+  const claims: Claim[] = listedFor(w)
+    .filter(({ attribute }) => attribute !== "Name" || holdsName)
+    .map(({ attribute, key }) => {
+      if (attribute === "First seen") {
+        const value = firstSeenWords(shownYears)
+        const first = Math.min(...shownYears)
+        return {
+          attribute,
+          value,
+          citations:
+            value === null
+              ? []
+              : shown
+                  .filter((c) => sheetYear(c) === first)
+                  .map((c) => toCitation(c)),
+          proposals: [],
+        }
       }
-    }
-    if (attribute === "Last seen") {
-      const value = lastSeenWords(shownYears, goneYear)
-      // The last map that shows it, and the next one, which does not.
-      const last = shown.find((c) => sheetYear(c) === Math.max(...shownYears))
-      return {
-        attribute,
-        value,
-        citations:
-          value === null || !last ? [] : [toCitation(last), ...goneCitations],
-        proposals: [],
+      if (attribute === "Last seen") {
+        const value = lastSeenWords(shownYears, goneYear)
+        // The last map that shows it, and the next one, which does not.
+        const last = shown.find((c) => sheetYear(c) === Math.max(...shownYears))
+        return {
+          attribute,
+          value,
+          citations:
+            value === null || !last ? [] : [toCitation(last), ...goneCitations],
+          proposals: [],
+        }
       }
-    }
-    if (attribute === "Build date") {
-      const status = newest(
+      if (attribute === "Build date") {
+        const status = newest(
+          inScope.filter(
+            (c) =>
+              c.attribute_key === "status" &&
+              c.status === "accepted" &&
+              c.citations.length > 0
+          )
+        )
+        const statedOf = new Map(
+          status.map((c) => [statedFromClaim(c, Boolean(c.inherited_from)), c])
+        )
+        const read = buildDateFrom([...statedOf.keys()])
+        const from = (read?.from ?? []).map((s) => statedOf.get(s)!)
+        return {
+          attribute,
+          value: read?.value ?? null,
+          citations: from.flatMap(cite),
+          proposals: [],
+          // Its cards are the status claims it is read from.
+          entries: from.map((c) =>
+            entryOf(
+              c,
+              STATUS_WORDS[c.value_text ?? ""] ?? c.value_text!,
+              "accepted",
+              inScope
+            )
+          ),
+        }
+      }
+      if (key === null) {
+        return { attribute, value: null, citations: [], proposals: [] }
+      }
+      const stated = newest(
         inScope.filter(
           (c) =>
-            c.attribute_key === "status" &&
+            c.attribute_key === key &&
             c.status === "accepted" &&
             c.citations.length > 0
         )
       )
       const statedOf = new Map(
-        status.map((c) => [statedFromClaim(c, Boolean(c.inherited_from)), c])
+        stated.map((c) => [statedFromClaim(c, Boolean(c.inherited_from)), c])
       )
-      const read = buildDateFrom([...statedOf.keys()])
-      const from = (read?.from ?? []).map((s) => statedOf.get(s)!)
-      return {
-        attribute,
-        value: read?.value ?? null,
-        citations: from.flatMap(cite),
-        proposals: [],
-        // Its cards are the status claims it is read from.
-        entries: from.map((c) =>
-          entryOf(
-            c,
-            STATUS_WORDS[c.value_text ?? ""] ?? c.value_text!,
-            "accepted",
-            inScope
+      const behind = claimsOf(key, [...statedOf.keys()])
+      const fromLine = pipelineSaid(pipeline?.claims ?? null, attribute)
+      const { value, only, notice, fromPipeline } = wordRow(
+        key,
+        behind,
+        fromLine,
+        w
+      )
+      // No value of its own: the pipeline's claims, each its card.
+      const lineClaims = fromPipeline
+        ? pipeline!.claims.filter(
+            (c) => c.attribute === attribute && c.value !== null
           )
-        ),
-      }
-    }
-    if (key === null) {
-      return { attribute, value: null, citations: [], proposals: [] }
-    }
-    const stated = newest(
-      inScope.filter(
+        : []
+      const words = wordsFor(key)
+      const candidates = feature.claims.filter(
+        (c) =>
+          c.attribute_key === key &&
+          c.status === "candidate" &&
+          c.citations.length > 0 &&
+          valueOf(statedFromClaim(c)) !== null
+      )
+      const uncited = inScope.filter(
         (c) =>
           c.attribute_key === key &&
           c.status === "accepted" &&
-          c.citations.length > 0
-      )
-    )
-    const statedOf = new Map(
-      stated.map((c) => [statedFromClaim(c, Boolean(c.inherited_from)), c])
-    )
-    const behind = claimsOf(key, [...statedOf.keys()])
-    const fromLine = pipelineSaid(pipeline?.claims ?? null, attribute)
-    const { value, only, notice, fromPipeline } = wordRow(
-      key,
-      behind,
-      fromLine,
-      w
-    )
-    // No value of its own: the pipeline's claims, each its card.
-    const lineClaims = fromPipeline
-      ? pipeline!.claims.filter(
-          (c) => c.attribute === attribute && c.value !== null
-        )
-      : []
-    const words = wordsFor(key)
-    const candidates = feature.claims.filter(
-      (c) =>
-        c.attribute_key === key &&
-        c.status === "candidate" &&
-        c.citations.length > 0 &&
-        valueOf(statedFromClaim(c)) !== null
-    )
-    const uncited = inScope.filter(
-      (c) =>
-        c.attribute_key === key &&
-        c.status === "accepted" &&
-        c.citations.length === 0 &&
-        words(statedFromClaim(c)) !== null
-    ).length
-    return {
-      ...(only?.id ? { id: only.id } : {}),
-      attribute,
-      ...(only?.valid ? { valid: only.valid } : {}),
-      ...(only?.createdAt ? { madeAt: only.createdAt.slice(0, 10) } : {}),
-      value,
-      citations:
-        value === null
-          ? []
-          : fromPipeline
-            ? lineClaims.flatMap((c) => c.citations)
-            : behind.flatMap((s) => cite(statedOf.get(s)!)),
-      proposals: proposalsOf(feature.claims, key),
-      ...(notice ? { notice } : {}),
-      ...(fromPipeline ? { fromPipeline } : {}),
-      entries: [
-        ...behind.map((s) =>
-          entryOf(statedOf.get(s)!, words(s)!, "accepted", inScope)
-        ),
-        ...lineClaims.map((c): ClaimEntry => ({
-          ...(c.id ? { id: c.id } : {}),
-          value: c.value!,
-          state: "accepted",
-          ...(c.valid ? { valid: c.valid } : {}),
-          ...(c.madeAt ? { madeAt: c.madeAt } : {}),
-          fromPipeline: pipeline!.id,
-          replaced: [],
-          citations: c.citations,
-        })),
-        ...newest(candidates).map((c) =>
-          entryOf(c, valueOf(statedFromClaim(c))!, "proposed", inScope)
-        ),
-      ],
-      ...(uncited > 0 ? { uncited } : {}),
-    }
-  })
+          c.citations.length === 0 &&
+          words(statedFromClaim(c)) !== null
+      ).length
+      return {
+        ...(only?.id ? { id: only.id } : {}),
+        attribute,
+        ...(only?.valid ? { valid: only.valid } : {}),
+        ...(only?.createdAt ? { madeAt: only.createdAt.slice(0, 10) } : {}),
+        value,
+        citations:
+          value === null
+            ? []
+            : fromPipeline
+              ? lineClaims.flatMap((c) => c.citations)
+              : behind.flatMap((s) => cite(statedOf.get(s)!)),
+        proposals: proposalsOf(feature.claims, key),
+        ...(notice ? { notice } : {}),
+        ...(fromPipeline ? { fromPipeline } : {}),
+        entries: [
+          ...behind.map((s) =>
+            entryOf(statedOf.get(s)!, words(s)!, "accepted", inScope)
+          ),
+          ...lineClaims.map((c): ClaimEntry => ({
+            ...(c.id ? { id: c.id } : {}),
+            value: c.value!,
+            state: "accepted",
+            ...(c.valid ? { valid: c.valid } : {}),
+            ...(c.madeAt ? { madeAt: c.madeAt } : {}),
+            fromPipeline: pipeline!.id,
+            replaced: [],
+            citations: c.citations,
+          })),
+          ...newest(candidates).map((c) =>
+            entryOf(c, valueOf(statedFromClaim(c))!, "proposed", inScope)
+          ),
+        ],
+        ...(uncited > 0 ? { uncited } : {}),
+      }
+    })
 
   const removalById = new Map(removals.map((f) => [f.id, f]))
   const proposedEnds = section.proposedEnds.map((end) => {

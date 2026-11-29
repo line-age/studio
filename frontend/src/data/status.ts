@@ -1,3 +1,4 @@
+import { GAS_WORDS, type NetworkWords } from "./network-words"
 import type { Section } from "./schema"
 
 /*
@@ -36,7 +37,14 @@ export const STATUS_LABEL: Record<SectionStatus, string> = {
 /** The rule: the attributes that must be cited for sufficient data. */
 export type StatusRule = readonly string[]
 
-export const DEFAULT_REQUIRED: StatusRule = ["Diameter", "Build date"]
+/** The rule on a network: its size fact, and when it was built. */
+export const requiredFor = (w: NetworkWords): StatusRule => [
+  ...(w.size ? [w.size.attribute] : []),
+  "Build date",
+]
+
+/** The rule on natural gas. */
+export const DEFAULT_REQUIRED: StatusRule = requiredFor(GAS_WORDS)
 
 /**
  * Claims the Edit sections window does not change: they are the pipeline's,

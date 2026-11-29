@@ -33,6 +33,24 @@ export interface NetworkWords {
   Lines: string
   /** What one is, as Help's Words list starts its meaning. */
   whole: string
+  /** The fact that says how big a section is; null when the network has none. */
+  size: SizeFact | null
+}
+
+/** A network's size fact: a pipe's diameter, a line's voltage. */
+export interface SizeFact {
+  /** Its row, as a section's claim is named: "Diameter". */
+  attribute: string
+  /** Store's key for it: "diameter". */
+  key: string
+  /** Inside a sentence: "diameter", "diameters". */
+  word: string
+  words: string
+  /** The unit its values end with ("31 in"), and the unit in words. */
+  unit: string
+  units: string
+  /** A number a person might type for one. */
+  example: string
 }
 
 export const GAS_WORDS: NetworkWords = {
@@ -42,6 +60,15 @@ export const GAS_WORDS: NetworkWords = {
   Line: "Pipeline",
   Lines: "Pipelines",
   whole: "One named system of pipe as a whole",
+  size: {
+    attribute: "Diameter",
+    key: "diameter",
+    word: "diameter",
+    words: "diameters",
+    unit: "in",
+    units: "inches",
+    example: "31",
+  },
 }
 
 const WORDS: Partial<Record<string, NetworkWords>> = { gas: GAS_WORDS }
@@ -50,3 +77,8 @@ const WORDS: Partial<Record<string, NetworkWords>> = { gas: GAS_WORDS }
 export function wordsOf(network: { network?: string }): NetworkWords {
   return WORDS[network.network ?? "gas"] ?? GAS_WORDS
 }
+
+/** Every network's size fact, for naming a row whatever network is on screen. */
+export const SIZE_FACTS: readonly SizeFact[] = Object.values(WORDS).flatMap(
+  (words) => words?.size ?? []
+)

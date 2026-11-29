@@ -39,7 +39,8 @@ import { ShowPanels } from "./panel-toggle"
 import { AgentPanel } from "./panels/agent-panel"
 import { PipelinesPanel, SEARCH_INPUT_ID } from "./panels/pipelines-panel"
 import { PropertiesPanel } from "./panels/properties-panel"
-import { DEFAULT_REQUIRED } from "@/data/status"
+import { wordsOf } from "@/data/network-words"
+import { requiredFor } from "@/data/status"
 import { SidePanel } from "./side-panel"
 import {
   StudioDataProvider,
@@ -462,7 +463,7 @@ function useLinkedView(linked: UrlView) {
       const section = linked.section ? sectionById.get(linked.section) : null
       // A link that names a pipeline opens on it, with the pipelines listed.
       const pipeline = linked.pipeline
-        ? summarise(network, DEFAULT_REQUIRED, "pipelines").find(
+        ? summarise(network, requiredFor(wordsOf(network)), "pipelines").find(
             (row) => row.pipeline && row.id === linked.pipeline
           )
         : undefined

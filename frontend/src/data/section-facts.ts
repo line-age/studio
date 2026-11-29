@@ -1,7 +1,6 @@
 import { GAS_WORDS, wordsOf, type NetworkWords } from "./network-words"
 import {
   COMPANY_ATTRIBUTE,
-  DIAMETER_ATTRIBUTE,
   formatCount,
   lengthKm,
   pipelineLabel,
@@ -62,6 +61,7 @@ export function sectionFacts(
       )
     ),
   ]
+  const { size } = wordsOf(network)
   const valueOf = (attribute: string) =>
     section.values.find((row) => row.attribute === attribute)?.value ?? null
   const ownerRow = section.values.find((r) => r.attribute === COMPANY_ATTRIBUTE)
@@ -84,7 +84,9 @@ export function sectionFacts(
             ? owners.join(", ")
             : null,
       },
-      { label: DIAMETER_ATTRIBUTE, value: valueOf(DIAMETER_ATTRIBUTE) },
+      ...(size
+        ? [{ label: size.attribute, value: valueOf(size.attribute) }]
+        : []),
       { label: FIRST_SEEN_ATTRIBUTE, value: valueOf(FIRST_SEEN_ATTRIBUTE) },
       { label: LAST_SEEN_ATTRIBUTE, value: valueOf(LAST_SEEN_ATTRIBUTE) },
       { label: "Length", value: formatLength(lengthKm(section)) },

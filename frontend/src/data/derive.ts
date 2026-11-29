@@ -685,7 +685,6 @@ export function summarise(
 /** The attribute that holds the company, and the one that holds the build year. */
 export const COMPANY_ATTRIBUTE = "Owner"
 export const BUILD_DATE_ATTRIBUTE = "Build date"
-export const DIAMETER_ATTRIBUTE = "Diameter"
 
 /** How a proposed end takes a section: the whole of it, or a part (a cut). */
 export const PROPOSED_ENDS = ["end", "cut"] as const
@@ -755,6 +754,8 @@ export interface SectionCriteria {
   states: readonly string[]
   /** The status rule: the attributes that must be cited. */
   rule: StatusRule
+  /** The network's words: which fact its size filter reads. Natural gas's when not given. */
+  words?: NetworkWords
   /**
    * The owners of each section's pipeline (`ownersBySection`). Owner is a
    * claim on the pipeline; without this no section has a company.
@@ -969,7 +970,11 @@ export function sectionMatches(
   if (criteria.changedOnly && !section.changedSinceReview) return false
   if (criteria.diameters.length > 0) {
     // An Unknown diameter is none of these; one of several cited is enough.
-    if (!diameterOf(section).some((d) => criteria.diameters.includes(d)))
+    if (
+      !diameterOf(section, criteria.words).some((d) =>
+        criteria.diameters.includes(d)
+      )
+    )
       return false
   }
   if (criteria.states.length > 0) {
@@ -1066,8 +1071,11 @@ export function rangeNarrows(
  * It is the row's value, what holds now: a filter finds a section under its
  * latest diameter only, never an earlier one.
  */
-export function diameterOf(section: Section): readonly string[] {
-  const value = valueOf(section, DIAMETER_ATTRIBUTE)
+export function diameterOf(
+  section: Section,
+  w: NetworkWords = GAS_WORDS
+): readonly string[] {
+  const value = w.size ? valueOf(section, w.size.attribute) : null
   return value === null ? [] : [value]
 }
 
