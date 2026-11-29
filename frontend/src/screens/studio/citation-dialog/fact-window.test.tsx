@@ -2,7 +2,16 @@ import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { factNetwork } from "@/test/fact-payloads"
+import type { Network } from "@/data/schema"
+import {
+  factClaim,
+  factFeatures,
+  factNetwork,
+  page,
+  SECTION,
+} from "@/test/fact-payloads"
+import { toNetwork } from "@/test/full-network"
+import { rowsFor } from "@/test/store-payloads"
 
 import { StudioScreen } from "../studio-screen"
 import { useCamera, useStudio } from "../studio-store"
@@ -12,9 +21,10 @@ import { useCamera, useStudio } from "../studio-store"
  * on invented store answers read through to-network.ts as Studio reads them.
  */
 
+const data = vi.hoisted(() => ({ network: null as null | (() => Network) }))
 vi.mock("@/data/load-network", async (original) => ({
   ...(await original<typeof import("@/data/load-network")>()),
-  loadNetwork: () => Promise.resolve(factNetwork()),
+  loadNetwork: () => Promise.resolve((data.network ?? factNetwork)()),
 }))
 vi.mock("../map/map-area", () => ({ MapArea: () => null }))
 
@@ -36,6 +46,7 @@ async function openFact(attribute: string) {
 }
 
 beforeEach(() => {
+  data.network = null
   localStorage.clear()
   window.history.replaceState(null, "", "/")
   useStudio.setState(useStudio.getInitialState(), true)
@@ -167,5 +178,110 @@ describe("the fact window", () => {
     row.focus()
     await user.keyboard("{Enter}")
     expect(screen.getByRole("dialog", { name: "Diameter" })).toBeVisible()
+  })
+
+  it("reads Build date from the status, says so, and shows those status claims", async () => {
+    data.network = () => {
+      const features = factFeatures()
+      features[0].claims.push(
+        factClaim(
+          "uc",
+          "status",
+          { value_text: "under_construction" },
+          { valid_edtf: "1939" }
+        ),
+        factClaim(
+          "op",
+          "status",
+          { value_text: "operational" },
+          { valid_edtf: "1940/.." }
+        )
+      )
+      return factNetwork(features)
+    }
+    const { window } = await openFact("Build date")
+    expect(window).toHaveTextContent(
+      "A section has no build date of its own. This is read from its status"
+    )
+    const cards = within(group(window, "Status · 2 accepted")).getAllByRole(
+      "listitem",
+      { name: /^(Under construction|In operation)$/ }
+    )
+    expect(cards.map((c) => c.getAttribute("aria-label"))).toEqual([
+      "Under construction",
+      "In operation",
+    ])
+    expect(cards[1]).toHaveTextContent("PeriodFrom 1940")
+  })
+
+  it("says which value a person's correction replaced", async () => {
+    data.network = () => {
+      const features = factFeatures()
+      const cite = features[0].claims.find((c) => c.id === "d-cite")!
+      cite.status = "rejected"
+      cite.reviews = [
+        {
+          verdict: "correct",
+          reviewer_name: "Sample Person",
+          created_at: "2026-11-26T10:00:00Z",
+          replaced_by_claim_id: "d-hand",
+        },
+      ]
+      return factNetwork(features)
+    }
+    const { window } = await openFact("Diameter")
+    const card = within(group(window, "Accepted · 1")).getByRole("listitem", {
+      name: "8 in",
+    })
+    expect(card).toHaveTextContent("Replaced10 in")
+    // One value holds: no mark.
+    expect(within(window).queryByRole("img")).toBeNull()
+  })
+
+  it("says a section's own owner differs from its pipeline's, and applies to it only", async () => {
+    const LINE = "60000000-0000-4000-8000-000000000011"
+    data.network = () => {
+      const features = factFeatures()
+      features[0].claims.push(
+        factClaim("own-owner", "owner", { value_text: "Harlow Gas Co." })
+      )
+      const line = {
+        id: LINE,
+        label: "Calder Valley",
+        created_at: null,
+        dates: null,
+        links: [],
+        inherited_claims: [],
+        claims: [
+          factClaim(
+            "line-owner",
+            "owner",
+            { value_text: "Calder Gas Co." },
+            { citations: [page("line")] }
+          ),
+        ],
+      }
+      return toNetwork("Fact test network", rowsFor(features), features, {
+        lines: [line],
+        links: [
+          {
+            id: "member",
+            from_feature_id: SECTION,
+            to_feature_id: LINE,
+            relation: "part_of",
+            status: "confirmed",
+          },
+        ],
+      })
+    }
+    const { window } = await openFact("Owner")
+    expect(window).toHaveTextContent(
+      "Differs from the pipeline, which has Calder Gas Co. One of the two may be wrong."
+    )
+    expect(
+      within(group(window, "Accepted · 1")).getByRole("listitem", {
+        name: "Harlow Gas Co.",
+      })
+    ).toHaveTextContent("Applies toThis section only")
   })
 })
