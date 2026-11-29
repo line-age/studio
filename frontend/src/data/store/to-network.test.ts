@@ -23,7 +23,7 @@ import {
 import { claimValues } from "@/data/schema"
 
 import { StoreError } from "./client"
-import { factFeatures, factNetwork } from "@/test/fact-payloads"
+import { factClaim, factFeatures, factNetwork, map } from "@/test/fact-payloads"
 import { toNetwork } from "@/test/full-network"
 
 import { attributeStoreKey, toDetail, toSummary } from "./to-network"
@@ -656,5 +656,61 @@ describe("a row: what holds now", () => {
     const network = factNetwork()
     const [section] = network.sections
     expect(claimValues(section.claims!)).toEqual(section.values)
+  })
+})
+
+describe("Build date, read from the status", () => {
+  const withStatus = (...claims: ReturnType<typeof factClaim>[]) => {
+    const features = factFeatures()
+    features[0].claims = [
+      ...features[0].claims.filter((c) => c.attribute_key !== "status"),
+      ...claims,
+    ]
+    return factNetwork(features).sections[0]
+  }
+  const building = factClaim(
+    "uc",
+    "status",
+    { value_text: "under_construction" },
+    { valid_edtf: "1939", created_at: "2026-11-20T10:00:00Z" }
+  )
+  const running = factClaim(
+    "op",
+    "status",
+    { value_text: "operational" },
+    { valid_edtf: "1940/..", created_at: "2026-11-21T10:00:00Z" }
+  )
+  const value = (section: ReturnType<typeof withStatus>, attribute: string) =>
+    section.values.find((v) => v.attribute === attribute)?.value
+
+  it("reads under construction and in operation, each cited to a text, as a span", () => {
+    const section = withStatus(building, running)
+    expect(value(section, "Build date")).toBe("1939 to 1940")
+    // Status shows what holds latest.
+    expect(value(section, "Status")).toBe("operational")
+  })
+
+  it("shows the status claims it is read from as its cards", () => {
+    const section = withStatus(building, running)
+    const build = section.claims!.find((c) => c.attribute === "Build date")!
+    // In the order they happened: built, then in operation.
+    expect(build.entries!.map((e) => [e.id, e.value])).toEqual([
+      ["uc", "Under construction"],
+      ["op", "In operation"],
+    ])
+    expect(claimValues(section.claims!)).toEqual(section.values)
+  })
+
+  it("never reads it from a status cited only to a map", () => {
+    const section = withStatus(
+      factClaim(
+        "op-map",
+        "status",
+        { value_text: "operational" },
+        { valid_edtf: "1931", citations: [map(1931)] }
+      )
+    )
+    expect(value(section, "Build date")).toBeNull()
+    expect(value(section, "Status")).toBe("Shown by 1931")
   })
 })

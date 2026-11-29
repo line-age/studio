@@ -18,7 +18,11 @@ import {
 } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDetailLookup, useSectionDetail } from "@/data/detail-store"
-import { pipelineLabel, sectionLabel } from "@/data/derive"
+import {
+  BUILD_DATE_ATTRIBUTE,
+  pipelineLabel,
+  sectionLabel,
+} from "@/data/derive"
 import { shortId } from "@/data/short-id"
 import {
   BY_HAND_SOURCE,
@@ -272,11 +276,14 @@ function ClaimBody({
   )
   // A map shows a line was there by its date; it never says when it was built.
   const mapsOnly =
+    claim.attribute !== BUILD_DATE_ATTRIBUTE &&
     accepted.length > 0 &&
     accepted.every((e) =>
       e.citations.every((c) => c.sourceKind === "map_sheet")
     )
   const uncited = claim.uncited ?? 0
+  // Build date has no claims of its own: its cards are status claims.
+  const readFromStatus = claim.attribute === BUILD_DATE_ATTRIBUTE
   const key = attributeStoreKey(claim.attribute)
   const pair = notice && key ? contradiction(key, accepted) : null
   // Citations from the section's history in a claim that is not wholly so.
@@ -294,15 +301,29 @@ function ClaimBody({
           <span>{notice}</span>
         </p>
       )}
+      {readFromStatus && (
+        <p className="rounded-lg bg-muted px-2.5 py-2 type-ui-sm">
+          A section has no build date of its own. This is read from its status:
+          under construction in a year, or in operation from one.
+        </p>
+      )}
       {accepted.length === 0 ? (
         <p className="flex items-center gap-2 type-ui-xs text-muted-foreground">
           <StatusLabel status="unknown" size="sm" />
-          {ends.some((end) => end.kind === "end")
-            ? "No accepted claim yet. Confirming cites both editions."
-            : "No accepted claim yet."}
+          {readFromStatus
+            ? "No status claim says when it was built."
+            : ends.some((end) => end.kind === "end")
+              ? "No accepted claim yet. Confirming cites both editions."
+              : "No accepted claim yet."}
         </p>
       ) : (
-        <EntryGroup label={`Accepted · ${accepted.length}`}>
+        <EntryGroup
+          label={
+            readFromStatus
+              ? `Status · ${accepted.length} accepted`
+              : `Accepted · ${accepted.length}`
+          }
+        >
           {accepted.map((entry, i) => (
             <EntryCard
               key={entry.id ?? i}

@@ -114,8 +114,9 @@ describe("Studio panels", () => {
       // No owner of its own: the pipeline's, as a plain value.
       expect.stringContaining("OwnerYew Fuel Co., Alder Gas Co."),
       "OperatorUnknown",
-      expect.stringContaining("Build dateUnknown"),
+      expect.stringContaining("StatusUnknown"),
       expect.stringContaining("1 proposal"),
+      expect.stringContaining("Build dateUnknown"),
     ])
     expect(rows[0]).toHaveTextContent(/^Pipeline/)
   })

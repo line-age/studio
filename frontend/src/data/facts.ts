@@ -267,3 +267,88 @@ export function factRow(
     ...(own.length === 0 && shown.length > 0 ? { fromPipeline: true } : {}),
   }
 }
+
+/** A status claim as Build date reads it: store's word, its period, and whether only maps cite it. */
+export interface StatusSaid extends Stated {
+  /** Cited only to a map: it says a line was drawn, not when it was built. */
+  mapOnly: boolean
+}
+
+const UNDER_CONSTRUCTION = "under_construction"
+const OPERATIONAL = "operational"
+
+/** The year a period says, from its start; an open start gives its end ("by"). */
+const yearFrom = (p: Period) => (Number.isFinite(p.start) ? p.start : p.end)
+
+/**
+ * A section's Build date, worked out from its accepted status claims (R5):
+ * under construction in a year and in operation from a later one read
+ * "1939 to 1940"; under construction alone "Under construction in 1939"; in
+ * operation alone "In service by 1940". Only those two words count, never a
+ * status cited only to a map, and never one with no period. A period Studio
+ * cannot read is given as written. With several, the latest construction and
+ * the earliest operation are read. null when none fills it.
+ */
+export function buildDateOf<T extends StatusSaid>(
+  claims: readonly T[]
+): { value: string; from: T[] } | null {
+  const usable = claims.filter((c) => !c.mapOnly && c.valid)
+  const building = latest(
+    usable.filter((c) => c.value === UNDER_CONSTRUCTION)
+  )[0]
+  const running = usable
+    .filter((c) => c.value === OPERATIONAL)
+    .map((c) => ({ c, p: periodOf(c.valid) }))
+    .sort((a, b) =>
+      a.p && b.p ? yearFrom(a.p) - yearFrom(b.p) : a.p ? -1 : b.p ? 1 : 0
+    )[0]?.c
+  const at = (c: T) => {
+    const p = periodOf(c.valid)
+    return p ? yearFrom(p) : null
+  }
+  if (building && running) {
+    const [from, to] = [at(building), at(running)]
+    if (from !== null && to !== null && from < to) {
+      return { value: `${from} to ${to}`, from: [building, running] }
+    }
+  }
+  if (running) {
+    const year = at(running)
+    return {
+      value:
+        year !== null
+          ? `In service by ${year}`
+          : `In service, ${running.valid}`,
+      from: [running],
+    }
+  }
+  if (building) {
+    const year = at(building)
+    return {
+      value:
+        year !== null
+          ? `Under construction in ${year}`
+          : `Under construction, ${building.valid}`,
+      from: [building],
+    }
+  }
+  return null
+}
+
+/**
+ * The years a Build date row covers, for the filter (R9): "1939 to 1940" is
+ * 1939 to 1940; "In service by 1940" is 1940 or earlier; any other words with
+ * a year are that year. null with no year.
+ */
+export function buildSpanOf(
+  words: string | null
+): { from: number; to: number } | null {
+  if (words === null) return null
+  const range = /^(\d{4}) to (\d{4})$/.exec(words)
+  if (range) return { from: Number(range[1]), to: Number(range[2]) }
+  const year = Number(/\d{4}/.exec(words)?.[0])
+  if (!year) return null
+  return /^In service by /.test(words)
+    ? { from: -Infinity, to: year }
+    : { from: year, to: year }
+}

@@ -50,17 +50,17 @@ const owners = ownersBySection(network)
 describe("sectionStats", () => {
   it("counts a claim as cited only when it has a value", () => {
     // Owner and Operator rows are a section's too, read from its pipeline:
-    // North line has owners and no operator.
+    // North line has owners and no operator. Build date is read from Status.
     expect(sectionStats(network.sections[0])).toEqual({
-      total: 4,
-      cited: 3,
+      total: 5,
+      cited: 4,
       unknown: 1,
       proposals: 0,
     })
     expect(sectionStats(network.sections[1])).toEqual({
-      total: 4,
+      total: 5,
       cited: 1,
-      unknown: 3,
+      unknown: 4,
       proposals: 1,
     })
   })
@@ -169,9 +169,9 @@ describe("summarise", () => {
 
   it("adds up the claims of a pipeline", () => {
     expect(summaries[0].stats).toEqual({
-      total: 8,
-      cited: 4,
-      unknown: 4,
+      total: 10,
+      cited: 5,
+      unknown: 5,
       proposals: 1,
     })
     expect(summaries[0].bounds).toEqual([0, 10, 2, 11])
@@ -536,7 +536,11 @@ describe("citedClaims", () => {
 describe("editableAttributes", () => {
   it("lists a section's own claim attributes, in the order they first appear", () => {
     const [s1] = testNetwork().sections
-    expect(editableAttributes([s1])).toEqual(["Diameter", "Build date"])
+    expect(editableAttributes([s1])).toEqual([
+      "Diameter",
+      "Status",
+      "Build date",
+    ])
   })
 
   it("never offers Name, Owner or Operator: the pipeline's, not the section's", () => {
@@ -547,13 +551,18 @@ describe("editableAttributes", () => {
     ])
     expect(editableAttributes([withPipelineFields])).toEqual([
       "Diameter",
+      "Status",
       "Build date",
     ])
   })
 
   it("merges several sections' attributes without repeating one", () => {
     const [s1, , s3] = testNetwork().sections
-    expect(editableAttributes([s1, s3])).toEqual(["Diameter", "Build date"])
+    expect(editableAttributes([s1, s3])).toEqual([
+      "Diameter",
+      "Status",
+      "Build date",
+    ])
   })
 })
 
@@ -621,5 +630,25 @@ describe("applySectionEdits", () => {
         .filter((s) => ["s-1", "s-3"].includes(s.id))
         .map((s) => s.claims!.find((c) => c.attribute === "Diameter")!.value)
     ).toEqual(["10 in", "10 in"])
+  })
+})
+
+describe("a Build date typed on the sample", () => {
+  it("is saved as status operational from the year, and its row reads In service by", () => {
+    const network = testNetwork()
+    const birch = network.sections[1]
+    const next = applySectionEdits(
+      network,
+      [birch.id],
+      [{ attribute: "Build date", value: "1941" }],
+      ""
+    )
+    const values = next.sections[1].values
+    expect(values.find((v) => v.attribute === "Status")?.value).toBe(
+      "operational"
+    )
+    expect(values.find((v) => v.attribute === "Build date")?.value).toBe(
+      "In service by 1941"
+    )
   })
 })

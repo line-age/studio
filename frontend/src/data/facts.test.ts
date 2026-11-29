@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  buildDateOf,
+  buildSpanOf,
   contradicting,
   contradiction,
   disagreeWords,
@@ -240,5 +242,70 @@ describe("factRow", () => {
     expect(factRow("owner", [], null)).toEqual({ value: null })
     expect(factRow("owner", [c("A")], null)).toEqual({ value: "A" })
     expect(factRow("owner", [], [])).toEqual({ value: null })
+  })
+})
+
+describe("buildDateOf", () => {
+  const s = (value: string, valid?: string, mapOnly = false) => ({
+    value,
+    valid,
+    mapOnly,
+  })
+
+  it.each([
+    [
+      [s("under_construction", "1939"), s("operational", "1940/..")],
+      "1939 to 1940",
+    ],
+    [[s("under_construction", "1939")], "Under construction in 1939"],
+    [[s("operational", "1940")], "In service by 1940"],
+    [[s("operational", "../1940")], "In service by 1940"],
+    [[s("operational", "about 1940")], "In service, about 1940"],
+    [
+      [s("under_construction", "1941"), s("operational", "1940")],
+      "In service by 1940",
+    ],
+    [
+      [
+        s("operational", "1945"),
+        s("operational", "1940"),
+        s("under_construction", "1938"),
+      ],
+      "1938 to 1940",
+    ],
+  ])("reads %j as %s", (claims, words) => {
+    expect(buildDateOf(claims)?.value).toBe(words)
+  })
+
+  it.each([
+    [[s("operational", "1931", true)]],
+    [[s("operational")]],
+    [[s("proposed", "1930"), s("permitted", "1931")]],
+    [[s("maintenance", "1950"), s("decommissioned", "1960")]],
+    [[]],
+  ])("never fills it from %j", (claims) => {
+    expect(buildDateOf(claims)).toBeNull()
+  })
+
+  it("says which claims it read", () => {
+    const a = s("under_construction", "1939")
+    const b = s("operational", "1940")
+    expect(buildDateOf([s("decommissioned", "1960"), a, b])?.from).toEqual([
+      a,
+      b,
+    ])
+  })
+})
+
+describe("buildSpanOf", () => {
+  it.each([
+    ["1939 to 1940", { from: 1939, to: 1940 }],
+    ["In service by 1940", { from: -Infinity, to: 1940 }],
+    ["Under construction in 1939", { from: 1939, to: 1939 }],
+    ["Completed 1934", { from: 1934, to: 1934 }],
+    ["In service, about", null],
+    [null, null],
+  ])("reads %s", (words, span) => {
+    expect(buildSpanOf(words)).toEqual(span)
   })
 })

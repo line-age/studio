@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { factRow, FROM_PIPELINE_KEYS } from "./facts"
+import { buildDateOf, entriesOf, factRow, FROM_PIPELINE_KEYS } from "./facts"
 
 /*
  * The fixture format, version 2. docs/fixtures.md explains it in words. A
@@ -312,24 +312,31 @@ const sectionWithValues = section.transform((s, ctx) => {
 })
 
 type ParsedSection = z.output<typeof sectionWithValues>
+
+/** Rows worked out when a section's claims are given in full. */
+const DERIVED_ROWS: readonly string[] = ["Owner", "Operator", "Build date"]
 type ParsedPipeline = z.output<typeof pipeline>
 
 /**
- * A section whose claims are given in full (the sample) gets its Owner and
- * Operator rows as store's data has them: its own claim, or else its
- * pipeline's, by the same rule (`factRow`). Data that already words them
+ * A section whose claims are given in full (the sample) gets its Owner,
+ * Operator and Build date rows as store's data has them: its own claim, or
+ * else its pipeline's, by the same rule (`factRow`); Build date read from its
+ * Status claim, never a claim of its own. Data that already words them
  * (store's, through to-network.ts) is left as it is.
  */
-function withOwnerRows(
-  section: ParsedSection,
-  pipelines: readonly ParsedPipeline[]
-): ParsedSection {
+export function withDerivedRows<
+  S extends Pick<ParsedSection, "claims" | "values" | "pipelineId">,
+>(section: S, pipelines: readonly Pick<ParsedPipeline, "id" | "claims">[]): S {
   const claims = section.claims
-  if (claims === undefined || claims.some((c) => c.fromPipeline || c.entries))
-    return section
+  // Store's detail words these rows itself: its other claims carry entries.
+  const worded = claims?.some(
+    (c) => c.entries && !DERIVED_ROWS.includes(c.attribute)
+  )
+  if (claims === undefined || worded) return section
   const line = pipelines.find((p) => p.id === section.pipelineId)
   const rows = ["Owner", "Operator"].map((attribute): Claim => {
-    const own = claims.find((c) => c.attribute === attribute)
+    // A row read from the pipeline before is not the section's own.
+    const own = claims.find((c) => c.attribute === attribute && !c.fromPipeline)
     const said = own?.value
       ? [{ value: own.value, valid: own.valid ?? null }]
       : []
@@ -370,11 +377,65 @@ function withOwnerRows(
     return row.notice ? { ...base, notice: row.notice } : base
   })
   const rest = claims.filter(
-    (c) => c.attribute !== "Owner" && c.attribute !== "Operator"
+    (c) =>
+      c.attribute !== "Owner" &&
+      c.attribute !== "Operator" &&
+      c.attribute !== "Build date"
   )
   const name = rest.filter((c) => c.attribute === "Name")
   const next = [...name, ...rows, ...rest.filter((c) => c.attribute !== "Name")]
+  // Build date sits after Last seen, or before Geometry, as store's rows do.
+  const at = next.findIndex((c) => c.attribute === "Last seen")
+  const before = next.findIndex((c) => c.attribute === "Geometry")
+  next.splice(
+    at !== -1 ? at + 1 : before !== -1 ? before : next.length,
+    0,
+    buildDateClaim(claims.find((c) => c.attribute === "Status"))
+  )
   return { ...section, claims: next, values: claimValues(next) }
+}
+
+/** Store's two status words Build date reads, as its cards say them. */
+const STATUS_WORDS: Record<string, string> = {
+  under_construction: "Under construction",
+  operational: "In operation",
+}
+
+/**
+ * Build date read from a section's Status claim given in full, by the same
+ * rule as store's data (`buildDateOf`). A status every citation of which is
+ * a map is cited only to a map.
+ */
+function buildDateClaim(status: Claim | undefined): Claim {
+  const said = (status ? entriesOf(status) : [])
+    .filter((e) => e.state === "accepted")
+    .map((e) => ({
+      value: e.value,
+      valid: e.valid ?? null,
+      mapOnly: e.citations.every(
+        (c) => c.sourceKind === "map_sheet" || c.role === "map_shows"
+      ),
+      e,
+    }))
+  const read = buildDateOf(said)
+  if (!read) {
+    return {
+      attribute: "Build date",
+      value: null,
+      citations: [],
+      proposals: [],
+    }
+  }
+  return {
+    attribute: "Build date",
+    value: read.value,
+    citations: read.from.flatMap((x) => x.e.citations),
+    proposals: [],
+    entries: read.from.map((x) => ({
+      ...x.e,
+      value: STATUS_WORDS[x.e.value] ?? x.e.value,
+    })),
+  }
 }
 
 const proposedPath = z.object({
@@ -550,7 +611,7 @@ export const networkSchema = z
   })
   .transform((n) => ({
     ...n,
-    sections: n.sections.map((s) => withOwnerRows(s, n.pipelines)),
+    sections: n.sections.map((s) => withDerivedRows(s, n.pipelines)),
   }))
 
 /**

@@ -51,6 +51,8 @@ export interface BundleClaim {
   value_text?: string
   value_num?: number
   value_unit?: string | null
+  /** The period the claim holds for, as EDTF. */
+  valid_edtf?: string
   citations: { citation: string; role: string }[]
 }
 

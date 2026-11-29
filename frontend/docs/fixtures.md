@@ -232,19 +232,26 @@ each with its period, never on its sections. An owner that changed is two claims
 section's `pipelineId` is the pipeline a person confirmed it part of; a proposal is in
 `proposedMemberships` and changes nothing. A pipeline with no confirmed section, only
 proposed ones, is a proposed pipeline. A section with no pipeline is in the Sections
-list only. An `Owner` claim on a section is not read.
+list only. A section's own `Owner`, `Operator` or `Name` claim is read: its row shows
+it, marked when it is not its pipeline's. A section with none reads its pipeline's,
+worked out when the file is read; a file never writes it twice.
 
 ## Attributes the filters read
 
 Attribute names are free text, but two of them drive filters:
 
-- `Owner`, on a pipeline: the company. Its values are the choices under "Company"; a
-  section has the companies of its pipeline, and search finds the pipeline by them.
-- `Build date`: the first four-digit year in the value is the build year for the
-  "Build date" range. `"1934"` and `"Completed 1934"` both read as 1934.
+- `Owner`, on a pipeline or a section: the company. Its values are the choices under
+  "Company"; a section has the companies of its pipeline and its own, and search finds
+  the pipeline by them.
+- `Status`: Build date has no claim of its own. It is worked out from a section's
+  `Status` claim when the file is read: `"operational"` with `"valid": "1934"`, cited
+  to a text, reads "In service by 1934"; `"under_construction"` in one year and
+  `"operational"` from a later one read "1939 to 1940". A status cited only to maps
+  never fills it. A `Build date` claim in a file is not read. The "Build date" range
+  reads the years that row covers: "In service by 1940" is 1940 or earlier.
 
-A section where either is Unknown (`"value": null`) is left out when that filter is
-set: Unknown is not a company and is in no range. The names are constants in
+A section where Owner or Build date is Unknown (`"value": null`) is left out when that
+filter is set: Unknown is not a company and is in no range. The names are constants in
 `src/data/derive.ts` (`COMPANY_ATTRIBUTE`, `BUILD_DATE_ATTRIBUTE`).
 
 ## When a record was added

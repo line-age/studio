@@ -1,5 +1,6 @@
+import { buildSpanOf } from "./facts"
 import { formatValid } from "./evidence"
-import { withClaims } from "./schema"
+import { withClaims, withDerivedRows } from "./schema"
 import type {
   Claim,
   Edition,
@@ -79,6 +80,21 @@ export function editableAttributes(sections: readonly Section[]): string[] {
   return out
 }
 
+/**
+ * A Build date typed in Edit as the claim it is saved as (R8): status
+ * "operational" from the year typed, so its row then reads "In service by
+ * <year>". Any other edit is itself.
+ */
+export function asStatusEdit(
+  edit: SectionEdit
+): SectionEdit & { valid?: string } {
+  if (edit.attribute !== BUILD_DATE_ATTRIBUTE) return edit
+  const year = edit.value?.match(/\d{4}/)?.[0]
+  return year
+    ? { attribute: "Status", value: "operational", valid: year }
+    : { attribute: "Status", value: null }
+}
+
 /** One field Edit writes: a section's claim, set to a new value or to Unknown. */
 export interface SectionEdit {
   attribute: string
@@ -102,7 +118,9 @@ export function applySectionEdits(
   const targets = new Set(sectionIds)
   const madeAt = new Date().toISOString().slice(0, 10)
   const nextClaims = (claims: Claim[]): Claim[] => {
-    for (const edit of edits) {
+    for (const typed of edits) {
+      // Build date has no claim of its own: a year is "in operation" from it.
+      const edit = asStatusEdit(typed)
       const value = edit.value
       const citations =
         value === null
@@ -116,6 +134,7 @@ export function applySectionEdits(
       const claim: Claim = {
         attribute: edit.attribute,
         value,
+        ...(edit.valid ? { valid: edit.valid } : {}),
         citations,
         proposals: [],
         madeAt,
@@ -134,7 +153,10 @@ export function applySectionEdits(
       // Only the sample's sections hold their claims; on store's data an
       // edit is written to store and the network read again instead.
       targets.has(section.id) && section.claims
-        ? withClaims(section, nextClaims(section.claims))
+        ? withDerivedRows(
+            withClaims(section, nextClaims(section.claims)),
+            network.pipelines
+          )
         : section
     ),
   }
@@ -832,10 +854,9 @@ export function buildDateOf(section: Section): string | null {
   return valueOf(section, BUILD_DATE_ATTRIBUTE)
 }
 
-/** The first four-digit year in the section's build date; null when Unknown. */
+/** The latest year a section's build date covers; null when Unknown. */
 export function buildYear(section: Section): number | null {
-  const year = buildDateOf(section)?.match(/\d{4}/)?.[0]
-  return year ? Number(year) : null
+  return buildSpanOf(buildDateOf(section))?.to ?? null
 }
 
 export function hasCriteria(criteria: SectionCriteria): boolean {
@@ -886,11 +907,12 @@ export function sectionMatches(
     if (!owned.some((company) => companies.includes(company))) return false
   }
   if (builtFrom !== null || builtTo !== null) {
-    // An Unknown build date is not in any range.
-    const year = buildYear(section)
-    if (year === null) return false
-    if (builtFrom !== null && year < builtFrom) return false
-    if (builtTo !== null && year > builtTo) return false
+    // An Unknown build date is not in any range. "In service by 1940" is
+    // 1940 or earlier: in any range that reaches back to 1940.
+    const span = buildSpanOf(buildDateOf(section))
+    if (span === null) return false
+    if (builtFrom !== null && span.to < builtFrom) return false
+    if (builtTo !== null && span.from > builtTo) return false
   }
   if (addedFrom !== null || addedTo !== null) {
     // ISO days sort as text. A record with no added day is in no range.

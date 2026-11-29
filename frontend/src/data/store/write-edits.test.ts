@@ -72,6 +72,38 @@ describe("saveEditsToStore", () => {
     ])
   })
 
+  it("saves a Build date as status operational from the year typed", async () => {
+    const fetchMock = vi.fn<
+      (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    >(() => Promise.resolve(json({ ids: {}, created: {} })))
+    vi.stubGlobal("fetch", fetchMock)
+    await saveEditsToStore(
+      [{ sectionId: "s-1", attribute: "Build date", value: "June 1934" }],
+      ""
+    )
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string)
+    expect(body.claims).toEqual([
+      expect.objectContaining({
+        feature: "s-1",
+        attribute: "status",
+        value_text: "operational",
+        valid_edtf: "1934",
+      }),
+    ])
+  })
+
+  it("refuses a Build date with no year, and sends nothing", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(json({})))
+    vi.stubGlobal("fetch", fetchMock)
+    await expect(
+      saveEditsToStore(
+        [{ sectionId: "s-1", attribute: "Build date", value: "early" }],
+        ""
+      )
+    ).rejects.toThrow("give a year")
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it("writes nothing when every edited attribute is local to Studio only", async () => {
     const fetchMock = vi.fn(() => Promise.resolve(json({})))
     vi.stubGlobal("fetch", fetchMock)

@@ -1,4 +1,4 @@
-import { factRow, FROM_PIPELINE_KEYS } from "../facts"
+import { buildDateOf, factRow, FROM_PIPELINE_KEYS } from "../facts"
 import { shortId } from "../short-id"
 import { shownBy, yearOf } from "../evidence"
 import {
@@ -35,7 +35,10 @@ import {
  *    date.
  *  - The sheet a section's route is cited to is where it is first seen. The
  *    section is in that edition and every later one. That year is when a map
- *    first shows the line, not when it was built: Build date stays Unknown.
+ *    first shows the line, not when it was built.
+ *  - Build date has no claims of its own: it is read from the section's
+ *    status claims "under construction" and "operational", never from one a
+ *    map alone supports (facts.ts, buildDateOf).
  *  - Only accepted claims with a citation are shown as values. A candidate
  *    claim is a proposal. No accepted claim means Unknown; nothing is filled
  *    in.
@@ -573,6 +576,27 @@ function editionsOf(
   return ids.length > 0 ? ids : [editions[0].id]
 }
 
+/** Store's two status words Build date reads, as its cards say them. */
+const STATUS_WORDS: Record<string, string> = {
+  under_construction: "Under construction",
+  operational: "In operation",
+}
+
+/**
+ * Build date from the accepted status claims behind the Status row, as
+ * facts.ts reads it. A status with a map's date counts as cited only to a
+ * map: store's list says no more than that (decision 3).
+ */
+function buildDateFrom(stated: readonly Stated[]) {
+  const said = claimsOf("status", stated).flatMap((c) =>
+    c.text
+      ? [{ value: c.text, valid: c.valid, mapOnly: c.shownAsOf !== null, c }]
+      : []
+  )
+  const read = buildDateOf(said)
+  return read ? { value: read.value, from: read.from.map((x) => x.c) } : null
+}
+
 /** A list row's value and notice, as the detail words them. */
 function rowWords(
   key: string,
@@ -627,6 +651,16 @@ function rowValues(
       return {
         attribute,
         value: lastSeenWords(row.shown_years, row.gone_year ?? null),
+        proposals: 0,
+      }
+    }
+    if (attribute === "Build date") {
+      const stated = (row.accepted.status ?? []).map((c) =>
+        statedFromRow("status", c)
+      )
+      return {
+        attribute,
+        value: buildDateFrom(stated)?.value ?? null,
         proposals: 0,
       }
     }
@@ -727,6 +761,36 @@ export function toDetail(
         citations:
           value === null || !last ? [] : [toCitation(last), ...goneCitations],
         proposals: [],
+      }
+    }
+    if (attribute === "Build date") {
+      const status = newest(
+        inScope.filter(
+          (c) =>
+            c.attribute_key === "status" &&
+            c.status === "accepted" &&
+            c.citations.length > 0
+        )
+      )
+      const statedOf = new Map(
+        status.map((c) => [statedFromClaim(c, Boolean(c.inherited_from)), c])
+      )
+      const read = buildDateFrom([...statedOf.keys()])
+      const from = (read?.from ?? []).map((s) => statedOf.get(s)!)
+      return {
+        attribute,
+        value: read?.value ?? null,
+        citations: from.flatMap(cite),
+        proposals: [],
+        // Its cards are the status claims it is read from.
+        entries: from.map((c) =>
+          entryOf(
+            c,
+            STATUS_WORDS[c.value_text ?? ""] ?? c.value_text!,
+            "accepted",
+            inScope
+          )
+        ),
       }
     }
     if (key === null) {

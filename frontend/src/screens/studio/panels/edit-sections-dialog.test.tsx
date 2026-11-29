@@ -257,11 +257,13 @@ describe("EditSectionsDialog", () => {
       expect(vi.mocked(toast.success).mock.calls[0][1]).toBeUndefined()
     })
 
-    it("disables a field store cannot keep, with a Not editable yet hint", async () => {
+    it("disables a field store cannot keep, with a Not editable yet hint, and lets a build year be saved", async () => {
       vi.stubEnv("VITE_DATA_SOURCE", "store")
       await renderDialog(testNetwork(), ["s-1"])
-      expect(screen.getByLabelText("Build date")).toBeDisabled()
+      expect(screen.getByLabelText("Status")).toBeDisabled()
       expect(screen.getByText("Not editable yet")).toBeInTheDocument()
+      // Build date is saved as "in operation" from the year typed.
+      expect(screen.getByLabelText("Build date")).toBeEnabled()
       expect(
         screen.queryByText("Studio cannot save dates to store yet.")
       ).not.toBeInTheDocument()

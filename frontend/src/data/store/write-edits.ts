@@ -13,8 +13,9 @@ import {
  * other write. What can be written, and how typed text becomes a value, is
  * store's own registry (`../edit-rules.ts`): an attribute whose value is
  * typed (a diameter today; Status is chosen from store's words and Geometry
- * is a line, so neither is typed) and that applies to a section. First seen,
- * Last seen and Build date have no claim slot yet. See AGENTS.md.
+ * is a line, so neither is typed) and that applies to a section. Build date
+ * has no claim of its own: a year typed is saved as status "operational"
+ * from that year (R8). First seen and Last seen have no claim slot yet.
  */
 
 export interface SectionEdit {
@@ -48,6 +49,7 @@ export function pipelineTypedError(
 
 /** Whether Edit can write this attribute to store. */
 export function writableOnStore(attribute: string): boolean {
+  if (attribute === BUILD_DATE) return true
   const key = attributeStoreKey(attribute)
   const rule = key ? ruleFor(key) : undefined
   return !!rule && isTyped(rule) && appliesTo(rule, { kind: "section" })
@@ -73,8 +75,12 @@ export function typedError(
   return read.ok ? undefined : read.message
 }
 
+const BUILD_DATE = "Build date"
+
 /** One claim a person types, on any feature: store's key and the text. */
 export interface FeatureEdit {
+  /** The period it holds for, as EDTF; with it the value is store's word as given. */
+  valid?: string
   /** A feature's id, or a ref to one made in the same bundle. */
   feature: string
   /** Store's attribute key. */
@@ -124,6 +130,11 @@ export function editsBundle(
       attribute: edit.key,
       citations: [{ citation: citationRef, role: "confirms" }],
     }
+    if (edit.valid !== undefined) {
+      // A status from a typed year: store's own word, not typed text.
+      claims.push({ ...base, value_text: edit.value, valid_edtf: edit.valid })
+      return
+    }
     const read = readTyped(edit.key, edit.value)
     if (!read.ok) {
       throw new Error(
@@ -162,12 +173,29 @@ export async function saveEditsToStore(
   if (writable.length === 0) return []
   const answer = await postBundle(
     editsBundle(
-      writable.map((edit) => ({
-        feature: edit.sectionId,
-        key: attributeStoreKey(edit.attribute)!,
-        label: edit.attribute,
-        value: edit.value,
-      })),
+      writable.map((edit) => {
+        if (edit.attribute === BUILD_DATE) {
+          const year = edit.value.match(/\d{4}/)?.[0]
+          if (!year) {
+            throw new Error(
+              `Build date "${edit.value}": give a year. Nothing was changed.`
+            )
+          }
+          return {
+            feature: edit.sectionId,
+            key: "status",
+            label: edit.attribute,
+            value: "operational",
+            valid: year,
+          }
+        }
+        return {
+          feature: edit.sectionId,
+          key: attributeStoreKey(edit.attribute)!,
+          label: edit.attribute,
+          value: edit.value,
+        }
+      }),
       note,
       key
     )
