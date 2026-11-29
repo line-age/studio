@@ -639,6 +639,28 @@ def shown_on_a_map_only(claim: dict[str, Any]) -> bool:
     return claim.get("attribute_key") == "status" and roles == {"map_shows"}
 
 
+BUILD_STATUSES = ("under_construction", "operational")
+
+
+def dates_a_build(claim: dict[str, Any]) -> bool:
+    """An accepted status Studio reads a build date from (its Build date row): under
+    construction or in operation, with a period, cited, and not cited to a map at all.
+    Any other status word says nothing about building, and a map only says a line was
+    drawn. Studio's list knows only whether a status has a map's date, so a status cited
+    to a map and a text counts as a map's here too."""
+    cites = claim.get("citations") or []
+    return (
+        claim.get("attribute_key") == "status"
+        and claim.get("status") == "accepted"
+        and claim.get("value_text") in BUILD_STATUSES
+        and bool(claim.get("valid_edtf"))
+        and bool(cites)
+        and not any(
+            c.get("role") == "map_shows" and c.get("source_kind") == "map_sheet" for c in cites
+        )
+    )
+
+
 def source_line(claims: list[dict[str, Any]]) -> str:
     """What the claims of one sentence rest on, in code's words: each one's source, or
     that store holds none. With several, each source is tied to its value."""
