@@ -12,16 +12,21 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { wordsOf } from "@/data/network-words"
 
 import { AccountMenu } from "./account/account-menu"
 import { HELP_BUTTON_ID } from "./help/help-store"
 
 /*
- * The dark bar across the top: the app name, where the person is, and
- * Help. Settings is gone: nothing a person sets may change what others see. The menu, Undo, Redo, Export and "Review changes" are in the
+ * The dark bar across the top: the app name, the network in force (a select:
+ * NetworkSelect), where the person is, and Help. Settings is gone: nothing a person sets may change what others see. The menu, Undo, Redo, Export and "Review changes" are in the
  * design but hidden until there is something behind them (the owner,
  * 2026-11-13; this replaces showing them as designed). Each comes back with
  * its feature. Help is a menu (the owner, 2026-11-13): take the tour, ask
@@ -44,13 +49,66 @@ export interface Crumb {
   onClick?: () => void
 }
 
+/** The network on screen and the ones a person can switch to. */
+export interface NetworkChoice {
+  /** The network on screen, by store's key. */
+  current: string
+  /** Every network that has sections, by key. Empty: only the one on screen. */
+  offered: readonly string[]
+  onPick: (key: string) => void
+  /** Shown, but not to be used: while loading, or in the middle of a change. */
+  disabled?: boolean
+}
+
+const nameOf = (key: string) => wordsOf({ network: key }).name
+
+/**
+ * The network in force, as a select beside the app's name (Figma section 31,
+ * `587:24984`). It always names the network; it lists only networks that
+ * have sections, so with one it opens to that one, ticked.
+ */
+function NetworkSelect({ current, offered, onPick, disabled }: NetworkChoice) {
+  const keys = offered.includes(current) ? offered : [current, ...offered]
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        disabled={disabled}
+        render={
+          <TopbarButton
+            aria-label={`Network: ${nameOf(current)}`}
+            className="gap-1 pr-1.5 disabled:opacity-70"
+          />
+        }
+      >
+        {nameOf(current)}
+        <Icon name="chevron-down" className="size-3.5 opacity-70" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-44">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Network</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={current} onValueChange={onPick}>
+            {keys.map((key) => (
+              <DropdownMenuRadioItem key={key} value={key}>
+                {nameOf(key)}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 export function TopBar({
   networkName,
+  networks,
   trail = [],
   onRoot,
   help,
 }: {
   networkName?: string
+  /** The network select. Without it the bar names no network. */
+  networks?: NetworkChoice
   /** The selected pipeline, then the selected section. */
   trail?: Crumb[]
   /** Clears the selection: what the app name does when there is a trail. */
@@ -91,6 +149,11 @@ export function TopBar({
                 </BreadcrumbPage>
               )}
             </BreadcrumbItem>
+            {networks && (
+              <BreadcrumbItem>
+                <NetworkSelect {...networks} />
+              </BreadcrumbItem>
+            )}
             {trail.map((crumb, i) => {
               const last = i === trail.length - 1
               return (

@@ -8,9 +8,14 @@ import {
   type Network,
   type SectionDetail,
 } from "./schema"
-import { fetchFeatures, fetchLinks, fetchSectionRows } from "./store/client"
+import {
+  fetchFeatures,
+  fetchLinks,
+  fetchSectionRows,
+  hasSections,
+} from "./store/client"
 import { removalIdsOf, toDetail, toSummary } from "./store/to-network"
-import { wordsOf } from "./network-words"
+import { NETWORK_KEYS, wordsOf } from "./network-words"
 
 /*
  * The one place the app gets its data. By default it reads a fixture file.
@@ -69,7 +74,55 @@ export function loadNetwork(
 ): Promise<Network> {
   return dataSource() === "store"
     ? loadFromStore(key, storeArea(), signal)
-    : loadFixture(fixtureUrl())
+    : loadFixture(SAMPLE[key] && !ownFixture() ? SAMPLE[key] : fixtureUrl())
+}
+
+/** The sample's networks, a file each. Natural gas is `fixtureUrl()`. */
+const SAMPLE: Partial<Record<string, string>> = {
+  gas: DEFAULT_URL,
+  electric: "/fixtures/sample-electric.json",
+}
+
+/** A fixture of the person's own stands in place of the sample: one network. */
+const ownFixture = () => fixtureUrl() !== DEFAULT_URL
+
+/**
+ * The networks a person can switch between, by store's key: those that have
+ * sections. The sample's are known at once. A fixture of one's own is one
+ * network, whichever it says it is: nothing to switch to, so none is listed.
+ */
+export function sampleNetworks(): string[] {
+  return ownFixture() ? [] : Object.keys(SAMPLE)
+}
+
+/**
+ * Store's networks that hold a drawn section, asked one small read each. When
+ * store cannot say, only the network the screen opens on is offered.
+ */
+export async function storeNetworks(signal?: AbortSignal): Promise<string[]> {
+  try {
+    const held = await Promise.all(
+      NETWORK_KEYS.map((key) => hasSections(key, signal))
+    )
+    const offered = NETWORK_KEYS.filter((_, i) => held[i])
+    return offered.length > 0 ? offered : [storeNetwork()]
+  } catch {
+    return [storeNetwork()]
+  }
+}
+
+/**
+ * The network to open: the one asked for when it is offered, else natural
+ * gas (or what the environment names) when it is, else the first offered.
+ * With nothing offered there is one network, and it opens.
+ */
+export function pickNetwork(
+  asked: string | null,
+  offered: readonly string[]
+): string {
+  if (asked !== null && offered.includes(asked)) return asked
+  const usual = openingNetwork()
+  return offered.length === 0 || offered.includes(usual) ? usual : offered[0]
 }
 
 /** The network the screen opens on when nothing else says which. */

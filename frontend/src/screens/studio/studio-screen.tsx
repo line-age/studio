@@ -25,7 +25,14 @@ import {
   sectionLabel,
   unionBounds,
 } from "@/data/derive"
-import { fixtureUrl, loadNetwork, openingNetwork } from "@/data/load-network"
+import {
+  dataSource,
+  fixtureUrl,
+  loadNetwork,
+  pickNetwork,
+  sampleNetworks,
+  storeNetworks,
+} from "@/data/load-network"
 import { FixtureError, type Network } from "@/data/schema"
 import { StoreError } from "@/data/store/client"
 
@@ -47,26 +54,52 @@ import {
   useSelectionGroups,
   useStudioData,
 } from "./studio-data"
-import { useStudio, type LeftPanel } from "./studio-store"
+import { useCamera, useStudio, type LeftPanel } from "./studio-store"
 import { EditingModals } from "./panels/editing-modals"
 import { TopBar, type Crumb } from "./top-bar"
-import { applyUrl, followView, type UrlView } from "./url-state"
+import {
+  NetworkSwitchContext,
+  useNetworkSwitch,
+  type NetworkSwitch,
+} from "./network-switch"
+import { applyUrl, DEFAULT_VIEW, followView, type UrlView } from "./url-state"
 import { TABLE_SHOWN } from "./panels/table-shown"
 import { useWords } from "./words-context"
 
+/** What the screen opens on: the networks offered, and the one shown. */
+interface Opening {
+  offered: Promise<string[]>
+  network: Promise<Network>
+}
+
 /**
- * The first read of the network, started once however often React runs the
- * initialiser (StrictMode runs it twice in development).
+ * The first read, started once however often React runs the initialiser
+ * (StrictMode runs it twice in development). The network asked for opens when
+ * it is offered; else the usual one. The sample's networks are known at once;
+ * store is asked which of its networks hold sections, then read.
  */
-let started: Promise<Network> | null = null
-function firstLoad(key: string): Promise<Network> {
-  started ??= loadNetwork(key)
-  const load = started
+let started: Opening | null = null
+function firstOpen(asked: string | null): Opening {
+  if (started === null) {
+    const open = (offered: readonly string[]) => {
+      const key = pickNetwork(asked, offered)
+      useStudio.setState({ networkKey: key })
+      return loadNetwork(key)
+    }
+    if (dataSource() === "store") {
+      const offered = storeNetworks()
+      started = { offered, network: offered.then(open) }
+    } else {
+      const offered = sampleNetworks()
+      started = { offered: Promise.resolve(offered), network: open(offered) }
+    }
+  }
+  const opening = started
   // The next screen mounted (a test, a remount) reads again.
   queueMicrotask(() => {
     started = null
   })
-  return load
+  return opening
 }
 
 /*
@@ -77,10 +110,24 @@ function firstLoad(key: string): Promise<Network> {
  */
 export function StudioScreen() {
   // The view in the URL is applied once, before anything draws.
-  const [linked] = useState(() => applyUrl(window.location.search))
-  // Which of the networks is on screen.
-  const [networkKey] = useState(openingNetwork)
-  const [network, setNetwork] = useState(() => firstLoad(networkKey))
+  const [linked, setLinked] = useState(() => applyUrl(window.location.search))
+  const [opening] = useState(() => firstOpen(linked.network))
+  // Which of the networks is on screen, and which can be.
+  const networkKey = useStudio((s) => s.networkKey)
+  const [offered, setOffered] = useState<readonly string[]>([])
+  useEffect(() => {
+    let current = true
+    void opening.offered.then((list) => {
+      if (current) setOffered(list)
+    })
+    return () => {
+      current = false
+    }
+  }, [opening])
+  const [network, setNetwork] = useState(opening.network)
+  // The sample's networks as the person left them: an edit made on one is
+  // still there on coming back, until the page is read again.
+  const kept = useRef(new Map<string, Network>())
   // Read store again, as after a write, keeping the screen as it is until the
   // new data is in. Only the latest read is shown: a newer one stops an older
   // one. If it fails, what is on screen stays and says so until dismissed.
@@ -93,7 +140,7 @@ export function StudioScreen() {
       reading.current?.abort()
       const mine = new AbortController()
       reading.current = mine
-      const next = loadNetwork(networkKey, mine.signal)
+      const next = loadNetwork(useStudio.getState().networkKey, mine.signal)
       let read: Network
       try {
         read = await next
@@ -104,7 +151,7 @@ export function StudioScreen() {
       startTransition(() => setNetwork(next))
       return read
     },
-    [networkKey]
+    []
   )
   // For a check just before a write: what was read, or null. Says nothing
   // itself: a failed read before a write is not a failed read after one.
@@ -130,6 +177,28 @@ export function StudioScreen() {
     return again
   }, [readOnce])
   const [loading, setLoading] = useState(true)
+  const networkSwitch = useMemo<NetworkSwitch>(
+    () => ({
+      current: networkKey,
+      offered,
+      switchTo: (key, shown) => {
+        const from = useStudio.getState().networkKey
+        if (key === from) return
+        if (dataSource() === "fixture" && shown) kept.current.set(from, shown)
+        // A read of the network being left changes nothing when it answers.
+        reading.current?.abort()
+        // Nothing of the view comes along: not the selection, the filters or
+        // the search, not the link the screen opened on, not the map's place.
+        useCamera.setState({ zoom: null, center: null })
+        useStudio.getState().resetForNetwork(key)
+        setLinked(DEFAULT_VIEW)
+        setLoading(true)
+        const held = kept.current.get(key)
+        setNetwork(held ? Promise.resolve(held) : loadNetwork(key))
+      },
+    }),
+    [networkKey, offered]
+  )
   const [panel, setPanel] = useState<LeftPanel>("pipelines")
   const [leftOpen, setLeftOpen] = useState(true)
 
@@ -185,26 +254,31 @@ export function StudioScreen() {
 
   return (
     <LeftPanelContext value={leftPanel}>
-      <div className="relative flex h-svh flex-col overflow-hidden">
-        <LoadBar loading={loading} />
-        <ErrorBoundary
-          fallback={(error) => (
-            <Frame>
-              <LoadError error={error} />
-            </Frame>
-          )}
-        >
-          <Suspense fallback={<Frame busy />}>
-            <StudioDataProvider
-              network={network}
-              reload={reload}
-              readAgain={readAgain}
-            >
-              <Loaded linked={linked} />
-            </StudioDataProvider>
-          </Suspense>
-        </ErrorBoundary>
-      </div>
+      <NetworkSwitchContext value={networkSwitch}>
+        <div className="relative flex h-svh flex-col overflow-hidden">
+          <LoadBar loading={loading} />
+          {/* Each network starts clean: its data, and an error of its own. */}
+          <ErrorBoundary
+            key={networkKey}
+            fallback={(error) => (
+              <Frame>
+                <LoadError error={error} />
+              </Frame>
+            )}
+          >
+            <Suspense fallback={<Frame busy />}>
+              <StudioDataProvider
+                key={networkKey}
+                network={network}
+                reload={reload}
+                readAgain={readAgain}
+              >
+                <Loaded linked={linked} />
+              </StudioDataProvider>
+            </Suspense>
+          </ErrorBoundary>
+        </div>
+      </NetworkSwitchContext>
     </LeftPanelContext>
   )
 }
@@ -235,8 +309,11 @@ function Frame({
   left,
   right,
   busy = false,
+  shown,
   children,
 }: {
+  /** The network on screen as it is now, kept when the person switches away. */
+  shown?: Network
   networkName?: string
   trail?: Crumb[]
   onHome?: () => void
@@ -251,6 +328,10 @@ function Frame({
   children?: ReactNode
 }) {
   const { panel, open, togglePanel, openPanel } = useLeftPanel()
+  const networks = useNetworkSwitch()
+  // No switching in the middle of a change: Pick on the map folds its window
+  // into a bar, and the top bar is in reach again.
+  const changing = useStudio((s) => s.editing !== null)
   const hasSelection = useStudio((s) => s.selection.size > 0)
   const setHelpOpen = useHelp((s) => s.setDialogOpen)
   const startTour = useHelp((s) => s.start)
@@ -261,6 +342,16 @@ function Frame({
     <>
       <TopBar
         networkName={networkName}
+        networks={
+          networks
+            ? {
+                current: networks.current,
+                offered: networks.offered,
+                onPick: (key) => networks.switchTo(key, shown),
+                disabled: busy || changing,
+              }
+            : undefined
+        }
         trail={trail}
         onRoot={onHome}
         help={
@@ -411,6 +502,7 @@ function Loaded({ linked }: { linked: UrlView }) {
   return (
     <Frame
       networkName={network.name}
+      shown={network}
       trail={trail}
       onHome={home}
       agentWaiting={agentWaiting}
