@@ -71,11 +71,45 @@ export const GAS_WORDS: NetworkWords = {
   },
 }
 
-const WORDS: Partial<Record<string, NetworkWords>> = { gas: GAS_WORDS }
+export const ELECTRIC_WORDS: NetworkWords = {
+  name: "Electricity",
+  line: "line",
+  lines: "lines",
+  Line: "Line",
+  Lines: "Lines",
+  whole: "One named power line as a whole",
+  size: {
+    attribute: "Voltage",
+    key: "voltage",
+    word: "voltage",
+    words: "voltages",
+    unit: "kV",
+    units: "kilovolts",
+    example: "132",
+  },
+}
 
-/** The words of a network; a network that says nothing is natural gas. */
+const WORDS: Partial<Record<string, NetworkWords>> = {
+  gas: GAS_WORDS,
+  electric: ELECTRIC_WORDS,
+}
+
+/**
+ * The words of a network. One that does not say which it is, is natural gas
+ * (every sample and answer before networks were told apart). One Studio has
+ * no words for yet still opens: it goes by its key, its lines are lines, and
+ * it has no size fact.
+ */
 export function wordsOf(network: { network?: string }): NetworkWords {
-  return WORDS[network.network ?? "gas"] ?? GAS_WORDS
+  const key = network.network ?? "gas"
+  return (
+    WORDS[key] ?? {
+      ...ELECTRIC_WORDS,
+      name: key.charAt(0).toLocaleUpperCase() + key.slice(1),
+      whole: "One named line as a whole",
+      size: null,
+    }
+  )
 }
 
 /** Every network's size fact, for naming a row whatever network is on screen. */
