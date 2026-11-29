@@ -183,6 +183,12 @@ describe("the new filters", () => {
     expect(diameterOf(section("s-4"))).toEqual([])
   })
 
+  it("finds a section under its latest diameter only, as its row reads", async () => {
+    const { factNetwork } = await import("@/test/fact-payloads")
+    const [ash] = factNetwork().sections
+    expect(diameterOf(ash)).toEqual(["8 in"])
+  })
+
   it("keeps the sections that run through a state", () => {
     const statesOf = new Map([
       ["s-1", ["Georgia"]],

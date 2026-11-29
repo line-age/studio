@@ -2,13 +2,16 @@ import type { ComponentProps, ReactNode } from "react"
 
 import { Icon } from "@/components/icons/icon"
 import { StatusLabel } from "@/components/status-label"
+import { WarningMark } from "@/components/warning-mark"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
 /**
- * One claim of a section: label, then the cited value or Unknown. Trailing:
- * how many sources cite it, and a purple badge when a proposal is waiting.
+ * One claim of a section: label, then the cited value or Unknown, and the
+ * warning icon when something about it needs checking. Trailing: a purple
+ * badge when a proposal is waiting, and how many sources cite it. A long
+ * value is cut; the marks never are.
  * While the sources are being read (`sourcesLoading`) their place pulses;
  * the value is shown already.
  */
@@ -18,6 +21,7 @@ export function AttributeRow({
   sources = 0,
   sourcesLoading = false,
   proposals = 0,
+  notice,
   selected = false,
   className,
   ...props
@@ -29,6 +33,8 @@ export function AttributeRow({
   /** The sources are not read yet. */
   sourcesLoading?: boolean
   proposals?: number
+  /** Why the value needs checking, in one sentence: shows the warning icon. */
+  notice?: string
   selected?: boolean
 } & Omit<ComponentProps<"div">, "children">) {
   return (
@@ -51,12 +57,13 @@ export function AttributeRow({
       >
         {label}
       </span>
-      <span className="flex min-w-0 flex-1 items-center">
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
         {value === null ? (
           <StatusLabel status="unknown" size="sm" />
         ) : (
           <span className="truncate type-ui-sm">{value}</span>
         )}
+        {notice !== undefined && <WarningMark why={notice} />}
       </span>
       {proposals > 0 && (
         <Badge variant="ai">

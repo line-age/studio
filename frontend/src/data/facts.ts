@@ -1,3 +1,4 @@
+import { ruleFor } from "./edit-rules"
 import type { Claim, ClaimEntry } from "./schema"
 
 /*
@@ -41,4 +42,155 @@ export function entriesOf(claim: Claim): ClaimEntry[] {
       citations: [p.citation],
     })),
   ]
+}
+
+/** What a row's rules need of a claim: its value and its period as written. */
+export interface Stated {
+  value: string
+  valid?: string | null
+}
+
+/** A period in whole years; an open end is unbounded. */
+export interface Period {
+  start: number
+  end: number
+}
+
+const YEAR = /^(\d{4})(?:-\d{2}(?:-\d{2})?)?$/
+
+const yearIn = (part: string): number | null => {
+  const match = YEAR.exec(part.trim())
+  return match ? Number(match[1]) : null
+}
+
+/**
+ * A claim's period from store's text: a year ("1931", "1931-06"), a range
+ * ("1929/1935"), an open start ("../1931") or an open end ("1940/.."). null
+ * for none, or for a form Studio cannot read: it is never guessed.
+ */
+export function periodOf(valid: string | null | undefined): Period | null {
+  if (!valid) return null
+  const parts = valid.split("/")
+  if (parts.length === 1) {
+    const year = yearIn(parts[0])
+    return year === null ? null : { start: year, end: year }
+  }
+  if (parts.length !== 2) return null
+  const open = (part: string) => part === "" || part === ".."
+  const [from, to] = parts
+  if (open(from) && open(to)) return null
+  const start = open(from) ? -Infinity : yearIn(from)
+  const end = open(to) ? Infinity : yearIn(to)
+  if (start === null || end === null || start > end) return null
+  return { start, end }
+}
+
+/**
+ * The claims in the order "holds now" reads them: the one in force latest
+ * (latest end, then latest start) first; a claim with no readable period
+ * after every one with a period. Ties keep the order given, which is
+ * written last first.
+ */
+export function latest<T extends Stated>(claims: readonly T[]): T[] {
+  const rank = (c: T) => periodOf(c.valid)
+  return claims
+    .map((claim, index) => ({ claim, index, period: rank(claim) }))
+    .sort((a, b) => {
+      if (a.period && b.period) {
+        if (a.period.end !== b.period.end) return b.period.end - a.period.end
+        if (a.period.start !== b.period.start)
+          return b.period.start - a.period.start
+      } else if (a.period || b.period) {
+        return a.period ? -1 : 1
+      }
+      return a.index - b.index
+    })
+    .map((x) => x.claim)
+}
+
+const isPoint = (p: Period) => p.start === p.end
+
+/**
+ * Whether two claims hold at the same time. A shared boundary year where one
+ * ends and the other starts is a handover, not an overlap; a single year
+ * inside or on the edge of another's range is.
+ */
+export function overlaps(a: Period, b: Period): boolean {
+  const from = Math.max(a.start, b.start)
+  const to = Math.min(a.end, b.end)
+  return from < to || (from === to && (isPoint(a) || isPoint(b)))
+}
+
+/** Whether store allows several claims of this attribute at once (owner). */
+export function allowsSeveral(key: string): boolean {
+  return ruleFor(key)?.cardinality === "many"
+}
+
+/**
+ * Two accepted claims of a fact store allows one of at a time, with
+ * different values, whose years overlap or are missing: the first such pair,
+ * latest first. Claims whose years follow each other are history: none.
+ */
+export function contradiction<T extends Stated>(
+  key: string,
+  claims: readonly T[]
+): [T, T] | null {
+  if (allowsSeveral(key)) return null
+  const ordered = latest(claims)
+  for (let i = 0; i < ordered.length; i += 1) {
+    for (let j = i + 1; j < ordered.length; j += 1) {
+      const [a, b] = [ordered[i], ordered[j]]
+      if (a.value === b.value) continue
+      const [pa, pb] = [periodOf(a.valid), periodOf(b.valid)]
+      if (!pa || !pb || overlaps(pa, pb)) return [a, b]
+    }
+  }
+  return null
+}
+
+/**
+ * A row's value: what holds now. For a fact store allows several of at once,
+ * every value together, latest first; otherwise the latest claim's value.
+ * null when there is none.
+ */
+export function shownValue(
+  key: string,
+  claims: readonly Stated[]
+): string | null {
+  const ordered = latest(claims)
+  if (ordered.length === 0) return null
+  if (!allowsSeveral(key)) return ordered[0].value
+  return [...new Set(ordered.map((c) => c.value))].join(", ")
+}
+
+/** The one sentence a contradiction is told in, on the row's icon and in the window. */
+export function disagreeWords([a, b]: readonly [Stated, Stated]): string {
+  const dated = periodOf(a.valid) && periodOf(b.valid)
+  return dated
+    ? `Sources disagree: ${a.value} and ${b.value} hold for the same years.`
+    : `Sources disagree: ${a.value} and ${b.value}, and not both say when.`
+}
+
+/**
+ * The claims of one feature that contradict another of their attribute, each
+ * with the sentence the warning icon says. `keyOf` gives store's key for an
+ * attribute as Studio names it; an attribute with none is never marked.
+ */
+export function contradicting<
+  T extends { attribute: string; value: string | null; valid?: string },
+>(
+  claims: readonly T[],
+  keyOf: (attribute: string) => string | undefined
+): Map<T, string> {
+  const marked = new Map<T, string>()
+  for (const attribute of new Set(claims.map((c) => c.attribute))) {
+    const key = keyOf(attribute)
+    const said = claims.filter(
+      (c): c is T & { value: string } =>
+        c.attribute === attribute && c.value !== null
+    )
+    const pair = key ? contradiction(key, said) : null
+    if (pair) for (const c of pair) marked.set(c, disagreeWords(pair))
+  }
+  return marked
 }

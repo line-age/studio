@@ -1,3 +1,4 @@
+import { contradiction, disagreeWords, shownValue } from "../facts"
 import { shortId } from "../short-id"
 import { shownBy, yearOf } from "../evidence"
 import {
@@ -94,6 +95,7 @@ interface Claim {
   proposals: { id?: string; value: string; citation: Citation }[]
   entries?: ClaimEntry[]
   uncited?: number
+  notice?: string
 }
 
 type Geometry = ReturnType<typeof lineGeometry>
@@ -266,16 +268,19 @@ function claimsOf(key: string, stated: readonly Stated[]): Stated[] {
 }
 
 /**
- * One claim row's value from the claims behind it: their values once each,
- * joined. One claim behind the value: its id and period can be shown.
- * Several are joined into one row, which then speaks for none of them alone.
+ * One claim row's value from the claims behind it: what holds now (the
+ * latest, or every owner together), and the sentence of a contradiction
+ * when two of them disagree. One claim behind the value: its id and period
+ * can be shown.
  */
 function wordRow(key: string, shown: readonly Stated[]) {
   const words = wordsFor(key)
-  const values = [...new Set(shown.map((c) => words(c)!))]
+  const said = shown.map((c) => ({ value: words(c)!, valid: c.valid }))
+  const pair = contradiction(key, said)
   return {
-    value: values.length > 0 ? values.join("; ") : null,
+    value: shownValue(key, said),
     only: shown.length === 1 ? shown[0] : undefined,
+    ...(pair ? { notice: disagreeWords(pair) } : {}),
   }
 }
 
@@ -553,6 +558,12 @@ function editionsOf(
   return ids.length > 0 ? ids : [editions[0].id]
 }
 
+/** A list row's value and notice, as the detail words them. */
+function rowWords(key: string, stated: readonly Stated[]) {
+  const { value, notice } = wordRow(key, claimsOf(key, stated))
+  return { value, ...(notice ? { notice } : {}) }
+}
+
 /** The value of each claim row from store's list row. */
 function rowValues(row: StoreSectionRow): ClaimValue[] {
   return ATTRIBUTES.map(({ attribute, key }) => {
@@ -570,7 +581,7 @@ function rowValues(row: StoreSectionRow): ClaimValue[] {
     const stated = (row.accepted[key] ?? []).map((c) => statedFromRow(key, c))
     return {
       attribute,
-      value: wordRow(key, claimsOf(key, stated)).value,
+      ...rowWords(key, stated),
       proposals: row.candidates[key] ?? 0,
     }
   })
@@ -661,7 +672,7 @@ export function toDetail(
       stated.map((c) => [statedFromClaim(c, Boolean(c.inherited_from)), c])
     )
     const behind = claimsOf(key, [...statedOf.keys()])
-    const { value, only } = wordRow(key, behind)
+    const { value, only, notice } = wordRow(key, behind)
     const words = wordsFor(key)
     const candidates = feature.claims.filter(
       (c) =>
@@ -686,6 +697,7 @@ export function toDetail(
       citations:
         value === null ? [] : behind.flatMap((s) => cite(statedOf.get(s)!)),
       proposals: proposalsOf(feature.claims, key),
+      ...(notice ? { notice } : {}),
       entries: [
         ...behind.map((s) =>
           entryOf(statedOf.get(s)!, words(s)!, "accepted", inScope)

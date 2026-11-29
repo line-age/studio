@@ -1,0 +1,192 @@
+import { describe, expect, it } from "vitest"
+
+import {
+  contradicting,
+  contradiction,
+  disagreeWords,
+  latest,
+  overlaps,
+  periodOf,
+  shownValue,
+} from "./facts"
+
+const c = (value: string, valid?: string) => ({ value, valid })
+
+describe("periodOf", () => {
+  it.each([
+    ["1931", { start: 1931, end: 1931 }],
+    ["1931-06", { start: 1931, end: 1931 }],
+    ["1931-06-30", { start: 1931, end: 1931 }],
+    ["1929/1935", { start: 1929, end: 1935 }],
+    ["../1931", { start: -Infinity, end: 1931 }],
+    ["/1931", { start: -Infinity, end: 1931 }],
+    ["1940/..", { start: 1940, end: Infinity }],
+    ["1929-08/1931", { start: 1929, end: 1931 }],
+  ])("reads %s", (valid, period) => {
+    expect(periodOf(valid)).toEqual(period)
+  })
+
+  it.each([
+    [undefined],
+    [null],
+    [""],
+    ["../.."],
+    ["1935/1929"],
+    ["about 1930"],
+    ["1931~"],
+    ["1929/1931/1935"],
+  ])("never guesses a period from %s", (valid) => {
+    expect(periodOf(valid)).toBeNull()
+  })
+})
+
+describe("latest", () => {
+  it("puts the claim in force latest first: latest end, then latest start", () => {
+    expect(
+      latest([
+        c("a", "1929/1935"),
+        c("b", "1936/1940"),
+        c("c", "1931/1940"),
+      ]).map((x) => x.value)
+    ).toEqual(["b", "c", "a"])
+  })
+
+  it("counts an open end as in force latest", () => {
+    expect(
+      latest([c("a", "1929/1935"), c("b", "1931/..")]).map((x) => x.value)
+    ).toEqual(["b", "a"])
+  })
+
+  it("puts claims with no readable period after those with one", () => {
+    expect(
+      latest([c("a"), c("b", "about 1930"), c("c", "1929")]).map((x) => x.value)
+    ).toEqual(["c", "a", "b"])
+  })
+
+  it("keeps the order given on a tie: written last first", () => {
+    expect(
+      latest([c("new", "1931"), c("old", "1931")]).map((x) => x.value)
+    ).toEqual(["new", "old"])
+    expect(latest([c("new"), c("old")]).map((x) => x.value)).toEqual([
+      "new",
+      "old",
+    ])
+  })
+})
+
+describe("overlaps", () => {
+  const p = (valid: string) => periodOf(valid)!
+  it.each([
+    ["1929/1935", "1932/1940", true],
+    ["1929/1935", "1936/1940", false],
+    ["1929/1935", "1935/1940", false],
+    ["1931", "1931", true],
+    ["1932", "1929/1935", true],
+    ["1935", "1929/1935", true],
+    ["1936", "1929/1935", false],
+    ["../1931", "1930/..", true],
+  ])("%s and %s: %s", (a, b, expected) => {
+    expect(overlaps(p(a), p(b))).toBe(expected)
+    expect(overlaps(p(b), p(a))).toBe(expected)
+  })
+})
+
+describe("contradiction", () => {
+  it("finds two values of a one-at-a-time fact whose years overlap, latest first", () => {
+    expect(
+      contradiction("diameter", [
+        c("10 in", "1929/1935"),
+        c("8 in", "1932/1940"),
+      ])
+    ).toEqual([c("8 in", "1932/1940"), c("10 in", "1929/1935")])
+  })
+
+  it("finds them when either has no years", () => {
+    expect(contradiction("diameter", [c("10 in"), c("8 in", "1932")])).toEqual([
+      c("8 in", "1932"),
+      c("10 in"),
+    ])
+    expect(contradiction("operator", [c("A"), c("B")])).not.toBeNull()
+  })
+
+  it("is none for history: years that follow each other", () => {
+    expect(
+      contradiction("operator", [c("A", "1929/1935"), c("B", "1936/1940")])
+    ).toBeNull()
+  })
+
+  it("is none for the same value twice", () => {
+    expect(contradiction("diameter", [c("10 in"), c("10 in")])).toBeNull()
+  })
+
+  it("is none for a fact store allows several of at once", () => {
+    expect(contradiction("owner", [c("A"), c("B")])).toBeNull()
+  })
+
+  it("is none for one claim or none", () => {
+    expect(contradiction("diameter", [c("10 in")])).toBeNull()
+    expect(contradiction("diameter", [])).toBeNull()
+  })
+})
+
+describe("shownValue", () => {
+  it("is the latest claim's value for a one-at-a-time fact", () => {
+    expect(
+      shownValue("operator", [c("A", "1929/1935"), c("B", "1936/1940")])
+    ).toBe("B")
+  })
+
+  it("is every owner together, latest first, each once", () => {
+    expect(
+      shownValue("owner", [c("A", "1929/1935"), c("B", "1931/1940"), c("A")])
+    ).toBe("B, A")
+  })
+
+  it("is null with no claim", () => {
+    expect(shownValue("diameter", [])).toBeNull()
+  })
+})
+
+describe("disagreeWords", () => {
+  it("says the two values, and whether both give years", () => {
+    expect(disagreeWords([c("8 in", "1932"), c("10 in", "1931")])).toBe(
+      "Sources disagree: 8 in and 10 in hold for the same years."
+    )
+    expect(disagreeWords([c("8 in", "1932"), c("10 in")])).toBe(
+      "Sources disagree: 8 in and 10 in, and not both say when."
+    )
+  })
+})
+
+describe("contradicting", () => {
+  const keys: Record<string, string> = { Operator: "operator", Owner: "owner" }
+  const claim = (attribute: string, value: string | null, valid?: string) => ({
+    attribute,
+    value,
+    valid,
+  })
+
+  it("marks both claims of a contradicting pair, and nothing else", () => {
+    const a = claim("Operator", "Alder Gas Co.", "1929/1935")
+    const b = claim("Operator", "Yew Fuel Co.", "1931/1940")
+    const owner1 = claim("Owner", "Alder Gas Co.")
+    const owner2 = claim("Owner", "Yew Fuel Co.")
+    const marked = contradicting([a, b, owner1, owner2], (x) => keys[x])
+    expect([...marked.keys()]).toEqual([b, a])
+    expect(marked.get(a)).toBe(
+      "Sources disagree: Yew Fuel Co. and Alder Gas Co. hold for the same years."
+    )
+  })
+
+  it("leaves a pipeline's history and its Unknown rows unmarked", () => {
+    const marked = contradicting(
+      [
+        claim("Operator", "Alder Gas Co.", "../1931"),
+        claim("Operator", "Yew Fuel Co.", "1936/.."),
+        claim("Name", null),
+      ],
+      (x) => keys[x]
+    )
+    expect(marked.size).toBe(0)
+  })
+})

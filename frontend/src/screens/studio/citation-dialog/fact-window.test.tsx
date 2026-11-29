@@ -111,4 +111,61 @@ describe("the fact window", () => {
       sectionIds: [expect.any(String)],
     })
   })
+
+  it("marks the row of two disagreeing diameters with the latest value and the icon", async () => {
+    await act(async () => {
+      render(<StudioScreen />)
+    })
+    const user = userEvent.setup()
+    await user.type(
+      screen.getByRole("combobox", { name: "Search name or code" }),
+      "ash to{Enter}"
+    )
+    const row = within(
+      screen.getByRole("group", { name: "Claims of Ash to Oak" })
+    )
+      .getAllByRole("treeitem")
+      .find((item) => item.textContent?.startsWith("Diameter"))!
+    expect(row).toHaveTextContent("8 in")
+    expect(row).not.toHaveTextContent("10 in")
+    expect(
+      within(row).getByRole("img", {
+        name: "Sources disagree: 8 in and 10 in hold for the same years.",
+      })
+    ).toBeInTheDocument()
+  })
+
+  it("says the same sentence in the window, and marks the two cards that disagree", async () => {
+    const { window } = await openFact("Diameter")
+    expect(window).toHaveTextContent(
+      "Sources disagree: 8 in and 10 in hold for the same years."
+    )
+    const accepted = group(window, "Accepted · 2")
+    for (const value of ["8 in", "10 in"]) {
+      expect(
+        within(
+          within(accepted).getByRole("listitem", { name: value })
+        ).getByRole("img")
+      ).toBeInTheDocument()
+    }
+  })
+
+  it("opens the window from the row with Enter", async () => {
+    await act(async () => {
+      render(<StudioScreen />)
+    })
+    const user = userEvent.setup()
+    await user.type(
+      screen.getByRole("combobox", { name: "Search name or code" }),
+      "ash to{Enter}"
+    )
+    const row = within(
+      screen.getByRole("group", { name: "Claims of Ash to Oak" })
+    )
+      .getAllByRole("treeitem")
+      .find((item) => item.textContent?.startsWith("Diameter"))!
+    row.focus()
+    await user.keyboard("{Enter}")
+    expect(screen.getByRole("dialog", { name: "Diameter" })).toBeVisible()
+  })
 })

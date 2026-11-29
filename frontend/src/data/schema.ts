@@ -154,6 +154,8 @@ const claim = z
     entries: z.array(claimEntry).optional(),
     /** Accepted claims with no citation: not values, counted so a person sees why. */
     uncited: z.number().int().min(1).optional(),
+    /** Something to check about the value, in one sentence (the warning icon). */
+    notice: z.string().min(1).optional(),
   })
   .superRefine((c, ctx) => {
     if (c.value !== null && c.citations.length === 0) {
@@ -184,6 +186,8 @@ const claimValue = z.object({
   attribute: z.string().min(1),
   value: z.string().min(1).nullable(),
   proposals: z.number().int().min(0),
+  /** Something to check about the value, in one sentence (the warning icon). */
+  notice: z.string().min(1).optional(),
 })
 
 const edition = z.object({
@@ -266,12 +270,14 @@ export function claimValues(
     attribute: string
     value: string | null
     proposals: readonly unknown[]
+    notice?: string
   }[]
 ): ClaimValue[] {
   return claims.map((c) => ({
     attribute: c.attribute,
     value: c.value,
     proposals: c.proposals.length,
+    ...(c.notice ? { notice: c.notice } : {}),
   }))
 }
 

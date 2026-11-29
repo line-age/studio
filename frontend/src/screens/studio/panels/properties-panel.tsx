@@ -531,6 +531,7 @@ function SectionClaimRows({
                 tabIndex={-1}
                 label={value.attribute}
                 value={value.value}
+                notice={value.notice}
                 sources={citedCount(claim?.citations)}
                 sourcesLoading={status === "loading"}
                 proposals={

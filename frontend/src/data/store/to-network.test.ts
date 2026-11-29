@@ -428,11 +428,14 @@ describe("the list and the detail", () => {
       )
       expect(claimValues(detail.claims)).toEqual(section.values)
     }
-    // C has a claim from its history: it counts in the list as in the panel.
+    // C has a claim from its history: it counts in the list as in the
+    // panel. It is the latest, and follows the other: history, no mark.
     const c = summary.sections.find((s) => s.id === ID_C)!
-    expect(c.values.find((v) => v.attribute === "Status")?.value).toBe(
-      "Shown by June 1931; decommissioned"
-    )
+    expect(c.values.find((v) => v.attribute === "Status")).toEqual({
+      attribute: "Status",
+      value: "decommissioned",
+      proposals: 0,
+    })
   })
 
   it("names where a claim from a section's history comes from", () => {
@@ -518,5 +521,34 @@ describe("a fact's claims, one entry each", () => {
       .entries!.find((e) => e.inheritedFrom)
     expect(c?.inheritedFrom).toBe(ID_Z)
     expect(c?.citations.every((x) => x.inheritedFrom === ID_Z)).toBe(true)
+  })
+})
+
+describe("a row: what holds now", () => {
+  const row = (attribute: string, features = factFeatures()) =>
+    factNetwork(features).sections[0].values.find(
+      (v) => v.attribute === attribute
+    )!
+
+  it("shows the latest of two diameters and says they disagree", () => {
+    expect(row("Diameter")).toEqual({
+      attribute: "Diameter",
+      value: "8 in",
+      proposals: 1,
+      notice: "Sources disagree: 8 in and 10 in hold for the same years.",
+    })
+  })
+
+  it("shows the later of two diameters whose years follow each other, unmarked", () => {
+    const features = factFeatures()
+    features[0].claims.find((c) => c.id === "d-hand")!.valid_edtf = "1936/1940"
+    expect(row("Diameter", features)).toMatchObject({ value: "8 in" })
+    expect(row("Diameter", features).notice).toBeUndefined()
+  })
+
+  it("says the same in the list and in the detail, notice included", () => {
+    const network = factNetwork()
+    const [section] = network.sections
+    expect(claimValues(section.claims!)).toEqual(section.values)
   })
 })

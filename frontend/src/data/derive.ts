@@ -1016,17 +1016,14 @@ export function rangeNarrows(
   return false
 }
 
-/** The cited diameter of a section, as its only value; none when Unknown. */
+/**
+ * The cited diameter of a section, as its only value; none when Unknown.
+ * It is the row's value, what holds now: a filter finds a section under its
+ * latest diameter only, never an earlier one.
+ */
 export function diameterOf(section: Section): readonly string[] {
   const value = valueOf(section, DIAMETER_ATTRIBUTE)
-  // A section with several cited diameters ("31 in; 12 in") has each of them:
-  // a filter offers one diameter at a time, never the combinations.
-  return value === null
-    ? []
-    : value
-        .split(";")
-        .map((part) => part.trim())
-        .filter(Boolean)
+  return value === null ? [] : [value]
 }
 
 /** A pipeline passes when one of its sections satisfies all the criteria. */

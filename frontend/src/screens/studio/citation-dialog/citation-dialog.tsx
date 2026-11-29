@@ -2,6 +2,8 @@ import type { ReactNode } from "react"
 
 import { ClaimCard, type ClaimDetail } from "@/components/claim-card"
 import { GroupLabel } from "@/components/group-label"
+import { Icon } from "@/components/icons/icon"
+import { WarningMark } from "@/components/warning-mark"
 import { Hint } from "@/components/hint"
 import { ProposalLink } from "@/components/proposal-link"
 import { SourceCard } from "@/components/source-card"
@@ -34,7 +36,8 @@ import {
   shortDay,
   sourceKindWords,
 } from "@/data/evidence"
-import { entriesOf } from "@/data/facts"
+import { contradiction, entriesOf } from "@/data/facts"
+import { attributeStoreKey } from "@/data/store/to-network"
 import {
   membershipRefs,
   proposalRefs,
@@ -139,16 +142,20 @@ function EntryCard({
   attribute,
   entry,
   firstIndex,
+  notice,
 }: {
   section: Section
   attribute: string
   entry: ClaimEntry
+  /** Set when this claim is one of two that disagree. */
+  notice?: string
   /** Where its citations start among the claim's, for asking about one; none for a proposal. */
   firstIndex: number | null
 }) {
   return (
     <ClaimCard
       value={entry.value}
+      mark={notice ? <WarningMark why={notice} /> : undefined}
       proposed={entry.state === "proposed"}
       details={entryDetails(entry)}
       sourcesLabel={sourcesLabel(entry.citations)}
@@ -218,7 +225,16 @@ function EntryGroup({
  * (Figma section 30). A proposed end or cut is told under the proposals,
  * never decided here.
  */
-function ClaimBody({ section, claim }: { section: Section; claim: Claim }) {
+function ClaimBody({
+  section,
+  claim,
+  notice,
+}: {
+  section: Section
+  claim: Claim
+  /** Why the row is marked, in the row's own sentence. */
+  notice?: string
+}) {
   const details = useDetailLookup()
   const ends = proposedEndsFor(section, claim.attribute)
   const entries = entriesOf(claim)
@@ -234,6 +250,8 @@ function ClaimBody({ section, claim }: { section: Section; claim: Claim }) {
       e.citations.every((c) => c.sourceKind === "map_sheet")
     )
   const uncited = claim.uncited ?? 0
+  const key = attributeStoreKey(claim.attribute)
+  const pair = notice && key ? contradiction(key, accepted) : null
   // Citations from the section's history in a claim that is not wholly so.
   const inherited = accepted.some((e) => e.inheritedFrom)
     ? []
@@ -243,6 +261,12 @@ function ClaimBody({ section, claim }: { section: Section; claim: Claim }) {
       aria-label={`${claim.attribute} of ${sectionLabel(section)}`}
       className="flex flex-col gap-3"
     >
+      {notice && (
+        <p className="flex gap-2 rounded-lg bg-muted px-2.5 py-2 type-ui-sm">
+          <Icon name="warning" className="mt-0.5 size-3.5" />
+          <span>{notice}</span>
+        </p>
+      )}
       {accepted.length === 0 ? (
         <p className="flex items-center gap-2 type-ui-xs text-muted-foreground">
           <StatusLabel status="unknown" size="sm" />
@@ -259,6 +283,7 @@ function ClaimBody({ section, claim }: { section: Section; claim: Claim }) {
               attribute={claim.attribute}
               entry={entry}
               firstIndex={starts[i]}
+              notice={pair?.includes(entry) ? notice : undefined}
             />
           ))}
         </EntryGroup>
@@ -487,6 +512,11 @@ export function CitationDialog() {
                 <ClaimBody
                   section={{ ...section, proposedEnds: detail.proposedEnds }}
                   claim={claim}
+                  notice={
+                    claim.notice ??
+                    section.values.find((v) => v.attribute === attribute)
+                      ?.notice
+                  }
                 />
               ) : (
                 <NotRead section={section} />
