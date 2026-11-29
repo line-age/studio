@@ -217,7 +217,8 @@ function EditSectionsForm({
           `Updated ${listWords(changedAttributes)} on ${plural(active.length, "section")}.`,
           replaced
         ),
-        undo
+        undo,
+        w
       )
       onDone()
     } catch (error) {

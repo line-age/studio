@@ -435,7 +435,7 @@ export function AgentPanel() {
         // the chat has a question in it.
         examples={
           (agent ? agent.turns.length === 0 : sent.length === 0)
-            ? examplesFor(attachments)
+            ? examplesFor(attachments, network.network)
             : []
         }
         attachments={<PendingAttachments />}
