@@ -26,13 +26,7 @@ import {
   unionBounds,
   type SelectionGroup,
 } from "@/data/derive"
-import {
-  citedCount,
-  OWNER_ROW,
-  PIPELINE_ROW,
-  proposedEndsFor,
-} from "@/data/evidence"
-import { NOT_A_SECTION_ROW } from "@/data/status"
+import { citedCount, PIPELINE_ROW, proposedEndsFor } from "@/data/evidence"
 import { useSectionDetail } from "@/data/detail-store"
 import type { Geometry, Section } from "@/data/schema"
 import { Button } from "@/components/ui/button"
@@ -98,22 +92,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
   const peekAnchor = useRef<PeekAnchor | null>(null)
   const peek = usePeek(pointedId, peekAnchor)
   const edit = useStudio((s) => s.edit)
-  const showPipelines = useStudio((s) => s.showPipelines)
-  const selectPipeline = useStudio((s) => s.selectPipeline)
-  const openPipelineClaims = useStudio((s) => s.openPipelineClaims)
   const pipelineById = new Map(network.pipelines.map((p) => [p.id, p]))
-  // "On the pipeline" leads there: the pipelines in the list, that one whole,
-  // open to its own claims.
-  const openPipeline = (pipelineId: string) => {
-    const members = network.sections.filter((s) => s.pipelineId === pipelineId)
-    showPipelines()
-    openPipelineClaims(pipelineId)
-    selectPipeline(
-      pipelineId,
-      members.map((s) => s.id)
-    )
-    requestFit(unionBounds(members.map((s) => geometryBounds(s.geometry))))
-  }
   // Only the one-click filters dim: they are about the section itself.
   const filtering = criteria.status !== "all" || criteria.needsDecision
 
@@ -396,24 +375,6 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
                                 }}
                               />
                             </AddToAgentMenu>
-                            {pipeline && (
-                              <AttributeRow
-                                role="treeitem"
-                                aria-level={2}
-                                aria-selected={false}
-                                data-roving
-                                tabIndex={-1}
-                                label={OWNER_ROW}
-                                value="On the pipeline"
-                                onClick={() => openPipeline(pipeline.id)}
-                                onKeyDown={(event) => {
-                                  if (isActivate(event)) {
-                                    event.preventDefault()
-                                    openPipeline(pipeline.id)
-                                  }
-                                }}
-                              />
-                            )}
                           </>
                         )
                       })()}
@@ -481,78 +442,75 @@ function SectionClaimRows({
   const openCitation = useStudio((s) => s.openCitation)
   return (
     <>
-      {section.values
-        // Never a section's own: they are on the pipeline.
-        .filter((c) => !NOT_A_SECTION_ROW.includes(c.attribute))
-        .map((value) => {
-          const claim = detail?.claims.find(
-            (c) => c.attribute === value.attribute
+      {section.values.map((value) => {
+        const claim = detail?.claims.find(
+          (c) => c.attribute === value.attribute
+        )
+        const chosen = selected && value.attribute === selectedAttribute
+        const ends = proposedEndsFor(
+          detail ? { ...section, ...detail } : section,
+          value.attribute
+        )
+        const choose = () => {
+          onChoose(
+            value.attribute,
+            ends.flatMap((end) => end.geometry ?? [])
           )
-          const chosen = selected && value.attribute === selectedAttribute
-          const ends = proposedEndsFor(
-            detail ? { ...section, ...detail } : section,
-            value.attribute
-          )
-          const choose = () => {
-            onChoose(
-              value.attribute,
-              ends.flatMap((end) => end.geometry ?? [])
-            )
-            // A claim opens where it comes from; Unknown with nothing
-            // proposed has nothing to show (the owner, 2026-11-22).
-            if (value.value !== null || value.proposals + ends.length > 0)
-              openCitation(section.id, value.attribute)
-          }
-          return (
-            <AddToAgentMenu
-              key={value.attribute}
-              refs={[
-                {
-                  kind: "claim",
-                  owner: "section",
-                  ownerId: section.id,
-                  attribute: value.attribute,
-                },
-              ]}
-              edit={{
-                name: sectionLabel(section),
-                count: 1,
-                onEditOne: () =>
-                  edit({ kind: "edit-sections", sectionIds: [section.id] }),
-                onEditAll: () =>
-                  edit({ kind: "edit-sections", sectionIds: [section.id] }),
-              }}
-            >
-              <AttributeRow
-                role="treeitem"
-                aria-level={2}
-                aria-selected={chosen}
-                data-roving
-                tabIndex={-1}
-                label={value.attribute}
-                value={value.value}
-                notice={value.notice}
-                sources={citedCount(claim?.citations)}
-                sourcesLoading={status === "loading"}
-                proposals={
-                  value.proposals +
-                  proposedEndsFor(section, value.attribute).length
+          // A claim opens where it comes from; Unknown with nothing
+          // proposed has nothing to show (the owner, 2026-11-22).
+          if (value.value !== null || value.proposals + ends.length > 0)
+            openCitation(section.id, value.attribute)
+        }
+        return (
+          <AddToAgentMenu
+            key={value.attribute}
+            refs={[
+              {
+                kind: "claim",
+                owner: "section",
+                ownerId: section.id,
+                attribute: value.attribute,
+              },
+            ]}
+            edit={{
+              name: sectionLabel(section),
+              count: 1,
+              onEditOne: () =>
+                edit({ kind: "edit-sections", sectionIds: [section.id] }),
+              onEditAll: () =>
+                edit({ kind: "edit-sections", sectionIds: [section.id] }),
+            }}
+          >
+            <AttributeRow
+              role="treeitem"
+              aria-level={2}
+              aria-selected={chosen}
+              data-roving
+              tabIndex={-1}
+              label={value.attribute}
+              value={value.value}
+              notice={value.notice}
+              sources={citedCount(claim?.citations)}
+              sourcesLoading={status === "loading"}
+              proposals={
+                value.proposals +
+                proposedEndsFor(section, value.attribute).length
+              }
+              selected={chosen}
+              onClick={choose}
+              onKeyDown={(event) => {
+                if (isActivate(event)) {
+                  event.preventDefault()
+                  choose()
+                } else if (event.key === "ArrowLeft") {
+                  event.preventDefault()
+                  onLeft()
                 }
-                selected={chosen}
-                onClick={choose}
-                onKeyDown={(event) => {
-                  if (isActivate(event)) {
-                    event.preventDefault()
-                    choose()
-                  } else if (event.key === "ArrowLeft") {
-                    event.preventDefault()
-                    onLeft()
-                  }
-                }}
-              />
-            </AddToAgentMenu>
-          )
-        })}
+              }}
+            />
+          </AddToAgentMenu>
+        )
+      })}
       {status === "failed" && (
         <div
           role="alert"

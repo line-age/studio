@@ -39,16 +39,6 @@ export type StatusRule = readonly string[]
 export const DEFAULT_REQUIRED: StatusRule = ["Diameter", "Build date"]
 
 /**
- * Claims a section's rows leave out: its name stands in its heading, and
- * owner and operator are read from its pipeline.
- */
-export const NOT_A_SECTION_ROW: readonly string[] = [
-  "Name",
-  "Owner",
-  "Operator",
-]
-
-/**
  * Claims the Edit sections window does not change: they are the pipeline's,
  * changed in Edit pipeline.
  */

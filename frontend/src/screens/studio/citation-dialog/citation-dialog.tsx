@@ -36,7 +36,7 @@ import {
   shortDay,
   sourceKindWords,
 } from "@/data/evidence"
-import { contradiction, entriesOf } from "@/data/facts"
+import { contradiction, entriesOf, FROM_PIPELINE_KEYS } from "@/data/facts"
 import { attributeStoreKey } from "@/data/store/to-network"
 import {
   membershipRefs,
@@ -45,11 +45,11 @@ import {
   type AgentRef,
 } from "@/data/question"
 import type { Citation, Claim, ClaimEntry, Section } from "@/data/schema"
-import { NOT_A_SECTION_ROW } from "@/data/status"
 
 import { AddToAgentMenu, useAskAgent } from "../add-to-agent"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
+import { useOpenPipeline } from "../use-open-pipeline"
 import { CitationFooter } from "./footer"
 
 /*
@@ -98,10 +98,16 @@ function sourcesLabel(citations: readonly Citation[]): string {
 }
 
 /** A card's lines under the value: the period, its history, who made it. */
-function entryDetails(entry: ClaimEntry): ClaimDetail[] {
+function entryDetails(
+  entry: ClaimEntry,
+  appliesTo: ReactNode | undefined
+): ClaimDetail[] {
   const on = (day: string | undefined) => (day ? ` · ${shortDay(day)}` : "")
   return [
     { label: "Period", value: periodWords(entry.valid) },
+    ...(appliesTo !== undefined
+      ? [{ label: "Applies to", value: appliesTo }]
+      : []),
     ...(entry.inheritedFrom
       ? [
           {
@@ -152,12 +158,33 @@ function EntryCard({
   /** Where its citations start among the claim's, for asking about one; none for a proposal. */
   firstIndex: number | null
 }) {
+  const openPipeline = useOpenPipeline()
+  const closeCitation = useStudio((s) => s.closeCitation)
+  const { network } = useStudioData()
+  const line = entry.fromPipeline
+    ? network.pipelines.find((p) => p.id === entry.fromPipeline)
+    : undefined
+  // A fact a section may read from its pipeline says whose this one is.
+  const appliesTo: ReactNode | undefined = line ? (
+    <button
+      type="button"
+      className="rounded-sm text-left text-link underline-offset-2 outline-none hover:underline focus-visible:shadow-focus-ring"
+      onClick={() => {
+        closeCitation()
+        openPipeline(line.id)
+      }}
+    >
+      From the pipeline {pipelineLabel(line)}
+    </button>
+  ) : section.pipelineId !== null && attribute in FROM_PIPELINE_KEYS ? (
+    "This section only"
+  ) : undefined
   return (
     <ClaimCard
       value={entry.value}
       mark={notice ? <WarningMark why={notice} /> : undefined}
       proposed={entry.state === "proposed"}
-      details={entryDetails(entry)}
+      details={entryDetails(entry, appliesTo)}
       sourcesLabel={sourcesLabel(entry.citations)}
     >
       {entry.citations.length > 0
@@ -410,9 +437,7 @@ function OtherClaims({
   current: string
 }) {
   const openCitation = useStudio((s) => s.openCitation)
-  const others = section.values.filter(
-    (v) => v.attribute !== current && !NOT_A_SECTION_ROW.includes(v.attribute)
-  )
+  const others = section.values.filter((v) => v.attribute !== current)
   if (others.length === 0) return null
   return (
     <nav aria-label="Other facts of this section" className="flex flex-col">

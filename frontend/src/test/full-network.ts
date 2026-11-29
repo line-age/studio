@@ -32,7 +32,10 @@ export function toNetwork(
     sections: summary.sections.map((section) => {
       const feature = featureById.get(section.id)
       if (!feature) return section
-      const detail = toDetail(feature, section, removals)
+      const pipeline = summary.pipelines.find(
+        (p) => p.id === section.pipelineId
+      )
+      const detail = toDetail(feature, section, removals, pipeline ?? null)
       return {
         ...section,
         claims: detail.claims,

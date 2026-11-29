@@ -49,7 +49,7 @@ export function sectionFacts(
   const pipeline = section.pipelineId
     ? network.pipelines.find((p) => p.id === section.pipelineId)
     : undefined
-  // Owner is the pipeline's claim, never the section's own.
+  // The section's own owner first, as its row reads; else its pipeline's.
   const owners = [
     ...new Set(
       (pipeline?.claims ?? []).flatMap((claim) =>
@@ -61,6 +61,7 @@ export function sectionFacts(
   ]
   const valueOf = (attribute: string) =>
     section.values.find((row) => row.attribute === attribute)?.value ?? null
+  const ownerRow = section.values.find((r) => r.attribute === COMPANY_ATTRIBUTE)
   return {
     title: sectionLabel(section),
     code: section.name === null ? null : section.code,
@@ -74,7 +75,11 @@ export function sectionFacts(
       ...(section.name === null ? [{ label: "Name", value: null }] : []),
       {
         label: COMPANY_ATTRIBUTE,
-        value: owners.length > 0 ? owners.join(", ") : null,
+        value: ownerRow
+          ? ownerRow.value
+          : owners.length > 0
+            ? owners.join(", ")
+            : null,
       },
       { label: DIAMETER_ATTRIBUTE, value: valueOf(DIAMETER_ATTRIBUTE) },
       { label: FIRST_SEEN_ATTRIBUTE, value: valueOf(FIRST_SEEN_ATTRIBUTE) },

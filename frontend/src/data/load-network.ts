@@ -142,6 +142,7 @@ export async function loadFromStore(
  */
 function storeDetailReader(network: Network): DetailReader {
   const byId = new Map(network.sections.map((s) => [s.id, s]))
+  const pipelineById = new Map(network.pipelines.map((p) => [p.id, p]))
   return async (ids, signal) => {
     const features = await fetchFeatures(ids, signal)
     const light = features.flatMap((f) => byId.get(f.id) ?? [])
@@ -154,7 +155,12 @@ function storeDetailReader(network: Network): DetailReader {
       if (!section) continue
       try {
         const parsed = sectionDetailSchema.safeParse(
-          toDetail(feature, section, removals)
+          toDetail(
+            feature,
+            section,
+            removals,
+            pipelineById.get(section.pipelineId ?? "") ?? null
+          )
         )
         answer.set(
           feature.id,

@@ -4,6 +4,7 @@ import {
   contradicting,
   contradiction,
   disagreeWords,
+  factRow,
   latest,
   overlaps,
   periodOf,
@@ -188,5 +189,56 @@ describe("contradicting", () => {
       (x) => keys[x]
     )
     expect(marked.size).toBe(0)
+  })
+})
+
+describe("factRow", () => {
+  it("shows the section's own value, unmarked when its pipeline agrees", () => {
+    expect(
+      factRow("owner", [c("alder gas co. ")], [c("Alder Gas Co.")])
+    ).toEqual({
+      value: "alder gas co. ",
+    })
+  })
+
+  it("shows the pipeline's value when the section has none of its own", () => {
+    expect(factRow("operator", [], [c("Alder Gas Co.")])).toEqual({
+      value: "Alder Gas Co.",
+      fromPipeline: true,
+    })
+  })
+
+  it("marks the section's own owner when it is not among the pipeline's", () => {
+    expect(
+      factRow("owner", [c("Harlow Gas Co.")], [c("Calder Gas Co.")])
+    ).toEqual({
+      value: "Harlow Gas Co.",
+      notice:
+        "Differs from the pipeline, which has Calder Gas Co. One of the two may be wrong.",
+    })
+  })
+
+  it("leaves an owner unmarked when it is one of the pipeline's two", () => {
+    expect(
+      factRow(
+        "owner",
+        [c("Yew Fuel Co.")],
+        [c("Alder Gas Co."), c("Yew Fuel Co.")]
+      ).notice
+    ).toBeUndefined()
+  })
+
+  it("marks an operator that differs, and says both when it also disagrees", () => {
+    const row = factRow("operator", [c("A"), c("B")], [c("C")])
+    expect(row.value).toBe("A")
+    expect(row.notice).toBe(
+      "Differs from the pipeline, which has C. One of the two may be wrong. Sources disagree: A and B, and not both say when."
+    )
+  })
+
+  it("is Unknown in no pipeline with no claim, and never compares then", () => {
+    expect(factRow("owner", [], null)).toEqual({ value: null })
+    expect(factRow("owner", [c("A")], null)).toEqual({ value: "A" })
+    expect(factRow("owner", [], [])).toEqual({ value: null })
   })
 })

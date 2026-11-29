@@ -1,4 +1,4 @@
-import { contradiction, disagreeWords, shownValue } from "../facts"
+import { factRow, FROM_PIPELINE_KEYS } from "../facts"
 import { shortId } from "../short-id"
 import { shownBy, yearOf } from "../evidence"
 import {
@@ -7,6 +7,7 @@ import {
   type ClaimEntry,
   type ClaimValue,
   type Network,
+  type Pipeline,
   type Section,
 } from "../schema"
 import {
@@ -96,6 +97,7 @@ interface Claim {
   entries?: ClaimEntry[]
   uncited?: number
   notice?: string
+  fromPipeline?: true
 }
 
 type Geometry = ReturnType<typeof lineGeometry>
@@ -121,6 +123,10 @@ interface Detail {
 
 /** The attributes Studio lists for a section, in order, and store's key for each. */
 const ATTRIBUTES: { attribute: string; key: string | null }[] = [
+  // Name only when the section holds a name claim: it stands in its heading.
+  { attribute: "Name", key: "name" },
+  { attribute: "Owner", key: "owner" },
+  { attribute: "Operator", key: "operator" },
   { attribute: "Diameter", key: "diameter" },
   { attribute: "Status", key: "status" },
   { attribute: "First seen", key: null },
@@ -273,16 +279,21 @@ function claimsOf(key: string, stated: readonly Stated[]): Stated[] {
  * when two of them disagree. One claim behind the value: its id and period
  * can be shown.
  */
-function wordRow(key: string, shown: readonly Stated[]) {
+function wordRow(
+  key: string,
+  shown: readonly Stated[],
+  pipeline: readonly Said[] | null = null
+) {
   const words = wordsFor(key)
   const said = shown.map((c) => ({ value: words(c)!, valid: c.valid }))
-  const pair = contradiction(key, said)
   return {
-    value: shownValue(key, said),
+    ...factRow(key, said, pipeline),
     only: shown.length === 1 ? shown[0] : undefined,
-    ...(pair ? { notice: disagreeWords(pair) } : {}),
   }
 }
+
+/** A claim's value and period as words, as the row's rules read them. */
+type Said = { value: string; valid?: string | null }
 
 const newest = <T extends { created_at?: string | null }>(claims: T[]) =>
   [...claims].sort((a, b) =>
@@ -508,6 +519,7 @@ export function toSummary(
     }
   })
 
+  const pipelineClaimsOf = new Map(pipelines.map((p) => [p.id, p.claims]))
   const sections = [...bySection.entries()].map(([id, held]) => {
     const own = held.find((r) => r.row_id === id) ?? held[0]
     const route = own.whole_route ?? own.geometry
@@ -527,7 +539,10 @@ export function toSummary(
       proposedMemberships: proposedIn.get(id) ?? [],
       editionIds: editionsOf(editions, own.shown_years, endYear),
       geometry: lineGeometry(route, id, own.whole_route == null),
-      values: rowValues(own),
+      values: rowValues(
+        own,
+        pipelineClaimsOf.get(pipelineOf(id) ?? "") ?? null
+      ),
       proposedEnds: proposedEnds.get(id) ?? [],
       ...(own.created_at ? { addedAt: own.created_at.slice(0, 10) } : {}),
       ...(own.traced_by ? { tracedBy: own.traced_by } : {}),
@@ -559,14 +574,52 @@ function editionsOf(
 }
 
 /** A list row's value and notice, as the detail words them. */
-function rowWords(key: string, stated: readonly Stated[]) {
-  const { value, notice } = wordRow(key, claimsOf(key, stated))
-  return { value, ...(notice ? { notice } : {}) }
+function rowWords(
+  key: string,
+  stated: readonly Stated[],
+  pipeline: readonly Said[] | null
+) {
+  const { value, notice, fromPipeline } = wordRow(
+    key,
+    claimsOf(key, stated),
+    pipeline
+  )
+  return {
+    value,
+    ...(notice ? { notice } : {}),
+    ...(fromPipeline ? { fromPipeline } : {}),
+  }
 }
 
-/** The value of each claim row from store's list row. */
-function rowValues(row: StoreSectionRow): ClaimValue[] {
-  return ATTRIBUTES.map(({ attribute, key }) => {
+/** What a pipeline says of a fact a section may read from it; null for any other. */
+function pipelineSaid(
+  claims:
+    | readonly { attribute: string; value: string | null; valid?: string }[]
+    | null,
+  attribute: string
+): Said[] | null {
+  if (claims === null || !(attribute in FROM_PIPELINE_KEYS)) return null
+  return claims.flatMap((c) =>
+    c.attribute === attribute && c.value !== null
+      ? [{ value: c.value, valid: c.valid ?? null }]
+      : []
+  )
+}
+
+/**
+ * The value of each claim row from store's list row. `pipeline` is the
+ * claims of the section's pipeline, as the pipeline shows them; null when it
+ * is in none.
+ */
+function rowValues(
+  row: StoreSectionRow,
+  pipeline: Pipeline["claims"] | null
+): ClaimValue[] {
+  const holdsName =
+    (row.accepted.name ?? []).length > 0 || (row.candidates.name ?? 0) > 0
+  return ATTRIBUTES.filter(
+    ({ attribute }) => attribute !== "Name" || holdsName
+  ).map(({ attribute, key }) => {
     if (attribute === "First seen") {
       return { attribute, value: firstSeenWords(row.shown_years), proposals: 0 }
     }
@@ -581,7 +634,7 @@ function rowValues(row: StoreSectionRow): ClaimValue[] {
     const stated = (row.accepted[key] ?? []).map((c) => statedFromRow(key, c))
     return {
       attribute,
-      ...rowWords(key, stated),
+      ...rowWords(key, stated, pipelineSaid(pipeline, attribute)),
       proposals: row.candidates[key] ?? 0,
     }
   })
@@ -595,7 +648,9 @@ function rowValues(row: StoreSectionRow): ClaimValue[] {
 export function toDetail(
   feature: StoreFeature,
   section: Pick<Section, "proposedEnds">,
-  removals: readonly StoreFeature[] = []
+  removals: readonly StoreFeature[] = [],
+  /** The section's pipeline as the network has it; null when it is in none. */
+  pipeline: Pick<Pipeline, "id" | "claims"> | null = null
 ): Detail {
   // In scope: the section's own claims and those it has through confirmed
   // links, which stay the other feature's (store names it on each).
@@ -629,7 +684,24 @@ export function toDetail(
   const goneYears = goneCitations.flatMap((c) => yearOf(c.asOf) ?? [])
   const goneYear = goneYears.length > 0 ? Math.min(...goneYears) : null
 
-  const claims: Claim[] = ATTRIBUTES.map(({ attribute, key }) => {
+  const holdsName =
+    inScope.some(
+      (c) =>
+        c.attribute_key === "name" &&
+        c.status === "accepted" &&
+        c.citations.length > 0 &&
+        valueOf(statedFromClaim(c)) !== null
+    ) ||
+    feature.claims.some(
+      (c) =>
+        c.attribute_key === "name" &&
+        c.status === "candidate" &&
+        c.citations.length > 0 &&
+        valueOf(statedFromClaim(c)) !== null
+    )
+  const claims: Claim[] = ATTRIBUTES.filter(
+    ({ attribute }) => attribute !== "Name" || holdsName
+  ).map(({ attribute, key }) => {
     if (attribute === "First seen") {
       const value = firstSeenWords(shownYears)
       const first = Math.min(...shownYears)
@@ -672,7 +744,14 @@ export function toDetail(
       stated.map((c) => [statedFromClaim(c, Boolean(c.inherited_from)), c])
     )
     const behind = claimsOf(key, [...statedOf.keys()])
-    const { value, only, notice } = wordRow(key, behind)
+    const fromLine = pipelineSaid(pipeline?.claims ?? null, attribute)
+    const { value, only, notice, fromPipeline } = wordRow(key, behind, fromLine)
+    // No value of its own: the pipeline's claims, each its card.
+    const lineClaims = fromPipeline
+      ? pipeline!.claims.filter(
+          (c) => c.attribute === attribute && c.value !== null
+        )
+      : []
     const words = wordsFor(key)
     const candidates = feature.claims.filter(
       (c) =>
@@ -695,13 +774,28 @@ export function toDetail(
       ...(only?.createdAt ? { madeAt: only.createdAt.slice(0, 10) } : {}),
       value,
       citations:
-        value === null ? [] : behind.flatMap((s) => cite(statedOf.get(s)!)),
+        value === null
+          ? []
+          : fromPipeline
+            ? lineClaims.flatMap((c) => c.citations)
+            : behind.flatMap((s) => cite(statedOf.get(s)!)),
       proposals: proposalsOf(feature.claims, key),
       ...(notice ? { notice } : {}),
+      ...(fromPipeline ? { fromPipeline } : {}),
       entries: [
         ...behind.map((s) =>
           entryOf(statedOf.get(s)!, words(s)!, "accepted", inScope)
         ),
+        ...lineClaims.map((c): ClaimEntry => ({
+          ...(c.id ? { id: c.id } : {}),
+          value: c.value!,
+          state: "accepted",
+          ...(c.valid ? { valid: c.valid } : {}),
+          ...(c.madeAt ? { madeAt: c.madeAt } : {}),
+          fromPipeline: pipeline!.id,
+          replaced: [],
+          citations: c.citations,
+        })),
         ...newest(candidates).map((c) =>
           entryOf(c, valueOf(statedFromClaim(c))!, "proposed", inScope)
         ),

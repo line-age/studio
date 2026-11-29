@@ -20,8 +20,6 @@ import type {
  * source: membership is a judgement a person confirms.
  */
 export const PIPELINE_ROW = "Pipeline"
-/** The row that sends a reader to the pipeline's owner claim. */
-export const OWNER_ROW = "Owner"
 export const LAST_SEEN_ATTRIBUTE = "Last seen"
 export const GEOMETRY_ATTRIBUTE = "Geometry"
 

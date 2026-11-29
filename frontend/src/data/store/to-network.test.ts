@@ -16,6 +16,7 @@ import {
   storeMemberships,
   storeLinks,
   storeRemovals,
+  rowsFor,
   storeRows,
 } from "@/test/store-payloads"
 
@@ -344,10 +345,115 @@ describe("toNetwork", () => {
       expect(operator.proposals.map((p) => p.value)).toEqual(["Alder Gas Co."])
     })
 
-    it("never shows an owner as a section's own", () => {
-      for (const section of piped.sections) {
-        expect(section.claims!.map((c) => c.attribute)).not.toContain("Owner")
-        expect(section.values.map((c) => c.attribute)).not.toContain("Owner")
+    const row = (network: typeof piped, id: string, attribute: string) =>
+      network.sections
+        .find((s) => s.id === id)!
+        .values.find((v) => v.attribute === attribute)
+    const withOwnOwner = (value: string) => {
+      const features = storeFeatures()
+      features[0].claims.push({
+        id: "a-owner",
+        attribute_key: "owner",
+        value_text: value,
+        value_num: null,
+        value_unit: null,
+        value_geom: null,
+        status: "accepted",
+        created_at: "2026-11-20T10:00:00Z",
+        citations: [
+          {
+            source_id: "j",
+            source_kind: "issue",
+            source_title: "Invented Gas Journal",
+            role: "states",
+          },
+        ],
+      })
+      return toNetwork("Gas network", rowsFor(features), features, {
+        links: storeMemberships(),
+        lines: storeLines(),
+      })
+    }
+
+    it("shows a section's own owner in no pipeline, unmarked", () => {
+      expect(row(piped, ID_B, "Owner")).toEqual({
+        attribute: "Owner",
+        value: "Alder Gas Co.",
+        proposals: 0,
+      })
+    })
+
+    it("reads its pipeline's owners, all of them, when it has none of its own", () => {
+      expect(row(piped, ID_A, "Owner")).toEqual({
+        attribute: "Owner",
+        value: "Yew Fuel Co., Alder Gas Co.",
+        proposals: 0,
+        fromPipeline: true,
+      })
+      const owner = of(ID_A).claims!.find((c) => c.attribute === "Owner")!
+      expect(owner.entries!.map((e) => [e.value, e.fromPipeline])).toEqual([
+        ["Yew Fuel Co.", LINE_1],
+        ["Alder Gas Co.", LINE_1],
+      ])
+    })
+
+    it("is Unknown in no pipeline with no owner of its own", () => {
+      expect(row(piped, ID_C, "Owner")?.value).toBeNull()
+      expect(row(piped, ID_C, "Operator")?.value).toBeNull()
+    })
+
+    it("leaves its own owner unmarked when it is one of the pipeline's", () => {
+      expect(row(withOwnOwner("Alder Gas Co."), ID_A, "Owner")).toEqual({
+        attribute: "Owner",
+        value: "Alder Gas Co.",
+        proposals: 0,
+      })
+    })
+
+    it("marks its own owner when it is not the pipeline's, and shows its own alone", () => {
+      expect(row(withOwnOwner("Harlow Gas Co."), ID_A, "Owner")).toEqual({
+        attribute: "Owner",
+        value: "Harlow Gas Co.",
+        proposals: 0,
+        notice:
+          "Differs from the pipeline, which has Yew Fuel Co., Alder Gas Co. One of the two may be wrong.",
+      })
+    })
+
+    it("has a Name row only when the section holds a name claim", () => {
+      expect(of(ID_A).values.map((v) => v.attribute)).not.toContain("Name")
+      const features = storeFeatures()
+      features[0].claims.push({
+        id: "a-name",
+        attribute_key: "name",
+        value_text: "Ash spur",
+        value_num: null,
+        value_unit: null,
+        value_geom: null,
+        status: "candidate",
+        created_at: "2026-11-20T10:00:00Z",
+        citations: [
+          {
+            source_id: "j",
+            source_kind: "issue",
+            source_title: "Invented Gas Journal",
+            role: "states",
+          },
+        ],
+      })
+      const named = toNetwork("Gas network", rowsFor(features), features)
+      expect(named.sections[0].values[0]).toEqual({
+        attribute: "Name",
+        value: null,
+        proposals: 1,
+      })
+    })
+
+    it("says the same in the list and the detail, the pipeline's values included", () => {
+      for (const network of [piped, withOwnOwner("Harlow Gas Co.")]) {
+        for (const section of network.sections) {
+          expect(claimValues(section.claims!)).toEqual(section.values)
+        }
       }
     })
 

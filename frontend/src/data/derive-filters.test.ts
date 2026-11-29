@@ -200,7 +200,7 @@ describe("the new filters", () => {
 
   it("counts a section's own Owner as its company", () => {
     const owned: Section = withClaims(section("s-4"), [
-      ...section("s-4").claims!,
+      ...section("s-4").claims!.filter((c) => c.attribute !== "Owner"),
       {
         attribute: "Owner",
         value: "Invented Pipe Co.",

@@ -194,3 +194,76 @@ export function contradicting<
   }
   return marked
 }
+
+/** Name, owner and operator: a section's own, or else its pipeline's. */
+export const FROM_PIPELINE_KEYS: Readonly<Record<string, string>> = {
+  Name: "name",
+  Owner: "owner",
+  Operator: "operator",
+}
+
+const same = (a: string, b: string) =>
+  a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase()
+
+/**
+ * Whether a section's own value is not what its pipeline has: for owner, one
+ * of the section's owners is not among the pipeline's; otherwise the two
+ * values that hold now differ. Compared as text, case and spaces ignored, so
+ * a spelling variant counts as different.
+ */
+export function differsFromPipeline(
+  key: string,
+  own: readonly Stated[],
+  pipeline: readonly Stated[]
+): boolean {
+  if (own.length === 0 || pipeline.length === 0) return false
+  if (allowsSeveral(key)) {
+    return own.some((o) => !pipeline.some((p) => same(o.value, p.value)))
+  }
+  return !same(shownValue(key, own)!, shownValue(key, pipeline)!)
+}
+
+/** The sentence the warning icon says when a section's value is not its pipeline's. */
+export function differsWords(key: string, pipeline: readonly Stated[]): string {
+  const has = shownValue(key, pipeline)!
+  return `Differs from the pipeline, which has ${has}${has.endsWith(".") ? "" : "."} One of the two may be wrong.`
+}
+
+/** A row's value, whose it is, and why it needs checking, if it does. */
+export interface FactRow {
+  value: string | null
+  notice?: string
+  /** No value of its own: read from the section's pipeline. */
+  fromPipeline?: true
+}
+
+/**
+ * One row of a section from its own accepted claims and, for name, owner
+ * and operator, its pipeline's (null when it is in none, or for any other
+ * fact). Its own value is what it shows; with none, the pipeline's. A row
+ * is marked when two of its claims disagree, when its own value is not its
+ * pipeline's, or both: one icon, both sentences.
+ */
+export function factRow(
+  key: string,
+  own: readonly Stated[],
+  pipeline: readonly Stated[] | null = null
+): FactRow {
+  const shown = own.length > 0 ? own : (pipeline ?? [])
+  const pair = contradiction(key, shown)
+  const differs =
+    own.length > 0 &&
+    pipeline !== null &&
+    differsFromPipeline(key, own, pipeline)
+  const notice = [
+    differs ? differsWords(key, pipeline!) : null,
+    pair ? disagreeWords(pair) : null,
+  ]
+    .filter(Boolean)
+    .join(" ")
+  return {
+    value: shownValue(key, shown),
+    ...(notice ? { notice } : {}),
+    ...(own.length === 0 && shown.length > 0 ? { fromPipeline: true } : {}),
+  }
+}

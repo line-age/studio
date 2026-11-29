@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { factRow, FROM_PIPELINE_KEYS } from "./facts"
+
 /*
  * The fixture format, version 2. docs/fixtures.md explains it in words. A
  * version 1 file still loads: everything version 2 adds is optional.
@@ -130,6 +132,8 @@ const claimEntry = z.object({
   replaced: z.array(z.string().min(1)).default([]),
   /** The section's history it comes from (a feature id), when not its own. */
   inheritedFrom: z.string().min(1).optional(),
+  /** The pipeline it is read from (its id): the section has no value of its own. */
+  fromPipeline: z.string().min(1).optional(),
   citations: z.array(citation).default([]),
 })
 
@@ -156,6 +160,8 @@ const claim = z
     uncited: z.number().int().min(1).optional(),
     /** Something to check about the value, in one sentence (the warning icon). */
     notice: z.string().min(1).optional(),
+    /** No value of the section's own: read from its pipeline. */
+    fromPipeline: z.literal(true).optional(),
   })
   .superRefine((c, ctx) => {
     if (c.value !== null && c.citations.length === 0) {
@@ -188,6 +194,8 @@ const claimValue = z.object({
   proposals: z.number().int().min(0),
   /** Something to check about the value, in one sentence (the warning icon). */
   notice: z.string().min(1).optional(),
+  /** No value of the section's own: read from its pipeline. */
+  fromPipeline: z.literal(true).optional(),
 })
 
 const edition = z.object({
@@ -271,6 +279,7 @@ export function claimValues(
     value: string | null
     proposals: readonly unknown[]
     notice?: string
+    fromPipeline?: true
   }[]
 ): ClaimValue[] {
   return claims.map((c) => ({
@@ -278,6 +287,7 @@ export function claimValues(
     value: c.value,
     proposals: c.proposals.length,
     ...(c.notice ? { notice: c.notice } : {}),
+    ...(c.fromPipeline ? { fromPipeline: c.fromPipeline } : {}),
   }))
 }
 
@@ -300,6 +310,72 @@ const sectionWithValues = section.transform((s, ctx) => {
   }
   return { ...s, values: claimValues(s.claims) }
 })
+
+type ParsedSection = z.output<typeof sectionWithValues>
+type ParsedPipeline = z.output<typeof pipeline>
+
+/**
+ * A section whose claims are given in full (the sample) gets its Owner and
+ * Operator rows as store's data has them: its own claim, or else its
+ * pipeline's, by the same rule (`factRow`). Data that already words them
+ * (store's, through to-network.ts) is left as it is.
+ */
+function withOwnerRows(
+  section: ParsedSection,
+  pipelines: readonly ParsedPipeline[]
+): ParsedSection {
+  const claims = section.claims
+  if (claims === undefined || claims.some((c) => c.fromPipeline || c.entries))
+    return section
+  const line = pipelines.find((p) => p.id === section.pipelineId)
+  const rows = ["Owner", "Operator"].map((attribute): Claim => {
+    const own = claims.find((c) => c.attribute === attribute)
+    const said = own?.value
+      ? [{ value: own.value, valid: own.valid ?? null }]
+      : []
+    const lineClaims = (line?.claims ?? []).filter(
+      (c) => c.attribute === attribute && c.value !== null
+    )
+    const row = factRow(
+      FROM_PIPELINE_KEYS[attribute],
+      said,
+      line ? lineClaims.map((c) => ({ value: c.value!, valid: c.valid })) : null
+    )
+    if (row.fromPipeline) {
+      return {
+        attribute,
+        value: row.value,
+        citations: lineClaims.flatMap((c) => c.citations),
+        proposals: own?.proposals ?? [],
+        ...(row.notice ? { notice: row.notice } : {}),
+        fromPipeline: true,
+        entries: lineClaims.map((c) => ({
+          ...(c.id ? { id: c.id } : {}),
+          value: c.value!,
+          state: "accepted" as const,
+          ...(c.valid ? { valid: c.valid } : {}),
+          ...(c.madeAt ? { madeAt: c.madeAt } : {}),
+          fromPipeline: line!.id,
+          replaced: [],
+          citations: c.citations,
+        })),
+      }
+    }
+    const base: Claim = own ?? {
+      attribute,
+      value: null,
+      citations: [],
+      proposals: [],
+    }
+    return row.notice ? { ...base, notice: row.notice } : base
+  })
+  const rest = claims.filter(
+    (c) => c.attribute !== "Owner" && c.attribute !== "Operator"
+  )
+  const name = rest.filter((c) => c.attribute === "Name")
+  const next = [...name, ...rows, ...rest.filter((c) => c.attribute !== "Name")]
+  return { ...section, claims: next, values: claimValues(next) }
+}
 
 const proposedPath = z.object({
   id: z.string().min(1),
@@ -472,6 +548,10 @@ export const networkSchema = z
       }
     })
   })
+  .transform((n) => ({
+    ...n,
+    sections: n.sections.map((s) => withOwnerRows(s, n.pipelines)),
+  }))
 
 /**
  * A section's detail as store gives it when the section is opened: its claims

@@ -755,7 +755,9 @@ export function companiesOf(
   section: Section,
   owners: SectionCriteria["owners"]
 ): readonly string[] {
-  const own = valueOf(section, COMPANY_ATTRIBUTE)
+  const row = section.values.find((v) => v.attribute === COMPANY_ATTRIBUTE)
+  // A row read from the pipeline is the pipeline's owners, counted already.
+  const own = row && !row.fromPipeline ? row.value : null
   const ofPipeline = owners?.get(section.id) ?? []
   return own === null || ofPipeline.includes(own)
     ? ofPipeline
@@ -1319,7 +1321,12 @@ export function search(
     let firstClaimSection: string | null = null
     for (const section of summary.sections) {
       for (const claim of section.values) {
-        if (claim.value === null || !fold(claim.value).includes(needle)) {
+        // A value read from the pipeline is found as the pipeline's.
+        if (
+          claim.value === null ||
+          claim.fromPipeline ||
+          !fold(claim.value).includes(needle)
+        ) {
           continue
         }
         firstClaimSection ??= section.id
@@ -1342,7 +1349,8 @@ export function search(
     for (const section of summary.sections) {
       const byName = named(section, needle)
       const claim = section.values.find(
-        (c) => c.value !== null && fold(c.value).includes(needle)
+        (c) =>
+          c.value !== null && !c.fromPipeline && fold(c.value).includes(needle)
       )
       if (!byName && !claim) continue
       sections.push({

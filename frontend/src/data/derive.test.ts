@@ -49,16 +49,18 @@ const owners = ownersBySection(network)
 
 describe("sectionStats", () => {
   it("counts a claim as cited only when it has a value", () => {
+    // Owner and Operator rows are a section's too, read from its pipeline:
+    // North line has owners and no operator.
     expect(sectionStats(network.sections[0])).toEqual({
-      total: 2,
-      cited: 2,
-      unknown: 0,
+      total: 4,
+      cited: 3,
+      unknown: 1,
       proposals: 0,
     })
     expect(sectionStats(network.sections[1])).toEqual({
-      total: 2,
-      cited: 0,
-      unknown: 2,
+      total: 4,
+      cited: 1,
+      unknown: 3,
       proposals: 1,
     })
   })
@@ -167,9 +169,9 @@ describe("summarise", () => {
 
   it("adds up the claims of a pipeline", () => {
     expect(summaries[0].stats).toEqual({
-      total: 4,
-      cited: 2,
-      unknown: 2,
+      total: 8,
+      cited: 4,
+      unknown: 4,
       proposals: 1,
     })
     expect(summaries[0].bounds).toEqual([0, 10, 2, 11])
@@ -265,8 +267,9 @@ describe("filters", () => {
     // Diameter is Unknown on one section of North line, on the loose one and
     // on South line's old route.
     expect(unknownCounts(summaries).get("Diameter")).toBe(3)
-    // Owner is never a section's: it is not among their attributes.
-    expect(attributeNames(summaries)).not.toContain("Owner")
+    // Owner and Operator are a section's rows too, so they can be Unknown.
+    expect(attributeNames(summaries)).toContain("Owner")
+    expect(unknownCounts(summaries).get("Operator")).toBeGreaterThan(0)
     for (const [name, count] of unknownCounts(summaries)) {
       expect(
         filterCounts(summaries, { ...NO_CRITERIA, unknownIn: [name] }).all
