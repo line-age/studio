@@ -25,7 +25,7 @@ import {
   sectionLabel,
   unionBounds,
 } from "@/data/derive"
-import { fixtureUrl, loadNetwork } from "@/data/load-network"
+import { fixtureUrl, loadNetwork, openingNetwork } from "@/data/load-network"
 import { FixtureError, type Network } from "@/data/schema"
 import { StoreError } from "@/data/store/client"
 
@@ -59,8 +59,8 @@ import { useWords } from "./words-context"
  * initialiser (StrictMode runs it twice in development).
  */
 let started: Promise<Network> | null = null
-function firstLoad(): Promise<Network> {
-  started ??= loadNetwork()
+function firstLoad(key: string): Promise<Network> {
+  started ??= loadNetwork(key)
   const load = started
   // The next screen mounted (a test, a remount) reads again.
   queueMicrotask(() => {
@@ -78,7 +78,9 @@ function firstLoad(): Promise<Network> {
 export function StudioScreen() {
   // The view in the URL is applied once, before anything draws.
   const [linked] = useState(() => applyUrl(window.location.search))
-  const [network, setNetwork] = useState(firstLoad)
+  // Which of the networks is on screen.
+  const [networkKey] = useState(openingNetwork)
+  const [network, setNetwork] = useState(() => firstLoad(networkKey))
   // Read store again, as after a write, keeping the screen as it is until the
   // new data is in. Only the latest read is shown: a newer one stops an older
   // one. If it fails, what is on screen stays and says so until dismissed.
@@ -91,7 +93,7 @@ export function StudioScreen() {
       reading.current?.abort()
       const mine = new AbortController()
       reading.current = mine
-      const next = loadNetwork(mine.signal)
+      const next = loadNetwork(networkKey, mine.signal)
       let read: Network
       try {
         read = await next
@@ -102,7 +104,7 @@ export function StudioScreen() {
       startTransition(() => setNetwork(next))
       return read
     },
-    []
+    [networkKey]
   )
   // For a check just before a write: what was read, or null. Says nothing
   // itself: a failed read before a write is not a failed read after one.

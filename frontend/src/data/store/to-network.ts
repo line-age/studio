@@ -573,7 +573,14 @@ export function toSummary(
     }
   })
 
-  return parsed({ version: 2, name, editions, pipelines, sections })
+  return parsed({
+    version: 2,
+    name,
+    ...(network ? { network } : {}),
+    editions,
+    pipelines,
+    sections,
+  })
 }
 
 /**

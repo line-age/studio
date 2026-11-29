@@ -63,10 +63,18 @@ export function storeArea(): string | null {
  * read that answers late can change nothing. `signal` stops a read no longer
  * wanted.
  */
-export function loadNetwork(signal?: AbortSignal): Promise<Network> {
+export function loadNetwork(
+  key: string = openingNetwork(),
+  signal?: AbortSignal
+): Promise<Network> {
   return dataSource() === "store"
-    ? loadFromStore(storeNetwork(), storeArea(), signal)
-    : loadFixture()
+    ? loadFromStore(key, storeArea(), signal)
+    : loadFixture(fixtureUrl())
+}
+
+/** The network the screen opens on when nothing else says which. */
+export function openingNetwork(): string {
+  return dataSource() === "store" ? storeNetwork() : "gas"
 }
 
 const readers = new WeakMap<Network, { read: DetailReader; of: string }>()
@@ -128,6 +136,7 @@ export async function loadFromStore(
   const summary = toSummary(title, rows, {
     links: [...sameAs, ...overlaps, ...partOf],
     lines,
+    network,
   })
   readers.set(summary, {
     read: storeDetailReader(summary),
