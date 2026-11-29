@@ -17,7 +17,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from src.answer.render import feature_name, is_traced_as_gone, shown_on_a_map_only, value_words
+from src.answer.render import dates_a_build, feature_name, is_traced_as_gone, value_words
 from src.answer.schemas import WorkedOut
 from src.clients.store_client import MAX_LIMIT, StoreError
 from src.worked_out import geometry, places, states
@@ -306,6 +306,8 @@ def link_facts(
 
 
 GAP_ATTRIBUTES = ("name", "owner", "operator", "diameter")
+# A section with none of its own reads these from its pipeline, as Studio's rows do.
+PIPELINE_ATTRIBUTES = ("name", "owner", "operator")
 
 
 def search_gaps(
@@ -325,26 +327,31 @@ def search_gaps(
         out.append("owner")
     if not accepted("diameter", claims):
         out.append("diameter")
-    if not any(
-        c["attribute_key"] == "status" and c["status"] == "accepted" and not shown_on_a_map_only(c)
-        for c in claims
-    ):
+    if not any(dates_a_build(c) for c in claims):
         out.append("status")
     return out
 
 
 def gap_facts(
-    feature: dict[str, Any], merged: list[dict[str, Any]], handle: Callable[[], str]
+    feature: dict[str, Any],
+    merged: list[dict[str, Any]],
+    handle: Callable[[], str],
+    pipelines: list[dict[str, Any]] = (),
 ) -> list[WorkedOut]:
     """What is not known yet, each said once: when the section was built (a map year is
-    never one), and which of its name, owner, operator and diameter no source gives."""
+    never one), and which of its name, owner, operator and diameter no source gives. A
+    section with no name, owner or operator of its own reads its pipeline's, as Studio's
+    rows do, so one its pipeline has is known."""
     name = feature_name(feature)
     claims = [c for f in (feature, *merged) for c in f.get("claims") or []]
+    of_pipeline = [
+        c
+        for line in pipelines
+        for c in line.get("claims") or []
+        if c["attribute_key"] in PIPELINE_ATTRIBUTES
+    ]
     facts: list[WorkedOut] = []
-    dated = any(
-        c["attribute_key"] == "status" and c["status"] == "accepted" and not shown_on_a_map_only(c)
-        for c in claims
-    )
+    dated = any(dates_a_build(c) for c in claims)
     if not dated:
         shown = [s for f in (feature, *merged) if (s := first_shown(f))]
         text = f"No source gives a build date for {name}."
@@ -358,7 +365,12 @@ def gap_facts(
     def has(attribute: str, status: str) -> bool:
         return any(c["attribute_key"] == attribute and c["status"] == status for c in claims)
 
-    lacking = [a for a in GAP_ATTRIBUTES if not has(a, "accepted")]
+    def from_pipeline(attribute: str) -> bool:
+        return any(
+            c["attribute_key"] == attribute and c["status"] == "accepted" for c in of_pipeline
+        )
+
+    lacking = [a for a in GAP_ATTRIBUTES if not has(a, "accepted") and not from_pipeline(a)]
     proposed = [a for a in lacking if has(a, "candidate")]
     if lacking:
         text = f"Not known yet for {name}: " + _and([f"the {a}" for a in lacking]) + "."

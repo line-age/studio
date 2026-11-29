@@ -87,9 +87,11 @@ describe("reviewing", () => {
     )
     const claims = within(claimsOf("Alder to Birch")).getAllByRole("treeitem")
     expect(claims[0]).toHaveTextContent("PipelineNorth line")
-    expect(claims[1]).toHaveTextContent("OwnerOn the pipeline")
-    expect(claims[2]).toHaveTextContent("Diameter12 in")
-    expect(claims[2]).toHaveTextContent("Cited by1source")
+    // No owner of its own: its pipeline's owners, as a plain value.
+    expect(claims[1]).toHaveTextContent("OwnerYew Fuel Co., Alder Gas Co.")
+    expect(claims[2]).toHaveTextContent("OperatorUnknown")
+    expect(claims[3]).toHaveTextContent("Diameter12 in")
+    expect(claims[3]).toHaveTextContent("Cited by1source")
     // The link now points at this section.
     expect(window.location.search).toContain("sel=s-1")
   })
@@ -102,9 +104,7 @@ describe("reviewing", () => {
     )
     await user.click(rowOf("Alder to Birch", "Diameter"))
     // A click on the value opens where it comes from, and Done puts it away.
-    expect(
-      screen.getByRole("dialog", { name: "Diameter: 12 in" })
-    ).toBeInTheDocument()
+    expect(screen.getByRole("dialog", { name: "Diameter" })).toBeInTheDocument()
     const detail = screen.getByRole("region", {
       name: "Diameter of Alder to Birch",
     })
@@ -156,14 +156,23 @@ describe("reviewing", () => {
     expect(own).toHaveTextContent("NameUnknown")
     expect(own).toHaveTextContent("OperatorUnknown")
 
-    // Closed again, then from a section, Owner leads back to the pipeline as
-    // a whole, open in the list. A lone selected section opens by itself.
+    // Closed again, then from a section, Owner's window says the owners
+    // are the pipeline's and leads back to it as a whole, open in the list.
+    // A lone selected section opens by itself.
     await user.keyboard("{ArrowLeft}")
     expect(
       screen.queryByRole("group", { name: "Claims about North line" })
     ).toBeNull()
     act(() => useStudio.getState().select(["s-1"]))
     await user.click(rowOf("Alder to Birch", "Owner"))
+    const facts = screen.getByRole("dialog", { name: "Owner" })
+    expect(
+      within(facts).getByRole("listitem", { name: "Yew Fuel Co." })
+    ).toHaveTextContent("Period")
+    const [toPipeline] = within(facts).getAllByRole("button", {
+      name: "From the pipeline North line",
+    })
+    await user.click(toPipeline)
     expect(useStudio.getState().selection).toEqual(new Set(["s-1", "s-2"]))
     expect(
       screen.getByRole("group", { name: "Claims about North line" })
@@ -209,11 +218,12 @@ describe("reviewing", () => {
     const detail = screen.getByRole("region", {
       name: "Diameter of Birch to Cedar",
     })
-    const proposal = within(detail).getByRole("article")
-    expect(proposal).toHaveTextContent("Unknown")
-    expect(proposal).toHaveTextContent("8 in")
-    expect(proposal).toHaveTextContent("1937 edition.")
-    expect(detail).toHaveTextContent("No source cites this claim yet.")
+    const proposal = within(
+      within(detail).getByRole("list", { name: "Proposed · 1" })
+    ).getByRole("listitem", { name: "8 in" })
+    expect(proposal).toHaveTextContent("Proposed")
+    expect(proposal).toHaveTextContent("1937 edition")
+    expect(detail).toHaveTextContent("No accepted claim yet.")
     // Deciding is not built: nothing here pretends to accept or reject.
     expect(
       within(detail).queryByRole("button", { name: /Accept|Reject/ })
@@ -236,11 +246,12 @@ describe("reviewing", () => {
     const section = screen.getByRole("treeitem", { name: /Unnamed section/ })
     expect(section).not.toHaveTextContent("cited")
     // The group's only section: it is open to its claims already.
-    // In no pipeline, one proposed: the Pipeline row says so; no Owner row.
+    // In no pipeline, one proposed: the Pipeline row says so; no owner of
+    // its own and no pipeline to read one from, so Owner is Unknown.
     const pipeline = rowOf("Unnamed section", "Pipeline")
     expect(pipeline).toHaveTextContent("Not yet P-003's")
     expect(pipeline).toHaveTextContent("1 proposal")
-    expect(within(claimsOf("Unnamed section")).queryByText("Owner")).toBeNull()
+    expect(rowOf("Unnamed section", "Owner")).toHaveTextContent("Unknown")
     await user.click(pipeline)
     const detail = screen.getByRole("region", {
       name: "Pipeline of Unnamed section",

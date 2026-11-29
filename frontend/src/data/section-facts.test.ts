@@ -25,8 +25,8 @@ describe("sectionFacts", () => {
     ])
   })
 
-  it("takes the owner from the pipeline, every owner it had", () => {
-    expect(value("s-1", "Owner")).toBe("Alder Gas Co., Yew Fuel Co.")
+  it("takes the owner from the pipeline, every owner it had, latest first as the row", () => {
+    expect(value("s-1", "Owner")).toBe("Yew Fuel Co., Alder Gas Co.")
   })
 
   it("leaves the owner Unknown when the pipeline's is, and with no pipeline", () => {
@@ -102,5 +102,26 @@ describe("formatLength", () => {
     expect(formatLength(9.96)).toBe("10.0 km")
     expect(formatLength(27.4)).toBe("27 km")
     expect(formatLength(1234.5)).toBe("1,235 km")
+  })
+})
+
+describe("the hover card's owner", () => {
+  it("is the section's own owner when it has one, as its row reads", async () => {
+    const { withClaims } = await import("./schema")
+    const network = testNetwork()
+    const [alder] = network.sections
+    const own = withClaims(alder, [
+      ...alder.claims!.filter((c) => c.attribute !== "Owner"),
+      {
+        attribute: "Owner",
+        value: "Harlow Gas Co.",
+        citations: [{ source: "Invented Gas Review, 1937" }],
+        proposals: [],
+      },
+    ])
+    const owner = sectionFacts(own, network).facts.find(
+      (f) => f.label === "Owner"
+    )
+    expect(owner?.value).toBe("Harlow Gas Co.")
   })
 })

@@ -39,10 +39,14 @@ export type StatusRule = readonly string[]
 export const DEFAULT_REQUIRED: StatusRule = ["Diameter", "Build date"]
 
 /**
- * Claims that are made about a pipeline, not about its sections. Never part
- * of the rule: a section cannot be missing what it does not carry.
+ * Claims the Edit sections window does not change: they are the pipeline's,
+ * changed in Edit pipeline.
  */
-export const ON_PIPELINE: readonly string[] = ["Name", "Owner", "Operator"]
+export const NOT_EDITABLE_ON_SECTION: readonly string[] = [
+  "Name",
+  "Owner",
+  "Operator",
+]
 
 /** Attributes every section has by being a section. Never part of the rule. */
 export const ALWAYS_PRESENT: readonly string[] = ["First seen", "Geometry"]

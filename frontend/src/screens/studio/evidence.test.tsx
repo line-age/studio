@@ -52,7 +52,7 @@ beforeEach(() => {
 describe("evidence in the right panel", () => {
   it("says what a map does for a claim, holding by the date given", async () => {
     const { detail } = await openClaim("Geometry")
-    expect(detail).toHaveTextContent("Holds by June 1931.")
+    expect(detail).toHaveTextContent("PeriodBy June 1931")
     const sources = within(detail).getByRole("list", { name: "Sources" })
     const source = within(sources)
       .getAllByRole("listitem")
@@ -62,7 +62,7 @@ describe("evidence in the right panel", () => {
 
   it("says when the claim was made", async () => {
     const { detail } = await openClaim("Geometry")
-    expect(detail).toHaveTextContent("Claim made 12 November 2026.")
+    expect(detail).toHaveTextContent("Made12 Nov 2026")
   })
 
   it("keeps Last seen Unknown with the proposed end told, and nothing to decide", async () => {

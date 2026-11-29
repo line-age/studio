@@ -1,11 +1,15 @@
+import { buildDateOf, factRow, FROM_PIPELINE_KEYS } from "../facts"
 import { shortId } from "../short-id"
 import { shownBy, yearOf } from "../evidence"
 import {
   citationRoles,
   parseNetwork,
+  type ClaimEntry,
   type ClaimValue,
   type Network,
+  type Pipeline,
   type Section,
+  type SectionLink,
 } from "../schema"
 import {
   StoreError,
@@ -32,7 +36,10 @@ import {
  *    date.
  *  - The sheet a section's route is cited to is where it is first seen. The
  *    section is in that edition and every later one. That year is when a map
- *    first shows the line, not when it was built: Build date stays Unknown.
+ *    first shows the line, not when it was built.
+ *  - Build date has no claims of its own: it is read from the section's
+ *    status claims "under construction" and "operational", never from one a
+ *    map alone supports (facts.ts, buildDateOf).
  *  - Only accepted claims with a citation are shown as values. A candidate
  *    claim is a proposal. No accepted claim means Unknown; nothing is filled
  *    in.
@@ -51,11 +58,11 @@ import {
  *    Neither changes the section: the geometry stays the route as traced, and
  *    Last seen stays Unknown until a person confirms the link in store. Then
  *    it is cited to both maps.
- *  - Who proposed a link is shown only when it is a tool. The one person
- *    named is a section's tracer (the owner, 2026-11-19): store's list gives
- *    who asserted its route, and the Traced by filter reads it. No other
- *    person's name leaves this file: who asserted or reviewed a claim is
- *    dropped.
+ *  - Who proposed a link is shown only when it is a tool. In the list the one
+ *    person named is a section's tracer (the owner, 2026-11-19): store's list
+ *    gives who asserted its route, and the Traced by filter reads it. A
+ *    section's detail names who found, accepted or set each claim, for the
+ *    fact window only (the owner, 2026-11-29).
  *  - A line is a pipeline. A section confirmed part of a line is in that
  *    pipeline; a part_of link that is only proposed is a proposed
  *    membership and changes nothing. A pipeline's name, owner and operator
@@ -91,6 +98,10 @@ interface Claim {
   madeAt?: string
   citations: Citation[]
   proposals: { id?: string; value: string; citation: Citation }[]
+  entries?: ClaimEntry[]
+  uncited?: number
+  notice?: string
+  fromPipeline?: true
 }
 
 type Geometry = ReturnType<typeof lineGeometry>
@@ -112,10 +123,15 @@ interface ProposedEnd {
 interface Detail {
   claims: Claim[]
   proposedEnds: ProposedEnd[]
+  links: SectionLink[]
 }
 
 /** The attributes Studio lists for a section, in order, and store's key for each. */
 const ATTRIBUTES: { attribute: string; key: string | null }[] = [
+  // Name only when the section holds a name claim: it stands in its heading.
+  { attribute: "Name", key: "name" },
+  { attribute: "Owner", key: "owner" },
+  { attribute: "Operator", key: "operator" },
   { attribute: "Diameter", key: "diameter" },
   { attribute: "Status", key: "status" },
   { attribute: "First seen", key: null },
@@ -249,28 +265,40 @@ function statusWords(c: Stated): string | null {
 const wordsFor = (key: string) => (key === "status" ? statusWords : valueOf)
 
 /**
- * One claim row from the accepted claims behind it, newest first: their
- * values once each, joined. One claim behind the value: its id and period
- * can be shown. Several are joined into one row, which then speaks for none
- * of them alone.
+ * The accepted claims behind one claim row that have words to show: the
+ * section's own first, then those from its history, each as given (newest
+ * first). The route is the section's own only: a line traced as gone has a
+ * route of its own, which is not this section's.
  */
-function rowOf(key: string, stated: readonly Stated[]) {
+function claimsOf(key: string, stated: readonly Stated[]): Stated[] {
   const words = wordsFor(key)
-  // The section's own claims first, then those from its history; newest
-  // first within each. The route is the section's own only: a line traced
-  // as gone has a route of its own, which is not this section's.
-  const ordered = [
+  return [
     ...stated.filter((c) => !c.inherited),
     ...(key === "route" ? [] : stated.filter((c) => c.inherited)),
-  ]
-  const shown = ordered.filter((c) => words(c) !== null)
-  const values = [...new Set(shown.map((c) => words(c)!))]
+  ].filter((c) => words(c) !== null)
+}
+
+/**
+ * One claim row's value from the claims behind it: what holds now (the
+ * latest, or every owner together), and the sentence of a contradiction
+ * when two of them disagree. One claim behind the value: its id and period
+ * can be shown.
+ */
+function wordRow(
+  key: string,
+  shown: readonly Stated[],
+  pipeline: readonly Said[] | null = null
+) {
+  const words = wordsFor(key)
+  const said = shown.map((c) => ({ value: words(c)!, valid: c.valid }))
   return {
-    value: values.length > 0 ? values.join("; ") : null,
-    shown,
+    ...factRow(key, said, pipeline),
     only: shown.length === 1 ? shown[0] : undefined,
   }
 }
+
+/** A claim's value and period as words, as the row's rules read them. */
+type Said = { value: string; valid?: string | null }
 
 const newest = <T extends { created_at?: string | null }>(claims: T[]) =>
   [...claims].sort((a, b) =>
@@ -496,6 +524,7 @@ export function toSummary(
     }
   })
 
+  const pipelineClaimsOf = new Map(pipelines.map((p) => [p.id, p.claims]))
   const sections = [...bySection.entries()].map(([id, held]) => {
     const own = held.find((r) => r.row_id === id) ?? held[0]
     const route = own.whole_route ?? own.geometry
@@ -515,7 +544,10 @@ export function toSummary(
       proposedMemberships: proposedIn.get(id) ?? [],
       editionIds: editionsOf(editions, own.shown_years, endYear),
       geometry: lineGeometry(route, id, own.whole_route == null),
-      values: rowValues(own),
+      values: rowValues(
+        own,
+        pipelineClaimsOf.get(pipelineOf(id) ?? "") ?? null
+      ),
       proposedEnds: proposedEnds.get(id) ?? [],
       ...(own.created_at ? { addedAt: own.created_at.slice(0, 10) } : {}),
       ...(own.traced_by ? { tracedBy: own.traced_by } : {}),
@@ -546,9 +578,74 @@ function editionsOf(
   return ids.length > 0 ? ids : [editions[0].id]
 }
 
-/** The value of each claim row from store's list row. */
-function rowValues(row: StoreSectionRow): ClaimValue[] {
-  return ATTRIBUTES.map(({ attribute, key }) => {
+/** Store's two status words Build date reads, as its cards say them. */
+const STATUS_WORDS: Record<string, string> = {
+  under_construction: "Under construction",
+  operational: "In operation",
+}
+
+/**
+ * Build date from the accepted status claims behind the Status row, as
+ * facts.ts reads it. A status with a map's date counts as cited only to a
+ * map: store's list says no more than that (decision 3).
+ */
+function buildDateFrom(stated: readonly Stated[]) {
+  const said = claimsOf("status", stated).flatMap((c) =>
+    c.text
+      ? [{ value: c.text, valid: c.valid, mapOnly: c.shownAsOf !== null, c }]
+      : []
+  )
+  const read = buildDateOf(said)
+  return read ? { value: read.value, from: read.from.map((x) => x.c) } : null
+}
+
+/** A list row's value and notice, as the detail words them. */
+function rowWords(
+  key: string,
+  stated: readonly Stated[],
+  pipeline: readonly Said[] | null
+) {
+  const { value, notice, fromPipeline } = wordRow(
+    key,
+    claimsOf(key, stated),
+    pipeline
+  )
+  return {
+    value,
+    ...(notice ? { notice } : {}),
+    ...(fromPipeline ? { fromPipeline } : {}),
+  }
+}
+
+/** What a pipeline says of a fact a section may read from it; null for any other. */
+function pipelineSaid(
+  claims:
+    | readonly { attribute: string; value: string | null; valid?: string }[]
+    | null,
+  attribute: string
+): Said[] | null {
+  if (claims === null || !(attribute in FROM_PIPELINE_KEYS)) return null
+  return claims.flatMap((c) =>
+    c.attribute === attribute && c.value !== null
+      ? [{ value: c.value, valid: c.valid ?? null }]
+      : []
+  )
+}
+
+/**
+ * The value of each claim row from store's list row. `pipeline` is the
+ * claims of the section's pipeline, as the pipeline shows them; null when it
+ * is in none.
+ */
+function rowValues(
+  row: StoreSectionRow,
+  pipeline: Pipeline["claims"] | null
+): ClaimValue[] {
+  const holdsName =
+    (row.accepted.name ?? []).length > 0 || (row.candidates.name ?? 0) > 0
+  return ATTRIBUTES.filter(
+    ({ attribute }) => attribute !== "Name" || holdsName
+  ).map(({ attribute, key }) => {
     if (attribute === "First seen") {
       return { attribute, value: firstSeenWords(row.shown_years), proposals: 0 }
     }
@@ -559,11 +656,21 @@ function rowValues(row: StoreSectionRow): ClaimValue[] {
         proposals: 0,
       }
     }
+    if (attribute === "Build date") {
+      const stated = (row.accepted.status ?? []).map((c) =>
+        statedFromRow("status", c)
+      )
+      return {
+        attribute,
+        value: buildDateFrom(stated)?.value ?? null,
+        proposals: 0,
+      }
+    }
     if (key === null) return { attribute, value: null, proposals: 0 }
     const stated = (row.accepted[key] ?? []).map((c) => statedFromRow(key, c))
     return {
       attribute,
-      value: rowOf(key, stated).value,
+      ...rowWords(key, stated, pipelineSaid(pipeline, attribute)),
       proposals: row.candidates[key] ?? 0,
     }
   })
@@ -577,7 +684,18 @@ function rowValues(row: StoreSectionRow): ClaimValue[] {
 export function toDetail(
   feature: StoreFeature,
   section: Pick<Section, "proposedEnds">,
-  removals: readonly StoreFeature[] = []
+  {
+    removals = [],
+    pipeline = null,
+    isSection = () => false,
+  }: {
+    /** The lines traced as gone its proposed ends point at. */
+    removals?: readonly StoreFeature[]
+    /** The section's pipeline as the network has it; null when it is in none. */
+    pipeline?: Pick<Pipeline, "id" | "claims"> | null
+    /** Whether a feature is a section of the network: only those are its links. */
+    isSection?: (id: string) => boolean
+  } = {}
 ): Detail {
   // In scope: the section's own claims and those it has through confirmed
   // links, which stay the other feature's (store names it on each).
@@ -611,7 +729,24 @@ export function toDetail(
   const goneYears = goneCitations.flatMap((c) => yearOf(c.asOf) ?? [])
   const goneYear = goneYears.length > 0 ? Math.min(...goneYears) : null
 
-  const claims: Claim[] = ATTRIBUTES.map(({ attribute, key }) => {
+  const holdsName =
+    inScope.some(
+      (c) =>
+        c.attribute_key === "name" &&
+        c.status === "accepted" &&
+        c.citations.length > 0 &&
+        valueOf(statedFromClaim(c)) !== null
+    ) ||
+    feature.claims.some(
+      (c) =>
+        c.attribute_key === "name" &&
+        c.status === "candidate" &&
+        c.citations.length > 0 &&
+        valueOf(statedFromClaim(c)) !== null
+    )
+  const claims: Claim[] = ATTRIBUTES.filter(
+    ({ attribute }) => attribute !== "Name" || holdsName
+  ).map(({ attribute, key }) => {
     if (attribute === "First seen") {
       const value = firstSeenWords(shownYears)
       const first = Math.min(...shownYears)
@@ -639,6 +774,36 @@ export function toDetail(
         proposals: [],
       }
     }
+    if (attribute === "Build date") {
+      const status = newest(
+        inScope.filter(
+          (c) =>
+            c.attribute_key === "status" &&
+            c.status === "accepted" &&
+            c.citations.length > 0
+        )
+      )
+      const statedOf = new Map(
+        status.map((c) => [statedFromClaim(c, Boolean(c.inherited_from)), c])
+      )
+      const read = buildDateFrom([...statedOf.keys()])
+      const from = (read?.from ?? []).map((s) => statedOf.get(s)!)
+      return {
+        attribute,
+        value: read?.value ?? null,
+        citations: from.flatMap(cite),
+        proposals: [],
+        // Its cards are the status claims it is read from.
+        entries: from.map((c) =>
+          entryOf(
+            c,
+            STATUS_WORDS[c.value_text ?? ""] ?? c.value_text!,
+            "accepted",
+            inScope
+          )
+        ),
+      }
+    }
     if (key === null) {
       return { attribute, value: null, citations: [], proposals: [] }
     }
@@ -653,7 +818,30 @@ export function toDetail(
     const statedOf = new Map(
       stated.map((c) => [statedFromClaim(c, Boolean(c.inherited_from)), c])
     )
-    const { value, shown: behind, only } = rowOf(key, [...statedOf.keys()])
+    const behind = claimsOf(key, [...statedOf.keys()])
+    const fromLine = pipelineSaid(pipeline?.claims ?? null, attribute)
+    const { value, only, notice, fromPipeline } = wordRow(key, behind, fromLine)
+    // No value of its own: the pipeline's claims, each its card.
+    const lineClaims = fromPipeline
+      ? pipeline!.claims.filter(
+          (c) => c.attribute === attribute && c.value !== null
+        )
+      : []
+    const words = wordsFor(key)
+    const candidates = feature.claims.filter(
+      (c) =>
+        c.attribute_key === key &&
+        c.status === "candidate" &&
+        c.citations.length > 0 &&
+        valueOf(statedFromClaim(c)) !== null
+    )
+    const uncited = inScope.filter(
+      (c) =>
+        c.attribute_key === key &&
+        c.status === "accepted" &&
+        c.citations.length === 0 &&
+        words(statedFromClaim(c)) !== null
+    ).length
     return {
       ...(only?.id ? { id: only.id } : {}),
       attribute,
@@ -661,8 +849,33 @@ export function toDetail(
       ...(only?.createdAt ? { madeAt: only.createdAt.slice(0, 10) } : {}),
       value,
       citations:
-        value === null ? [] : behind.flatMap((s) => cite(statedOf.get(s)!)),
+        value === null
+          ? []
+          : fromPipeline
+            ? lineClaims.flatMap((c) => c.citations)
+            : behind.flatMap((s) => cite(statedOf.get(s)!)),
       proposals: proposalsOf(feature.claims, key),
+      ...(notice ? { notice } : {}),
+      ...(fromPipeline ? { fromPipeline } : {}),
+      entries: [
+        ...behind.map((s) =>
+          entryOf(statedOf.get(s)!, words(s)!, "accepted", inScope)
+        ),
+        ...lineClaims.map((c): ClaimEntry => ({
+          ...(c.id ? { id: c.id } : {}),
+          value: c.value!,
+          state: "accepted",
+          ...(c.valid ? { valid: c.valid } : {}),
+          ...(c.madeAt ? { madeAt: c.madeAt } : {}),
+          fromPipeline: pipeline!.id,
+          replaced: [],
+          citations: c.citations,
+        })),
+        ...newest(candidates).map((c) =>
+          entryOf(c, valueOf(statedFromClaim(c))!, "proposed", inScope)
+        ),
+      ],
+      ...(uncited > 0 ? { uncited } : {}),
     }
   })
 
@@ -690,7 +903,92 @@ export function toDetail(
     }
   })
 
-  return { claims, proposedEnds }
+  return { claims, proposedEnds, links: sectionLinksOf(feature, isSection) }
+}
+
+/** Store's relation between two sections, as each end reads it. */
+const SECTION_RELATIONS: Record<
+  string,
+  { from: SectionLink["relation"]; to: SectionLink["relation"] }
+> = {
+  same_as: { from: "same_as", to: "same_as" },
+  overlaps: { from: "overlaps", to: "overlaps" },
+  // A section split into pieces: the one cut is the link's from.
+  split_into: { from: "cut_into", to: "cut_from" },
+}
+
+/**
+ * A section's links to other sections, confirmed or proposed, read only.
+ * A link to a line traced as gone is not here: it is a proposed end or cut.
+ */
+function sectionLinksOf(
+  feature: StoreFeature,
+  isSection: (id: string) => boolean
+): SectionLink[] {
+  return feature.links.flatMap((link) => {
+    const words = SECTION_RELATIONS[link.relation]
+    const status = link.status
+    if (!words || (status !== "confirmed" && status !== "proposed")) return []
+    const from = link.from_feature_id === feature.id
+    const other = from ? link.to_feature_id : link.from_feature_id
+    if (other === feature.id || !isSection(other)) return []
+    return [
+      {
+        id: link.id,
+        relation: from ? words.from : words.to,
+        otherSectionId: other,
+        status,
+      },
+    ]
+  })
+}
+
+/**
+ * One claim as the fact window shows it: its value, its period, who found it
+ * and who accepted it, or who set it, the values it replaced, and every
+ * citation. A person's claim accepted with no review of its own was set by
+ * them directly (a typed edit, a correction).
+ */
+function entryOf(
+  claim: StoreClaim,
+  value: string,
+  state: ClaimEntry["state"],
+  inScope: readonly StoreClaim[]
+): ClaimEntry {
+  const reviews = claim.reviews ?? []
+  const accept = reviews.find((r) => r.verdict === "accept")
+  const person = claim.asserted_by_kind === "person"
+  const name = claim.asserted_by_name || undefined
+  const replaced = inScope.flatMap((other) =>
+    (other.reviews ?? []).some(
+      (r) =>
+        r.verdict === "correct" &&
+        claim.id != null &&
+        r.replaced_by_claim_id === claim.id
+    )
+      ? (valueOf(statedFromClaim(other)) ?? [])
+      : []
+  )
+  return {
+    ...(claim.id ? { id: claim.id } : {}),
+    value,
+    state,
+    ...(claim.valid_edtf ? { valid: claim.valid_edtf } : {}),
+    ...(claim.created_at ? { madeAt: claim.created_at.slice(0, 10) } : {}),
+    ...(name && (!person || state === "proposed" || accept)
+      ? { foundBy: name }
+      : {}),
+    ...(name && person && state === "accepted" && !accept
+      ? { setBy: name }
+      : {}),
+    ...(accept?.reviewer_name ? { acceptedBy: accept.reviewer_name } : {}),
+    ...(accept?.created_at
+      ? { acceptedAt: accept.created_at.slice(0, 10) }
+      : {}),
+    replaced,
+    ...(claim.inherited_from ? { inheritedFrom: claim.inherited_from } : {}),
+    citations: claim.citations.map((x) => toCitation(x, claim.inherited_from)),
+  }
 }
 
 /** The lines traced as gone that a section's proposed ends point at. */

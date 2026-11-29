@@ -14,6 +14,17 @@ const cited = (attribute: string, value: string) => ({
 const unknown = (attribute: string) => ({ attribute, value: null })
 
 /**
+ * In operation from a year, said by a text: Build date reads it as "In
+ * service by <year>". A section has no build date claim of its own.
+ */
+const inService = (year: string) => ({
+  attribute: "Status",
+  value: "operational",
+  valid: year,
+  citations: [{ source: "Invented Gas Review", role: "states" as const }],
+})
+
+/**
  * A tiny invented network for tests. As of 1937: North line (Alder to Birch
  * with diameter and build date cited; Birch to Cedar with neither, and a
  * diameter proposed), whose owner changed; South line (Dale to Elm, both
@@ -67,7 +78,7 @@ export function testNetwork(): Network {
           [0, 10],
           [1, 10],
         ]),
-        claims: [cited("Diameter", "12 in"), cited("Build date", "1930")],
+        claims: [cited("Diameter", "12 in"), inService("1930")],
       },
       {
         id: "s-2",
@@ -80,7 +91,7 @@ export function testNetwork(): Network {
           [2, 11],
         ]),
         claims: [
-          unknown("Build date"),
+          unknown("Status"),
           {
             attribute: "Diameter",
             value: null,
@@ -102,7 +113,7 @@ export function testNetwork(): Network {
           [0, -10],
           [1, -10],
         ]),
-        claims: [cited("Diameter", "6 in"), cited("Build date", "1934")],
+        claims: [cited("Diameter", "6 in"), inService("1934")],
       },
       {
         id: "s-4",

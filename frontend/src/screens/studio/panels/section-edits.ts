@@ -1,22 +1,70 @@
-import { applySectionEdits, listWords, type SectionEdit } from "@/data/derive"
+import {
+  applySectionEdits,
+  BUILD_DATE_ATTRIBUTE,
+  listWords,
+  type SectionEdit,
+} from "@/data/derive"
+import { useDetailLookup, type DetailLookup } from "@/data/detail-store"
+import { allowsSeveral, entriesOf } from "@/data/facts"
 import { dataSource } from "@/data/load-network"
-import type { Network } from "@/data/schema"
+import type { Network, Section } from "@/data/schema"
+import { attributeStoreKey } from "@/data/store/to-network"
 import { reviewClaim } from "@/data/store/write"
-import { saveEditsToStore, writableOnStore } from "@/data/store/write-edits"
+import {
+  correctOnStore,
+  saveEditsToStore,
+  writableOnStore,
+} from "@/data/store/write-edits"
 
 import { useStudioData, useUpdateNetwork } from "../studio-data"
 
 export type { SectionEdit }
 
+/** A value an edit replaced: the old one is kept, tied to the new. */
+export interface Replaced {
+  attribute: string
+  from: string
+  to: string
+}
+
+/** What a save did: an Undo when it only added, and what it replaced. */
+export interface SaveResult {
+  undo?: () => Promise<void>
+  replaced: Replaced[]
+}
+
+/**
+ * The one accepted claim an edit of one section replaces (R28): a fact
+ * store allows one of at a time, with exactly one accepted value of the
+ * section's own. None for Build date, which is read from the status, for a
+ * value read from the pipeline or the section's history, or with two values
+ * or none: those edits add, as before.
+ */
+export function claimToReplace(
+  section: Section,
+  attribute: string,
+  details: DetailLookup
+): { id?: string; value: string } | null {
+  const key = attributeStoreKey(attribute)
+  if (attribute === BUILD_DATE_ATTRIBUTE || !key || allowsSeveral(key))
+    return null
+  const claim = details(section)?.claims.find((c) => c.attribute === attribute)
+  if (!claim || claim.fromPipeline) return null
+  const own = entriesOf(claim).filter(
+    (e) => e.state === "accepted" && !e.inheritedFrom && !e.fromPipeline
+  )
+  return own.length === 1 ? { id: own[0].id, value: own[0].value } : null
+}
+
 /**
  * Saves an Edit: on store data, writes the edits store can keep first, then
  * only on success applies the edit to what is on screen; on fixture data
- * (no store to write to) the edit is kept in this browser only, as before.
- * A person's edit always overrides what was there (team decision,
- * 2026-11-15). Store has no way to clear a claim it holds, so clearing an
- * attribute store keeps is refused rather than silently kept local only;
- * for the same reason, Undo cannot revert a store write, so none is
- * offered there (the simpler of the two honest options).
+ * (no store to write to) the edit is kept in this browser only. An edit of
+ * one section's fact with exactly one accepted value replaces it (store's
+ * correction; R28): that cannot be undone, so no Undo is offered, and the
+ * earlier value is kept. Any other edit adds a value, as before. Store has
+ * no way to clear a claim it holds, so clearing one is refused rather than
+ * silently kept local only.
  */
 export function useSaveSectionEdits(): (
   sectionIds: readonly string[],
@@ -24,12 +72,24 @@ export function useSaveSectionEdits(): (
   note: string,
   /** The action's key: sent again with it, the same edit makes nothing new. */
   key?: string
-) => Promise<(() => Promise<void>) | undefined> {
+) => Promise<SaveResult> {
   const updateNetwork = useUpdateNetwork()
-  const { reload } = useStudioData()
+  const { reload, sectionById } = useStudioData()
+  const details = useDetailLookup()
   return async (sectionIds, edits, note, key) => {
-    const onStore = dataSource() === "store"
-    if (onStore) {
+    const only =
+      sectionIds.length === 1 ? sectionById.get(sectionIds[0]) : undefined
+    const replacing = (edit: SectionEdit) =>
+      only && edit.value !== null
+        ? claimToReplace(only, edit.attribute, details)
+        : null
+    const replaced: Replaced[] = edits.flatMap((edit) => {
+      const old = replacing(edit)
+      return old && old.value !== edit.value
+        ? [{ attribute: edit.attribute, from: old.value, to: edit.value! }]
+        : []
+    })
+    if (dataSource() === "store") {
       const cleared = edits.filter(
         (edit) => edit.value === null && writableOnStore(edit.attribute)
       )
@@ -38,11 +98,26 @@ export function useSaveSectionEdits(): (
           `Studio cannot clear ${listWords(cleared.map((edit) => edit.attribute))} on the store yet.`
         )
       }
+      const corrections = edits.flatMap((edit) => {
+        const old = replacing(edit)
+        return old?.id && writableOnStore(edit.attribute)
+          ? [{ edit: edit as SectionEdit & { value: string }, id: old.id }]
+          : []
+      })
+      for (const { edit, id } of corrections) {
+        await correctOnStore(
+          id,
+          { sectionId: only!.id, attribute: edit.attribute, value: edit.value },
+          note,
+          key
+        )
+      }
+      const corrected = new Set<SectionEdit>(corrections.map((c) => c.edit))
       const claimIds = await saveEditsToStore(
         edits
           .filter(
             (edit): edit is SectionEdit & { value: string } =>
-              edit.value !== null
+              edit.value !== null && !corrected.has(edit)
           )
           .flatMap((edit) =>
             sectionIds.map((sectionId) => ({
@@ -56,21 +131,41 @@ export function useSaveSectionEdits(): (
       )
       // Store said yes: read it again, so what shows is what it holds.
       await reload()
-      // Undo takes the claims back: each rejected, kept in the history.
-      return claimIds.length > 0
-        ? async () => {
-            for (const id of claimIds) await reviewClaim(id, "reject")
-            await reload()
-          }
-        : undefined
+      // Undo takes added claims back, each rejected; a correction stays.
+      return {
+        replaced: corrections.length > 0 ? replaced : [],
+        ...(claimIds.length > 0 && corrections.length === 0
+          ? {
+              undo: async () => {
+                for (const id of claimIds) await reviewClaim(id, "reject")
+                await reload()
+              },
+            }
+          : {}),
+      }
     }
     let previous: Network | undefined
     updateNetwork((network) => {
       previous = network
       return applySectionEdits(network, sectionIds, edits, note)
     })
-    return async () => {
-      if (previous) updateNetwork(() => previous!)
+    return {
+      replaced,
+      ...(replaced.length === 0
+        ? {
+            undo: async () => {
+              if (previous) updateNetwork(() => previous!)
+            },
+          }
+        : {}),
     }
   }
+}
+
+/** The toast after a save: what changed, and what an edit replaced. */
+export function savedWords(changed: string, replaced: readonly Replaced[]) {
+  if (replaced.length === 0) return changed
+  return `${replaced
+    .map((r) => `Replaced ${r.from} with ${r.to}.`)
+    .join(" ")} The earlier value is kept.`
 }

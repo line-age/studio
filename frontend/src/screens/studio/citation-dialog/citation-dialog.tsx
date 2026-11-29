@@ -1,6 +1,10 @@
+import type { ReactNode } from "react"
+
+import { ClaimCard, type ClaimDetail } from "@/components/claim-card"
 import { GroupLabel } from "@/components/group-label"
+import { Icon } from "@/components/icons/icon"
+import { WarningMark } from "@/components/warning-mark"
 import { Hint } from "@/components/hint"
-import { ProposalCard } from "@/components/proposal-card"
 import { ProposalLink } from "@/components/proposal-link"
 import { SourceCard } from "@/components/source-card"
 import { StatusLabel } from "@/components/status-label"
@@ -14,37 +18,42 @@ import {
 } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDetailLookup, useSectionDetail } from "@/data/detail-store"
-import { pipelineLabel, sectionLabel } from "@/data/derive"
+import {
+  BUILD_DATE_ATTRIBUTE,
+  pipelineLabel,
+  sectionLabel,
+} from "@/data/derive"
 import { shortId } from "@/data/short-id"
 import {
   BY_HAND_SOURCE,
   citedCount,
-  citationLine,
   editionWords,
   featureIdentity,
-  formatMadeAt,
-  formatValid,
   inheritedWords,
   noQuoteWords,
+  periodWords,
   PIPELINE_ROW,
   proposedEndsFor,
   proposedEndWords,
   proposedMembershipWords,
   roleWords,
+  shortDay,
   sourceKindWords,
 } from "@/data/evidence"
+import { contradiction, entriesOf, FROM_PIPELINE_KEYS } from "@/data/facts"
+import { attributeStoreKey } from "@/data/store/to-network"
 import {
   membershipRefs,
   proposalRefs,
   STARTERS,
   type AgentRef,
 } from "@/data/question"
-import type { Citation, Claim, Section } from "@/data/schema"
-import { ON_PIPELINE } from "@/data/status"
+import type { Citation, Claim, ClaimEntry, Section } from "@/data/schema"
 
 import { AddToAgentMenu, useAskAgent } from "../add-to-agent"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
+import { useOpenPipeline } from "../use-open-pipeline"
 import { CitationFooter } from "./footer"
 
 /*
@@ -85,100 +94,279 @@ function whereWords(citation: Citation): string | undefined {
   return parts.length > 0 ? parts.join(" · ") : undefined
 }
 
-function Sources({ section, claim }: { section: Section; claim: Claim }) {
-  const ends = proposedEndsFor(section, claim.attribute)
-  if (claim.citations.length === 0) {
-    return (
-      <Hint className="type-ui-xs">
-        {ends.some((end) => end.kind === "end")
-          ? "No source cites this claim yet. Confirming cites both editions."
-          : "No source cites this claim yet."}
-      </Hint>
-    )
-  }
-  // A map shows a line was there by its date; it never says when it was built.
-  const mapsOnly = claim.citations.every((c) => c.sourceKind === "map_sheet")
+/** "1 source", "2 sources"; a value typed by hand cites none. */
+function sourcesLabel(citations: readonly Citation[]): string {
+  const n = citedCount(citations)
+  if (n > 0) return sourcesWords(n).replace(/^./, (c) => c.toUpperCase())
+  return citations.length > 0 ? "Entered by hand" : "No source"
+}
+
+/** A card's lines under the value: the period, its history, who made it. */
+function entryDetails(
+  entry: ClaimEntry,
+  appliesTo: ReactNode | undefined
+): ClaimDetail[] {
+  const on = (day: string | undefined) => (day ? ` · ${shortDay(day)}` : "")
+  return [
+    { label: "Period", value: periodWords(entry.valid) },
+    ...(appliesTo !== undefined
+      ? [{ label: "Applies to", value: appliesTo }]
+      : []),
+    ...(entry.inheritedFrom
+      ? [
+          {
+            label: "From",
+            value: `${shortId(entry.inheritedFrom)}, linked to this section: its history`,
+          },
+        ]
+      : []),
+    ...(entry.foundBy
+      ? [{ label: "Found by", value: `${entry.foundBy}${on(entry.madeAt)}` }]
+      : []),
+    ...(entry.state === "proposed"
+      ? [{ label: "Accepted by", value: "Nobody yet" }]
+      : entry.acceptedBy
+        ? [
+            {
+              label: "Accepted by",
+              value: `${entry.acceptedBy}${on(entry.acceptedAt)}`,
+            },
+          ]
+        : []),
+    ...(entry.setBy
+      ? [{ label: "Set by", value: `${entry.setBy}${on(entry.madeAt)}` }]
+      : []),
+    // Nobody named: still say when it was made.
+    ...(!entry.foundBy && !entry.setBy && entry.madeAt
+      ? [{ label: "Made", value: shortDay(entry.madeAt) }]
+      : []),
+    ...(entry.replaced.length > 0
+      ? [{ label: "Replaced", value: entry.replaced.join(", ") }]
+      : []),
+  ]
+}
+
+/** One claim as a card, its sources inside it. */
+function EntryCard({
+  section,
+  attribute,
+  entry,
+  firstIndex,
+  notice,
+}: {
+  section: Section
+  attribute: string
+  entry: ClaimEntry
+  /** Set when this claim is one of two that disagree. */
+  notice?: string
+  /** Where its citations start among the claim's, for asking about one; none for a proposal. */
+  firstIndex: number | null
+}) {
+  const openPipeline = useOpenPipeline()
+  const closeCitation = useStudio((s) => s.closeCitation)
+  const { network } = useStudioData()
+  const line = entry.fromPipeline
+    ? network.pipelines.find((p) => p.id === entry.fromPipeline)
+    : undefined
+  // A fact a section may read from its pipeline says whose this one is.
+  const appliesTo: ReactNode | undefined = line ? (
+    <button
+      type="button"
+      className="rounded-sm text-left text-link underline-offset-2 outline-none hover:underline focus-visible:shadow-focus-ring"
+      onClick={() => {
+        closeCitation()
+        openPipeline(line.id)
+      }}
+    >
+      From the pipeline {pipelineLabel(line)}
+    </button>
+  ) : section.pipelineId !== null && attribute in FROM_PIPELINE_KEYS ? (
+    "This section only"
+  ) : undefined
   return (
-    <>
-      <ul aria-label="Sources" className="flex flex-col gap-2">
-        {claim.citations.map((citation, index) => (
-          <AddToAgentMenu
-            key={index}
-            refs={[
-              {
-                kind: "citation",
-                sectionId: section.id,
-                attribute: claim.attribute,
-                index,
-              },
-            ]}
-          >
-            {citation.source === BY_HAND_SOURCE ? (
-              <li className="flex flex-col gap-1 rounded-lg bg-state-unknown-subtle p-3">
-                <span className="type-ui-sm-medium">Entered by hand</span>
-                <span className="type-ui-xs text-muted-foreground">
-                  Someone typed this value in Studio. No source is cited for it
-                  yet.
-                </span>
-              </li>
-            ) : (
-              <SourceCard
-                kind={sourceKindWords(citation.sourceKind)}
-                title={citation.source}
-                where={whereWords(citation)}
-                quote={citation.quote}
-                note={noQuoteWords(citation)}
-                href={citation.url ?? citation.archiveUrl}
-              />
-            )}
-          </AddToAgentMenu>
-        ))}
+    <ClaimCard
+      value={entry.value}
+      mark={notice ? <WarningMark why={notice} /> : undefined}
+      proposed={entry.state === "proposed"}
+      details={entryDetails(entry, appliesTo)}
+      sourcesLabel={sourcesLabel(entry.citations)}
+    >
+      {entry.citations.length > 0
+        ? entry.citations.map((citation, index) => (
+            <AddToAgentMenu
+              key={index}
+              refs={
+                firstIndex === null
+                  ? []
+                  : [
+                      {
+                        kind: "citation",
+                        sectionId: section.id,
+                        attribute,
+                        index: firstIndex + index,
+                      },
+                    ]
+              }
+            >
+              {citation.source === BY_HAND_SOURCE ? (
+                <li className="flex flex-col gap-1 p-3">
+                  <span className="type-ui-sm-medium">Entered by hand</span>
+                  <span className="type-ui-xs text-muted-foreground">
+                    Someone typed this value in Studio. No source is cited for
+                    it yet.
+                  </span>
+                </li>
+              ) : (
+                <SourceCard
+                  kind={sourceKindWords(citation.sourceKind)}
+                  title={citation.source}
+                  where={whereWords(citation)}
+                  quote={citation.quote}
+                  note={noQuoteWords(citation)}
+                  href={citation.url ?? citation.archiveUrl}
+                />
+              )}
+            </AddToAgentMenu>
+          ))
+        : undefined}
+    </ClaimCard>
+  )
+}
+
+/** "Accepted · 2" and its cards. */
+function EntryGroup({
+  label,
+  children,
+}: {
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <GroupLabel className="h-auto uppercase">{label}</GroupLabel>
+      <ul aria-label={label} className="flex flex-col gap-3">
+        {children}
       </ul>
+    </div>
+  )
+}
+
+/**
+ * Every claim of one fact, one card each: accepted first, then proposed
+ * (Figma section 30). A proposed end or cut is told under the proposals,
+ * never decided here.
+ */
+function ClaimBody({
+  section,
+  claim,
+  notice,
+}: {
+  section: Section
+  claim: Claim
+  /** Why the row is marked, in the row's own sentence. */
+  notice?: string
+}) {
+  const details = useDetailLookup()
+  const ends = proposedEndsFor(section, claim.attribute)
+  const entries = entriesOf(claim)
+  const accepted = entries.filter((e) => e.state === "accepted")
+  const proposed = entries.filter((e) => e.state === "proposed")
+  const starts = accepted.map((_, i) =>
+    accepted.slice(0, i).reduce((n, e) => n + e.citations.length, 0)
+  )
+  // A map shows a line was there by its date; it never says when it was built.
+  const mapsOnly =
+    claim.attribute !== BUILD_DATE_ATTRIBUTE &&
+    accepted.length > 0 &&
+    accepted.every((e) =>
+      e.citations.every((c) => c.sourceKind === "map_sheet")
+    )
+  const uncited = claim.uncited ?? 0
+  // Build date has no claims of its own: its cards are status claims.
+  const readFromStatus = claim.attribute === BUILD_DATE_ATTRIBUTE
+  const key = attributeStoreKey(claim.attribute)
+  const pair = notice && key ? contradiction(key, accepted) : null
+  // Citations from the section's history in a claim that is not wholly so.
+  const inherited = accepted.some((e) => e.inheritedFrom)
+    ? []
+    : accepted.flatMap((e) => e.citations.flatMap((c) => c.inheritedFrom ?? []))
+  return (
+    <section
+      aria-label={`${claim.attribute} of ${sectionLabel(section)}`}
+      className="flex flex-col gap-3"
+    >
+      {notice && (
+        <p className="flex gap-2 rounded-lg bg-muted px-2.5 py-2 type-ui-sm">
+          <Icon name="warning" className="mt-0.5 size-3.5" />
+          <span>{notice}</span>
+        </p>
+      )}
+      {readFromStatus && (
+        <p className="rounded-lg bg-muted px-2.5 py-2 type-ui-sm">
+          A section has no build date of its own. This is read from its status:
+          under construction in a year, or in operation from one.
+        </p>
+      )}
+      {accepted.length === 0 ? (
+        <p className="flex items-center gap-2 type-ui-xs text-muted-foreground">
+          <StatusLabel status="unknown" size="sm" />
+          {readFromStatus
+            ? "No status claim says when it was built."
+            : ends.some((end) => end.kind === "end")
+              ? "No accepted claim yet. Confirming cites both editions."
+              : "No accepted claim yet."}
+        </p>
+      ) : (
+        <EntryGroup
+          label={
+            readFromStatus
+              ? `Status · ${accepted.length} accepted`
+              : `Accepted · ${accepted.length}`
+          }
+        >
+          {accepted.map((entry, i) => (
+            <EntryCard
+              key={entry.id ?? i}
+              section={section}
+              attribute={claim.attribute}
+              entry={entry}
+              firstIndex={starts[i]}
+              notice={pair?.includes(entry) ? notice : undefined}
+            />
+          ))}
+        </EntryGroup>
+      )}
+      {inherited.length > 0 && (
+        <Hint className="type-ui-xs">{inheritedWords(inherited)}</Hint>
+      )}
       {mapsOnly && (
         <Hint className="type-ui-xs">
           A map shows the line was there by its date. It does not say when it
           was built.
         </Hint>
       )}
-    </>
-  )
-}
-
-function ClaimBody({ section, claim }: { section: Section; claim: Claim }) {
-  const details = useDetailLookup()
-  const ends = proposedEndsFor(section, claim.attribute)
-  const waiting = claim.proposals.length + ends.length
-  const inherited = claim.citations.flatMap((c) => c.inheritedFrom ?? [])
-  return (
-    <section
-      aria-label={`${claim.attribute} of ${sectionLabel(section)}`}
-      className="flex flex-col gap-3"
-    >
-      {claim.value !== null &&
-        claim.valid !== undefined &&
-        // Not twice: "Shown by August 1929" already says its period.
-        !claim.value.endsWith(formatValid(claim.valid)) && (
-          <p className="type-ui-xs text-muted-foreground">
-            Holds {formatValid(claim.valid)}.
-          </p>
-        )}
-      {claim.value !== null && claim.madeAt !== undefined && (
-        <p className="type-ui-xs text-muted-foreground">
-          Claim made {formatMadeAt(claim.madeAt)}.
-        </p>
+      {uncited > 0 && (
+        <Hint className="type-ui-xs">
+          {uncited === 1
+            ? "1 claim has no source, so it is not a value."
+            : `${uncited} claims have no source, so they are not values.`}
+        </Hint>
       )}
-      {waiting > 0 && (
+      {(proposed.length > 0 || ends.length > 0) && (
         <div className="flex flex-col gap-2">
-          <GroupLabel>{waiting === 1 ? "Proposal" : "Proposals"}</GroupLabel>
-          {claim.proposals.map((proposal, index) => (
-            <ProposalCard
-              key={index}
-              now={claim.value}
-              proposed={proposal.value}
-              evidence={citationLine(proposal.citation)}
-            />
-          ))}
-          {/* An end or a cut is told, never decided here. */}
+          {proposed.length > 0 && (
+            <EntryGroup label={`Proposed · ${proposed.length}`}>
+              {proposed.map((entry, i) => (
+                <EntryCard
+                  key={entry.id ?? i}
+                  section={section}
+                  attribute={claim.attribute}
+                  entry={entry}
+                  firstIndex={null}
+                />
+              ))}
+            </EntryGroup>
+          )}
           {ends.map((end) => (
             <Hint key={end.id}>{proposedEndWords(end)}</Hint>
           ))}
@@ -187,10 +375,6 @@ function ClaimBody({ section, claim }: { section: Section; claim: Claim }) {
           />
         </div>
       )}
-      {inherited.length > 0 && (
-        <Hint className="type-ui-xs">{inheritedWords(inherited)}</Hint>
-      )}
-      <Sources section={section} claim={claim} />
     </section>
   )
 }
@@ -274,13 +458,11 @@ function OtherClaims({
   current: string
 }) {
   const openCitation = useStudio((s) => s.openCitation)
-  const others = section.values.filter(
-    (v) => v.attribute !== current && !ON_PIPELINE.includes(v.attribute)
-  )
+  const others = section.values.filter((v) => v.attribute !== current)
   if (others.length === 0) return null
   return (
-    <nav aria-label="Other claims of this section" className="flex flex-col">
-      <GroupLabel>Other claims of this section</GroupLabel>
+    <nav aria-label="Other facts of this section" className="flex flex-col">
+      <GroupLabel>Other facts of this section</GroupLabel>
       <ul className="flex flex-col">
         {others.map((value) => {
           const claim = claims.find((c) => c.attribute === value.attribute)
@@ -340,9 +522,6 @@ export function CitationDialog() {
   const attribute = opened?.attribute ?? ""
   const pipelineRow = attribute === PIPELINE_ROW
   const claim = detail?.claims.find((c) => c.attribute === attribute)
-  const value = section?.values.find((v) => v.attribute === attribute)
-  const shown = claim?.value ?? value?.value ?? null
-  const count = citedCount(claim?.citations)
 
   const pipeline =
     pipelineRow && section?.pipelineId
@@ -354,7 +533,7 @@ export function CitationDialog() {
       <DialogContent className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-lg">
         {section && (
           <>
-            <DialogHeader className="min-w-0 gap-0.5 border-b px-4 py-3 pr-10">
+            <DialogHeader className="min-w-0 flex-row flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b px-4 py-3 pr-10">
               <DialogTitle className="type-ui-sm-semibold break-words">
                 {pipelineRow ? (
                   pipeline ? (
@@ -364,17 +543,12 @@ export function CitationDialog() {
                       {PIPELINE_ROW}: <StatusLabel status="unknown" size="sm" />
                     </>
                   )
-                ) : shown !== null ? (
-                  `${attribute}: ${shown}`
                 ) : (
-                  <>
-                    {attribute}: <StatusLabel status="unknown" size="sm" />
-                  </>
+                  attribute
                 )}
               </DialogTitle>
               <DialogDescription className="type-ui-xs text-muted-foreground">
-                {featureIdentity(section)}
-                {!pipelineRow && claim && ` · ${sourcesWords(count)}`}
+                {featureIdentity(section)} · {section.code}
               </DialogDescription>
             </DialogHeader>
             <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-3">
@@ -384,6 +558,11 @@ export function CitationDialog() {
                 <ClaimBody
                   section={{ ...section, proposedEnds: detail.proposedEnds }}
                   claim={claim}
+                  notice={
+                    claim.notice ??
+                    section.values.find((v) => v.attribute === attribute)
+                      ?.notice
+                  }
                 />
               ) : (
                 <NotRead section={section} />
@@ -396,7 +575,10 @@ export function CitationDialog() {
                 />
               )}
             </div>
-            <CitationFooter section={section} />
+            <CitationFooter
+              section={section}
+              attribute={pipelineRow ? null : attribute}
+            />
           </>
         )}
       </DialogContent>

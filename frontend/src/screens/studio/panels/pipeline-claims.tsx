@@ -1,14 +1,17 @@
 import { AttributeRow } from "@/components/attribute-row"
 import { datedValue, pipelineClaims, pipelineLabel } from "@/data/derive"
 import { citedCount } from "@/data/evidence"
+import { contradicting } from "@/data/facts"
 import type { Pipeline } from "@/data/schema"
+import { PIPELINE_KEYS } from "@/data/store/write-edits"
 
 import { AddToAgentMenu } from "../add-to-agent"
 import { useStudio } from "../studio-store"
 
 /**
  * What is claimed about a pipeline as a whole, apart from its sections: one
- * row each for name, owner and operator. Never a section's own.
+ * row each for name, owner and operator, one per period. A contradicting
+ * pair gets the warning icon. Never a section's own.
  */
 export function PipelineClaims({
   pipeline,
@@ -19,7 +22,9 @@ export function PipelineClaims({
   className?: string
 }) {
   const edit = useStudio((s) => s.edit)
-  return pipelineClaims(pipeline).map((claim, index, all) => {
+  const claims = pipelineClaims(pipeline)
+  const marked = contradicting(claims, (attribute) => PIPELINE_KEYS[attribute])
+  return claims.map((claim, index, all) => {
     // Which claim of its attribute: an owner that changed is two.
     const nth = all
       .slice(0, index)
@@ -51,6 +56,7 @@ export function PipelineClaims({
           value={datedValue(claim)}
           sources={citedCount(claim.citations)}
           proposals={claim.proposals.length}
+          notice={marked.get(claim)}
         />
       </AddToAgentMenu>
     )

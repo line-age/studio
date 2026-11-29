@@ -16,12 +16,14 @@ import {
   storeMemberships,
   storeLinks,
   storeRemovals,
+  rowsFor,
   storeRows,
 } from "@/test/store-payloads"
 
 import { claimValues } from "@/data/schema"
 
 import { StoreError } from "./client"
+import { factClaim, factFeatures, factNetwork, map } from "@/test/fact-payloads"
 import { toNetwork } from "@/test/full-network"
 
 import { attributeStoreKey, toDetail, toSummary } from "./to-network"
@@ -262,13 +264,18 @@ describe("toNetwork", () => {
     expect(section(ID_C).name).toBe("Dale to Elm")
   })
 
-  it("carries no name of whoever asserted a claim", () => {
+  it("names whoever asserted a claim in a section's detail only, never in the list", () => {
     const features = storeFeatures().map((f) => ({
       ...f,
       claims: f.claims.map((c) => ({ ...c, asserted_by_name: "A. Tracer" })),
     }))
+    const summary = toSummary("Gas network", storeRows())
+    expect(JSON.stringify(summary)).not.toContain("A. Tracer")
     const out = toNetwork("Gas network", storeRows(), features)
-    expect(JSON.stringify(out)).not.toContain("A. Tracer")
+    const geometry = out.sections[0].claims!.find(
+      (c) => c.attribute === "Geometry"
+    )!
+    expect(geometry.entries?.[0]).toMatchObject({ setBy: "A. Tracer" })
   })
 
   it("puts a section confirmed part of a line in that pipeline", () => {
@@ -338,10 +345,115 @@ describe("toNetwork", () => {
       expect(operator.proposals.map((p) => p.value)).toEqual(["Alder Gas Co."])
     })
 
-    it("never shows an owner as a section's own", () => {
-      for (const section of piped.sections) {
-        expect(section.claims!.map((c) => c.attribute)).not.toContain("Owner")
-        expect(section.values.map((c) => c.attribute)).not.toContain("Owner")
+    const row = (network: typeof piped, id: string, attribute: string) =>
+      network.sections
+        .find((s) => s.id === id)!
+        .values.find((v) => v.attribute === attribute)
+    const withOwnOwner = (value: string) => {
+      const features = storeFeatures()
+      features[0].claims.push({
+        id: "a-owner",
+        attribute_key: "owner",
+        value_text: value,
+        value_num: null,
+        value_unit: null,
+        value_geom: null,
+        status: "accepted",
+        created_at: "2026-11-20T10:00:00Z",
+        citations: [
+          {
+            source_id: "j",
+            source_kind: "issue",
+            source_title: "Invented Gas Journal",
+            role: "states",
+          },
+        ],
+      })
+      return toNetwork("Gas network", rowsFor(features), features, {
+        links: storeMemberships(),
+        lines: storeLines(),
+      })
+    }
+
+    it("shows a section's own owner in no pipeline, unmarked", () => {
+      expect(row(piped, ID_B, "Owner")).toEqual({
+        attribute: "Owner",
+        value: "Alder Gas Co.",
+        proposals: 0,
+      })
+    })
+
+    it("reads its pipeline's owners, all of them, when it has none of its own", () => {
+      expect(row(piped, ID_A, "Owner")).toEqual({
+        attribute: "Owner",
+        value: "Yew Fuel Co., Alder Gas Co.",
+        proposals: 0,
+        fromPipeline: true,
+      })
+      const owner = of(ID_A).claims!.find((c) => c.attribute === "Owner")!
+      expect(owner.entries!.map((e) => [e.value, e.fromPipeline])).toEqual([
+        ["Yew Fuel Co.", LINE_1],
+        ["Alder Gas Co.", LINE_1],
+      ])
+    })
+
+    it("is Unknown in no pipeline with no owner of its own", () => {
+      expect(row(piped, ID_C, "Owner")?.value).toBeNull()
+      expect(row(piped, ID_C, "Operator")?.value).toBeNull()
+    })
+
+    it("leaves its own owner unmarked when it is one of the pipeline's", () => {
+      expect(row(withOwnOwner("Alder Gas Co."), ID_A, "Owner")).toEqual({
+        attribute: "Owner",
+        value: "Alder Gas Co.",
+        proposals: 0,
+      })
+    })
+
+    it("marks its own owner when it is not the pipeline's, and shows its own alone", () => {
+      expect(row(withOwnOwner("Harlow Gas Co."), ID_A, "Owner")).toEqual({
+        attribute: "Owner",
+        value: "Harlow Gas Co.",
+        proposals: 0,
+        notice:
+          "Differs from the pipeline, which has Yew Fuel Co., Alder Gas Co. One of the two may be wrong.",
+      })
+    })
+
+    it("has a Name row only when the section holds a name claim", () => {
+      expect(of(ID_A).values.map((v) => v.attribute)).not.toContain("Name")
+      const features = storeFeatures()
+      features[0].claims.push({
+        id: "a-name",
+        attribute_key: "name",
+        value_text: "Ash spur",
+        value_num: null,
+        value_unit: null,
+        value_geom: null,
+        status: "candidate",
+        created_at: "2026-11-20T10:00:00Z",
+        citations: [
+          {
+            source_id: "j",
+            source_kind: "issue",
+            source_title: "Invented Gas Journal",
+            role: "states",
+          },
+        ],
+      })
+      const named = toNetwork("Gas network", rowsFor(features), features)
+      expect(named.sections[0].values[0]).toEqual({
+        attribute: "Name",
+        value: null,
+        proposals: 1,
+      })
+    })
+
+    it("says the same in the list and the detail, the pipeline's values included", () => {
+      for (const network of [piped, withOwnOwner("Harlow Gas Co.")]) {
+        for (const section of network.sections) {
+          expect(claimValues(section.claims!)).toEqual(section.values)
+        }
       }
     })
 
@@ -415,18 +527,19 @@ describe("the list and the detail", () => {
     })
     const features = new Map(storeFeatures().map((f) => [f.id, f]))
     for (const section of summary.sections) {
-      const detail = toDetail(
-        features.get(section.id)!,
-        section,
-        storeRemovals()
-      )
+      const detail = toDetail(features.get(section.id)!, section, {
+        removals: storeRemovals(),
+      })
       expect(claimValues(detail.claims)).toEqual(section.values)
     }
-    // C has a claim from its history: it counts in the list as in the panel.
+    // C has a claim from its history: it counts in the list as in the
+    // panel. It is the latest, and follows the other: history, no mark.
     const c = summary.sections.find((s) => s.id === ID_C)!
-    expect(c.values.find((v) => v.attribute === "Status")?.value).toBe(
-      "Shown by June 1931; decommissioned"
-    )
+    expect(c.values.find((v) => v.attribute === "Status")).toEqual({
+      attribute: "Status",
+      value: "decommissioned",
+      proposals: 0,
+    })
   })
 
   it("names where a claim from a section's history comes from", () => {
@@ -445,5 +558,221 @@ describe("the list and the detail", () => {
     ).toEqual([null])
     // C stays C: one section, its own id and route.
     expect(network.sections.filter((s) => s.id === ID_Z)).toEqual([])
+  })
+})
+
+describe("a fact's claims, one entry each", () => {
+  const diameter = (features = factFeatures()) =>
+    factNetwork(features).sections[0].claims!.find(
+      (c) => c.attribute === "Diameter"
+    )!
+
+  it("keeps each accepted claim apart, newest first, then each proposal", () => {
+    expect(diameter().entries!.map((e) => [e.id, e.value, e.state])).toEqual([
+      ["d-hand", "8 in", "accepted"],
+      ["d-cite", "10 in", "accepted"],
+      ["d-proposed", "16 in", "proposed"],
+    ])
+  })
+
+  it("keeps every citation of a proposal", () => {
+    const proposal = diameter().entries!.find((e) => e.state === "proposed")!
+    expect(proposal.citations.map((c) => c.source)).toEqual([
+      "First journal",
+      "Second journal",
+    ])
+  })
+
+  it("counts accepted claims with no citation, never as a value", () => {
+    expect(diameter().uncited).toBe(1)
+    expect(diameter().entries!.map((e) => e.value)).not.toContain("30 in")
+  })
+
+  it("names a tool as finder, the reviewer as accepter, and a person's own claim as set by them", () => {
+    const [hand, cite] = diameter().entries!
+    expect(cite).toMatchObject({
+      foundBy: "cite",
+      acceptedBy: "Sample Person",
+      acceptedAt: "2026-11-25",
+    })
+    expect(cite.setBy).toBeUndefined()
+    expect(hand).toMatchObject({ setBy: "Sample Person" })
+    expect(hand.foundBy).toBeUndefined()
+  })
+
+  it("says which value a person's correction replaced", () => {
+    const features = factFeatures()
+    const claims = features[0].claims
+    // d-cite was corrected to d-hand: rejected, pointing at its replacement.
+    const cite = claims.find((c) => c.id === "d-cite")!
+    cite.status = "rejected"
+    cite.reviews = [
+      {
+        verdict: "correct",
+        reviewer_name: "Sample Person",
+        created_at: "2026-11-26T10:00:00Z",
+        replaced_by_claim_id: "d-hand",
+      },
+    ]
+    const entries = diameter(features).entries!
+    expect(entries.map((e) => e.value)).toEqual(["8 in", "16 in"])
+    expect(entries[0].replaced).toEqual(["10 in"])
+  })
+
+  it("says a claim from the section's history is the other feature's", () => {
+    const c = section(ID_C)
+      .claims!.find((x) => x.attribute === "Status")!
+      .entries!.find((e) => e.inheritedFrom)
+    expect(c?.inheritedFrom).toBe(ID_Z)
+    expect(c?.citations.every((x) => x.inheritedFrom === ID_Z)).toBe(true)
+  })
+})
+
+describe("a row: what holds now", () => {
+  const row = (attribute: string, features = factFeatures()) =>
+    factNetwork(features).sections[0].values.find(
+      (v) => v.attribute === attribute
+    )!
+
+  it("shows the latest of two diameters and says they disagree", () => {
+    expect(row("Diameter")).toEqual({
+      attribute: "Diameter",
+      value: "8 in",
+      proposals: 1,
+      notice: "Sources disagree: 8 in and 10 in hold for the same years.",
+    })
+  })
+
+  it("shows the later of two diameters whose years follow each other, unmarked", () => {
+    const features = factFeatures()
+    features[0].claims.find((c) => c.id === "d-hand")!.valid_edtf = "1936/1940"
+    expect(row("Diameter", features)).toMatchObject({ value: "8 in" })
+    expect(row("Diameter", features).notice).toBeUndefined()
+  })
+
+  it("says the same in the list and in the detail, notice included", () => {
+    const network = factNetwork()
+    const [section] = network.sections
+    expect(claimValues(section.claims!)).toEqual(section.values)
+  })
+})
+
+describe("Build date, read from the status", () => {
+  const withStatus = (...claims: ReturnType<typeof factClaim>[]) => {
+    const features = factFeatures()
+    features[0].claims = [
+      ...features[0].claims.filter((c) => c.attribute_key !== "status"),
+      ...claims,
+    ]
+    return factNetwork(features).sections[0]
+  }
+  const building = factClaim(
+    "uc",
+    "status",
+    { value_text: "under_construction" },
+    { valid_edtf: "1939", created_at: "2026-11-20T10:00:00Z" }
+  )
+  const running = factClaim(
+    "op",
+    "status",
+    { value_text: "operational" },
+    { valid_edtf: "1940/..", created_at: "2026-11-21T10:00:00Z" }
+  )
+  const value = (section: ReturnType<typeof withStatus>, attribute: string) =>
+    section.values.find((v) => v.attribute === attribute)?.value
+
+  it("reads under construction and in operation, each cited to a text, as a span", () => {
+    const section = withStatus(building, running)
+    expect(value(section, "Build date")).toBe("1939 to 1940")
+    // Status shows what holds latest.
+    expect(value(section, "Status")).toBe("operational")
+  })
+
+  it("shows the status claims it is read from as its cards", () => {
+    const section = withStatus(building, running)
+    const build = section.claims!.find((c) => c.attribute === "Build date")!
+    // In the order they happened: built, then in operation.
+    expect(build.entries!.map((e) => [e.id, e.value])).toEqual([
+      ["uc", "Under construction"],
+      ["op", "In operation"],
+    ])
+    expect(claimValues(section.claims!)).toEqual(section.values)
+  })
+
+  it("never reads it from a status cited only to a map", () => {
+    const section = withStatus(
+      factClaim(
+        "op-map",
+        "status",
+        { value_text: "operational" },
+        { valid_edtf: "1931", citations: [map(1931)] }
+      )
+    )
+    expect(value(section, "Build date")).toBeNull()
+    expect(value(section, "Status")).toBe("Shown by 1931")
+  })
+})
+
+describe("a section's links to other sections", () => {
+  const link = (
+    id: string,
+    from: string,
+    to: string,
+    relation: string,
+    status = "confirmed"
+  ) => ({
+    id,
+    from_feature_id: from,
+    to_feature_id: to,
+    relation,
+    status,
+  })
+  const sections = new Set([ID_A, ID_B, ID_C])
+  const linksOf = (id: string, links: ReturnType<typeof link>[]) => {
+    const feature = { ...storeFeatures().find((f) => f.id === id)!, links }
+    return toDetail(
+      feature,
+      { proposedEnds: [] },
+      {
+        isSection: (x) => sections.has(x),
+      }
+    ).links
+  }
+
+  it("reads same as and overlaps the same from either end", () => {
+    const links = [
+      link("l1", ID_A, ID_B, "same_as", "proposed"),
+      link("l2", ID_C, ID_A, "overlaps"),
+    ]
+    expect(linksOf(ID_A, links)).toEqual([
+      {
+        id: "l1",
+        relation: "same_as",
+        otherSectionId: ID_B,
+        status: "proposed",
+      },
+      {
+        id: "l2",
+        relation: "overlaps",
+        otherSectionId: ID_C,
+        status: "confirmed",
+      },
+    ])
+  })
+
+  it("reads a cut as cut into from the section cut, and cut from on the piece", () => {
+    const links = [link("l3", ID_A, ID_B, "split_into")]
+    expect(linksOf(ID_A, links).map((l) => l.relation)).toEqual(["cut_into"])
+    expect(linksOf(ID_B, links).map((l) => l.relation)).toEqual(["cut_from"])
+  })
+
+  it("leaves out a link to a line traced as gone, a rejected one, and any other relation", () => {
+    const links = [
+      link("l4", ID_X, ID_A, "same_as", "proposed"),
+      link("l5", ID_B, ID_A, "same_as", "rejected"),
+      link("l6", ID_A, LINE_1, "part_of"),
+      link("l7", ID_A, ID_B, "parallel_to"),
+    ]
+    expect(linksOf(ID_A, links)).toEqual([])
   })
 })

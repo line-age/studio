@@ -183,6 +183,12 @@ describe("the new filters", () => {
     expect(diameterOf(section("s-4"))).toEqual([])
   })
 
+  it("finds a section under its latest diameter only, as its row reads", async () => {
+    const { factNetwork } = await import("@/test/fact-payloads")
+    const [ash] = factNetwork().sections
+    expect(diameterOf(ash)).toEqual(["8 in"])
+  })
+
   it("keeps the sections that run through a state", () => {
     const statesOf = new Map([
       ["s-1", ["Georgia"]],
@@ -194,7 +200,7 @@ describe("the new filters", () => {
 
   it("counts a section's own Owner as its company", () => {
     const owned: Section = withClaims(section("s-4"), [
-      ...section("s-4").claims!,
+      ...section("s-4").claims!.filter((c) => c.attribute !== "Owner"),
       {
         attribute: "Owner",
         value: "Invented Pipe Co.",

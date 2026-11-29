@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils"
 
 import { DateField } from "./date-field"
 import { toastSaved } from "../editing/use-save-change"
-import { useSaveSectionEdits } from "./section-edits"
+import { savedWords, useSaveSectionEdits } from "./section-edits"
 
 /*
  * Edit, on section rows: one section, prefilled; several, a bulk edit with
@@ -203,9 +203,12 @@ function EditSectionsForm({
     })
     const targetIds = active.map((s) => s.id)
     try {
-      const undo = await save(targetIds, edits, note)
+      const { undo, replaced } = await save(targetIds, edits, note)
       toastSaved(
-        `Updated ${listWords(changedAttributes)} on ${plural(active.length, "section")}.`,
+        savedWords(
+          `Updated ${listWords(changedAttributes)} on ${plural(active.length, "section")}.`,
+          replaced
+        ),
         undo
       )
       onDone()

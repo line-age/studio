@@ -297,6 +297,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0140-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1934",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0140-first-seen",
           "attribute": "First seen",
           "value": "1931 edition",
@@ -320,19 +334,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. D-5"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0140-build-date",
-          "attribute": "Build date",
-          "value": "1934",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -393,6 +394,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0141-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1934",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0141-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -416,19 +431,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. D-6"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0141-build-date",
-          "attribute": "Build date",
-          "value": "1934",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -492,6 +494,13 @@
           ]
         },
         {
+          "id": "c-s-0142-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0142-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -517,13 +526,6 @@
               "locator": "grid ref. F-7"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0142-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {
@@ -582,6 +584,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0143-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1934",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0143-first-seen",
           "attribute": "First seen",
           "value": "1931 edition",
@@ -605,19 +621,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. E-6"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0143-build-date",
-          "attribute": "Build date",
-          "value": "1934",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -677,6 +680,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0144-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0144-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -702,13 +712,6 @@
               "locator": "grid ref. G-8"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0144-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {
@@ -766,6 +769,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0145-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1934",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0145-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -789,19 +806,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. G-9"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0145-build-date",
-          "attribute": "Build date",
-          "value": "1934",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -861,6 +865,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0146-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1929",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0146-first-seen",
           "attribute": "First seen",
           "value": "1931 edition",
@@ -879,19 +897,6 @@
           "attribute": "Last seen",
           "value": null,
           "citations": [],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0146-build-date",
-          "attribute": "Build date",
-          "value": "1929",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
-            }
-          ],
           "proposals": []
         },
         {
@@ -982,6 +987,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0147-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0147-first-seen",
           "attribute": "First seen",
           "value": "1931 edition",
@@ -1007,13 +1019,6 @@
               "locator": "grid ref. C-9"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0147-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {
@@ -1096,6 +1101,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0148-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1929",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0148-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -1119,19 +1138,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. E-10"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0148-build-date",
-          "attribute": "Build date",
-          "value": "1929",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -1191,6 +1197,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0149-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0149-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -1216,13 +1229,6 @@
               "locator": "grid ref. A-7"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0149-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {
@@ -1281,6 +1287,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0150-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1930",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0150-first-seen",
           "attribute": "First seen",
           "value": "1931 edition",
@@ -1304,19 +1324,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. F-10"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0150-build-date",
-          "attribute": "Build date",
-          "value": "1930",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -1376,6 +1383,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0151-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1930",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0151-first-seen",
           "attribute": "First seen",
           "value": "1931 edition",
@@ -1399,19 +1420,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. H-10"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0151-build-date",
-          "attribute": "Build date",
-          "value": "1930",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -1471,6 +1479,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0152-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1930",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0152-first-seen",
           "attribute": "First seen",
           "value": "1931 edition",
@@ -1494,19 +1516,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. H-9"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0152-build-date",
-          "attribute": "Build date",
-          "value": "1930",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -1566,6 +1575,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0153-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1930",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0153-first-seen",
           "attribute": "First seen",
           "value": "1931 edition",
@@ -1589,19 +1612,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. H-8"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0153-build-date",
-          "attribute": "Build date",
-          "value": "1930",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -1661,6 +1671,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0154-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1930",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0154-first-seen",
           "attribute": "First seen",
           "value": "1931 edition",
@@ -1684,19 +1708,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. H-7"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0154-build-date",
-          "attribute": "Build date",
-          "value": "1930",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -1756,6 +1767,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0155-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1930",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0155-first-seen",
           "attribute": "First seen",
           "value": "1931 edition",
@@ -1779,19 +1804,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. G-10"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0155-build-date",
-          "attribute": "Build date",
-          "value": "1930",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -1851,6 +1863,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0156-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1930",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0156-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -1874,19 +1900,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. J-6"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0156-build-date",
-          "attribute": "Build date",
-          "value": "1930",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -1946,6 +1959,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0157-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1930",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0157-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -1969,19 +1996,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. I-5"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0157-build-date",
-          "attribute": "Build date",
-          "value": "1930",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -2041,6 +2055,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0158-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1930",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0158-first-seen",
           "attribute": "First seen",
           "value": "1931 edition",
@@ -2064,19 +2092,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. K-8"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0158-build-date",
-          "attribute": "Build date",
-          "value": "1930",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -2128,6 +2143,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0159-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0159-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -2153,13 +2175,6 @@
               "locator": "grid ref. H-6"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0159-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {
@@ -2200,6 +2215,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0160-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0160-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -2225,13 +2247,6 @@
               "locator": "grid ref. I-7"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0160-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {
@@ -2280,6 +2295,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0161-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0161-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -2305,13 +2327,6 @@
               "locator": "grid ref. B-4"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0161-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {
@@ -2361,6 +2376,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0162-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1935",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0162-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -2384,19 +2413,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. C-3"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0162-build-date",
-          "attribute": "Build date",
-          "value": "1935",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -2457,6 +2473,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0163-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1935",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0163-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -2480,19 +2510,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. D-3"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0163-build-date",
-          "attribute": "Build date",
-          "value": "1935",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -2552,6 +2569,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0164-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1935",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0164-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -2575,19 +2606,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. B-3"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0164-build-date",
-          "attribute": "Build date",
-          "value": "1935",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -2647,6 +2665,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0165-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0165-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -2672,13 +2697,6 @@
               "locator": "grid ref. A-5"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0165-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {
@@ -2736,6 +2754,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0166-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1933",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0166-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -2759,19 +2791,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. F-4"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0166-build-date",
-          "attribute": "Build date",
-          "value": "1933",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -2831,6 +2850,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0167-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1933",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0167-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -2854,19 +2887,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. E-3"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0167-build-date",
-          "attribute": "Build date",
-          "value": "1933",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -2926,6 +2946,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0168-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1933",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0168-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -2949,19 +2983,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. E-4"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0168-build-date",
-          "attribute": "Build date",
-          "value": "1933",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -3021,6 +3042,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0410-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1936",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0410-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -3044,19 +3079,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. E-8"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0410-build-date",
-          "attribute": "Build date",
-          "value": "1936",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -3117,6 +3139,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0411-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0411-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -3142,13 +3171,6 @@
               "locator": "grid ref. B-10"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0411-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {
@@ -3206,6 +3228,20 @@
           "proposals": []
         },
         {
+          "id": "c-s-0412-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1936",
+          "citations": [
+            {
+              "source": "Plains Gas Review, 1936",
+              "role": "states",
+              "locator": "p. 215"
+            }
+          ],
+          "proposals": []
+        },
+        {
           "id": "c-s-0412-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -3229,19 +3265,6 @@
               "role": "map_shows",
               "asOf": "1937",
               "locator": "grid ref. D-8"
-            }
-          ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0412-build-date",
-          "attribute": "Build date",
-          "value": "1936",
-          "citations": [
-            {
-              "source": "Plains Gas Review, 1936",
-              "role": "states",
-              "locator": "p. 215"
             }
           ],
           "proposals": []
@@ -3293,6 +3316,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0900-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0900-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -3318,13 +3348,6 @@
               "locator": "grid ref. J-5"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0900-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {
@@ -3382,6 +3405,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0901-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0901-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -3407,13 +3437,6 @@
               "locator": "grid ref. G-4"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0901-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {
@@ -3471,6 +3494,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0902-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0902-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -3496,13 +3526,6 @@
               "locator": "grid ref. A-9"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0902-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {
@@ -3551,6 +3574,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0903-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0903-first-seen",
           "attribute": "First seen",
           "value": "1937 edition",
@@ -3576,13 +3606,6 @@
               "locator": "grid ref. E-11"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0903-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {
@@ -3633,6 +3656,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0904-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0904-first-seen",
           "attribute": "First seen",
           "value": "1931 edition",
@@ -3666,13 +3696,6 @@
           ],
           "proposals": [],
           "valid": "1931/1937"
-        },
-        {
-          "id": "c-s-0904-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
-          "proposals": []
         },
         {
           "id": "c-s-0904-geometry",
@@ -3721,6 +3744,13 @@
           "proposals": []
         },
         {
+          "id": "c-s-0905-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
           "id": "c-s-0905-first-seen",
           "attribute": "First seen",
           "value": "1931 edition",
@@ -3746,13 +3776,6 @@
               "locator": "grid ref. E-9"
             }
           ],
-          "proposals": []
-        },
-        {
-          "id": "c-s-0905-build-date",
-          "attribute": "Build date",
-          "value": null,
-          "citations": [],
           "proposals": []
         },
         {

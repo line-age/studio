@@ -172,7 +172,8 @@ describe("store client", () => {
     expect(
       lookupIn(useDetails.getState())(a)?.claims.map((c) => c.attribute)
     ).toContain("Geometry")
-    expect(JSON.stringify(useDetails.getState())).not.toContain("A. Tracer")
+    // Who asserted a claim is in its detail, for the fact window only.
+    expect(JSON.stringify(useDetails.getState())).toContain("A. Tracer")
   })
 
   it("stops the rest and fails whole when one request fails", async () => {

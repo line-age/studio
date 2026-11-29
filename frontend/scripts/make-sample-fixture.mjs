@@ -177,8 +177,8 @@ function claims({
   const label = (id) => editions.find((e) => e.id === id).label
   const id = (attribute) =>
     `c-${code.toLowerCase()}-${attribute.toLowerCase().replace(" ", "-")}`
-  const known = (attribute, value, citations, valid) =>
-    unknown.includes(attribute)
+  const known = (attribute, value, citations, valid, unknownAs = attribute) =>
+    unknown.includes(unknownAs)
       ? {
           id: id(attribute),
           attribute,
@@ -201,9 +201,18 @@ function claims({
         quote: `"${diameter.toUpperCase()}."`,
       },
     ]),
+    // In operation from the build year, said by a journal: Studio reads Build
+    // date from it ("In service by 1934"). A section has no build date claim
+    // of its own; "Build date" in `unknown` leaves this claim Unknown.
+    known(
+      "Status",
+      "operational",
+      [{ ...JOURNAL, locator: "p. 215" }],
+      built,
+      "Build date"
+    ),
     known("First seen", label(first), [mapSource(first, `grid ref. ${grid}`)]),
     known("Last seen", label(last), [mapSource(last, `grid ref. ${grid}`)]),
-    known("Build date", built, [{ ...JOURNAL, locator: "p. 215" }]),
     known(
       "Geometry",
       `${points} points, traced`,

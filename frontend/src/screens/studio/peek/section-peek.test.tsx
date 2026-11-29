@@ -56,7 +56,7 @@ describe("Pointing at a section's row", () => {
     expect(card).toHaveTextContent("North line · P-001")
     const fact = (label: string) =>
       within(card).getByText(label).nextElementSibling
-    expect(fact("Owner")).toHaveTextContent("Alder Gas Co., Yew Fuel Co.")
+    expect(fact("Owner")).toHaveTextContent("Yew Fuel Co., Alder Gas Co.")
     expect(fact("Diameter")).toHaveTextContent("12 in")
     expect(fact("Length")).toHaveTextContent("110 km")
     expect(card).not.toHaveTextContent("waiting")

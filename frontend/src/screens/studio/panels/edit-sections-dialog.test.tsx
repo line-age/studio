@@ -123,7 +123,8 @@ describe("EditSectionsDialog", () => {
   })
 
   it("says how many sections it updated, by count, even for one", async () => {
-    const user = await renderDialog(testNetwork(), ["s-1"])
+    // Birch to Cedar's diameter is Unknown: the edit adds a value.
+    const user = await renderDialog(testNetwork(), ["s-2"])
     const diameter = screen.getByLabelText("Diameter")
     await user.clear(diameter)
     await user.type(diameter, "14 in")
@@ -131,6 +132,18 @@ describe("EditSectionsDialog", () => {
     expect(toast.success).toHaveBeenCalledWith(
       "Updated Diameter on 1 section.",
       expect.anything()
+    )
+  })
+
+  it("replaces one section's only value, says the earlier one is kept, and offers no Undo", async () => {
+    const user = await renderDialog(testNetwork(), ["s-1"])
+    const diameter = screen.getByLabelText("Diameter")
+    await user.clear(diameter)
+    await user.type(diameter, "14 in")
+    await user.click(screen.getByRole("button", { name: "Save" }))
+    expect(toast.success).toHaveBeenCalledWith(
+      "Replaced 12 in with 14 in. The earlier value is kept.",
+      undefined
     )
   })
 
@@ -257,11 +270,13 @@ describe("EditSectionsDialog", () => {
       expect(vi.mocked(toast.success).mock.calls[0][1]).toBeUndefined()
     })
 
-    it("disables a field store cannot keep, with a Not editable yet hint", async () => {
+    it("disables a field store cannot keep, with a Not editable yet hint, and lets a build year be saved", async () => {
       vi.stubEnv("VITE_DATA_SOURCE", "store")
       await renderDialog(testNetwork(), ["s-1"])
-      expect(screen.getByLabelText("Build date")).toBeDisabled()
+      expect(screen.getByLabelText("Status")).toBeDisabled()
       expect(screen.getByText("Not editable yet")).toBeInTheDocument()
+      // Build date is saved as "in operation" from the year typed.
+      expect(screen.getByLabelText("Build date")).toBeEnabled()
       expect(
         screen.queryByText("Studio cannot save dates to store yet.")
       ).not.toBeInTheDocument()

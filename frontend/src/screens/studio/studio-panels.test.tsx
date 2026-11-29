@@ -111,10 +111,12 @@ describe("Studio panels", () => {
     const rows = within(claims).getAllByRole("treeitem")
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining("North line"),
-      // Owner is the pipeline's: the row says so and holds no value.
-      "OwnerOn the pipeline",
-      expect.stringContaining("Build dateUnknown"),
+      // No owner of its own: the pipeline's, as a plain value.
+      expect.stringContaining("OwnerYew Fuel Co., Alder Gas Co."),
+      "OperatorUnknown",
+      expect.stringContaining("StatusUnknown"),
       expect.stringContaining("1 proposal"),
+      expect.stringContaining("Build dateUnknown"),
     ])
     expect(rows[0]).toHaveTextContent(/^Pipeline/)
   })
@@ -652,9 +654,13 @@ describe("Studio panels", () => {
     // The one section opens on the right, to its claims.
     expect(useStudio.getState().selectedSectionId).toBe("s-4")
     const claims = screen.getByRole("group", { name: /^Claims of / })
-    // In no pipeline, only proposed for one: no Owner row at all.
+    // In no pipeline, only proposed for one: Owner is Unknown, as everywhere.
     expect(within(claims).getByText("Not yet P-003's")).toBeVisible()
-    expect(within(claims).queryByText("Owner")).toBeNull()
+    expect(
+      within(claims)
+        .getAllByRole("treeitem")
+        .find((row) => row.textContent?.startsWith("Owner"))
+    ).toHaveTextContent("OwnerUnknown")
     expect(within(claims).getAllByText("Unknown").length).toBeGreaterThan(0)
   })
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import { testNetwork } from "@/test/network"
 
+import { entriesOf } from "./facts"
+
 import { parseNetwork, withClaims } from "./schema"
 import {
   NO_CRITERIA,
@@ -49,16 +51,18 @@ const owners = ownersBySection(network)
 
 describe("sectionStats", () => {
   it("counts a claim as cited only when it has a value", () => {
+    // Owner and Operator rows are a section's too, read from its pipeline:
+    // North line has owners and no operator. Build date is read from Status.
     expect(sectionStats(network.sections[0])).toEqual({
-      total: 2,
-      cited: 2,
-      unknown: 0,
+      total: 5,
+      cited: 4,
+      unknown: 1,
       proposals: 0,
     })
     expect(sectionStats(network.sections[1])).toEqual({
-      total: 2,
-      cited: 0,
-      unknown: 2,
+      total: 5,
+      cited: 1,
+      unknown: 4,
       proposals: 1,
     })
   })
@@ -167,9 +171,9 @@ describe("summarise", () => {
 
   it("adds up the claims of a pipeline", () => {
     expect(summaries[0].stats).toEqual({
-      total: 4,
-      cited: 2,
-      unknown: 2,
+      total: 10,
+      cited: 5,
+      unknown: 5,
       proposals: 1,
     })
     expect(summaries[0].bounds).toEqual([0, 10, 2, 11])
@@ -265,8 +269,9 @@ describe("filters", () => {
     // Diameter is Unknown on one section of North line, on the loose one and
     // on South line's old route.
     expect(unknownCounts(summaries).get("Diameter")).toBe(3)
-    // Owner is never a section's: it is not among their attributes.
-    expect(attributeNames(summaries)).not.toContain("Owner")
+    // Owner and Operator are a section's rows too, so they can be Unknown.
+    expect(attributeNames(summaries)).toContain("Owner")
+    expect(unknownCounts(summaries).get("Operator")).toBeGreaterThan(0)
     for (const [name, count] of unknownCounts(summaries)) {
       expect(
         filterCounts(summaries, { ...NO_CRITERIA, unknownIn: [name] }).all
@@ -533,7 +538,11 @@ describe("citedClaims", () => {
 describe("editableAttributes", () => {
   it("lists a section's own claim attributes, in the order they first appear", () => {
     const [s1] = testNetwork().sections
-    expect(editableAttributes([s1])).toEqual(["Diameter", "Build date"])
+    expect(editableAttributes([s1])).toEqual([
+      "Diameter",
+      "Status",
+      "Build date",
+    ])
   })
 
   it("never offers Name, Owner or Operator: the pipeline's, not the section's", () => {
@@ -544,13 +553,18 @@ describe("editableAttributes", () => {
     ])
     expect(editableAttributes([withPipelineFields])).toEqual([
       "Diameter",
+      "Status",
       "Build date",
     ])
   })
 
   it("merges several sections' attributes without repeating one", () => {
     const [s1, , s3] = testNetwork().sections
-    expect(editableAttributes([s1, s3])).toEqual(["Diameter", "Build date"])
+    expect(editableAttributes([s1, s3])).toEqual([
+      "Diameter",
+      "Status",
+      "Build date",
+    ])
   })
 })
 
@@ -618,5 +632,67 @@ describe("applySectionEdits", () => {
         .filter((s) => ["s-1", "s-3"].includes(s.id))
         .map((s) => s.claims!.find((c) => c.attribute === "Diameter")!.value)
     ).toEqual(["10 in", "10 in"])
+  })
+})
+
+describe("a Build date typed on the sample", () => {
+  it("is saved as status operational from the year, and its row reads In service by", () => {
+    const network = testNetwork()
+    const birch = network.sections[1]
+    const next = applySectionEdits(
+      network,
+      [birch.id],
+      [{ attribute: "Build date", value: "1941" }],
+      ""
+    )
+    const values = next.sections[1].values
+    expect(values.find((v) => v.attribute === "Status")?.value).toBe(
+      "operational"
+    )
+    expect(values.find((v) => v.attribute === "Build date")?.value).toBe(
+      "In service by 1941"
+    )
+  })
+})
+
+describe("an edit of one section's only value on the sample", () => {
+  it("keeps the value it replaced, for the fact window", () => {
+    const network = testNetwork()
+    const [alder] = network.sections
+    const once = applySectionEdits(
+      network,
+      [alder.id],
+      [{ attribute: "Diameter", value: "14 in" }],
+      ""
+    )
+    const twice = applySectionEdits(
+      once,
+      [alder.id],
+      [{ attribute: "Diameter", value: "16 in" }],
+      ""
+    )
+    const diameter = twice.sections[0].claims!.find(
+      (c) => c.attribute === "Diameter"
+    )!
+    expect(diameter.value).toBe("16 in")
+    expect(entriesOf(diameter)[0].replaced).toEqual(["12 in", "14 in"])
+    // The row carries no mark: one value holds.
+    expect(
+      twice.sections[0].values.find((v) => v.attribute === "Diameter")?.notice
+    ).toBeUndefined()
+  })
+
+  it("adds, replacing nothing, when several sections are edited at once", () => {
+    const network = testNetwork()
+    const next = applySectionEdits(
+      network,
+      ["s-1", "s-3"],
+      [{ attribute: "Diameter", value: "14 in" }],
+      ""
+    )
+    const diameter = next.sections[0].claims!.find(
+      (c) => c.attribute === "Diameter"
+    )!
+    expect(diameter.replaced).toBeUndefined()
   })
 })

@@ -6,7 +6,15 @@ import re
 import pytest
 
 from evals.fake_store import FakeStore, load_world
-from src.answer.render import FIXED_LINES, SAID_ONCE, Read, Unfillable, render_statement, say_once
+from src.answer.render import (
+    FIXED_LINES,
+    SAID_ONCE,
+    Read,
+    Unfillable,
+    dates_a_build,
+    render_statement,
+    say_once,
+)
 from src.answer.schemas import Answer, DraftStatement, Statement
 from src.worked_out import context
 
@@ -115,3 +123,56 @@ def test_the_steps_point_where_studio_shows_sources_and_a_pipelines_facts():
     assert "click the fact in the right panel" in FIXED_LINES["help_sources"]
     assert "under its row in the list" in FIXED_LINES["help_pipeline_facts"]
     assert "owner" in FIXED_LINES["help_pipeline_facts"]
+
+
+def _status(value, valid, *roles_kinds):
+    return {
+        "id": f"st-{value}",
+        "attribute_key": "status",
+        "status": "accepted",
+        "value_text": value,
+        "valid_edtf": valid,
+        "citations": [{"role": role, "source_kind": kind} for role, kind in roles_kinds],
+    }
+
+
+@pytest.mark.parametrize(
+    "claim, dates",
+    [
+        (_status("operational", "1940", ("states", "issue")), True),
+        (_status("under_construction", "1939", ("states", "issue")), True),
+        (_status("operational", "1931", ("map_shows", "map_sheet")), False),
+        # A map and a text: Studio's list only knows of the map's date, so a map's.
+        (_status("operational", "1931", ("map_shows", "map_sheet"), ("states", "issue")), False),
+        (_status("decommissioned", "1960", ("states", "issue")), False),
+        (_status("proposed", "1930", ("states", "issue")), False),
+        (_status("operational", None, ("states", "issue")), False),
+        (_status("operational", "1940"), False),
+    ],
+)
+def test_a_build_date_is_read_only_where_studio_reads_one(claim, dates):
+    assert dates_a_build(claim) is dates
+
+
+def test_a_section_a_text_says_ran_from_a_year_has_a_build_date(world):
+    feature = FakeStore(world).client().feature(world["codes"]["s01"])
+    ran = _status("operational", "1940", ("states", "issue"))
+    feature = {**feature, "claims": [*feature["claims"], ran]}
+    counter = iter(range(1, 9))
+    found = {f.what for f in context.gap_facts(feature, [], lambda: f"W{next(counter)}")}
+    assert "built" not in found
+
+
+def test_a_name_owner_or_operator_its_pipeline_has_is_not_missing(world):
+    feature = FakeStore(world).client().feature(world["codes"]["s01"])
+    line = {
+        "claims": [
+            {"attribute_key": "owner", "status": "accepted"},
+            {"attribute_key": "operator", "status": "accepted"},
+        ]
+    }
+    counter = iter(range(1, 9))
+    facts = context.gap_facts(feature, [], lambda: f"W{next(counter)}", [line])
+    missing = {f.what: f for f in facts}["missing"]
+    assert "the owner" not in missing.text and "the operator" not in missing.text
+    assert "the name" in missing.text

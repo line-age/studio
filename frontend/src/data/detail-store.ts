@@ -236,7 +236,11 @@ export function lookupIn(
 ): DetailLookup {
   return (section) => {
     if (section.claims) {
-      return { claims: section.claims, proposedEnds: section.proposedEnds }
+      return {
+        claims: section.claims,
+        proposedEnds: section.proposedEnds,
+        ...(section.links ? { links: section.links } : {}),
+      }
     }
     const entry = entries[section.id]
     if (!entry?.detail) return null
@@ -300,11 +304,13 @@ export interface DetailView {
  * Shows what it has (an older detail included) and says when there is none.
  */
 export function useSectionDetail(
-  section: Pick<Section, "id" | "claims" | "proposedEnds"> | null | undefined
+  section:
+    Pick<Section, "id" | "claims" | "proposedEnds" | "links"> | null | undefined
 ): DetailView {
   const id = section?.id ?? null
   const ownClaims = section?.claims
   const ownEnds = section?.proposedEnds
+  const ownLinks = section?.links
   const entry = useDetails((s) =>
     id && !ownClaims ? s.entries[id] : undefined
   )
@@ -315,9 +321,13 @@ export function useSectionDetail(
   const own = useMemo(
     () =>
       ownClaims && ownEnds
-        ? { claims: ownClaims, proposedEnds: ownEnds }
+        ? {
+            claims: ownClaims,
+            proposedEnds: ownEnds,
+            ...(ownLinks ? { links: ownLinks } : {}),
+          }
         : null,
-    [ownClaims, ownEnds]
+    [ownClaims, ownEnds, ownLinks]
   )
   if (!section) return { status: "loading", detail: null, retry: noop }
   if (own) return { status: "ready", detail: own, retry: noop }

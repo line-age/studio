@@ -17,6 +17,17 @@ from src.tools.views import not_found, own_claims, with_merged
 from src.worked_out import context, leads, pack
 
 
+def confirmed_lines(feature: dict[str, Any], ends: dict[str, Any]) -> list[dict[str, Any]]:
+    """The pipelines a person confirmed the section part of, as read."""
+    return [
+        ends[link["to_feature_id"]]
+        for link in feature.get("links") or []
+        if link["relation"] == "part_of"
+        and link["status"] == "confirmed"
+        and link["to_feature_id"] in ends
+    ]
+
+
 @tool(response_format="content_and_artifact")
 def read_context(
     section_id: str, runtime: ToolRuntime[QuestionContext]
@@ -89,7 +100,7 @@ def _context_of(store: Any, handles: Handles, section_id: str) -> tuple[str, dic
         + context.no_pipeline_fact(feature, handles.worked)
         + context.neighbour_facts(feature, found, unmeasured, handles.worked)
         + context.place_facts(feature, handles.worked)
-        + context.gap_facts(feature, merged, handles.worked)
+        + context.gap_facts(feature, merged, handles.worked, confirmed_lines(feature, ends))
     )
     view: dict[str, Any] = {
         "section": feature_name(feature),
@@ -99,13 +110,7 @@ def _context_of(store: Any, handles: Handles, section_id: str) -> tuple[str, dic
         ],
     }
     # Its pipeline's own claims, kept apart: they are the pipeline's, not the section's.
-    lines = [
-        ends[link["to_feature_id"]]
-        for link in feature.get("links") or []
-        if link["relation"] == "part_of"
-        and link["status"] == "confirmed"
-        and link["to_feature_id"] in ends
-    ]
+    lines = confirmed_lines(feature, ends)
     if lines:
         view["its_pipeline"] = [
             {

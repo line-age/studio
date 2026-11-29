@@ -5,7 +5,6 @@ import { testNetwork } from "@/test/network"
 import { summarise } from "./derive"
 import {
   DEFAULT_REQUIRED,
-  ON_PIPELINE,
   groupStatus,
   missingRequired,
   needsDecision,
@@ -43,7 +42,6 @@ describe("sectionStatus", () => {
 
   it("never asks a section for its owner: that is the pipeline's", () => {
     expect(DEFAULT_REQUIRED).not.toContain("Owner")
-    expect(ON_PIPELINE).toContain("Owner")
     expect(sectionStatus(alder)).toBe("done")
   })
 

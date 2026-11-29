@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { buildDateOf, entriesOf, factRow, FROM_PIPELINE_KEYS } from "./facts"
+
 /*
  * The fixture format, version 2. docs/fixtures.md explains it in words. A
  * version 1 file still loads: everything version 2 adds is optional.
@@ -106,6 +108,35 @@ const proposedEnd = z.object({
   citations: z.array(citation).default([]),
 })
 
+/**
+ * One claim as store holds it, behind a row: an accepted one, or a proposed
+ * one waiting for a person. The fact window shows one card per entry. Who
+ * found, accepted or set it is shown there only, never in a list.
+ */
+const claimEntry = z.object({
+  id: z.string().min(1).optional(),
+  value: z.string().min(1),
+  state: z.enum(["accepted", "proposed"]),
+  /** The period the claim holds for, as the source gave it. */
+  valid: z.string().min(1).optional(),
+  /** When the claim was made, as a date. */
+  madeAt: z.string().min(1).optional(),
+  /** The tool that found it; absent when a person wrote it. */
+  foundBy: z.string().min(1).optional(),
+  /** The person who wrote it directly. */
+  setBy: z.string().min(1).optional(),
+  /** The person who accepted it, and when. */
+  acceptedBy: z.string().min(1).optional(),
+  acceptedAt: z.string().min(1).optional(),
+  /** The values this claim took the place of, by a person's correction. */
+  replaced: z.array(z.string().min(1)).default([]),
+  /** The section's history it comes from (a feature id), when not its own. */
+  inheritedFrom: z.string().min(1).optional(),
+  /** The pipeline it is read from (its id): the section has no value of its own. */
+  fromPipeline: z.string().min(1).optional(),
+  citations: z.array(citation).default([]),
+})
+
 const claim = z
   .object({
     /** The claim's id where the data has one. */
@@ -120,6 +151,19 @@ const claim = z
     citations: z.array(citation).default([]),
     /** What the AI proposes. Shown, never applied. */
     proposals: z.array(proposal).default([]),
+    /**
+     * Every claim behind the row, one each, accepted first. Absent where the
+     * data does not keep them apart (the sample): `entriesOf` derives them.
+     */
+    entries: z.array(claimEntry).optional(),
+    /** Accepted claims with no citation: not values, counted so a person sees why. */
+    uncited: z.number().int().min(1).optional(),
+    /** Something to check about the value, in one sentence (the warning icon). */
+    notice: z.string().min(1).optional(),
+    /** No value of the section's own: read from its pipeline. */
+    fromPipeline: z.literal(true).optional(),
+    /** The values a person's edit replaced, where the data keeps no entries. */
+    replaced: z.array(z.string().min(1)).optional(),
   })
   .superRefine((c, ctx) => {
     if (c.value !== null && c.citations.length === 0) {
@@ -150,6 +194,10 @@ const claimValue = z.object({
   attribute: z.string().min(1),
   value: z.string().min(1).nullable(),
   proposals: z.number().int().min(0),
+  /** Something to check about the value, in one sentence (the warning icon). */
+  notice: z.string().min(1).optional(),
+  /** No value of the section's own: read from its pipeline. */
+  fromPipeline: z.literal(true).optional(),
 })
 
 const edition = z.object({
@@ -184,6 +232,18 @@ const proposedMembership = z.object({
   proposer: z.string().min(1).optional(),
 })
 
+/**
+ * A link from a section to another section, read only: the same stretch on
+ * two maps, two that overlap, or one cut into pieces. Deciding on it is the
+ * merge work, not here.
+ */
+const sectionLink = z.object({
+  id: z.string().min(1),
+  relation: z.enum(["same_as", "overlaps", "cut_from", "cut_into"]),
+  otherSectionId: z.string().min(1),
+  status: z.enum(["confirmed", "proposed"]),
+})
+
 const section = z.object({
   id: z.string().min(1),
   code: z.string().min(1),
@@ -212,6 +272,11 @@ const section = z.object({
    */
   claims: z.array(claim).optional(),
   proposedEnds: z.array(proposedEnd).default([]),
+  /**
+   * Links to other sections, part of the detail like `claims`: the sample
+   * may hold them; on store's data they come with the section's detail.
+   */
+  links: z.array(sectionLink).optional(),
   changedSinceReview: z.boolean().default(false),
   /** The day the section's record was added to Lineage, "2026-11-12". */
   addedAt: z.iso.date().optional(),
@@ -232,12 +297,16 @@ export function claimValues(
     attribute: string
     value: string | null
     proposals: readonly unknown[]
+    notice?: string
+    fromPipeline?: true
   }[]
 ): ClaimValue[] {
   return claims.map((c) => ({
     attribute: c.attribute,
     value: c.value,
     proposals: c.proposals.length,
+    ...(c.notice ? { notice: c.notice } : {}),
+    ...(c.fromPipeline ? { fromPipeline: c.fromPipeline } : {}),
   }))
 }
 
@@ -260,6 +329,133 @@ const sectionWithValues = section.transform((s, ctx) => {
   }
   return { ...s, values: claimValues(s.claims) }
 })
+
+type ParsedSection = z.output<typeof sectionWithValues>
+
+/** Rows worked out when a section's claims are given in full. */
+const DERIVED_ROWS: readonly string[] = ["Owner", "Operator", "Build date"]
+type ParsedPipeline = z.output<typeof pipeline>
+
+/**
+ * A section whose claims are given in full (the sample) gets its Owner,
+ * Operator and Build date rows as store's data has them: its own claim, or
+ * else its pipeline's, by the same rule (`factRow`); Build date read from its
+ * Status claim, never a claim of its own. Data that already words them
+ * (store's, through to-network.ts) is left as it is.
+ */
+export function withDerivedRows<
+  S extends Pick<ParsedSection, "claims" | "values" | "pipelineId">,
+>(section: S, pipelines: readonly Pick<ParsedPipeline, "id" | "claims">[]): S {
+  const claims = section.claims
+  // Store's detail words these rows itself: its other claims carry entries.
+  const worded = claims?.some(
+    (c) => c.entries && !DERIVED_ROWS.includes(c.attribute)
+  )
+  if (claims === undefined || worded) return section
+  const line = pipelines.find((p) => p.id === section.pipelineId)
+  const rows = ["Owner", "Operator"].map((attribute): Claim => {
+    // A row read from the pipeline before is not the section's own.
+    const own = claims.find((c) => c.attribute === attribute && !c.fromPipeline)
+    const said = own?.value
+      ? [{ value: own.value, valid: own.valid ?? null }]
+      : []
+    const lineClaims = (line?.claims ?? []).filter(
+      (c) => c.attribute === attribute && c.value !== null
+    )
+    const row = factRow(
+      FROM_PIPELINE_KEYS[attribute],
+      said,
+      line ? lineClaims.map((c) => ({ value: c.value!, valid: c.valid })) : null
+    )
+    if (row.fromPipeline) {
+      return {
+        attribute,
+        value: row.value,
+        citations: lineClaims.flatMap((c) => c.citations),
+        proposals: own?.proposals ?? [],
+        ...(row.notice ? { notice: row.notice } : {}),
+        fromPipeline: true,
+        entries: lineClaims.map((c) => ({
+          ...(c.id ? { id: c.id } : {}),
+          value: c.value!,
+          state: "accepted" as const,
+          ...(c.valid ? { valid: c.valid } : {}),
+          ...(c.madeAt ? { madeAt: c.madeAt } : {}),
+          fromPipeline: line!.id,
+          replaced: [],
+          citations: c.citations,
+        })),
+      }
+    }
+    const base: Claim = own ?? {
+      attribute,
+      value: null,
+      citations: [],
+      proposals: [],
+    }
+    return row.notice ? { ...base, notice: row.notice } : base
+  })
+  const rest = claims.filter(
+    (c) =>
+      c.attribute !== "Owner" &&
+      c.attribute !== "Operator" &&
+      c.attribute !== "Build date"
+  )
+  const name = rest.filter((c) => c.attribute === "Name")
+  const next = [...name, ...rows, ...rest.filter((c) => c.attribute !== "Name")]
+  // Build date sits after Last seen, or before Geometry, as store's rows do.
+  const at = next.findIndex((c) => c.attribute === "Last seen")
+  const before = next.findIndex((c) => c.attribute === "Geometry")
+  next.splice(
+    at !== -1 ? at + 1 : before !== -1 ? before : next.length,
+    0,
+    buildDateClaim(claims.find((c) => c.attribute === "Status"))
+  )
+  return { ...section, claims: next, values: claimValues(next) }
+}
+
+/** Store's two status words Build date reads, as its cards say them. */
+const STATUS_WORDS: Record<string, string> = {
+  under_construction: "Under construction",
+  operational: "In operation",
+}
+
+/**
+ * Build date read from a section's Status claim given in full, by the same
+ * rule as store's data (`buildDateOf`). A status every citation of which is
+ * a map is cited only to a map.
+ */
+function buildDateClaim(status: Claim | undefined): Claim {
+  const said = (status ? entriesOf(status) : [])
+    .filter((e) => e.state === "accepted")
+    .map((e) => ({
+      value: e.value,
+      valid: e.valid ?? null,
+      mapOnly: e.citations.every(
+        (c) => c.sourceKind === "map_sheet" || c.role === "map_shows"
+      ),
+      e,
+    }))
+  const read = buildDateOf(said)
+  if (!read) {
+    return {
+      attribute: "Build date",
+      value: null,
+      citations: [],
+      proposals: [],
+    }
+  }
+  return {
+    attribute: "Build date",
+    value: read.value,
+    citations: read.from.flatMap((x) => x.e.citations),
+    proposals: [],
+    entries: read.from.map((x) => ({
+      ...x.e,
+      value: STATUS_WORDS[x.e.value] ?? x.e.value,
+    })),
+  }
+}
 
 const proposedPath = z.object({
   id: z.string().min(1),
@@ -432,6 +628,10 @@ export const networkSchema = z
       }
     })
   })
+  .transform((n) => ({
+    ...n,
+    sections: n.sections.map((s) => withDerivedRows(s, n.pipelines)),
+  }))
 
 /**
  * A section's detail as store gives it when the section is opened: its claims
@@ -440,9 +640,12 @@ export const networkSchema = z
 export const sectionDetailSchema = z.object({
   claims: z.array(claim),
   proposedEnds: z.array(proposedEnd),
+  /** Links to other sections; the sample has none. */
+  links: z.array(sectionLink).optional(),
 })
 
 export type SectionDetail = z.infer<typeof sectionDetailSchema>
+export type SectionLink = z.infer<typeof sectionLink>
 
 export type Network = z.infer<typeof networkSchema>
 export type Edition = Network["editions"][number]
@@ -452,6 +655,7 @@ export type Claim = NonNullable<Section["claims"]>[number]
 export type ClaimValue = z.infer<typeof claimValue>
 export type Citation = Claim["citations"][number]
 export type Proposal = Claim["proposals"][number]
+export type ClaimEntry = z.infer<typeof claimEntry>
 export type ProposedEnd = Section["proposedEnds"][number]
 export type ProposedMembership = Section["proposedMemberships"][number]
 export type CitationRole = (typeof citationRoles)[number]
