@@ -16,16 +16,24 @@ as code and is what the app checks a file against.
 No code changes. If the file does not match the format, the app says which
 field is wrong instead of starting.
 
-Without `VITE_FIXTURE_URL` the app reads `public/fixtures/sample.json`, a small
-invented network. Rebuild it with `pnpm fixtures:sample`. Only invented data is
-committed.
+Without `VITE_FIXTURE_URL` the app reads the sample: two small invented networks, a
+file each. `public/fixtures/sample.json` is natural gas and opens first;
+`public/fixtures/sample-electric.json` is electricity, picked in the top bar (or
+`?net=electric` in the address). Rebuild both with `pnpm fixtures:sample`. Only
+invented data is committed. A file of your own is one network: the top bar names it
+and offers no other.
 
 ## Shape
 
 ```jsonc
 {
   "version": 2, // a version 1 file still loads
-  "name": "Calder Valley network", // shown in the top bar
+  "name": "Calder Valley network",
+  // optional: which of store's networks this is ("gas", "electric", "oil", "refined",
+  // "road", "water"). Natural gas when left out. It sets the words on screen (a gas
+  // network has pipelines, an electricity network lines) and which fact says a
+  // section's size (Diameter, Voltage): src/data/network-words.ts.
+  "network": "gas",
   "editions": [
     // the map editions, any order
     { "id": "ed-1937", "year": 1937, "label": "1937 edition" },

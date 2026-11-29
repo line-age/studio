@@ -1,0 +1,2315 @@
+{
+  "version": 2,
+  "name": "Northgate network",
+  "network": "electric",
+  "editions": [
+    {
+      "id": "ed-1934",
+      "year": 1934,
+      "label": "1934 edition"
+    },
+    {
+      "id": "ed-1946",
+      "year": 1946,
+      "label": "1946 edition"
+    },
+    {
+      "id": "ed-1958",
+      "year": 1958,
+      "label": "1958 edition"
+    }
+  ],
+  "pipelines": [
+    {
+      "id": "l-001",
+      "code": "L-001",
+      "name": "Northgate",
+      "claims": [
+        {
+          "id": "c-l-001-name",
+          "attribute": "Name",
+          "value": "Northgate",
+          "valid": "../1950",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 61",
+              "quote": "the Northgate line"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-l-001-owner",
+          "attribute": "Owner",
+          "value": "Northgate Power Co.",
+          "valid": "../1950",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 62",
+              "quote": "owned by the Northgate Power Co."
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-l-001-operator",
+          "attribute": "Operator",
+          "value": "Northgate Power Co.",
+          "valid": "../1950",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 64",
+              "quote": "operated by the Northgate Power Co."
+            }
+          ],
+          "proposals": []
+        }
+      ]
+    },
+    {
+      "id": "l-002",
+      "code": "L-002",
+      "name": "Ferris tie",
+      "claims": [
+        {
+          "id": "c-l-002-name",
+          "attribute": "Name",
+          "value": "Ferris tie",
+          "valid": "../1950",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 61",
+              "quote": "the Ferris tie line"
+            }
+          ],
+          "proposals": []
+        }
+      ]
+    },
+    {
+      "id": "l-003",
+      "code": "L-003",
+      "name": "Halden ring",
+      "claims": [
+        {
+          "id": "c-l-003-name",
+          "attribute": "Name",
+          "value": "Halden ring",
+          "valid": "../1950",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 61",
+              "quote": "the Halden ring line"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-l-003-owner",
+          "attribute": "Owner",
+          "value": "Halden Light Co.",
+          "valid": "../1946",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1940",
+              "role": "states",
+              "locator": "p. 33",
+              "quote": "the Halden Light Co.'s ring"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-l-003-owner-2",
+          "attribute": "Owner",
+          "value": "Prairie Electric Co.",
+          "valid": "1950/..",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 70",
+              "quote": "owned by the Prairie Electric Co."
+            }
+          ],
+          "proposals": []
+        }
+      ]
+    },
+    {
+      "id": "l-004",
+      "code": "L-004",
+      "name": null,
+      "claims": [
+        {
+          "id": "c-l-004-owner",
+          "attribute": "Owner",
+          "value": "Coyle Electric Co.",
+          "valid": "../1950",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 62",
+              "quote": "owned by the Coyle Electric Co."
+            }
+          ],
+          "proposals": []
+        }
+      ]
+    },
+    {
+      "id": "l-031",
+      "code": "L-031",
+      "name": null,
+      "claims": []
+    }
+  ],
+  "sections": [
+    {
+      "id": "e-0001",
+      "code": "E-0001",
+      "name": "Northgate to Ferris",
+      "pipelineId": "l-001",
+      "editionIds": ["ed-1934", "ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-89.62, 40.72],
+          [-89.4515, 40.651],
+          [-89.3, 40.55]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0001-voltage",
+          "attribute": "Voltage",
+          "value": "132 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. B-3",
+              "quote": "\"132 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0001-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1933",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0001-first-seen",
+          "attribute": "First seen",
+          "value": "1934 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1934",
+              "role": "map_shows",
+              "asOf": "1934",
+              "locator": "grid ref. B-3"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0001-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. B-3"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0001-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. B-3",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-01",
+      "tracedBy": {
+        "id": "tracer-4",
+        "name": "Tracer Four (invented)"
+      }
+    },
+    {
+      "id": "e-0002",
+      "code": "E-0002",
+      "name": "Ferris to Halden",
+      "pipelineId": "l-001",
+      "editionIds": ["ed-1934", "ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-89.3, 40.55],
+          [-89.17133, 40.572],
+          [-89.07867, 40.678],
+          [-88.95, 40.7]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0002-voltage",
+          "attribute": "Voltage",
+          "value": "132 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. C-3",
+              "quote": "\"132 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0002-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1933",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0002-first-seen",
+          "attribute": "First seen",
+          "value": "1934 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1934",
+              "role": "map_shows",
+              "asOf": "1934",
+              "locator": "grid ref. C-3"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0002-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. C-3"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0002-geometry",
+          "attribute": "Geometry",
+          "value": "4 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. C-3",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-04",
+      "tracedBy": {
+        "id": "tracer-5",
+        "name": "Tracer Five (invented)"
+      }
+    },
+    {
+      "id": "e-0003",
+      "code": "E-0003",
+      "name": "Halden to Marlow",
+      "pipelineId": "l-001",
+      "editionIds": ["ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-88.95, 40.7],
+          [-88.811, 40.5725],
+          [-88.7, 40.42]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0003-voltage",
+          "attribute": "Voltage",
+          "value": null,
+          "citations": [],
+          "proposals": [
+            {
+              "id": "c-e-0003-voltage-candidate",
+              "value": "132 kV",
+              "citation": {
+                "source": "Transmission lines map, 1958",
+                "role": "states",
+                "asOf": "1958",
+                "locator": "grid ref. D-4",
+                "quote": "\"132 KV.\""
+              }
+            }
+          ]
+        },
+        {
+          "id": "c-e-0003-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0003-first-seen",
+          "attribute": "First seen",
+          "value": "1946 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1946",
+              "role": "map_shows",
+              "asOf": "1946",
+              "locator": "grid ref. D-4"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0003-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. D-4"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0003-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. D-4",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": true,
+      "addedAt": "2026-10-07",
+      "tracedBy": {
+        "id": "tracer-4",
+        "name": "Tracer Four (invented)"
+      }
+    },
+    {
+      "id": "e-0004",
+      "code": "E-0004",
+      "name": "Marlow to Wren",
+      "pipelineId": "l-001",
+      "editionIds": ["ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-88.7, 40.42],
+          [-88.56, 40.535],
+          [-88.4, 40.62]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0004-owner",
+          "attribute": "Owner",
+          "value": "Marlow Power Co.",
+          "valid": "1955/..",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1956",
+              "role": "states",
+              "locator": "p. 18",
+              "quote": "the Marlow Power Co. took over the Wren section"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0004-voltage",
+          "attribute": "Voltage",
+          "value": "132 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. E-4",
+              "quote": "\"132 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0004-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1941",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0004-first-seen",
+          "attribute": "First seen",
+          "value": "1946 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1946",
+              "role": "map_shows",
+              "asOf": "1946",
+              "locator": "grid ref. E-4"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0004-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. E-4"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0004-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. E-4",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-10",
+      "tracedBy": {
+        "id": "tracer-5",
+        "name": "Tracer Five (invented)"
+      }
+    },
+    {
+      "id": "e-0005",
+      "code": "E-0005",
+      "name": "Wren to Tarrow",
+      "pipelineId": "l-001",
+      "editionIds": ["ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-88.4, 40.62],
+          [-88.2315, 40.7025],
+          [-88.05, 40.75]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0005-voltage",
+          "attribute": "Voltage",
+          "value": "132 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. F-3",
+              "quote": "\"132 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0005-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0005-first-seen",
+          "attribute": "First seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. F-3"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0005-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. F-3"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0005-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. F-3",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-13",
+      "tracedBy": {
+        "id": "tracer-4",
+        "name": "Tracer Four (invented)"
+      }
+    },
+    {
+      "id": "e-0006",
+      "code": "E-0006",
+      "name": "Marlow to Dace",
+      "pipelineId": "l-001",
+      "editionIds": ["ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-88.7, 40.42],
+          [-88.444, 40.385],
+          [-88.2, 40.3]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0006-voltage",
+          "attribute": "Voltage",
+          "value": "132 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. E-5",
+              "quote": "\"132 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0006-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1947",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0006-first-seen",
+          "attribute": "First seen",
+          "value": "1946 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1946",
+              "role": "map_shows",
+              "asOf": "1946",
+              "locator": "grid ref. E-5"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0006-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. E-5"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0006-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. E-5",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-16",
+      "tracedBy": {
+        "id": "tracer-5",
+        "name": "Tracer Five (invented)"
+      }
+    },
+    {
+      "id": "e-0007",
+      "code": "E-0007",
+      "name": "Ferris to Prairie",
+      "pipelineId": "l-002",
+      "editionIds": ["ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-89.3, 40.55],
+          [-89.1825, 40.385],
+          [-89.1, 40.2]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0007-voltage",
+          "attribute": "Voltage",
+          "value": "66 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. C-5",
+              "quote": "\"66 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0007-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1941",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0007-first-seen",
+          "attribute": "First seen",
+          "value": "1946 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1946",
+              "role": "map_shows",
+              "asOf": "1946",
+              "locator": "grid ref. C-5"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0007-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. C-5"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0007-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. C-5",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-19",
+      "tracedBy": {
+        "id": "tracer-4",
+        "name": "Tracer Four (invented)"
+      }
+    },
+    {
+      "id": "e-0008",
+      "code": "E-0008",
+      "name": "Prairie to Stokes",
+      "pipelineId": "l-002",
+      "editionIds": ["ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-89.1, 40.2],
+          [-89.21833, 40.11],
+          [-89.38167, 40.14],
+          [-89.5, 40.05]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0008-voltage",
+          "attribute": "Voltage",
+          "value": "66 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. B-6",
+              "quote": "\"66 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0008-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1941",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0008-first-seen",
+          "attribute": "First seen",
+          "value": "1946 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1946",
+              "role": "map_shows",
+              "asOf": "1946",
+              "locator": "grid ref. B-6"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0008-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. B-6"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0008-geometry",
+          "attribute": "Geometry",
+          "value": "4 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. B-6",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-22",
+      "tracedBy": {
+        "id": "tracer-5",
+        "name": "Tracer Five (invented)"
+      }
+    },
+    {
+      "id": "e-0009",
+      "code": "E-0009",
+      "name": "Stokes to Sedge",
+      "pipelineId": "l-002",
+      "editionIds": ["ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-89.5, 40.05],
+          [-89.4135, 39.9425],
+          [-89.35, 39.82]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0009-voltage",
+          "attribute": "Voltage",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0009-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0009-first-seen",
+          "attribute": "First seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. B-7"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0009-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. B-7"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0009-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. B-7",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-25",
+      "tracedBy": {
+        "id": "tracer-4",
+        "name": "Tracer Four (invented)"
+      }
+    },
+    {
+      "id": "e-0010",
+      "code": "E-0010",
+      "name": null,
+      "pipelineId": "l-002",
+      "editionIds": ["ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-89.1, 40.2],
+          [-88.955, 40.0125],
+          [-88.85, 39.8]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0010-voltage",
+          "attribute": "Voltage",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0010-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0010-first-seen",
+          "attribute": "First seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. D-7"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0010-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. D-7"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0010-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. D-7",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-28",
+      "tracedBy": {
+        "id": "tracer-5",
+        "name": "Tracer Five (invented)"
+      }
+    },
+    {
+      "id": "e-0011",
+      "code": "E-0011",
+      "name": "Halden to Wren",
+      "pipelineId": "l-003",
+      "editionIds": ["ed-1934", "ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-88.95, 40.7],
+          [-88.671, 40.6875],
+          [-88.4, 40.62]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0011-voltage",
+          "attribute": "Voltage",
+          "value": "33 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. D-3",
+              "quote": "\"33 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0011-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1928",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0011-first-seen",
+          "attribute": "First seen",
+          "value": "1934 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1934",
+              "role": "map_shows",
+              "asOf": "1934",
+              "locator": "grid ref. D-3"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0011-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. D-3"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0011-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. D-3",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-31",
+      "tracedBy": {
+        "id": "tracer-4",
+        "name": "Tracer Four (invented)"
+      }
+    },
+    {
+      "id": "e-0012",
+      "code": "E-0012",
+      "name": "Wren to Dace",
+      "pipelineId": "l-003",
+      "editionIds": ["ed-1934", "ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-88.4, 40.62],
+          [-88.284, 40.47],
+          [-88.2, 40.3]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0012-voltage",
+          "attribute": "Voltage",
+          "value": "33 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. F-4",
+              "quote": "\"33 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0012-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1928",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0012-first-seen",
+          "attribute": "First seen",
+          "value": "1934 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1934",
+              "role": "map_shows",
+              "asOf": "1934",
+              "locator": "grid ref. F-4"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0012-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. F-4"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0012-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. F-4",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-11-03",
+      "tracedBy": {
+        "id": "tracer-5",
+        "name": "Tracer Five (invented)"
+      }
+    },
+    {
+      "id": "e-0013",
+      "code": "E-0013",
+      "name": "Dace to Ebbing",
+      "pipelineId": "l-003",
+      "editionIds": ["ed-1934", "ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-88.2, 40.3],
+          [-88.361, 40.1425],
+          [-88.55, 40.02]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0013-voltage",
+          "attribute": "Voltage",
+          "value": "33 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. F-6",
+              "quote": "\"33 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0013-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1928",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0013-first-seen",
+          "attribute": "First seen",
+          "value": "1934 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1934",
+              "role": "map_shows",
+              "asOf": "1934",
+              "locator": "grid ref. F-6"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0013-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. F-6"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0013-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. F-6",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-11-06",
+      "tracedBy": {
+        "id": "tracer-4",
+        "name": "Tracer Four (invented)"
+      }
+    },
+    {
+      "id": "e-0014",
+      "code": "E-0014",
+      "name": "Ebbing to Prairie",
+      "pipelineId": "l-003",
+      "editionIds": ["ed-1934", "ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-88.55, 40.02],
+          [-88.72253, 40.113],
+          [-88.92747, 40.107],
+          [-89.1, 40.2]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0014-voltage",
+          "attribute": "Voltage",
+          "value": "33 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. D-6",
+              "quote": "\"33 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0014-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1928",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0014-first-seen",
+          "attribute": "First seen",
+          "value": "1934 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1934",
+              "role": "map_shows",
+              "asOf": "1934",
+              "locator": "grid ref. D-6"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0014-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. D-6"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0014-geometry",
+          "attribute": "Geometry",
+          "value": "4 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. D-6",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-11-09",
+      "tracedBy": {
+        "id": "tracer-5",
+        "name": "Tracer Five (invented)"
+      }
+    },
+    {
+      "id": "e-0015",
+      "code": "E-0015",
+      "name": "Prairie to Halden",
+      "pipelineId": "l-003",
+      "editionIds": ["ed-1934", "ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-89.1, 40.2],
+          [-89.05, 40.4575],
+          [-88.95, 40.7]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0015-voltage",
+          "attribute": "Voltage",
+          "value": "33 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. C-4",
+              "quote": "\"33 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0015-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1928",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0015-first-seen",
+          "attribute": "First seen",
+          "value": "1934 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1934",
+              "role": "map_shows",
+              "asOf": "1934",
+              "locator": "grid ref. C-4"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0015-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. C-4"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0015-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. C-4",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-03",
+      "tracedBy": {
+        "id": "tracer-4",
+        "name": "Tracer Four (invented)"
+      }
+    },
+    {
+      "id": "e-0016",
+      "code": "E-0016",
+      "name": "Coyle to Northgate",
+      "pipelineId": "l-004",
+      "editionIds": ["ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-89.85, 40.35],
+          [-89.7535, 40.5465],
+          [-89.62, 40.72]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0016-voltage",
+          "attribute": "Voltage",
+          "value": "66 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. A-4",
+              "quote": "\"66 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0016-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1941",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0016-first-seen",
+          "attribute": "First seen",
+          "value": "1946 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1946",
+              "role": "map_shows",
+              "asOf": "1946",
+              "locator": "grid ref. A-4"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0016-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. A-4"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0016-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. A-4",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-06",
+      "tracedBy": {
+        "id": "tracer-5",
+        "name": "Tracer Five (invented)"
+      }
+    },
+    {
+      "id": "e-0017",
+      "code": "E-0017",
+      "name": "Coyle to Stokes",
+      "pipelineId": "l-004",
+      "editionIds": ["ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-89.85, 40.35],
+          [-89.66, 40.2175],
+          [-89.5, 40.05]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0017-voltage",
+          "attribute": "Voltage",
+          "value": "66 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. A-6",
+              "quote": "\"66 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0017-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0017-first-seen",
+          "attribute": "First seen",
+          "value": "1946 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1946",
+              "role": "map_shows",
+              "asOf": "1946",
+              "locator": "grid ref. A-6"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0017-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. A-6"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0017-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. A-6",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-09",
+      "tracedBy": {
+        "id": "tracer-4",
+        "name": "Tracer Four (invented)"
+      }
+    },
+    {
+      "id": "e-0018",
+      "code": "E-0018",
+      "name": "Larch to Coyle",
+      "pipelineId": "l-004",
+      "editionIds": ["ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-90.1, 40.6],
+          [-89.9625, 40.4875],
+          [-89.85, 40.35]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0018-voltage",
+          "attribute": "Voltage",
+          "value": "66 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. A-3",
+              "quote": "\"66 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0018-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1941",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0018-first-seen",
+          "attribute": "First seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. A-3"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0018-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. A-3"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0018-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. A-3",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-12",
+      "tracedBy": {
+        "id": "tracer-5",
+        "name": "Tracer Five (invented)"
+      }
+    },
+    {
+      "id": "e-0019",
+      "code": "E-0019",
+      "name": null,
+      "pipelineId": null,
+      "editionIds": ["ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-88.55, 40.02],
+          [-88.689, 39.895],
+          [-88.85, 39.8]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0019-voltage",
+          "attribute": "Voltage",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0019-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0019-first-seen",
+          "attribute": "First seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. E-7"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0019-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. E-7"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0019-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. E-7",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-15",
+      "tracedBy": {
+        "id": "tracer-4",
+        "name": "Tracer Four (invented)"
+      },
+      "proposedMemberships": [
+        {
+          "id": "pm-e-001",
+          "pipelineId": "l-031",
+          "score": 0.9,
+          "proposer": "stitch"
+        }
+      ]
+    },
+    {
+      "id": "e-0020",
+      "code": "E-0020",
+      "name": null,
+      "pipelineId": null,
+      "editionIds": ["ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-88.85, 39.8],
+          [-89.101, 39.785],
+          [-89.35, 39.82]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0020-voltage",
+          "attribute": "Voltage",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0020-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0020-first-seen",
+          "attribute": "First seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. C-8"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0020-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. C-8"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0020-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. C-8",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-18",
+      "tracedBy": {
+        "id": "tracer-5",
+        "name": "Tracer Five (invented)"
+      },
+      "proposedMemberships": [
+        {
+          "id": "pm-e-002",
+          "pipelineId": "l-031",
+          "score": 0.84,
+          "proposer": "stitch"
+        }
+      ]
+    },
+    {
+      "id": "e-0021",
+      "code": "E-0021",
+      "name": null,
+      "pipelineId": null,
+      "editionIds": ["ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-90.1, 40.6],
+          [-89.866, 40.684],
+          [-89.62, 40.72]
+        ]
+      },
+      "claims": [
+        {
+          "id": "c-e-0021-voltage",
+          "attribute": "Voltage",
+          "value": "33 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. A-2",
+              "quote": "\"33 KV.\""
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0021-status",
+          "attribute": "Status",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0021-first-seen",
+          "attribute": "First seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. A-2"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0021-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. A-2"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0021-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. A-2",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-21",
+      "tracedBy": {
+        "id": "tracer-4",
+        "name": "Tracer Four (invented)"
+      }
+    },
+    {
+      "id": "e-0022",
+      "code": "E-0022",
+      "name": "Tarrow to Dace",
+      "pipelineId": null,
+      "editionIds": ["ed-1946", "ed-1958"],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-88.05, 40.75],
+          [-88.1025, 40.5175],
+          [-88.2, 40.3]
+        ]
+      },
+      "claims": [
+        {
+          "attribute": "Owner",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "attribute": "Operator",
+          "value": null,
+          "citations": [],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0022-voltage",
+          "attribute": "Voltage",
+          "value": "132 kV",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "states",
+              "asOf": "1958",
+              "locator": "grid ref. G-4",
+              "quote": "\"132 KV.\""
+            },
+            {
+              "source": "Transmission lines map, 1946",
+              "role": "states",
+              "asOf": "1946",
+              "locator": "grid ref. G-4",
+              "quote": "\"66 KV.\""
+            }
+          ],
+          "proposals": [],
+          "entries": [
+            {
+              "id": "c-e-0022-voltage-1958",
+              "value": "132 kV",
+              "state": "accepted",
+              "foundBy": "cite",
+              "acceptedBy": "Sample Person",
+              "acceptedAt": "2026-11-20",
+              "replaced": [],
+              "citations": [
+                {
+                  "source": "Transmission lines map, 1958",
+                  "role": "states",
+                  "asOf": "1958",
+                  "locator": "grid ref. G-4",
+                  "quote": "\"132 KV.\""
+                }
+              ]
+            },
+            {
+              "id": "c-e-0022-voltage-1946",
+              "value": "66 kV",
+              "state": "accepted",
+              "foundBy": "cite",
+              "acceptedBy": "Sample Person",
+              "acceptedAt": "2026-11-20",
+              "replaced": [],
+              "citations": [
+                {
+                  "source": "Transmission lines map, 1946",
+                  "role": "states",
+                  "asOf": "1946",
+                  "locator": "grid ref. G-4",
+                  "quote": "\"66 KV.\""
+                }
+              ]
+            }
+          ],
+          "notice": "Sources disagree: 132 kV and 66 kV, and not both say when."
+        },
+        {
+          "id": "c-e-0022-status",
+          "attribute": "Status",
+          "value": "operational",
+          "valid": "1941",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0022-first-seen",
+          "attribute": "First seen",
+          "value": "1946 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1946",
+              "role": "map_shows",
+              "asOf": "1946",
+              "locator": "grid ref. G-4"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0022-last-seen",
+          "attribute": "Last seen",
+          "value": "1958 edition",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. G-4"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "attribute": "Build date",
+          "value": "In service by 1941",
+          "citations": [
+            {
+              "source": "Prairie Power Yearbook, 1950",
+              "role": "states",
+              "locator": "p. 66"
+            }
+          ],
+          "proposals": []
+        },
+        {
+          "id": "c-e-0022-geometry",
+          "attribute": "Geometry",
+          "value": "3 points, traced",
+          "valid": "../1958",
+          "citations": [
+            {
+              "source": "Transmission lines map, 1958",
+              "role": "map_shows",
+              "asOf": "1958",
+              "locator": "grid ref. G-4",
+              "file": "traces/1958/lines.gpkg"
+            }
+          ],
+          "proposals": []
+        }
+      ],
+      "changedSinceReview": false,
+      "addedAt": "2026-10-24",
+      "tracedBy": {
+        "id": "tracer-5",
+        "name": "Tracer Five (invented)"
+      }
+    }
+  ],
+  "proposedPaths": [],
+  "notes": [],
+  "agentThread": []
+}
