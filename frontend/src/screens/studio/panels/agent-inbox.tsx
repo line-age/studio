@@ -31,7 +31,7 @@ import type {
   ProposedEnd,
   Section,
 } from "@/data/schema"
-import { actionKey, WriteError } from "@/data/store/write"
+import { actionKey, WriteError, messageWords } from "@/data/store/write"
 
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
@@ -384,6 +384,7 @@ function Decide({
   confirm: { label: string; change: Change } | null
   reject: { label: string; change: Change }
 }) {
+  const w = useWords()
   const { change, reload } = useStudioData()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -413,7 +414,13 @@ function Decide({
         done()
         return
       }
-      setError(e instanceof Error ? e.message : String(e))
+      setError(
+        e instanceof WriteError
+          ? messageWords(e, w)
+          : e instanceof Error
+            ? e.message
+            : String(e)
+      )
       done()
     }
   }

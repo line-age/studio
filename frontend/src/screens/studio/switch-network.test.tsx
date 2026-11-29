@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
-import { act, render, screen, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { Toaster } from "@/components/ui/sonner"
 import { parseNetwork } from "@/data/schema"
 import { testNetwork } from "@/test/network"
 
@@ -25,18 +26,26 @@ const electricity = () =>
     )
   )
 
-const loaded = vi.hoisted(() => ({ keys: [] as string[] }))
+const loaded = vi.hoisted(() => ({
+  keys: [] as string[],
+  /** A fixture of the person's own: whatever is asked for, this is read. */
+  own: false,
+}))
 vi.mock("@/data/load-network", async (original) => ({
   ...(await original<typeof import("@/data/load-network")>()),
   loadNetwork: (key: string) => {
     loaded.keys.push(key)
-    return Promise.resolve(key === "electric" ? electricity() : testNetwork())
+    return Promise.resolve(
+      key === "electric" || loaded.own ? electricity() : testNetwork()
+    )
   },
 }))
 vi.mock("./map/map-area", () => ({ MapArea: () => null }))
 
 beforeEach(() => {
   loaded.keys = []
+  loaded.own = false
+  vi.unstubAllEnvs()
   localStorage.clear()
   window.history.replaceState(null, "", "/")
   useStudio.setState(useStudio.getInitialState(), true)
@@ -147,7 +156,7 @@ describe("the network in the top bar", () => {
     expect(window.location.search).toBe("")
   })
 
-  it("opens the network a link names, and natural gas when it names one with no sections", async () => {
+  it("opens the network a link names", async () => {
     await open("/?net=electric")
     expect(select()).toHaveTextContent("Electricity")
     expect(screen.getByRole("option", { name: /Northgate/ })).toBeVisible()
@@ -174,5 +183,48 @@ describe("the network in the top bar", () => {
       })
     )
     expect(select()).toBeDisabled()
+  })
+
+  it("takes what was said about the network left with it: its toast and its Undo", async () => {
+    await act(async () => {
+      render(
+        <>
+          <StudioScreen />
+          <Toaster />
+        </>
+      )
+    })
+    const user = userEvent.setup()
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: screen.getByRole("option", { name: /North line/ }),
+    })
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Edit pipeline" })
+    )
+    const modal = await screen.findByRole("dialog", { name: "Edit pipeline" })
+    const name = within(modal).getByRole("textbox", { name: "Name" })
+    await user.clear(name)
+    await user.type(name, "North trunk")
+    await user.click(within(modal).getByRole("button", { name: "Save" }))
+    expect(await screen.findByRole("button", { name: "Undo" })).toBeVisible()
+
+    await pick(user, "Electricity")
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Undo" })).toBeNull()
+    )
+    expect(document.body).not.toHaveTextContent(/pipeline/i)
+  })
+
+  it("names a fixture of one's own by the network it says it is", async () => {
+    vi.stubEnv("VITE_FIXTURE_URL", "/fixtures/local/network.json")
+    loaded.own = true
+    const user = await open()
+    expect(select()).toHaveTextContent("Electricity")
+    // One network: nothing else is offered.
+    await user.click(select())
+    expect(
+      (await screen.findAllByRole("menuitemradio")).map((i) => i.textContent)
+    ).toEqual(["Electricity"])
   })
 })

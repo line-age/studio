@@ -29,7 +29,7 @@ import {
 import { findEmbeddedDate, type DateParts } from "@/data/evidence"
 import { dataSource } from "@/data/load-network"
 import type { Section } from "@/data/schema"
-import { WriteError } from "@/data/store/write"
+import { WriteError, messageWords } from "@/data/store/write"
 import { typedError, writableOnStore } from "@/data/store/write-edits"
 import { cn } from "@/lib/utils"
 
@@ -223,7 +223,11 @@ function EditSectionsForm({
       onDone()
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "Could not save the edit."
+        error instanceof WriteError
+          ? messageWords(error, w)
+          : error instanceof Error
+            ? error.message
+            : "Could not save the edit."
       // Store's own reason, when it gave one, so the person can act on it.
       if (error instanceof WriteError && error.detail) {
         toast.error(message, { description: error.detail })

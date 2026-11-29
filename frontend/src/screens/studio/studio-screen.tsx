@@ -27,7 +27,7 @@ import {
 } from "@/data/derive"
 import {
   dataSource,
-  fixtureUrl,
+  fixtureUrlOf,
   loadNetwork,
   pickNetwork,
   sampleNetworks,
@@ -62,9 +62,15 @@ import {
   useNetworkSwitch,
   type NetworkSwitch,
 } from "./network-switch"
-import { applyUrl, DEFAULT_VIEW, followView, type UrlView } from "./url-state"
+import {
+  applyUrl,
+  DEFAULT_VIEW,
+  followView,
+  writeView,
+  type UrlView,
+} from "./url-state"
 import { TABLE_SHOWN } from "./panels/table-shown"
-import { useWords } from "./words-context"
+import { useWords, WordsContext } from "./words-context"
 
 /** What the screen opens on: the networks offered, and the one shown. */
 interface Opening {
@@ -191,6 +197,11 @@ export function StudioScreen() {
         // the search, not the link the screen opened on, not the map's place.
         useCamera.setState({ zoom: null, center: null })
         useStudio.getState().resetForNetwork(key)
+        // What was said about the network being left goes with it: a toast's
+        // words are that network's, and its Undo has nothing left to undo.
+        toast.dismiss()
+        // The address now, whatever is on screen (a load error follows no view).
+        writeView()
         setLinked(DEFAULT_VIEW)
         setLoading(true)
         const held = kept.current.get(key)
@@ -255,29 +266,32 @@ export function StudioScreen() {
   return (
     <LeftPanelContext value={leftPanel}>
       <NetworkSwitchContext value={networkSwitch}>
-        <div className="relative flex h-svh flex-col overflow-hidden">
-          <LoadBar loading={loading} />
-          {/* Each network starts clean: its data, and an error of its own. */}
-          <ErrorBoundary
-            key={networkKey}
-            fallback={(error) => (
-              <Frame>
-                <LoadError error={error} />
-              </Frame>
-            )}
-          >
-            <Suspense fallback={<Frame busy />}>
-              <StudioDataProvider
-                key={networkKey}
-                network={network}
-                reload={reload}
-                readAgain={readAgain}
-              >
-                <Loaded linked={linked} />
-              </StudioDataProvider>
-            </Suspense>
-          </ErrorBoundary>
-        </div>
+        {/* While a network loads, or could not be, the frame still speaks its words. */}
+        <WordsContext value={wordsOf({ network: networkKey })}>
+          <div className="relative flex h-svh flex-col overflow-hidden">
+            <LoadBar loading={loading} />
+            {/* Each network starts clean: its data, and an error of its own. */}
+            <ErrorBoundary
+              key={networkKey}
+              fallback={(error) => (
+                <Frame>
+                  <LoadError error={error} />
+                </Frame>
+              )}
+            >
+              <Suspense fallback={<Frame busy />}>
+                <StudioDataProvider
+                  key={networkKey}
+                  network={network}
+                  reload={reload}
+                  readAgain={readAgain}
+                >
+                  <Loaded linked={linked} />
+                </StudioDataProvider>
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+        </WordsContext>
       </NetworkSwitchContext>
     </LeftPanelContext>
   )
@@ -346,7 +360,9 @@ function Frame({
         networks={
           networks
             ? {
-                current: networks.current,
+                // The network on screen says which it is: a fixture of one's
+                // own may be any network, whatever the screen asked for.
+                current: shown ? (shown.network ?? "gas") : networks.current,
                 offered: networks.offered,
                 onPick: (key) => networks.switchTo(key, shown),
                 disabled: busy || changing,
@@ -555,6 +571,8 @@ function useLinkedView(linked: UrlView) {
         ),
         companies: s.companies.filter((name) => companies.has(name)),
         unknownIn: s.unknownIn.filter((name) => attributes.has(name)),
+        // A size asked for means nothing on a network with no size fact.
+        ...(wordsOf(network).size ? {} : { diameters: [] }),
       })
       const section = linked.section ? sectionById.get(linked.section) : null
       // A link that names a pipeline opens on it, with the pipelines listed.
@@ -585,6 +603,7 @@ function useLinkedView(linked: UrlView) {
 }
 
 function LoadError({ error }: { error: Error }) {
+  const networkKey = useStudio((state) => state.networkKey)
   const fromStore = error instanceof StoreError
   const detail = error instanceof FixtureError || fromStore ? error.detail : ""
   return (
@@ -597,8 +616,8 @@ function LoadError({ error }: { error: Error }) {
         <Hint>{error.message} The app reads the Lineage store.</Hint>
       ) : (
         <Hint>
-          {error.message} The app reads <code>{fixtureUrl()}</code>. See
-          docs/fixtures.md for the format.
+          {error.message} The app reads <code>{fixtureUrlOf(networkKey)}</code>.
+          See docs/fixtures.md for the format.
         </Hint>
       )}
       {detail && (

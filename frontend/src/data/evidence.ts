@@ -254,8 +254,11 @@ export function proposedMembershipWords(
 }
 
 /** A section's own identity line, for the citation pop-up's header. */
-export function featureIdentity(section: Section): string {
-  return section.name ?? "Unnamed gas section"
+export function featureIdentity(
+  section: Section,
+  w: NetworkWords = GAS_WORDS
+): string {
+  return section.name ?? `Unnamed ${w.kind} section`
 }
 
 /**

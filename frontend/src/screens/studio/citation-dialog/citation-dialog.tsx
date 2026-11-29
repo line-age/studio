@@ -552,7 +552,7 @@ export function CitationDialog() {
                 )}
               </DialogTitle>
               <DialogDescription className="type-ui-xs text-muted-foreground">
-                {featureIdentity(section)} · {section.code}
+                {featureIdentity(section, w)} · {section.code}
               </DialogDescription>
             </DialogHeader>
             <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-3">

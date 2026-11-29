@@ -74,7 +74,12 @@ export function loadNetwork(
 ): Promise<Network> {
   return dataSource() === "store"
     ? loadFromStore(key, storeArea(), signal)
-    : loadFixture(SAMPLE[key] && !ownFixture() ? SAMPLE[key] : fixtureUrl())
+    : loadFixture(fixtureUrlOf(key))
+}
+
+/** The file a network of the sample is read from; a fixture of one's own is the one file. */
+export function fixtureUrlOf(key: string): string {
+  return SAMPLE[key] && !ownFixture() ? SAMPLE[key] : fixtureUrl()
 }
 
 /** The sample's networks, a file each. Natural gas is `fixtureUrl()`. */

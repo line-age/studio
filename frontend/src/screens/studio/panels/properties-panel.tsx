@@ -23,6 +23,7 @@ import {
   sectionMatches,
   unionBounds,
   type SelectionGroup,
+  summaryProgress,
 } from "@/data/derive"
 import { citedCount, PIPELINE_ROW, proposedEndsFor } from "@/data/evidence"
 import { useSectionDetail } from "@/data/detail-store"
@@ -129,6 +130,10 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
   const isChecked = (id: string) => selection.has(id)
   const sectionChanges = useSectionChanges()
   const checkedCount = selection.size
+  const score =
+    !multi && groups[0].whole && single.kind === "proposed"
+      ? summaryProgress(single, "long")
+      : undefined
   // A box changes the selection, so it offers the Agent, as on the map.
   const check = (section: Section) => {
     pickedInTree.current = true
@@ -192,7 +197,14 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
             : (single.code ?? undefined)
         }
         divider
-      />
+      >
+        {/* Not a count: how sure the tool is of a proposed one, in full. */}
+        {score && (
+          <span className="shrink-0 type-ui-xs whitespace-nowrap text-muted-foreground tabular-nums">
+            {score}
+          </span>
+        )}
+      </PanelHeader>
       {/* The one count of the panel: how many of its sections are selected
           (the owner, 2026-11-29: one count is enough). */}
       <ListHeader

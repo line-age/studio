@@ -31,6 +31,8 @@ export interface NetworkWords {
   Line: string
   /** "Pipelines". */
   Lines: string
+  /** What a section of it is called when no source names it: "gas". */
+  kind: string
   /** What one is, as Help's Words list starts its meaning. */
   whole: string
   /** The fact that says how big a section is; null when the network has none. */
@@ -59,6 +61,7 @@ export const GAS_WORDS: NetworkWords = {
   lines: "pipelines",
   Line: "Pipeline",
   Lines: "Pipelines",
+  kind: "gas",
   whole: "One named system of pipe as a whole",
   size: {
     attribute: "Diameter",
@@ -77,6 +80,7 @@ export const ELECTRIC_WORDS: NetworkWords = {
   lines: "lines",
   Line: "Line",
   Lines: "Lines",
+  kind: "electricity",
   whole: "One named power line as a whole",
   size: {
     attribute: "Voltage",
@@ -102,17 +106,18 @@ const WORDS: Partial<Record<string, NetworkWords>> = {
  */
 export function wordsOf(network: { network?: string }): NetworkWords {
   const key = network.network ?? "gas"
-  return (
-    WORDS[key] ?? {
-      ...ELECTRIC_WORDS,
-      name: key.charAt(0).toLocaleUpperCase() + key.slice(1),
-      whole: "One named line as a whole",
-      size: null,
-    }
-  )
+  // Kept, so a network's words are one object however often they are asked for.
+  return (WORDS[key] ??= {
+    ...ELECTRIC_WORDS,
+    name: key.charAt(0).toLocaleUpperCase() + key.slice(1),
+    kind: key,
+    whole: "One named line as a whole",
+    size: null,
+  })
 }
 
 /** Every network's size fact, for naming a row whatever network is on screen. */
-export const SIZE_FACTS: readonly SizeFact[] = Object.values(WORDS).flatMap(
-  (words) => words?.size ?? []
-)
+export const SIZE_FACTS: readonly SizeFact[] = [
+  GAS_WORDS,
+  ELECTRIC_WORDS,
+].flatMap((words) => words.size ?? [])

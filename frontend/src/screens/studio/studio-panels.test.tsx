@@ -1104,17 +1104,16 @@ describe("Progress says what it counts", () => {
 
   it("counts once in the right panel: how many of its sections are selected", async () => {
     await renderPanels()
-    const panel = () => screen
     act(() => useStudio.getState().select(["s-1", "s-2"]))
-    expect(panel().getByText("2 of 2 selected")).toBeInTheDocument()
+    expect(screen.getByText("2 of 2 selected")).toBeInTheDocument()
     expect(screen.queryByText(/done/)).toBeNull()
     // No second count in the header, and none under the list.
-    expect(panel().queryByText("2 sections")).toBeNull()
-    expect(panel().queryByText(/sections? in \d+ pipeline/)).toBeNull()
+    expect(screen.queryByText("2 sections")).toBeNull()
+    expect(screen.queryByText(/sections? in \d+ pipeline/)).toBeNull()
 
     act(() => useStudio.getState().select(["s-2"]))
-    expect(panel().getByText("1 of 2 selected")).toBeInTheDocument()
-    expect(panel().queryByText("1 section selected")).toBeNull()
+    expect(screen.getByText("1 of 2 selected")).toBeInTheDocument()
+    expect(screen.queryByText("1 section selected")).toBeNull()
   })
 
   it("says selected of all in each group of a selection across pipelines", async () => {

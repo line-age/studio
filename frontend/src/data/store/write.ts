@@ -187,6 +187,11 @@ export function reasonWords(
   return reasons[kind]
 }
 
+/** A failed write's whole message, in the words of the network on screen. */
+export function messageWords(error: WriteError, w: NetworkWords): string {
+  return `${NOT_SAVED} ${reasonWords(error.kind, w)}`
+}
+
 /** Why a write failed, in words a person can act on. */
 export class WriteError extends Error {
   readonly kind: WriteErrorKind

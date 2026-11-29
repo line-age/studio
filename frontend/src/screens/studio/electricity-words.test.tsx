@@ -31,7 +31,7 @@ vi.mock("@/data/load-network", async (original) => ({
 }))
 vi.mock("./map/map-area", () => ({ MapArea: () => null }))
 
-const GAS_WORDS = /pipeline|diameter|\bpipe\b|\binch/i
+const GAS_WORDS = /pipeline|diameter|\bpipe\b|\binch|\bgas\b/i
 
 /** Everything a person reads or hears on the page that is a gas word. */
 function gasWords(): string[] {
@@ -186,5 +186,22 @@ describe("on electricity", () => {
     expect(await screen.findByText("Whole line")).toBeVisible()
     // The example questions are natural gas's: none is written here.
     expect(gasWords()).toEqual([])
+  })
+
+  it("calls a section no source names an electricity section", async () => {
+    await open()
+    // E-0010 has no name.
+    act(() => useStudio.getState().openCitation("e-0010", "Voltage"))
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      "Unnamed electricity section · E-0010"
+    )
+    expect(gasWords()).toEqual([])
+  })
+
+  it("says how sure the tool is of a proposed line, beside its name", async () => {
+    const user = await open()
+    await user.click(screen.getByRole("option", { name: /Proposed/ }))
+    expect(await screen.findByText("Scores 0.84 to 0.90")).toBeVisible()
+    expect(screen.getByText("2 of 2 selected")).toBeVisible()
   })
 })

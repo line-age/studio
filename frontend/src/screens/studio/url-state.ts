@@ -263,7 +263,8 @@ export function applyUrl(search: string): UrlView {
   return view
 }
 
-function write() {
+/** Write the view as it is now into the address. */
+export function writeView() {
   const query = toSearchParams(currentView()).toString()
   const next = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`
   const now = `${window.location.pathname}${window.location.search}${window.location.hash}`
@@ -281,10 +282,10 @@ const CAMERA_REST = 300
  */
 export function followView(): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined
-  const stopStudio = useStudio.subscribe(write)
+  const stopStudio = useStudio.subscribe(writeView)
   const stopCamera = useCamera.subscribe(() => {
     clearTimeout(timer)
-    timer = setTimeout(write, CAMERA_REST)
+    timer = setTimeout(writeView, CAMERA_REST)
   })
   return () => {
     clearTimeout(timer)

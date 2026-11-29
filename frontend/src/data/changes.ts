@@ -436,7 +436,7 @@ export async function sendChange(
   switch (change.kind) {
     case "place": {
       const sections = placedOf(network, change.sectionIds)
-      const bundle = placeBundle(sections, change.target, key)
+      const bundle = placeBundle(sections, change.target, key, network.network)
       const name =
         change.target.kind === "new" ? change.target.name?.trim() : undefined
       const answer = await postBundle(
@@ -457,8 +457,18 @@ export async function sendChange(
       const target: Target = { kind: "pipeline", pipelineId: change.pipelineId }
       await postBundle(
         mergeBundles(
-          placeBundle(placedOf(network, change.add), target, key),
-          placeBundle(placedOf(network, change.remove), { kind: "none" }, key)
+          placeBundle(
+            placedOf(network, change.add),
+            target,
+            key,
+            network.network
+          ),
+          placeBundle(
+            placedOf(network, change.remove),
+            { kind: "none" },
+            key,
+            network.network
+          )
         )
       )
       return none
