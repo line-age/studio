@@ -117,8 +117,9 @@ def test_a_case_that_names_a_world_nobody_made_is_refused():
 
 def test_a_cases_stable_id_does_not_change():
     # Pinned: if this moves, a sync makes a second copy of every case in LangSmith.
+    # Moved once, on 2026-11-30: the dataset the first ids were in had been deleted.
     case = next(c for c in load() if c.id == "B01-001")
-    assert case.example_id == _example(case)["id"] == "3f0c16a6-1649-5333-9b7d-f6081948c1f5"
+    assert case.example_id == _example(case)["id"] == "cf3bb141-7941-55a9-bada-44aefa4a9693"
 
 
 def test_the_question_is_sent_as_studio_sends_it(world):

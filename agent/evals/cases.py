@@ -14,7 +14,9 @@ from typing import Any
 from evals.fake_store import load_world
 
 CASES = Path(__file__).parent / "cases"
-NAMESPACE = uuid.UUID("0c1d7e57-ca5e-4000-8000-000000000000")
+# The second namespace (2026-11-30): the first one's ids belong to a dataset since deleted
+# in LangSmith, which never gives an example's id out again.
+NAMESPACE = uuid.UUID("0c1d7e57-ca5e-4000-8000-000000000001")
 SPLITS = ("dev", "held_out")
 # What must keep passing while a behaviour is built: its cases run with these.
 KEEPS = {
