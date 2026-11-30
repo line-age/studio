@@ -8,6 +8,7 @@ import {
 
 import { AttributeRow } from "@/components/attribute-row"
 import { GroupLabel } from "@/components/group-label"
+import { StatusLabel } from "@/components/status-label"
 import { SectionLinkRow } from "@/components/section-link-row"
 import { Hint } from "@/components/hint"
 import { ListGroupHeader } from "@/components/list-group-header"
@@ -40,8 +41,6 @@ import {
   useSelectionGroups,
   useStudioData,
 } from "../studio-data"
-import { SectionPeek } from "../peek/section-peek"
-import { usePeek, type PeekAnchor } from "../peek/use-peek"
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
 
@@ -89,14 +88,11 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
   const [menuTargetIds, setMenuTargetIds] = useState<ReadonlySet<string>>(
     new Set()
   )
-  // Pointing at a section's row shows its card (Figma 524:23541), beside
-  // the row. An open right-click menu covers the rows, so the card goes.
-  // The map marks that section's line meanwhile.
-  const pointedId = useStudio((s) => s.pointedSectionId)
+  // Pointing at a section's row marks its line on the map. The card of
+  // basic facts shows on the map only (the owner, 2026-11-30): the row
+  // already opens to every fact.
   const setPointedId = useStudio((s) => s.pointAt)
   useEffect(() => () => setPointedId(null), [setPointedId])
-  const peekAnchor = useRef<PeekAnchor | null>(null)
-  const peek = usePeek(pointedId, peekAnchor)
   const edit = useStudio((s) => s.edit)
   const pipelineById = new Map(network.pipelines.map((p) => [p.id, p]))
   // Only the one-click filters dim: they are about the section itself.
@@ -178,21 +174,28 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
     ? selectedSectionId
     : allSections[0]?.id
 
+  const unnamed = !multi && single.pipeline?.name === null
+
   return (
     <>
       <PanelHeader
         icon="line"
         title={
-          multi
-            ? groupsLabel(
-                groups.map((g) => g.summary),
-                w
-              )
-            : single.name
+          multi ? (
+            groupsLabel(
+              groups.map((g) => g.summary),
+              w
+            )
+          ) : unnamed ? (
+            <StatusLabel status="unknown">Unknown name</StatusLabel>
+          ) : (
+            single.name
+          )
         }
-        // An unnamed pipeline goes by its code: do not say it twice.
+        // A pipeline no source names says so, as its row in the list does, and
+        // goes by its code. Anything else whose name is its code says it once.
         meta={
-          multi || single.name === single.code
+          multi || (!unnamed && single.name === single.code)
             ? undefined
             : (single.code ?? undefined)
         }
@@ -231,15 +234,10 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
             event.pointerType !== "touch" && event.target instanceof Element
               ? event.target.closest<HTMLElement>("[data-section]")
               : null
-          if (row)
-            peekAnchor.current = {
-              kind: "row",
-              rect: row.getBoundingClientRect(),
-            }
           setPointedId(row?.dataset.section ?? null)
         }}
         onPointerLeave={() => setPointedId(null)}
-        // The rows move under the pointer: the card would point at nothing.
+        // The rows move under the pointer: the mark would be on the wrong line.
         onScroll={() => setPointedId(null)}
       >
         {groups.map((group) => (
@@ -422,7 +420,6 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
           </Fragment>
         ))}
       </div>
-      <SectionPeek peek={peek} />
     </>
   )
 }

@@ -39,24 +39,6 @@ describe("placePeek", () => {
   it("opens upward where the card would leave the map at the bottom", () => {
     expect(placePeek(at(500, 800), 940)).toEqual({ left: 514, bottom: 154 })
   })
-
-  it("opens left of a row, level with it", () => {
-    expect(
-      placePeek(
-        { kind: "row", rect: { left: 1000, top: 120, bottom: 156 } },
-        940
-      )
-    ).toEqual({ left: 712, top: 120 })
-  })
-
-  it("hangs from the row's bottom when the window ends below it", () => {
-    expect(
-      placePeek(
-        { kind: "row", rect: { left: 1000, top: 860, bottom: 896 } },
-        940
-      )
-    ).toEqual({ left: 712, bottom: 44 })
-  })
 })
 
 describe("usePeek", () => {

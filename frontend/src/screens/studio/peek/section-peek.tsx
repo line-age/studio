@@ -8,7 +8,7 @@ import { SectionCard } from "./section-card"
 import { placePeek, type Peek } from "./use-peek"
 
 /**
- * The hover card of the section being pointed at, on the map or in a list
+ * The hover card of the section being pointed at on the map
  * (Figma section 27, `524:23541`). It comes in with a light fade and goes
  * the same way. It takes no pointer: a click goes to what is under it, and
  * the selection, the right panel and the link stay as they are.

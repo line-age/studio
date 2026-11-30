@@ -79,6 +79,17 @@ describe("Studio panels", () => {
     expect(list).toHaveTextContent("Not in a pipeline1")
   })
 
+  it("heads the right panel of a pipeline no source names with Unknown name and its code", async () => {
+    const user = userEvent.setup()
+    await renderPanels()
+
+    await user.click(screen.getByRole("option", { name: /P-003/ }))
+
+    const heading = screen.getByRole("heading", { name: "Unknown name" })
+    expect(heading).toBeVisible()
+    expect(heading.parentElement).toHaveTextContent("P-003")
+  })
+
   it("shows the sections of the selected pipeline and asks the map to show it", async () => {
     const user = userEvent.setup()
     await renderPanels()
