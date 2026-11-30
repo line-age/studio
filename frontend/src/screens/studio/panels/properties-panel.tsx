@@ -189,15 +189,21 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
           ) : unnamed ? (
             <StatusLabel status="unknown">Unknown name</StatusLabel>
           ) : (
-            single.name
+            // An edition's group is named as its row in the list: the edition.
+            single.label
           )
         }
         // A pipeline no source names says so, as its row in the list does, and
         // goes by its code. Anything else whose name is its code says it once.
+        // An edition's group is no pipeline, and says so.
         meta={
-          multi || (!unnamed && single.name === single.code)
+          multi
             ? undefined
-            : (single.code ?? undefined)
+            : single.kind === "first-seen"
+              ? `Not in a ${w.line}`
+              : !unnamed && single.name === single.code
+                ? undefined
+                : (single.code ?? undefined)
         }
         divider
       >

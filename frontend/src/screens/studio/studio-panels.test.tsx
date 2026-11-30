@@ -487,9 +487,10 @@ describe("Studio panels", () => {
     act(() => useStudio.getState().setDiameters(["6 in"]))
     expect([...useStudio.getState().selection]).toHaveLength(3)
     // One group for the edition, holding all three: never two with one id.
-    expect(screen.getAllByText("First seen in the 1937 edition")).toHaveLength(
-      1
-    )
+    // It is headed as its row in the list is, and says it is no pipeline.
+    const headings = screen.getAllByRole("heading", { name: "1937 edition" })
+    expect(headings).toHaveLength(1)
+    expect(headings[0].parentElement).toHaveTextContent("Not in a pipeline")
     expect(screen.getAllByRole("treeitem")).toHaveLength(3)
   })
 

@@ -489,7 +489,8 @@ function useTrail(): { trail: Crumb[]; home: () => void } {
     )
   }
   if (groups.length === 1) {
-    trail.push({ label: groups[0].summary.name, onClick: whole })
+    // As the row in the list names it: a pipeline's name, or the edition.
+    trail.push({ label: groups[0].summary.label, onClick: whole })
   } else if (groups.length > 1) {
     trail.push({
       label: groupsLabel(
