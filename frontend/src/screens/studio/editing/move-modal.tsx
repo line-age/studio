@@ -17,6 +17,8 @@ import { cn } from "@/lib/utils"
 
 import { useStudioData } from "../studio-data"
 import { useSave } from "./use-save-change"
+import { useWords } from "../words-context"
+import type { NetworkWords } from "@/data/network-words"
 
 /*
  * Add to a pipeline, or move (Figma `471:17342`): from a section's menu or
@@ -38,6 +40,7 @@ export function MoveModal({
   removing?: boolean
   onClose: () => void
 }) {
+  const w = useWords()
   const { network } = useStudioData()
   const [query, setQuery] = useState("")
   const [choice, setChoice] = useState<string | null>(removing ? NONE : null)
@@ -94,7 +97,7 @@ export function MoveModal({
         : `${leaving.length} of these ${leaving.length === 1 ? "is" : "are"} in ${
             new Set(leaving.map(from)).size === 1
               ? from(leaving[0])
-              : "other pipelines"
+              : `other ${w.lines}`
           } and will leave ${leaving.length === 1 ? "it" : "them"}.`
   const summary =
     target === null
@@ -103,13 +106,13 @@ export function MoveModal({
         ? `Will take ${count} out of ${
             allIn
               ? pipelineLabel(network.pipelines.find((p) => p.id === allIn)!)
-              : "their pipelines"
+              : `their ${w.lines}`
           }`
         : `Will ${verb.toLowerCase()} ${count} to ${pipelineLabel(chosen!)}`
   const action =
     target?.kind === "none"
       ? sections.length === 1
-        ? "Remove from pipeline"
+        ? `Remove from ${w.line}`
         : `Remove ${count}`
       : `${verb} ${count}`
 
@@ -124,7 +127,8 @@ export function MoveModal({
           key.current,
           savedText(
             sections.length,
-            target.kind === "none" ? null : pipelineLabel(chosen!)
+            target.kind === "none" ? null : pipelineLabel(chosen!),
+            w
           )
         )
       }}
@@ -136,12 +140,14 @@ export function MoveModal({
             {verb} to
           </span>
           {network.pipelines.length === 0 && !placed ? (
-            <Hint>There is no pipeline yet. Make one with Make pipeline.</Hint>
+            <Hint>
+              There is no {w.line} yet. Make one with Make {w.line}.
+            </Hint>
           ) : (
             <>
               <Input
-                aria-label="Find a pipeline"
-                placeholder="Find a pipeline"
+                aria-label={`Find a ${w.line}`}
+                placeholder={`Find a ${w.line}`}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
@@ -178,20 +184,20 @@ export function MoveModal({
                   />
                 ))}
                 {pipelines.length === 0 && (
-                  <Hint className="px-3 py-2">No pipeline matches.</Hint>
+                  <Hint className="px-3 py-2">No {w.line} matches.</Hint>
                 )}
                 {placed && (
                   <ChoiceRow
                     value={NONE}
-                    label="Not in a pipeline"
-                    name="Not in a pipeline"
+                    label={`Not in a ${w.line}`}
+                    name={`Not in a ${w.line}`}
                   />
                 )}
               </RadioGroup>
             </>
           )}
           <Hint className="type-ui-xs">
-            {leavingWords ? `${leavingWords} ` : ""}A section is in one pipeline
+            {leavingWords ? `${leavingWords} ` : ""}A section is in one {w.line}{" "}
             at a time.
           </Hint>
         </div>
@@ -208,11 +214,11 @@ export function MoveModal({
 }
 
 /** What the toast says once it is saved. */
-function savedText(count: number, to: string | null): string {
+function savedText(count: number, to: string | null, w: NetworkWords): string {
   const what = count === 1 ? "The section" : `${count} sections`
   const is = count === 1 ? "is" : "are"
   return to === null
-    ? `${what} ${is} in no pipeline now.`
+    ? `${what} ${is} in no ${w.line} now.`
     : `${what} ${is} in ${to} now.`
 }
 

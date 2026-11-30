@@ -163,3 +163,37 @@ test("pointing at a section's row shows its card beside the row, and changes not
     .hover()
   await expect(card).toBeHidden()
 })
+
+test("the network is switched in the top bar, and the link opens the same one", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const select = page.getByRole("button", { name: /^Network: / })
+  await expect(select).toHaveText("Natural gas")
+  await expect(
+    scopeSwitch(page).getByRole("button", { name: "Pipelines" })
+  ).toBeVisible()
+
+  await select.click()
+  await page.getByRole("menuitemradio", { name: "Electricity" }).click()
+  await expect(select).toHaveText("Electricity")
+  await expect(
+    scopeSwitch(page).getByRole("button", { name: "Lines" })
+  ).toBeVisible()
+  await expect(page.getByText(/pipeline/i)).toHaveCount(0)
+  await expect(page).toHaveURL(/net=electric/)
+
+  // The link opens the same network.
+  await page.reload()
+  await expect(select).toHaveText("Electricity")
+  await expect(
+    page.getByRole("option").filter({ hasText: "Northgate" })
+  ).toBeVisible()
+
+  await select.click()
+  await page.getByRole("menuitemradio", { name: "Natural gas" }).click()
+  await expect(
+    page.getByRole("option").filter({ hasText: "Calder Valley" })
+  ).toBeVisible()
+  await expect(page).not.toHaveURL(/net=/)
+})

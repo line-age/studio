@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/popover"
 
 import { useStudio, type LayerId } from "../studio-store"
+import { useWords } from "../words-context"
 
 /**
  * The map key, behind one button among the map controls: how each line is
@@ -36,6 +37,7 @@ export function MapKeyPopover({
   /** An eye was pressed: show or hide that line on the map. */
   onToggleLayer: (layer: LayerId) => void
 }) {
+  const w = useWords()
   const [open, setOpen] = useState(false)
   const popup = useRef<HTMLDivElement>(null)
 
@@ -64,11 +66,11 @@ export function MapKeyPopover({
           </PopoverTitle>
           <ul className="flex flex-col gap-0.5">
             <LayerRow
-              name="Sections in a pipeline"
+              name={`Sections in a ${w.line}`}
               lineKey={<LineKey kind="heavy" />}
             />
             <LayerRow
-              name="Sections in no pipeline"
+              name={`Sections in no ${w.line}`}
               lineKey={<LineKey kind="thin" />}
             />
             <LayerRow
@@ -88,8 +90,8 @@ export function MapKeyPopover({
             />
           </ul>
           <p className="px-2 pb-1 type-ui-xs text-muted-foreground">
-            Every section is drawn solid. Heavy or thin says whether it is in a
-            pipeline; dashes say what waits for a person.
+            Every section is drawn solid. Heavy or thin says whether it is in a{" "}
+            {w.line}; dashes say what waits for a person.
           </p>
         </PopoverContent>
       </Popover>

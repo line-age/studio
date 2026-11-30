@@ -134,7 +134,9 @@
         "electric"
       ],
       "enum_values": null,
-      "units": null,
+      "units": [
+        "kV"
+      ],
       "min_value": 0
     },
     {

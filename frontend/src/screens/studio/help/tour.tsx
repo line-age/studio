@@ -7,8 +7,9 @@ import { useStudio, type LeftPanel } from "../studio-store"
 
 import { HELP_BUTTON_ID, useHelp } from "./help-store"
 import { cardPosition, ringBox, type Box } from "./place"
-import { HELP_STEPS, type HelpStep } from "./steps"
+import { HELP_STEPS, helpSteps, type HelpStep } from "./steps"
 import { TourCard } from "./tour-card"
+import { useWords } from "../words-context"
 
 /** How long a step waits for its area to come on screen before it is passed over. */
 const FRAMES_TO_WAIT = 30
@@ -115,7 +116,7 @@ export function Tour() {
 }
 
 function Running({ index }: { index: number }) {
-  const step = HELP_STEPS[index]
+  const step = helpSteps(useWords())[index]
   const next = useHelp((s) => s.next)
   const back = useHelp((s) => s.back)
   const end = useHelp((s) => s.end)

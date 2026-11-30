@@ -25,6 +25,7 @@ import { useStudioData } from "../studio-data"
 import { useStudio, type SectionsDraft } from "../studio-store"
 import { ModalSectionRow } from "./modal-section-row"
 import { useSave } from "./use-save-change"
+import { useWords } from "../words-context"
 
 /*
  * Sections of a pipeline (Figma `472:17366`), from its row's menu. Find a
@@ -69,6 +70,7 @@ export function SectionsModal({
   draft: SectionsDraft
   onClose: () => void
 }) {
+  const w = useWords()
   const { network } = useStudioData()
   const draftSections = useStudio((s) => s.draftSections)
   const startPicking = useStudio((s) => s.startPicking)
@@ -183,7 +185,7 @@ export function SectionsModal({
               >
                 {matches.map((s) => {
                   const inThis = s.pipelineId === pipeline.id
-                  const where = labelOf(s.pipelineId) ?? "In no pipeline"
+                  const where = labelOf(s.pipelineId) ?? `In no ${w.line}`
                   return (
                     <li
                       key={s.id}
@@ -206,7 +208,7 @@ export function SectionsModal({
                         {s.name ?? ""}
                       </span>
                       <span className="shrink-0 type-ui-xs text-muted-foreground">
-                        {inThis ? "In this pipeline" : where}
+                        {inThis ? `In this ${w.line}` : where}
                       </span>
                     </li>
                   )

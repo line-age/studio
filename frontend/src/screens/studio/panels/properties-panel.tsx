@@ -12,7 +12,6 @@ import { SectionLinkRow } from "@/components/section-link-row"
 import { Hint } from "@/components/hint"
 import { ListGroupHeader } from "@/components/list-group-header"
 import { ListHeader } from "@/components/list-header"
-import { PanelFooter } from "@/components/panel-footer"
 import { PanelHeader } from "@/components/panel-header"
 import { TreeItem } from "@/components/tree-item"
 import {
@@ -20,13 +19,11 @@ import {
   formatCount,
   geometryBounds,
   groupsLabel,
-  plural,
   sectionLabel,
   sectionMatches,
-  selectionSize,
-  summaryProgress,
   unionBounds,
   type SelectionGroup,
+  summaryProgress,
 } from "@/data/derive"
 import { citedCount, PIPELINE_ROW, proposedEndsFor } from "@/data/evidence"
 import { useSectionDetail } from "@/data/detail-store"
@@ -46,6 +43,7 @@ import {
 import { SectionPeek } from "../peek/section-peek"
 import { usePeek, type PeekAnchor } from "../peek/use-peek"
 import { useStudio } from "../studio-store"
+import { useWords } from "../words-context"
 
 export function PropertiesPanel() {
   const groups = useSelectionGroups()
@@ -70,6 +68,7 @@ export function PropertiesPanel() {
  * selected ones ticked. Several pipelines are listed one under the other.
  */
 function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
+  const w = useWords()
   const selectedSectionId = useStudio((s) => s.selectedSectionId)
   const selectedAttribute = useStudio((s) => s.selectedAttribute)
   const sectionPicked = useStudio((s) => s.sectionPicked)
@@ -131,12 +130,10 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
   const isChecked = (id: string) => selection.has(id)
   const sectionChanges = useSectionChanges()
   const checkedCount = selection.size
-  // The header speaks for what is selected, not for the pipeline around it.
-  const progress = multi
-    ? undefined
-    : groups[0].whole
+  const score =
+    !multi && groups[0].whole && single.kind === "proposed"
       ? summaryProgress(single, "long")
-      : `${plural(groups[0].sections.length, "section")} selected`
+      : undefined
   // A box changes the selection, so it offers the Agent, as on the map.
   const check = (section: Section) => {
     pickedInTree.current = true
@@ -185,7 +182,14 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
     <>
       <PanelHeader
         icon="line"
-        title={multi ? groupsLabel(groups.map((g) => g.summary)) : single.name}
+        title={
+          multi
+            ? groupsLabel(
+                groups.map((g) => g.summary),
+                w
+              )
+            : single.name
+        }
         // An unnamed pipeline goes by its code: do not say it twice.
         meta={
           multi || single.name === single.code
@@ -194,12 +198,15 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
         }
         divider
       >
-        {progress && (
+        {/* Not a count: how sure the tool is of a proposed one, in full. */}
+        {score && (
           <span className="shrink-0 type-ui-xs whitespace-nowrap text-muted-foreground tabular-nums">
-            {progress}
+            {score}
           </span>
         )}
       </PanelHeader>
+      {/* The one count of the panel: how many of its sections are selected
+          (the owner, 2026-11-29: one count is enough). */}
       <ListHeader
         label="Sections"
         trailing={`${formatCount(checkedCount)} of ${formatCount(allIds.length)} selected`}
@@ -363,7 +370,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
                                 aria-selected={chosen}
                                 data-roving
                                 tabIndex={-1}
-                                label={PIPELINE_ROW}
+                                label={w.Line}
                                 value={
                                   pipeline
                                     ? pipelineLabel(pipeline)
@@ -415,9 +422,6 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
           </Fragment>
         ))}
       </div>
-      <PanelFooter>
-        <span className="truncate">{selectionSize(groups)}</span>
-      </PanelFooter>
       <SectionPeek peek={peek} />
     </>
   )

@@ -2,6 +2,7 @@ import { pipelineLabel } from "@/data/derive"
 
 import { useStudioData } from "./studio-data"
 import { useStudio } from "./studio-store"
+import { useWords } from "./words-context"
 
 /** An item in the right-click menu that changes something, above the questions. */
 export interface MenuChange {
@@ -21,6 +22,7 @@ export function useSectionChanges(): (
 ) => MenuChange[] {
   const { network, sectionById } = useStudioData()
   const edit = useStudio((s) => s.edit)
+  const w = useWords()
   return (sectionIds) => {
     if (sectionIds.length === 0) return []
     const ids = [...sectionIds]
@@ -28,13 +30,13 @@ export function useSectionChanges(): (
       network.pipelines.length > 0
         ? [
             {
-              label: "Add to a pipeline",
+              label: `Add to a ${w.line}`,
               onSelect: () => edit({ kind: "move", sectionIds: ids }),
             },
           ]
         : []
     const make: MenuChange = {
-      label: "Make pipeline",
+      label: `Make ${w.line}`,
       onSelect: () => edit({ kind: "make", sectionIds: ids }),
     }
     const only = ids.length === 1 ? sectionById.get(ids[0]) : undefined
@@ -44,7 +46,7 @@ export function useSectionChanges(): (
     if (from) {
       return [
         {
-          label: "Move to a pipeline",
+          label: `Move to a ${w.line}`,
           onSelect: () => edit({ kind: "move", sectionIds: ids }),
         },
         {
@@ -64,9 +66,10 @@ export function useSectionChanges(): (
  */
 export function usePipelineRowChanges(): (pipelineId: string) => MenuChange[] {
   const edit = useStudio((s) => s.edit)
+  const w = useWords()
   return (pipelineId) => [
     {
-      label: "Edit pipeline",
+      label: `Edit ${w.line}`,
       onSelect: () => edit({ kind: "edit-pipeline", pipelineId }),
     },
     {

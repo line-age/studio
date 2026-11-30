@@ -16,6 +16,7 @@ import { actionKey } from "@/data/store/write"
 
 import { useStudioData } from "../studio-data"
 import { useSave } from "./use-save-change"
+import { useWords } from "../words-context"
 
 /*
  * Edit pipeline (Figma `471:17263`), from a pipeline row's menu: Name,
@@ -47,6 +48,7 @@ export function EditPipelineModal({
   prefill?: Readonly<Record<string, string>>
   onClose: () => void
 }) {
+  const w = useWords()
   const { network } = useStudioData()
   const [fields, setFields] = useState<Record<string, string>>({ ...prefill })
   const [note, setNote] = useState("")
@@ -96,7 +98,7 @@ export function EditPipelineModal({
       }}
     >
       <EditModalHeader
-        title="Edit pipeline"
+        title={`Edit ${w.line}`}
         meta={`${pipeline.code} · ${plural(sections, "section")}`}
       />
       <EditModalBody>

@@ -10,6 +10,7 @@ import {
   filtersInForce,
   sectionFiltersPaused,
 } from "./filters"
+import { openingNetwork } from "@/data/load-network"
 
 /*
  * What the person has chosen on the Studio screen. Data lives in the network
@@ -187,6 +188,8 @@ export interface StudioState {
   openedCitation: OpenCitation | null
   /** The modal a change is being made in; null while none is open. */
   editing: Editing | null
+  /** Which network is on screen, by store's key. */
+  networkKey: string
 
   /** Choose a status; the one already chosen goes back to all. */
   setStatus: (status: SectionStatus | "all") => void
@@ -207,6 +210,12 @@ export interface StudioState {
   setStates: (states: readonly string[]) => void
   toggleLayer: (layer: LayerId) => void
   clearFilters: () => void
+  /**
+   * Switch to another network: nothing selected, no filter, no search, All,
+   * nothing attached for the Agent, no window open. What is the person's own
+   * stays: the layers drawn, the tool, the list as a table.
+   */
+  resetForNetwork: (networkKey: string) => void
   /** Turn one filter off, by its key in `FILTERS`. */
   takeOff: (filterKey: string) => void
   setQuery: (query: string) => void
@@ -436,7 +445,17 @@ export const useStudio = create<StudioState>((set) => ({
   sentQuestions: [],
   openedCitation: null,
   editing: null,
+  networkKey: openingNetwork(),
 
+  resetForNetwork: (networkKey) =>
+    set((s) => ({
+      ...useStudio.getInitialState(),
+      // The person's own: which lines the map draws, and the tool in hand.
+      layers: s.layers,
+      tool: s.tool,
+      tableOpen: s.tableOpen,
+      networkKey,
+    })),
   setStatus: (status) =>
     set((s) => ({ status: s.status === status ? "all" : status })),
   setNeedsDecisionOnly: (needsDecisionOnly) => set({ needsDecisionOnly }),

@@ -2,8 +2,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect } from "storybook/test"
 
 import type { Scope } from "@/data/derive"
+import { ELECTRIC_WORDS } from "@/data/network-words"
 
 import { useStudio } from "../studio-store"
+import { WordsContext } from "../words-context"
 import { ScopeSwitch } from "./scope-switch"
 
 /** The switch with one scope on, set before the story renders. */
@@ -38,6 +40,22 @@ export const All: Story = {
 export const Pipelines: Story = { beforeEach: on("pipelines") }
 
 export const Unplaced: Story = { beforeEach: on("unplaced") }
+
+/** On electricity the middle choice reads Lines: the network's own word. */
+export const Electricity: Story = {
+  decorators: [
+    (Story) => (
+      <WordsContext value={ELECTRIC_WORDS}>
+        <Story />
+      </WordsContext>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getAllByRole("button").map((b) => b.textContent)
+    ).toEqual(["All", "Lines", "Unplaced"])
+  },
+}
 
 /** Pressing a choice moves the switch; pressing it again leaves it on. */
 export const PipelinesPicked: Story = {

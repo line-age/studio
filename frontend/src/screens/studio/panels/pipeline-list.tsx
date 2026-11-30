@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 
 import { ListCell } from "@/components/list-cell"
 import { ListGroupHeader } from "@/components/list-group-header"
@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge"
 import {
   formatCount,
   geometryBounds,
-  SCOPE,
+  scopeWords,
   summaryProgress,
   type PipelineSummary,
   type SearchHit,
@@ -22,13 +22,14 @@ import { cn } from "@/lib/utils"
 import { AddToAgentMenu, useSelectionAttachments } from "../add-to-agent"
 import { usePanelWidth } from "../panel-width-context"
 import { usePipelineRowChanges, useSectionChanges } from "../pipeline-actions"
-import { DEFAULT_REQUIRED } from "@/data/status"
+import { requiredFor } from "@/data/status"
 import { useSelectionGroups, useStudioData } from "../studio-data"
 import { listFollowsMap, useStudio } from "../studio-store"
 import { EmptyList, FoundSections } from "./list-parts"
 import { PipelineClaims } from "./pipeline-claims"
 import { listColumns } from "./list-columns"
 import { TABLE_SHOWN } from "./table-shown"
+import { useWords } from "../words-context"
 
 /** Opening a search hit selects it, moves the map to it and ends the search. */
 export function useOpenHit() {
@@ -78,10 +79,11 @@ export function PipelineList({
   total: number
   search: ListSearch | null
 }) {
+  const w = useWords()
   const { scope, network } = useStudioData()
   const hasSections = network.sections.length > 0
   const followsMap = useStudio(listFollowsMap)
-  const rule = DEFAULT_REQUIRED
+  const rule = useMemo(() => requiredFor(w), [w])
   const groups = useSelectionGroups()
   const select = useStudio((s) => s.select)
   const selectPipeline = useStudio((s) => s.selectPipeline)
@@ -109,7 +111,7 @@ export function PipelineList({
   useEffect(() => {
     if (!onlyId) return
     listRef.current
-      ?.querySelector(`[data-pipeline="${CSS.escape(onlyId)}"]`)
+      ?.querySelector(`[data-pipeline="${CSS.escape(onlyId)}"]`) // words: a selector
       ?.scrollIntoView({ block: "nearest" })
   }, [onlyId])
 
@@ -181,7 +183,7 @@ export function PipelineList({
   const allShown =
     rows.length > 0 &&
     rows.every((row) => checkedOf.get(row.summary.id) === "checked")
-  const column = SCOPE[scope].column
+  const column = scopeWords(w)[scope].column
   // Only a pipeline has a code and a progress; an edition has neither, and
   // leaves those columns empty where pipelines are listed with it.
   const hasCodes = scope !== "unplaced"
@@ -414,19 +416,19 @@ export function PipelineList({
         ref={listRef}
         id="pipeline-search-results"
         role="listbox"
-        aria-label={search ? "Search results" : SCOPE[scope].title}
+        aria-label={search ? "Search results" : scopeWords(w)[scope].title}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         onKeyDown={moveRovingFocus}
       >
         {scope !== "unplaced" && inPipelines.length > 0 && (
           <ListGroupHeader count={formatCount(inPipelines.length)}>
-            Pipelines
+            {w.Lines}
           </ListGroupHeader>
         )}
         {inPipelines.map(renderRow)}
         {proposed.length > 0 && (
           <ListGroupHeader count={formatCount(proposed.length)}>
-            Proposed pipelines
+            Proposed {w.lines}
           </ListGroupHeader>
         )}
         {proposed.map(renderRow)}
@@ -437,7 +439,7 @@ export function PipelineList({
               loose.reduce((n, row) => n + row.summary.sections.length, 0)
             )}
           >
-            Not in a pipeline
+            Not in a {w.line}
           </ListGroupHeader>
         )}
         {loose.map(renderRow)}

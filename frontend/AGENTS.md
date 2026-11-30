@@ -721,6 +721,30 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   the interface says "claim", never "fact" (the owner, 2026-11-13). "Pipeline" as a
   group of sections, "edition", "proposal" and "Unknown" are Studio's words and
   are not in the glossary yet.
+- **A network has its own words** (line-age/studio, plan `2026-11-29-002`): its name, its
+  word for a line as a whole (natural gas: pipeline; electricity: line) and its size
+  fact (Diameter in inches; Voltage in kV). They are written in one file,
+  `src/data/network-words.ts`, and nowhere else: a text that names one takes it from
+  there. In a component, `const w = useWords()` (`screens/studio/words-context.ts`) and
+  `` `Move to a ${w.line}` ``; outside React, the function takes the words or the
+  network (`wordsOf(network)`). A sentence is written once with the word put in, never
+  once per network. Do not keep "the current words" in a module variable. Names in
+  code stay (`pipelineId`, `PipelineRow`, `scope: "pipelines"`, `diameters`, the
+  address keys). `network-words.guard.test.ts` fails on a text that writes "pipeline"
+  or "diameter" out (`node scripts/network-words-scan.mjs` lists them); a name in
+  code that only reads like one says why on its line (`// words: a key`). Text sent
+  to the Agent (`src/data/question.ts`, `session-context.ts`) and the Agent's example
+  questions stay natural gas's: the Agent is not taught another network yet. A new
+  network needs an entry in that file, its facts in `attribute-rules.json` (both
+  copies) and its data; no screen changes.
+- **One network is on screen** (Figma section 31). The top bar's select names it and
+  switches (`NetworkSelect` in `top-bar.tsx`; `switchTo` in `studio-screen.tsx`). The
+  data provider is keyed by the network, so a switch starts clean; the store's
+  `resetForNetwork` clears the view; the address carries `net` unless it is the
+  network the screen opens on. Which networks are offered: the sample's files
+  (`sampleNetworks`), or on store those that answer one row (`storeNetworks`); both in
+  `src/data/load-network.ts`. On the sample an edit is kept across a switch until
+  the page is read again.
 
 **Data and privacy**
 

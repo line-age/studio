@@ -337,7 +337,7 @@ describe("reviewing", () => {
       within(bar)
         .getAllByRole("button")
         .map((b) => b.textContent)
-    ).toEqual(["Help"])
+    ).toEqual(["Natural gas", "Help"])
     for (const name of ["Menu", "Undo", "Redo", "Export", "Review changes"]) {
       expect(
         within(bar).queryByRole("button", { name })

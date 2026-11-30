@@ -218,7 +218,7 @@ describe("Studio panels", () => {
     expect(
       screen.getByRole("heading", { name: "2 pipelines" })
     ).toBeInTheDocument()
-    expect(screen.getByText("4 sections in 2 pipelines")).toBeInTheDocument()
+    expect(screen.getByText(/^4 of \d+ selected$/)).toBeInTheDocument()
 
     // Unticking one section leaves its pipeline partly selected.
     const tree = screen.getByRole("tree")
@@ -398,7 +398,7 @@ describe("Studio panels", () => {
       await user.click(tabs.getByRole("button", { name: tab }))
       expect([...useStudio.getState().selection].sort()).toEqual(picked)
       // The right panel still counts every one of them.
-      expect(screen.getByText(/^3 sections/)).toBeVisible()
+      expect(screen.getByText(/^3 of \d+ selected$/)).toBeVisible()
     }
   })
 
@@ -1102,14 +1102,18 @@ describe("Progress says what it counts", () => {
     expect(row).not.toHaveTextContent(/cited|\d Unknown/)
   })
 
-  it("speaks in the header for what is selected, not the pipeline around it", async () => {
+  it("counts once in the right panel: how many of its sections are selected", async () => {
     await renderPanels()
     act(() => useStudio.getState().select(["s-1", "s-2"]))
-    expect(screen.getByText("2 sections")).toBeInTheDocument()
+    expect(screen.getByText("2 of 2 selected")).toBeInTheDocument()
     expect(screen.queryByText(/done/)).toBeNull()
+    // No second count in the header, and none under the list.
+    expect(screen.queryByText("2 sections")).toBeNull()
+    expect(screen.queryByText(/sections? in \d+ pipeline/)).toBeNull()
 
     act(() => useStudio.getState().select(["s-2"]))
-    expect(screen.getByText("1 section selected")).toBeInTheDocument()
+    expect(screen.getByText("1 of 2 selected")).toBeInTheDocument()
+    expect(screen.queryByText("1 section selected")).toBeNull()
   })
 
   it("says selected of all in each group of a selection across pipelines", async () => {

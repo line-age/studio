@@ -12,6 +12,7 @@
  * retry), the same bundle makes nothing new.
  */
 
+import { GAS_WORDS, type NetworkWords } from "@/data/network-words"
 import { studioFetch } from "../session"
 
 const BASE = "/store"
@@ -172,12 +173,23 @@ export type WriteErrorKind =
 export const NOT_SAVED = "Couldn't save. Nothing was changed."
 
 /** Why, in plain words: nothing a person reads names store. */
-const reasons: Record<WriteErrorKind, string> = {
-  unreachable: "The connection dropped. Try again.",
-  refused: "You are not allowed to make this change.",
-  decided: "Someone has already decided this.",
-  placed: "A section is already in another pipeline.",
-  invalid: "The change was not accepted.",
+export function reasonWords(
+  kind: WriteErrorKind,
+  w: NetworkWords = GAS_WORDS
+): string {
+  const reasons: Record<WriteErrorKind, string> = {
+    unreachable: "The connection dropped. Try again.",
+    refused: "You are not allowed to make this change.",
+    decided: "Someone has already decided this.",
+    placed: `A section is already in another ${w.line}.`,
+    invalid: "The change was not accepted.",
+  }
+  return reasons[kind]
+}
+
+/** A failed write's whole message, in the words of the network on screen. */
+export function messageWords(error: WriteError, w: NetworkWords): string {
+  return `${NOT_SAVED} ${reasonWords(error.kind, w)}`
 }
 
 /** Why a write failed, in words a person can act on. */
@@ -188,10 +200,10 @@ export class WriteError extends Error {
   /** The refusal's own words, when it gave some (a value's rule). */
   readonly detail: string
   constructor(kind: WriteErrorKind, detail = "") {
-    super(`${NOT_SAVED} ${reasons[kind]}`)
+    super(`${NOT_SAVED} ${reasonWords(kind)}`)
     this.name = "WriteError"
     this.kind = kind
-    this.reason = reasons[kind]
+    this.reason = reasonWords(kind)
     this.detail = detail
   }
 }

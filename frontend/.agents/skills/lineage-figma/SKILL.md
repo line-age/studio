@@ -330,3 +330,18 @@ an own owner's card reads "Applies to: This section only", a pipeline's "From th
 pipeline <name>" as a link; the Build date group reads "Status · n accepted". Not drawn,
 built: "Replaced 12 in" on a card after a person's correction, and "1 claim has no
 source".
+
+Section "31. Switching network" (`587:24984`, a first sketch drawn 2026-11-29, not
+reviewed by the owner; built the same day, plan `2026-11-29-002`). A rules card
+(`587:24986`), the top bar with the network select closed and open, the right panel on
+natural gas beside electricity (Line, Voltage), the hover card, and the screen on each
+network. In code: `NetworkSelect` in `screens/studio/top-bar.tsx` (stock shadcn Dropdown
+Menu with a radio group on a `TopbarButton`, as Help is; not a library component in
+Figma), the words in `src/data/network-words.ts`, the sample's second file
+`public/fixtures/sample-electric.json`. Where the code differs from the sketch: the
+list header reads "Not in a line" (today's sentence with the word put in; the sketch has
+"In no line"); the menu's tick is the menu's own check mark; on the sketch the map of
+the electricity screen is not redrawn, in the app it is another place; the select sits
+between the app's name and the trail ("Lineage Studio, Electricity, Northgate, Halden
+to Marlow"). Not drawn: the select disabled, one network only, the Voltage filter, the
+menus and windows in electricity's words.

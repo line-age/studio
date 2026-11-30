@@ -8,8 +8,14 @@ import {
   type Network,
   type SectionDetail,
 } from "./schema"
-import { fetchFeatures, fetchLinks, fetchSectionRows } from "./store/client"
+import {
+  fetchFeatures,
+  fetchLinks,
+  fetchSectionRows,
+  hasSections,
+} from "./store/client"
 import { removalIdsOf, toDetail, toSummary } from "./store/to-network"
+import { NETWORK_KEYS, wordsOf } from "./network-words"
 
 /*
  * The one place the app gets its data. By default it reads a fixture file.
@@ -62,10 +68,71 @@ export function storeArea(): string | null {
  * read that answers late can change nothing. `signal` stops a read no longer
  * wanted.
  */
-export function loadNetwork(signal?: AbortSignal): Promise<Network> {
+export function loadNetwork(
+  key: string = openingNetwork(),
+  signal?: AbortSignal
+): Promise<Network> {
   return dataSource() === "store"
-    ? loadFromStore(storeNetwork(), storeArea(), signal)
-    : loadFixture()
+    ? loadFromStore(key, storeArea(), signal)
+    : loadFixture(fixtureUrlOf(key))
+}
+
+/** The file a network of the sample is read from; a fixture of one's own is the one file. */
+export function fixtureUrlOf(key: string): string {
+  return SAMPLE[key] && !ownFixture() ? SAMPLE[key] : fixtureUrl()
+}
+
+/** The sample's networks, a file each. Natural gas is `fixtureUrl()`. */
+const SAMPLE: Partial<Record<string, string>> = {
+  gas: DEFAULT_URL,
+  electric: "/fixtures/sample-electric.json",
+}
+
+/** A fixture of the person's own stands in place of the sample: one network. */
+const ownFixture = () => fixtureUrl() !== DEFAULT_URL
+
+/**
+ * The networks a person can switch between, by store's key: those that have
+ * sections. The sample's are known at once. A fixture of one's own is one
+ * network, whichever it says it is: nothing to switch to, so none is listed.
+ */
+export function sampleNetworks(): string[] {
+  return ownFixture() ? [] : Object.keys(SAMPLE)
+}
+
+/**
+ * Store's networks that hold a drawn section, asked one small read each. When
+ * store cannot say, only the network the screen opens on is offered.
+ */
+export async function storeNetworks(signal?: AbortSignal): Promise<string[]> {
+  try {
+    const held = await Promise.all(
+      NETWORK_KEYS.map((key) => hasSections(key, signal))
+    )
+    const offered = NETWORK_KEYS.filter((_, i) => held[i])
+    return offered.length > 0 ? offered : [storeNetwork()]
+  } catch {
+    return [storeNetwork()]
+  }
+}
+
+/**
+ * The network to open: the one asked for when it is offered, else natural
+ * gas (or what the environment names) when it is, else the first offered.
+ * With nothing offered there is one network, and it opens.
+ */
+export function pickNetwork(
+  asked: string | null,
+  offered: readonly string[]
+): string {
+  if (asked !== null && offered.includes(asked)) return asked
+  const usual = openingNetwork()
+  return offered.length === 0 || offered.includes(usual) ? usual : offered[0]
+}
+
+/** The network the screen opens on when nothing else says which. */
+export function openingNetwork(): string {
+  return dataSource() === "store" ? storeNetwork() : "gas"
 }
 
 const readers = new WeakMap<Network, { read: DetailReader; of: string }>()
@@ -127,6 +194,7 @@ export async function loadFromStore(
   const summary = toSummary(title, rows, {
     links: [...sameAs, ...overlaps, ...partOf],
     lines,
+    network,
   })
   readers.set(summary, {
     read: storeDetailReader(summary),
@@ -159,6 +227,7 @@ function storeDetailReader(network: Network): DetailReader {
             removals,
             pipeline: pipelineById.get(section.pipelineId ?? "") ?? null,
             isSection: (id) => byId.has(id),
+            words: wordsOf(network),
           })
         )
         answer.set(

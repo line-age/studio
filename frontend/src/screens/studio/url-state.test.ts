@@ -34,6 +34,7 @@ const full: UrlView = {
   section: "s-2",
   scope: "unplaced",
   pipeline: null,
+  network: "electric",
 }
 
 const parse = (search: string) => fromSearchParams(new URLSearchParams(search))
@@ -169,5 +170,33 @@ describe("the list follows the map only when asked (2026-11-23)", () => {
       toSearchParams({ ...DEFAULT_VIEW, followMap: true }).toString()
     ).toBe("v=1")
     expect(useStudio.getInitialState().onlyInView).toBe(false)
+  })
+})
+
+describe("the network in the URL", () => {
+  it("is written only when it is not the one the screen opens on", () => {
+    expect(toSearchParams({ ...DEFAULT_VIEW, network: "gas" }).toString()).toBe(
+      ""
+    )
+    expect(
+      toSearchParams({ ...DEFAULT_VIEW, network: "electric" }).toString()
+    ).toBe("net=electric")
+  })
+
+  it("reads one of store's networks, and drops anything else", () => {
+    expect(parse("?net=electric").network).toBe("electric")
+    expect(parse("?net=steam").network).toBeNull()
+    expect(parse("?net=").network).toBeNull()
+  })
+
+  it("follows a switch: the new network, and nothing of the old view", () => {
+    const stop = followView()
+    useStudio.getState().setScope("pipelines")
+    useStudio.getState().setDiameters(["12 in"])
+    expect(window.location.search).toBe("?d=12+in&sc=pipelines")
+    useStudio.getState().resetForNetwork("electric")
+    expect(window.location.search).toBe("?net=electric")
+    expect(currentView().network).toBe("electric")
+    stop()
   })
 })
