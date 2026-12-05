@@ -7,6 +7,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from evals.fake_store import FakeStore, load_world
 from src.agent.config import (
+    RETIRED_TRACING,
     TRACING_VARIABLES,
     TracingNotAllowed,
     refuse_undecided_tracing,
@@ -231,13 +232,15 @@ SHELLS = [
 
 @pytest.mark.parametrize("shell", SHELLS)
 def test_the_launcher_turns_every_tracing_variable_off_whatever_the_shell_holds(shell):
-    assert tracing_environment(shell) == dict.fromkeys(TRACING_VARIABLES, "false")
+    assert tracing_environment(shell) == dict.fromkeys(
+        (*TRACING_VARIABLES, RETIRED_TRACING), "false"
+    )
 
 
 def test_tracing_is_on_only_by_its_own_switch():
     assert tracing_environment({"AGENT_TRACING": "true"}) == dict.fromkeys(
         TRACING_VARIABLES, "true"
-    )
+    ) | {RETIRED_TRACING: "false"}
 
 
 @pytest.mark.parametrize(
@@ -246,6 +249,7 @@ def test_tracing_is_on_only_by_its_own_switch():
         {"LANGSMITH_API_KEY": "lsv2_invented", "LANGSMITH_TRACING": "true"},
         {"LANGCHAIN_TRACING_V2": "true", "LANGSMITH_TRACING": "false"},
         {"AGENT_TRACING": "false", "LANGSMITH_TRACING": "true"},
+        {"LANGCHAIN_TRACING": "true"},
     ],
 )
 def test_the_graph_refuses_to_load_when_tracing_is_on_without_its_switch(env):

@@ -71,8 +71,10 @@ TRACING_VARIABLES = (
     "LANGSMITH_TRACING",
     "LANGSMITH_TRACING_V2",
     "LANGCHAIN_TRACING_V2",
-    "LANGCHAIN_TRACING",
 )
+# LangChain's retired first tracer. Always off: on, LangChain refuses every run made with
+# tracing turned off, and the search engine always runs so.
+RETIRED_TRACING = "LANGCHAIN_TRACING"
 
 
 _ON = ("1", "true", "yes", "on")
@@ -95,7 +97,7 @@ def tracing_environment(env: Mapping[str, str]) -> dict[str, str]:
     `serve.py` applies this before the server starts, which is the only moment it works.
     """
     value = "true" if tracing_wanted(env) else "false"
-    return dict.fromkeys(TRACING_VARIABLES, value)
+    return dict.fromkeys(TRACING_VARIABLES, value) | {RETIRED_TRACING: "false"}
 
 
 def refuse_undecided_tracing(env: Mapping[str, str] | None = None) -> None:
@@ -105,7 +107,11 @@ def refuse_undecided_tracing(env: Mapping[str, str] | None = None) -> None:
     LangSmith key in the shell) from sending store's data out.
     """
     env = os.environ if env is None else env
-    on = [name for name in TRACING_VARIABLES if env.get(name, "").strip().lower() in _ON]
+    on = [
+        name
+        for name in (*TRACING_VARIABLES, RETIRED_TRACING)
+        if env.get(name, "").strip().lower() in _ON
+    ]
     if on and not tracing_wanted(env):
         raise TracingNotAllowed(
             f"Tracing is on ({', '.join(on)}) but AGENT_TRACING is not. A trace holds what "

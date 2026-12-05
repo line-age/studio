@@ -106,7 +106,11 @@ def test_a_search_nobody_follows_stops_before_the_engines_next_model_call():
 def test_the_engine_is_never_traced_even_when_the_agent_is(monkeypatch):
     from langsmith.utils import tracing_is_enabled
 
-    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    from src.agent.config import tracing_environment
+
+    # As serve.py starts the service with AGENT_TRACING=true.
+    for name, value in tracing_environment({"AGENT_TRACING": "true"}).items():
+        monkeypatch.setenv(name, value)
     seen = []
 
     class Watching(cite.ScriptedModel):
@@ -123,4 +127,5 @@ def test_the_engine_is_never_traced_even_when_the_agent_is(monkeypatch):
         assert time.monotonic() < deadline
         run.touch()
         time.sleep(0.05)
+    assert run.error() is None
     assert seen == [False]
