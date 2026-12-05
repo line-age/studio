@@ -142,17 +142,20 @@ FIXED_LINES = {
     # What the Agent cannot do yet, one line per topic (B31). A line leaves when its
     # behaviour is built; the wording waits for the owner's review of B31's cases.
     "not_yet_network": (
-        "I cannot count or search across the whole network yet. Attach the sections you "
-        "mean, or use the list's filters."
+        "I cannot find sections by an owner's name yet. Attach the sections you mean, or "
+        "use the list's Company filter."
     ),
     "not_yet_recall": "I do not keep earlier questions in mind. Ask again with the thing attached.",
     "not_yet_tracer": (
-        "I cannot say who traced a section yet. The list's Traced by filter shows it."
+        "I can say who traced one section at a time, not several at once yet. Ask about "
+        "one section, or use the list's Traced by filter."
     ),
     "not_yet_help": "I cannot explain Studio or its words yet. Help is in the top bar.",
 }
 FIXED_LINES |= help_words.help_lines()
 UNKNOWN_OPENING = "No source says"
+# Where a tracer's name goes in a `traced` statement, put in after the answer is checked.
+TRACER_SLOT = "{tracer}"
 # A help topic and the line that answers it: why an answer is worded as it is, what a
 # word means, how a thing is done.
 HELP_LINES = {k.split("_", 1)[1]: k for k in FIXED_LINES if k.startswith(("why_", "help_"))} | {
@@ -258,6 +261,11 @@ def as_text(answer: Answer) -> str:
             if src not in statement.text  # already said in the sentence
         ]
         tail = f" ({'; '.join(sources)})" if sources else ""
+        if statement.kind == "traced":
+            # The model reads this text as the chat's history: never a person's name.
+            subject = statement.refs[0].label if statement.refs else "it"
+            out.append(f"Said who traced {subject}.")
+            continue
         out.append(KIND_PREFIX.get(statement.kind, "") + statement.text + tail)
     return "\n\n".join(out)
 
@@ -756,6 +764,19 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
         if claim is None:
             raise Unfillable(f"claim {ref.id} was not read from store in this run")
         return _slot(claim, field)
+
+    if draft.kind == "traced":
+        refs = [_ref(ref.type, ref.id, read) for ref in draft.refs]
+        if len(refs) != 1 or refs[0].type != "feature":
+            raise Unfillable("who traced it names one section you read, and nothing else")
+        if read.features[refs[0].id].get("kind") != "section":
+            raise Unfillable("only a section was traced: name the section")
+        # The name is not known here and never is to the model: tracer.py puts it in.
+        return Statement(
+            kind="traced",
+            text=f"{feature_name(read.features[refs[0].id])} was traced by {TRACER_SLOT}.",
+            refs=refs,
+        )
 
     if draft.kind == "citation_request":
         refs = [_ref(ref.type, ref.id, read) for ref in draft.refs]

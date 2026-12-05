@@ -116,7 +116,7 @@ describe("a line saying what the Agent cannot do yet", () => {
     turn.answer.statements = [
       {
         kind: "not_yet",
-        text: "I cannot say who traced a section yet. The list's Traced by filter shows it.",
+        text: "I can say who traced one section at a time, not several at once yet. Ask about one section, or use the list's Traced by filter.",
         refs: [],
       },
     ]
@@ -127,10 +127,14 @@ describe("a line saying what the Agent cannot do yet", () => {
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     // A fixed line is a notice: what happened, then what it means.
     expect(
-      within(answer).getByText("I cannot say who traced a section yet.")
+      within(answer).getByText(
+        "I can say who traced one section at a time, not several at once yet."
+      )
     ).toBeVisible()
     expect(
-      within(answer).getByText("The list's Traced by filter shows it.")
+      within(answer).getByText(
+        "Ask about one section, or use the list's Traced by filter."
+      )
     ).toBeVisible()
     expect(within(answer).queryByRole("region")).not.toBeInTheDocument()
     expect(answer).not.toHaveTextContent("not in this answer")

@@ -718,7 +718,8 @@
             "not_yet",
             "change_offer",
             "search_offer",
-            "changed"
+            "changed",
+            "traced"
           ],
           "title": "Kind",
           "type": "string"

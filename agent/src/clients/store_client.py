@@ -249,6 +249,26 @@ class StoreClient:
             raise StoreError("bad_request", "a feature id is a UUID") from exc
         return _feature(self._get(f"/features/{feature_id}", None, dict))
 
+    def tracers(self, feature_id: str) -> list[str]:
+        """Who traced a section: the people who asserted its accepted route. The one read
+        that returns people's names. Its caller puts them in a sentence code writes,
+        after the answer is checked; they never reach the model or a log."""
+        try:
+            feature_id = str(uuid.UUID(str(feature_id)))
+        except ValueError as exc:
+            raise StoreError("bad_request", "a feature id is a UUID") from exc
+        row = self._get(f"/features/{feature_id}", None, dict)
+        return list(
+            dict.fromkeys(
+                claim["asserted_by_name"]
+                for claim in row.get("claims") or []
+                if claim.get("attribute_key") == "route"
+                and claim.get("status") == "accepted"
+                and claim.get("asserted_by_kind") == "person"
+                and claim.get("asserted_by_name")
+            )
+        )
+
     def sections(
         self,
         *,

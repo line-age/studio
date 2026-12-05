@@ -132,6 +132,7 @@ def own_words_problems(draft: Draft) -> list[str]:
             "lead",
             "finding",
             "edit_offer",
+            "traced",
         ) or (writes_itself(statement)):
             continue  # code writes the whole sentence
         if statement.kind == "worked_out" and not statement.text.strip():

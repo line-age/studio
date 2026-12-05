@@ -190,6 +190,8 @@ export const agentStatement = z.object({
     "search_offer",
     // What came of a card, as the person's action reported it.
     "changed",
+    // Who traced one section: code's sentence, the name read from store.
+    "traced",
   ]),
   text: z.string(),
   refs: z.array(agentAnswerRef).default([]),

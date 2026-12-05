@@ -30,16 +30,16 @@
   "011193e6-0980-56dd-8370-a52000be2fb0": {
    "claims": [
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1926",
        "claim_id": "469a51d1-23fa-5afd-be12-f9ce11b29463",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "168ff412-73bc-5adb-86ea-bbf8b015d896",
        "identifier": null,
        "locator": "traced in example_add_s08_jordansample",
@@ -162,16 +162,16 @@
   "0fc87cac-291d-5c57-9d84-7b1c734d02ec": {
    "claims": [
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1932",
        "claim_id": "e37ad462-6d2b-5c56-9496-9aa202e1b893",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "79ba6076-566e-570d-b9ab-fdb3c8619326",
        "identifier": null,
        "locator": "traced in example_add_s01_jordansample",
@@ -281,16 +281,16 @@
   "18dd9183-6303-5ec5-bcc6-5a448f11d365": {
    "claims": [
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1938",
        "claim_id": "579e048e-662b-508d-bc5e-a4cd190ce955",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "26b2c56e-9fc3-5312-b320-9635706415ea",
        "identifier": null,
        "locator": "traced in example_add_s16_jordansample",
@@ -413,16 +413,16 @@
   "192ca412-4a47-528c-b225-e7bc4eebcde0": {
    "claims": [
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1926",
        "claim_id": "21d9ff83-0e4a-58d4-b981-e89a44227312",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "75c03d3f-d145-517a-b008-1821b98acdba",
        "identifier": null,
        "locator": "traced in example_add_s12_jordansample",
@@ -545,16 +545,16 @@
      "value_unit": null
     },
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1932",
        "claim_id": "1aab40ac-e860-5250-a192-953501e54bb8",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "0387425e-ae20-598b-8ed4-86fe84e851fd",
        "identifier": null,
        "locator": "traced in example_add_s03_jordansample",
@@ -664,16 +664,16 @@
   "1ef0a424-243b-5daa-9da8-3f75ec74638a": {
    "claims": [
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1926",
        "claim_id": "ad9fd499-5a81-5b22-91a4-0e6d7a44c197",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "b84b29c9-abb7-5b88-8bf1-8de4c1ff3335",
        "identifier": null,
        "locator": "traced in example_add_s09_jordansample",
@@ -796,16 +796,16 @@
   "2f6569d5-600a-5d47-8972-531f356f2520": {
    "claims": [
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1932",
        "claim_id": "26e7e379-c4c8-578a-85c3-8ed55a590882",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "1ecb8ea0-e6fa-5b7d-affd-5471535af69b",
        "identifier": null,
        "locator": "traced in example_add_s06_jordansample",
@@ -967,16 +967,16 @@
      "value_unit": "in"
     },
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1932",
        "claim_id": "f1596e97-1768-5fc1-98a5-35d1b65e1463",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "39b0baf4-e579-5aa9-b0b4-d9c3d17b9a8a",
        "identifier": null,
        "locator": "traced in example_add_s07_jordansample",
@@ -1138,16 +1138,16 @@
      "value_unit": null
     },
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1938",
        "claim_id": "e65a2990-6f6f-5fc3-98f6-d6e52dfb0952",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "43ba5080-ecb7-5849-a55e-a8b2a91d2bc4",
        "identifier": null,
        "locator": "traced in example_add_s10_jordansample",
@@ -1296,16 +1296,16 @@
      "value_unit": null
     },
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1938",
        "claim_id": "76756365-2c9c-5e90-bbe3-6749a5ff8df6",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "f902c4dc-f21a-51c8-9b92-0859ff8f2d06",
        "identifier": null,
        "locator": "traced in example_add_d19_jordansample",
@@ -1506,16 +1506,16 @@
      "value_unit": null
     },
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1938",
        "claim_id": "a40600c1-abf0-557b-bcce-bcdbf503a760",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "d5c213ce-c378-534c-b9f1-7271dc649b04",
        "identifier": null,
        "locator": "traced in example_add_s05_jordansample",
@@ -1654,16 +1654,16 @@
   "777952cb-40a0-580a-8be9-2e4b9305bd79": {
    "claims": [
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1932",
        "claim_id": "50059bd4-fe18-5186-b204-7ca3e6236903",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "57863b01-1147-5bba-9b23-3cdb99986c76",
        "identifier": null,
        "locator": "traced in example_add_s14_jordansample",
@@ -1786,16 +1786,16 @@
   "94938557-677e-506e-9076-8574c8a97402": {
    "claims": [
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1932",
        "claim_id": "1968e530-3b6d-57cc-b0b9-e5c50484526b",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "2df97a40-79b5-5235-8883-fe205c2cb9ee",
        "identifier": null,
        "locator": "traced in example_add_s17_jordansample",
@@ -1944,16 +1944,16 @@
      "value_unit": null
     },
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1938",
        "claim_id": "f79de31f-5a42-5a6e-814a-53e97691a1ff",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "a33e17b8-0881-56e3-9621-b6a1fe9fc813",
        "identifier": null,
        "locator": "traced in example_add_d13_jordansample",
@@ -2076,16 +2076,16 @@
   "9fc4f877-276b-5858-814d-8e4d943d392d": {
    "claims": [
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1938",
        "claim_id": "4c4f045e-aca4-5f72-b8ee-3a35cca845bf",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "f37b1684-66a2-58e7-a0a4-3b012849b2bd",
        "identifier": null,
        "locator": "traced in example_add_s18_jordansample",
@@ -2366,16 +2366,16 @@
      "value_unit": null
     },
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1932",
        "claim_id": "67f75e3f-8e3f-56d4-8381-da7de544e0b8",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "d90c10ba-9bb9-5b96-94a5-e9baebc2d3a1",
        "identifier": null,
        "locator": "traced in example_add_s15_jordansample",
@@ -2563,16 +2563,16 @@
      "value_unit": null
     },
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1938",
        "claim_id": "972ed6c8-6a1b-5dc8-a0a4-37b5d7fecd7e",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "4fca11eb-c66f-5f02-bcd6-177063b48e25",
        "identifier": null,
        "locator": "traced in example_add_s20_jordansample",
@@ -2682,16 +2682,16 @@
   "c1e08407-9bb2-5c33-92fe-0104a36f2e50": {
    "claims": [
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1938",
        "claim_id": "6341ff21-2c69-5c37-b1b0-df88d265f712",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "9c3d9874-0fad-5d92-b17f-3f5bc023d619",
        "identifier": null,
        "locator": "traced in example_add_s13_jordansample",
@@ -2892,16 +2892,16 @@
      "value_unit": null
     },
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1932",
        "claim_id": "60414bf2-ef4c-5fdc-abb3-bf6c87e84952",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "2f73fcd4-4b9b-5251-bdea-5ebd9d4cd1b8",
        "identifier": null,
        "locator": "traced in example_add_s11_jordansample",
@@ -3050,16 +3050,16 @@
   "c447d22a-4fd3-558b-be05-ef3bb3d56a41": {
    "claims": [
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1946",
        "claim_id": "a136ce8a-7ce3-5c4c-a610-7dead2647b45",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "0cf973da-5cd3-5691-bad1-ddb8ce62c36d",
        "identifier": null,
        "locator": "traced in example_add_r01_jordansample",
@@ -3260,16 +3260,16 @@
      "value_unit": null
     },
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1932",
        "claim_id": "a3c2eadd-6917-5c29-9561-7c733e2d5483",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "540854f3-0eab-56e0-b870-b9b351745836",
        "identifier": null,
        "locator": "traced in example_add_s02_jordansample",
@@ -3430,16 +3430,16 @@
      "value_unit": null
     },
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1938",
        "claim_id": "847867ce-7143-5669-bbc5-2c735cfc8244",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "d9ead211-c0cf-52e8-acae-f6186c2e56bc",
        "identifier": null,
        "locator": "traced in example_add_s04_jordansample",
@@ -3549,16 +3549,16 @@
   "fbf918b1-74ae-55db-b141-1af84a1aeb95": {
    "claims": [
     {
-     "asserted_by": "d7b9e050-1694-58a1-9a54-29fec4a39ca9",
-     "asserted_by_kind": "pipeline",
-     "asserted_by_name": "example-import@0.1",
+     "asserted_by": "0f2ad5b1-9290-5818-80d2-7947a1f48166",
+     "asserted_by_kind": "person",
+     "asserted_by_name": "Jordan Sample",
      "attribute_key": "route",
      "citations": [
       {
        "archive_url": null,
        "as_of_edtf": "1951",
        "claim_id": "ac9df9e4-7138-5c07-9f32-1d8028e2fc97",
-       "confidence": 0.8,
+       "confidence": null,
        "id": "88989025-a94f-545e-8c02-ff29e2662710",
        "identifier": null,
        "locator": "traced in example_add_r02_jordansample",

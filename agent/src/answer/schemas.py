@@ -59,6 +59,9 @@ StatementKind = Literal[
     "search_offer",
     # What came of a card, as the person's action reported it: code's line.
     "changed",
+    # Who traced one section: code's sentence, the name read from store after the answer
+    # is checked (`src/answer/tracer.py`). The model only picks it; it never sees a name.
+    "traced",
 ]
 # Kinds whose text is written by code, never by the model, and which carry no reference.
 FIXED_KINDS: frozenset[str] = frozenset(
@@ -176,6 +179,7 @@ class DraftStatement(_Strict):
         "help",
         "edit_offer",
         "answer",
+        "traced",
     ]
     topic: (
         Literal[

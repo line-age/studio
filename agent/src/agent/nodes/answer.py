@@ -25,6 +25,7 @@ from src.agent.state import AgentState
 from src.answer.grounding import problems_of, reads_from
 from src.answer.render import FIXED_LINES, Unfillable, failure, feature_name, render, say_once
 from src.answer.schemas import Answer, Draft, DraftRef, Question, Ref, Statement
+from src.answer.tracer import name_tracers
 from src.clients import model_errors
 from src.clients.store_client import StoreError
 from src.flows import change_flow, cite_flow
@@ -362,6 +363,8 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
             except Exception as error:  # noqa: BLE001 - a bug here must not show an answer
                 problems = [f"the answer could not be checked: {type(error).__name__}"]
         if not problems:
+            # Checked: now, and only now, a tracer's name goes in (never to the model).
+            rendered = name_tracers(rendered, deps.store)
             if carried and any(st.refs for st in rendered.statements):
                 # The answer rests on what was carried: say which things.
                 rendered.carried = [

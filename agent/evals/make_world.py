@@ -66,6 +66,8 @@ class World:
         self.person = self._agent("person", "Alex Example")
         self.cite = self._agent("pipeline", "example-cite@0.1")
         self.importer = self._agent("pipeline", "example-import@0.1")
+        # Who traced the lines: a route is asserted by its tracer, as in store.
+        self.tracer = self._agent("person", "Jordan Sample")
 
     def uid(self, *parts: object) -> str:
         return str(uuid.uuid5(NAMESPACE, "/".join([self.name, *map(str, parts)])))
@@ -200,6 +202,7 @@ class World:
             role="map_shows",
             geom={"type": "MultiLineString", "coordinates": [line]},
             locator=f"traced in {self.trace(code)}",
+            by=self.tracer,
         )
 
     def section(
