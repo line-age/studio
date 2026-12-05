@@ -121,6 +121,18 @@ describe("a text with line breaks", () => {
     ).toEqual(["What is known", "What is not"])
     expect(screen.getByText("Not yet: comparing.")).toBeInTheDocument()
   })
+
+  it("lists the person's earlier questions, the same words twice if asked twice", () => {
+    const asked: AgentStatement = {
+      kind: "asked_before",
+      text: "Earlier in this chat you asked, oldest first:\n- “Who owns it?”\n- “Who owns it?”",
+      refs: [],
+    }
+    render(<AgentStatementView statement={asked} name={name} open={vi.fn()} />)
+    expect(
+      screen.getAllByRole("listitem").map((item) => item.textContent)
+    ).toEqual(["“Who owns it?”", "“Who owns it?”"])
+  })
 })
 
 describe("the steps above an answer", () => {

@@ -192,6 +192,10 @@ export const agentStatement = z.object({
     "changed",
     // Who traced one section: code's sentence, the name read from store.
     "traced",
+    // What the person asked earlier in this chat, listed by code in their words.
+    "asked_before",
+    // An earlier question asked again: code's line, then its answer read now.
+    "asked_again",
   ]),
   text: z.string(),
   refs: z.array(agentAnswerRef).default([]),

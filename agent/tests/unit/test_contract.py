@@ -193,7 +193,7 @@ def test_a_background_refusal_is_its_own_fixed_line(s02):
     assert answer.statements[0].text == FIXED_LINES["background"]
 
 
-@pytest.mark.parametrize("topic", ["network", "recall", "tracer", "help"])
+@pytest.mark.parametrize("topic", ["network", "tracer", "help"])
 def test_a_not_yet_statement_is_its_topics_line_whatever_the_model_wrote(s02, topic):
     answer = render(draft("It is about 40 miles long.", [], kind="not_yet", topic=topic), s02)
     assert answer.statements[0].kind == "not_yet"

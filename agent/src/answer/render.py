@@ -74,7 +74,9 @@ FIXED_LINES = {
         "what they share and which lack a fact\n"
         "- The whole network: how many sections have no owner, are in a state, first "
         "appear on a year's map, or have a proposal waiting\n"
+        "- Who traced a section\n"
         "- What a word means here, and how to do a thing in Studio\n"
+        "- What you asked earlier in this chat, and any of those questions again\n"
         "- How the sections you select compare: what they share, where they differ, "
         "which is shown earlier, which is longer\n"
         "\n"
@@ -86,7 +88,7 @@ FIXED_LINES = {
         "To ask about something, select it on the map or in the list and press Ask the "
         "Agent, or type # here to pick it.\n"
         "\n"
-        "Not yet: who traced a line, and changing what is recorded."
+        "Not yet: who traced several sections at once, and changing what is recorded."
     ),
     # Why an answer says what it says (B40): one line per kind of worked-out fact.
     "why_towns": (
@@ -145,7 +147,6 @@ FIXED_LINES = {
         "I cannot find sections by an owner's name yet. Attach the sections you mean, or "
         "use the list's Company filter."
     ),
-    "not_yet_recall": "I do not keep earlier questions in mind. Ask again with the thing attached.",
     "not_yet_tracer": (
         "I can say who traced one section at a time, not several at once yet. Ask about "
         "one section, or use the list's Traced by filter."
@@ -569,6 +570,9 @@ class Read:
         # The person's own words in this question: the only place an edit's value may
         # come from.
         self.words: str = ""
+        # The person's earlier questions in this chat, oldest first, in their words: the
+        # only thing a list of them, or one asked again, may come from (R16).
+        self.earlier: list[str] = []
 
     def only_subject(self) -> str | None:
         """The one thing the question is about, if there is exactly one: a person who
@@ -724,6 +728,48 @@ def claim_line(claim: dict[str, Any], read: Read, name_things: bool) -> str:
     return one_full_stop(line)
 
 
+# The most earlier questions a list names: the latest ones.
+ASKED_LIST = 10
+
+
+def _quoted(words: str) -> str:
+    return f"\u201c{words.strip()}\u201d"
+
+
+def asked_before(earlier: list[str]) -> str:
+    """The person's earlier questions, oldest first, in their own words (R16)."""
+    if not earlier:
+        return "You have not asked anything earlier in this chat."
+    shown = earlier[-ASKED_LIST:]
+    opening = (
+        "Earlier in this chat you asked, oldest first:"
+        if len(shown) == len(earlier)
+        else f"Your last {len(shown)} questions in this chat, oldest first:"
+    )
+    return opening + "\n" + "\n".join(f"- {_quoted(w)}" for w in shown)
+
+
+def earlier_handle(n: int) -> str:
+    """How the model names the person's nth question in this chat, from 1."""
+    return f"Q{n}"
+
+
+def which_earlier(value: str | None, earlier: list[str]) -> int:
+    """The index in `earlier` of the question `value` names by handle. Raises Unfillable
+    unless it is one the prompt listed (`ASKED_LIST`, the latest)."""
+    for n in range(max(1, len(earlier) - ASKED_LIST + 1), len(earlier) + 1):
+        if (value or "").strip().upper() == earlier_handle(n):
+            return n - 1
+    raise Unfillable(
+        "asked_again puts the handle of one earlier question listed in the prompt (Q1, Q2) in value"
+    )
+
+
+def asked_again(value: str | None, earlier: list[str]) -> str:
+    """The line before an earlier question's new answer."""
+    return f"Asked again, and read now: {_quoted(earlier[which_earlier(value, earlier)])}"
+
+
 def render_statement(draft: DraftStatement, read: Read, name_things: bool = False) -> Statement:
     """Fill a draft statement's slots. Raises Unfillable; never invents."""
     if draft.kind == "not_yet":
@@ -764,6 +810,11 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
         if claim is None:
             raise Unfillable(f"claim {ref.id} was not read from store in this run")
         return _slot(claim, field)
+
+    if draft.kind == "asked_before":
+        return Statement(kind="asked_before", text=asked_before(read.earlier))
+    if draft.kind == "asked_again":
+        return Statement(kind="asked_again", text=asked_again(draft.value, read.earlier))
 
     if draft.kind == "traced":
         refs = [_ref(ref.type, ref.id, read) for ref in draft.refs]

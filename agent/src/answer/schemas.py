@@ -62,6 +62,10 @@ StatementKind = Literal[
     # Who traced one section: code's sentence, the name read from store after the answer
     # is checked (`src/answer/tracer.py`). The model only picks it; it never sees a name.
     "traced",
+    # What the person asked earlier in this chat, in their words, oldest first (R16).
+    "asked_before",
+    # An earlier question asked again: code's line, then the answer read now (R16).
+    "asked_again",
 ]
 # Kinds whose text is written by code, never by the model, and which carry no reference.
 FIXED_KINDS: frozenset[str] = frozenset(
@@ -180,11 +184,12 @@ class DraftStatement(_Strict):
         "edit_offer",
         "answer",
         "traced",
+        "asked_before",
+        "asked_again",
     ]
     topic: (
         Literal[
             "network",
-            "recall",
             "tracer",
             "help",
             "unrelated",
@@ -212,7 +217,7 @@ class DraftStatement(_Strict):
     ) = Field(
         None,
         description=(
-            "For not_yet: what cannot be done yet (network, recall, tracer, help). "
+            "For not_yet: what cannot be done yet (network, tracer, help). "
             " For refusal: unrelated (the default) or background. For help: "
             "capabilities, or why an answer says what it says (towns, map_year, touching, "
             "drawn_length, unknown), what a word means (section, pipeline, edition, claim, "
@@ -252,7 +257,8 @@ class DraftStatement(_Strict):
         None,
         description=(
             "For edit_offer: the value the person asked to set, copied from their words "
-            "exactly as written. Never a value from your memory, a source or a finding."
+            "exactly as written. Never a value from your memory, a source or a finding. "
+            "For asked_again: the earlier question's handle (Q1, Q2) as the prompt lists it."
         ),
     )
 

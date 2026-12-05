@@ -44,6 +44,7 @@ FULL_VIEWS = 10
 # How much of the chat the model is shown, to know what the person means.
 HISTORY_TURNS = 4
 HISTORY_ANSWER_CHARS = 500
+HISTORY_QUESTION_CHARS = 300
 
 # How long one pass of `cite_wait` waits for news before the graph shows what it has.
 CITE_POLL_SECONDS = 2.0

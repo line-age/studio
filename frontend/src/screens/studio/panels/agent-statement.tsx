@@ -104,8 +104,9 @@ function TextBlocks({
             })}
             {items.length > 0 && (
               <ul className="flex list-disc flex-col gap-0.5 pl-5 type-ui-sm">
-                {items.map((item) => (
-                  <li key={item}>{inline(item.slice(2))}</li>
+                {/* By place: a list may say the same words twice. */}
+                {items.map((item, j) => (
+                  <li key={j}>{inline(item.slice(2))}</li>
                 ))}
               </ul>
             )}

@@ -719,7 +719,9 @@
             "change_offer",
             "search_offer",
             "changed",
-            "traced"
+            "traced",
+            "asked_before",
+            "asked_again"
           ],
           "title": "Kind",
           "type": "string"

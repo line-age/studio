@@ -10,6 +10,7 @@ from langchain_core.runnables import RunnableConfig
 from src.agent.config import (
     CONTEXT_FOR,
     HISTORY_ANSWER_CHARS,
+    HISTORY_QUESTION_CHARS,
     HISTORY_TURNS,
     MAX_ATTACHED,
     MAX_QUESTION_CHARS,
@@ -19,11 +20,21 @@ from src.agent.nodes.change import change_offer
 from src.agent.nodes.cite import with_search
 from src.agent.prefetch import Prefetched
 from src.agent.question import carried as carried_from
-from src.agent.question import last_message, question_of, to_read
+from src.agent.question import earlier_questions, last_message, question_of, to_read
 from src.agent.reply import STORE_FAILURES, Steps, finish
 from src.agent.state import AgentState
 from src.answer.grounding import problems_of, reads_from
-from src.answer.render import FIXED_LINES, Unfillable, failure, feature_name, render, say_once
+from src.answer.render import (
+    ASKED_LIST,
+    FIXED_LINES,
+    Unfillable,
+    earlier_handle,
+    failure,
+    feature_name,
+    render,
+    say_once,
+    which_earlier,
+)
 from src.answer.schemas import Answer, Draft, DraftRef, Question, Ref, Statement
 from src.answer.tracer import name_tracers
 from src.clients import model_errors
@@ -85,7 +96,7 @@ def _history(messages: list[Any], current: HumanMessage) -> str:
             except ValueError:
                 continue
             attached = f" (attached: {len(question.about)})" if question.about else ""
-            lines.append(f"Person{attached}: {question.words[:300]}")
+            lines.append(f"Person{attached}: {question.words[:HISTORY_QUESTION_CHARS]}")
         elif isinstance(m, AIMessage) and isinstance(m.content, str) and m.content:
             lines.append(f"You: {m.content[:HISTORY_ANSWER_CHARS]}")
     lines = lines[-2 * HISTORY_TURNS :]
@@ -96,6 +107,52 @@ def _history(messages: list[Any], current: HumanMessage) -> str:
         '("it", "try again", "and the other one"). It is never a source: say only what '
         "was read for this message.\n" + "\n".join(lines)
     )
+
+
+def _earlier(earlier: list[Question]) -> str:
+    """The person's latest earlier questions by handle, for asked_before and asked_again
+    (R16). Their words, never a source."""
+    if not earlier:
+        return ""
+    first = max(1, len(earlier) - ASKED_LIST + 1)
+    lines = [
+        f"{earlier_handle(n)}: {earlier[n - 1].words[:HISTORY_QUESTION_CHARS]}"
+        for n in range(first, len(earlier) + 1)
+    ]
+    return (
+        "\n\nThe person's earlier questions in this chat, oldest first, by handle. Only "
+        "for asked_before and asked_again:\n" + "\n".join(lines)
+    )
+
+
+def _ask_again(
+    deps: Deps,
+    state: AgentState,
+    config: RunnableConfig,
+    message: HumanMessage,
+    earlier: Question,
+    line: Statement,
+    tools: list[str],
+    seen: int,
+    blocked: list[list[str]],
+    steps: Steps,
+) -> dict:
+    """An earlier question asked again (R16): its attached things read now and answered
+    as that question was, under code's line saying so. The earlier question is put to
+    `answer` as if it were new; it is never kept in the thread."""
+    again = HumanMessage(
+        earlier.words,
+        id=f"{message.id}-again",
+        additional_kwargs={"question": earlier.model_dump(mode="json"), "again": True},
+    )
+    out = answer(deps, {**state, "messages": [*state["messages"], again]}, config)
+    said = Answer.model_validate(out["answer"])
+    said.statements.insert(0, line)
+    steps.items += out["steps"]
+    return {
+        **out,
+        **finish(said, message, tools + out["tools"], seen, blocked + out["blocked"], steps),
+    }
 
 
 def _read_attached(
@@ -249,6 +306,12 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
         # A go-ahead is a button, never words (plan D6).
         line = Statement(kind="refusal", text=cite_flow.CITE_LINES["propose_words"])
         return finish(Answer(statements=[line]), message, [], seen)
+    # An earlier question asked again lists none: it is answered as it was asked.
+    earlier = (
+        []
+        if message.additional_kwargs.get("again")
+        else earlier_questions(state["messages"], message)
+    )
     if len(question.about) > MAX_ATTACHED:
         # Nothing is read: a change asked in words has its own limit, checked above.
         blocked = [[f"{len(question.about)} things attached, over {MAX_ATTACHED}"]]
@@ -300,6 +363,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
         _prompt(question, shown, carried=bool(carried))
         + (cite_flow.so_far(cite_state, names) if cite is not None else "")
         + _history(state["messages"], message)
+        + _earlier(earlier)
     )
     messages: list[Any] = [HumanMessage(prompt), *first_reads]
     retried = False
@@ -346,6 +410,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
         read.findings = cite_state.get("findings") or {}
         read.asked_about = to_read(question, steering)
         read.words = question.words
+        read.earlier = [q.words for q in earlier]
         if isinstance(draft, Draft):
             for statement in draft.statements:
                 for ref in statement.refs:
@@ -363,6 +428,13 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
             except Exception as error:  # noqa: BLE001 - a bug here must not show an answer
                 problems = [f"the answer could not be checked: {type(error).__name__}"]
         if not problems:
+            if rendered.statements and rendered.statements[0].kind == "asked_again":
+                [statement] = draft.statements  # checked: it is the whole answer
+                again = earlier[which_earlier(statement.value, read.earlier)]
+                line = rendered.statements[0]
+                return _ask_again(
+                    deps, state, config, message, again, line, tools, seen, blocked, steps
+                )
             # Checked: now, and only now, a tracer's name goes in (never to the model).
             rendered = name_tracers(rendered, deps.store)
             if carried and any(st.refs for st in rendered.statements):
