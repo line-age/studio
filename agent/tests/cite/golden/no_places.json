@@ -1,0 +1,348 @@
+{
+ "attempts": [],
+ "citations": [
+  {
+   "date": "1939-12-14",
+   "document": "https://archive.org/details/sim_oil-gas-journal_1939-12-14_38_31",
+   "id": "2335a0aec70a:129-156",
+   "page_text": "The Illinois Pipe Line Co. is laying a 10-in. line from Sandoval to Patoka, in southern Illinois, which will tie into its 12-in. line from Patoka to Vandalia.",
+   "passage": "Pipe-Line Construction In Dlinois Area The Illinois Pipe Line Co. is laying a 10-in. line from Sandoval to Patoka, in southern Illinois, which will tie into its 12-in. line from Patoka to Vandalia. It will in- crease its taking capacity from the Lake Centralia- Salem district.",
+   "place_found_in": "quote",
+   "places_matched": [
+    "IL"
+   ],
+   "quote": "The Illinois Pipe Line Co. is laying a 10-in. line from Sandoval to Patoka, in southern Illinois, which will tie into its 12-in. line from Patoka to Vandalia.",
+   "source": "archive.org",
+   "source_name": "Internet Archive",
+   "title": "The Oil and Gas Journal 1939-12-14: Vol 38 Iss 31",
+   "url": "https://archive.org/details/sim_oil-gas-journal_1939-12-14_38_31?q=%22The%20Illinois%20Pipe%20Line%20Co.%20is%22"
+  }
+ ],
+ "claims": [
+  {
+   "attribute": "Size",
+   "checks": [
+    {
+     "adds": 0.4,
+     "name": "quote_on_page",
+     "note": "found word for word in the text read",
+     "passed": true
+    },
+    {
+     "adds": 0.2,
+     "name": "company_near",
+     "note": "looked for Illinois Pipe Line",
+     "passed": true
+    },
+    {
+     "adds": 0.15,
+     "name": "town_near",
+     "note": "IL in the quote",
+     "passed": true
+    },
+    {
+     "adds": 0.1,
+     "name": "date_fits",
+     "note": "dated 1939; the map is from 1941, so 1936 to 1941 fit",
+     "passed": true
+    },
+    {
+     "adds": 0.0,
+     "name": "second_source",
+     "note": "no other document says the same",
+     "passed": false
+    }
+   ],
+   "citation_ids": [
+    "2335a0aec70a:129-156"
+   ],
+   "confidence": 0.85,
+   "date_sense": "laying",
+   "flag_reasons": {
+    "low_confidence_no_places": "no place names were given, so the passage was matched on name and states only"
+   },
+   "flags": [
+    "low_confidence_no_places"
+   ],
+   "id": "Size:10.0:2335a0aec70a:129-156",
+   "judge_reason": "fake judge: supports",
+   "kind": "finding",
+   "normalized": {
+    "inches": 10.0
+   },
+   "value": "10-in."
+  },
+  {
+   "attribute": "Ownership",
+   "checks": [
+    {
+     "adds": 0.4,
+     "name": "quote_on_page",
+     "note": "found word for word in the text read",
+     "passed": true
+    },
+    {
+     "adds": 0.2,
+     "name": "company_near",
+     "note": "looked for Illinois Pipe Line",
+     "passed": true
+    },
+    {
+     "adds": 0.15,
+     "name": "town_near",
+     "note": "IL in the quote",
+     "passed": true
+    },
+    {
+     "adds": 0.1,
+     "name": "date_fits",
+     "note": "dated 1939; the map is from 1941, so 1936 to 1941 fit",
+     "passed": true
+    },
+    {
+     "adds": 0.0,
+     "name": "second_source",
+     "note": "no other document says the same",
+     "passed": false
+    }
+   ],
+   "citation_ids": [
+    "2335a0aec70a:129-156"
+   ],
+   "confidence": 0.85,
+   "date_sense": "laying",
+   "flag_reasons": {
+    "low_confidence_no_places": "no place names were given, so the passage was matched on name and states only"
+   },
+   "flags": [
+    "low_confidence_no_places"
+   ],
+   "id": "Ownership:illinois pipe line:2335a0aec70a:129-156",
+   "judge_reason": "fake judge: supports",
+   "kind": "finding",
+   "normalized": {
+    "owner": "illinois pipe line"
+   },
+   "value": "Illinois Pipe Line Co."
+  },
+  {
+   "attribute": "YearConstructed",
+   "checks": [
+    {
+     "adds": 0.4,
+     "name": "quote_on_page",
+     "note": "found word for word in the text read",
+     "passed": true
+    },
+    {
+     "adds": 0.2,
+     "name": "company_near",
+     "note": "looked for Illinois Pipe Line",
+     "passed": true
+    },
+    {
+     "adds": 0.15,
+     "name": "town_near",
+     "note": "IL in the quote",
+     "passed": true
+    },
+    {
+     "adds": 0.1,
+     "name": "date_fits",
+     "note": "dated 1939; the map is from 1941, so 1936 to 1941 fit",
+     "passed": true
+    },
+    {
+     "adds": 0.0,
+     "name": "second_source",
+     "note": "no other document says the same",
+     "passed": false
+    }
+   ],
+   "citation_ids": [
+    "2335a0aec70a:129-156"
+   ],
+   "confidence": 0.85,
+   "date_sense": "laying",
+   "flag_reasons": {
+    "low_confidence_no_places": "no place names were given, so the passage was matched on name and states only"
+   },
+   "flags": [
+    "low_confidence_no_places"
+   ],
+   "id": "YearConstructed:1939:2335a0aec70a:129-156",
+   "judge_reason": "fake judge: supports",
+   "kind": "finding",
+   "normalized": {
+    "basis": "issue_date",
+    "year": 1939
+   },
+   "value": "1939"
+  }
+ ],
+ "cost": {
+  "input_tokens": 0,
+  "model_calls": 0,
+  "output_tokens": 0,
+  "seconds": 0,
+  "usd": null,
+  "web_searches": 0
+ },
+ "cutoff": 0.6,
+ "limits": {
+  "model_calls": {
+   "allowed": 10,
+   "used": 2
+  },
+  "pages_read": {
+   "allowed": 6,
+   "used": 0
+  },
+  "web_searches": {
+   "allowed": 6,
+   "used": 0
+  }
+ },
+ "models": {
+  "agent": "scripted",
+  "judge": "fake",
+  "source": "fixtures"
+ },
+ "not_read": [],
+ "pages_read": [],
+ "reason": "",
+ "schema_version": "0.4",
+ "searched": [
+  {
+   "errors": [],
+   "pages_read": 0,
+   "queries": [],
+   "ran": false,
+   "sources": [],
+   "step": "corpus",
+   "why_not": "not available yet",
+   "years": null
+  },
+  {
+   "errors": [],
+   "pages_read": 0,
+   "queries": [],
+   "ran": false,
+   "sources": [
+    {
+     "domain": "archive.org",
+     "name": "Internet Archive",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "loc.gov",
+     "name": "Library of Congress",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "courtlistener.com",
+     "name": "CourtListener",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "law.justia.com",
+     "name": "Justia",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "govinfo.gov",
+     "name": "govinfo",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "texashistory.unt.edu",
+     "name": "The Portal to Texas History",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "ohiomemory.org",
+     "name": "Ohio Memory",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "pubs.usgs.gov",
+     "name": "USGS Publications",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    }
+   ],
+   "step": "web",
+   "why_not": "no search was made",
+   "years": null
+  }
+ ],
+ "section": {
+  "attributes": [
+   "YearConstructed",
+   "Ownership",
+   "Size",
+   "LineType"
+  ],
+  "line_type": "crude oil",
+  "name": "Illinois Pipe Line",
+  "observations": [
+   {
+    "source": "sample (fictional IDs; public OGJ passage)",
+    "year": 1941
+   }
+  ],
+  "pipe_id": "P001",
+  "places": [],
+  "places_given": [],
+  "ruled_out": [],
+  "search_window": null,
+  "section_id": "P001-S1",
+  "states": [
+   "IL"
+  ]
+ },
+ "status": "ok",
+ "terms": {
+  "flags": [
+   "low_confidence_no_places"
+  ],
+  "line_type": "crude oil",
+  "map_year": 1941,
+  "names": [
+   "Illinois Pipe Line",
+   "Illinois Pipeline",
+   "Illinois Pipe-Line"
+  ],
+  "places": {},
+  "states": {
+   "IL": [
+    "Illinois",
+    "Ill."
+   ]
+  },
+  "window": null
+ },
+ "unknowns": [
+  {
+   "attribute": "LineType",
+   "id": "LineType",
+   "note": "No verified passage; no search was made."
+  }
+ ],
+ "web_searches": []
+}

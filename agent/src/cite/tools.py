@@ -1,0 +1,321 @@
+"""Agent tools. `propose_claim` is the only way a claim enters state: verifier, then judge.
+
+The model finds addresses with its web search (websearch.py). These tools are the part
+code owns: fetching a page's text, and checking a quote against it.
+"""
+
+from langchain.tools import ToolRuntime, tool
+from langchain_core.messages import ToolMessage
+from langgraph.types import Command
+from pydantic import BaseModel, Field
+
+from src.cite import confidence, prompts, verifier
+from src.cite.judge import review
+from src.cite.progress import progress
+from src.cite.schemas import (
+    Attempt,
+    Attribute,
+    Citation,
+    CiteAgentState,
+    CiteContext,
+    Claim,
+    ClaimIn,
+    NotRead,
+    PageRead,
+    Unknown,
+    Usage,
+    short_id,
+)
+from src.cite.sources.base import Doc, NotReadable
+from src.cite.sources.web import link_to_quote
+
+Runtime = ToolRuntime[CiteContext, CiteAgentState]
+
+# A document up to this many words is given whole; a longer one only where it mentions
+# the words asked for.
+WHOLE_DOC_WORDS = 1500
+PASSAGE_WORDS = 1800
+PASSAGES = 8
+
+
+def _reply(runtime: Runtime, text: str, **update) -> Command:
+    return Command(
+        update={
+            **update,
+            "messages": [ToolMessage(text, tool_call_id=runtime.tool_call_id)],
+        }
+    )
+
+
+class PageArgs(BaseModel):
+    url: str = Field(description="An address from the web search results")
+    find: list[str] = Field(
+        default=[],
+        description="Words or names to find in a long document, e.g. a town, a company",
+    )
+
+
+@tool("read_page", description=prompts.READ_PAGE, args_schema=PageArgs)
+def read_page(url: str, runtime: Runtime, find: list[str] | None = None) -> Command:
+    source = runtime.context.source
+    try:
+        doc = source.get(url)
+    except NotReadable as e:
+        listed = source.source_for(url)
+        progress(f"could not read {url}: {e}")
+        missed = NotRead(
+            id=short_id(url),
+            url=url,
+            source=listed.domain if listed else "",
+            reason=str(e),
+        )
+        return _reply(runtime, f"Cannot be read: {e}", not_read=[missed])
+    progress(f"reading {doc.label}")
+    read = PageRead(id=doc.url, url=doc.url, source=doc.source, title=doc.label)
+    return _reply(runtime, passages(doc, find or []), pages_read=[read])
+
+
+def passages(doc: Doc, find: list[str]) -> str:
+    """The document as numbered paragraphs: all of it when short, else the paragraphs
+    that mention the words asked for, each with the one before and after."""
+    paragraphs = doc.paragraphs()
+    header = f"{doc.label} ({doc.source_name}); url={doc.url}"
+    if len(doc.words) <= WHOLE_DOC_WORDS:
+        return "\n".join(
+            [header, *(f"[{p}] {' '.join(ws)}" for p, ws in paragraphs.items())]
+        )
+    wanted = [verifier.normalize(f) for f in find if f.strip()]
+    if not wanted:
+        return (
+            f"{header}\nA long document ({len(paragraphs)} paragraphs). Call read_page "
+            "again with `find`: the towns or the company to look for."
+        )
+    scored = []
+    for p, ws in paragraphs.items():
+        text = verifier.normalize(" ".join(ws))
+        hits = sum(w in text for w in wanted)
+        if hits:
+            scored.append((hits, p))
+    if not scored:
+        return f"{header}\nNone of {', '.join(find)} is in this document."
+    keep: set[int] = set()
+    words = 0
+    for _, p in sorted(scored, key=lambda s: (-s[0], s[1]))[:PASSAGES]:
+        for near in (p - 1, p, p + 1):
+            if near in paragraphs and near not in keep:
+                if words + len(paragraphs[near]) > PASSAGE_WORDS and keep:
+                    break
+                keep.add(near)
+                words += len(paragraphs[near])
+    lines = [header, f"{len(scored)} paragraphs mention them; the best are shown."]
+    lines += [f"[{p}] {' '.join(paragraphs[p])}" for p in sorted(keep)]
+    return "\n".join(lines)
+
+
+class ProposeArgs(BaseModel):
+    url: str = Field(description="The address of the page the quote is on")
+    quote: str = Field(description="Verbatim, contiguous text copied from read_page")
+    claims: list[ClaimIn] = Field(min_length=1)
+
+
+@tool("propose_claim", description=prompts.PROPOSE_CLAIM, args_schema=ProposeArgs)
+def propose_claim(
+    url: str, quote: str, claims: list[ClaimIn], runtime: Runtime
+) -> Command:
+    claims = [ClaimIn.model_validate(c) for c in claims]
+    ctx, state = runtime.context, runtime.state
+    asked = state["section"].attributes
+    if not_asked := [c for c in claims if c.attribute not in asked]:
+        names = ", ".join(sorted({c.attribute for c in not_asked}))
+        return _reply(
+            runtime,
+            f"Not asked for in this run: {names}. Propose only {', '.join(asked)}.",
+        )
+    previous = {a.id: a for a in state.get("attempts", [])}
+    ids = (_attempt_id(url, quote, c) for c in [None, *claims])
+    repeats = [previous[i] for i in ids if i in previous]
+    if repeats and (repeats[0].claim is None or len(repeats) == len(claims)):
+        reasons = "; ".join(sorted({a.reason for a in repeats}))
+        return _reply(runtime, f"Already rejected: {reasons}. Find another passage.")
+
+    terms = state["terms"]
+    try:
+        doc = ctx.source.get(url)
+        checked = verifier.check(
+            doc,
+            quote,
+            claims,
+            terms,
+            ctx.vocab,
+            ctx.budget.quote_threshold,
+            ctx.budget.min_quote_chars,
+        )
+    except (NotReadable, verifier.Rejected) as e:
+        stage = "source" if isinstance(e, NotReadable) else "verifier"
+        attempt = _attempt(url, quote, None, stage, str(e))
+        return _reply(runtime, f"Rejected: {e}", attempts=[attempt])
+
+    attempts = [_attempt(url, quote, c, "verifier", why) for c, why in checked.rejected]
+    replies = [
+        f"Rejected {c.attribute}={c.value}: {why}" for c, why in checked.rejected
+    ]
+    citation = _citation(doc, quote, checked)
+    checks = confidence.passage_checks(checked, doc, terms, ctx.confidence.weights)
+    accepted, usage = [], []
+    for n, check in enumerate(checked.accepted):
+        c = check.claim
+        if _ruled_out(state["section"], c.attribute, check.normalized):
+            reason = "this value was ruled out before the run"
+            attempts.append(_attempt(url, quote, c, "ruled_out", reason))
+            replies.append(f"Rejected {c.attribute}={c.value}: {reason}")
+            continue
+        try:
+            verdict, used = review(
+                ctx.judge,
+                state["section"],
+                check,
+                checked,
+                doc.date.isoformat()
+                if doc.date
+                else (str(doc.year) if doc.year else None),
+                terms.map_year,
+            )
+        except Exception as e:  # noqa: BLE001 -- a judge failure rejects the claim, never accepts it
+            verdict, used = None, {}
+            failure = f"reviewer unavailable ({type(e).__name__}); try again later"
+        usage += [
+            Usage(
+                id=f"{runtime.tool_call_id}:{n}:{model}",
+                model=model,
+                input_tokens=u.get("input_tokens", 0),
+                output_tokens=u.get("output_tokens", 0),
+            )
+            for model, u in used.items()
+        ]
+        if verdict is None or verdict.verdict == "does_not_support":
+            reason = failure if verdict is None else verdict.reason
+            attempt = _attempt(url, quote, c, "judge", reason)
+            # An outage is not a verdict: keep the id unique so a retry reaches the judge.
+            if verdict is None:
+                attempt.id += f":{runtime.tool_call_id}"
+            attempts.append(attempt)
+            replies.append(
+                f"Rejected {c.attribute}={c.value} by the reviewer: {reason}"
+            )
+            continue
+        reasons = flag_reasons(terms)
+        if verdict.verdict == "unclear":
+            reasons["judge_unclear"] = verdict.reason
+        accepted.append(
+            Claim(
+                id=f"{c.attribute}:{_value_key(check.normalized)}:{citation.id}",
+                attribute=c.attribute,
+                value=c.value,
+                normalized=check.normalized,
+                date_sense=checked.date_sense,
+                checks=checks,
+                flags=list(reasons),
+                flag_reasons=reasons,
+                citation_ids=[citation.id],
+                judge_reason=verdict.reason,
+            )
+        )
+        note = " (the reviewer was not sure)" if "judge_unclear" in reasons else ""
+        replies.insert(0, f"Accepted {c.attribute}={c.value}{note}")
+    for claim in accepted:
+        progress(f"accepted {claim.attribute} {claim.value}")
+    for attempt in attempts:
+        if attempt.claim:
+            progress(f"rejected {attempt.claim.attribute} {attempt.claim.value}")
+    update = {"attempts": attempts, "usage": usage}
+    if accepted:
+        update |= {
+            "citations": [citation],
+            "claims": accepted,
+            "attributes": {c.attribute: "found" for c in accepted},
+        }
+        replies.append(
+            f"Citation {citation.id}: {doc.label}; date sense {checked.date_sense}."
+        )
+    return _reply(runtime, "\n".join(replies), **update)
+
+
+class UnknownArgs(BaseModel):
+    attribute: Attribute
+    note: str = Field(
+        min_length=1, description="What was searched and why nothing fits"
+    )
+
+
+@tool("mark_unknown", description=prompts.MARK_UNKNOWN, args_schema=UnknownArgs)
+def mark_unknown(attribute: Attribute, note: str, runtime: Runtime) -> Command:
+    if runtime.state.get("attributes", {}).get(attribute) == "found":
+        return _reply(
+            runtime, f"{attribute} already has a verified claim; not marked unknown."
+        )
+    return _reply(
+        runtime,
+        f"{attribute} marked unknown.",
+        unknowns=[Unknown(id=attribute, attribute=attribute, note=note)],
+        attributes={attribute: "unknown"},
+    )
+
+
+TOOLS = [read_page, propose_claim, mark_unknown]
+
+
+def flag_reasons(terms) -> dict[str, str]:
+    """A reason for each section flag, written by code for the reviewer."""
+    if "low_confidence_no_places" in terms.flags:
+        return {
+            "low_confidence_no_places": "no place names were given, so the passage was "
+            "matched on name and states only"
+        }
+    return {}
+
+
+def _ruled_out(section, attribute: str, normalized: dict) -> bool:
+    return any(
+        r.attribute == attribute and verifier.same_value(r.normalized, normalized)
+        for r in section.ruled_out
+    )
+
+
+def _attempt_id(url: str, quote: str, claim: ClaimIn | None) -> str:
+    what = (
+        "" if claim is None else f"{claim.attribute}={verifier.normalize(claim.value)}"
+    )
+    return short_id(f"{url}|{verifier.normalize(quote)}|{what}")
+
+
+def _attempt(url, quote, claim, stage, reason) -> Attempt:
+    return Attempt(
+        id=_attempt_id(url, quote, claim),
+        url=url,
+        quote=quote,
+        claim=claim,
+        stage=stage,
+        reason=reason,
+    )
+
+
+def _citation(doc: Doc, quote: str, checked: verifier.Verification) -> Citation:
+    ids = checked.match.word_ids
+    return Citation(
+        id=f"{short_id(doc.url)}:{ids[0]}-{ids[-1]}",
+        source=doc.source,
+        source_name=doc.source_name,
+        document=doc.url,
+        title=doc.title,
+        date=doc.date,
+        url=link_to_quote(doc, checked.match.page_text),
+        quote=quote,
+        page_text=checked.match.page_text,
+        passage=checked.context,
+        places_matched=checked.places_matched,
+        place_found_in=checked.place_found_in,
+    )
+
+
+def _value_key(normalized: dict) -> str:
+    return ",".join(f"{v}" for k, v in sorted(normalized.items()) if k != "basis")

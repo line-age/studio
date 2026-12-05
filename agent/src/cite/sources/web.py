@@ -1,0 +1,239 @@
+"""Read a web address as text, for the sources on the list and no others.
+
+The model finds addresses with its web search; this module fetches them, so a quote is
+always checked against text code fetched itself. An address off the list is refused
+before any request is made.
+
+Every document read is kept under `cache_dir` as one small file. With `offline=True`
+only those files are read: tests and replayed runs never touch the network.
+"""
+
+import gzip
+import hashlib
+import json
+import re
+from datetime import date
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import quote, urlsplit
+
+import httpx
+
+from src.cite.sources.base import (
+    Doc,
+    NotAllowed,
+    NotReadable,
+    Source,
+    SourceUnavailable,
+    words_of,
+)
+
+MAX_BYTES = 6_000_000
+TIMEOUT = 30.0
+_IA_ITEM = re.compile(r"^/(?:details|stream|download)/([^/?#]+)")
+_DATE = re.compile(r"(1[89]\d\d)-(\d\d)-(\d\d)")
+_YEAR = re.compile(r"\b(1[89]\d\d)\b")
+
+
+def host_of(url: str) -> str:
+    return (urlsplit(url).hostname or "").casefold().removeprefix("www.")
+
+
+class WebSource:
+    def __init__(
+        self,
+        sources: list[Source],
+        cache_dir: Path,
+        *,
+        offline: bool = False,
+        user_agent: str = "cite-agent",
+        client: httpx.Client | None = None,
+    ):
+        self.sources = sources
+        self.cache_dir = cache_dir
+        self.offline = offline
+        self._client = client
+        self._user_agent = user_agent
+        self._docs: dict[str, Doc] = {}
+
+    def source_for(self, url: str) -> Source | None:
+        """The listed source an address belongs to: its domain or a subdomain of it."""
+        if urlsplit(url).scheme not in ("http", "https"):
+            return None
+        host = host_of(url)
+        for s in self.sources:
+            if host == s.domain or host.endswith("." + s.domain):
+                return s
+        return None
+
+    def domains(self) -> list[str]:
+        return [s.domain for s in self.sources]
+
+    def get(self, url: str) -> Doc:
+        """The document at an address. Raises NotAllowed, NotReadable, SourceUnavailable."""
+        source = self.source_for(url)
+        if source is None:
+            raise NotAllowed(f"{host_of(url) or url} is not on the list of sources")
+        key = self._key(source, url)
+        if key in self._docs:
+            return self._docs[key]
+        path = self.cache_dir / f"{hashlib.sha1(key.encode()).hexdigest()[:16]}.json.gz"
+        if path.exists():
+            raw = json.loads(gzip.decompress(path.read_bytes()))
+        elif self.offline:
+            raise NotReadable(f"{key} is not among the recorded documents")
+        else:
+            raw = self._fetch(source, url)
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(gzip.compress(json.dumps(raw).encode()))
+        doc = Doc(
+            url=raw["url"],
+            source=source.domain,
+            source_name=source.name,
+            title=" ".join(raw["title"].split()),
+            date=date.fromisoformat(raw["date"]) if raw.get("date") else None,
+            year=raw.get("year"),
+            words=words_of(raw["text"]),
+        )
+        if not doc.words:
+            raise NotReadable(f"{key} has no text")
+        self._docs[key] = doc
+        return doc
+
+    def _key(self, source: Source, url: str) -> str:
+        if source.route == "internet_archive":
+            return f"archive.org/details/{_ia_item(url)}"
+        parts = urlsplit(url)
+        query = f"?{parts.query}" if parts.query else ""
+        return f"{host_of(url)}{parts.path.rstrip('/')}{query}"
+
+    def _fetch(self, source: Source, url: str) -> dict:
+        if source.route == "internet_archive":
+            return self._internet_archive(_ia_item(url))
+        return self._html(url)
+
+    def _request(self, url: str) -> httpx.Response:
+        client = self._client or httpx.Client(
+            timeout=TIMEOUT,
+            follow_redirects=True,
+            headers={"User-Agent": self._user_agent},
+        )
+        try:
+            response = client.get(url)
+        except httpx.HTTPError as e:
+            raise SourceUnavailable(f"{host_of(url)} did not answer") from e
+        finally:
+            if self._client is None:
+                client.close()
+        if response.status_code in (429, 500, 502, 503, 504):
+            raise SourceUnavailable(
+                f"{host_of(url)} answered {response.status_code}; try again later"
+            )
+        if response.status_code in (401, 403):
+            raise NotReadable(f"{host_of(url)} refused a program")
+        if response.status_code != 200:
+            raise NotReadable(f"{host_of(url)} answered {response.status_code}")
+        if len(response.content) > MAX_BYTES:
+            raise NotReadable(f"{host_of(url)}: the page is too large to read")
+        return response
+
+    def _internet_archive(self, item: str) -> dict:
+        """An item's plain text file and its catalogue record: text only, no images."""
+        meta = self._request(f"https://archive.org/metadata/{item}/metadata").json()
+        meta = meta.get("result") or {}
+        text = self._request(
+            f"https://archive.org/download/{item}/{item}_djvu.txt"
+        ).text
+        title = meta.get("title")
+        if isinstance(title, list):
+            title = title[0] if title else None
+        found = _DATE.search(str(meta.get("date") or "")) or _DATE.search(item)
+        year = _YEAR.search(str(meta.get("date") or meta.get("year") or item))
+        return {
+            "url": f"https://archive.org/details/{item}",
+            "title": title or item,
+            "date": "-".join(found.groups()) if found else None,
+            "year": int(found.group(1))
+            if found
+            else (int(year.group(1)) if year else None),
+            "text": text,
+        }
+
+    def _html(self, url: str) -> dict:
+        response = self._request(url)
+        kind = response.headers.get("content-type", "").split(";")[0].strip()
+        if kind == "text/plain":
+            return {"url": url, "title": host_of(url), "text": response.text}
+        if kind not in ("text/html", "application/xhtml+xml"):
+            raise NotReadable(f"{host_of(url)}: not a text page ({kind or 'unknown'})")
+        page = _Page()
+        page.feed(response.text)
+        text = page.text()
+        if len(text.split()) < 40:
+            raise NotReadable(f"{host_of(url)}: the page has no text without a browser")
+        return {"url": url, "title": page.title.strip() or host_of(url), "text": text}
+
+
+def _ia_item(url: str) -> str:
+    m = _IA_ITEM.match(urlsplit(url).path)
+    if not m:
+        raise NotReadable(
+            "not an Internet Archive item address (archive.org/details/...)"
+        )
+    return m.group(1)
+
+
+def link_to_quote(doc: Doc, page_text: str) -> str:
+    """Where a person opens the document; on Internet Archive, at the quoted words."""
+    if doc.source != "archive.org":
+        return doc.url
+    words = page_text.split()[:6]
+    return (
+        f"{doc.url}?q={quote(chr(34) + ' '.join(words) + chr(34))}"
+        if words
+        else doc.url
+    )
+
+
+_BLOCK = {
+    "p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section",
+    "article", "blockquote", "pre", "td", "table", "ul", "ol",
+}  # fmt: skip
+_SKIP = {"script", "style", "noscript", "nav", "header", "footer", "form", "svg"}
+
+
+class _Page(HTMLParser):
+    """Visible text of a page, a blank line between blocks; menus and scripts left out."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.title = ""
+        self._parts: list[str] = []
+        self._skip = 0
+        self._in_title = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in _SKIP:
+            self._skip += 1
+        elif tag == "title":
+            self._in_title = True
+        elif tag in _BLOCK:
+            self._parts.append("\n\n")
+
+    def handle_endtag(self, tag):
+        if tag in _SKIP:
+            self._skip = max(0, self._skip - 1)
+        elif tag == "title":
+            self._in_title = False
+        elif tag in _BLOCK:
+            self._parts.append("\n\n")
+
+    def handle_data(self, data):
+        if self._in_title:
+            self.title += data
+        elif not self._skip:
+            self._parts.append(data)
+
+    def text(self) -> str:
+        blocks = (" ".join(b.split()) for b in "".join(self._parts).split("\n\n"))
+        return "\n\n".join(b for b in blocks if b)

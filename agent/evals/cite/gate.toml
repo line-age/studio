@@ -1,0 +1,10 @@
+# Eval gates. Fabrication and run status gate every case; the label-based rules gate
+# only items a person has reviewed (labeled_by is not "agent-draft").
+
+[e2e]
+max_fabricated = 0      # in any repeat
+max_forbidden = 0       # in any repeat
+min_pass_share = 0.51   # a case must pass on a majority of repeats
+
+[judge]
+max_leaks = 0           # supports or unclear on a pair labeled does_not_support

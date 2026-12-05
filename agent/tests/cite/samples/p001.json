@@ -1,0 +1,11 @@
+{
+  "section": {
+    "pipe_id": "P001",
+    "section_id": "P001-S1",
+    "line_type": "crude oil",
+    "name": "Illinois Pipe Line",
+    "states": ["IL"],
+    "places": ["Sandoval", "Patoka"],
+    "observations": [{"year": 1941, "source": "sample (fictional IDs; public OGJ passage)"}]
+  }
+}
