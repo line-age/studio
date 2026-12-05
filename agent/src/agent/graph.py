@@ -1,11 +1,12 @@
 """The Agent's graph: take the question in, let the model read store and draft an answer,
 fill the draft's slots, check it against what was read, and only then attach it.
 
-    ingress -> read -> answer -> END
-                        answer -> cite_start -> cite_wait (loops) -> cite_report -> END
-    ingress -> propose -> END                          (a Propose button, no model)
-    ingress -> search -> cite_start -> ...             (a Search button, no model)
-    ingress -> outcome -> END                          (what came of a card, no model)
+    take_question -> read -> answer -> END
+        answer -> start_cite_search -> follow_cite_search (loops) -> report_cite_search -> END
+    take_question -> propose -> END                    (a Propose button, no model)
+    take_question -> search -> start_cite_search -> ...     (a Search button, no model)
+    take_question -> outcome -> END                    (what came of a card, no model)
+    take_question -> fresh_start -> END                (Start fresh, no model)
 
 `answer` runs the model loop (`create_agent`, tools read store), renders the draft and
 checks it (grounding.py). A draft that fails goes back once with what failed; a second
@@ -14,6 +15,9 @@ search and the guard lets it through, cite searches the journals (cite_flow.py):
 starts it, follows it and writes every sentence of what it found. The graph holds no
 serving code and no checkpointer; the server supplies both. This file is wiring only:
 each node is in `nodes/`, and what they share in `deps.py`.
+
+Every node and router has a name saying what it does: LangSmith shows each as a row of
+the trace, and a router that is a lambda or a `partial` has no name ("Unnamed").
 """
 
 from functools import partial
@@ -23,7 +27,7 @@ from langgraph.graph import END, START, StateGraph
 
 from src.agent.config import CITE_POLL_SECONDS
 from src.agent.deps import UNSET, make_deps
-from src.agent.nodes import actions, answer, ingress, read
+from src.agent.nodes import actions, answer, read, take_question
 from src.agent.nodes import cite as searching
 from src.agent.state import AgentState
 from src.clients.cite_service import CiteService
@@ -44,34 +48,40 @@ def build_graph(
     deps = make_deps(store, model, cite, writer, cite_poll)
 
     builder = StateGraph(AgentState)
-    builder.add_node("ingress", ingress.ingress)
+    builder.add_node("take_question", take_question.take_question)
     builder.add_node("read", partial(read.read, deps))
     builder.add_node("answer", partial(answer.answer, deps))
     builder.add_node("propose", partial(actions.propose, deps))
     builder.add_node("search", partial(actions.search, deps))
     builder.add_node("outcome", actions.outcome)
     builder.add_node("fresh_start", actions.fresh_start)
-    builder.add_node("cite_start", partial(searching.cite_start, deps))
-    builder.add_node("cite_wait", partial(searching.cite_wait, deps))
-    builder.add_node("cite_report", partial(searching.cite_report, deps))
+    builder.add_node("start_cite_search", partial(searching.start_cite_search, deps))
+    builder.add_node("follow_cite_search", partial(searching.follow_cite_search, deps))
+    builder.add_node("report_cite_search", partial(searching.report_cite_search, deps))
 
-    def searching_next(state: AgentState) -> str:
-        return "cite_start" if state.get("cite_job") else END
+    def search_asked(state: AgentState) -> str:
+        return "start_cite_search" if state.get("cite_job") else END
 
-    builder.add_edge(START, "ingress")
+    def search_started(state: AgentState) -> str:
+        return "follow_cite_search" if state.get("cite_job") else END
+
+    def still_searching(state: AgentState) -> str:
+        return searching.still_searching(deps, state)
+
+    builder.add_edge(START, "take_question")
     builder.add_conditional_edges(
-        "ingress", ingress.route_in, ["read", "propose", "search", "outcome", "fresh_start"]
+        "take_question",
+        take_question.route_question,
+        ["read", "propose", "search", "outcome", "fresh_start"],
     )
     builder.add_edge("read", "answer")
-    builder.add_conditional_edges("answer", searching_next, ["cite_start", END])
-    builder.add_conditional_edges("search", searching_next, ["cite_start", END])
+    builder.add_conditional_edges("answer", search_asked, ["start_cite_search", END])
+    builder.add_conditional_edges("search", search_asked, ["start_cite_search", END])
+    builder.add_conditional_edges("start_cite_search", search_started, ["follow_cite_search", END])
     builder.add_conditional_edges(
-        "cite_start", lambda s: "cite_wait" if s.get("cite_job") else END, ["cite_wait", END]
+        "follow_cite_search", still_searching, ["follow_cite_search", "report_cite_search"]
     )
-    builder.add_conditional_edges(
-        "cite_wait", partial(searching.searching, deps), ["cite_wait", "cite_report"]
-    )
-    builder.add_edge("cite_report", END)
+    builder.add_edge("report_cite_search", END)
     builder.add_edge("propose", END)
     builder.add_edge("outcome", END)
     builder.add_edge("fresh_start", END)

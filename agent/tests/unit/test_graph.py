@@ -204,7 +204,7 @@ def test_a_stopped_run_does_not_leave_the_last_answer_against_the_new_question(w
     thread = {"configurable": {"thread_id": "t"}}
     ask(world, None, "Who owns this section?", [s01], graph=graph, config=thread, msg_id="q1")
     graph.invoke(
-        {"messages": [HumanMessage("second", id="q2")]}, thread, interrupt_after=["ingress"]
+        {"messages": [HumanMessage("second", id="q2")]}, thread, interrupt_after=["take_question"]
     )
     state = graph.get_state(thread).values
     assert state["messages"][-1].id == "q2"
@@ -643,3 +643,11 @@ def test_questions_asked_at_once_each_keep_their_own_reads(world):
         [statement] = out["answer"]["statements"]
         assert statement["kind"] == "fact", out["blocked"]
         assert statement["refs"][0]["id"] == next(c["id"] for c in claims if stated(c))
+
+
+def test_every_router_has_a_name_for_the_trace(world):
+    # LangSmith shows a router as a row named after its function; a lambda or a
+    # functools.partial has none, and the row reads "Unnamed".
+    graph = build_graph(store=FakeStore(world).client(), model=scripted())
+    names = [b.path.name for branches in graph.builder.branches.values() for b in branches.values()]
+    assert names and all(names)

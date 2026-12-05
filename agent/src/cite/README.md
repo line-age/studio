@@ -233,12 +233,12 @@ static `result.html`.
 
 `LocalCite` (`src/clients/cite_local.py`) starts one search at a time in a worker
 thread: `graph.stream({"section": ...}, stream_mode=["custom", "values"])`. Progress
-lines become the search's steps; the last state's `result` is what `cite_report`
+lines become the search's steps; the last state's `result` is what `report_cite_search`
 reads (`src/flows/cite_result.py`, against `contract/cite-result.schema.json`). The
 models are made on the first search, so the service starts with no key. The engine runs
 untraced, whatever `AGENT_TRACING` says.
 
-Stopping: the Agent's graph touches the run on every pass of `cite_wait`. When nothing
+Stopping: the Agent's graph touches the run on every pass of `follow_cite_search`. When nothing
 has touched it for 15 seconds (Studio's Stop ended the graph's run), or after 20
 minutes, the watcher sets the run's stop event; `stop.check()` raises before the next
 model call. The model call in flight finishes and is discarded, and the search ends

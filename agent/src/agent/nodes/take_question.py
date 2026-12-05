@@ -7,7 +7,7 @@ from src.agent.secrets import redact
 from src.agent.state import AgentState
 
 
-def ingress(state: AgentState) -> dict:
+def take_question(state: AgentState) -> dict:
     """Take in one question. Only a person's message may come from outside.
 
     The service has no sign-in, so anything can be posted to it. A system, tool or
@@ -57,7 +57,7 @@ def _without_secrets(message: HumanMessage) -> HumanMessage | None:
     return message.model_copy(update={"content": content, "additional_kwargs": kwargs})
 
 
-def route_in(state: AgentState) -> str:
+def route_question(state: AgentState) -> str:
     """A question goes to `read`; a button press to its own node."""
     message = last_message(state)
     try:

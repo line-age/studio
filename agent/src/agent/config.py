@@ -46,7 +46,7 @@ HISTORY_TURNS = 4
 HISTORY_ANSWER_CHARS = 500
 HISTORY_QUESTION_CHARS = 300
 
-# How long one pass of `cite_wait` waits for news before the graph shows what it has.
+# How long one pass of `follow_cite_search` waits for news before the graph shows what it has.
 CITE_POLL_SECONDS = 2.0
 # Step lines kept from a search: the latest ones, as a person follows them.
 CITE_STEPS = 40

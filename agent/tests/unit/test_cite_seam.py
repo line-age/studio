@@ -55,7 +55,7 @@ def service(request):
 
 
 def follow(run, seconds: float = 20.0) -> list[str]:
-    """Follow a search to its end as `cite_wait` does: touch, take the lines."""
+    """Follow a search to its end as `follow_cite_search` does: touch, take the lines."""
     lines, deadline = [], time.monotonic() + seconds
     while not run.done():
         assert time.monotonic() < deadline, "the search did not end"

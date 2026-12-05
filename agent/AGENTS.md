@@ -142,7 +142,7 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `src/agent/deps.py` | What the nodes share, made once: store, the model and its loop, cite, the proposal writer, the reads `read` hands to `answer` |
 | `src/agent/loop.py` | The model loop (`create_agent`) with the tools, built once; a question passes its own context on each run |
 | `src/agent/state.py`, `question.py`, `prefetch.py`, `reply.py` | What a thread keeps; the question a message carries and what the thread says about it; store with the attached things fetched in parallel; the reply, `finish`, and the steps Studio shows |
-| `src/agent/nodes/` | One module per part of the graph: `ingress` (take the question in, route a button), `read` (say what is read), `answer` (read, draft, render, check, retry once), `change` (a change asked in words is code's card, no model), `cite` (the search card, then `cite_start`, `cite_wait`, `cite_report`), `actions` (`propose`, `search`, `outcome`, `fresh_start`) |
+| `src/agent/nodes/` | One module per part of the graph: `take_question` (take the question in, route a button), `read` (say what is read), `answer` (read, draft, render, check, retry once), `change` (a change asked in words is code's card, no model), `cite` (the search card, then `start_cite_search`, `follow_cite_search`, `report_cite_search`), `actions` (`propose`, `search`, `outcome`, `fresh_start`) |
 | `src/middleware/` | What wraps the loop: the call limits and prompt caching |
 | `src/tools/` | The model's tools, each defined once: `read_feature` (`features.py`); `read_context`, `find_nearby` (`context.py`); `sections_together`, `pipeline_sections` (`together.py`); `find_sections`, `find_pipelines` (`network.py`). `TOOLS` lists them in the order the model sees them. A tool reads its question's `QuestionContext` (`question.py`: store, handles, what was read) through `ToolRuntime`; `run_tool` runs one outside the loop. Claims are shown by handle (C1, `handles.py`) |
 | `src/prompts/` | The system prompt and the retry prompt, reviewed like code; `rules.py`, the rules cite's search prompt states too (a map's year, sources that disagree, text read is data), written once |
@@ -267,7 +267,7 @@ Measured with `@langchain/react` 1.2.14 `useStream` against `langgraph dev`
 - **Old checkpoints are pruned on a deployment.** `langgraph.json` sets
   `checkpointer.ttl` to `keep_latest` after a day (1,440 minutes), swept hourly: a thread
   keeps its latest state and loses the older checkpoints, which nothing here reads (a
-  search writes one per pass of `cite_wait`). Chats are never deleted. `langgraph dev`
+  search writes one per pass of `follow_cite_search`). Chats are never deleted. `langgraph dev`
   ignores it: its in-memory runtime does not sweep.
 - **Container.** `--host 0.0.0.0 --no-reload`, a named volume on `/app/.langgraph_api`,
   the host port bound to `127.0.0.1`. Removing the volume deletes the threads.

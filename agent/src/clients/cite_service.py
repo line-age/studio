@@ -1,7 +1,7 @@
 """What the graph needs of a search: start one for one section, follow it, stop it.
 
 A search takes minutes, so it runs in a background thread of this process. The graph
-polls it (`cite_wait`), and each poll counts as a touch: when nothing has touched a
+polls it (`follow_cite_search`), and each poll counts as a touch: when nothing has touched a
 search for `IDLE_SECONDS` (Studio's Stop ended the graph's run), the search is
 cancelled. One search runs at a time: the engine's caches are not locked, and the chat
 is one shared thread anyway.

@@ -177,7 +177,7 @@ def with_search(deps: Deps, state, draft, rendered, read, message, tools, seen, 
     return {**out, "cite": cite_state, "cite_job": job}
 
 
-def cite_start(deps: Deps, state: AgentState) -> dict:
+def start_cite_search(deps: Deps, state: AgentState) -> dict:
     job = dict(state["cite_job"] or {})
     ask = ask_of(job)
 
@@ -233,7 +233,7 @@ def cite_start(deps: Deps, state: AgentState) -> dict:
     return out
 
 
-def cite_wait(deps: Deps, state: AgentState) -> dict:
+def follow_cite_search(deps: Deps, state: AgentState) -> dict:
     """One pass: wait a little for news from the search, then show it. The graph
     loops here until the search ends; each pass tells cite someone is still there."""
     run = deps.cite.get(state["cite_job"]["run"])
@@ -258,12 +258,12 @@ def cite_wait(deps: Deps, state: AgentState) -> dict:
     return {"steps": [*others, *cited]}
 
 
-def searching(deps: Deps, state: AgentState) -> str:
+def still_searching(deps: Deps, state: AgentState) -> str:
     run = deps.cite.get(state["cite_job"]["run"])
-    return "cite_report" if run is None or run.done() else "cite_wait"
+    return "report_cite_search" if run is None or run.done() else "follow_cite_search"
 
 
-def cite_report(deps: Deps, state: AgentState) -> dict:
+def report_cite_search(deps: Deps, state: AgentState) -> dict:
     store = deps.store
     job = state["cite_job"]
     run = deps.cite.get(job["run"])

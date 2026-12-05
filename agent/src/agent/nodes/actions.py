@@ -161,7 +161,7 @@ def search(deps: Deps, state: AgentState) -> dict:
     )
     out = finish(Answer(statements=[line]), message, [], seen)
     out["steps"] = [{"text": "Starting the search", "done": False}]
-    # Marked run only once cite has started it (cite_start): a search that could
+    # Marked run only once cite has started it (start_cite_search): a search that could
     # not start can be pressed again.
     job = {k: v for k, v in job.items() if k != "hints"}
     return {**out, "cite_job": {**job, "offer": offer_id}}
