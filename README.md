@@ -145,7 +145,7 @@ With the Agent (store's data only):
 
 ```sh
 cd agent
-cp .env.example .env   # ANTHROPIC_API_KEY, STORE_URL, STORE_CITE_TOKEN; CITE_URL for searches
+cp .env.example .env   # ANTHROPIC_API_KEY, STORE_URL, STORE_CITE_TOKEN; the search needs only the key
 uv sync && uv run python serve.py   # port 47190
 ```
 

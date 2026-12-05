@@ -1,34 +1,17 @@
 # sources
 
-Everything the agent knows about a source goes through the `SourceAdapter` contract in
-`base.py`: `search(query) -> SearchResult` and `get_page(issue_id, leaf) -> Page`, with
-`SourceUnavailable` (retryable) and `NotInCorpus` (the page or issue does not exist
-here). Nodes and tools never call a source's HTTP API directly, so a Corpus API adapter
-can replace Internet Archive without touching the agent, verifier or report.
+A document is one web address read as plain text (`base.py`): its words in reading
+order, the paragraph each stands in, a title and a date when the source gives one. No
+page images, no word positions.
 
-## Internet Archive (`internet_archive.py`)
+- `web.py` fetches an address on the list in `config/sources.toml` and no other. Two
+  routes: `internet_archive` reads an item's plain text file and catalogue record;
+  `html` reads a page's visible text. A refusal, a page that needs a browser or a file
+  that is not text is `NotReadable`, recorded as not read. Every document read is kept
+  as one gzipped file in the cache; with `offline=True` only those files are read.
+- `corpus.py` is the place kept for corpus. It searches nothing yet and raises
+  `CorpusNotAvailable`.
 
-- **Issues** are found by identifier prefix per journal (`config/journals.toml`); the
-  identifier encodes date, volume and number. Searches walk issues nearest the map year
-  first, up to `max_issues_per_query`.
-- **Search** runs locally over each issue's per-page OCR text (`_hocr_searchtext` split
-  by `_hocr_pageindex`), using the same OCR-tolerant normalizer as the verifier.
-- **Pages** come from `_djvu.xml` (words, boxes, paragraphs) with printed page labels
-  from `_page_numbers.json`. Leaves are 0-based in every file.
-- **Cache**: files are kept under `.data/ia/{issue_id}/` with IA's names (`_djvu.xml`
-  gzipped). The cache is disposable.
-
-Evidence for these choices is in `../docs/reference/source-evidence.md`.
-
-## Offline mode and the fixture corpus
-
-`InternetArchive(journals, "tests/fixtures/ia", offline=True)` reads only files already
-in that directory and never opens a connection; anything else raises `NotInCorpus`,
-which tools return to the model as "issue not available". The fixture corpus is closed:
-full files for a fixed set of issues, added only with
-
-```sh
-uv run python -m scripts.record <issue_id>…
-```
-
-Add an issue only when a test or eval case needs it, and never edit fixture files by hand.
+The recorded documents for tests are in `tests/cite/fixtures/web/`: short passages of
+public journal issues, cut to the paragraphs the tests read. Add one only when a test
+needs it, with `uv run python -m src.cite.scripts.record <url>` (free; no model).

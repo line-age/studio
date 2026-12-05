@@ -1,22 +1,22 @@
-# evals
+# evals of cite, the search engine
 
 Evals answer one question each. One layer is free and runs in the normal test suite;
 two call the real model and cost money: ask before running one. Pages are read only
-from the documents recorded in `tests/fixtures/web/` unless `--live` is given; the
+from the documents recorded in `tests/cite/fixtures/web/` unless `--live` is given; the
 model's own web search runs either way (about a cent a search, plus tokens).
 
 | Layer | Question | Data | Runs | Cost |
 |---|---|---|---|---|
-| Use cases | Given a section, does the agent produce the right claims, read the right pages, avoid traps and leave unknowns unknown? | `data/e2e.jsonl` | `python -m evals.experiment` | ~$0.20–0.50 per case per repeat |
-| Judge | Does the judge tell this line from another line, fed exactly as the agent feeds it? | `data/judge.jsonl` | `python -m evals.run --layer judge` | ~$0.02 per pair |
+| Use cases | Given a section, does the agent produce the right claims, read the right pages, avoid traps and leave unknowns unknown? | `data/e2e.jsonl` | `python -m evals.cite.experiment` | ~$0.20–0.50 per case per repeat |
+| Judge | Does the judge tell this line from another line, fed exactly as the agent feeds it? | `data/judge.jsonl` | `python -m evals.cite.run --layer judge` | ~$0.02 per pair |
 | Code checks | Do the verifier and the scorer reject every altered real passage and accept faithful OCR variants? | `data/passages.jsonl` + `mutations.py` | `pytest` | free |
 
 ## Use cases
 
 ```sh
-uv run --env-file .env python -m evals.experiment --repeat 3          # LangSmith experiment
-uv run --env-file .env python -m evals.experiment --repeat 3 --local  # same, no LangSmith
-uv run --env-file .env python -m evals.experiment --case centralia_trap --local
+uv run --env-file .env python -m evals.cite.experiment --repeat 3          # LangSmith experiment
+uv run --env-file .env python -m evals.cite.experiment --repeat 3 --local  # same, no LangSmith
+uv run --env-file .env python -m evals.cite.experiment --case centralia_trap --local
 ```
 
 Each line of `data/e2e.jsonl` is a use case:

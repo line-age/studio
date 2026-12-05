@@ -1,7 +1,8 @@
 # AGENTS.md: the Studio Agent
 
 The service that answers Lineage Studio's chat. It reads `store`, searches our sources
-with `cite` when the person presses Search, and writes only one thing, on the person's
+with `cite` (its search subagent, `src/cite`, run in this process) when the person
+presses Search, and writes only one thing, on the person's
 button: a finding they pressed Propose on, as a candidate claim. A change the person asks
 for in words comes back as a card that Studio makes, as the person, on Approve
 (2026-11-23, plan `2026-11-23-001`). What
@@ -27,7 +28,10 @@ questions (B8). Behaviours are added one at a time, each with its eval first.
 - **This repo is public.** Prompts, fixtures, eval cases, saved reports and examples hold
   invented data only. Never a real section, company, map, sheet, person or host. A
   failure seen on real data becomes a case only after it is rewritten on an invented
-  world.
+  world. One exception, decided 2026-12-05: the search engine's recorded pages
+  (`tests/cite/fixtures/web/`) are short passages of public journal issues, cut to the
+  paragraphs its tests read, and its tests and eval cases (`evals/cite/`) quote them.
+  Nothing from store, the research group's files or a real run goes there.
 - **No citation, no claim.** The Agent says only what its tools returned in this run.
   Where store has nothing the answer is "Store does not say". Never fill a gap.
 - **Code checks, not the prompt.** Every answer passes the grounding check before it is
@@ -75,14 +79,18 @@ questions (B8). Behaviours are added one at a time, each with its eval first.
   against it in `ProposalClient.propose`, so a claim that breaks it is never sent.
   Studio's frontend reads the same file (`frontend/src/data/edit-rules.ts`, its own copy,
   held equal by a test); change both copies together.
-- **cite is a service, never imported.** It is reached over HTTP (`cite_client.py`,
-  `CITE_URL`); its code, prompts and fixtures stay out of this public repo. Code checks
-  every search request (`cite_flow.check_request`): places, years and turned-down values
-  come only from the person's words, store or an earlier finding. Code writes every
-  sentence about what cite found; the model can only name a finding by handle (F1).
-  cite's result is read through `cite_result.py` (schema 0.4): cite searches the web,
-  limited to its own list of sources, and its code gives each claim a confidence from
-  0 to 1 with the checks behind it. A claim cite marks a lead is shown and is never
+- **cite is the search subagent, started by code.** Its engine is `src/cite` (its own
+  README: graph, verifier, confidence, sources), run in this process by `LocalCite`
+  (`src/clients/cite_local.py`), one search at a time, behind `cite_service.py`. The
+  answering model never calls it and has no search or page-reading tool: only the
+  person's Search starts it. It runs untraced, whatever `AGENT_TRACING` says. Code
+  checks every search request (`cite_flow.check_request`): places, years and
+  turned-down values come only from the person's words, store or an earlier finding.
+  Code writes every sentence about what cite found; the model can only name a finding
+  by handle (F1). The result is read through `cite_result.py` (schema 0.4, checked
+  against `contract/cite-result.schema.json` by the engine's tests): cite searches the
+  web, limited to its own list of sources, and its code gives each claim a confidence
+  from 0 to 1 with the checks behind it. A claim cite marks a lead is shown and is never
   offered to Propose, and neither the model nor this service changes the number. Every
   report says what was searched (corpus, then the web); a search that could not run is
   said as that, never as "not found".
@@ -116,6 +124,9 @@ people and for agents working here.
   change, record only the stale cases: `--live --stale --yes`.
 - **Never** more than one live run for one change, never a run repeated three times to
   be sure, never cite in a batch: one search per explicit request.
+- **The search's own evals and scripts are paid too**: `evals.cite.experiment`,
+  `evals.cite.run` and `src.cite.scripts.run` call the model (prices in
+  `evals/cite/README.md`). The same rule: ask first.
 
 ## Layout
 
@@ -126,7 +137,7 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | --- | --- |
 | `graph.py` | Exposes the graph to the server (`langgraph.json`). Nothing else |
 | `serve.py` | Starts the service: decides tracing, then hands over to `langgraph dev` |
-| `src/agent/config.py` | Settings from the environment, the tracing switch, and every limit (tool and model calls per question, context per question, history shown, cite's polling) |
+| `src/agent/config.py` | Settings from the environment, the tracing switch, and every limit (tool and model calls per question, context per question, history shown, how often a search is polled) |
 | `src/agent/graph.py` | `build_graph`: the nodes and edges, wiring only. No serving code, no checkpointer |
 | `src/agent/deps.py` | What the nodes share, made once: store, the model and its loop, cite, the proposal writer, the reads `read` hands to `answer` |
 | `src/agent/loop.py` | The model loop (`create_agent`) with the tools, built once; a question passes its own context on each run |
@@ -138,10 +149,12 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `src/answer/` | `schemas.py` (the question, the draft the model writes, the answer Studio renders), `render.py` (the fixed lines, and the one place values become words), `prose.py` (an answer in the model's own words), `grounding.py` (the check every answer passes before it is shown) |
 | `src/worked_out/` | What code works out: `context.py` (printings, ends, links, drawn touching), `geometry.py` (the 50 m rule), `leads.py` (seven fixed rules), `pack.py` (the section pack, cite's brief), `together.py`, `network.py`, `states.py`, `places.py` |
 | `src/flows/` | `change_flow.py` (a change asked in words: what code reads, its checks, its card and lines), `cite_flow.py` (the search guard, "Cite so far", every sentence about a search), `cite_input.py` (a section as cite takes it in), `cite_result.py` (what is read of cite's result) |
-| `src/clients/` | `store_client.py` (store over HTTP, GET only, a listed set of fields), `store_writer.py` (the one write, `POST /bundles`), `cite_client.py` (one search at a time in a background thread), `value_rules.py` (what a value may be) |
+| `src/clients/` | `store_client.py` (store over HTTP, GET only, a listed set of fields), `store_writer.py` (the one write, `POST /bundles`), `cite_service.py` (what the graph needs of a search: start, follow, stop; the idle rule), `cite_local.py` (the engine in a worker thread), `value_rules.py` (what a value may be) |
+| `src/cite/` | The search engine: one section in, checked citations out. Its README says how it works and its rules |
 | `contract/` | The question, the answer and the section pack as JSON Schema, with examples (one invented pack is the golden cite brief); checked against the code. Also store's bundle (`store-bundle.schema.json`), vendored, and `composer-examples.json` (Studio keeps a copy) |
 | `evals/` | Cases, checks, gates, runs and reports (`evals/README.md`); `make_world.py` and `worlds/` (the invented store states), `fake_store.py`, `fake_cite.py` |
 | `tests/unit/`, `tests/evals/` | Offline: no network, no key, no trace. `tests/support.py` has the scripted model and `bound_tools` (the tools bound to one question) |
+| `tests/cite/`, `evals/cite/` | The search engine's tests (offline, on recorded pages, with 15 golden results in `tests/cite/golden/`) and its evals, two layers of which are paid (`evals/cite/README.md`) |
 | `Dockerfile` | The service for a local stack |
 
 ## Commands
@@ -154,6 +167,8 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `uv run pytest -q --cov=src --cov-branch` | The same, with line and branch coverage |
 | `uv run python serve.py` | Serve the graph locally on port 47190. Always start it this way |
 | `uv run python -m evals.make_world` | Rewrite `evals/worlds/small.json` after changing the generator |
+| `uv run python -m src.cite.scripts.record <url>` | Record a page for the search's tests. Free: fetches text, calls no model |
+| `GOLDEN_WRITE=1 uv run pytest tests/cite/test_golden.py` | Rewrite the search's golden results, only on purpose |
 
 The port is fixed in the controlplane's `ports.md`.
 

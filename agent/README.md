@@ -24,8 +24,8 @@ not used yet.
 - **A code check on every answer** before it is shown; a draft that fails goes back to
   the model once, then a fixed line.
 - **A change asked for in words** comes back as a card that Studio makes on Approve.
-- **Searching our sources with `cite`** waits for the person's Search; a finding
-  reaches store only on Propose.
+- **Searching our sources with `cite`**, the search subagent in `src/cite`, waits for
+  the person's Search; a finding reaches store only on Propose.
 
 ## Quick start
 
@@ -55,7 +55,9 @@ Copy `.env.example` to `.env` (git ignores it). No key or token has a default.
 | `STORE_URL` | Store, read with GET only | `http://localhost:47110` |
 | `STORE_TOKEN` | A read token for store; empty sends none | empty |
 | `STORE_CITE_TOKEN` | The one write: a pipeline token for `cite@<version>` | empty: Propose fails |
-| `CITE_URL` | cite's Agent Server; empty means no search | empty |
+| `SEARCH` | `off`: no search can start | on |
+| `CITE_AGENT_MODEL`, `CITE_JUDGE_MODEL` | The search's two models | `anthropic:claude-sonnet-5-5` |
+| `CITE_USER_AGENT` | Sent with every page the search fetches | `lineage-cite/0.1` |
 | `AGENT_TRACING` | The only switch for tracing to LangSmith | `false` |
 | `LANGSMITH_API_KEY`, `LANGSMITH_AGENT_ID`, `LANGSMITH_AGENT_ENVIRONMENT` | Where traces go | see `.env.example` |
 
@@ -93,13 +95,15 @@ agent/
 │   ├── answer/              # schemas, render, prose, grounding
 │   ├── worked_out/          # context, geometry, leads, pack, together, network, states, places
 │   ├── flows/               # change_flow, cite_flow, cite_input, cite_result
-│   └── clients/             # store_client, store_writer, cite_client, value_rules
+│   ├── clients/             # store_client, store_writer, cite_service, cite_local, value_rules
+│   └── cite/                # the search engine, run in this process (its README)
 ├── contract/                # JSON Schemas shared with Studio, store and cite
 ├── data/                    # US places and states
-├── evals/                   # cases, invented worlds, fakes, runs
+├── evals/                   # cases, invented worlds, fakes, runs; cite/: the search's evals
 └── tests/
     ├── unit/
-    └── evals/
+    ├── evals/
+    └── cite/                # the search engine's tests and recorded pages
 ```
 
 ## How it works
@@ -131,7 +135,7 @@ flowchart TD
     ingress -->|Search on a search card| search["<b>search</b><br/>the request the thread kept, once"]
     ingress -->|what came of a card| outcome["<b>outcome</b><br/>recorded in the thread<br/>no model, no write"]
     ingress -->|Start fresh| fresh["<b>fresh_start</b><br/>the messages go<br/>what cite found stays"]
-    search --> cite["<b>cite_start, cite_wait, cite_report</b><br/>cite over HTTP, followed step by step<br/>code writes every sentence about a finding"]
+    search --> cite["<b>cite_start, cite_wait, cite_report</b><br/>cite in this process, followed step by step<br/>code writes every sentence about a finding"]
     cite --> F(["Studio: a card per finding<br/>Propose or Dismiss"])
 
     read["<b>read</b><br/>read what is attached and its pipelines, at once<br/>steps: what was read, what comes next"] --> answer
