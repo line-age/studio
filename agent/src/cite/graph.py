@@ -36,6 +36,7 @@ from src.cite.sources import corpus
 from src.cite.sources.base import SourceUnavailable
 from src.cite.terms import InvalidSection, load_section, search_terms
 from src.cite.tools import TOOLS
+from src.clients.model_errors import kind_of
 
 # A paused provider turn is taken up again at most this many times in one model call.
 PAUSES = 3
@@ -81,6 +82,7 @@ def agent(state: SectionState, config: RunnableConfig, runtime: Runtime[CiteCont
         return {
             "status": "failed",
             "reason": f"agent stopped: {type(e).__name__}: {e}"[:500],
+            "failure": kind_of(e),
         }
 
 

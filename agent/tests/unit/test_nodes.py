@@ -202,7 +202,7 @@ def test_a_search_offered_then_store_gone_says_why_on_search(world):
     assert texts(after) == [FIXED_LINES["store_unreachable"]]
 
 
-def test_search_with_no_cite_is_refused(world):
+def test_search_with_search_off_says_so_and_not_that_it_failed(world):
     s01 = world["codes"]["s01"]
     chat = Chat(world, request(s01, places=["Sampleton"]))
     out = chat.ask("Find the owner, through Sampleton.", [s01], press=False)
@@ -222,7 +222,7 @@ def test_search_with_no_cite_is_refused(world):
         },
     )
     after = graph.invoke({"messages": [message]}, {"configurable": {"thread_id": "t"}})
-    assert texts(after) == [CITE_LINES["failed"]]
+    assert texts(after) == [CITE_LINES["search_off"]]
 
 
 # propose and outcome

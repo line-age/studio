@@ -35,6 +35,7 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
         return RunResult(
             status=status,
             reason=state.get("reason", ""),
+            failure=state.get("failure"),
             section=section or {},
             terms=state.get("terms"),
             searched=steps if state.get("terms") else [],

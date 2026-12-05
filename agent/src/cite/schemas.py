@@ -241,6 +241,8 @@ class RunResult(BaseModel):
     schema_version: str = RESULT_SCHEMA_VERSION
     status: Literal["ok", "invalid", "failed"]
     reason: str = ""
+    # What failed, when the run failed on its model.
+    failure: Literal["no_access", "timed_out", "busy", "other"] | None = None
     section: dict[str, Any]
     terms: SearchTerms | None = None
     citations: list[Citation] = []
@@ -291,6 +293,7 @@ class SectionState(TypedDict, total=False):
     usage: Annotated[list[Usage], merge_by_id]
     status: Literal["running", "invalid", "failed"]
     reason: str
+    failure: Literal["no_access", "timed_out", "busy", "other"]
     started: float
     result: dict[str, Any]
 

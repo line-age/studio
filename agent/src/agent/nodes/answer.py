@@ -25,6 +25,7 @@ from src.agent.state import AgentState
 from src.answer.grounding import problems_of, reads_from
 from src.answer.render import FIXED_LINES, Unfillable, failure, feature_name, render, say_once
 from src.answer.schemas import Answer, Draft, DraftRef, Question, Ref, Statement
+from src.clients import model_errors
 from src.clients.store_client import StoreError
 from src.flows import change_flow, cite_flow
 from src.prompts.retry import RETRY
@@ -182,11 +183,21 @@ def _point_unknowns_at_the_attached_thing(draft: Draft, question: Question, read
             statement.refs.append(DraftRef(key=key, type="feature", id=attached[0]))
 
 
+# What a model's failure is said as (src/clients/model_errors.py).
+_MODEL_LINES = {
+    "no_access": "model_no_access",
+    "timed_out": "model_timed_out",
+    "busy": "model_busy",
+}
+
+
 def _passes(error: Exception) -> bool:
     """A model error worth one more try: the connection dropped or timed out, or the
     model was rate-limited, overloaded or failed on its side."""
     import anthropic
 
+    if not model_errors.worth_retrying(error):
+        return False  # no access is no access the second time
     if isinstance(error, anthropic.APITimeoutError):
         return False  # the client already waited and retried; once more would double it
     if isinstance(error, anthropic.APIConnectionError):
@@ -318,7 +329,8 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
                 blocked.append(["the answer was cut off at the output limit (max_tokens)"])
                 return finish(failure("check_failed"), message, tools, seen, blocked, steps=steps)
             blocked.append([f"the run failed: {type(error).__name__}: {str(error)[:300]}"])
-            return finish(failure("model_failed"), message, tools, seen, blocked, steps=steps)
+            line = _MODEL_LINES.get(model_errors.kind_of(error), "model_failed")
+            return finish(failure(line), message, tools, seen, blocked, steps=steps)
         run = result["messages"][len(messages) :]
         tools += [c["name"] for m in run if isinstance(m, AIMessage) for c in m.tool_calls]
         artifacts += [m.artifact for m in run if isinstance(m, ToolMessage) and m.artifact]

@@ -78,6 +78,20 @@ CITE_LINES = {
         "by. Which towns does it run between or through?"
     ),
     "failed": "The search could not finish. Nothing was found and nothing was written.",
+    "failed_no_access": (
+        "The search could not run: its model refused the key, or the account has no credit "
+        "left. Searching again will not help: tell whoever runs the Agent. Nothing was "
+        "found and nothing was written."
+    ),
+    "failed_timed_out": (
+        "The search's model took too long to answer. Nothing was found and nothing was "
+        "written; search again in a minute."
+    ),
+    "failed_busy": (
+        "The search's model is busy right now. Nothing was found and nothing was written; "
+        "search again in a minute."
+    ),
+    "search_off": "Searching is turned off on this Agent, so nothing was searched.",
     "invalid": "cite could not search this section. Nothing was written.",
     "lost": "The search was lost, so nothing came back. Ask again.",
     "propose_words": (
@@ -263,6 +277,18 @@ def offer_line(attributes: list[str]) -> str:
     words = [_OFFER_WORDS.get(a, f"the {_what(a)}") for a in attributes]
     joined = words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
     return f"Search our sources for {joined}"
+
+
+def failed_line(kind: str | None) -> str:
+    """The line for a search that could not finish, by what failed
+    (`src/clients/model_errors.py`); today's line for anything else."""
+    return CITE_LINES.get(f"failed_{kind}", CITE_LINES["failed"]) if kind else CITE_LINES["failed"]
+
+
+def starting_line(ask: CiteAsk, subject: str) -> str:
+    """Said between the press and the search starting; `looking_line` once it has."""
+    what = " and the ".join(_what(a) for a in ask.attributes)
+    return f"Starting the search for the {what} of {subject}."
 
 
 def looking_line(ask: CiteAsk, subject: str) -> str:
@@ -465,7 +491,7 @@ def report(
     """What cite found and did not, for one search, all in code's words."""
     feature = Ref(type="feature", id=section_id, label=subject)
     if result.status != "ok":
-        line = CITE_LINES["invalid" if result.status == "invalid" else "failed"]
+        line = CITE_LINES["invalid"] if result.status == "invalid" else failed_line(result.failure)
         # A search that could not run says so, with what did and did not run: it is
         # never worded as "not found".
         return [

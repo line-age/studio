@@ -275,7 +275,7 @@ def cite_report(deps: Deps, state: AgentState) -> dict:
         report = [Statement(kind="searched", text=cite_flow.CITE_LINES["lost"], refs=[feature_ref])]
     elif run.result() is None:
         report = [
-            Statement(kind="searched", text=cite_flow.CITE_LINES["failed"], refs=[feature_ref])
+            Statement(kind="searched", text=cite_flow.failed_line(run.error()), refs=[feature_ref])
         ]
     else:
         try:

@@ -38,6 +38,16 @@ FIXED_LINES = {
     "store_unreachable": "The data cannot be reached right now, so I cannot answer. Your question is kept.",
     "store_refused": "I am not allowed to read the data right now. Your question is kept.",
     "model_failed": "The Agent could not finish. Your question is kept; try again.",
+    "model_no_access": (
+        "The Agent's model refused its key, or the account has no credit left. Trying again "
+        "will not help: tell whoever runs the Agent. Your question is kept."
+    ),
+    "model_timed_out": (
+        "The Agent's model took too long to answer. Your question is kept; try again in a minute."
+    ),
+    "model_busy": (
+        "The Agent's model is busy right now. Your question is kept; try again in a minute."
+    ),
     "stopped": "Stopped. Nothing was answered.",
     "what_is_meant": (
         "What do you mean? Attach the section, pipeline, claim or source you are asking about."

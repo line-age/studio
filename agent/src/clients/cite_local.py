@@ -21,6 +21,7 @@ from src.cite import stop
 from src.cite.graph import graph as cite_graph
 from src.cite.schemas import CiteContext
 from src.clients.cite_service import IDLE_SECONDS, CiteBusy, Run, watch
+from src.clients.model_errors import kind_of
 
 log = logging.getLogger(__name__)
 
@@ -99,7 +100,8 @@ class LocalCite:
         except stop.Stopped:
             pass  # recorded as stopped below
         except Exception as exc:  # noqa: BLE001 - any failure ends the search with a reason
-            error = f"cite failed ({type(exc).__name__})"
+            kind = kind_of(exc)
+            error = kind if kind != "other" else f"cite failed ({type(exc).__name__})"
             log.warning("cite failed: %s", type(exc).__name__)
         finally:
             if run.cancelled:

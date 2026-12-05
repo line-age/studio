@@ -84,7 +84,7 @@ def test_a_result_that_cannot_be_read_says_the_search_could_not_finish(world):
     assert out["cite"]["findings"] == {}
 
 
-def test_with_no_search_service_the_press_says_the_search_could_not_finish(world):
+def test_with_no_search_service_the_press_says_search_is_off(world):
     chat = Chat(world, request(world["codes"]["s01"], places=["Sampleton"]))
     offer = offer_of(chat, world)
     # As a service started with no search configured.
@@ -93,7 +93,7 @@ def test_with_no_search_service_the_press_says_the_search_could_not_finish(world
         if deps is not None and hasattr(deps, "cite"):
             deps.cite = None
     out = press(chat, offer)
-    assert texts(out) == [CITE_LINES["failed"]]
+    assert texts(out) == [CITE_LINES["search_off"]]
     assert chat.cite.inputs == []
 
 

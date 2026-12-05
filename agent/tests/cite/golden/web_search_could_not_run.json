@@ -11,6 +11,7 @@
   "web_searches": 1
  },
  "cutoff": null,
+ "failure": null,
  "limits": {
   "model_calls": {
    "allowed": 10,

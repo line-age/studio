@@ -146,12 +146,12 @@ def search(deps: Deps, state: AgentState) -> dict:
     if job.get("ran"):
         return say(cite_flow.CITE_LINES["already_searched"])
     if deps.cite is None:
-        return say(cite_flow.CITE_LINES["failed"])
+        return say(cite_flow.CITE_LINES["search_off"])
     ask = ask_of(job)
     ref = Ref(type="feature", id=job["section_id"], label=job["subject"])
     line = Statement(
         kind="citation_request",
-        text=cite_flow.looking_line(ask, job["subject"]),
+        text=cite_flow.starting_line(ask, job["subject"]),
         refs=[ref],
         request=CitationRequest(
             feature_id=job["section_id"],

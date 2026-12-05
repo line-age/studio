@@ -84,12 +84,9 @@ def test_twice_is_the_fixed_line():
     assert statements[0]["text"] == FIXED_LINES["model_failed"]
 
 
-# A timeout is not tried again here: the client already waited and retried it.
-@pytest.mark.parametrize(
-    "error",
-    [_status(400), ValueError("bad output"), anthropic.APITimeoutError(request=_request())],
-    ids=str,
-)
+# A timeout is not tried again here either (the client already waited and retried it);
+# it has its own line (tests/unit/test_failure_lines.py).
+@pytest.mark.parametrize("error", [_status(400), ValueError("bad output")], ids=str)
 def test_an_error_that_will_not_pass_is_not_retried(error):
     s01 = load_world("small")["codes"]["s01"]
     model = failing([error], [("read_feature", {"feature_id": s01})], _unknown_owner(s01))

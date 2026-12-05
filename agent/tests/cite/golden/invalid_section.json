@@ -4,6 +4,7 @@
  "claims": [],
  "cost": null,
  "cutoff": null,
+ "failure": null,
  "limits": null,
  "models": {
   "agent": "scripted",
