@@ -41,14 +41,10 @@ def altered_quotes(p: dict) -> list[Item]:
     m = re.search(r"\d+", q)
     if m:
         new = str(int(m.group()) + 6)
-        out.append(
-            _reject(p, "change_number", q[: m.start()] + new + q[m.end() :], new)
-        )
+        out.append(_reject(p, "change_number", q[: m.start()] + new + q[m.end() :], new))
     m = re.search(r"\b(is|was|will|are)\b ", q)
     if m:
-        out.append(
-            _reject(p, "insert_not", q[: m.end()] + "not " + q[m.end() :], "not")
-        )
+        out.append(_reject(p, "insert_not", q[: m.end()] + "not " + q[m.end() :], "not"))
     words = q.split()
     inner = [i for i, w in enumerate(words[2:-2], 2) if w.isalpha() and len(w) >= 4]
     if inner:
@@ -58,9 +54,7 @@ def altered_quotes(p: dict) -> list[Item]:
     town = next((t for t in p["section"]["places"] if t in q), None)
     if town and p.get("towns"):
         other = p["towns"][0]
-        out.append(
-            _reject(p, "swap_town", q.replace(town, other, 1), other.split()[0].lower())
-        )
+        out.append(_reject(p, "swap_town", q.replace(town, other, 1), other.split()[0].lower()))
     places = [t for t in p["section"]["places"] if t in q]
     if len(places) >= 2:
         a, b = places[:2]
@@ -97,9 +91,7 @@ def faithful(p: dict) -> list[Item]:
         cut = len(w) // 2
         hyphen = q.replace(w, f"{w[:cut]}-\n{w[cut:]}", 1)
         out.append(Item(p, "line_break_hyphen", hyphen, p["claims"], accept=True))
-    out.append(
-        Item(p, "extra_whitespace", q.replace(" ", "  \n", 3), p["claims"], accept=True)
-    )
+    out.append(Item(p, "extra_whitespace", q.replace(" ", "  \n", 3), p["claims"], accept=True))
     return out
 
 

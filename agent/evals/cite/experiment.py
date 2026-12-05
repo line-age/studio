@@ -106,15 +106,11 @@ def run_local(ctx, cases: list[dict], repeat: int, out: Path) -> dict:
                 results[case["id"]].append(failed(e, time.time() - started))
                 continue
             write_run(result, out / f"{case['id']}-{n}")
-            results[case["id"]].append(
-                record(case, result, ctx.source, time.time() - started)
-            )
+            results[case["id"]].append(record(case, result, ctx.source, time.time() - started))
     return layer(cases, results)
 
 
-def run_langsmith(
-    ctx, cases: list[dict], repeat: int, out: Path
-) -> tuple[dict, str | None]:
+def run_langsmith(ctx, cases: list[dict], repeat: int, out: Path) -> tuple[dict, str | None]:
     from langsmith import Client, evaluate
 
     from evals.cite.run import load_cases
@@ -133,9 +129,7 @@ def run_langsmith(
 
     def cite_scores(outputs: dict, reference_outputs: dict) -> dict:
         if not outputs or "status" not in outputs:
-            return {
-                "results": [{"key": "case_passed", "score": 0, "comment": "no result"}]
-            }
+            return {"results": [{"key": "case_passed", "score": 0, "comment": "no result"}]}
         return {"results": feedback(score(reference_outputs, outputs, ctx.source))}
 
     experiment = evaluate(
@@ -160,9 +154,7 @@ def run_langsmith(
         run = row["run"]
         seconds = (run.end_time - run.start_time).total_seconds() if run.end_time else 0
         if run.error or not run.outputs:
-            results[case["id"]].append(
-                failed(RuntimeError(run.error or "no output"), seconds)
-            )
+            results[case["id"]].append(failed(RuntimeError(run.error or "no output"), seconds))
             continue
         n = len(results[case["id"]]) + 1
         write_run(run.outputs, out / f"{case['id']}-{n}")
@@ -177,9 +169,7 @@ def layer(cases: list[dict], results: dict[str, list[dict]]) -> dict:
             case: {
                 "reviewed": reviewed(labels[case]),
                 "repeats": repeats,
-                "pass_rate": sum(r["passed"] for r in repeats) / len(repeats)
-                if repeats
-                else 0.0,
+                "pass_rate": sum(r["passed"] for r in repeats) / len(repeats) if repeats else 0.0,
             }
             for case, repeats in results.items()
         }
@@ -194,8 +184,7 @@ def sync_dataset(client, cases: list[dict]) -> None:
     if not client.has_dataset(dataset_name=DATASET):
         client.create_dataset(dataset_name=DATASET, description="cite-agent use cases")
     existing = {
-        (e.metadata or {}).get("case"): e
-        for e in client.list_examples(dataset_name=DATASET)
+        (e.metadata or {}).get("case"): e for e in client.list_examples(dataset_name=DATASET)
     }
     new = []
     for case in cases:
@@ -206,9 +195,7 @@ def sync_dataset(client, cases: list[dict]) -> None:
         if old is None:
             new.append({"inputs": inputs, "outputs": outputs, "metadata": metadata})
         elif (old.inputs, old.outputs, old.metadata) != (inputs, outputs, metadata):
-            client.update_example(
-                old.id, inputs=inputs, outputs=outputs, metadata=metadata
-            )
+            client.update_example(old.id, inputs=inputs, outputs=outputs, metadata=metadata)
     if new:
         client.create_examples(dataset_name=DATASET, examples=new)
     for stale in existing.values():
@@ -227,13 +214,7 @@ def print_e2e(e2e: dict, console: Console | None = None) -> None:
         runs = [r for r in data["repeats"] if r["status"] != "error"]
         errors = len(data["repeats"]) - len(runs)
         passes = sum(r["passed"] for r in data["repeats"])
-        style = (
-            "green"
-            if passes == len(data["repeats"])
-            else "red"
-            if passes == 0
-            else "yellow"
-        )
+        style = "green" if passes == len(data["repeats"]) else "red" if passes == 0 else "yellow"
         name = case + ("" if data["reviewed"] else " *")
         table.add_row(
             name,
@@ -244,22 +225,14 @@ def print_e2e(e2e: dict, console: Console | None = None) -> None:
             _total(runs, "forbidden", bad=True),
             ", ".join(sorted({r["trap"] for r in runs if r.get("trap")})) or "-",
             _mean([r["gold_read"] for r in runs if r.get("gold_read") is not None]),
-            _mean(
-                [
-                    r["expected_unknown"]
-                    for r in runs
-                    if r.get("expected_unknown") is not None
-                ]
-            ),
+            _mean([r["expected_unknown"] for r in runs if r.get("expected_unknown") is not None]),
             str(sum(r["for_review"] for r in runs)),
             _mean([r["usd"] for r in runs if r.get("usd") is not None], money=True),
             _mean([r["seconds"] for r in runs], digits=0),
         )
     console.print(table)
     if any(not d["reviewed"] for d in e2e["cases"].values()):
-        console.print(
-            "* labels not reviewed by a person: reported, not gated (except fabrication)"
-        )
+        console.print("* labels not reviewed by a person: reported, not gated (except fabrication)")
     for case, data in e2e["cases"].items():
         for n, r in enumerate(data["repeats"], 1):
             for problem in r["problems"]:
@@ -284,9 +257,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--case")
-    parser.add_argument(
-        "--local", action="store_true", help="run in-process, no LangSmith"
-    )
+    parser.add_argument("--local", action="store_true", help="run in-process, no LangSmith")
     args = parser.parse_args()
     cases = load_cases(args.case)
     root = DATA / "evals"
@@ -310,17 +281,13 @@ def main() -> int:
     }
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.json").write_text(json.dumps(report, indent=2, default=str))
-    console.print(
-        f"\n[bold]Use-case evals[/] ({models['agent']}, {args.repeat} repeat(s))"
-    )
+    console.print(f"\n[bold]Use-case evals[/] ({models['agent']}, {args.repeat} repeat(s))")
     print_e2e(e2e, console)
     console.print("\n[bold]Compared with the previous run[/]")
     for line in diff(report, latest_report(root, out)):
         console.print(f"  {line}")
     failures = gate(report, load_gate())
-    console.print(
-        f"\n[bold]Gate:[/] {'[red]FAIL[/]' if failures else '[green]pass[/]'}"
-    )
+    console.print(f"\n[bold]Gate:[/] {'[red]FAIL[/]' if failures else '[green]pass[/]'}")
     for failure in failures:
         console.print(f"  {failure}")
     if url:

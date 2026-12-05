@@ -21,12 +21,8 @@ from src.cite.settings import RUNS
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
-        "input", help="JSON file: {'section': {...}} or the section itself"
-    )
-    parser.add_argument(
-        "--offline", action="store_true", help="recorded documents only"
-    )
+    parser.add_argument("input", help="JSON file: {'section': {...}} or the section itself")
+    parser.add_argument("--offline", action="store_true", help="recorded documents only")
     args = parser.parse_args()
     raw = json.loads(Path(args.input).read_text())
     section = raw.get("section", raw)

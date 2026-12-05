@@ -141,9 +141,7 @@ class WebSource:
         """An item's plain text file and its catalogue record: text only, no images."""
         meta = self._request(f"https://archive.org/metadata/{item}/metadata").json()
         meta = meta.get("result") or {}
-        text = self._request(
-            f"https://archive.org/download/{item}/{item}_djvu.txt"
-        ).text
+        text = self._request(f"https://archive.org/download/{item}/{item}_djvu.txt").text
         title = meta.get("title")
         if isinstance(title, list):
             title = title[0] if title else None
@@ -153,9 +151,7 @@ class WebSource:
             "url": f"https://archive.org/details/{item}",
             "title": title or item,
             "date": "-".join(found.groups()) if found else None,
-            "year": int(found.group(1))
-            if found
-            else (int(year.group(1)) if year else None),
+            "year": int(found.group(1)) if found else (int(year.group(1)) if year else None),
             "text": text,
         }
 
@@ -177,9 +173,7 @@ class WebSource:
 def _ia_item(url: str) -> str:
     m = _IA_ITEM.match(urlsplit(url).path)
     if not m:
-        raise NotReadable(
-            "not an Internet Archive item address (archive.org/details/...)"
-        )
+        raise NotReadable("not an Internet Archive item address (archive.org/details/...)")
     return m.group(1)
 
 
@@ -188,11 +182,7 @@ def link_to_quote(doc: Doc, page_text: str) -> str:
     if doc.source != "archive.org":
         return doc.url
     words = page_text.split()[:6]
-    return (
-        f"{doc.url}?q={quote(chr(34) + ' '.join(words) + chr(34))}"
-        if words
-        else doc.url
-    )
+    return f"{doc.url}?q={quote(chr(34) + ' '.join(words) + chr(34))}" if words else doc.url
 
 
 _BLOCK = {

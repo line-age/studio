@@ -28,9 +28,7 @@ from src.cite.settings import PRICES, WEB_SEARCH_USD
 def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
     status = state.get("status", "running")
     section = state.get("section")
-    section = (
-        section.model_dump(mode="json") if hasattr(section, "model_dump") else section
-    )
+    section = section.model_dump(mode="json") if hasattr(section, "model_dump") else section
     searches = websearch.searches(state.get("messages", []), ctx.source.source_for)
     steps = searched(state, searches, ctx)
     if status != "running":
@@ -99,17 +97,13 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
     )
 
 
-def searched(
-    state: SectionState, searches: list[WebSearch], ctx: CiteContext
-) -> list[SearchStep]:
+def searched(state: SectionState, searches: list[WebSearch], ctx: CiteContext) -> list[SearchStep]:
     """The steps of the search in order, each run or not: corpus, then the web.
 
     Every listed source is named, with what the search returned from it and what was
     read, so "not found" says exactly what it rests on.
     """
-    corpus = state.get("corpus") or SearchStep(
-        step="corpus", ran=False, why_not="not asked"
-    )
+    corpus = state.get("corpus") or SearchStep(step="corpus", ran=False, why_not="not asked")
     pages_read = state.get("pages_read", [])
     not_read = state.get("not_read", [])
     ran = [s for s in searches if not s.error]
@@ -143,9 +137,7 @@ def limits(state: SectionState, searches: list[WebSearch]) -> Limits:
     calls = sum(isinstance(m, AIMessage) for m in state.get("messages", []))
     return Limits(
         web_searches=Used(used=len(searches), allowed=agent_limits.WEB_SEARCHES),
-        pages_read=Used(
-            used=len(state.get("pages_read", [])), allowed=agent_limits.PAGE_READS
-        ),
+        pages_read=Used(used=len(state.get("pages_read", [])), allowed=agent_limits.PAGE_READS),
         model_calls=Used(used=calls, allowed=agent_limits.MODEL_CALLS),
     )
 
@@ -187,8 +179,7 @@ def cost(state: SectionState, ctx: CiteContext, web_searches: int = 0) -> Cost:
             priced = False
             continue
         usd += (
-            usage.get("input_tokens", 0) * price[0]
-            + usage.get("output_tokens", 0) * price[1]
+            usage.get("input_tokens", 0) * price[0] + usage.get("output_tokens", 0) * price[1]
         ) / 1e6
     started = state.get("started")
     return Cost(
@@ -196,9 +187,7 @@ def cost(state: SectionState, ctx: CiteContext, web_searches: int = 0) -> Cost:
         input_tokens=tokens_in,
         output_tokens=tokens_out,
         web_searches=web_searches,
-        usd=round(usd + web_searches * WEB_SEARCH_USD, 4)
-        if priced and entries
-        else None,
+        usd=round(usd + web_searches * WEB_SEARCH_USD, 4) if priced and entries else None,
         seconds=round(time.time() - started, 1) if started else None,
     )
 
@@ -255,8 +244,7 @@ def render_html(r: RunResult) -> str:
     citations = {c.id: c for c in r.citations}
     for claim in sorted(r.claims, key=lambda c: ATTRIBUTES.index(c.attribute)):
         checks = ", ".join(
-            f"{'+' if c.passed else '-'} {c.name.replace('_', ' ')}"
-            for c in claim.checks
+            f"{'+' if c.passed else '-'} {c.name.replace('_', ' ')}" for c in claim.checks
         )
         refs = ", ".join(
             f"<a href='#{_anchor(i)}'>{e(_reference(citations[i]))}</a>"
@@ -288,8 +276,7 @@ def render_html(r: RunResult) -> str:
         )
     if r.not_read:
         rows = "".join(
-            f"<li><a href='{e(n.url)}'>{e(n.url)}</a>: {e(n.reason)}</li>"
-            for n in r.not_read
+            f"<li><a href='{e(n.url)}'>{e(n.url)}</a>: {e(n.reason)}</li>" for n in r.not_read
         )
         parts.append(
             f"<details><summary>{len(r.not_read)} pages could not be read</summary>"

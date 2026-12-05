@@ -55,14 +55,10 @@ def passage_checks(
 
 
 def _check(name: str, passed: bool, weights: dict[str, float], note: str) -> Check:
-    return Check(
-        name=name, passed=passed, adds=weights[name] if passed else 0.0, note=note
-    )
+    return Check(name=name, passed=passed, adds=weights[name] if passed else 0.0, note=note)
 
 
-def settle(
-    claims: list[Claim], documents: dict[str, str], config: Confidence
-) -> list[Claim]:
+def settle(claims: list[Claim], documents: dict[str, str], config: Confidence) -> list[Claim]:
     """Every claim with its final checks, confidence and kind, once the run has ended.
 
     `documents` maps a citation id to the document it quotes. A second source is another
@@ -92,9 +88,7 @@ def settle(
                 "second_source",
                 bool(agree),
                 config.weights,
-                "another document says the same"
-                if agree
-                else "no other document says the same",
+                "another document says the same" if agree else "no other document says the same",
             )
         )
         reasons = dict(claim.flag_reasons)
@@ -108,9 +102,7 @@ def settle(
                 update={
                     "checks": checks,
                     "confidence": score,
-                    "kind": "finding"
-                    if score >= config.cutoff and not unclear
-                    else "lead",
+                    "kind": "finding" if score >= config.cutoff and not unclear else "lead",
                     "flags": list(reasons),
                     "flag_reasons": reasons,
                 }

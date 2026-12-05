@@ -20,9 +20,7 @@ def main() -> None:
     source = WebSource(load_sources(), FIXTURE_WEB, user_agent=USER_AGENT)
     for url in args.urls:
         doc = source.get(url)
-        print(
-            f"{doc.label}: {len(doc.words):,} words, {len(doc.paragraphs()):,} paragraphs"
-        )
+        print(f"{doc.label}: {len(doc.words):,} words, {len(doc.paragraphs()):,} paragraphs")
 
 
 if __name__ == "__main__":

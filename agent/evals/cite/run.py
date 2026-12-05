@@ -29,9 +29,7 @@ LAYERS = ("judge", "e2e")
 
 
 def load_cases(only: str | None = None) -> list[dict]:
-    cases = [
-        json.loads(line) for line in CASES.read_text().splitlines() if line.strip()
-    ]
+    cases = [json.loads(line) for line in CASES.read_text().splitlines() if line.strip()]
     if only:
         cases = [c for c in cases if c["id"] == only]
         if not cases:
@@ -56,9 +54,7 @@ def usd(usage: dict[str, dict[str, int]]) -> float | None:
         price = PRICES.get(model.split(":")[-1])
         if price is None:
             return None
-        total += (
-            tokens["input_tokens"] * price[0] + tokens["output_tokens"] * price[1]
-        ) / 1e6
+        total += (tokens["input_tokens"] * price[0] + tokens["output_tokens"] * price[1]) / 1e6
     return round(total, 4)
 
 
@@ -67,9 +63,7 @@ def main() -> int:
     parser.add_argument("--layer", choices=[*LAYERS, "all"], default="e2e")
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--case")
-    parser.add_argument(
-        "--live", action="store_true", help="fetch pages from the sources too"
-    )
+    parser.add_argument("--live", action="store_true", help="fetch pages from the sources too")
     args = parser.parse_args()
     layers = LAYERS if args.layer == "all" else (args.layer,)
     root = DATA / "evals"
@@ -104,20 +98,14 @@ def main() -> int:
 
 def print_report(report: dict) -> None:
     layers = report["layers"]
-    print(
-        f"Evals ({report['mode']}, {report.get('models', {}).get('agent', 'no model')})"
-    )
+    print(f"Evals ({report['mode']}, {report.get('models', {}).get('agent', 'no model')})")
     if "judge" in layers:
         j = layers["judge"]
         acc = "-" if j["accuracy"] is None else f"{j['accuracy']:.2f}"
         unclear = "-" if j["unclear_rate"] is None else f"{j['unclear_rate']:.2f}"
         print(f"\njudge  accuracy {acc}, unclear {unclear}, ${j['usd']}")
-        print(
-            f"  leaks (supports) {j['supports_leaks']}  leaks (unclear) {j['unclear_leaks']}"
-        )
-        print(
-            f"  inconsistent across repeats {j['inconsistent']}  errors {j['errors']}"
-        )
+        print(f"  leaks (supports) {j['supports_leaks']}  leaks (unclear) {j['unclear_leaks']}")
+        print(f"  inconsistent across repeats {j['inconsistent']}  errors {j['errors']}")
         for label, verdicts in j["confusion"].items():
             print(f"  labeled {label:<17} -> {verdicts}")
         print(f"  reviewed pairs {len(j['reviewed_pairs'])}")

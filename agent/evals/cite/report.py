@@ -37,9 +37,7 @@ def gate(report: dict, rules: dict) -> list[str]:
                 failures.append(f"{where}: {r['forbidden']} forbidden")
         if data["reviewed"] and data["pass_rate"] < rules["e2e"]["min_pass_share"]:
             passes = sum(r["passed"] for r in data["repeats"])
-            failures.append(
-                f"e2e {case}: passed {passes} of {len(data['repeats'])} repeats"
-            )
+            failures.append(f"e2e {case}: passed {passes} of {len(data['repeats'])} repeats")
     judge = layers.get("judge")
     if judge:
         leaks = [
@@ -70,9 +68,7 @@ def diff(current: dict, previous: dict | None) -> list[str]:
         if data["pass_rate"] != old["pass_rate"]:
             steady = _steady(data["repeats"]) and _steady(old["repeats"])
             label = "CHANGE" if steady else "within noise"
-            lines.append(
-                f"{label}: e2e {case} passed {_passes(data)} (was {_passes(old)})"
-            )
+            lines.append(f"{label}: e2e {case} passed {_passes(data)} (was {_passes(old)})")
     if "judge" in now and "judge" in then:
         a = set(now["judge"]["supports_leaks"] + now["judge"]["unclear_leaks"])
         b = set(then["judge"]["supports_leaks"] + then["judge"]["unclear_leaks"])

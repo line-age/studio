@@ -20,12 +20,8 @@ def cite_session(*, offline: bool | None = None, budget: Budget | None = None):
     budget = budget or Budget()
     agent_name, judge_name = settings.agent_model_name(), settings.judge_model_name()
     # Retries live in middleware; sampling parameters are left to the provider default.
-    agent_model = init_chat_model(
-        agent_name, timeout=180, max_retries=0, max_tokens=16000
-    )
-    judge_model = init_chat_model(
-        judge_name, timeout=120, max_retries=2, max_tokens=4000
-    )
+    agent_model = init_chat_model(agent_name, timeout=180, max_retries=0, max_tokens=16000)
+    judge_model = init_chat_model(judge_name, timeout=120, max_retries=2, max_tokens=4000)
     source = WebSource(
         settings.load_sources(),
         settings.FIXTURE_WEB if offline else settings.WEB_CACHE,

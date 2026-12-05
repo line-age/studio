@@ -61,9 +61,7 @@ def prepare(state: SectionState, runtime: Runtime[CiteContext]) -> dict:
         "terms": terms,
         "corpus": asked,
         "attributes": dict.fromkeys(section.attributes, "open"),
-        "messages": [
-            HumanMessage(prompts.start_message(section, terms, ctx.source.sources))
-        ],
+        "messages": [HumanMessage(prompts.start_message(section, terms, ctx.source.sources))],
         "status": "running",
         "started": started,
     }
@@ -73,9 +71,7 @@ def finish(state: SectionState, runtime: Runtime[CiteContext]) -> dict:
     return {"result": build_result(state, runtime.context).model_dump(mode="json")}
 
 
-def agent(
-    state: SectionState, config: RunnableConfig, runtime: Runtime[CiteContext]
-) -> dict:
+def agent(state: SectionState, config: RunnableConfig, runtime: Runtime[CiteContext]) -> dict:
     """Run the agent; if the model (or a tool) keeps failing, end the section `failed`."""
     try:
         return cite_agent.invoke(state, config, context=runtime.context)

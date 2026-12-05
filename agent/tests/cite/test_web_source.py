@@ -50,13 +50,8 @@ def test_an_address_off_the_list_is_refused_without_a_request(url, tmp_path):
 
 def test_a_subdomain_of_a_listed_source_is_allowed():
     source = fixture_source()
-    assert (
-        source.source_for("https://chroniclingamerica.loc.gov/lccn/x").domain
-        == "loc.gov"
-    )
-    assert (
-        source.source_for("https://www.archive.org/details/x").domain == "archive.org"
-    )
+    assert source.source_for("https://chroniclingamerica.loc.gov/lccn/x").domain == "loc.gov"
+    assert source.source_for("https://www.archive.org/details/x").domain == "archive.org"
 
 
 def test_internet_archive_is_read_as_the_items_text_file_and_kept(tmp_path):
@@ -65,12 +60,8 @@ def test_internet_archive_is_read_as_the_items_text_file_and_kept(tmp_path):
     def handler(request):
         asked.append(request.url.path)
         if request.url.path.endswith("/metadata"):
-            return httpx.Response(
-                200, json={"result": {"title": "Gas  Age", "date": "1931-05-02"}}
-            )
-        return httpx.Response(
-            200, text="A headline\n\nFirst paragraph of\nthe item.\n\nSecond."
-        )
+            return httpx.Response(200, json={"result": {"title": "Gas  Age", "date": "1931-05-02"}})
+        return httpx.Response(200, text="A headline\n\nFirst paragraph of\nthe item.\n\nSecond.")
 
     source = served(handler, tmp_path)
     doc = source.get("https://archive.org/details/gas-age_1931/page/n4")
@@ -122,9 +113,7 @@ def test_a_web_page_is_read_as_its_visible_text(tmp_path):
         (httpx.Response(404), NotReadable, "answered 404"),
         (httpx.Response(503), SourceUnavailable, "try again later"),
         (
-            httpx.Response(
-                200, content=b"%PDF", headers={"content-type": "application/pdf"}
-            ),
+            httpx.Response(200, content=b"%PDF", headers={"content-type": "application/pdf"}),
             NotReadable,
             "not a text page",
         ),

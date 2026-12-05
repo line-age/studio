@@ -111,9 +111,7 @@ def test_line_type_stated_in_quote_is_accepted(source):
 
 
 def test_issue_year_needs_construction_wording(source):
-    quote = (
-        "It will increase its taking capacity from the Lake Centralia-Salem district."
-    )
+    quote = "It will increase its taking capacity from the Lake Centralia-Salem district."
     v = check(source, DEC_14, 20, quote, [claim("YearConstructed", "1939")])
     [(_, why)] = v.rejected
     assert "does not say the line was built" in why
@@ -133,9 +131,7 @@ def test_a_state_alone_does_not_confirm_the_location(source):
 
 
 def test_place_in_the_paragraph_counts_when_the_quote_names_none(source):
-    quote = (
-        "It will increase its taking capacity from the Lake Centralia-Salem district."
-    )
+    quote = "It will increase its taking capacity from the Lake Centralia-Salem district."
     v = check(source, DEC_14, 20, quote)
     assert v.place_found_in == "paragraph"
     assert "Sandoval" in v.places_matched
@@ -153,9 +149,7 @@ def test_place_in_the_paragraph_counts_when_the_quote_names_none(source):
     ],
 )
 def test_diameter_forms(text, inches):
-    assert (
-        verifier.diameters(verifier.Text(verifier.split_words(text)), VOCAB) == inches
-    )
+    assert verifier.diameters(verifier.Text(verifier.split_words(text)), VOCAB) == inches
 
 
 @pytest.mark.parametrize(
@@ -168,6 +162,4 @@ def test_diameter_forms(text, inches):
     ],
 )
 def test_date_sense(text, sense):
-    assert (
-        verifier.date_sense(verifier.Text(verifier.split_words(text)), VOCAB) == sense
-    )
+    assert verifier.date_sense(verifier.Text(verifier.split_words(text)), VOCAB) == sense

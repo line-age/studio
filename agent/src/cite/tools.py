@@ -81,9 +81,7 @@ def passages(doc: Doc, find: list[str]) -> str:
     paragraphs = doc.paragraphs()
     header = f"{doc.label} ({doc.source_name}); url={doc.url}"
     if len(doc.words) <= WHOLE_DOC_WORDS:
-        return "\n".join(
-            [header, *(f"[{p}] {' '.join(ws)}" for p, ws in paragraphs.items())]
-        )
+        return "\n".join([header, *(f"[{p}] {' '.join(ws)}" for p, ws in paragraphs.items())])
     wanted = [verifier.normalize(f) for f in find if f.strip()]
     if not wanted:
         return (
@@ -119,9 +117,7 @@ class ProposeArgs(BaseModel):
 
 
 @tool("propose_claim", description=prompts.PROPOSE_CLAIM, args_schema=ProposeArgs)
-def propose_claim(
-    url: str, quote: str, claims: list[ClaimIn], runtime: Runtime
-) -> Command:
+def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime) -> Command:
     claims = [ClaimIn.model_validate(c) for c in claims]
     ctx, state = runtime.context, runtime.state
     asked = state["section"].attributes
@@ -156,9 +152,7 @@ def propose_claim(
         return _reply(runtime, f"Rejected: {e}", attempts=[attempt])
 
     attempts = [_attempt(url, quote, c, "verifier", why) for c, why in checked.rejected]
-    replies = [
-        f"Rejected {c.attribute}={c.value}: {why}" for c, why in checked.rejected
-    ]
+    replies = [f"Rejected {c.attribute}={c.value}: {why}" for c, why in checked.rejected]
     citation = _citation(doc, quote, checked)
     checks = confidence.passage_checks(checked, doc, terms, ctx.confidence.weights)
     accepted, usage = [], []
@@ -175,9 +169,7 @@ def propose_claim(
                 state["section"],
                 check,
                 checked,
-                doc.date.isoformat()
-                if doc.date
-                else (str(doc.year) if doc.year else None),
+                doc.date.isoformat() if doc.date else (str(doc.year) if doc.year else None),
                 terms.map_year,
             )
         except Exception as e:  # noqa: BLE001 -- a judge failure rejects the claim, never accepts it
@@ -199,9 +191,7 @@ def propose_claim(
             if verdict is None:
                 attempt.id += f":{runtime.tool_call_id}"
             attempts.append(attempt)
-            replies.append(
-                f"Rejected {c.attribute}={c.value} by the reviewer: {reason}"
-            )
+            replies.append(f"Rejected {c.attribute}={c.value} by the reviewer: {reason}")
             continue
         reasons = flag_reasons(terms)
         if verdict.verdict == "unclear":
@@ -234,25 +224,19 @@ def propose_claim(
             "claims": accepted,
             "attributes": {c.attribute: "found" for c in accepted},
         }
-        replies.append(
-            f"Citation {citation.id}: {doc.label}; date sense {checked.date_sense}."
-        )
+        replies.append(f"Citation {citation.id}: {doc.label}; date sense {checked.date_sense}.")
     return _reply(runtime, "\n".join(replies), **update)
 
 
 class UnknownArgs(BaseModel):
     attribute: Attribute
-    note: str = Field(
-        min_length=1, description="What was searched and why nothing fits"
-    )
+    note: str = Field(min_length=1, description="What was searched and why nothing fits")
 
 
 @tool("mark_unknown", description=prompts.MARK_UNKNOWN, args_schema=UnknownArgs)
 def mark_unknown(attribute: Attribute, note: str, runtime: Runtime) -> Command:
     if runtime.state.get("attributes", {}).get(attribute) == "found":
-        return _reply(
-            runtime, f"{attribute} already has a verified claim; not marked unknown."
-        )
+        return _reply(runtime, f"{attribute} already has a verified claim; not marked unknown.")
     return _reply(
         runtime,
         f"{attribute} marked unknown.",
@@ -282,9 +266,7 @@ def _ruled_out(section, attribute: str, normalized: dict) -> bool:
 
 
 def _attempt_id(url: str, quote: str, claim: ClaimIn | None) -> str:
-    what = (
-        "" if claim is None else f"{claim.attribute}={verifier.normalize(claim.value)}"
-    )
+    what = "" if claim is None else f"{claim.attribute}={verifier.normalize(claim.value)}"
     return short_id(f"{url}|{verifier.normalize(quote)}|{what}")
 
 

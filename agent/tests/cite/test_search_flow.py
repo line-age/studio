@@ -27,9 +27,7 @@ def propose(url, quote, *claims):
 
 
 def run(model, raw_section=None, **kwargs):
-    out = graph.invoke(
-        {"section": raw_section or section()}, context=context(model), **kwargs
-    )
+    out = graph.invoke({"section": raw_section or section()}, context=context(model), **kwargs)
     return out["result"], out
 
 
@@ -156,14 +154,10 @@ def test_the_search_tool_is_withdrawn_when_the_searches_are_used_up():
             return super()._generate(messages, *args, **kwargs)
 
         def bind_tools(self, tools, **kwargs):
-            offered.append(
-                [t["max_uses"] for t in tools if isinstance(t, dict)] or ["withdrawn"]
-            )
+            offered.append([t["max_uses"] for t in tools if isinstance(t, dict)] or ["withdrawn"])
             return self
 
-    steps = [
-        web_search(f"query {n}", DEC_14, n=n, then=[READ]) for n in range(WEB_SEARCHES)
-    ]
+    steps = [web_search(f"query {n}", DEC_14, n=n, then=[READ]) for n in range(WEB_SEARCHES)]
     model = Watching(messages=iter([*steps, scripted("Done.").messages.__next__()]))
     result, _ = run(model)
     assert offered[0] == [WEB_SEARCHES] and offered[1] == [WEB_SEARCHES - 1]
@@ -183,9 +177,7 @@ def test_a_finding_carries_its_confidence_and_the_checks_behind_it():
         "date_fits": True,
         "second_source": False,
     }
-    assert (
-        claim["confidence"] == 0.85 == round(sum(c["adds"] for c in claim["checks"]), 2)
-    )
+    assert claim["confidence"] == 0.85 == round(sum(c["adds"] for c in claim["checks"]), 2)
     assert claim["kind"] == "finding" and result["cutoff"] == 0.6
     assert "Illinois Pipe Line" in check(claim, "company_near")["note"]
 
@@ -215,10 +207,7 @@ def test_a_second_document_saying_the_same_raises_both():
     )
     result, _ = run(model)
     first, second = result["claims"]
-    assert (
-        check(first, "second_source")["passed"]
-        and check(second, "second_source")["passed"]
-    )
+    assert check(first, "second_source")["passed"] and check(second, "second_source")["passed"]
     assert first["confidence"] == 1.0
     assert {c["document"] for c in result["citations"]} == {DEC_14, JAN_18}
 

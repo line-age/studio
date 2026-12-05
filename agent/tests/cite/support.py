@@ -80,9 +80,7 @@ class ScriptedModel(GenericFakeChatModel):
         return self
 
 
-def web_search(
-    query: str, *urls: str, then=(), error: str = "", n: int = 0
-) -> AIMessage:
+def web_search(query: str, *urls: str, then=(), error: str = "", n: int = 0) -> AIMessage:
     """A model message holding one web search and what the provider returned for it,
     as the provider writes them into the message, followed by the tool calls in
     `then` (as a real turn goes: search, then open a result)."""
@@ -90,14 +88,10 @@ def web_search(
     content = (
         {"type": "web_search_tool_result_error", "error_code": error}
         if error
-        else [
-            {"type": "web_search_result", "url": u, "title": u.rsplit("/", 1)[-1]}
-            for u in urls
-        ]
+        else [{"type": "web_search_result", "url": u, "title": u.rsplit("/", 1)[-1]} for u in urls]
     )
     calls = [
-        {"name": name, "args": args, "id": f"search-{n}-{i}"}
-        for i, (name, args) in enumerate(then)
+        {"name": name, "args": args, "id": f"search-{n}-{i}"} for i, (name, args) in enumerate(then)
     ]
     return AIMessage(
         [

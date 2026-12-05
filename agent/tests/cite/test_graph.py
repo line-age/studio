@@ -41,9 +41,7 @@ FABRICATED = {
 
 
 def run(model, judge=None, raw_section=None):
-    out = graph.invoke(
-        {"section": raw_section or section()}, context=context(model, judge)
-    )
+    out = graph.invoke({"section": raw_section or section()}, context=context(model, judge))
     return out["result"], out
 
 
@@ -95,9 +93,7 @@ def test_an_unclear_verdict_makes_the_claim_a_lead_whatever_it_scores():
 
 
 def test_repeating_a_rejected_proposal_is_answered_already_rejected():
-    model = scripted(
-        [("propose_claim", FABRICATED)], [("propose_claim", FABRICATED)], "Done."
-    )
+    model = scripted([("propose_claim", FABRICATED)], [("propose_claim", FABRICATED)], "Done.")
     result, out = run(model)
     assert len(result["attempts"]) == 1
     reply = [m for m in out["messages"] if m.type == "tool"][-1].content
@@ -190,15 +186,11 @@ def test_a_section_without_places_flags_every_claim_with_a_reason():
     for claim in result["claims"]:
         town = next(c for c in claim["checks"] if c["name"] == "town_near")
         assert town["passed"]  # the state stands in when no place was given
-        assert (
-            "name and states only" in claim["flag_reasons"]["low_confidence_no_places"]
-        )
+        assert "name and states only" in claim["flag_reasons"]["low_confidence_no_places"]
 
 
 def test_unknown_note_says_what_was_searched_and_read():
-    model = scripted(
-        web_search("Sandoval Patoka pipe line", DEC_14, then=[READ]), "Done."
-    )
+    model = scripted(web_search("Sandoval Patoka pipe line", DEC_14, then=[READ]), "Done.")
     raw = section(search_window={"from": 1939, "to": 1940})
     result, _ = run(model, raw_section=raw)
     note = next(u["note"] for u in result["unknowns"] if u["attribute"] == "Size")
@@ -222,9 +214,7 @@ def test_cancelling_the_stream_stops_the_run_before_its_next_model_call():
     async def main():
         async def consume():
             # As the Agent Server reads a run: each step in a task of its own.
-            stream = stoppable(
-                graph.astream, {"section": section()}, context=context(model)
-            )
+            stream = stoppable(graph.astream, {"section": section()}, context=context(model))
             end = object()
             while await asyncio.create_task(anext(stream, end)) is not end:
                 pass

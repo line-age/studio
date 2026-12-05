@@ -17,9 +17,7 @@ RESULT_SCHEMA_VERSION = "0.4"
 Attribute = Literal["YearConstructed", "Ownership", "Size", "LineType"]
 ATTRIBUTES: tuple[Attribute, ...] = ("YearConstructed", "Ownership", "Size", "LineType")
 DateSense = Literal["by", "laying", "completed", "in_operation"]
-LineType = Literal[
-    "crude oil", "natural gas", "manufactured gas", "refined products", "other"
-]
+LineType = Literal["crude oil", "natural gas", "manufactured gas", "refined products", "other"]
 
 
 class Observation(BaseModel):
@@ -113,9 +111,7 @@ class ClaimIn(BaseModel):
 class Check(BaseModel):
     """One check behind the confidence: whether it passed and what it adds."""
 
-    name: Literal[
-        "quote_on_page", "company_near", "town_near", "date_fits", "second_source"
-    ]
+    name: Literal["quote_on_page", "company_near", "town_near", "date_fits", "second_source"]
     passed: bool
     adds: float  # what it added to the confidence: its weight, or 0
     note: str = ""  # why, in words, written by code

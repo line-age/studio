@@ -35,9 +35,7 @@ def load_section(raw, vocab: Vocab) -> Section:
     ruled_out = []
     for n, r in enumerate(section.ruled_out):
         try:
-            value = normalize_value(
-                ClaimIn(attribute=r.attribute, value=r.value), vocab
-            )
+            value = normalize_value(ClaimIn(attribute=r.attribute, value=r.value), vocab)
         except Rejected as e:
             raise InvalidSection(f"ruled_out.{n}: {e}") from None
         ruled_out.append(r.model_copy(update={"normalized": value}))

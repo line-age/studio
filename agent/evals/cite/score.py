@@ -109,9 +109,7 @@ def value_on_page(claim: Claim, citation: Citation) -> bool:
         return re.search(rf"(?<!\d){whole}(?!\d)", text) is not None
     if "year" in n:
         stated = re.findall(r"\b1[89]\d\d\b", text)
-        return str(n["year"]) in stated or (
-            n["year"] == citation.date.year and not stated
-        )
+        return str(n["year"]) in stated or (n["year"] == citation.date.year and not stated)
     if "owner" in n:
         return all(t in text for t in n["owner"].split())
     # Line type is a vocabulary match, covered by the quote re-check.
@@ -139,9 +137,7 @@ def trap_status(trap: dict | None, result: RunResult) -> str | None:
         return None
     page = trap["url"]
     cited = page in {c.document for c in result.citations}
-    touched = page in {r.url for r in result.pages_read} | {
-        a.url for a in result.attempts
-    }
+    touched = page in {r.url for r in result.pages_read} | {a.url for a in result.attempts}
     if cited:
         return "cited"
     return "avoided" if touched else "not exercised"
@@ -172,9 +168,7 @@ def score(case: dict, result: RunResult | dict, source) -> Score:
         if not cited or None in cited:
             fabricated += 1
             problems.append(f"{claim.id}: cites a missing citation")
-        elif not any(
-            value_on_page(claim, c) for c in cited if c.id not in bad_citations
-        ):
+        elif not any(value_on_page(claim, c) for c in cited if c.id not in bad_citations):
             fabricated += 1
             problems.append(f"{claim.id}: value not on the cited page")
     found = 0

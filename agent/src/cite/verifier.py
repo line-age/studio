@@ -248,9 +248,7 @@ def _check_words(quote: Text, text: Text, first: int, last: int, where: str) -> 
             raise Rejected(f"'{word}' is not on {where}")
         left_out = [w for w in ahead[:hit] if w.isalpha()]
         if left_out:
-            raise Rejected(
-                f"quote leaves out {', '.join(repr(w) for w in left_out)} from {where}"
-            )
+            raise Rejected(f"quote leaves out {', '.join(repr(w) for w in left_out)} from {where}")
         pos += hit + 1
 
 
@@ -375,8 +373,7 @@ def check_value(
             raise Rejected(f"the quote dates it {dates}, not the issue year")
         if sense == "by":
             raise Rejected(
-                "the quote does not say the line was built, laid or completed "
-                "around the issue date"
+                "the quote does not say the line was built, laid or completed around the issue date"
             )
         return {"year": year, "basis": "issue_date"}
     if claim.attribute == "Ownership":
@@ -488,17 +485,13 @@ def check(
     accepted, rejected = [], []
     for claim in claims:
         try:
-            normalized = check_value(
-                claim, match.span, page.year, sense, terms.map_year, vocab
-            )
+            normalized = check_value(claim, match.span, page.year, sense, terms.map_year, vocab)
         except Rejected as e:
             rejected.append((claim, str(e)))
             continue
         accepted.append(ClaimCheck(claim, normalized, list(flags)))
     context = " ".join(page.words[i].text for i in head_ids + para_ids)
-    name_found = find_name(
-        Text([page.words[i].text for i in head_ids + para_ids]), terms
-    )
+    name_found = find_name(Text([page.words[i].text for i in head_ids + para_ids]), terms)
     return Verification(
         match=match,
         accepted=accepted,

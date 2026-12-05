@@ -45,9 +45,7 @@ def test_unclear_on_another_line_is_a_leak_too(source):
 def test_a_judge_that_answers_the_labels_passes(source):
     report = evaluate_judge(answering_labels(), source, repeat=2)
     assert report.accuracy == 1.0 and report.passed
-    assert report.confusion["does_not_support"] == {
-        "does_not_support": 2 * len(DOES_NOT)
-    }
+    assert report.confusion["does_not_support"] == {"does_not_support": 2 * len(DOES_NOT)}
 
 
 def test_a_pair_the_verifier_rejects_never_reaches_the_judge(source):

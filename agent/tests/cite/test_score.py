@@ -78,9 +78,7 @@ def test_scorer_catches_a_fabricated_quote_the_verifier_never_saw(source):
     from tests.cite.test_graph import GOOD
 
     result = run_scripted([("propose_claim", GOOD)], "Done.")
-    result["citations"][0]["quote"] = (
-        "The Illinois Pipe Line Co. completed a 12-in. line in 1937."
-    )
+    result["citations"][0]["quote"] = "The Illinois Pipe Line Co. completed a 12-in. line in 1937."
     result["citations"][0]["page_text"] = result["citations"][0]["quote"]
     [c] = load_cases("sandoval_patoka")
     s = score(c, result, source)

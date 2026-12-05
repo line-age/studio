@@ -59,8 +59,7 @@ Record that an attribute could not be established, with a note on what was searc
 
 def start_message(section, terms, sources) -> str:
     places = ", ".join(
-        f"{p} (given by a person)" if p in section.places_given else p
-        for p in section.places
+        f"{p} (given by a person)" if p in section.places_given else p for p in section.places
     )
     places = places or "none given (low confidence: no places)"
     states = ", ".join(section.states) or "none given"

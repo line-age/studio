@@ -58,9 +58,7 @@ def evaluate_judge(
         section = load_section(pair["section"], vocab)
         terms = search_terms(section, vocab)
         try:
-            checked = verifier.check(
-                page, pair["quote"], [ClaimIn(**pair["claim"])], terms, vocab
-            )
+            checked = verifier.check(page, pair["quote"], [ClaimIn(**pair["claim"])], terms, vocab)
         except verifier.Rejected:
             rejected.append(pair["id"])
             continue
