@@ -10,7 +10,8 @@ from src.agent.config import CITE_POLL_SECONDS, load
 from src.agent.loop import build_loop
 from src.agent.prefetch import Prefetched
 from src.clients import store_writer
-from src.clients.cite_client import CiteClient, CiteService
+from src.clients.cite_local import LocalCite
+from src.clients.cite_service import CiteService
 from src.clients.store_client import StoreClient
 
 UNSET: Any = object()
@@ -20,7 +21,7 @@ UNSET: Any = object()
 class Deps:
     store: StoreClient
     model: Any
-    # None: no CITE_URL, so the Agent says what it would ask for and searches nothing.
+    # None: SEARCH=off, so the Agent offers a search and none can start.
     cite: CiteService | None
     # None: no proposal token, so Propose says the write failed.
     writer: Any
@@ -44,7 +45,7 @@ def make_deps(
     if store is None:
         store = StoreClient(settings.store_url, token=settings.store_token)
     if cite is UNSET:
-        cite = CiteClient(settings.cite_url) if settings.cite_url else None
+        cite = LocalCite() if settings.search else None
     if writer is UNSET:
         writer = (
             store_writer.ProposalClient(settings.store_url, settings.cite_store_token)

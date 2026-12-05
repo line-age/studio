@@ -26,7 +26,7 @@ from src.agent.deps import UNSET, make_deps
 from src.agent.nodes import actions, answer, ingress, read
 from src.agent.nodes import cite as searching
 from src.agent.state import AgentState
-from src.clients.cite_client import CiteService
+from src.clients.cite_service import CiteService
 from src.clients.store_client import StoreClient
 
 

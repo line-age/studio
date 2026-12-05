@@ -12,7 +12,7 @@ from src.agent.reply import STORE_FAILURES, finish, replace_reply
 from src.agent.state import AgentState
 from src.answer.render import FIXED_LINES
 from src.answer.schemas import Answer, Ref, SearchOffer, Statement
-from src.clients.cite_client import CiteBusy
+from src.clients.cite_service import CiteBusy
 from src.clients.store_client import StoreError
 from src.flows import change_flow, cite_flow, cite_input
 from src.flows.cite_result import CiteResult

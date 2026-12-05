@@ -12,6 +12,9 @@ import pytest
 
 from evals.fake_cite import FakeCite
 from src.clients.cite_client import IDLE_SECONDS, MAX_SECONDS, CiteBusy, _Run
+from src.clients.cite_local import LocalCite
+from tests.cite import support as cite_support
+from tests.cite.support import ScriptedModel, scripted
 
 SECTION = {
     "pipe_id": "P-1",
@@ -30,7 +33,19 @@ def _fake():
     return FakeCite("owner_found", polls=2)
 
 
-SERVICES = {"fake": _fake}
+class _Slow(ScriptedModel):
+    """The engine's model, scripted, taking a moment per call as a real one does."""
+
+    def _generate(self, *args, **kwargs):
+        time.sleep(0.2)
+        return super()._generate(*args, **kwargs)
+
+
+def _local():
+    return LocalCite(lambda: cite_support.context(_Slow(messages=iter(scripted("Done.").messages))))
+
+
+SERVICES = {"fake": _fake, "local": _local}
 
 
 @pytest.fixture(params=sorted(SERVICES))

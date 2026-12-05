@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Callable
 from typing import Any
 
-from src.clients.cite_client import CiteBusy
+from src.clients.cite_service import CiteBusy
 
 JOURNAL = "The Example Trade Journal"
 SOURCE = {"domain": "example.org", "name": "Example Archive"}

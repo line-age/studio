@@ -15,7 +15,8 @@ saved with each checkpoint, so it may hold only what can be pickled (an event ca
 
 import threading
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from langgraph.config import get_config
@@ -40,6 +41,31 @@ def check() -> None:
         raise Stopped("the run was cancelled")
 
 
+@contextmanager
+def stop_token(event: threading.Event | None = None) -> Iterator[tuple[str, threading.Event]]:
+    """A stop token and its event, registered while the block runs; set when it ends,
+    so worker threads still finishing a step stop before their next model call."""
+    token, event = str(uuid.uuid4()), event or threading.Event()
+    with _lock:
+        _events[token] = event
+    try:
+        yield token, event
+    finally:
+        event.set()
+        # Kept a while for worker threads still finishing a step; dropped with the next
+        # runs, so the registry never grows.
+        with _lock:
+            for old in [t for t, e in _events.items() if e.is_set() and t != token]:
+                del _events[old]
+
+
+def with_token(config: dict | None, token: str) -> dict:
+    """`config` with the stop token in its `configurable`."""
+    config = dict(config or {})
+    config["configurable"] = {**(config.get("configurable") or {}), KEY: token}
+    return config
+
+
 async def stoppable(
     astream: Callable[..., AsyncIterator],
     input: Any,
@@ -48,18 +74,6 @@ async def stoppable(
 ) -> AsyncIterator:
     """Run `astream(input, config, **kwargs)` with a stop token in its config; a
     cancelled or abandoned stream sets its event."""
-    token, event = str(uuid.uuid4()), threading.Event()
-    with _lock:
-        _events[token] = event
-    config = dict(config or {})
-    config["configurable"] = {**(config.get("configurable") or {}), KEY: token}
-    try:
-        async for chunk in astream(input, config, **kwargs):
+    with stop_token() as (token, _):
+        async for chunk in astream(input, with_token(config, token), **kwargs):
             yield chunk
-    finally:
-        event.set()
-        # Kept a while for worker threads still finishing a step; dropped with the next
-        # runs, so the registry never grows.
-        with _lock:
-            for old in [t for t, e in _events.items() if e.is_set() and t != token]:
-                del _events[old]

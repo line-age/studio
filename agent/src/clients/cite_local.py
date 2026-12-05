@@ -1,0 +1,105 @@
+"""The search, run in this process: cite's graph (`src/cite`) in a worker thread.
+
+The graph follows it as it followed the cite server (`cite_service.py`): lines as they
+come, then the result. A stop reaches the engine through its stop event, which it
+checks before each model call. The models and the web source are made once, on the
+first search, never at import: the service starts with no key.
+"""
+
+import json
+import logging
+import threading
+from collections.abc import Callable
+from contextlib import ExitStack
+from typing import Any
+
+from src.cite import stop
+from src.cite.graph import graph as cite_graph
+from src.cite.schemas import CiteContext
+from src.clients.cite_service import IDLE_SECONDS, CiteBusy, Run, watch
+
+log = logging.getLogger(__name__)
+
+# Enough steps for a whole agent loop within the engine's own call limits.
+RECURSION_LIMIT = 200
+
+
+def _real_context() -> Callable[[], CiteContext]:
+    from src.cite.models import cite_session
+
+    session = ExitStack()
+
+    def make() -> CiteContext:
+        return session.enter_context(cite_session())
+
+    return make
+
+
+class LocalCite:
+    """`context` makes the engine's CiteContext; tests pass one with scripted models."""
+
+    def __init__(
+        self,
+        context: Callable[[], CiteContext] | None = None,
+        *,
+        idle_seconds: float = IDLE_SECONDS,
+    ) -> None:
+        self._make_context = context or _real_context()
+        self._context: CiteContext | None = None
+        self.idle_seconds = idle_seconds
+        self._busy = threading.Lock()
+        self._runs: dict[str, Run] = {}
+
+    def get(self, run_id: str) -> Run | None:
+        return self._runs.get(run_id)
+
+    def start(self, section: dict[str, Any]) -> Run:
+        if not self._busy.acquire(blocking=False):
+            raise CiteBusy("a search is already running")
+        run = Run(self._busy.release)
+        self._runs = {run.id: run}  # only the last search is kept
+        # What the engine checks before each model call; set once the run is cancelled.
+        engine_stop = threading.Event()
+        threading.Thread(target=self._follow, args=(run, section, engine_stop), daemon=True).start()
+        threading.Thread(
+            target=watch, args=(run, self.idle_seconds, engine_stop.set), daemon=True
+        ).start()
+        return run
+
+    def _follow(self, run: Run, section: dict[str, Any], engine_stop: threading.Event) -> None:
+        result, error = None, None
+        try:
+            if self._context is None:
+                self._context = self._make_context()
+            with stop.stop_token(engine_stop) as (token, _):
+                config = stop.with_token(
+                    {"recursion_limit": RECURSION_LIMIT, "run_name": "cite"}, token
+                )
+                for mode, chunk in cite_graph.stream(
+                    {"section": section},
+                    config,
+                    context=self._context,
+                    stream_mode=["custom", "values"],
+                ):
+                    if run.cancelled:
+                        break
+                    if mode == "custom":
+                        if isinstance(chunk, dict) and chunk.get("progress"):
+                            run.add_line(str(chunk["progress"]))
+                    elif isinstance(chunk.get("result"), dict):
+                        result = chunk["result"]
+            if result is not None:
+                # What the search cost, as the engine counts it: kept in the log, so a
+                # run's price is known and not guessed.
+                log.info("cite cost: %s", json.dumps(result.get("cost")))
+        except stop.Stopped:
+            pass  # recorded as stopped below
+        except Exception as exc:  # noqa: BLE001 - any failure ends the search with a reason
+            error = f"cite failed ({type(exc).__name__})"
+            log.warning("cite failed: %s", type(exc).__name__)
+        finally:
+            if run.cancelled:
+                result, error = None, "stopped"
+            elif result is None and error is None:
+                error = "cite ended without a result"
+            run.finish(result, error)
