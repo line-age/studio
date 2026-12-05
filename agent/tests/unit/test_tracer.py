@@ -6,7 +6,6 @@ import copy
 import pytest
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
-from pydantic import PrivateAttr
 
 from evals.fake_store import FakeStore, load_world
 from src.agent.graph import build_graph
@@ -14,27 +13,9 @@ from src.answer.render import Read, Unfillable, as_text, render_statement
 from src.answer.schemas import Answer, DraftStatement, Statement
 from src.answer.tracer import name_tracers
 from src.clients.store_client import StoreError
-from tests.support import ScriptedModel, scripted
+from tests.support import recording
 
 NAME = "Jordan Sample"
-
-
-class Recording(ScriptedModel):
-    """A scripted model that keeps every message it was sent."""
-
-    _sent: list[str] = PrivateAttr(default_factory=list)
-
-    @property
-    def sent(self) -> list[str]:
-        return self._sent
-
-    def _generate(self, messages, *args, **kwargs):
-        self._sent.append(" ".join(str(m.content) for m in messages))
-        return super()._generate(messages, *args, **kwargs)
-
-
-def recording(*steps) -> Recording:
-    return Recording(messages=scripted(*steps).messages)
 
 
 def traced(feature_id):

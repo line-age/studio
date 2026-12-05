@@ -30,6 +30,7 @@ import json
 
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
+from pydantic import PrivateAttr
 
 
 class ScriptedModel(GenericFakeChatModel):
@@ -58,6 +59,25 @@ def scripted(*steps) -> ScriptedModel:
             ]
             messages.append(AIMessage(content="", tool_calls=calls))
     return ScriptedModel(messages=iter(messages))
+
+
+class Recording(ScriptedModel):
+    """A scripted model that keeps every prompt it was sent, as one string per call."""
+
+    _sent: list[str] = PrivateAttr(default_factory=list)
+
+    @property
+    def sent(self) -> list[str]:
+        return self._sent
+
+    def _generate(self, messages, *args, **kwargs):
+        self._sent.append(" ".join(str(m.content) for m in messages))
+        return super()._generate(messages, *args, **kwargs)
+
+
+def recording(*steps) -> Recording:
+    """`scripted`, keeping what was sent."""
+    return Recording(messages=scripted(*steps).messages)
 
 
 # The tools as one question's loop runs them: each bound to one context.
