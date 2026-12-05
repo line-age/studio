@@ -40,8 +40,7 @@ def build_graph(
 ):
     """The graph. Evals and tests pass a store client over a fake store, and may pass a
     scripted model, a fake cite and a proposal client; otherwise all come from the
-    settings. Without cite (no CITE_URL) the Agent says what it would ask for and
-    searches nothing."""
+    settings. With SEARCH=off the Agent offers a search and none can start."""
     deps = make_deps(store, model, cite, writer, cite_poll)
 
     builder = StateGraph(AgentState)

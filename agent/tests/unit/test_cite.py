@@ -343,7 +343,7 @@ def test_a_finding_store_already_holds_is_not_proposed_again(world):
 
 
 def test_a_search_nobody_follows_any_more_is_cancelled():
-    from src.clients.cite_client import _Run
+    from src.clients.cite_service import Run as _Run
 
     run = _Run(release=lambda: None)
     assert not run.idle(15)

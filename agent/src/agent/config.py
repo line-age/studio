@@ -59,8 +59,6 @@ class Settings:
     # The Agent's own read token for store (a pipeline token, starts with lgt_). Empty:
     # no token is sent, for a store that takes a request without one (development).
     store_token: str = field(default="", repr=False)
-    # cite's Agent Server. Empty: the Agent cannot search, and says what it would ask for.
-    cite_url: str = ""
     # Search runs cite's engine in this process. SEARCH=off: no search can start, and
     # pressing Search says the search could not finish.
     search: bool = True
@@ -120,7 +118,6 @@ def load() -> Settings:
     return Settings(
         model=os.environ.get("AGENT_MODEL", "anthropic:claude-sonnet-5-5"),
         store_url=os.environ.get("STORE_URL", "http://localhost:47110").rstrip("/"),
-        cite_url=os.environ.get("CITE_URL", "").rstrip("/"),
         search=os.environ.get("SEARCH", "on").strip().lower() not in ("off", "0", "false", "no"),
         store_token=os.environ.get("STORE_TOKEN", ""),
         cite_store_token=os.environ.get("STORE_CITE_TOKEN", ""),

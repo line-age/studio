@@ -1,9 +1,11 @@
 """The search, run in this process: cite's graph (`src/cite`) in a worker thread.
 
-The graph follows it as it followed the cite server (`cite_service.py`): lines as they
-come, then the result. A stop reaches the engine through its stop event, which it
+The graph follows it through `cite_service.py`: lines as they come, then the result. A stop reaches the engine through its stop event, which it
 checks before each model call. The models and the web source are made once, on the
 first search, never at import: the service starts with no key.
+
+The engine is never traced, whatever AGENT_TRACING says: as a service of its own it
+always ran with tracing off, and a search reads what store holds about a section.
 """
 
 import json
@@ -12,6 +14,8 @@ import threading
 from collections.abc import Callable
 from contextlib import ExitStack
 from typing import Any
+
+from langsmith import tracing_context
 
 from src.cite import stop
 from src.cite.graph import graph as cite_graph
@@ -71,7 +75,7 @@ class LocalCite:
         try:
             if self._context is None:
                 self._context = self._make_context()
-            with stop.stop_token(engine_stop) as (token, _):
+            with tracing_context(enabled=False), stop.stop_token(engine_stop) as (token, _):
                 config = stop.with_token(
                     {"recursion_limit": RECURSION_LIMIT, "run_name": "cite"}, token
                 )
