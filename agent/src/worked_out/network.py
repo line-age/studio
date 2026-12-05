@@ -12,9 +12,11 @@ from typing import Any
 
 from src.answer.render import feature_name
 from src.answer.schemas import WorkedOut
-from src.worked_out import geometry, states
+from src.worked_out import geometry, places, states
 
 LACKABLE = ("name", "owner", "operator", "diameter")
+# Near a town, unless the person says how far: this many km of the drawn line.
+NEAR_KM = 5.0
 # How many matching sections are named in the sentence; the rest are counted.
 NAMED = 10
 
@@ -78,6 +80,12 @@ class Rules:
     end: str | None = None
     longer_than_km: float | None = None
     shorter_than_km: float | None = None
+    # A span of years of the map that first shows them, either end open.
+    first_shown_from: int | None = None
+    first_shown_to: int | None = None
+    # Near a town: its drawn line within `within_km` of it (`town_named`).
+    near: places.Place | None = None
+    within_km: float = NEAR_KM
 
 
 def find(
@@ -113,7 +121,59 @@ def find(
     if rules.shorter_than_km is not None:
         found = [s for s in found if s.lines and s.km < rules.shorter_than_km]
         words.append(f"shorter than {rules.shorter_than_km:g} km as drawn")
+    if rules.first_shown_from is not None or rules.first_shown_to is not None:
+        low, high = rules.first_shown_from, rules.first_shown_to
+        found = [
+            s
+            for s in found
+            if s.first is not None
+            and (low is None or s.first >= low)
+            and (high is None or s.first <= high)
+        ]
+        if low is not None and high is not None:
+            words.append(f"first shown on a map of {low} to {high}")
+        elif low is not None:
+            words.append(f"first shown on a map of {low} or later")
+        else:
+            words.append(f"first shown on a map of {high} or earlier")
+    if rules.near is not None:
+        town = rules.near
+        found = [
+            s
+            for s in found
+            if s.lines and geometry.to_line(town.point, s.lines) <= rules.within_km * 1_000
+        ]
+        words.append(
+            f"within {rules.within_km:g} km of {town.name}, "
+            f"{places.STATE_NAMES[town.state]} as drawn"
+        )
     return found, words
+
+
+def town_named(
+    words: str, sections: list[Found], within_km: float | None = None
+) -> places.Place | str:
+    """The town a person named ("Moffat", "Moffat, Colorado", "Moffat, CO"), or why
+    there is none. A name in several states is the one near the network, when only one
+    is; otherwise the person is asked which."""
+    within_km = NEAR_KM if within_km is None else within_km
+    name, _, state = (part.strip() for part in words.partition(","))
+    group = places.named(name, state or None)
+    if not group:
+        where = f" in {state}" if state else ""
+        return f"There is no town called {name}{where} in the list of US towns."
+    if len(group) == 1:
+        return group[0]
+    lines = [line for s in sections for line in s.lines]
+    near = [p for p in group if lines and geometry.to_line(p.point, lines) <= within_km * 1_000]
+    if len(near) == 1:
+        return near[0]
+    states_ = sorted(places.STATE_NAMES[p.state] for p in (near or group))
+    listed = ", ".join(states_[:-1]) + " and " + states_[-1]
+    return (
+        f"There are towns called {name} in {listed}. Ask which, then give it as "
+        f'"{name}, {states_[0]}".'
+    )
 
 
 # An end as a person asks for it, as store marks it, and as it is said.

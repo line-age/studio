@@ -17,7 +17,7 @@ from src.answer.render import FIXED_LINES, feature_name
 from src.clients import value_rules
 from src.flows import change_flow
 from src.flows.cite_flow import CITE_LINES, FOUND, IN_DOUBT, IN_STORE_WORDS, LEAD
-from src.worked_out import geometry
+from src.worked_out import geometry, places
 from src.worked_out.places import END_M, all_places
 from src.worked_out.states import all_states, states_of
 
@@ -603,6 +603,37 @@ def _network_problems(
                     default=None,
                 )
                 == int(year.group(1))
+            }
+        elif span := re.fullmatch(
+            r"first shown on a map of (\d{4})(?: to (\d{4})| or (later|earlier))", rule
+        ):
+            years = [int(y) for y in (span.group(1), span.group(2)) if y]
+            allowed += [str(y) for y in years]
+            low = years[0] if span.group(3) != "earlier" else None
+            high = years[-1] if span.group(2) or span.group(3) == "earlier" else None
+
+            def first(f: str) -> int | None:
+                return min(
+                    (y for g in scope(world["links"], f) if (y := _shown_from(world, g))),
+                    default=None,
+                )
+
+            match = {
+                f
+                for f in match
+                if (y := first(f)) is not None
+                and (low is None or y >= low)
+                and (high is None or y <= high)
+            }
+        elif near := re.fullmatch(r"within ([\d.]+) km of (.+), ([A-Za-z ]+) as drawn", rule):
+            allowed.append(near.group(1))
+            [town] = places.named(near.group(2), near.group(3))
+            limit = float(near.group(1)) * 1_000
+            match = {
+                f
+                for f in match
+                if (route := [[(p[0], p[1]) for p in line] for line in _route(world, f)])
+                and geometry.to_line(town.point, route) <= limit
             }
         elif rule in ("in a pipeline", "in no pipeline"):
             match = {f for f in match if placed(f) == (rule == "in a pipeline")}

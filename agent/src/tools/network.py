@@ -22,6 +22,10 @@ def find_sections(
     end: str | None = None,
     longer_than_km: float | None = None,
     shorter_than_km: float | None = None,
+    first_shown_from: int | None = None,
+    first_shown_to: int | None = None,
+    near: str | None = None,
+    within_km: float | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """Sections across the whole network that match a rule, counted by code, with
     the first ten named. Nothing needs to be attached. Rules, any of them together:
@@ -35,7 +39,12 @@ def find_sections(
     sections are 31 inch"); `end`: "proposed" for those with an end proposed and not
     decided, "no_longer_shown" for those a later map is confirmed to have dropped;
     `longer_than_km` and `shorter_than_km`: by length as drawn ("sections longer than
-    100 km"; give miles as km). With no rule it says how many sections there are. The
+    100 km"; give miles as km); `first_shown_from` and `first_shown_to`: a span of
+    years of the map that first shows them, both counted, either alone ("first shown
+    between 1930 and 1935", "in 1932 or later"); `near`: a US town, with its state
+    when the person gives one ("Moffat, Colorado"), and `within_km` the distance the
+    person gives, in km ("within 20 km of"; give miles as km), 5 km when they give
+    none. With no rule it says how many sections there are. The
     result is one sentence: say it in your own words, with its counts and names as
     given."""
     store, handles, network_key = (
@@ -55,6 +64,9 @@ def find_sections(
         return "end is proposed or no_longer_shown.", {}
     listing = store.sections(network=network_key)
     sections = network.sections_of(listing.rows)
+    town = network.town_named(near, sections, within_km) if near else None
+    if isinstance(town, str):
+        return town, {}
     cut = listing.cut
     lacking_ids = None
     if lacking:
@@ -62,15 +74,19 @@ def find_sections(
         lacking_ids = {row["section_id"] for row in missing.rows}
         cut = cut or missing.cut
     rules = network.Rules(
-        lacking,
-        first_shown,
-        spelled,
-        in_pipeline,
-        proposal_waiting,
-        inches,
-        end,
-        longer_than_km,
-        shorter_than_km,
+        lacking=lacking,
+        first_shown=first_shown,
+        state=spelled,
+        in_pipeline=in_pipeline,
+        proposal_waiting=proposal_waiting,
+        diameter=inches,
+        end=end,
+        longer_than_km=longer_than_km,
+        shorter_than_km=shorter_than_km,
+        first_shown_from=first_shown_from,
+        first_shown_to=first_shown_to,
+        near=town,
+        within_km=network.NEAR_KM if within_km is None else within_km,
     )
     found, words = network.find(sections, rules, lacking_ids)
     fact = network.network_fact(sections, found, words, cut, handles.worked)
