@@ -11,6 +11,7 @@ import re
 from decimal import Decimal
 from typing import Any
 
+from src.answer import help_words
 from src.answer.schemas import (
     FIXED_KINDS,
     Answer,
@@ -107,35 +108,8 @@ FIXED_LINES = {
     "why_unknown": (
         "Unknown means no source cited here gives the value yet. It is never filled with a guess."
     ),
-    # What a word means here and how a thing is done in Studio (B42). The meanings are
-    # the project's glossary's; the steps are Studio's own menu words.
-    "help_section": (
-        "A section is a continuous stretch of line built and put in use at one time. It "
-        "is what facts are recorded for: each line you can select on the map is a section."
-    ),
-    "help_pipeline": (
-        "A pipeline is a line as a whole, made of one or more sections. Its name, owner "
-        "and operator are its own, kept apart from what is known about each section."
-    ),
-    "help_edition": (
-        "An edition is the source map as issued in one year. A section is first seen on "
-        "the earliest edition that shows it. That year says the line was there by then, "
-        "not when it was built."
-    ),
-    "help_claim": (
-        "A claim is one statement about one thing, such as who owned a section in certain "
-        "years. It is accepted, proposed and waiting for a decision, or rejected, and it "
-        "carries the source that says so."
-    ),
-    "help_citation": (
-        "A citation points to the exact place in a source, such as a journal issue and "
-        "page, that backs a claim."
-    ),
-    "help_proposal": (
-        "A proposal is a value or a link that a search or a person put forward and nobody "
-        "has decided on yet. Only a person accepts or rejects it."
-    ),
-    "help_lead": ("A lead is somewhere to look next, found by a fixed rule. It is never a fact."),
+    # How a thing is done in Studio (B42): Studio's own menu words. What a word means is
+    # in `contract/help-words.json`, the file Studio's Help reads (added below).
     "help_make_pipeline": (
         "To make a pipeline, select two or more sections on the map or in the list, "
         "right-click and choose Make pipeline. Or select them and ask me to make them one "
@@ -177,6 +151,7 @@ FIXED_LINES = {
     ),
     "not_yet_help": "I cannot explain Studio or its words yet. Help is in the top bar.",
 }
+FIXED_LINES |= help_words.help_lines()
 UNKNOWN_OPENING = "No source says"
 # A help topic and the line that answers it: why an answer is worded as it is, what a
 # word means, how a thing is done.

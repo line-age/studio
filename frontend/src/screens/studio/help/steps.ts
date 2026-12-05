@@ -4,6 +4,7 @@
  * add one here when a feature lands, and give its area a `data-tour` name.
  */
 
+import helpFile from "@/data/help-words.json"
 import { GAS_WORDS, type NetworkWords } from "@/data/network-words"
 
 import { addKeyName } from "../map/click-selection"
@@ -113,68 +114,30 @@ export interface HelpWord {
   meaning: string
 }
 
-/** The words a new reviewer meets on the screen. */
+/**
+ * The words a new reviewer meets on the screen, from `src/data/help-words.json`:
+ * the Agent's file (`agent/contract/help-words.json`), which answers "what is a
+ * section" with the same meanings. A test holds the two copies equal. A slot in
+ * braces is the network's word; a network with no size fact reads
+ * `meaning_without_size` where a word has one.
+ */
 export function helpWords(w: NetworkWords): readonly HelpWord[] {
-  const size = w.size?.attribute
-  return [
-    {
-      term: "Section",
-      meaning:
-        "A continuous stretch of line built and put in use at one time. Claims are made about sections.",
-    },
-    {
-      term: w.Line,
-      meaning: `${w.whole}, made of one or more sections. Its name, owner and operator are claims on the ${w.line}, each for a period, not on its sections. A section is in a ${w.line} once a person has confirmed it.`,
-    },
-    {
-      term: "Claim",
-      meaning: `One statement about one attribute of one section, such as its owner${w.size ? ` or its ${w.size.word}` : ""}.`,
-    },
-    {
-      term: "Citation",
-      meaning:
-        "The pointer to the source that supports a claim: the publication, issue and page, or the map.",
-    },
-    {
-      term: "Edition",
-      meaning:
-        "One year's printing of the source map. A section is first seen on the earliest edition that shows it.",
-    },
-    {
-      term: "Proposal",
-      meaning:
-        "A value a tool or the Agent suggests for a claim. It counts for nothing until a person decides.",
-    },
-    {
-      term: "Finding",
-      meaning:
-        "What a search of our sources found for a claim: the page's own words. It is saved only when you press Propose, and then as a proposal.",
-    },
-    {
-      term: "Unknown",
-      meaning:
-        "No source has been found for this yet. It is never filled in by guessing.",
-    },
-    {
-      term: "Not started",
-      meaning: size
-        ? `Neither ${size} nor Build date is cited.`
-        : "Build date is not cited.",
-    },
-    {
-      term: "In progress",
-      meaning: size
-        ? `One of ${size} and Build date is cited.`
-        : "Never: one fact is cited or it is not.",
-    },
-    {
-      term: "Sufficient",
-      meaning: size
-        ? `${size} and Build date are both cited.`
-        : "Build date is cited.",
-    },
-    { term: "Done", meaning: `Sufficient, and the section is in a ${w.line}.` },
-  ]
+  const slots: Record<string, string> = {
+    Line: w.Line,
+    line: w.line,
+    whole: w.whole,
+    "size.word": w.size?.word ?? "",
+    "size.attribute": w.size?.attribute ?? "",
+  }
+  const fill = (text: string) =>
+    text.replace(
+      /\{([A-Za-z]+(?:\.[a-z]+)?)\}/g,
+      (_, slot: string) => slots[slot]
+    )
+  return helpFile.words.map((word) => ({
+    term: fill(word.term),
+    meaning: fill((!w.size && word.meaning_without_size) || word.meaning),
+  }))
 }
 
 /** The words as natural gas has them. */
