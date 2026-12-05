@@ -119,6 +119,7 @@
    "Ownership",
    "Size"
   ],
+  "line": [],
   "line_type": "crude oil",
   "name": "Illinois Pipe Line",
   "observations": [
@@ -128,6 +129,7 @@
    }
   ],
   "pipe_id": "P001",
+  "place_facts": [],
   "places": [
    "Sandoval",
    "Patoka"

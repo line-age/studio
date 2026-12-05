@@ -189,6 +189,7 @@
    "Size",
    "LineType"
   ],
+  "line": [],
   "line_type": "crude oil",
   "name": null,
   "observations": [
@@ -198,6 +199,7 @@
    }
   ],
   "pipe_id": "P001",
+  "place_facts": [],
   "places": [
    "Odessa",
    "Midland"

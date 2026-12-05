@@ -20,7 +20,8 @@ from typing import Any
 
 from src.agent.config import CITE_WINDOW_YEARS
 from src.answer.render import Unfillable, value_words
-from src.worked_out.context import Editions, first_shown
+from src.worked_out import geometry, places
+from src.worked_out.context import Editions, first_shown, route_lines
 
 # Store's attribute, as the person asks for it, to cite's (plan D1). Built is a status
 # claim in store: under construction or operational, with when.
@@ -133,7 +134,27 @@ def build(
     }
     if window:
         section["search_window"] = {"from": window[0], "to": window[1]}
+    lines = [line for f in own for line in route_lines(f)]
+    if lines:
+        # So cite can tell a passage about another line (src/cite/where.py).
+        section["line"] = [[list(p) for p in line] for line in lines]
+        section["place_facts"] = place_facts(ask, lines)
     return section
+
+
+def place_facts(ask: CiteAsk, lines: list[list[geometry.Point]]) -> list[dict[str, Any]]:
+    """Where each search town lies: its distance from the drawn line, and whether code
+    found it at an end or passing (towns along the line), or the person gave it."""
+    out = []
+    for name in ask.places:
+        place = places.nearest_named(name, lines)
+        metres = round(geometry.to_line(place.point, lines)) if place else None
+        if not ask.from_line:
+            role = "given"
+        else:
+            role = "passed" if metres is not None and metres <= places.ALONG_M else "end"
+        out.append({"name": name, "metres": metres, "role": role})
+    return out
 
 
 def years_in(text: str) -> set[int]:

@@ -9,7 +9,7 @@ from langchain_core.messages import ToolMessage
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
-from src.cite import confidence, prompts, verifier
+from src.cite import confidence, prompts, verifier, where
 from src.cite.judge import review
 from src.cite.progress import progress
 from src.cite.schemas import (
@@ -154,7 +154,11 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
     attempts = [_attempt(url, quote, c, "verifier", why) for c, why in checked.rejected]
     replies = [f"Rejected {c.attribute}={c.value}: {why}" for c, why in checked.rejected]
     citation = _citation(doc, quote, checked)
-    checks = confidence.passage_checks(checked, doc, terms, ctx.confidence.weights)
+    section = state["section"]
+    checks = confidence.passage_checks(
+        checked, doc, terms, ctx.confidence.weights, section.place_facts
+    )
+    elsewhere = where.other_line(checked.context or quote, section.line)
     accepted, usage = [], []
     for n, check in enumerate(checked.accepted):
         c = check.claim
@@ -194,6 +198,8 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
             replies.append(f"Rejected {c.attribute}={c.value} by the reviewer: {reason}")
             continue
         reasons = flag_reasons(terms)
+        if elsewhere:
+            reasons["other_line"] = elsewhere
         if verdict.verdict == "unclear":
             reasons["judge_unclear"] = verdict.reason
         accepted.append(

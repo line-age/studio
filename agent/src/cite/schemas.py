@@ -53,6 +53,15 @@ class RuledOut(BaseModel):
     normalized: dict[str, Any] = {}  # filled by terms.load_section
 
 
+class PlaceFact(BaseModel):
+    """Where one of the section's places lies: its distance from the drawn line, and
+    whether it is a town at an end, a town the line passes, or one a person gave."""
+
+    name: str
+    metres: float | None = None
+    role: Literal["end", "passed", "given"]
+
+
 class Section(BaseModel):
     """API input. Line type and name are search hints, never claims.
 
@@ -71,6 +80,9 @@ class Section(BaseModel):
     attributes: list[Attribute] = list(ATTRIBUTES)
     search_window: SearchWindow | None = None
     ruled_out: list[RuledOut] = []
+    # The section's drawn line, as (lon, lat) polylines; empty when not known.
+    line: list[list[tuple[float, float]]] = []
+    place_facts: list[PlaceFact] = []
 
 
 class SearchTerms(BaseModel):

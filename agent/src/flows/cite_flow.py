@@ -348,6 +348,8 @@ def _date_words(claim: CiteClaim, printed: dt.date | None) -> str:
 def _not_proposable(claim: CiteClaim, printed: dt.date | None, cutoff: float | None) -> str | None:
     """Why Propose is not offered, or None when it is."""
     if claim.kind == "lead":
+        if "other_line" in claim.flags:
+            return claim.flag_reasons["other_line"]
         if "judge_unclear" in claim.flags:
             return "the reviewer was not sure the passage is about this section"
         below = f" ({cutoff:.2f})" if cutoff is not None else ""

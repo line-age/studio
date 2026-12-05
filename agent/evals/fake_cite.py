@@ -71,7 +71,7 @@ def claim(
     flags = flags or {}
     behind = checks(**passed)
     confidence = round(sum(c["adds"] for c in behind), 2)
-    lead = confidence < CUTOFF or "judge_unclear" in flags
+    lead = confidence < CUTOFF or "judge_unclear" in flags or "other_line" in flags
     return {
         "id": f"{attribute}:{value}:{cites['id']}",
         "attribute": attribute,
