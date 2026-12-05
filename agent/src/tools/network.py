@@ -61,9 +61,7 @@ def find_sections(
         missing = store.missing(lacking, network=network_key)
         lacking_ids = {row["section_id"] for row in missing.rows}
         cut = cut or missing.cut
-    found, words = network.find(
-        sections,
-        lacking_ids,
+    rules = network.Rules(
         lacking,
         first_shown,
         spelled,
@@ -74,6 +72,7 @@ def find_sections(
         longer_than_km,
         shorter_than_km,
     )
+    found, words = network.find(sections, rules, lacking_ids)
     fact = network.network_fact(sections, found, words, cut, handles.worked)
     named = {s.id: s for s in found}
     view = {"worked_out": [{"handle": fact.handle, "text": fact.text}]}

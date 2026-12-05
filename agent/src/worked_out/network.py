@@ -7,6 +7,7 @@ off as the whole when it may not be.
 """
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from src.answer.render import feature_name
@@ -62,48 +63,56 @@ def state_named(words: str) -> str | None:
     return next((s.name for s in states.all_states() if s.name.lower() == wanted), None)
 
 
+@dataclass(frozen=True)
+class Rules:
+    """What find_sections was asked for: each rule given narrows the sections, all
+    together. `state` and `diameter` are as store spells them (`state_named`,
+    `diameter_named`)."""
+
+    lacking: str | None = None
+    first_shown: int | None = None
+    state: str | None = None
+    in_pipeline: bool | None = None
+    proposal_waiting: bool | None = None
+    diameter: str | None = None
+    end: str | None = None
+    longer_than_km: float | None = None
+    shorter_than_km: float | None = None
+
+
 def find(
-    sections: list[Found],
-    lacking_ids: set[str] | None,
-    lacking: str | None,
-    first_shown: int | None,
-    state: str | None,
-    in_pipeline: bool | None,
-    proposal_waiting: bool | None,
-    diameter: str | None = None,
-    end: str | None = None,
-    longer_than_km: float | None = None,
-    shorter_than_km: float | None = None,
+    sections: list[Found], rules: Rules, lacking_ids: set[str] | None = None
 ) -> tuple[list[Found], list[str]]:
-    """The sections every given rule holds for, and the rules in words."""
+    """The sections every given rule holds for, and the rules in words. `lacking_ids`
+    are the sections store lists as lacking `rules.lacking`."""
     found, words = sections, []
-    if lacking:
+    if rules.lacking:
         found = [s for s in found if s.id in (lacking_ids or set())]
-        words.append(f"with no known {lacking}")
-    if first_shown is not None:
-        found = [s for s in found if s.first == first_shown]
-        words.append(f"first shown on the {first_shown} map")
-    if state:
-        found = [s for s in found if state in states.states_of(s.lines)]
-        words.append(f"in {state}")
-    if in_pipeline is not None:
-        found = [s for s in found if bool(s.line_id) == in_pipeline]
-        words.append("in a pipeline" if in_pipeline else "in no pipeline")
-    if proposal_waiting:
+        words.append(f"with no known {rules.lacking}")
+    if rules.first_shown is not None:
+        found = [s for s in found if s.first == rules.first_shown]
+        words.append(f"first shown on the {rules.first_shown} map")
+    if rules.state:
+        found = [s for s in found if rules.state in states.states_of(s.lines)]
+        words.append(f"in {rules.state}")
+    if rules.in_pipeline is not None:
+        found = [s for s in found if bool(s.line_id) == rules.in_pipeline]
+        words.append("in a pipeline" if rules.in_pipeline else "in no pipeline")
+    if rules.proposal_waiting:
         found = [s for s in found if s.waiting]
         words.append("with a proposal waiting for a decision")
-    if diameter:
-        found = [s for s in found if diameter in s.diameters]
-        words.append(f"with a diameter of {diameter}")
-    if end:
-        found = [s for s in found if s.end == END_STATUS[end]]
-        words.append(END_WORDS[end])
-    if longer_than_km is not None:
-        found = [s for s in found if s.lines and s.km > longer_than_km]
-        words.append(f"longer than {longer_than_km:g} km as drawn")
-    if shorter_than_km is not None:
-        found = [s for s in found if s.lines and s.km < shorter_than_km]
-        words.append(f"shorter than {shorter_than_km:g} km as drawn")
+    if rules.diameter:
+        found = [s for s in found if rules.diameter in s.diameters]
+        words.append(f"with a diameter of {rules.diameter}")
+    if rules.end:
+        found = [s for s in found if s.end == END_STATUS[rules.end]]
+        words.append(END_WORDS[rules.end])
+    if rules.longer_than_km is not None:
+        found = [s for s in found if s.lines and s.km > rules.longer_than_km]
+        words.append(f"longer than {rules.longer_than_km:g} km as drawn")
+    if rules.shorter_than_km is not None:
+        found = [s for s in found if s.lines and s.km < rules.shorter_than_km]
+        words.append(f"shorter than {rules.shorter_than_km:g} km as drawn")
     return found, words
 
 
