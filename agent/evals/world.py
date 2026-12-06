@@ -790,13 +790,9 @@ def render(name: str) -> str:
 
 def main() -> None:
     WORLDS.mkdir(exist_ok=True)
-    # Only the small world is kept as a file; see fake_store.load_world.
+    # Only the small world is kept as a file; see load_world below.
     (WORLDS / "small.json").write_text(render("small"))
     print("wrote worlds/small.json")
-
-
-if __name__ == "__main__":
-    main()
 
 
 # The fake store -----------------------------------------------------------------------
@@ -813,7 +809,7 @@ def _world_text(name: str) -> str:
 
 
 def load_world(name: str) -> dict[str, Any]:
-    """A fresh copy of a world `make_world.py` makes. Any other name is a KeyError."""
+    """A fresh copy of a world in `BUILDERS`. Any other name is a KeyError."""
     if name not in BUILDERS:
         raise KeyError(f"no such world: {name!r}. Worlds are made by evals/world.py")
     return json.loads(_world_text(name))
@@ -1364,3 +1360,7 @@ class FakeCite:
 
     def get(self, run_id: str) -> _FakeRun | None:
         return self.runs.get(run_id)
+
+
+if __name__ == "__main__":
+    main()

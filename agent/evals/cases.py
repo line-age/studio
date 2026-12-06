@@ -157,7 +157,7 @@ def question_for(
 
 
 def _check(case: Case) -> None:
-    world = load_world(case.world)  # KeyError unless make_world.py makes it
+    world = load_world(case.world)  # KeyError unless evals/world.py makes it
     assert case.split in SPLITS and case.labeled_by in LABELS, case.id
     assert case.kind is None or case.kind in KINDS, case.id
     assert case.id.startswith(case.behaviour + "-"), case.id
