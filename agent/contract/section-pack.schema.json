@@ -16,7 +16,8 @@
             "edition_window",
             "proposed_link",
             "rejected_value",
-            "conflict"
+            "conflict",
+            "pipeline_candidate"
           ],
           "title": "Rule",
           "type": "string"

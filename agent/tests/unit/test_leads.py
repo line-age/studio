@@ -72,6 +72,13 @@ def test_rule_3_the_pipelines_owner(world):
     assert "Example Pipe Line Co." in item["text"]
 
 
+def test_rule_8_a_pipeline_a_section_drawn_touching_is_in(world):
+    # s15 is in no pipeline; s16, drawn touching it, is confirmed in l01.
+    item = lead(context_of(world, "s15"), "pipeline_candidate")
+    assert {world["codes"]["l01"], world["codes"]["s16"]} <= set(item["rests_on"])
+    assert "may be part of" in item["text"] and "a person decides" in item["text"]
+
+
 def test_rule_4_when_to_search_never_a_build_date(world):
     item = lead(context_of(world, "s14"), "edition_window")
     assert "1926" in item["text"] and "1932" in item["text"]
@@ -123,7 +130,7 @@ def _picked(read, kind, handle):
     )
 
 
-@pytest.mark.parametrize("code", ["s14", "s16", "s04", "s20"])
+@pytest.mark.parametrize("code", ["s14", "s15", "s16", "s04", "s20"])
 def test_every_lead_is_grounded_by_an_independent_check(world, code):
     from evals.judge import ungrounded
 
@@ -242,7 +249,7 @@ def _feature(fid, claims=(), kind="section", links=()):
     return {"id": fid, "kind": kind, "label": None, "claims": list(claims), "links": list(links)}
 
 
-def _leads(feature, neighbours=(), pipelines=(), twins=(), merged=()):
+def _leads(feature, neighbours=(), pipelines=(), twins=(), merged=(), their_lines=()):
     import itertools
 
     counter = itertools.count(1)
@@ -254,6 +261,7 @@ def _leads(feature, neighbours=(), pipelines=(), twins=(), merged=()):
         list(twins),
         Editions([], False),
         lambda: f"L{next(counter)}",
+        their_lines={line["id"]: line for line in their_lines},
     )
 
 
@@ -394,3 +402,77 @@ def test_a_text_that_states_it_comes_before_a_map_that_shows_it():
         ]
     }
     assert source_of(claim) == "A journal, p. 9"
+
+
+# Rule 8: a pipeline a section in none may belong to.
+
+
+def _part_of(lid, section, line, status="confirmed"):
+    return {
+        "id": lid,
+        "relation": "part_of",
+        "status": status,
+        "from_feature_id": section,
+        "to_feature_id": line,
+    }
+
+
+def _line(fid, label, claims=()):
+    return {**_feature(fid, claims, kind="line"), "label": label}
+
+
+NORTH = _line("l" * 8, "North main", [_claim("o", "owner", "Acme Gas")])
+SOUTH = _line("k" * 8, "South main")
+
+
+def _in(fid, line, claims=(), status="confirmed"):
+    return _feature(fid, claims, links=[_part_of(f"p-{fid}", fid, line["id"], status)])
+
+
+def _candidates(found):
+    return [lead for lead in found if lead.rule == "pipeline_candidate"]
+
+
+def test_rule_8_a_neighbour_in_a_pipeline_names_it_as_a_lead():
+    (only,) = _candidates(_leads(_feature(ME), [_in("n" * 8, NORTH)], their_lines=[NORTH]))
+    assert "North main" in only.text and "drawn touching" in only.text
+    assert "a person decides" in only.text.lower()
+    assert {NORTH["id"], "n" * 8, f"p-{'n' * 8}"} <= set(only.rests_on)
+
+
+def test_rule_8_more_reasons_rank_a_pipeline_first():
+    me = _feature(ME, [_claim("m-o", "owner", "Acme Gas")])
+    found = _candidates(
+        _leads(
+            me,
+            [_in("n" * 8, SOUTH), _in("q" * 8, NORTH)],
+            their_lines=[NORTH, SOUTH],
+        )
+    )
+    # North: drawn touching and the same owner; South: drawn touching only.
+    assert ["North main" in lead.text for lead in found] == [True, False]
+    assert found[0].backing == 2 and "same owner, Acme Gas" in found[0].text
+
+
+def test_rule_8_a_proposed_twin_in_a_pipeline_is_a_reason():
+    twin = _in("t" * 8, NORTH)
+    link = {"id": "s-a", "relation": "same_as", "status": "proposed"}
+    (only,) = _candidates(_leads(_feature(ME), twins=[(link, twin)], their_lines=[NORTH]))
+    assert "another trace of the same pipe" in only.text and "s-a" in only.rests_on
+
+
+def test_rule_8_nothing_for_a_section_already_in_a_pipeline_or_proposed_for_one():
+    near = [_in("n" * 8, NORTH)]
+    for status in ("confirmed", "proposed"):
+        me = _in(ME, SOUTH, status=status)
+        assert not _candidates(_leads(me, near, their_lines=[NORTH, SOUTH]))
+
+
+def test_rule_8_a_pipeline_it_was_rejected_from_is_never_offered():
+    me = _in(ME, NORTH, status="rejected")
+    assert not _candidates(_leads(me, [_in("n" * 8, NORTH)], their_lines=[NORTH]))
+
+
+def test_rule_8_a_neighbour_only_proposed_for_a_pipeline_is_no_reason():
+    near = [_in("n" * 8, NORTH, status="proposed")]
+    assert not _candidates(_leads(_feature(ME), near, their_lines=[NORTH]))

@@ -315,6 +315,7 @@ LeadRule = Literal[
     "proposed_link",  # what confirming a proposed same_as or overlaps would carry
     "rejected_value",  # a value ruled out, so it is not proposed again
     "conflict",  # accepted claims that disagree for the same years
+    "pipeline_candidate",  # a pipeline a section in none may belong to, and why
 ]
 
 

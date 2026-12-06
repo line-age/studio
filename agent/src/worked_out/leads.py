@@ -19,6 +19,10 @@ The rules (origin R7):
    out is never offered by another rule.
 7. conflict: accepted claims that disagree for years known to overlap; to resolve, not
    to pick.
+8. pipeline_candidate: for a section in no pipeline, a pipeline it may belong to: one a
+   section drawn touching it is confirmed in, one a proposed other trace of it is
+   confirmed in, ranked by how many such reasons, the same owner among them. Never one it
+   was rejected from. A person decides (plan 2026-12-06-003, phase 2).
 
 A claim that cannot be put into words gives no lead; it never fails the rest.
 """
@@ -50,6 +54,7 @@ RULE_ORDER = (
     "edition_window",
     "rejected_value",
     "conflict",
+    "pipeline_candidate",
 )
 _YEAR = re.compile(r"\d{4}")
 
@@ -124,11 +129,13 @@ def find_leads(
     twins: list[tuple[dict[str, Any], dict[str, Any]]],
     editions: Editions,
     handle: Callable[[], str],
+    their_lines: dict[str, dict[str, Any]] | None = None,
 ) -> list[Lead]:
     """Every lead the rules find for a section, best backed first.
 
     `merged` are traces store counts as the section's own; `twins` are (proposed
-    same_as link, the other trace) pairs, whichever end the section is.
+    same_as link, the other trace) pairs, whichever end the section is; `their_lines`
+    the pipelines, by id, that those neighbours and twins are confirmed in.
     """
     me = feature_name(feature)
     own = [feature, *merged]
@@ -285,6 +292,19 @@ def find_leads(
                         [a["id"], b["id"]],
                     )
 
+    # 8: a pipeline it may belong to, when it is in none.
+    for line_id, (text, rests_on, reasons) in _pipeline_candidates(
+        feature, own, neighbours, twins, their_lines or {}
+    ).items():
+        lead(
+            "pipeline_candidate",
+            text,
+            None,
+            rests_on,
+            value=("pipeline", line_id),
+            sources=reasons,
+        )
+
     # One lead per thing said: two neighbours citing the same page are one place to look.
     unique: dict[tuple[Any, ...], dict[str, Any]] = {}
     for item in found:
@@ -316,6 +336,85 @@ def find_leads(
         )
         for item in sorted(unique.values(), key=rank)
     ]
+
+
+def confirmed_in(feature: dict[str, Any]) -> list[dict[str, Any]]:
+    """The section's confirmed part_of links: the pipelines it is in."""
+    return [
+        link
+        for link in feature.get("links") or []
+        if link["relation"] == "part_of"
+        and link["status"] == "confirmed"
+        and link["from_feature_id"] == feature["id"]
+    ]
+
+
+def _pipeline_candidates(
+    feature: dict[str, Any],
+    own: list[dict[str, Any]],
+    neighbours: list[dict[str, Any]],
+    twins: list[tuple[dict[str, Any], dict[str, Any]]],
+    lines: dict[str, dict[str, Any]],
+) -> dict[str, tuple[str, list[str], set[str]]]:
+    """Rule 8: line id -> (the lead's words, what it rests on, its reasons)."""
+    mine = [
+        link
+        for link in feature.get("links") or []
+        if link["relation"] == "part_of" and link["from_feature_id"] == feature["id"]
+    ]
+    # In one already, or proposed for one (link_facts says that): no candidates.
+    if any(link["status"] != "rejected" for link in mine):
+        return {}
+    rejected = {link["to_feature_id"] for link in mine}
+    me = feature_name(feature)
+    owners = {value_words(c): c for c in _accepted(own, "owner") if _has_words(c)}
+    said: dict[str, list[str]] = {}
+    rests: dict[str, list[str]] = {}
+    reasons: dict[str, set[str]] = {}
+
+    def reason(line_id: str, key: str, words: str, rests_on: list[str]) -> None:
+        if line_id in rejected or line_id not in lines:
+            return
+        said.setdefault(line_id, []).append(words)
+        rests.setdefault(line_id, []).extend(rests_on)
+        reasons.setdefault(line_id, set()).add(key)
+
+    for other in neighbours:
+        for link in confirmed_in(other):
+            reason(
+                link["to_feature_id"],
+                f"touching:{other['id']}",
+                f"{feature_name(other)} is drawn touching {me} and is in it",
+                [other["id"], link["id"]],
+            )
+    for twin_link, other in twins:
+        for link in confirmed_in(other):
+            reason(
+                link["to_feature_id"],
+                f"twin:{other['id']}",
+                f"{feature_name(other)}, proposed as another trace of the same pipe, is in it",
+                [twin_link["id"], other["id"], link["id"]],
+            )
+    for line_id in list(said):
+        for claim in _accepted([lines[line_id]], "owner"):
+            if _has_words(claim) and value_words(claim) in owners:
+                value = value_words(claim)
+                reason(
+                    line_id,
+                    "owner",
+                    f"it has the same owner, {value}",
+                    [claim["id"], owners[value]["id"]],
+                )
+                break
+    caveat = "Drawn lines touching do not prove the pipes joined; a person decides"
+    return {
+        line_id: (
+            f"{me} may be part of {feature_name(lines[line_id])}: {'; '.join(words)}. {caveat}",
+            [line_id, *rests[line_id]],
+            reasons[line_id],
+        )
+        for line_id, words in said.items()
+    }
 
 
 def _has_words(claim: dict[str, Any]) -> bool:

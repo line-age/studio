@@ -135,14 +135,26 @@ def _context_of(store: Any, handles: Handles, section_id: str) -> tuple[str, dic
         in ends
         and not is_traced_as_gone(ends[other_id])
     ]
+    neighbours = [other for other, _ in found if other["id"] not in scope]
+    # The pipelines those neighbours and twins are in: where it may belong (rule 8).
+    their_lines = context.read_many(
+        store,
+        [
+            link["to_feature_id"]
+            for other in [*neighbours, *(t for _, t in twins)]
+            for link in leads.confirmed_in(other)
+        ],
+        known=ends,
+    )
     found_leads = leads.find_leads(
         feature,
         merged,
-        [other for other, _ in found if other["id"] not in scope],
+        neighbours,
         lines,
         twins,
         editions,
         handles.lead,
+        their_lines=their_lines,
     )
     if found_leads:
         view["leads"] = [
@@ -160,7 +172,11 @@ def _context_of(store: Any, handles: Handles, section_id: str) -> tuple[str, dic
     artifact = {
         "context_of": feature["id"],
         "features": [feature, *merged],
-        "context_features": [*ends.values(), *(other for other, _ in found)],
+        "context_features": [
+            *ends.values(),
+            *(other for other, _ in found),
+            *(line for i, line in their_lines.items() if i not in ends),
+        ],
         "worked_out": [w.model_dump() for w in worked],
         "leads": [lead.model_dump() for lead in found_leads],
         # The same, kept whole: cite's brief (contract/section-pack.schema.json).
