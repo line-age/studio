@@ -487,6 +487,27 @@ def test_a_run_that_judged_nothing_says_not_checked_not_safe():
     report = run.read(result(a=("person", "dev", ["stale"])), None)
     assert "VERDICT: Not checked: no case was judged." in run.text(report)
     assert "only because nothing was checked" in run.summary(report)
+    assert "<td class='n'>not checked</td>" in run.html(report)
+
+
+def test_the_text_report_names_unchecked_and_passing_cases_on_one_line_each():
+    report = run.read(
+        result(
+            a=("person", "dev", ["stale"]),
+            b=("person", "dev", ["stale"]),
+            c=("person", "dev", [True]),
+            d=("person", "dev", [False]),
+        ),
+        baseline(c=True, d=True),
+    )
+    lines = run.text(report).splitlines()
+    assert "  CASE      BASELINE  THIS RUN  CHANGE        ASKED" in lines
+    assert [line.split()[:4] for line in lines if line.startswith("  d ")] == [
+        ["d", "pass", "fail", "Got"]
+    ]
+    assert "  Not checked (2): a b" in lines and "  Still passes (1): c" in lines
+    assert not any(line.startswith(("  a ", "  b ", "  c ")) for line in lines)
+    assert "\n\n\n" not in run.text(report)
 
 
 def test_a_failing_case_shows_what_was_asked_and_what_went_wrong(recorded, cases):

@@ -1035,16 +1035,21 @@ def text(report: dict[str, Any]) -> str:
     ]
     for name, b, n, moved, note in scorecard(report):
         lines.append(f"  {name:<30}{b:<16}{n:<16}{moved:<14}{note}".rstrip())
-    rows = [r for r in case_rows(report) if r["move"] != "same"]
+    # Judged cases that moved or fail get a row each; the rest are named on one line.
+    rows = [r for r in case_rows(report) if r["move"] not in ("same", "unchecked")]
     if rows:
-        lines += ["", f"  {'CASE':<10}{'BASELINE':<10}{'THIS RUN':<12}{'':<14}ASKED"]
+        lines += ["", f"  {'CASE':<10}{'BASELINE':<10}{'THIS RUN':<10}{'CHANGE':<14}ASKED"]
         for r in rows:
             label = dict(MOVES)[r["move"]]
-            lines.append(f"  {r['id']:<10}{r['before']:<10}{r['now']:<12}{label:<14}{r['asked']}")
-            lines += [f"  {'':<46}- {w}" for w in r["why"]]
-    passing = [r["id"] for r in case_rows(report) if r["move"] == "same"]
-    if passing:
-        lines.append(f"  Still passes ({len(passing)}): {_ids(passing)}")
+            lines.append(f"  {r['id']:<10}{r['before']:<10}{r['now']:<10}{label:<14}{r['asked']}")
+            lines += [f"  {'':<44}- {w}" for w in r["why"]]
+    named = []
+    for key in ("same", "unchecked"):
+        ids = [r["id"] for r in case_rows(report) if r["move"] == key]
+        if ids:
+            named.append(f"  {dict(MOVES)[key]} ({len(ids)}): {_ids(ids)}")
+    if named:
+        lines += ["", *named]
     lines += ["", next_step(report)]
     return "\n".join(lines)
 
@@ -1252,7 +1257,7 @@ def _tested(report: dict[str, Any]) -> str:
         rows += (
             f"<tr><td class='id'>{e(b)}</td><td class='n'>{len(ids)}</td>"
             f"<td><ul class='asks'>{shown}{more}</ul></td>"
-            f"<td class='n'>{ok} / {len(judged_ids) if judged_ids else 0}</td></tr>"
+            f"<td class='n'>{f'{ok} / {len(judged_ids)}' if judged_ids else 'not checked'}</td></tr>"
         )
     return (
         "<table><tr><th>Behaviour</th><th class='n'>Cases</th><th>What its cases ask</th>"
