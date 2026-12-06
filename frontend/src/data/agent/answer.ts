@@ -405,6 +405,8 @@ export const agentStatement = z.object({
   queries: z.array(z.string()).optional(),
   /** For an unknown or a lead: what can be done next, as buttons under it. */
   way: z.array(wayOn).optional(),
+  /** A lead with a way on: its second line, in grey (Figma section 34). */
+  note: z.string().nullable().optional(),
 })
 
 export const agentAnswer = z.object({

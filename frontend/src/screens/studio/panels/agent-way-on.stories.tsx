@@ -96,7 +96,8 @@ export const PipelineLead: Story = {
     statement: {
       kind: "lead",
       rule: "pipeline_candidate",
-      text: "S-0004 may be part of North line: S-0001 is drawn touching S-0004 and is in it. Drawn lines touching do not prove the pipes joined; a person decides.",
+      text: "May be part of North line. A lead, not a fact.",
+      note: "S-0001 is drawn touching it and is in North line. Drawn lines touching do not prove the pipes joined; you decide.",
       refs: [],
       way: [
         {
@@ -111,6 +112,10 @@ export const PipelineLead: Story = {
     },
   },
   play: async ({ canvas, userEvent, args }) => {
+    await expect(
+      canvas.getByText("May be part of North line. A lead, not a fact.")
+    ).toBeVisible()
+    await expect(canvas.getByText(/you decide\.$/)).toBeVisible()
     await userEvent.click(canvas.getByRole("button", { name: "Show S-0001" }))
     await expect(args.open).toHaveBeenCalledWith({ type: "feature", id: "s-1" })
     await expect(args.onAsk).not.toHaveBeenCalled()

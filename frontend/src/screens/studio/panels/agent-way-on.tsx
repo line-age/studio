@@ -18,9 +18,15 @@ import { AgentCards, WaysTaken } from "./agent-cards"
  * brought is below.
  */
 export function AgentWayOn({
+  line,
+  note,
   ways,
   open,
 }: {
+  /** A lead's own line, when the way on is a block of its own. */
+  line?: string
+  /** Why it is a lead, in grey, under the line. */
+  note?: string
   ways: readonly WayOn[]
   /** Opens a thing an answer names, as a click on its link does. */
   open: (ref: AgentAnswerRef) => void
@@ -47,6 +53,8 @@ export function AgentWayOn({
   }))
   return (
     <FoundSet
+      line={line}
+      note={note}
       actions={actions}
       state={ways.some((way) => taken.has(way.id)) ? "past" : "current"}
     />

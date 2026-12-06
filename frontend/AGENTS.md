@@ -724,7 +724,9 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   the only way a finding reaches store (as a candidate); Dismiss is recorded in the thread
   and writes nothing. An Unknown line and a lead naming a pipeline end with a way on
   (`panels/agent-way-on.tsx`, Figma section 34): stock buttons in the Agent's words, not a
-  card. Search and Add send the action `{kind: "way", offer}` and the Agent answers with
+  card. A pipeline lead is a block of its own, as board A draws it: "May be part of
+  <pipeline>. A lead, not a fact.", why in grey (`note`), then Add and Show; the Agent
+  words it, also when the model told the lead in its own sentence. Search and Add send the action `{kind: "way", offer}` and the Agent answers with
   the search card or the change card, drawn under the line with no message of the
   person's; Show selects the section, Set opens Edit on it. A pressed line keeps its
   words and loses its buttons (`waysTakenIn`). The search card's Network row says what

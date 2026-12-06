@@ -392,6 +392,17 @@ export function AgentStatementView({
   // A change to the view: Studio's own line and buttons (Figma section 33).
   if (statement.kind === "view_change" && statement.view)
     return <AgentFoundSet change={statement.view} />
+  // A lead with a way on is its own block: the line, why in grey, the buttons
+  // (Figma section 34, board A).
+  if (statement.kind === "lead" && statement.note && statement.way?.length)
+    return (
+      <AgentWayOn
+        line={statement.text}
+        note={statement.note}
+        ways={statement.way}
+        open={open}
+      />
+    )
   // A fixed line stands alone, as a notice (Figma 28 board C 5).
   if (NOTICE_KINDS.has(statement.kind))
     return <AgentNotice statement={statement} />

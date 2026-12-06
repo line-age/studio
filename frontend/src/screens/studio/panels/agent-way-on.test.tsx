@@ -136,3 +136,37 @@ describe("a way on", () => {
     expect(screen.queryByRole("button")).toBeNull()
   })
 })
+
+describe("a pipeline lead", () => {
+  const lead: AgentStatement = {
+    kind: "lead",
+    rule: "pipeline_candidate",
+    text: "May be part of North line. A lead, not a fact.",
+    note: "S-0001 is drawn touching it and is in North line. Drawn lines touching do not prove the pipes joined; you decide.",
+    refs: [],
+    way: [ADD, SHOW],
+  }
+
+  it("is a block of its own: the line, why in grey, then the buttons, with no prefix", async () => {
+    await show(lead)
+    expect(screen.getByText(lead.text)).toBeVisible()
+    expect(screen.getByText(lead.note!)).toBeVisible()
+    expect(screen.queryByText(/^Lead, not a fact:/)).toBeNull()
+    expect(
+      screen.getByRole("button", { name: "Add to North line" })
+    ).toBeVisible()
+  })
+
+  it("keeps its line and drops why and the buttons once one was pressed", async () => {
+    await show(lead, { taken: new Set(["w-2"]) })
+    expect(screen.getByText(lead.text)).toBeVisible()
+    expect(screen.queryByText(lead.note!)).toBeNull()
+    expect(screen.queryByRole("button")).toBeNull()
+  })
+
+  it("with no second line is told as a lead, its buttons under it", async () => {
+    await show({ ...lead, note: null, text: "It may be part of North line." })
+    expect(screen.getByText(/It may be part of North line\./)).toBeVisible()
+    expect(screen.getByRole("button", { name: "Show S-0001" })).toBeVisible()
+  })
+})
