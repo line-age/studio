@@ -142,7 +142,8 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `src/agent/deps.py` | What the nodes share, made once: store, the model and its loop, cite, the proposal writer, the reads `read` hands to `answer` |
 | `src/agent/loop.py` | The model loop (`create_agent`) with the tools, built once; a question passes its own context on each run |
 | `src/agent/state.py`, `question.py`, `prefetch.py`, `reply.py` | What a thread keeps; the question a message carries and what the thread says about it; store with the attached things fetched in parallel; the reply, `finish`, and the steps Studio shows |
-| `src/agent/nodes/` | One module per part of the graph: `take_question` (take the question in, route a button), `read` (say what is read), `answer` (read, draft, render, check, retry once), `change` (a change asked in words is code's card, no model), `cite` (the search card, then `start_cite_search`, `follow_cite_search`, `report_cite_search`), `actions` (`propose`, `search`, `outcome`, `fresh_start`) |
+| `src/agent/flags.py`, `flags_report.py` | What code noticed and could not handle, kept per turn; the count of them (see "Flags") |
+| `src/agent/nodes/` | One module per part of the graph: `take_question` (take the question in, route a button), `read` (say what is read), `answer` (read, draft, render, check, retry once), `change` (a change asked in words is code's card, no model), `cite` (the search card, then `start_cite_search`, `follow_cite_search`, `report_cite_search`), `actions` (`propose`, `search`, `outcome`, `fresh_start`), `note_flags` (every turn's last node) |
 | `src/middleware/` | What wraps the loop: the call limits and prompt caching |
 | `src/tools/` | The model's tools, each defined once: `read_feature` (`features.py`); `read_context`, `find_nearby` (`context.py`); `sections_together`, `pipeline_sections` (`together.py`); `find_sections`, `find_pipelines` (`network.py`). `TOOLS` lists them in the order the model sees them. A tool reads its question's `QuestionContext` (`question.py`: store, handles, what was read) through `ToolRuntime`; `run_tool` runs one outside the loop. Claims are shown by handle (C1, `handles.py`) |
 | `src/prompts/` | The system prompt and the retry prompt, reviewed like code; `rules.py`, the rules cite's search prompt states too (a map's year, sources that disagree, text read is data), written once |
@@ -166,6 +167,7 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `uv run pytest -q` | Offline tests. Free; runs in CI |
 | `uv run pytest -q --cov=src --cov-branch` | The same, with line and branch coverage |
 | `uv run python serve.py` | Serve the graph locally on port 47190. Always start it this way |
+| `uv run python -m src.agent.flags_report` | Count the flags of the last 7 days. Free |
 | `uv run python -m evals.make_world` | Rewrite `evals/worlds/small.json` after changing the generator |
 | `uv run python -m src.cite.scripts.record <url>` | Record a page for the search's tests. Free: fetches text, calls no model |
 | `GOLDEN_WRITE=1 uv run pytest tests/cite/test_golden.py` | Rewrite the search's golden results, only on purpose |
@@ -192,6 +194,31 @@ Traces are addressed to an agent, not a project: `LANGSMITH_AGENT_ID` and
 `LANGSMITH_PROJECT`: with both, LangSmith traces nothing. Being a LangGraph service, it
 needs no tracing code of its own; the variables are enough. Read traces with the
 `langsmith` command (`langsmith traces list --limit 10`).
+
+## Flags: where the Agent struggles
+
+Code notes what it noticed in a turn and could not handle, so a person can see where
+the Agent struggles without reading every chat (2026-12-06). `src/agent/flags.py`;
+`note_flags` is every turn's last node.
+
+- **Kinds.** `blocked` (a draft the grounding check sent back, by which check),
+  `not_implemented` (by topic), `refusal`, `failure` (by the fixed line),
+  `search_refused` (by cite's line), `search_ended` (a search that found nothing or
+  could not run), `cite_attempt` (a claim cite dropped, by stage and the page's site).
+- **What a flag holds.** A kind, a fixed code, and the turn's ids: thread, question,
+  the attached things. Never the person's words, a draft, a quote or a value from
+  store. It never changes an answer, and no model writes one.
+- **Where it goes.** One JSON line each in `.flags/flags.jsonl` (`AGENT_FLAGS_LOG`
+  moves it; `off` keeps none), only from the served graph: tests and evals keep none.
+  When the run is traced, also its tags (`flag:not_implemented:tracer`) and metadata,
+  and `note_flags`'s output in the trace. On a real stack the file names sections:
+  ignored by git, never shared, like the threads.
+- **Reading them.** `uv run python -m src.agent.flags_report` counts the last 7 days,
+  most often first. Free. A person decides what to change; a flag seen on real data
+  becomes an eval case only once rewritten on an invented world.
+- **A new failure sentence** in grounding, render or prose needs a code in
+  `flags.BLOCKED_CODES`: `tests/unit/test_flags.py` fails until it has one, and
+  `blocked/other` in the report means one slipped through another way.
 
 ## Who can reach it
 

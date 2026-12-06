@@ -6,6 +6,8 @@
 # Threads kept by `langgraph dev`. On a real stack they hold store's data.
 .langgraph_api/
 .data/
+# Flags the served Agent noted (src/agent/flags.py). On a real stack they name sections.
+.flags/
 
 .venv/
 __pycache__/

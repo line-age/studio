@@ -2,6 +2,7 @@
 reads `read` hands to `answer`. Made once, when the graph is built."""
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from langchain.chat_models import init_chat_model
@@ -30,6 +31,8 @@ class Deps:
     loop: Any = None
     # Reads `read` made for a question, handed to `answer` in the same process.
     prefetched: dict[str, Prefetched] = field(default_factory=dict)
+    # Where flags are appended; None: kept nowhere (tests, evals).
+    flags_log: Path | None = None
 
 
 def make_deps(
@@ -38,6 +41,7 @@ def make_deps(
     cite: CiteService | None = UNSET,
     writer: Any = UNSET,
     cite_poll: float = CITE_POLL_SECONDS,
+    flags_log: Path | None = None,
 ) -> Deps:
     """Evals and tests pass a store client over a fake store, and may pass a scripted
     model, a fake cite and a proposal client; otherwise all come from the settings."""
@@ -72,4 +76,5 @@ def make_deps(
         writer=writer,
         cite_poll=cite_poll,
         loop=build_loop(model),
+        flags_log=flags_log,
     )

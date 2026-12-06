@@ -66,6 +66,10 @@ class Settings:
     # A second store token, minted for the pipeline `cite@<version>`: the only one that
     # writes, and only a finding the person pressed Propose on (plan D7).
     cite_store_token: str = field(default="", repr=False)
+    # Where the served Agent appends its flags (src/agent/flags.py), one JSON line each.
+    # AGENT_FLAGS_LOG=off: none are kept. On a real stack the file names sections, so it
+    # is kept like the threads: ignored by git, never shared.
+    flags_log: Path | None = None
 
 
 TRACING_VARIABLES = (
@@ -128,4 +132,15 @@ def load() -> Settings:
         search=os.environ.get("SEARCH", "on").strip().lower() not in ("off", "0", "false", "no"),
         store_token=os.environ.get("STORE_TOKEN", ""),
         cite_store_token=os.environ.get("STORE_CITE_TOKEN", ""),
+        flags_log=_flags_log(os.environ.get("AGENT_FLAGS_LOG", "")),
     )
+
+
+FLAGS_LOG = Path(__file__).resolve().parents[2] / ".flags" / "flags.jsonl"
+
+
+def _flags_log(value: str) -> Path | None:
+    value = value.strip()
+    if value.lower() in ("off", "0", "false", "no"):
+        return None
+    return Path(value) if value else FLAGS_LOG

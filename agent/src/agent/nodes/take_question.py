@@ -37,6 +37,7 @@ def take_question(state: AgentState) -> dict:
         "blocked": [],
         "steps": [],
         "cite_job": None,
+        "flags": [],
     }
 
 

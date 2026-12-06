@@ -5,6 +5,7 @@ import time
 import uuid
 from typing import Any
 
+from src.agent import flags
 from src.agent.config import CITE_STEPS
 from src.agent.deps import Deps
 from src.agent.question import people_words
@@ -271,12 +272,14 @@ def report_cite_search(deps: Deps, state: AgentState) -> dict:
     findings = dict(cite_state.get("findings") or {})
     feature_ref = Ref(type="feature", id=job["section_id"], label=job["subject"])
     outcome = "nothing came back"
+    noted = flags.of_search(None, None, lost=True)
     if run is None:
         report = [Statement(kind="searched", text=cite_flow.CITE_LINES["lost"], refs=[feature_ref])]
     elif run.result() is None:
         report = [
             Statement(kind="searched", text=cite_flow.failed_line(run.error()), refs=[feature_ref])
         ]
+        noted = flags.of_search(None, run.error())
     else:
         try:
             result = CiteResult.model_validate(run.result())
@@ -286,6 +289,7 @@ def report_cite_search(deps: Deps, state: AgentState) -> dict:
             report = [
                 Statement(kind="searched", text=cite_flow.CITE_LINES["failed"], refs=[feature_ref])
             ]
+            noted = flags.of_search(None, "invalid_result")
         else:
             records = cite_flow.findings_of(result, job["section_id"], len(findings) + 1)
             try:
@@ -302,9 +306,16 @@ def report_cite_search(deps: Deps, state: AgentState) -> dict:
             outcome = f"found {', '.join(handles)}" if handles else "nothing found"
             if result.status != "ok":
                 outcome = "cite could not search it"
+            noted = flags.of_search(run.result(), None, found=len(records))
     runs = list(cite_state.get("runs") or [])
     if runs:
         runs[-1] = {**runs[-1], "outcome": outcome}
     cite_state |= {"runs": runs, "findings": findings}
     statements = Answer.model_validate(state["answer"]).statements
-    return replace_reply(state, [*statements, *report], cite=cite_state, cite_job=None)
+    return replace_reply(
+        state,
+        [*statements, *report],
+        cite=cite_state,
+        cite_job=None,
+        flags=[*(state.get("flags") or []), *noted],
+    )
