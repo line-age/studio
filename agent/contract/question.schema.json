@@ -192,9 +192,16 @@
       "type": "array"
     },
     "network": {
-      "default": "gas",
-      "title": "Network",
-      "type": "string"
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Network"
     },
     "action": {
       "anyOf": [

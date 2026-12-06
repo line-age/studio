@@ -50,6 +50,12 @@ FIXED_LINES = {
         "The Agent's model is busy right now. Your question is kept; try again in a minute."
     ),
     "stopped": "Stopped. Nothing was answered.",
+    # Draft, for the owner's review (plan 2026-12-06-003, phase 1): no question is read
+    # across every network.
+    "network_unknown": (
+        "I cannot tell which network you are looking at, so I read nothing. Reload Studio "
+        "and ask again."
+    ),
     "what_is_meant": (
         "What do you mean? Attach the section, pipeline, claim or source you are asking about."
     ),

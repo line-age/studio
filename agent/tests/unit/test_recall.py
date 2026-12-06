@@ -3,7 +3,6 @@ now. Code writes both; the model only picks the kind and, for one asked again, i
 handle (Q1). On the small world every route is asserted by "Jordan Sample"."""
 
 import pytest
-from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
 from evals.world import FakeStore, load_world
@@ -17,7 +16,7 @@ from src.answer.render import (
     render_statement,
 )
 from src.answer.schemas import DraftStatement
-from tests.support import recording
+from tests.support import recording, studio_message
 
 NAME = "Jordan Sample"
 LISTED = "Earlier in this chat you asked, oldest first:"
@@ -47,7 +46,7 @@ def chat(world, model):
         if action:
             question["action"] = action
         n = next(count)
-        message = HumanMessage(words, id=f"q{n}", additional_kwargs={"question": question})
+        message = studio_message(words, question, id=f"q{n}")
         return graph.invoke({"messages": [message]}, config)
 
     return ask
@@ -151,9 +150,7 @@ def test_a_long_chat_lists_only_its_latest_questions_and_offers_only_those():
 
 def test_a_button_press_and_a_question_asked_again_are_not_earlier_questions():
     def message(n, question, **more):
-        return HumanMessage(
-            question["words"], id=f"q{n}", additional_kwargs={"question": question, **more}
-        )
+        return studio_message(question["words"], question, id=f"q{n}", **more)
 
     messages = [
         message(1, {"words": "Who owns it?"}),

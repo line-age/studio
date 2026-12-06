@@ -35,7 +35,7 @@ from src.answer.render import (
     say_once,
     which_earlier,
 )
-from src.answer.schemas import Answer, Draft, DraftRef, Question, Ref, Statement
+from src.answer.schemas import NETWORKS, Answer, Draft, DraftRef, Question, Ref, Statement
 from src.answer.tracer import name_tracers
 from src.clients import model_errors
 from src.clients.store_client import StoreError
@@ -290,6 +290,10 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
     if len(question.words) > MAX_QUESTION_CHARS:
         blocked = [[f"the question is longer than {MAX_QUESTION_CHARS} characters"]]
         return finish(failure("check_failed"), message, [], seen, blocked)
+    if question.network not in NETWORKS:
+        # One network for everything: no read across all of them (plan 003, phase 1).
+        blocked = [[f"the question names no network store has: {question.network!r}"[:300]]]
+        return finish(failure("network_unknown"), message, [], seen, blocked)
     request = change_flow.read_request(question.words)
     if request is not None:
         # A change asked for in words: code's card, made by Studio on Approve (D1, D4).

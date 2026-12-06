@@ -109,3 +109,16 @@ def bound_tools(store, handles=None, network=None) -> list:
 
     context = QuestionContext(store, handles if handles is not None else Handles(), network)
     return [_Bound(t, context) for t in TOOLS]
+
+
+# A question as Studio sends it: on a message, with the network's key.
+
+
+def studio_message(words, question, *, id, **more):
+    """The message Studio sends for `question`. A test that names no network asks in
+    natural gas, as Studio on the local store does; one that names one (None too) keeps
+    it, to test what is refused."""
+    from langchain_core.messages import HumanMessage
+
+    question = {"network": "gas", **question}
+    return HumanMessage(words, id=id, additional_kwargs={"question": question, **more})

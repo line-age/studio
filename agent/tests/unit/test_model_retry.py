@@ -5,12 +5,11 @@ is not retried."""
 import anthropic
 import httpx
 import pytest
-from langchain_core.messages import HumanMessage
 
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.render import FIXED_LINES
-from tests.support import ScriptedModel, scripted
+from tests.support import ScriptedModel, scripted, studio_message
 
 
 def _request():
@@ -51,7 +50,7 @@ def _ask(model):
     s01 = world["codes"]["s01"]
     graph = build_graph(store=FakeStore(world).client(), model=model)
     question = {"words": "Who owns it?", "about": [{"kind": "section", "id": s01}]}
-    message = HumanMessage("Who owns it?", id="q1", additional_kwargs={"question": question})
+    message = studio_message("Who owns it?", question, id="q1")
     return graph.invoke({"messages": [message]})["answer"]["statements"], s01
 
 

@@ -5,7 +5,6 @@ fake cite and the proposal client a fake that keeps what it was sent.
 """
 
 import pytest
-from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
 from evals import world as fake_cite
@@ -16,7 +15,7 @@ from src.flows import cite_flow
 from src.flows.cite_flow import CITE_LINES
 from src.flows.cite_result import CiteResult
 from src.worked_out import context
-from tests.support import scripted
+from tests.support import scripted, studio_message
 
 
 class FakeWriter:
@@ -62,7 +61,7 @@ class Chat:
         question = {"words": words, "about": [{"kind": "section", "id": i} for i in about]}
         if action:
             question["action"] = action
-        message = HumanMessage(words, id=f"q{self.n}", additional_kwargs={"question": question})
+        message = studio_message(words, question, id=f"q{self.n}")
         config = {"configurable": {"thread_id": "t"}, "recursion_limit": 200}
         out = self.graph.invoke({"messages": [message]}, config)
         return press_search(self, out) if press else out

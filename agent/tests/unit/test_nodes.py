@@ -10,7 +10,7 @@ from evals.world import FakeCite, FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.render import FIXED_LINES
 from src.flows.cite_flow import CITE_LINES
-from tests.support import scripted
+from tests.support import scripted, studio_message
 from tests.unit.test_cite import Chat, kinds, offered, request
 from tests.unit.test_graph import unknown_owner
 
@@ -27,7 +27,7 @@ def texts(out) -> list[str]:
 def ask_raw(world, model, question, *, fail=None, msg_id="q1"):
     store = FakeStore(world, fail=fail)
     graph = build_graph(store=store.client(), model=model, cite=None, writer=None)
-    message = HumanMessage(question["words"], id=msg_id, additional_kwargs={"question": question})
+    message = studio_message(question["words"], question, id=msg_id)
     return graph.invoke({"messages": [message]}), store
 
 
@@ -66,6 +66,16 @@ def test_no_question_in_the_thread_fails_the_check(world):
     out = graph.invoke({"messages": []})
     assert texts(out) == [FIXED_LINES["check_failed"]]
     assert out["answers"] is None
+
+
+@pytest.mark.parametrize("network", [None, "", "Gas network"])
+def test_a_question_without_a_network_store_has_is_refused_and_reads_nothing(world, network):
+    # No fallback to every network: a read across "all" would mix them (plan 003, phase 1).
+    question = {"words": "Which sections have no owner?", "about": [], "network": network}
+    out, store = ask_raw(world, scripted(), question)
+    assert texts(out) == [FIXED_LINES["network_unknown"]]
+    assert kinds(out) == ["failure"]
+    assert store.requests == []
 
 
 def test_five_sections_read_are_one_step(world):
@@ -108,7 +118,7 @@ def test_store_failing_while_the_model_reads_is_said(world):
     model = Failing(messages=iter(scripted([("read_feature", {"feature_id": s02})]).messages))
     graph = build_graph(store=store.client(), model=model, cite=None, writer=None)
     question = {"words": "Who owns it?", "about": [{"kind": "section", "id": s01}]}
-    message = HumanMessage("Who owns it?", id="q1", additional_kwargs={"question": question})
+    message = studio_message("Who owns it?", question, id="q1")
     out = graph.invoke({"messages": [message]})
     assert texts(out) == [FIXED_LINES["store_unreachable"]]
 

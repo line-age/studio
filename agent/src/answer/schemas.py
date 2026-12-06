@@ -126,13 +126,19 @@ class Action(_Strict):
     detail: str | None = None
 
 
+# Store's networks (`lineage_model.shapes.Network`). A question is read in one of them.
+NETWORKS = ("gas", "oil", "refined", "electric", "road", "water")
+
+
 class Question(_Strict):
     """Everything a question carries. The selection, the map view and the filters are
     not sent: "this" means what is attached."""
 
     words: str
     about: list[QuestionItem] = Field(default_factory=list)
-    network: str = "gas"
+    # Store's key for the network on screen. Without one of NETWORKS the question is
+    # refused, never read across every network.
+    network: str | None = None
     action: Action | None = None
 
 

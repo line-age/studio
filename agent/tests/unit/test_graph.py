@@ -16,7 +16,7 @@ from src.agent.config import (
 from src.agent.graph import build_graph
 from src.answer.render import FIXED_LINES
 from src.answer.schemas import Answer
-from tests.support import scripted
+from tests.support import scripted, studio_message
 
 
 @pytest.fixture
@@ -28,7 +28,7 @@ def ask(world, model, words, about=(), *, fail=None, graph=None, config=None, ms
     store = FakeStore(world, fail=fail)
     graph = graph or build_graph(store=store.client(), model=model)
     question = {"words": words, "about": [{"kind": "section", "id": i} for i in about]}
-    message = HumanMessage(words, id=msg_id, additional_kwargs={"question": question})
+    message = studio_message(words, question, id=msg_id)
     return graph.invoke({"messages": [message]}, config), store
 
 
@@ -495,7 +495,7 @@ def test_a_failed_listing_of_printings_does_not_fail_the_question(world):
     store = FakeStore(world, fail_path="/sections")
     graph = build_graph(store=store.client(), model=scripted(unknown_owner(s01)))
     question = {"words": "Who owns it?", "about": [{"kind": "section", "id": s01}]}
-    message = HumanMessage("Who owns it?", id="q1", additional_kwargs={"question": question})
+    message = studio_message("Who owns it?", question, id="q1")
     out = graph.invoke({"messages": [message]})
     assert out["answer"]["statements"][0]["kind"] == "unknown"
 

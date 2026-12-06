@@ -5,13 +5,13 @@ start never first says it is searching. Code-written lines; no model is called."
 import anthropic
 import httpx
 import pytest
-from langchain_core.messages import HumanMessage
 
 from evals.world import FakeCite, load_world
 from src.answer.render import FIXED_LINES
 from src.clients.cite_local import LocalCite
 from src.flows.cite_flow import CITE_LINES
 from tests.cite import support as cite
+from tests.support import studio_message
 from tests.unit.test_cite import Chat, offered, request
 from tests.unit.test_cite_local import LiveChat
 from tests.unit.test_model_retry import _ask, _unknown_owner, failing
@@ -151,7 +151,7 @@ def test_a_search_that_cannot_start_never_first_says_it_is_searching(world):
     service.busy = True
     chat.n += 1
     question = {"words": "Search", "about": [], "action": {"kind": "search", "offer": offer}}
-    message = HumanMessage("Search", id=f"q{chat.n}", additional_kwargs={"question": question})
+    message = studio_message("Search", question, id=f"q{chat.n}")
     config = {"configurable": {"thread_id": "t"}, "recursion_limit": 200}
     shown = [
         s["text"]

@@ -4,7 +4,6 @@ model. On the small world every route is asserted by its tracer, "Jordan Sample"
 import copy
 
 import pytest
-from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
 from evals.world import FakeStore, load_world
@@ -13,7 +12,7 @@ from src.answer.render import Read, Unfillable, as_text, render_statement
 from src.answer.schemas import Answer, DraftStatement, Statement
 from src.answer.tracer import name_tracers
 from src.clients.store_client import StoreError
-from tests.support import recording
+from tests.support import recording, studio_message
 
 NAME = "Jordan Sample"
 
@@ -55,7 +54,7 @@ def chat(world, model):
 
     def ask(words, about, n):
         question = {"words": words, "about": [{"kind": "section", "id": i} for i in about]}
-        message = HumanMessage(words, id=f"q{n}", additional_kwargs={"question": question})
+        message = studio_message(words, question, id=f"q{n}")
         return graph.invoke({"messages": [message]}, config)
 
     return ask

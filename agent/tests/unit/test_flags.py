@@ -7,7 +7,6 @@ import json
 from pathlib import Path
 
 import pytest
-from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
 from evals.world import FakeCite, FakeStore, load_world
@@ -15,7 +14,7 @@ from src.agent import flags
 from src.agent.config import FLAGS_LOG, _flags_log
 from src.agent.graph import build_graph
 from src.answer.render import FIXED_LINES
-from tests.support import scripted
+from tests.support import scripted, studio_message
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 WORDS = "Who traced these sections, please?"
@@ -64,7 +63,7 @@ class Chat:
         question = {"words": words, "about": [{"kind": "section", "id": i} for i in about]}
         if action:
             question["action"] = action
-        message = HumanMessage(words, id=f"q{self.n}", additional_kwargs={"question": question})
+        message = studio_message(words, question, id=f"q{self.n}")
         config = {"configurable": {"thread_id": "t1"}, "recursion_limit": 200}
         return self.graph.invoke({"messages": [message]}, config)
 
@@ -170,7 +169,7 @@ def test_tests_and_evals_keep_no_log(world, tmp_path, monkeypatch):
     graph = build_graph(
         store=FakeStore(world).client(), model=scripted(draft("not_implemented", topic="help"))
     )
-    message = HumanMessage("What is a pig?", id="q1", additional_kwargs={})
+    message = studio_message("What is a pig?", {"words": "What is a pig?"}, id="q1")
     out = graph.invoke({"messages": [message]})
     assert out["flags"] == [{"kind": "not_implemented", "code": "help"}]
     assert not FLAGS_LOG.exists() or "What is a pig" not in FLAGS_LOG.read_text()
