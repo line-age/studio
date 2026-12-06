@@ -145,6 +145,30 @@ export const searchOffer = z.object({
   from_line: z.boolean().default(false),
   /** False: nothing to search by yet; Search stays off. */
   ready: z.boolean().default(true),
+  /**
+   * Why these years: the person's (`asked`, before a cut), between the last
+   * map without the line and the first with it (`maps`), or no earlier map to
+   * count back from (`open`). None in an offer saved before 2026-12-06.
+   */
+  years_basis: z
+    .object({
+      kind: z.enum(["asked", "maps", "open"]),
+      first: z.number(),
+      without: z.number().nullable().optional(),
+      asked: z.array(z.number()).default([]),
+    })
+    .nullable()
+    .optional(),
+  /** What cite is told is not the answer, and who said so. */
+  ruled_out: z
+    .array(
+      z.object({
+        attribute: z.string(),
+        value: z.string(),
+        by: z.enum(["rejected", "asked"]),
+      })
+    )
+    .default([]),
   /** The most the search may do: web searches of our sources, pages read. */
   web_searches: z.number().default(6),
   pages: z.number().default(6),

@@ -12,6 +12,7 @@ import {
   DecisionCardHead,
   DecisionCardLink,
   DecisionCardOutcome,
+  DecisionCardPart,
   DecisionCardProgress,
   DecisionCardRow,
   DecisionCardRows,
@@ -380,4 +381,37 @@ export const LongText: Story = {
       </DecisionCardRows>
     </DecisionCard>
   ),
+}
+
+/** Parts with headings, and rows that say why under their value (section 32, board C). */
+export const PartsAndNotes: Story = {
+  name: "Parts and notes",
+  render: () => (
+    <DecisionCard by="agent" label="Search our sources for the owner">
+      <DecisionCardHead
+        by="agent"
+        title="Search our sources for the owner"
+        who="A paid search by cite. Nothing runs until you press Search."
+      />
+      <DecisionCardPart title="What cite will be given">
+        <DecisionCardRows>
+          <DecisionCardRow label="Section" code>
+            S-0142 · Alder to Birch
+          </DecisionCardRow>
+          <DecisionCardRow
+            label="Years"
+            note="The 1926 map does not show the line; the 1932 map does."
+          >
+            1931 and 1932
+          </DecisionCardRow>
+        </DecisionCardRows>
+      </DecisionCardPart>
+    </DecisionCard>
+  ),
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("region", { name: "What cite will be given" })
+    ).toBeVisible()
+    await expect(canvas.getByText(/the 1932 map does/)).toBeVisible()
+  },
 }

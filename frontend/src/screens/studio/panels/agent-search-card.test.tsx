@@ -6,7 +6,7 @@ import { agentAnswer, type AgentStatement } from "@/data/agent/answer"
 import { renderInStudio } from "@/test/in-studio"
 
 import { AgentCards, type AgentCardsValue, type SearchRun } from "./agent-cards"
-import { yearsWords } from "./agent-search-card"
+import { yearsNote, yearsWords } from "./agent-search-card"
 import { AgentStatementView } from "./agent-statement"
 
 /*
@@ -56,11 +56,8 @@ describe("a search card", () => {
     expect(card.getByText("1931 and 1932")).toBeVisible()
     expect(card.getByText("Sampleton")).toBeVisible()
     // What will be searched and the most it may do, before the press.
-    expect(
-      card.getByText(
-        /Our corpus of the journals is not available yet\. The web, our sources only: at most 6 searches and 6 pages\./
-      )
-    ).toBeVisible()
+    expect(card.getByText("The web, our list of sources only")).toBeVisible()
+    expect(card.getByText(/Up to 6 searches and 6 pages\./)).toBeVisible()
     expect(value.start).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: "Search" }))
     expect(value.start).toHaveBeenCalledWith(offer.search!.id)
@@ -156,6 +153,112 @@ describe("a search card", () => {
     await show(offer, cards({ start: null, report: null }))
     expect(screen.getByRole("button", { name: "Search" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "Not now" })).toBeDisabled()
+  })
+})
+
+describe("what cite is given, and why", () => {
+  it("heads the inputs as what cite will be given, before Search", async () => {
+    await show(offer)
+    const given = within(
+      screen.getByRole("region", { name: "What cite will be given" })
+    )
+    expect(given.getByText("The owner")).toBeVisible()
+    expect(
+      given.getByText(/The 1926 map does not show the line; the 1932 map does/)
+    ).toBeVisible()
+  })
+
+  it("says each value ruled out and who ruled it out", async () => {
+    await show({
+      ...offer,
+      search: {
+        ...offer.search!,
+        ruled_out: [
+          { attribute: "owner", value: "Guessed Gas Co.", by: "asked" },
+          { attribute: "owner", value: "Turned Down Co.", by: "rejected" },
+        ],
+      },
+    })
+    expect(screen.getByText("Guessed Gas Co.")).toBeVisible()
+    expect(screen.getByText("You ruled it out.")).toBeVisible()
+    expect(screen.getByText("Turned Down Co.")).toBeVisible()
+    expect(screen.getByText(/Rejected earlier/)).toBeVisible()
+  })
+
+  it("has no Not row when nothing is ruled out", async () => {
+    await show({ ...offer, search: { ...offer.search!, ruled_out: [] } })
+    expect(screen.queryByText("Not")).toBeNull()
+  })
+
+  it.each<[boolean, RegExp]>([
+    [true, /Along the traced line/],
+    [false, /You named them/],
+  ])(
+    "says where the towns came from: from the line %s",
+    async (from_line, words) => {
+      await show({ ...offer, search: { ...offer.search!, from_line } })
+      expect(screen.getByText(words)).toBeVisible()
+    }
+  )
+
+  it("says what cite was given once it searches", async () => {
+    await show(offer, running({ state: "searching", steps: ["Reading"] }))
+    expect(
+      screen.getByRole("region", { name: "What cite was given" })
+    ).toBeVisible()
+    expect(
+      screen.getByRole("region", { name: "What cite is doing" })
+    ).toBeVisible()
+  })
+
+  it("shows cite's latest three lines, and every line on Show all", async () => {
+    const steps = Array.from({ length: 7 }, (_, i) => `Step ${i + 1}`)
+    const { user } = await show(offer, running({ state: "searching", steps }))
+    expect(screen.queryByText("Step 4")).toBeNull()
+    expect(screen.getByText("Step 7")).toBeVisible()
+    const all = screen.getByRole("button", {
+      name: "Latest of 7 steps. Show all",
+    })
+    expect(all).toHaveAttribute("aria-expanded", "false")
+    await user.click(all)
+    expect(screen.getByText("Step 1")).toBeVisible()
+    await user.click(
+      screen.getByRole("button", { name: "All 7 steps. Show the latest" })
+    )
+    expect(screen.queryByText("Step 1")).toBeNull()
+  })
+
+  it("offers no Show all for three lines or fewer", async () => {
+    await show(offer, running({ state: "searching", steps: ["A", "B", "C"] }))
+    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull()
+  })
+})
+
+describe("why a search reads its years", () => {
+  it.each<[Parameters<typeof yearsNote>[0], number[], string | null]>([
+    [null, [1931, 1932], null],
+    [
+      { kind: "maps", first: 1932, without: 1926, asked: [] },
+      [1931, 1932],
+      "The 1926 map does not show the line; the 1932 map does. These are the years just before it, when a line is most often reported.",
+    ],
+    [
+      { kind: "asked", first: 1932, without: null, asked: [1931, 1932] },
+      [1931, 1932],
+      "The years you gave.",
+    ],
+    [
+      { kind: "asked", first: 1932, without: null, asked: [1925, 1932] },
+      [1931, 1932],
+      "From the years you gave, those nearest the 1932 map: one search reads at most two.",
+    ],
+    [
+      { kind: "open", first: 1929, without: null, asked: [] },
+      [1928, 1929],
+      "No earlier map to count back from, so the years nearest the 1929 map.",
+    ],
+  ])("%j reads its note", (basis, years, words) => {
+    expect(yearsNote(basis, years)).toBe(words)
   })
 })
 

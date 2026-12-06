@@ -7,6 +7,7 @@ import {
   DecisionCardHead,
   DecisionCardLink,
   DecisionCardOutcome,
+  DecisionCardPart,
   DecisionCardProgress,
   DecisionCardRow,
   DecisionCardRows,
@@ -35,37 +36,131 @@ export function yearsWords(years: readonly number[]): string {
   return to === from + 1 ? `${from} and ${to}` : `${from} to ${to}`
 }
 
-/** What cite is given: the section, the years, the towns, where it searches. */
+type YearsBasis = NonNullable<SearchOffer["years_basis"]>
+
+/** Why a search reads its years, in a line under them. */
+export function yearsNote(
+  basis: YearsBasis | null | undefined,
+  years: readonly number[]
+): string | null {
+  if (!basis) return null
+  if (basis.kind === "maps")
+    return `The ${basis.without} map does not show the line; the ${basis.first} map does. These are the years just before it, when a line is most often reported.`
+  if (basis.kind === "asked") {
+    const same =
+      basis.asked[0] === years[0] && basis.asked.at(-1) === years.at(-1)
+    return same
+      ? "The years you gave."
+      : `From the years you gave, those nearest the ${basis.first} map: one search reads at most two.`
+  }
+  return `No earlier map to count back from, so the years nearest the ${basis.first} map.`
+}
+
+/** What a search looks for, from the card's title: "The owner". */
+function lookingFor(title: string): string | null {
+  const what = title.replace(/^Search(ing|ed)? our sources for /, "")
+  if (what === title) return null
+  return what.charAt(0).toUpperCase() + what.slice(1)
+}
+
+/**
+ * What cite is given, each input with where it came from (Figma section 32,
+ * board C). Code chose them all; the card says how.
+ */
 function SearchGiven({
   offer,
+  title,
   section,
+  started,
 }: {
   offer: SearchOffer
+  /** The card's title, which names what is looked for. */
+  title: string
   /** The section as the card names it: "S-0142 · Harlow to Brecken". */
   section: string
+  /** Whether the search has run: the heading says "was" for one that has. */
+  started: boolean
 }) {
+  const what = lookingFor(title)
   const towns =
     offer.places.length > 0
       ? offer.places.join(", ")
       : "None. It has no name to search by either."
+  const townsNote =
+    offer.places.length === 0
+      ? null
+      : offer.from_line
+        ? "Along the traced line: its two ends and the largest town it passes."
+        : "You named them."
   return (
-    <DecisionCardRows>
-      <DecisionCardRow label="Section" code>
-        {section}
-      </DecisionCardRow>
-      <DecisionCardRow label="Years">{yearsWords(offer.years)}</DecisionCardRow>
-      <DecisionCardRow label="Towns">{towns}</DecisionCardRow>
-      <DecisionCardRow label="Searches">
-        Our corpus of the journals is not available yet. The web, our sources
-        only: at most {offer.web_searches} searches and {offer.pages} pages.
-      </DecisionCardRow>
-    </DecisionCardRows>
+    <DecisionCardPart
+      title={started ? "What cite was given" : "What cite will be given"}
+    >
+      <DecisionCardRows>
+        {what && <DecisionCardRow label="Looks for">{what}</DecisionCardRow>}
+        <DecisionCardRow label="Section" code>
+          {section}
+        </DecisionCardRow>
+        <DecisionCardRow
+          label="Years"
+          note={yearsNote(offer.years_basis, offer.years)}
+        >
+          {yearsWords(offer.years)}
+        </DecisionCardRow>
+        <DecisionCardRow label="Towns" note={townsNote}>
+          {towns}
+        </DecisionCardRow>
+        {offer.ruled_out.map((r) => (
+          <DecisionCardRow
+            key={`${r.attribute}:${r.value}`}
+            label="Not"
+            note={
+              r.by === "rejected"
+                ? "Rejected earlier, so cite does not look for it again."
+                : "You ruled it out."
+            }
+          >
+            {r.value}
+          </DecisionCardRow>
+        ))}
+        <DecisionCardRow
+          label="Where"
+          note={`Up to ${offer.web_searches} searches and ${offer.pages} pages. Our corpus of the journals is not ready yet.`}
+        >
+          The web, our list of sources only
+        </DecisionCardRow>
+      </DecisionCardRows>
+    </DecisionCardPart>
   )
 }
 
-/** What cite is doing while it searches: its lines, the last one going on. */
+/** cite's lines shown while it searches: the latest few, the last one going on. */
+const LATEST = 3
+
+/**
+ * What cite is doing: its latest lines, and all of them on Show all (Figma
+ * section 32, board C). Only here: the steps above the answer leave them out.
+ */
 function SearchDoing({ steps }: { steps: readonly string[] }) {
-  return <DecisionCardProgress label="Searching our sources" steps={steps} />
+  const [all, setAll] = useState(false)
+  const more = steps.length > LATEST
+  return (
+    <DecisionCardPart title="What cite is doing">
+      {more && (
+        <div>
+          <DecisionCardLink onClick={() => setAll(!all)} expanded={all}>
+            {all
+              ? `All ${steps.length} steps. Show the latest`
+              : `Latest of ${steps.length} steps. Show all`}
+          </DecisionCardLink>
+        </div>
+      )}
+      <DecisionCardProgress
+        label="Searching our sources"
+        steps={all ? steps : steps.slice(-LATEST)}
+      />
+    </DecisionCardPart>
+  )
 }
 
 const WHO = "A paid search by cite. Takes a few minutes; you can keep working."
@@ -91,7 +186,19 @@ export function AgentSearchCard({
     : offer.section_id.slice(0, 8)
   const busy = cards.start === null
 
-  const rows = <SearchGiven offer={offer} section={sectionWords} />
+  const started =
+    run?.state === "searching" ||
+    run?.state === "done" ||
+    run?.state === "stopped" ||
+    pressed
+  const rows = (
+    <SearchGiven
+      offer={offer}
+      title={title}
+      section={sectionWords}
+      started={started}
+    />
+  )
 
   if (run?.state === "searching" || (pressed && !run)) {
     const working = title.replace(/^Search /, "Searching ")

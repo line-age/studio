@@ -7,8 +7,9 @@ import { AgentSteps } from "./agent-steps"
 
 /**
  * What the Agent did for an answer (Figma section 13, the chain of thought):
- * open while it works, folded once done. A search adds cite's own lines, up
- * to 40 (the Agent's CITE_STEPS), each with a "cite" badge. Invented data.
+ * open while it works, folded once done. A search's own lines (up to 40, the
+ * Agent's CITE_STEPS) are on the search card; here they are one line that
+ * points there (Figma section 32, board A). Invented data.
  */
 
 const reads: AgentStep[] = [
@@ -68,12 +69,14 @@ export const Done: Story = {
   },
 }
 
-/** A long search under way: every line cite sent, the last one running. */
+/** A long search under way: one line for it, pointing to the search card. */
 export const Searching: Story = {
   args: { steps: searching, working: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Searching our sources")).toBeVisible()
-    await expect(canvas.getAllByText("cite")).toHaveLength(40)
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(2)
+    await expect(
+      canvas.getByText(/40 steps so far, on the search card/)
+    ).toBeVisible()
   },
 }
 

@@ -101,25 +101,48 @@ export function DecisionCardRows({ children }: { children: ReactNode }) {
 export function DecisionCardRow({
   label,
   code = false,
+  note,
   children,
 }: {
   label: string
   /** Sections and pipelines: mono, in the link colour (Figma). */
   code?: boolean
+  /** Where the value came from, in grey under it (Figma section 32, board C). */
+  note?: ReactNode
   children: ReactNode
 }) {
   return (
     <div className="flex items-start gap-3">
       <dt className="w-16 shrink-0 text-muted-foreground">{label}</dt>
-      <dd
-        className={cn(
-          "min-w-0 flex-1",
-          code ? "type-ui-mono-xs text-link" : "text-foreground"
-        )}
-      >
-        {children}
+      <dd className="flex min-w-0 flex-1 flex-col">
+        <span
+          className={code ? "type-ui-mono-xs text-link" : "text-foreground"}
+        >
+          {children}
+        </span>
+        {note && <span className="text-muted-foreground">{note}</span>}
       </dd>
     </div>
+  )
+}
+
+/**
+ * A part of the card under its own small heading: "What cite was given",
+ * "What cite is doing" (Figma section 32, board C).
+ */
+export function DecisionCardPart({
+  title,
+  children,
+}: {
+  /** The part's heading, in grey. */
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-1.5">
+      <h4 className="type-ui-xs text-muted-foreground">{title}</h4>
+      {children}
+    </section>
   )
 }
 
@@ -250,11 +273,14 @@ export function DecisionCardActions({
 export function DecisionCardLink({
   onClick,
   href,
+  expanded,
   children,
 }: {
   onClick?: () => void
   /** An address: the link opens it in a new tab. */
   href?: string
+  /** For a button that opens and closes something: whether it is open. */
+  expanded?: boolean
   children: ReactNode
 }) {
   const className =
@@ -267,7 +293,12 @@ export function DecisionCardLink({
       </a>
     )
   return (
-    <button type="button" onClick={onClick} className={className}>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={expanded}
+      className={className}
+    >
       {children}
     </button>
   )
