@@ -52,6 +52,15 @@ questions (B8). Behaviours are added one at a time, each with its eval first.
   pipeline token, so store keeps what it writes a candidate claim), called only by the
   `propose` node on the person's action, never by the model or from words. A person
   decides, in Studio's inbox (R12).
+- **One network per question** (plan 2026-12-06-003, phase 1). A question carries store's
+  key for the network on screen (`gas`, never a title); without one of store's networks
+  (`NETWORKS` in `schemas.py`) it gets the fixed line `network_unknown` and nothing is
+  read. Every read across the network is filtered by it (`tests/unit/test_one_network.py`
+  adds an oil twin of each section and checks none is read). cite searches a section only
+  as its network's entry in `src/flows/cite_networks.py` says (what the line carries, the
+  facts it may look for); a network with no entry gets `network_not_searched` and no card.
+  A new network is a new entry. Tests send questions through `studio_message`, in natural
+  gas unless they name a network.
 - **A change asked in words is a card, made by Studio** (`change_flow.py`). Code, never
   the model, reads the words: add to a pipeline, move, remove, make one (named or not),
   rename one, set a section's diameter or a pipeline's owner or operator. It checks them
