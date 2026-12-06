@@ -48,7 +48,7 @@ export const agentStep = z.object({
 export type AgentStep = z.infer<typeof agentStep>
 
 /** The fixed rules a lead is found by (studio/agent/src/answer/schemas.py, LeadRule). */
-const leadRule = z.enum([
+export const leadRule = z.enum([
   "neighbour_source",
   "neighbour_owner",
   "pipeline_claims",
@@ -56,6 +56,7 @@ const leadRule = z.enum([
   "proposed_link",
   "rejected_value",
   "conflict",
+  "pipeline_candidate",
 ])
 
 /**
