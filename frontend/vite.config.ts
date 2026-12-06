@@ -97,6 +97,11 @@ export default defineConfig(({ mode }) => {
             setupFiles: ["./src/test/setup.ts"],
             // Tests run on the sample, whatever a developer's .env.local says.
             env: { VITE_DATA_SOURCE: "fixture" },
+            // A screen test renders the whole of Studio. Alone one takes
+            // under a second; in `pnpm coverage`, instrumented and beside
+            // every story in a browser, several take 3 to 5 s, so the
+            // default 5 s failed one by chance on each run.
+            testTimeout: 15_000,
             css: false,
             include: ["src/**/*.test.{ts,tsx}"],
           },
