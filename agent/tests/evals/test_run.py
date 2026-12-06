@@ -493,6 +493,7 @@ def test_a_failing_case_shows_what_was_asked_and_what_went_wrong(recorded, cases
     ran = run.run_local(four(cases), 1, "full")
     page = run.html(run.read(ran, {"cases": {"B01-003": {"passed": True, "failed": []}}}))
     assert "Got worse" in page
+    assert "Safe to merge, but 1 case got worse" in page and 'class="verdict none"' in page
     assert escape(cases["B01-003"].question["words"]) in page
     assert "Left out what it must say" in page or "Said" in page
 

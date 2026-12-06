@@ -469,6 +469,10 @@ def verdict(report: dict[str, Any]) -> str:
         return f"Do not merge: {lead}"
     if report["judged"] == 0:
         return "Not checked: no case was judged"
+    worse = (report["compare"] or {}).get("now_failing", [])
+    if worse:
+        n = len(worse)
+        return f"Safe to merge, but {n} case{'s' * (n != 1)} got worse"
     return "Safe to merge: every gate holds"
 
 
@@ -728,6 +732,7 @@ th{background:var(--head);font-size:12px;font-weight:600;color:var(--muted);text
 padding:8px 12px;border-bottom:1px solid var(--line)}
 td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 td.n,th.n{text-align:right;white-space:nowrap}
+td.mono,td.change{white-space:nowrap}
 td.note{color:var(--muted);font-size:12px}
 .bad-cell{color:var(--bad);font-weight:600}
 .pill{display:inline-block;font-size:12px;line-height:18px;padding:0 8px;border-radius:999px;
@@ -757,7 +762,8 @@ def _pill(word: str) -> str:
 def html(report: dict[str, Any]) -> str:
     """The same report as one page with no outside files: a local run's record."""
     e = escape
-    state = "bad" if report["gates"] else "none" if report["judged"] == 0 else "good"
+    worse = (report["compare"] or {}).get("now_failing", [])
+    state = "bad" if report["gates"] else "none" if report["judged"] == 0 or worse else "good"
     was, now = _sides(report)
 
     score = "".join(
@@ -778,7 +784,7 @@ def html(report: dict[str, Any]) -> str:
             f"<tr class='{r['move']}'><td class='mono'>{e(r['id'])}</td>"
             f"<td>{e(r['asked'])}{detail}</td>"
             f"<td>{_pill(r['before'])}</td><td>{_pill(r['now'])}</td>"
-            f"<td>{e(dict(MOVES)[r['move']])}</td></tr>"
+            f"<td class='change'>{e(dict(MOVES)[r['move']])}</td></tr>"
         )
 
     cases = "".join(row(r) for r in case_rows(report))
