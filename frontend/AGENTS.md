@@ -755,9 +755,9 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   like every card: the value as the title, the page's words, the source, How sure (cite's
   confidence from 0 to 1 and how many of its checks passed, then Passed and Missing), Goes
   to (an owner goes to the section's pipeline; "This section only" keeps it on the
-  section), why it is in doubt, Open page, Propose and Dismiss. A lead (below cite's
+  section), why it is in doubt, Open page, Propose and Decline. A lead (below cite's
   cut-off, or its reviewer not sure) is shown with its link and has no Propose. Propose sends the action `{kind: "propose", finding}` and is
-  the only way a finding reaches store (as a candidate); Dismiss is recorded in the thread
+  the only way a finding reaches store (as a candidate); Decline is recorded in the thread
   and writes nothing. An Unknown line and a lead naming a pipeline end with a way on
   (`panels/agent-way-on.tsx`, Figma section 34): stock buttons in the Agent's words, not a
   card. A pipeline lead is a block of its own, as board A draws it: "May be part of
@@ -860,4 +860,4 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 **Writing**
 
 - No em-dashes or en-dashes as separators. Use a colon, a semicolon or a new sentence.
-- Buttons say what happens, in sentence case: Accept, Reject, Find a source.
+- Buttons say what happens, in sentence case: Confirm, Reject, Find a source.
