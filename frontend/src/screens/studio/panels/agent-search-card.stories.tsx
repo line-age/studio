@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn } from "storybook/test"
+import { expect, fn, waitFor } from "storybook/test"
 
 import { inStudio, type CardStoryArgs } from "@/test/studio-story"
 
@@ -143,7 +143,8 @@ export const SearchingAllSteps: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: "Latest of 6 steps. Show all" })
     )
-    await expect(canvas.getByText(STEPS[0])).toBeVisible()
+    // The lines fade in (Figma section 32, board D).
+    await waitFor(() => expect(canvas.getByText(STEPS[0])).toBeVisible())
   },
 }
 

@@ -158,6 +158,7 @@ function SearchDoing({ steps }: { steps: readonly string[] }) {
       <DecisionCardProgress
         label="Searching our sources"
         steps={all ? steps : steps.slice(-LATEST)}
+        first={all ? 0 : Math.max(0, steps.length - LATEST)}
       />
     </DecisionCardPart>
   )

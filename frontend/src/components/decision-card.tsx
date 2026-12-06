@@ -159,24 +159,42 @@ export function DecisionCardDoubt({ children }: { children: ReactNode }) {
 export function DecisionCardProgress({
   steps,
   label,
+  first = 0,
 }: {
   /** What it has done so far, in plain words; the last is the one going on. */
   steps: readonly string[]
   /** What the bar is, for a screen reader: "Searching our sources". */
   label: string
+  /**
+   * Where `steps` starts in the whole run, when only the latest are shown: a
+   * line keeps its place as new ones come, so only a new line moves in.
+   */
+  first?: number
 }) {
   return (
     <div className="flex flex-col gap-1.5">
       <ol className="flex flex-col gap-1.5 type-ui-xs text-muted-foreground">
-        {steps.map((step, i) => (
-          <li key={`${i}:${step}`} className="flex items-center gap-1.5">
-            <Icon
-              name={i === steps.length - 1 ? "history" : "check"}
-              className="size-3.5 shrink-0"
-            />
-            {step}
-          </li>
-        ))}
+        {steps.map((step, i) => {
+          const running = i === steps.length - 1
+          return (
+            // Figma section 32, board D: a new line rises in (200 ms, ease
+            // out, 4 px; a plain fade for reduced motion); the one going on
+            // breathes.
+            <li
+              key={`${first + i}:${step}`}
+              className="flex animate-in items-center gap-1.5 duration-200 ease-out fade-in motion-safe:slide-in-from-bottom-1"
+            >
+              <Icon
+                name={running ? "history" : "check"}
+                className={cn(
+                  "size-3.5 shrink-0",
+                  running && "motion-safe:animate-pulse"
+                )}
+              />
+              {step}
+            </li>
+          )
+        })}
       </ol>
       <div
         role="progressbar"
@@ -184,7 +202,7 @@ export function DecisionCardProgress({
         aria-busy
         className="h-0.75 w-full overflow-hidden rounded-full bg-muted"
       >
-        <div className="h-full w-3/5 rounded-full bg-primary" />
+        <div className="h-full w-3/5 rounded-full bg-primary motion-safe:animate-pulse" />
       </div>
     </div>
   )
