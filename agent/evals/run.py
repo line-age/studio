@@ -434,6 +434,7 @@ def read(result: dict[str, Any], baseline: dict[str, Any] | None) -> dict[str, A
         "before": {c: v["passed"] for c, v in before.items()},
         "status": {c: "pass" if c in ok else "fail" if c in done else "not checked" for c in ids},
         "kinds": {c: cases[c]["kind"] for c in ids},
+        "behaviours": {c: cases[c]["behaviour"] for c in ids},
         "live": _fast_and_cheap(result) if result["meta"]["mode"] == "live" else None,
     }
     report["regressions"] = [
@@ -704,8 +705,13 @@ def text(report: dict[str, Any]) -> str:
 _STYLE = """
 :root{--bg:#fff;--ink:#16202c;--muted:#5d6b7c;--line:#dfe3e8;--head:#f3f5f7;
 --good:#1a7f45;--good-soft:#e3f3e9;--bad:#b42318;--bad-soft:#fdeceb;--warn:#9a5b00;
---warn-soft:#fdf2dc;--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+--warn-soft:#fdf2dc;--track:#e7e7e7;--accent:#257de0;--s-worse:#dc3c3d;
+--s-fail:#f18a59;--s-better:#257de0;--s-pass:#0aac23;--s-none:#c9ced5;--s-fail-ink:#0b0b0b;--s-none-ink:#0b0b0b;--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
 --mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--ink:#efefef;--muted:#9c9c9c;
+--line:#303030;--head:#232323;--good:#5fcf8b;--good-soft:#173524;--bad:#f07070;
+--bad-soft:#3d1d1a;--warn:#f0b65a;--warn-soft:#3a2a12;--track:#303030;--accent:#338ced;
+--s-fail:#d28e05;--s-better:#338ced;--s-none:#4a4f56;--s-none-ink:#fff;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/20px var(--sans)}
 main{max-width:1000px;margin:0 auto;padding:32px 20px 64px;display:flex;
@@ -750,8 +756,197 @@ padding:8px;border-radius:6px}
 .next{font-size:13px;color:var(--muted)}
 code{font-family:var(--mono);font-size:12px;background:var(--head);padding:1px 5px;
 border-radius:4px}
-@media (max-width:700px){.sides{grid-template-columns:1fr}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;
+flex-direction:column;gap:2px}
+.kpi small{font-size:12px;color:var(--muted)}
+.kpi b{font-size:28px;line-height:34px;font-weight:600}
+.kpi .d{font-size:12px;color:var(--muted)}.kpi .up{color:var(--good)}.kpi .down{color:var(--bad)}
+.kpi.alarm{border-color:var(--bad)}.kpi.alarm b{color:var(--bad)}
+.seg{display:flex;gap:2px;height:28px}
+.seg div{border-radius:4px;color:#fff;font-size:12px;font-weight:600;line-height:28px;
+padding-left:8px;overflow:hidden;white-space:nowrap;min-width:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);
+margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;
+vertical-align:-1px}
+.bars{display:grid;grid-template-columns:max-content 1fr max-content;gap:8px 12px;
+align-items:center;font-size:13px}
+.track{position:relative;height:12px;background:var(--track);border-radius:4px}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--accent)}
+.fill.over{background:var(--bad)}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);
+border-radius:1px}
+.tick.limit{background:var(--bad)}
+.viz{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media (max-width:700px){.sides,.viz{grid-template-columns:1fr}}
 """
+
+
+def _pct(pair: tuple[int, int]) -> float | None:
+    return 100 * pair[0] / pair[1] if pair[1] else None
+
+
+def _kpis(report: dict[str, Any]) -> str:
+    """The headline numbers, each with how it moved from the baseline."""
+    e = escape
+    base, live = report["baseline"], report["live"]
+    base_live = (base or {}).get("live") or {}
+    before = report["before"]
+    now_rate = _pct((report["passed"], report["judged"]))
+    was_rate = _pct((sum(before.values()), len(before))) if base else None
+    untrue = len({c for ids in report["honest"].values() for c in ids})
+
+    def delta(now, was, unit, up_is_good=True, digits=0):
+        if now is None or was is None:
+            return "<span class='d'>no baseline</span>" if base is None else ""
+        diff = now - was
+        if abs(diff) < 10**-digits / 2:
+            return "<span class='d'>same as baseline</span>"
+        good = (diff > 0) == up_is_good
+        arrow = "▲" if diff > 0 else "▼"
+        return (
+            f"<span class='d {'up' if good else 'down'}'>{arrow} {abs(diff):.{digits}f}{unit} "
+            "vs baseline</span>"
+        )
+
+    one = live["speed"].get("one") if live else None
+    tiles = [
+        (
+            "Cases passed",
+            f"{now_rate:.0f}%" if now_rate is not None else "–",
+            f"{report['passed']} of {report['judged']} judged",
+            delta(now_rate, was_rate, " pts"),
+            False,
+        ),
+        ("Untrue statements", str(untrue), "must be 0", "", untrue > 0),
+        (
+            "Median answer",
+            f"{one:.1f} s" if one is not None else "–",
+            f"one section · limit {SPEED_LIMITS['one']} s" if one is not None else "live runs only",
+            delta(one, base_live.get("seconds", {}).get("one"), " s", False, 1),
+            one is not None and one > SPEED_LIMITS["one"],
+        ),
+        (
+            "Cost per answer",
+            f"${live['cost_per_answer']:.3f}" if live and live["cost_per_answer"] else "–",
+            f"${live['cost']:.2f} this run"
+            if live and live["cost"] is not None
+            else "live runs only",
+            "",
+            False,
+        ),
+        (
+            "Model calls per question",
+            f"{live['calls'] / live['questions']:.1f}" if live and live["questions"] else "–",
+            f"{live['drafts_sent_back']} drafts sent back" if live else "live runs only",
+            "",
+            False,
+        ),
+    ]
+    return "".join(
+        f"<div class='kpi{' alarm' if alarm else ''}'><small>{e(label)}</small><b>{e(value)}</b>"
+        f"<span class='d'>{e(sub)}</span>{d}</div>"
+        for label, value, sub, d, alarm in tiles
+    )
+
+
+# The case outcomes as one bar: (key, words, colour variable, moves it counts).
+OUTCOMES = (
+    ("worse", "Got worse", "--s-worse", {"worse"}),
+    ("fails", "Fails", "--s-fail", {"new_fail", "still"}),
+    ("better", "Got better", "--s-better", {"better"}),
+    ("passes", "Passes", "--s-pass", {"new_pass", "same"}),
+    ("unchecked", "Not checked", "--s-none", {"unchecked"}),
+)
+
+
+def _outcomes(report: dict[str, Any]) -> str:
+    e = escape
+    rows = case_rows(report)
+    total = len(rows) or 1
+    parts = [
+        (words, var, [r["id"] for r in rows if r["move"] in moves])
+        for _, words, var, moves in OUTCOMES
+    ]
+    blocks = "".join(
+        f"<div style='flex:{len(ids)};background:var({var})"
+        f"{';color:var(' + var + '-ink)' if var in ('--s-fail', '--s-none') else ''}' "
+        f"title='{e(words)}: {len(ids)} ({100 * len(ids) / total:.0f}%) {e(' '.join(ids))}'>"
+        f"{len(ids) if len(ids) / total >= 0.06 else ''}</div>"
+        for words, var, ids in parts
+        if ids
+    )
+    legend = "".join(
+        f"<span><i style='background:var({var})'></i>{e(words)} {len(ids)}</span>"
+        for words, var, ids in parts
+        if ids
+    )
+    return f"<div class='seg' role='img' aria-label='Case outcomes'>{blocks}</div>" + (
+        f"<div class='legend'>{legend}</div>"
+    )
+
+
+def _by_behaviour(report: dict[str, Any]) -> str:
+    """Pass rate per behaviour, with the baseline's rate as a tick."""
+    e = escape
+    groups: dict[str, list[str]] = {}
+    for c, b in sorted(report["behaviours"].items()):
+        groups.setdefault(b, []).append(c)
+    out = []
+    for b, ids in groups.items():
+        judged_ids = [c for c in ids if report["status"][c] != "not checked"]
+        if not judged_ids:
+            continue
+        ok = sum(report["status"][c] == "pass" for c in judged_ids)
+        rate = 100 * ok / len(judged_ids)
+        was = [report["before"][c] for c in ids if c in report["before"]]
+        tick = (
+            f"<span class='tick' style='left:calc({100 * sum(was) / len(was):.0f}% - 1px)' "
+            f"title='Baseline {sum(was)} of {len(was)}'></span>"
+            if was
+            else ""
+        )
+        out.append(
+            f"<span class='mono'>{e(b)}</span><div class='track' "
+            f"title='{e(b)}: {ok} of {len(judged_ids)} passed'>"
+            f"<div class='fill' style='width:{rate:.0f}%'></div>{tick}</div>"
+            f"<span class='mono'>{ok} / {len(judged_ids)}</span>"
+        )
+    if not out:
+        return "<p class='next'>Nothing judged.</p>"
+    return f"<div class='bars'>{''.join(out)}</div>"
+
+
+def _speed_bars(report: dict[str, Any]) -> str:
+    """Median answer time against its limit; the baseline's as a tick."""
+    live = report["live"]
+    if live is None:
+        return "<p class='next'>Not measured: a replay does not wait for a model.</p>"
+    base_live = ((report["baseline"] or {}).get("live") or {}).get("seconds", {})
+    out = []
+    for k, v in live["speed"].items():
+        limit = SPEED_LIMITS[k]
+        top = max(v, limit, base_live.get(k) or 0) * 1.1
+        was = base_live.get(k)
+        tick = (
+            f"<span class='tick' style='left:{100 * was / top:.0f}%' "
+            f"title='Baseline {was:.1f} s'></span>"
+            if was is not None
+            else ""
+        )
+        out.append(
+            f"<span>{escape(SPEED_WORDS[k])}</span><div class='track'>"
+            f"<div class='fill{' over' if v > limit else ''}' style='width:{100 * v / top:.0f}%'>"
+            f"</div><span class='tick limit' style='left:{100 * limit / top:.0f}%' "
+            f"title='Limit {limit} s'></span>{tick}</div>"
+            f"<span class='mono'>{v:.1f} s / {limit} s</span>"
+        )
+    return (
+        f"<div class='bars'>{''.join(out)}</div><div class='legend'>"
+        "<span><i style='background:var(--bad)'></i>Limit</span>"
+        "<span><i style='background:var(--ink)'></i>Baseline</span></div>"
+    )
 
 
 def _pill(word: str) -> str:
@@ -799,6 +994,14 @@ def html(report: dict[str, Any]) -> str:
 <div class="sides">
 <div class="side"><small>Baseline: what passed last time</small>{e(was)}</div>
 <div class="side"><small>This run</small>{e(now)}</div></div>
+<section><h2>The numbers</h2><div class="kpis">{_kpis(report)}</div></section>
+<section><h2>What happened to each case</h2>{_outcomes(report)}</section>
+<div class="viz">
+<section><h2>Passed, by behaviour</h2>{_by_behaviour(report)}
+<div class="legend"><span><i style="background:var(--accent)"></i>This run</span>
+<span><i style="background:var(--ink)"></i>Baseline</span></div></section>
+<section><h2>Median answer time</h2>{_speed_bars(report)}</section>
+</div>
 <section><h2>Baseline against this run</h2>
 <table><tr><th></th><th class="n">Baseline</th><th class="n">This run</th><th></th></tr>
 {score}</table></section>
