@@ -387,9 +387,6 @@ export function AgentStatementView({
     return <AgentChangeCard title={statement.text} offer={statement.change} />
   if (statement.kind === "search_offer" && statement.search)
     return <AgentSearchCard title={statement.text} offer={statement.search} />
-  // A search's step belongs on its card; anywhere else it is a quiet line.
-  if (statement.kind === "search_step")
-    return <p className="type-ui-xs text-muted-foreground">{statement.text}</p>
   // A fixed line stands alone, as a notice (Figma 28 board C 5).
   if (NOTICE_KINDS.has(statement.kind))
     return <AgentNotice statement={statement} />
