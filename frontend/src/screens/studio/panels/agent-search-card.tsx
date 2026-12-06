@@ -35,6 +35,39 @@ export function yearsWords(years: readonly number[]): string {
   return to === from + 1 ? `${from} and ${to}` : `${from} to ${to}`
 }
 
+/** What cite is given: the section, the years, the towns, where it searches. */
+function SearchGiven({
+  offer,
+  section,
+}: {
+  offer: SearchOffer
+  /** The section as the card names it: "S-0142 · Harlow to Brecken". */
+  section: string
+}) {
+  const towns =
+    offer.places.length > 0
+      ? offer.places.join(", ")
+      : "None. It has no name to search by either."
+  return (
+    <DecisionCardRows>
+      <DecisionCardRow label="Section" code>
+        {section}
+      </DecisionCardRow>
+      <DecisionCardRow label="Years">{yearsWords(offer.years)}</DecisionCardRow>
+      <DecisionCardRow label="Towns">{towns}</DecisionCardRow>
+      <DecisionCardRow label="Searches">
+        Our corpus of the journals is not available yet. The web, our sources
+        only: at most {offer.web_searches} searches and {offer.pages} pages.
+      </DecisionCardRow>
+    </DecisionCardRows>
+  )
+}
+
+/** What cite is doing while it searches: its lines, the last one going on. */
+function SearchDoing({ steps }: { steps: readonly string[] }) {
+  return <DecisionCardProgress label="Searching our sources" steps={steps} />
+}
+
 const WHO = "A paid search by cite. Takes a few minutes; you can keep working."
 
 export function AgentSearchCard({
@@ -56,25 +89,9 @@ export function AgentSearchCard({
       ? `${section.code} · ${section.name}`
       : sectionLabel(section)
     : offer.section_id.slice(0, 8)
-  const towns =
-    offer.places.length > 0
-      ? offer.places.join(", ")
-      : "None. It has no name to search by either."
   const busy = cards.start === null
 
-  const rows = (
-    <DecisionCardRows>
-      <DecisionCardRow label="Section" code>
-        {sectionWords}
-      </DecisionCardRow>
-      <DecisionCardRow label="Years">{yearsWords(offer.years)}</DecisionCardRow>
-      <DecisionCardRow label="Towns">{towns}</DecisionCardRow>
-      <DecisionCardRow label="Searches">
-        Our corpus of the journals is not available yet. The web, our sources
-        only: at most {offer.web_searches} searches and {offer.pages} pages.
-      </DecisionCardRow>
-    </DecisionCardRows>
-  )
+  const rows = <SearchGiven offer={offer} section={sectionWords} />
 
   if (run?.state === "searching" || (pressed && !run)) {
     const working = title.replace(/^Search /, "Searching ")
@@ -86,8 +103,7 @@ export function AgentSearchCard({
           who="cite is reading the pages. The answer comes here when it is done."
         />
         {rows}
-        <DecisionCardProgress
-          label="Searching our sources"
+        <SearchDoing
           steps={
             run?.state === "searching" && run.steps.length > 0
               ? run.steps
