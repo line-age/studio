@@ -20,6 +20,7 @@ from typing import Any
 
 from src.agent.config import CITE_WINDOW_YEARS
 from src.answer.render import Unfillable, value_words
+from src.flows.cite_networks import cite_network
 from src.worked_out import geometry, places
 from src.worked_out.context import Editions, first_shown, route_lines
 
@@ -29,7 +30,6 @@ TO_CITE = {"owner": "Ownership", "diameter": "Size", "status": "YearConstructed"
 FROM_CITE = {cite: store for store, cite in TO_CITE.items()}
 # The finding's word for each, as Studio shows it.
 WORDS = {"owner": "owner", "diameter": "diameter", "status": "built"}
-LINE_TYPES = {"gas": "natural gas", "oil": "crude oil", "refined": "refined products"}
 _YEAR = re.compile(r"\d{4}")
 
 
@@ -161,10 +161,11 @@ def build(
     )
     window = cut_window(*ask.years, year) if ask.years else default_window(year, editions)
     ruled = list(dict.fromkeys([*_rejected(own, ask.attributes), *ask.ruled_out]))
+    entry = cite_network(feature.get("network"))
     section: dict[str, Any] = {
         "pipe_id": pipeline["id"] if pipeline else feature["id"],
         "section_id": feature["id"],
-        "line_type": LINE_TYPES.get(str(feature.get("network") or "")),
+        "line_type": entry.line_type if entry else None,
         "name": _name_hint([*own, *([pipeline] if pipeline else [])]) or feature.get("label"),
         "states": [],
         "places": list(ask.places),
