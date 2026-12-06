@@ -305,6 +305,27 @@ describe("a pipeline row's menu", () => {
     expect(items).toEqual(["Edit pipeline", "Sections", "Ask"])
   })
 
+  it("opens from the keyboard too, with Shift+F10 on the focused row", async () => {
+    const user = await open()
+    await user.click(pipelineRow())
+    pipelineRow().focus()
+    await user.keyboard("{Shift>}{F10}{/Shift}")
+    const items = (await screen.findAllByRole("menuitem")).map(
+      (item) => item.textContent
+    )
+    expect(items).toEqual(["Edit pipeline", "Sections", "Ask"])
+  })
+
+  it("opens a section row's menu from the keyboard as well", async () => {
+    const user = await open()
+    await user.click(pipelineRow())
+    screen.getByRole("treeitem", { name: /Alder to Birch/ }).focus()
+    await user.keyboard("{Shift>}{F10}{/Shift}")
+    expect(
+      await screen.findByRole("menuitem", { name: "Ask" })
+    ).toBeInTheDocument()
+  })
+
   it("edits a pipeline's name: Save waits for a change, then the list shows it", async () => {
     const user = await open()
     const modal = await rightClick(user, pipelineRow(), "Edit pipeline")

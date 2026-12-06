@@ -72,7 +72,7 @@ export function helpSteps(w: NetworkWords): readonly HelpStep[] {
     {
       id: "changes",
       title: "Making changes",
-      body: `Right click a section or a ${w.line} to change it. Nothing changes until you save.`,
+      body: `Right click a section or a ${w.line} to change it, or press Shift+F10 on its row. Nothing changes until you save.`,
       targets: ["claims"],
       needs: "selection",
     },

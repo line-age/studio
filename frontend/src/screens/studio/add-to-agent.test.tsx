@@ -106,3 +106,47 @@ describe("the Edit items on a section row", () => {
     expect(onEditOne).not.toHaveBeenCalled()
   })
 })
+
+/** A row a person can Tab to, as the list's and the tree's rows are. */
+function renderFocusableRow() {
+  render(
+    <LeftPanelContext
+      value={{
+        panel: "pipelines",
+        open: true,
+        openPanel: () => {},
+        togglePanel: () => {},
+        toggleOpen: () => {},
+      }}
+    >
+      <AddToAgentMenu items={[{ pipelineId: "p-1", sectionIds: "all" }]}>
+        <div role="option" aria-selected={false} tabIndex={0}>
+          Target
+        </div>
+      </AddToAgentMenu>
+    </LeftPanelContext>
+  )
+}
+
+describe("the menu from the keyboard", () => {
+  // A Mac keyboard has no menu key, so Shift+F10, the other key every
+  // desktop gives the context menu, must open it on a focused row.
+  it("opens on Shift+F10 on a focused row", async () => {
+    const user = userEvent.setup()
+    await act(async () => renderFocusableRow())
+    await user.tab()
+    expect(screen.getByRole("option", { name: "Target" })).toHaveFocus()
+    await user.keyboard("{Shift>}{F10}{/Shift}")
+    expect(
+      await screen.findByRole("menuitem", { name: "Ask" })
+    ).toBeInTheDocument()
+  })
+
+  it("leaves Shift with other keys alone", async () => {
+    const user = userEvent.setup()
+    await act(async () => renderFocusableRow())
+    await user.tab()
+    await user.keyboard("{Shift>}{F9}{/Shift}{F10}")
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+  })
+})
