@@ -540,6 +540,89 @@
       "title": "Hint",
       "type": "object"
     },
+    "Look": {
+      "additionalProperties": false,
+      "description": "Something to look at, never to change: what the screen shows said back, why a\nsection is not on it, or a thing opened (a section, a fact's sources, a pipeline,\nthe Filters panel). Never a window that edits. The thing is the attached one, by\nid, or the person's own words for it, which Studio finds by code or by name.",
+      "properties": {
+        "what": {
+          "enum": [
+            "view",
+            "why_hidden",
+            "section",
+            "sources",
+            "pipeline",
+            "filters"
+          ],
+          "title": "What",
+          "type": "string"
+        },
+        "section_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Section Id"
+        },
+        "pipeline_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipeline Id"
+        },
+        "named": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Named"
+        },
+        "attribute": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attribute"
+        },
+        "said": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Said"
+        }
+      },
+      "required": [
+        "what"
+      ],
+      "title": "Look",
+      "type": "object"
+    },
     "PipelineOffer": {
       "additionalProperties": false,
       "description": "What a pipeline_offer would propose: Studio sends `section_ids` back, unchanged, in\nthe action propose_pipeline. `in_pipeline`: those already confirmed in a pipeline;\nthey are proposed too, and stay where they are until a person moves them.",
@@ -1203,6 +1286,17 @@
           },
           "title": "Settings",
           "type": "array"
+        },
+        "look": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Look"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [

@@ -104,8 +104,12 @@ def test_a_command_is_read_by_the_words_that_open_it(words, kind):
         "remove these from the pipeline",
         "take these out of their pipeline and add them to it",
         "set the owner to Example Co.",
-        "which filters are on?",
         "filters: what do they do?",
+        "How do I open a section?",
+        "what is selected here",
+        "why can't I see the owner of this?",
+        "why can't I see sections in Ohio?",
+        "why is this section unknown?",
         "clear the owner",
     ],
 )
@@ -512,3 +516,130 @@ def test_the_model_is_told_a_filter_command_needs_the_rule(world):
 
     assert "filter the screen to some sections" in model.sent[0]
     assert "Code sets the filters" in model.sent[0]
+
+
+# Looking: the view said back, why a section is hidden, a thing opened (R54, R55) ---------
+
+
+@pytest.mark.parametrize(
+    ("words", "intent"),
+    [
+        ("what am I looking at?", Intent("look", what="view")),
+        ("Which filters are on?", Intent("look", what="view")),
+        ("how many sections are selected", Intent("look", what="view")),
+        ("why can't I see S-0142?", Intent("look", "S-0142", "why_hidden")),
+        ("why is the section S-0142 not on the map?", Intent("look", "S-0142", "why_hidden")),
+        ("Why is this hidden?", Intent("look", "", "why_hidden")),
+        ("open the filters", Intent("look", what="filters")),
+        ("open S-0142", Intent("look", "S-0142", "section")),
+        ("please open this section", Intent("look", "", "section")),
+        ("open the pipeline", Intent("look", "", "pipeline")),
+        ("open pipeline P-001", Intent("look", "P-001", "pipeline")),
+        ("open the North line", Intent("look", "the North line", "section")),
+        ("show the sources for its owner", Intent("look", "", "sources", "owner")),
+        (
+            "open the sources for the owner of S-0142",
+            Intent("look", "S-0142", "sources", "owner"),
+        ),
+        (
+            "show me the sources for S-0142's diameter",
+            Intent("look", "S-0142", "sources", "diameter"),
+        ),
+        ("open sources for first seen", Intent("look", "", "sources", "first seen")),
+    ],
+)
+def test_looking_is_read_with_its_thing(words, intent):
+    assert read_intent(words) == intent
+
+
+def look_of(answer):
+    [statement] = answer.statements
+    assert statement.kind == "view_change" and statement.view.told
+    assert statement.view.select is None and statement.view.section_ids == []
+    return statement.view.look, statement.text
+
+
+def test_the_view_is_said_back_as_studio_told_it_with_no_model(world):
+    view = {
+        "selected": 12,
+        "selected_by": "in Oklahoma",
+        "scope": "unplaced",
+        "filters": ["Oklahoma", "10 km or longer"],
+        "query": "alder",
+    }
+
+    answer, out, _ = ask(world, scripted(), "what am I looking at?", view=view)
+
+    look, text = look_of(answer)
+    assert look.what == "view" and look.said == text
+    assert text == (
+        "The switch is on Unplaced. Filters on: Oklahoma; 10 km or longer. "
+        'The search box holds "alder". 12 sections are selected, by the rule: in Oklahoma.'
+    )
+    assert out["tools"] == []
+
+
+def test_a_bare_view_and_a_question_with_none(world):
+    answer, _, _ = ask(world, scripted(), "which filters are on?", view={"scope": "all"})
+    assert look_of(answer)[1] == "The switch is on All. No filters are on. Nothing is selected."
+
+    answer, _, _ = ask(world, scripted(), "which filters are on?", view={"selected": 1})
+    assert look_of(answer)[1] == "No filters are on. 1 section is selected."
+
+    answer, _, _ = ask(world, scripted(), "which filters are on?")
+    assert look_of(answer)[1] == view_flow.LINES["no_view"]
+
+
+def test_a_thing_named_goes_to_studio_in_the_persons_words(world):
+    answer, out, _ = ask(world, scripted(), "why can't I see S-0142?", [world["codes"]["s01"]])
+
+    look, text = look_of(answer)
+    assert (look.what, look.named, look.section_id) == ("why_hidden", "S-0142", None)
+    assert text == 'Asked Studio why "S-0142" is not on the screen.'
+    assert out["tools"] == []
+
+
+def test_this_is_what_is_attached(world):
+    s01 = world["codes"]["s01"]
+
+    answer, _, _ = ask(world, scripted(), "open this", [s01])
+    look, text = look_of(answer)
+    assert (look.what, look.section_id, look.named) == ("section", s01, None)
+    assert text == "Told Studio to open what is attached."
+
+    answer, _, _ = ask(world, scripted(), "show the sources for its owner", [s01])
+    look, text = look_of(answer)
+    assert (look.what, look.section_id, look.attribute) == ("sources", s01, "owner")
+    assert text == "Told Studio to open the sources for the owner of what is attached."
+
+    # The pipeline of the attached section: Studio knows which it is in.
+    answer, _, _ = ask(world, scripted(), "open the pipeline", [s01])
+    look, _ = look_of(answer)
+    assert (look.what, look.section_id, look.pipeline_id) == ("pipeline", s01, None)
+
+
+def test_an_attached_pipeline_is_opened_by_its_id(world):
+    store = FakeStore(world)
+    graph = build_graph(store=store.client(), model=scripted())
+    words = "open this pipeline"
+    question = {"words": words, "about": [{"kind": "pipeline", "id": "p-attached"}]}
+
+    out = graph.invoke({"messages": [studio_message(words, question, id="q1")]})
+
+    look, _ = look_of(Answer.model_validate(out["answer"]))
+    assert (look.what, look.pipeline_id, look.section_id) == ("pipeline", "p-attached", None)
+
+
+def test_this_with_nothing_attached_gets_the_fixed_line(world):
+    answer, _, _ = ask(world, scripted(), "open this")
+
+    assert [(s.kind, s.text) for s in answer.statements] == [
+        ("refusal", view_flow.LINES["no_thing"])
+    ]
+
+
+def test_the_filters_panel_is_opened_with_no_model(world):
+    answer, _, _ = ask(world, scripted(), "open the filters")
+
+    look, text = look_of(answer)
+    assert look.what == "filters" and text == "Opened the Filters panel."

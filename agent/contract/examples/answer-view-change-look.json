@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "view_change",
+      "text": "Asked Studio why \"S-0142\" is not on the screen.",
+      "refs": [],
+      "attribute": null,
+      "request": null,
+      "rule": null,
+      "finding": null,
+      "pipeline": null,
+      "edit": null,
+      "change": null,
+      "search": null,
+      "view": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "told": true,
+        "select": null,
+        "section_ids": [],
+        "rule": "",
+        "cut_short": false,
+        "parts": [],
+        "fit": null,
+        "filter": null,
+        "settings": [],
+        "look": {
+          "what": "why_hidden",
+          "section_id": null,
+          "pipeline_id": null,
+          "named": "S-0142",
+          "attribute": null,
+          "said": null
+        }
+      },
+      "queries": []
+    }
+  ],
+  "carried": []
+}

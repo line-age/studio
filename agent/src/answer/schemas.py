@@ -563,6 +563,22 @@ class Fit(_Strict):
     selection: bool = False
 
 
+class Look(_Strict):
+    """Something to look at, never to change: what the screen shows said back, why a
+    section is not on it, or a thing opened (a section, a fact's sources, a pipeline,
+    the Filters panel). Never a window that edits. The thing is the attached one, by
+    id, or the person's own words for it, which Studio finds by code or by name."""
+
+    what: Literal["view", "why_hidden", "section", "sources", "pipeline", "filters"]
+    section_id: str | None = None
+    pipeline_id: str | None = None
+    named: str | None = None
+    # sources: the fact, in the person's word ("owner", "first seen").
+    attribute: str | None = None
+    # view: what the screen showed with the question, in code's words.
+    said: str | None = None
+
+
 class ViewChange(_Strict):
     """A change to the view, for Studio to make as a click would. Nothing in store
     changes. The sections are the set a rule found across the network; Studio selects
@@ -588,6 +604,7 @@ class ViewChange(_Strict):
     filter: Literal["set", "clear"] | None = None
     # Each part of the rule, in order, as a filter or as none.
     settings: list[Setting] = Field(default_factory=list)
+    look: Look | None = None
 
 
 class WayOn(_Strict):

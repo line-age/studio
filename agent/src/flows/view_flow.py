@@ -14,18 +14,31 @@ from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import uuid4
 
-from src.answer.schemas import Fit, FoundPart, Question, Setting, Statement, ViewChange
+from src.answer.schemas import (
+    Fit,
+    FoundPart,
+    Look,
+    Question,
+    Setting,
+    Statement,
+    ViewChange,
+)
 from src.worked_out import network, places, states
 
-Kind = Literal["replace", "add", "narrow", "drop", "filter", "clear", "zoom"]
+Kind = Literal["replace", "add", "narrow", "drop", "filter", "clear", "zoom", "look"]
+What = Literal["view", "why_hidden", "section", "sources", "pipeline", "filters"]
 
 
 @dataclass(frozen=True)
 class Intent:
-    """What the person told the Agent to do to the view; `place` for zoom."""
+    """What the person told the Agent to do to the view. `place` for zoom; for look,
+    `what` to look at, `place` the person's words for the thing, `attribute` the fact
+    whose sources are opened."""
 
     kind: Kind
     place: str = ""
+    what: What | None = None
+    attribute: str = ""
 
 
 LINES = {
@@ -41,6 +54,11 @@ LINES = {
         "filter for: a state, the map that first shows them, no pipeline, a fact not "
         "known yet, a proposal waiting, a diameter, a proposed end, a length."
     ),
+    # Told to open "this", and nothing is attached.
+    "no_thing": (
+        "Nothing is attached, so I cannot tell which one. Attach a section, or name it by its code."
+    ),
+    "no_view": "Studio did not tell me what the screen shows with this question.",
     "no_place": (
         "I can move the map to a US state by its full name, to a town, or to what is "
         "attached. I could not place that."
@@ -91,6 +109,40 @@ _CLEAR = re.compile(
     r"(?:(?:of\s+)?(?:the|my|these|those)\s+)?(?:all\s+)?filters?[.!?\s]*$",
     re.IGNORECASE,
 )
+# Looking, never changing (R54, R55): what the screen shows, why a section is not on it,
+# and opening a thing to read. "Show me X" stays a question.
+_VIEW = re.compile(
+    r"^(?:what\s+am\s+i\s+looking\s+at|what\s+do\s+i\s+see|"
+    r"what(?:'s|\s+is)\s+(?:shown\s+)?on\s+(?:the|my)\s+screen|"
+    r"(?:which|what)\s+filters?\s+(?:are|is)\s+(?:on|set|in\s+force|active)|"
+    r"what(?:'s|\s+is)\s+the\s+(?:switch|view)\s+(?:on|set\s+to)|"
+    r"how\s+many\s+(?:sections\s+)?(?:are|have\s+i)\s+selected)[?.!\s]*$",
+    re.IGNORECASE,
+)
+_WHY_HIDDEN = re.compile(
+    r"^why\s+(?:can(?:'t|not|\s+not)\s+i|don't\s+i|do\s+i\s+not|am\s+i\s+not)\s+"
+    r"(?:see(?:ing)?|find(?:ing)?)\s+(?P<thing>.+?)[?.!\s]*$|"
+    r"^why\s+is\s+(?P<other>.+?)\s+(?:hidden|missing|not\s+(?:shown|visible|drawn|listed|"
+    r"on\s+(?:the\s+)?(?:map|screen|list)))[?.!\s]*$",
+    re.IGNORECASE,
+)
+_OPEN_FILTERS = re.compile(
+    rf"^{_POLITE}(?:open|show)\s+(?:the\s+|my\s+)?filters?(?:\s+panel)?[.!\s]*$", re.IGNORECASE
+)
+_SOURCES = re.compile(
+    rf"^{_POLITE}(?:open|show(?:\s+me)?)\s+(?:the\s+)?sources?\s+(?:for|of|behind)\s+"
+    r"(?P<fact>.+?)[.!?\s]*$",
+    re.IGNORECASE,
+)
+# "its owner", "the owner of S-0142", "S-0142's owner", "the owner".
+_FACT_OF = re.compile(
+    r"^(?:(?:the|its|this\s+section's|their)\s+)?(?P<attribute>.+?)\s+(?:of|for|on)\s+(?P<thing>.+)$",
+    re.IGNORECASE,
+)
+_THINGS_FACT = re.compile(r"^(?P<thing>.+?)(?:'s|’s)\s+(?P<attribute>.+)$", re.IGNORECASE)
+_OPEN = re.compile(rf"^{_POLITE}open\s+(?:up\s+)?(?P<thing>.+?)[.!?\s]*$", re.IGNORECASE)
+_A_PIPELINE = re.compile(r"^(?:the\s+|this\s+|that\s+|its\s+)?(?:pipe)?line\b\s*", re.IGNORECASE)
+_A_SECTION = re.compile(r"^(?:the\s+|this\s+|that\s+)?section\b\s*", re.IGNORECASE)
 _ZOOM = re.compile(
     rf"^{_POLITE}(?:zoom|pan|fly|go|jump|move(?:\s+the\s+map)?|take\s+me|centre(?:\s+the\s+map)?|"
     r"center(?:\s+the\s+map)?|fit(?:\s+the\s+map)?)\s+(?:in\s+|out\s+)?(?:to|on|onto|into|over)\s+"
@@ -114,6 +166,9 @@ def read_intent(words: str) -> Intent | None:
     anything code cannot place. Only the words that open the message count, so "how do
     I select several sections?" stays a question."""
     said = " ".join(words.split())
+    look = _read_look(said)
+    if look is not None:
+        return look
     zoom = _ZOOM.match(said)
     if zoom:
         return Intent("zoom", zoom.group("place").strip().strip("\"'"))
@@ -131,6 +186,106 @@ def read_intent(words: str) -> Intent | None:
                 return None
             return Intent(kind)
     return None
+
+
+def _thing(words: str) -> str:
+    """The person's words for a thing, bare: no quotes, "" for "this" and "it"."""
+    bare = words.strip().strip("\"'“”")
+    return "" if _HERE.match(bare) else bare
+
+
+def _read_look(said: str) -> Intent | None:
+    """Something to look at: the view said back, why a section is hidden, a thing
+    opened. None for anything else."""
+    if _VIEW.match(said):
+        return Intent("look", what="view")
+    why = _WHY_HIDDEN.match(said)
+    if why:
+        thing = why.group("thing") or why.group("other")
+        if re.search(r"\b(?:of|for|in|on|with|near)\b", thing, re.IGNORECASE):
+            # "Why can't I see the owner of this?" asks about a fact, not the screen.
+            return None
+        return Intent("look", _thing(_A_SECTION.sub("", thing, count=1)), "why_hidden")
+    if _OPEN_FILTERS.match(said):
+        return Intent("look", what="filters")
+    sources = _SOURCES.match(said)
+    if sources:
+        fact = sources.group("fact")
+        of = _THINGS_FACT.match(fact) or _FACT_OF.match(fact)
+        if of:
+            thing = _thing(_A_SECTION.sub("", of.group("thing"), count=1))
+            return Intent("look", thing, "sources", of.group("attribute").strip().lower())
+        attribute = re.sub(r"^(?:the|its)\s+", "", fact, flags=re.IGNORECASE)
+        return Intent("look", "", "sources", attribute.strip().lower())
+    opened = _OPEN.match(said)
+    if opened:
+        thing = opened.group("thing")
+        if _A_PIPELINE.match(thing):
+            return Intent("look", _thing(_A_PIPELINE.sub("", thing, count=1)), "pipeline")
+        return Intent("look", _thing(_A_SECTION.sub("", thing, count=1)), "section")
+    return None
+
+
+def look(question: Question, intent: Intent) -> Statement:
+    """Something to look at, for Studio to show: no model, no store. The thing is the
+    one the person named, for Studio to find by code or name, or the attached one."""
+    what = intent.what or "view"
+    if what == "view":
+        said = _the_view(question)
+        return _looked(Look(what="view", said=said), said)
+    if what == "filters":
+        return _looked(Look(what="filters"), "Opened the Filters panel.")
+    section = next((i.id for i in question.about if i.kind == "section" and i.id), None)
+    pipeline = next((i.id for i in question.about if i.kind == "pipeline" and i.id), None)
+    named = intent.place or None
+    if named is None and section is None and (what != "pipeline" or pipeline is None):
+        return Statement(kind="refusal", text=LINES["no_thing"])
+    seen = Look(
+        what=what,
+        section_id=None if named else section,
+        pipeline_id=None if named or what != "pipeline" else pipeline,
+        named=named,
+        attribute=intent.attribute or None,
+    )
+    thing = f'"{named}"' if named else "what is attached"
+    text = {
+        "why_hidden": f"Asked Studio why {thing} is not on the screen.",
+        "section": f"Told Studio to open {thing}.",
+        "pipeline": f"Told Studio to open the pipeline of {thing}.",
+        "sources": f"Told Studio to open the sources for the {intent.attribute} of {thing}.",
+    }[what]
+    return _looked(seen, text)
+
+
+def _looked(seen: Look, text: str) -> Statement:
+    view = ViewChange(id=str(uuid4()), told=True, look=seen)
+    return Statement(kind="view_change", text=text, view=view)
+
+
+SWITCH = {"all": "All", "pipelines": "Pipelines", "unplaced": "Unplaced"}
+
+
+def _the_view(question: Question) -> str:
+    """What the screen showed with this question, from what Studio told: its own
+    words and counts, said back."""
+    view = question.view
+    if view is None:
+        return LINES["no_view"]
+    out = []
+    if view.scope:
+        out.append(f"The switch is on {SWITCH[view.scope]}.")
+    out.append(
+        "Filters on: " + "; ".join(view.filters) + "." if view.filters else "No filters are on."
+    )
+    if view.query:
+        out.append(f'The search box holds "{view.query}".')
+    if view.selected:
+        n = view.selected
+        by = f", by the rule: {view.selected_by}" if view.selected_by else ""
+        out.append(f"{n} section{' is' if n == 1 else 's are'} selected{by}.")
+    else:
+        out.append("Nothing is selected.")
+    return " ".join(out)
 
 
 def note_for(question: Question, intent: Intent | None) -> str:

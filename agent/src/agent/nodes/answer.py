@@ -324,6 +324,8 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
     intent = view_flow.read_intent(question.words)
     if intent is not None and intent.kind == "zoom":
         return _zoom(deps, question, intent.place, message, seen)
+    if intent is not None and intent.kind == "look":
+        return finish(Answer(statements=[view_flow.look(question, intent)]), message, [], seen)
     if intent is not None and intent.kind == "clear":
         return finish(Answer(statements=[view_flow.clear()]), message, [], seen)
     if intent is None and change_flow.sounds_like_a_change(question.words):

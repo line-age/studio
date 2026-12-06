@@ -43,7 +43,8 @@
             "low": null,
             "high": null
           }
-        ]
+        ],
+        "look": null
       },
       "queries": []
     }
