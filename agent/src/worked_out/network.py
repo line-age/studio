@@ -91,47 +91,49 @@ class Rules:
 Test = Callable[["Found"], bool]
 
 
-def parts(rules: Rules, lacking_ids: set[str] | None = None) -> list[tuple[str, Test]]:
+@dataclass(frozen=True)
+class Part:
+    """One rule given: its words and its test of one section."""
+
+    words: str
+    test: Test
+
+
+def parts(rules: Rules, lacking_ids: set[str] | None = None) -> list[Part]:
     """Each rule given, in the order they are said: its words and its test of one
     section. `lacking_ids` are the sections store lists as lacking `rules.lacking`."""
-    out: list[tuple[str, Test]] = []
+    out: list[Part] = []
+
+    def add(words: str, test: Test) -> None:
+        out.append(Part(words, test))
+
     if rules.lacking:
         lacking = lacking_ids or set()
-        out.append((f"with no known {rules.lacking}", lambda s: s.id in lacking))
+        add(f"with no known {rules.lacking}", lambda s: s.id in lacking)
     if rules.first_shown is not None:
-        out.append(
-            (f"first shown on the {rules.first_shown} map", lambda s: s.first == rules.first_shown)
-        )
+        add(f"first shown on the {rules.first_shown} map", lambda s: s.first == rules.first_shown)
     if rules.state:
-        out.append((f"in {rules.state}", lambda s: rules.state in states.states_of(s.lines)))
+        add(f"in {rules.state}", lambda s: rules.state in states.states_of(s.lines))
     if rules.in_pipeline is not None:
-        out.append(
-            (
-                "in a pipeline" if rules.in_pipeline else "in no pipeline",
-                lambda s: bool(s.line_id) == rules.in_pipeline,
-            )
+        add(
+            "in a pipeline" if rules.in_pipeline else "in no pipeline",
+            lambda s: bool(s.line_id) == rules.in_pipeline,
         )
     if rules.proposal_waiting:
-        out.append(("with a proposal waiting for a decision", lambda s: s.waiting))
+        add("with a proposal waiting for a decision", lambda s: s.waiting)
     if rules.diameter:
-        out.append(
-            (f"with a diameter of {rules.diameter}", lambda s: rules.diameter in s.diameters)
-        )
+        add(f"with a diameter of {rules.diameter}", lambda s: rules.diameter in s.diameters)
     if rules.end:
-        out.append((END_WORDS[rules.end], lambda s: s.end == END_STATUS[rules.end]))
+        add(END_WORDS[rules.end], lambda s: s.end == END_STATUS[rules.end])
     if rules.longer_than_km is not None:
-        out.append(
-            (
-                f"longer than {rules.longer_than_km:g} km as drawn",
-                lambda s: bool(s.lines) and s.km > rules.longer_than_km,
-            )
+        add(
+            f"longer than {rules.longer_than_km:g} km as drawn",
+            lambda s: bool(s.lines) and s.km > rules.longer_than_km,
         )
     if rules.shorter_than_km is not None:
-        out.append(
-            (
-                f"shorter than {rules.shorter_than_km:g} km as drawn",
-                lambda s: bool(s.lines) and s.km < rules.shorter_than_km,
-            )
+        add(
+            f"shorter than {rules.shorter_than_km:g} km as drawn",
+            lambda s: bool(s.lines) and s.km < rules.shorter_than_km,
         )
     if rules.first_shown_from is not None or rules.first_shown_to is not None:
         low, high = rules.first_shown_from, rules.first_shown_to
@@ -141,27 +143,22 @@ def parts(rules: Rules, lacking_ids: set[str] | None = None) -> list[tuple[str, 
             words = f"first shown on a map of {low} or later"
         else:
             words = f"first shown on a map of {high} or earlier"
-        out.append(
-            (
-                words,
-                lambda s: (
-                    s.first is not None
-                    and (low is None or s.first >= low)
-                    and (high is None or s.first <= high)
-                ),
-            )
+        add(
+            words,
+            lambda s: (
+                s.first is not None
+                and (low is None or s.first >= low)
+                and (high is None or s.first <= high)
+            ),
         )
     if rules.near is not None:
         town = rules.near
         near = f"within {rules.within_km:g} km of {town.name}, {places.STATE_NAMES[town.state]} as drawn"
-        out.append(
-            (
-                near,
-                lambda s: (
-                    bool(s.lines)
-                    and geometry.to_line(town.point, s.lines) <= rules.within_km * 1_000
-                ),
-            )
+        add(
+            near,
+            lambda s: (
+                bool(s.lines) and geometry.to_line(town.point, s.lines) <= rules.within_km * 1_000
+            ),
         )
     return out
 
@@ -171,8 +168,8 @@ def find(
 ) -> tuple[list[Found], list[str]]:
     """The sections every given rule holds for, and the rules in words."""
     given = parts(rules, lacking_ids)
-    found = [s for s in sections if all(test(s) for _, test in given)]
-    return found, [words for words, _ in given]
+    found = [s for s in sections if all(part.test(s) for part in given)]
+    return found, [part.words for part in given]
 
 
 # The rule said when none was given: every section there is.
@@ -191,13 +188,13 @@ def found_set(
     which one emptied it."""
     given = parts(rules, lacking_ids)
     alone = (
-        [{"words": words, "ids": [s.id for s in sections if test(s)]} for words, test in given]
+        [{"words": p.words, "ids": [s.id for s in sections if p.test(s)]} for p in given]
         if not found and len(given) > 1
         else []
     )
     return {
         "ids": [s.id for s in found],
-        "rule": " and ".join(words for words, _ in given) or EVERY,
+        "rule": " and ".join(p.words for p in given) or EVERY,
         "parts": alone,
         "cut": cut,
     }
