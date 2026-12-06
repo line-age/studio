@@ -325,12 +325,20 @@ def latest_found(artifacts: list[dict[str, Any]]) -> dict[str, Any] | None:
     return next((a["found"] for a in reversed(artifacts) if a.get("found")), None)
 
 
-def change_of(found: dict[str, Any], intent: Intent | None) -> Statement | None:
+def change_of(
+    found: dict[str, Any], intent: Intent | None, attached: list[str] | None = None
+) -> Statement | None:
     """The view change for a found set. Told to: for Studio to make at once. Asked: a
-    button, and only when there is something to press."""
+    button, and only for a set worth selecting: one that holds something beyond what is
+    attached. A search the model ran on its way to an answer, which found nothing or only
+    the attached thing, offers nothing, and each rule alone is offered only when told to
+    (seen live, 2026-12-06: "which pipeline might this belong to?" gained "In a pipeline:
+    select 9")."""
     ids, parts = found["ids"], found.get("parts") or []
-    if intent is None and not ids and not parts:
-        return None
+    if intent is None:
+        parts = []
+        if not set(ids) - set(attached or []):
+            return None
     filtering = intent is not None and intent.kind == "filter"
     view = ViewChange(
         id=str(uuid4()),

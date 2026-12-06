@@ -503,7 +503,9 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
                         ],
                     )
                 )
-            elif found is not None and (change := view_flow.change_of(found, None)):
+            elif found is not None and (
+                change := view_flow.change_of(found, None, to_read(question))
+            ):
                 # Asked: the same set as a button. Nothing moves until it is pressed.
                 rendered.statements.append(change)
             out = finish(rendered, message, tools, seen, blocked, steps=steps)

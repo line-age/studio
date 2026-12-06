@@ -245,6 +245,27 @@ def test_a_question_that_finds_nothing_by_one_rule_offers_nothing(world):
     assert [s.kind for s in answer.statements] == ["worked_out"]
 
 
+def test_a_question_that_finds_nothing_by_two_rules_offers_no_rule_alone(world):
+    # Each rule alone is offered only when told to select (seen live: "which pipeline
+    # might this belong to?" gained "In a pipeline: select 9").
+    model = scripted([("find_sections", {"state": "Oklahoma", "first_shown": 1800})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "Which sections in Oklahoma first appear in 1800?")
+
+    assert [s.kind for s in answer.statements] == ["worked_out"]
+
+
+def test_a_set_asked_about_is_offered_only_when_it_holds_more_than_what_is_attached():
+    found = {"ids": ["s-1"], "rule": "within 5 km of Alder as drawn", "parts": []}
+    assert view_flow.change_of(found, None, ["s-1"]) is None
+    assert view_flow.change_of({**found, "ids": []}, None, []) is None
+    more = view_flow.change_of({**found, "ids": ["s-1", "s-2"]}, None, ["s-1"])
+    assert more is not None and more.view.section_ids == ["s-1", "s-2"]
+    # Told to, it is made whatever it holds: Studio says when it is selected already.
+    told = view_flow.change_of(found, Intent(kind="replace"), ["s-1"])
+    assert told is not None and told.view.told
+
+
 def test_a_question_about_what_is_attached_offers_nothing(world):
     s01 = world["codes"]["s01"]
     draft = {
