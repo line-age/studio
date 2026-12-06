@@ -93,6 +93,19 @@ export const Invalid: Story = {
     // The dialog fades in: wait for it, not for the first frame.
     await waitFor(() => expect(screen.getByText("Give a value.")).toBeVisible())
     await expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+    // The rule's words start where the field does, not beside it. Measured
+    // once the dialog has finished growing in.
+    const words = screen.getByText("Give a value.")
+    const field = screen.getByRole("textbox", { name: "Name" })
+    await waitFor(() =>
+      expect(
+        Math.round(
+          words.getBoundingClientRect().left +
+            parseFloat(getComputedStyle(words).paddingLeft) -
+            field.getBoundingClientRect().left
+        )
+      ).toBe(0)
+    )
   },
 }
 

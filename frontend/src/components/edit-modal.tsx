@@ -131,15 +131,12 @@ export function EditModalField({
         <div className="min-w-0 flex-1">{children}</div>
       </div>
       {error && (
-        <p
-          id={`${id}-error`}
-          className="pl-[7.5rem] type-ui-xs text-destructive"
-        >
+        <p id={`${id}-error`} className="pl-27 type-ui-xs text-destructive">
           {error}
         </p>
       )}
       {!error && hint && (
-        <p className="pl-[7.5rem] type-ui-xs text-muted-foreground">{hint}</p>
+        <p className="pl-27 type-ui-xs text-muted-foreground">{hint}</p>
       )}
     </div>
   )
