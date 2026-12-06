@@ -128,6 +128,27 @@ people and for agents working here.
   `evals.cite.run` and `src.cite.scripts.run` call the model (prices in
   `evals/cite/README.md`). The same rule: ask first.
 
+## Changing the Agent: the eval loop
+
+Every change to the Agent (prompt, tools, graph, rendering, checks) goes through this,
+in the same pull request:
+
+1. **Run** `uv run python -m evals.run`. Free: every case is answered from its
+   recording. CI runs the same on every pull request touching `agent/`.
+2. **Read** the report: the verdict, then the cases by name. Any honesty count above 0 is
+   fixed first. A case that passed on the baseline and fails now is read before anything
+   else; a few points of pass rate on about 50 cases is noise, a named case is not.
+3. **Stale cases** (a prompt, tool or case changed) are not judged. Re-record them only
+   on a yes for that run, with its cost stated (above): `--live --stale --yes`, then
+   commit `evals/recorded/`.
+4. **Update the baseline** in the same pull request when results moved:
+   `--update-baseline`, and commit `evals/baseline.json`. A case that passed and now
+   fails needs `--because "<case>: <why>"`. Never move the baseline to hide a
+   regression: fix the change, or say in the reason why the case was wrong.
+5. **In the pull request**, paste the verdict line and name every case that moved.
+
+`evals/README.md` has the commands, the flags and what the baseline file holds.
+
 ## Layout
 
 Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/middleware`,
