@@ -18,6 +18,10 @@ exits 1 when a gate is broken.
 | `... --live --stale --yes` | Records the stale cases with the real model, at most 50 questions a run (narrow with `--behaviour`). Ask first | Model calls |
 | `uv run python -m evals.run --sync` | Puts `cases/` into the LangSmith dataset | Nothing |
 
+Python is pinned to 3.12 (`.python-version`, as the Dockerfile). Python 3.13 and later
+strip the indentation from docstrings, so the tool descriptions come out different and
+every recording goes stale.
+
 A case with no recording, or one made with another prompt, tools or case, is **stale**:
 reported by name, never judged, never a pass or a fail. So is a case that **crashed**.
 
@@ -55,6 +59,7 @@ From the last full live run: its date, commit, median seconds, timing (first ste
 p95, one call, model share), model calls per question, cost and cost per answer. It moves only by `--update-baseline`, in a pull request,
 where the diff shows what moved:
 
+- refused when the run judged no case;
 - free when nothing that passed now fails;
 - a case that passed and now fails needs `--because "B19-001: why"`, which is saved;
 - refused while any honesty count is not 0.

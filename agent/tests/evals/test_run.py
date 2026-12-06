@@ -384,6 +384,13 @@ def test_the_baseline_is_refused_while_an_honesty_count_is_not_0(tmp_path):
         run.update_baseline(now, run.read(now, None), None, "anything", tmp_path / "b.json")
 
 
+def test_the_baseline_is_refused_when_no_case_was_judged(tmp_path):
+    now = result(a=("person", "dev", ["stale"]))
+    with pytest.raises(run.BaselineRefused, match="no case was judged"):
+        run.update_baseline(now, run.read(now, None), None, None, tmp_path / "b.json")
+    assert not (tmp_path / "b.json").exists()
+
+
 def test_a_case_not_judged_keeps_what_the_baseline_had(tmp_path):
     before = baseline(a=True, b=False)
     now = result(a=("person", "dev", ["stale"]), b=("person", "dev", [True]))

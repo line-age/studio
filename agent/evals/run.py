@@ -732,7 +732,10 @@ def next_step(report: dict[str, Any]) -> str:
         )
     if report["stale"]:
         n = len(report["stale"])
-        return f"Next: {n} case{'s' * (n != 1)} not judged; re-record them (paid, ask first)."
+        return (
+            f"Next: {n} case{'s' * (n != 1)} not judged; re-record "
+            f"{'it' if n == 1 else 'them'} (paid, ask first)."
+        )
     return "Next: nothing moved. Nothing to do."
 
 
@@ -1188,7 +1191,8 @@ grid-template-columns:repeat(2,1fr);gap:8px 24px}
 .key b{color:var(--ink);font-weight:600;margin-right:4px}
 .tally{display:block;margin-top:2px;font-size:.8rem}
 .tally em{font-style:normal;font-weight:600}.tally .h{color:var(--good)}.tally .f{color:var(--bad)}
-@media (max-width:820px){.key,.kpis{grid-template-columns:1fr}}
+@media (max-width:820px){.key,.kpis{grid-template-columns:1fr}
+.panel{overflow-x:auto}table{min-width:640px}}
 td.id{font:12px var(--mono);white-space:nowrap}
 td.change{white-space:nowrap}
 tr.worse td.id,tr.new_fail td.id{box-shadow:inset 4px 0 var(--bad)}
@@ -1198,7 +1202,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:.8rem;margin-top:4p
 pre{white-space:pre-wrap;margin:6px 0 0;font:12px/18px var(--mono);background:var(--head);
 border:1px solid var(--line);padding:8px;border-radius:8px}
 .next{font-size:.9rem;color:var(--muted)}
-@media (max-width:820px){.two{grid-template-columns:1fr}.pair{grid-template-columns:1fr}
+@media (max-width:820px){.two{grid-template-columns:1fr}.pair,.two .pair{grid-template-columns:1fr}
 .plabel,.prow,.pchange{grid-column:1;grid-row:auto}}
 """
 
@@ -1577,7 +1581,10 @@ def update_baseline(
 ) -> None:
     """Move the baseline to this run. Free when nothing regressed; a case that passed and
     now fails needs `because`; refused while any honesty count is not 0. A case this run
-    did not judge keeps what the baseline had for it."""
+    did not judge keeps what the baseline had for it; a run that judged nothing moves
+    nothing."""
+    if not report["judged"]:
+        raise BaselineRefused("no case was judged, so there is nothing to move it to")
     dishonest = sorted({c for ids in report["honest"].values() for c in ids})
     if dishonest:
         raise BaselineRefused(f"an honesty count is not 0 ({' '.join(dishonest)})")
