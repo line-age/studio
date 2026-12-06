@@ -35,6 +35,38 @@ export default defineConfig(({ mode }) => {
         "@": resolve(import.meta.dirname, "./src"),
       },
     },
+    // Bundled before the browser tests start. Found halfway through a run
+    // instead, Vite reloads the page and a story meets a second copy of
+    // React ("Invalid hook call"): a fresh CI or Docker run of every story
+    // failed so. A new Base UI part in src/components/ui goes here too.
+    optimizeDeps: {
+      include: [
+        "@base-ui/react",
+        ...[
+          "button",
+          "checkbox",
+          "collapsible",
+          "context-menu",
+          "dialog",
+          "input",
+          "menu",
+          "merge-props",
+          "popover",
+          "preview-card",
+          "radio",
+          "radio-group",
+          "select",
+          "separator",
+          "switch",
+          "toggle",
+          "toggle-group",
+          "tooltip",
+          "use-render",
+        ].map((part) => `@base-ui/react/${part}`),
+        "react-day-picker",
+        "sonner",
+      ],
+    },
     server: {
       proxy: gate ?? {
         // The app asks its own origin for store; this passes it on.
