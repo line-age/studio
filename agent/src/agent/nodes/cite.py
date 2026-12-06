@@ -82,6 +82,77 @@ def ask_of(job: dict[str, Any]) -> cite_input.CiteAsk:
     )
 
 
+def ask_for_places(
+    cite_state: dict[str, Any], verdict: cite_flow.AskForPlaces, refs: list[Ref]
+) -> Statement:
+    """A search card that waits for a town: nothing to search by yet. Recorded as the
+    pending search, so the person's next words can give the towns."""
+    cite_state["pending"] = {
+        "section_id": verdict.section_id,
+        "attributes": verdict.attributes,
+    }
+    return Statement(
+        kind="search_offer",
+        text=cite_flow.offer_line(verdict.attributes),
+        refs=refs,
+        search=SearchOffer(
+            id=str(uuid.uuid4()),
+            section_id=verdict.section_id,
+            attributes=verdict.attributes,
+            ready=False,
+        ),
+    )
+
+
+def offer_search(
+    deps: Deps,
+    cite_state: dict[str, Any],
+    verdict: cite_input.CiteAsk,
+    refs: list[Ref],
+    subject: str,
+    hints: list[Any],
+) -> Statement:
+    """The search card for an ask the guard let through, read from store, and recorded
+    in the thread for Search to start; or the line saying why there is none."""
+    given = _cite_input(deps, verdict)
+    if isinstance(given, str):
+        return Statement(kind="citation_request", text=given, refs=refs)
+    section, why = given
+    offer_id = str(uuid.uuid4())
+    window = section.get("search_window")
+    line = Statement(
+        kind="search_offer",
+        text=cite_flow.offer_line(verdict.attributes),
+        refs=refs,
+        search=SearchOffer(
+            id=offer_id,
+            section_id=verdict.section_id,
+            attributes=verdict.attributes,
+            years=[window["from"], window["to"]] if window else [],
+            places=section["places"],
+            from_line=verdict.from_line,
+            years_basis=YearsBasis.model_validate(why.years),
+            ruled_out=[RuledOut.model_validate(r) for r in why.ruled_out],
+            line_type=section.get("line_type"),
+        ),
+    )
+    cite_state["pending"] = None
+    cite_state["offers"] = {
+        **(cite_state.get("offers") or {}),
+        offer_id: {
+            "section_id": verdict.section_id,
+            "attributes": verdict.attributes,
+            "places": verdict.places,
+            "years": list(verdict.years) if verdict.years else None,
+            "ruled_out": [list(r) for r in verdict.ruled_out],
+            "subject": subject,
+            "from_line": verdict.from_line,
+            "hints": [h.model_dump() for h in hints],
+        },
+    }
+    return line
+
+
 def with_search(deps: Deps, state, draft, rendered, read, message, tools, seen, blocked, steps):
     """The checked answer asks for a search: the guard decides (plan D8), and the
     request's statement becomes code's line for what happens next."""
@@ -121,62 +192,12 @@ def with_search(deps: Deps, state, draft, rendered, read, message, tools, seen, 
     if isinstance(verdict, cite_flow.Refused):
         line = Statement(kind="citation_request", text=verdict.line, refs=refs)
     elif isinstance(verdict, cite_flow.AskForPlaces):
-        line = Statement(
-            kind="search_offer",
-            text=cite_flow.offer_line(verdict.attributes),
-            refs=refs,
-            search=SearchOffer(
-                id=str(uuid.uuid4()),
-                section_id=verdict.section_id,
-                attributes=verdict.attributes,
-                ready=False,
-            ),
-        )
-        cite_state["pending"] = {
-            "section_id": verdict.section_id,
-            "attributes": verdict.attributes,
-        }
+        line = ask_for_places(cite_state, verdict, refs)
     else:
         # Guard passed: offered as a card, never started from words (plan 2b). Only
         # the person's Search starts it: a search costs money and minutes.
         hints = [h for _, r in pairs if r.request for h in r.request.hints]
-        given = _cite_input(deps, verdict)
-        if isinstance(given, str):
-            line = Statement(kind="citation_request", text=given, refs=refs)
-        else:
-            section, why = given
-            offer_id = str(uuid.uuid4())
-            window = section.get("search_window")
-            line = Statement(
-                kind="search_offer",
-                text=cite_flow.offer_line(verdict.attributes),
-                refs=refs,
-                search=SearchOffer(
-                    id=offer_id,
-                    section_id=verdict.section_id,
-                    attributes=verdict.attributes,
-                    years=[window["from"], window["to"]] if window else [],
-                    places=section["places"],
-                    from_line=verdict.from_line,
-                    years_basis=YearsBasis.model_validate(why.years),
-                    ruled_out=[RuledOut.model_validate(r) for r in why.ruled_out],
-                    line_type=section.get("line_type"),
-                ),
-            )
-            cite_state["pending"] = None
-            cite_state["offers"] = {
-                **(cite_state.get("offers") or {}),
-                offer_id: {
-                    "section_id": verdict.section_id,
-                    "attributes": verdict.attributes,
-                    "places": verdict.places,
-                    "years": list(verdict.years) if verdict.years else None,
-                    "ruled_out": [list(r) for r in verdict.ruled_out],
-                    "subject": subject,
-                    "from_line": verdict.from_line,
-                    "hints": [h.model_dump() for h in hints],
-                },
-            }
+        line = offer_search(deps, cite_state, verdict, refs, subject, hints)
     first = rendered.statements.index(pairs[0][1])
     # Nothing is searched yet (it waits for Search), so what the answer says is not
     # known stays: the person reads it above the search card.
