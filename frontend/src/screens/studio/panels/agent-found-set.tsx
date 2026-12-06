@@ -1,4 +1,3 @@
-import { use, useEffect } from "react"
 import { useShallow } from "zustand/react/shallow"
 
 import { FoundSet, type FoundSetAction } from "@/components/found-set"
@@ -16,10 +15,9 @@ import {
   planSelect,
   saySelect,
   showing,
-  type Said,
   type SelectMode,
 } from "../view-change"
-import { AgentCards } from "./agent-cards"
+import { useMadeOnArrival, useViewChange } from "./use-view-change"
 
 /*
  * A change to the view the Agent sent, made as a click would make it (Figma
@@ -37,22 +35,14 @@ const HELD = "Not made: a window is open. Close it, then press the button."
 const cap = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
 
 export function AgentFoundSet({ change }: { change: ViewChange }) {
-  const cards = use(AgentCards)
+  const { made, recorded, fresh, undone, held, hold, done, undo } =
+    useViewChange(change)
   const { sectionById, shows, network } = useStudioData()
   const criteria = useCriteria()
   const filters = useStudio(useShallow(filterState))
   const chatView = useStudio((s) => s.chatView)
   const selection = useStudio((s) => s.selection)
   const pointAtMany = useStudio((s) => s.pointAtMany)
-  // What this visit made of it: newer than the thread until it catches up.
-  const local = useStudio((s) => s.viewsSaid.get(change.id))
-  const said: Said | null = local?.line ? { ...local, line: local.line } : null
-  const undone = local?.undone ?? false
-  const held = local?.held ?? false
-  const hold = () => useStudio.getState().sayView(change.id, { held: true })
-  const recorded = cards.outcome(change.id)
-  const fresh = cards.fresh?.(change.id) ?? false
-
   const exists = (id: string) => sectionById.has(id)
   const filtering = hasCriteria(criteria)
   const onScreen = (id: string) => {
@@ -70,15 +60,6 @@ export function AgentFoundSet({ change }: { change: ViewChange }) {
     })
   const whatHides = (ids: readonly string[]) =>
     hiding(sectionsOf(ids), filters, criteria, shows)
-
-  const done = (words: Said) => {
-    useStudio.getState().sayView(change.id, words)
-    void cards.report?.(
-      change.id,
-      "done",
-      [words.line, words.note].filter(Boolean).join(" ")
-    )
-  }
 
   /** Take a found set to the selection, on the screen as it is now. */
   const select = (
@@ -140,26 +121,16 @@ export function AgentFoundSet({ change }: { change: ViewChange }) {
       ? select(change.select, change.section_ids, change.rule)
       : change.fit && move(change.fit)
 
-  // Told to: made once, by the visit the answer arrived in. A reload, or
-  // another tab, never makes it again.
-  useEffect(() => {
-    if (!change.told || !fresh || recorded) return
-    if (useStudio.getState().viewsSaid.has(change.id)) return
-    make()
-    // Only the answer arriving makes it; the screen changing later does not.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [change.id, change.told, fresh])
+  useMadeOnArrival(change, fresh, recorded, make)
 
   const point = (ids: readonly string[]) => (on: boolean) =>
     pointAtMany(on ? ids : null)
 
-  if (undone || recorded?.state === "undone")
-    return <FoundSet line={said?.line ?? recorded?.detail} state="undone" />
+  if (undone) return <FoundSet line={made?.line} state="undone" />
 
   const mine = chatView?.id === change.id ? chatView : null
   const current =
     mine !== null && (mine.selection === null || mine.selection === selection)
-  const made = said ?? (recorded?.detail ? { line: recorded.detail } : null)
 
   if (made && (mine || !partsToOffer(change))) {
     const actions: FoundSetAction[] = current
@@ -180,11 +151,7 @@ export function AgentFoundSet({ change }: { change: ViewChange }) {
             : []),
           {
             label: "Undo",
-            onPress: () => {
-              useStudio.getState().undoChatView()
-              useStudio.getState().sayView(change.id, { ...made, undone: true })
-              void cards.report?.(change.id, "undone", made.line)
-            },
+            onPress: () => undo(made),
           },
         ]
       : []
