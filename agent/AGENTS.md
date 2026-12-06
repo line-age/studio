@@ -189,6 +189,31 @@ in the same pull request:
 
 `evals/README.md` has the commands, the flags and what the baseline file holds.
 
+### Running the evals
+
+Both ways below replay the recordings: free, no key, no model call. Neither needs asking.
+
+- **On your machine**, from `agent/`: `uv run python -m evals.run`. It prints the report,
+  writes the page to `evals/runs/<time>-<name>.html` (its path is the `Report:` line;
+  open it in a browser) and exits 1 when a gate is broken. Add `--no-upload` when
+  `LANGSMITH_API_KEY` is set and nothing should go up.
+- **In CI, on a pull request** (`.github/workflows/agent-evals.yml`): it never runs on
+  its own. Adding the label `evals` starts it, so the pull request's branch must
+  already hold that file:
+
+  ```sh
+  gh pr edit <n> --add-label evals                    # start it
+  gh pr edit <n> --remove-label evals && gh pr edit <n> --add-label evals   # again, after new commits
+  gh run list --workflow agent-evals.yml --limit 3    # find the run
+  gh run watch <run-id> && gh run view <run-id> --log # wait, then read the report
+  ```
+
+  In the browser: the pull request's Labels, tick `evals`; the report is the run's
+  Summary (Checks, "agent evals", Summary). Only the text report is kept there: the page
+  is not. Once the file is on `main`, the Actions tab also has "Run workflow" on any
+  branch.
+- **A live run** (`--live`) is paid: never in CI, and only on a yes (above).
+
 ## Layout
 
 Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/middleware`,
