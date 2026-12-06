@@ -56,7 +56,7 @@ const OUTCOME: Record<
 > = {
   done: { tone: "done", title: "Done" },
   declined: { tone: "closed", title: "Declined", by: "closed" },
-  dismissed: { tone: "closed", title: "Dismissed", by: "closed" },
+  dismissed: { tone: "closed", title: "Declined", by: "closed" },
   failed: { tone: "failed", title: "Couldn't save. Nothing was changed." },
   out_of_date: {
     tone: "out-of-date",

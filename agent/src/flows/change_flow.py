@@ -63,7 +63,7 @@ OUTCOME_LINES = {
     "declined": "Declined. Nothing was changed.",
     "failed": "Couldn't save. Nothing was changed.",
     "out_of_date": "Out of date. Nothing was changed.",
-    "dismissed": "Dismissed. Nothing was written.",
+    "dismissed": "Declined. Nothing was written.",
     "undone": "Undone. The view is as it was.",
 }
 

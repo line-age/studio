@@ -70,12 +70,12 @@ const meta = {
 export default meta
 type Story = StoryObj<Args>
 
-/** Found: Propose sends it to be decided; Dismiss writes nothing. */
+/** Found: Propose sends it to be decided; Decline writes nothing. */
 export const Found: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Propose" }))
     await expect(args.onPropose).toHaveBeenCalledWith("F1", undefined)
-    await userEvent.click(canvas.getByRole("button", { name: "Dismiss" }))
+    await userEvent.click(canvas.getByRole("button", { name: "Decline" }))
     await expect(args.onReport).toHaveBeenCalledWith(
       "F1",
       "dismissed",
@@ -181,5 +181,5 @@ export const NotOffered: Story = {
   },
 }
 
-/** Dismissed, as the thread holds it. */
-export const Dismissed: Story = { args: { outcome: { state: "dismissed" } } }
+/** Declined, as the thread holds it (its state is called dismissed). */
+export const Declined: Story = { args: { outcome: { state: "dismissed" } } }

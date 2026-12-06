@@ -272,7 +272,7 @@ export const FoundByCite: Story = {
           Propose
         </Button>
         <Button size="sm" variant="ghost" onClick={args.onDecline}>
-          Dismiss
+          Decline
         </Button>
       </DecisionCardActions>
     </DecisionCard>

@@ -24,7 +24,7 @@ const WORDS: Record<OutcomeState, string> = {
   declined: "Decline",
   failed: "Approve",
   out_of_date: "Approve",
-  dismissed: "Dismiss",
+  dismissed: "Decline",
   undone: "Undo",
 }
 

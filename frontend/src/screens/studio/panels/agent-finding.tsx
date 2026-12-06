@@ -77,8 +77,9 @@ function titleOf(f: AgentFinding): string {
  * lead scored below what a finding needs: it is shown with its link and is
  * never proposed. Propose writes a candidate claim, never an accepted one; the card then
  * points to the inbox, where a person decides it. An owner goes to the
- * section's pipeline unless the person says this section only. Dismiss
- * writes nothing and is kept in the thread.
+ * section's pipeline unless the person says this section only. Decline
+ * writes nothing and is kept in the thread (its state is still called
+ * dismissed, as older threads hold it).
  */
 export function AgentFindingCard({
   finding,
@@ -114,7 +115,7 @@ export function AgentFindingCard({
   if (dismissed)
     shown = {
       tone: "closed",
-      title: "Dismissed",
+      title: "Declined",
       detail: "Nothing was written. It stays in this chat.",
     }
   else if (finding.in_store)
@@ -244,7 +245,7 @@ export function AgentFindingCard({
                 disabled={busy}
                 onClick={() => void cards.report?.(finding.handle, "dismissed")}
               >
-                Dismiss
+                Decline
               </Button>
             </>
           )}
@@ -258,7 +259,7 @@ export function AgentFindingCard({
             disabled={cards.report === null}
             onClick={() => void cards.report?.(finding.handle, "dismissed")}
           >
-            Dismiss
+            Decline
           </Button>
         </DecisionCardActions>
       )}
