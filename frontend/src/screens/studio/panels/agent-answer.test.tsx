@@ -235,6 +235,31 @@ describe("an inferred statement", () => {
   })
 })
 
+describe("an inferred statement over several lines", () => {
+  it("keeps its prefix", () => {
+    const inferred: AgentStatement = {
+      kind: "worked_out",
+      text: "section 11111111 is first shown on the 1932 map.\nIt is about 76 km long as drawn.",
+      refs: [{ type: "feature", id: SECTION, label: "section 11111111" }],
+    }
+    render(
+      <AgentStatementView statement={inferred} name={name} open={vi.fn()} />
+    )
+    expect(screen.getByText(/Inferred/)).toBeInTheDocument()
+  })
+
+  it("keeps it above a statement that is only a list", () => {
+    const leads: AgentStatement = {
+      kind: "lead",
+      text: "- Look in the 1931 journal.\n- Look in the county records.",
+      refs: [],
+    }
+    render(<AgentStatementView statement={leads} name={name} open={vi.fn()} />)
+    expect(screen.getByText(/Lead, not a fact/)).toBeInTheDocument()
+    expect(screen.getAllByRole("listitem")).toHaveLength(2)
+  })
+})
+
 describe("a source pill", () => {
   it("shows the passage and a link to the source on hover", async () => {
     const quoted: AgentStatement = {

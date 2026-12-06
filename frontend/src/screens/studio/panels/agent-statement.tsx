@@ -69,13 +69,17 @@ const LABELLED = new RegExp(`^(${LABELS.join("|")}):\\s+(.*)$`)
  * A text with line breaks: a blank line starts a paragraph, lines starting
  * "- " are a bulleted list, and a line starting with one of LABELS is a
  * labelled line. `inline` turns a line's words into nodes (names as links).
+ * `prefix` (the kind, "Inferred") opens the first paragraph, as it opens a
+ * one-line statement.
  */
 function TextBlocks({
   text,
   inline = (line) => line,
+  prefix,
 }: {
   text: string
   inline?: (line: string) => ReactNode
+  prefix?: ReactNode
 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -85,10 +89,16 @@ function TextBlocks({
         const rest = lines.filter((l) => !l.startsWith("- "))
         const labelled = rest.filter((l) => LABELLED.test(l))
         const lead = rest.filter((l) => !LABELLED.test(l))
+        const opens = i === 0 ? prefix : null
         return (
           <div key={i} className="flex flex-col gap-1">
-            {lead.length > 0 && (
-              <p className="type-ui-sm">{inline(lead.join(" "))}</p>
+            {lead.length > 0 ? (
+              <p className="type-ui-sm">
+                {opens}
+                {inline(lead.join(" "))}
+              </p>
+            ) : (
+              opens && <p className="type-ui-sm">{opens}</p>
             )}
             {labelled.map((line) => {
               const [, label, words] = LABELLED.exec(line)!
@@ -407,6 +417,9 @@ export function AgentStatementView({
         <TextBlocks
           text={statement.text}
           inline={(line) => withLinks(line, names, open, loaded).nodes}
+          prefix={
+            prefix && <KindPrefix kind={statement.kind} prefix={prefix} />
+          }
         />
       ) : (
         <p className="type-ui-sm">
