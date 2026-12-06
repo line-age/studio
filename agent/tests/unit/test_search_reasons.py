@@ -90,3 +90,20 @@ def test_the_offer_says_why_and_cite_is_sent_none_of_it(world):
     [sent] = chat.cite.inputs
     assert not {"years_basis", "ruled_out_by", "reasons"} & set(sent)
     assert sent["ruled_out"] == [{"attribute": "Ownership", "value": "Guessed Gas Co."}]
+
+
+@pytest.mark.parametrize(
+    ("network", "line_type"),
+    [
+        ("gas", "natural gas"),
+        ("oil", "crude oil"),
+        ("refined", "refined products"),
+        ("electric", None),
+        (None, None),
+    ],
+)
+def test_cite_is_told_what_the_line_carries_from_its_network(world, network, line_type):
+    feature = {**section(world), "network": network}
+    ask = cite_input.CiteAsk(feature["id"], ["owner"], ["Sampleton"])
+    sent = cite_input.build(ask, feature, [], None, Editions([1926, 1932], complete=True))
+    assert sent["line_type"] == line_type
