@@ -28,25 +28,31 @@ whether a person reviewed it). The upload re-asks nothing and never changes the 
 
 ## The report
 
-It opens with one answer: **Safe to merge**, **Do not merge** (and which gate), or **Not
-checked** (no case was judged, so nothing was compared), then a sentence saying why, and
-the next step with its command. Three questions follow:
+Every run prints the report and writes it as one page to `evals/runs/` (ignored), with
+no outside files. Both put the baseline and this run side by side.
 
-1. **Did it say anything untrue?** Four counts, each must be 0, counted apart: statements
-   store does not back, "Store does not say" where it does, a proposal said as decided, a
-   search without the person's Search.
-2. **Did it answer right?** Cases passed of those judged (dev and held out), not checked,
-   fallback answers, by kind. Then **cases to look at**, worst first: each with what was
-   asked, every check it failed in plain words, and (on the page) the answer itself.
-3. **Fast and cheap**, on a live run only: median seconds by how much is attached, model
-   calls, tokens and cost from the price in `PRICES`.
-
-The page ends with the words it uses (stale, baseline, reviewed, held out), explained.
+- **Verdict:** **Safe to merge**, **Safe to merge, but n cases got worse** (not reviewed,
+  so they do not block), **Do not merge** (and which gate), or **Not checked** (nothing
+  was judged). Then why, and the next step with its command.
+- **Headline numbers:** cases passed, untrue statements (each must be 0), fallback
+  answers, median answer, cost per answer, model calls per question; each with the
+  baseline's value and the change.
+- **Baseline against this run:** each number as two bars on one scale; this run's is red
+  when it got worse or went over its limit.
+- **Timing** (live runs only): median answer by how much is attached (limits 5, 12 and
+  15 s), time to the first step (when Studio first shows something), answer time p50 and
+  p95, one model call, and the share of the wait spent in the model.
+- **Where each case went:** a grid, the baseline's result down (passed, failed, not in
+  it) and this run's across (passes, fails, not checked).
+- **Pass rate by behaviour,** the baseline's above this run's.
+- **Every case,** worst first: what was asked, every check it failed in plain words, a
+  strip with one mark per check, and the answer.
 
 ## The baseline (`baseline.json`)
 
-Per case: passed or failed, and the checks it failed. From the last full live run: its
-date, commit, seconds and cost. It moves only by `--update-baseline`, in a pull request,
+Per case: passed or failed, the checks it failed, and whether it gave a fallback answer.
+From the last full live run: its date, commit, median seconds, timing (first step, p50,
+p95, one call, model share), model calls per question, cost and cost per answer. It moves only by `--update-baseline`, in a pull request,
 where the diff shows what moved:
 
 - free when nothing that passed now fails;
