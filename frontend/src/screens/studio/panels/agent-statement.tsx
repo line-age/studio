@@ -17,6 +17,7 @@ import {
 import type { AgentAnswerRef, AgentStatement } from "@/data/agent/answer"
 
 import { useStudio } from "../studio-store"
+import { AgentFoundSet } from "./agent-found-set"
 import { AgentChangeCard } from "./agent-change-card"
 import { AgentFindingCard } from "./agent-finding"
 import { AgentNotice, NOTICE_KINDS } from "./agent-notice"
@@ -387,6 +388,9 @@ export function AgentStatementView({
     return <AgentChangeCard title={statement.text} offer={statement.change} />
   if (statement.kind === "search_offer" && statement.search)
     return <AgentSearchCard title={statement.text} offer={statement.search} />
+  // A change to the view: Studio's own line and buttons (Figma section 33).
+  if (statement.kind === "view_change" && statement.view)
+    return <AgentFoundSet change={statement.view} />
   // A fixed line stands alone, as a notice (Figma 28 board C 5).
   if (NOTICE_KINDS.has(statement.kind))
     return <AgentNotice statement={statement} />

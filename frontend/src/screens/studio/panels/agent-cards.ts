@@ -127,6 +127,11 @@ export interface AgentCardsValue {
   ask: ((question: Question) => void) | null
   /** Put words in the message box for the person to finish. */
   draft: (words: string) => void
+  /**
+   * Whether a change to the view, by its id, is in the answer that arrived
+   * last in this visit: only then is it made without a press.
+   */
+  fresh?: (viewId: string) => boolean
 }
 
 export const AgentCards = createContext<AgentCardsValue>({

@@ -647,6 +647,29 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   one, typing stops them. Stories for the cards run inside `test/studio-story.tsx`'s
   `inStudio` decorator on the invented test network; the grey block's colours are under
   AA on muted (a token question for the owner, marked `a11y: todo`).
+- The Agent sets the view (2026-12-06, Figma section 33, `615:25827`; plan
+  `2026-12-06-004`; phase 1: the selection and the map). An answer may carry a change
+  to the view (`view_change`, `data/agent/answer.ts`): never to the data. It is one
+  `components/found-set.tsx` (a line, a second line, up to three stock buttons;
+  current, past, undone), made by `panels/agent-found-set.tsx`. Told to ("select",
+  "also add", "of these, only", "drop", "zoom to"): made once, when its answer arrives
+  in this visit (`fresh` on the cards' context), never for an answer the thread
+  already held and never while a window is open (then it waits for a press). Asked:
+  "Select these n" under the answer, and nothing moves until it is pressed; pointing
+  at the button lights the lines (`pointedIds`). The Agent sends the set a rule found
+  across the network and the rule in its code's words; Studio selects only what the
+  screen shows (the switch and the filters), counts the rest and offers "Show them",
+  which clears only what hides them. Every count and sentence a person reads is made
+  in `screens/studio/view-change.ts` (pure), never taken from the Agent. The store
+  keeps the view before the change (`chatView`) for the answer's Undo, which puts
+  back the selection, the switch, the filters and the map; it is offered until the
+  person changes the selection, and does not survive a reload. A chat-made selection
+  shows its rule on the map's bar and is not attached to the next question. What was
+  made is recorded in the thread as the action `outcome` (`done`, `undone`) with the
+  line as its detail, so it reads the same after a reload, as past. With a question
+  Studio tells the Agent what the screen shows (`screens/studio/looking.ts`: how many
+  are selected and by which rule, the switch, the filters as their chips word them,
+  the search), in counts and words, never a section's id or a tracer's name.
 - Asking (`src/data/question.ts`): a question carries the words, each attached thing by
   kind and store id (or its section and attribute when the data has no id), the edition
   in force and the network's key (`networkKey`: "gas", never its title, which the Agent

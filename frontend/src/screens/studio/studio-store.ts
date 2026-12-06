@@ -8,7 +8,9 @@ import {
   ALL_OFF,
   FILTERS,
   filtersInForce,
+  filterState,
   sectionFiltersPaused,
+  type FilterState,
 } from "./filters"
 import { openingNetwork } from "@/data/load-network"
 
@@ -65,6 +67,8 @@ export interface FitRequest {
   bounds: Bounds
   /** Changes on every request so the map reacts even to the same bounds. */
   nonce: number
+  /** Go back to exactly these bounds, with no margin: an Undo of a move. */
+  exact?: boolean
   /**
    * The pipeline list follows the map to the new view. Off for a move that
    * only shows a selection: the list stays as the person left it.
@@ -79,6 +83,41 @@ export interface FitRequest {
 export interface AgentAttachment {
   pipelineId: string
   sectionIds: readonly string[] | "all"
+}
+
+/**
+ * A change to the view the Agent's chat made (Figma section 33): which
+ * answer made it, and the view before it, for that answer's Undo.
+ */
+export interface ChatView {
+  /** The view change's id, as the Agent sent it. */
+  id: string
+  /**
+   * The selection it made, by identity: once the person changes the
+   * selection, this is no longer it. null when only the map moved.
+   */
+  selection: ReadonlySet<string> | null
+  /** The rule that found the set, in the Agent's code's words. */
+  rule: string
+  /** Found, and not on the screen when it was made: "Show them". */
+  hidden: readonly string[]
+  before: Pick<
+    StudioState,
+    | keyof FilterState
+    | "selection"
+    | "selectedSectionId"
+    | "selectedPipelineId"
+    | "view"
+  >
+}
+
+/** What this visit made of a view change: its line, or why not yet. */
+export interface ViewSaid {
+  line?: string
+  note?: string
+  /** A window was open when it arrived: it waits for a press. */
+  held?: boolean
+  undone?: boolean
 }
 
 /** The map tool in hand. Select clicks sections; Lasso draws a loop round them. */
@@ -154,6 +193,19 @@ export interface StudioState {
    * Looking only: never the selection, never in the link.
    */
   pointedSectionId: string | null
+  /**
+   * Sections a button in the chat would select, while the pointer is on it:
+   * the map lights them before anything is selected. Looking only.
+   */
+  pointedIds: readonly string[] | null
+  /** The change to the view the chat made last, while it can be undone. */
+  chatView: ChatView | null
+  /**
+   * What this visit made of each view change, by its id: the line it said,
+   * or that it waits (`held`: a window was open) or was undone. One that is
+   * here is never made again without a press.
+   */
+  viewsSaid: ReadonlyMap<string, ViewSaid>
   /**
    * The one section in focus: the only selected one, or the one opened in
    * the properties panel while several are selected.
@@ -275,6 +327,27 @@ export interface StudioState {
   /** Open the Agent's inbox, where what a tool proposed is decided. */
   openInbox: () => void
   pointAt: (sectionId: string | null) => void
+  /** Light these sections on the map, or none (null). Looking only. */
+  pointAtMany: (sectionIds: readonly string[] | null) => void
+  /**
+   * Make a change to the view the chat asked for, in one move, keeping the
+   * view before it: the selection (`select`), what stops hiding sections
+   * (`show`) and where the map goes (`fit`).
+   */
+  applyChatView: (change: {
+    id: string
+    select?: readonly string[]
+    rule?: string
+    hidden?: readonly string[]
+    show?: Partial<FilterState>
+    fit?: Bounds | null
+    /** The person asked to go there: the list may follow the map. */
+    follow?: boolean
+  }) => void
+  /** Keep what this visit made of a view change. */
+  sayView: (id: string, said: ViewSaid) => void
+  /** Put the view back as it was before the chat's last change. */
+  undoChatView: () => void
   /**
    * Attach, and ask the chat to take the cursor. With `words` a starter
    * question goes in the message box; the person can change it.
@@ -428,6 +501,9 @@ export const useStudio = create<StudioState>((set) => ({
   selection: new Set(),
   agentBar: null,
   pointedSectionId: null,
+  pointedIds: null,
+  chatView: null,
+  viewsSaid: new Map(),
   selectedSectionId: null,
   tool: "select",
   selectedAttribute: null,
@@ -607,6 +683,70 @@ export const useStudio = create<StudioState>((set) => ({
   dismissAgentBar: () => set({ agentBar: null }),
   openInbox: () => set((s) => ({ inboxAsked: s.inboxAsked + 1 })),
   pointAt: (pointedSectionId) => set({ pointedSectionId }),
+  pointAtMany: (pointedIds) => set({ pointedIds }),
+  sayView: (id, said) =>
+    set((s) => ({ viewsSaid: new Map(s.viewsSaid).set(id, said) })),
+  applyChatView: ({
+    id,
+    select,
+    rule = "",
+    hidden = [],
+    show,
+    fit,
+    follow = false,
+  }) =>
+    set((s) => {
+      const settled = select ? selected(select) : null
+      // A second move of the same answer ("Show them") keeps the first
+      // "before": its Undo goes back to the view before the answer.
+      const before =
+        s.chatView?.id === id
+          ? s.chatView.before
+          : {
+              ...filterState(s),
+              selection: s.selection,
+              selectedSectionId: s.selectedSectionId,
+              selectedPipelineId: s.selectedPipelineId,
+              view: s.view,
+            }
+      return {
+        ...show,
+        ...(settled && {
+          ...settled,
+          selectedAttribute: null,
+          // The bar on the map offers it, as any selection just made.
+          agentBar: settled.selection.size > 0 ? settled.selection : null,
+        }),
+        ...(fit && { fit: { bounds: fit, nonce: (nonce += 1), follow } }),
+        pointedIds: null,
+        chatView: {
+          id,
+          selection: settled?.selection ?? null,
+          rule,
+          hidden,
+          before,
+        },
+      }
+    }),
+  undoChatView: () =>
+    set((s) => {
+      if (!s.chatView) return {}
+      const { view, ...before } = s.chatView.before
+      return {
+        ...before,
+        selectedAttribute: null,
+        agentBar: null,
+        chatView: null,
+        ...(view && {
+          fit: {
+            bounds: view,
+            nonce: (nonce += 1),
+            follow: false,
+            exact: true,
+          },
+        }),
+      }
+    }),
   attachToAgent: (items) =>
     set((s) => ({
       agentAttachments: mergeAttachments(s.agentAttachments, items),

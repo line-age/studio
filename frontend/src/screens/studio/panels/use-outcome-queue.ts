@@ -25,6 +25,7 @@ const WORDS: Record<OutcomeState, string> = {
   failed: "Approve",
   out_of_date: "Approve",
   dismissed: "Dismiss",
+  undone: "Undo",
 }
 
 /** Hands back `report`: what came of a card, sent as soon as it can be. */

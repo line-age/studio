@@ -32,6 +32,7 @@ import { INBOX_SHOWN } from "./inbox-shown"
 import { AttachPicker } from "./attach-picker"
 import { SendWhenFree } from "./send-when-free"
 import { useRevealSection, useStudioData } from "../studio-data"
+import { lookingOf } from "../looking"
 import { useStudio, type SentQuestion } from "../studio-store"
 import { useWords } from "../words-context"
 
@@ -336,6 +337,7 @@ function AttachmentChips({
 
 export function AgentPanel() {
   const { network } = useStudioData()
+  const size = useWords().size
   const asked = useStudio((s) => s.agentAsked)
   const draft = useStudio((s) => s.agentDraft)
   const sent = useStudio((s) => s.sentQuestions)
@@ -359,6 +361,9 @@ export function AgentPanel() {
     // last question's things anyway, and a removed attachment stays removed.
     if (mirrored.current === selection) return
     mirrored.current = selection
+    // A selection the chat made is not attached (it may be the whole
+    // network): "these" reads it from what the question says of the screen.
+    if (useStudio.getState().chatView?.selection === selection) return
     attachSelection(selected)
     // `selected` is derived from `selection`; listing it would loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -387,13 +392,17 @@ export function AgentPanel() {
       ),
     ]
     void ensureDetails(sectionIds).then((details) => {
-      const question = buildQuestion({
-        words,
-        sections: attachments,
-        refs,
-        network,
-        details,
-      })
+      const question = {
+        ...buildQuestion({
+          words,
+          sections: attachments,
+          refs,
+          network,
+          details,
+        }),
+        // What the screen shows, in counts and words: so "these" has a meaning.
+        view: lookingOf(useStudio.getState(), network, size),
+      }
       // If it never gets an answer, the words and what was attached come back
       // to the box.
       void agent.ask(question, () => {

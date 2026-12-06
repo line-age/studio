@@ -453,6 +453,18 @@ function Conversation({
     return pipeline ? { id: pipeline.id, name: pipelineLabel(pipeline) } : null
   }
   const askAgent = useStudio((s) => s.askAgent)
+  // The turn answered while this visit watched: a change to the view in it
+  // is made without a press. A turn the thread already held on load never is.
+  const sawWorking = useRef(false)
+  const [arrived, setArrived] = useState<string | null>(null)
+  useEffect(() => {
+    if (agent.working) {
+      sawWorking.current = true
+    } else if (sawWorking.current) {
+      sawWorking.current = false
+      setArrived(last?.id ?? null)
+    }
+  }, [agent.working, last?.id])
   const report = useOutcomeQueue(agent, networkKey(network))
   const cards: AgentCardsValue = {
     outcome: (id) => outcomesIn(agent.turns).get(id),
@@ -486,6 +498,12 @@ function Conversation({
       ? null
       : (question: Question) => void agent.ask(question),
     draft: (words: string) => askAgent([], { words }),
+    fresh: (viewId: string) =>
+      arrived !== null &&
+      (
+        agent.turns.find((turn) => turn.id === arrived)?.answer?.statements ??
+        []
+      ).some((statement) => statement.view?.id === viewId),
   }
   // Keep the newest turn in view as it is asked and answered.
   useEffect(() => {

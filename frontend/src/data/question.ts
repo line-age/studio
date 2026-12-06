@@ -119,7 +119,24 @@ export interface QuestionAction {
 
 /** What came of a card (studio/agent/src/answer/schemas.py, OutcomeState). */
 export type OutcomeState =
-  "done" | "declined" | "failed" | "out_of_date" | "dismissed"
+  "done" | "declined" | "failed" | "out_of_date" | "dismissed" | "undone"
+
+/**
+ * What the screen shows when a question is asked, as counts and words, never
+ * ids (studio/agent/src/answer/schemas.py, Looking): the Agent can say it and
+ * knows what "these" means; it reads no section from it.
+ */
+export interface Looking {
+  /** How many sections are selected. */
+  selected: number
+  /** The rule that selected them, when the chat did. */
+  selected_by?: string
+  scope: "all" | "pipelines" | "unplaced"
+  /** Each filter in force, as its chip words it. */
+  filters: string[]
+  /** What is typed in the search box. */
+  query?: string
+}
 
 /** Everything a question carries. Nothing else is sent. */
 export interface Question {
@@ -128,6 +145,7 @@ export interface Question {
   /** Store's key for the network on screen ("gas"), never its title: the Agent reads only it. */
   network: string
   action?: QuestionAction
+  view?: Looking
 }
 
 function sectionItems(

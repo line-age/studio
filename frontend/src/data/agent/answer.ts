@@ -175,6 +175,44 @@ export const searchOffer = z.object({
 })
 export type SearchOffer = z.infer<typeof searchOffer>
 
+/**
+ * A change to the view (studio/agent/src/answer/schemas.py, ViewChange): what
+ * the screen shows, never the data. The sections are the set a rule found
+ * across the network; Studio selects the ones the screen shows and words the
+ * line itself, with its own counts.
+ */
+export const viewChange = z.object({
+  id: z.string(),
+  /** True: the person told the Agent to, so it is made on arrival. */
+  told: z.boolean(),
+  /** What the found set does to the selection; none when only the map moves. */
+  select: z.enum(["replace", "add", "narrow", "drop"]).nullable().optional(),
+  section_ids: z.array(z.string()).default([]),
+  /** The rule in the Agent's code's words. */
+  rule: z.string().default(""),
+  /** The Agent's list was cut off: the set may be incomplete. */
+  cut_short: z.boolean().default(false),
+  /** Nothing found by several rules together: each rule alone. */
+  parts: z
+    .array(z.object({ words: z.string(), section_ids: z.array(z.string()) }))
+    .default([]),
+  /** Where the map goes: a place's bounds, sections, a group, the selection. */
+  fit: z
+    .object({
+      place: z.string().nullable().optional(),
+      bounds: z
+        .tuple([z.number(), z.number(), z.number(), z.number()])
+        .nullable()
+        .optional(),
+      section_ids: z.array(z.string()).default([]),
+      pipeline_id: z.string().nullable().optional(),
+      selection: z.boolean().default(false),
+    })
+    .nullable()
+    .optional(),
+})
+export type ViewChange = z.infer<typeof viewChange>
+
 // A chat saved before 2026-12-06 calls a not_implemented statement "not_yet".
 const LEGACY_KINDS: Record<string, string> = { not_yet: "not_implemented" }
 
@@ -228,6 +266,8 @@ export const agentStatement = z.object({
       "asked_before",
       // An earlier question asked again: code's line, then its answer read now.
       "asked_again",
+      // A change to the view (the selection, where the map is): never the data.
+      "view_change",
     ])
   ),
   text: z.string(),
@@ -278,13 +318,16 @@ export const agentStatement = z.object({
   change: changeOffer.nullable().optional(),
   /** For a search offer: the search, for Studio to start on Search. */
   search: searchOffer.nullable().optional(),
+  /** For a view change: the change, for Studio to make as a click would. */
+  view: viewChange.nullable().optional(),
   // A web step's searches, as they were sent.
   queries: z.array(z.string()).optional(),
 })
 
 export const agentAnswer = z.object({
-  // 2 added what cite finds; 1 is what a thread saved before it still holds.
-  version: z.union([z.literal(1), z.literal(2)]),
+  // 2 added what cite finds, 3 a change to the view; a thread keeps the
+  // version each answer was saved with.
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   checked: z.boolean(),
   statements: z.array(agentStatement),
   /**

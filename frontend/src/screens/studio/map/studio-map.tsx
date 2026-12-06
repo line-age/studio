@@ -88,6 +88,8 @@ export function StudioMap({ token }: { token: string }) {
   const [menuOpen, setMenuOpen] = useState(false)
   /** The section whose row the pointer is on, in the right panel. */
   const pointedId = useStudio((s) => s.pointedSectionId)
+  // Sections a button in the chat would select, lit before it is pressed.
+  const pointedIds = useStudio((s) => s.pointedIds)
   const [failed, setFailed] = useState(false)
 
   const layers = useStudio((s) => s.layers)
@@ -265,7 +267,12 @@ export function StudioMap({ token }: { token: string }) {
         [west, south],
         [east, north],
       ],
-      { ...FIT_OPTIONS, duration: reducedMotion() ? 0 : 500 },
+      {
+        ...FIT_OPTIONS,
+        // Back to where the map was: the same bounds, not a wider look at them.
+        ...(fit.exact && { padding: 0, maxZoom: 22 }),
+        duration: reducedMotion() ? 0 : 500,
+      },
       // Read back in report(): a quiet move does not change the list.
       { quiet: !fit.follow }
     )
@@ -615,7 +622,11 @@ export function StudioMap({ token }: { token: string }) {
                 <Layer
                   id="sections-pointed"
                   type="line"
-                  filter={["==", ["get", "id"], pointedId ?? ""]}
+                  filter={[
+                    "in",
+                    ["get", "id"],
+                    ["literal", [...(pointedIds ?? []), pointedId ?? ""]],
+                  ]}
                   layout={{
                     "line-cap": "round",
                     "line-join": "round",

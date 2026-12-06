@@ -62,6 +62,8 @@ const OUTCOME: Record<
     tone: "out-of-date",
     title: "Out of date. Nothing was changed.",
   },
+  // Only a change to the view is undone; a card never is.
+  undone: { tone: "closed", title: "Undone", by: "closed" },
 }
 
 export function AgentChangeCard({

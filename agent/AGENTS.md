@@ -74,6 +74,20 @@ questions (B8). Behaviours are added one at a time, each with its eval first.
   `outcome` and is recorded in the thread, with no model and no write. Deciding what a
   tool proposed stays in the inbox; words that sound like a change code cannot read get
   a fixed line, never a guess.
+- **The view, never the data** (`view_flow.py`; plan `2026-12-06-004`, phase 1). Code,
+  never the model, reads what the person told the Agent to do to the screen, from the
+  words that open the message: select, add, narrow, take away, move the map. The model
+  only picks the rule, by calling find_sections; the whole set that tool found (its
+  artifact's `found`: ids, the rule in words, each rule alone when together they find
+  nothing) becomes one `view_change` statement that Studio makes as a click would.
+  Told to: it is the whole answer, whatever the draft says. Asked: the checked answer
+  stays and gains the same set as an offer (`told` false). Words code cannot place are
+  a question, so nothing on the screen moves by a guess; told to select with no rule
+  found gets a fixed line. Moving the map (a state, a town, what is attached, the
+  selection) needs no model. Studio words every line and count a person reads: only it
+  knows what the screen shows. A question may carry `view` (how many are selected and
+  by which rule, the switch, the filters, the search), in counts and words; no section
+  is read from it. Nothing is written to store, and `tests/unit/test_view.py` says so.
 - **A search waits for Search.** When the guard lets a citation request through, the
   answer is a `search_offer` card (section, years, towns, ready or not) and the thread
   keeps the request by id; nothing runs and nothing is spent. Only the action `search`
