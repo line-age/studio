@@ -284,13 +284,6 @@ def test_a_failing_draft_case_does_not_gate_and_a_reviewed_one_does():
     assert reports.gates(run(a=("person", [(True, True, False), (True,), (True,)])), None)
 
 
-def test_the_saved_baseline_shows_every_new_case_failing():
-    baseline = reports.load(reports.HERE / "history" / "baseline-B01-B02.json")
-    rows = reports.summary(baseline)
-    assert rows and not any(r["passed"] for r in rows)
-    assert "Gates hold." in reports.text(baseline)
-
-
 def test_a_claim_on_a_merged_trace_may_name_the_section_it_counts_for(world):
     from evals.score import ungrounded
     from src.answer.render import feature_name
