@@ -26,7 +26,20 @@
           "Sampleton"
         ],
         "from_line": false,
-        "ready": true
+        "ready": true,
+        "years_basis": {
+          "kind": "maps",
+          "first": 1932,
+          "without": 1926,
+          "asked": []
+        },
+        "ruled_out": [
+          {
+            "attribute": "owner",
+            "value": "Guessed Gas Co.",
+            "by": "asked"
+          }
+        ]
       }
     }
   ],

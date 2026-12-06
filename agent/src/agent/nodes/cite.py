@@ -12,7 +12,7 @@ from src.agent.question import people_words
 from src.agent.reply import STORE_FAILURES, finish, replace_reply
 from src.agent.state import AgentState
 from src.answer.render import FIXED_LINES
-from src.answer.schemas import Answer, Ref, SearchOffer, Statement
+from src.answer.schemas import Answer, Ref, RuledOut, SearchOffer, Statement, YearsBasis
 from src.clients.cite_service import CiteBusy
 from src.clients.store_client import StoreError
 from src.flows import change_flow, cite_flow, cite_input
@@ -32,9 +32,12 @@ def _replace_request(state: AgentState, line: str) -> list[Statement]:
     ]
 
 
-def _cite_input(deps: Deps, ask: cite_input.CiteAsk) -> dict[str, Any] | str:
-    """cite's input for one search, read from store; or the line saying why there is
-    none (no printing shows it, store cannot be read, nothing to search by)."""
+def _cite_input(
+    deps: Deps, ask: cite_input.CiteAsk
+) -> tuple[dict[str, Any], cite_input.Reasons] | str:
+    """cite's input for one search, read from store, with the reasons the search card
+    says; or the line saying why there is none (no printing shows it, store cannot be
+    read, nothing to search by)."""
     store = deps.store
     try:
         feature = store.feature(ask.section_id)
@@ -58,13 +61,14 @@ def _cite_input(deps: Deps, ask: cite_input.CiteAsk) -> dict[str, Any] | str:
         except StoreError:
             editions = context.Editions([], complete=False)
         section = cite_input.build(ask, feature, merged, pipeline, editions)
+        why = cite_input.reasons(ask, feature, merged, editions)
     except cite_input.NoEdition:
         return cite_flow.CITE_LINES["no_edition"]
     except StoreError as error:
         return FIXED_LINES[STORE_FAILURES.get(error.kind, "store_unreachable")]
     if not section["places"] and not section["name"]:
         return cite_flow.CITE_LINES["nothing_to_search_by"]
-    return section
+    return section, why
 
 
 def ask_of(job: dict[str, Any]) -> cite_input.CiteAsk:
@@ -136,10 +140,11 @@ def with_search(deps: Deps, state, draft, rendered, read, message, tools, seen, 
         # Guard passed: offered as a card, never started from words (plan 2b). Only
         # the person's Search starts it: a search costs money and minutes.
         hints = [h for _, r in pairs if r.request for h in r.request.hints]
-        section = _cite_input(deps, verdict)
-        if isinstance(section, str):
-            line = Statement(kind="citation_request", text=section, refs=refs)
+        given = _cite_input(deps, verdict)
+        if isinstance(given, str):
+            line = Statement(kind="citation_request", text=given, refs=refs)
         else:
+            section, why = given
             offer_id = str(uuid.uuid4())
             window = section.get("search_window")
             line = Statement(
@@ -153,6 +158,8 @@ def with_search(deps: Deps, state, draft, rendered, read, message, tools, seen, 
                     years=[window["from"], window["to"]] if window else [],
                     places=section["places"],
                     from_line=verdict.from_line,
+                    years_basis=YearsBasis.model_validate(why.years),
+                    ruled_out=[RuledOut.model_validate(r) for r in why.ruled_out],
                 ),
             )
             cite_state["pending"] = None
@@ -185,9 +192,10 @@ def start_cite_search(deps: Deps, state: AgentState) -> dict:
     def stop(line: str) -> dict:
         return replace_reply(state, _replace_request(state, line), cite_job=None)
 
-    section = _cite_input(deps, ask)
-    if isinstance(section, str):
-        return stop(section)
+    given = _cite_input(deps, ask)
+    if isinstance(given, str):
+        return stop(given)
+    section, _ = given
     try:
         run = deps.cite.start(section)
     except CiteBusy:

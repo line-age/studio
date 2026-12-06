@@ -434,6 +434,29 @@ class ChangeOffer(_Strict):
     basis: list[ChangeBasis] = Field(default_factory=list)
 
 
+class YearsBasis(_Strict):
+    """Why a search reads the years it does, for the card to say."""
+
+    # asked: the person's years; maps: between the last printing without the line and
+    # the first with it; open: no earlier printing to search back to.
+    kind: Literal["asked", "maps", "open"]
+    # The first printing that shows the line.
+    first: int
+    # maps: the last printing that does not.
+    without: int | None = None
+    # asked: the person's years, [from, to], before a cut to what one search reads.
+    asked: list[int] = Field(default_factory=list)
+
+
+class RuledOut(_Strict):
+    """A value cite is told is not the answer, and who said so."""
+
+    attribute: AttributeKey
+    value: str
+    # rejected: a claim store holds as rejected; asked: the person turned it down.
+    by: Literal["rejected", "asked"]
+
+
 class SearchOffer(_Strict):
     """A search the guard let through, read out before it runs. Studio sends its id back
     in the action search; the request itself stays in the thread, so nothing Studio sends
@@ -449,6 +472,10 @@ class SearchOffer(_Strict):
     from_line: bool = False
     # False: nothing to search by yet (no towns, no name); Search stays off.
     ready: bool = True
+    # Why these years; none in an offer saved before 2026-12-06.
+    years_basis: YearsBasis | None = None
+    # What cite is told is not the answer.
+    ruled_out: list[RuledOut] = Field(default_factory=list)
     # The most the search may do: web searches of our sources, and pages read.
     web_searches: int = CITE_WEB_SEARCHES
     pages: int = CITE_PAGE_READS

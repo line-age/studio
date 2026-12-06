@@ -629,6 +629,51 @@
       "title": "Ref",
       "type": "object"
     },
+    "RuledOut": {
+      "additionalProperties": false,
+      "description": "A value cite is told is not the answer, and who said so.",
+      "properties": {
+        "attribute": {
+          "enum": [
+            "name",
+            "owner",
+            "operator",
+            "status",
+            "route",
+            "location",
+            "diameter",
+            "voltage",
+            "gauge",
+            "lanes",
+            "station_kind",
+            "serves",
+            "flow_direction",
+            "commodity"
+          ],
+          "title": "Attribute",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "by": {
+          "enum": [
+            "rejected",
+            "asked"
+          ],
+          "title": "By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attribute",
+        "value",
+        "by"
+      ],
+      "title": "RuledOut",
+      "type": "object"
+    },
     "SearchOffer": {
       "additionalProperties": false,
       "description": "A search the guard let through, read out before it runs. Studio sends its id back\nin the action search; the request itself stays in the thread, so nothing Studio sends\ncan change what is searched.",
@@ -671,6 +716,24 @@
           "default": true,
           "title": "Ready",
           "type": "boolean"
+        },
+        "years_basis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/YearsBasis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ruled_out": {
+          "items": {
+            "$ref": "#/$defs/RuledOut"
+          },
+          "title": "Ruled Out",
+          "type": "array"
         },
         "web_searches": {
           "default": 6,
@@ -842,6 +905,50 @@
         "text"
       ],
       "title": "Statement",
+      "type": "object"
+    },
+    "YearsBasis": {
+      "additionalProperties": false,
+      "description": "Why a search reads the years it does, for the card to say.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "asked",
+            "maps",
+            "open"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "first": {
+          "title": "First",
+          "type": "integer"
+        },
+        "without": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Without"
+        },
+        "asked": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Asked",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "first"
+      ],
+      "title": "YearsBasis",
       "type": "object"
     }
   },

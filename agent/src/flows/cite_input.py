@@ -109,6 +109,42 @@ def _first_shown(own: list[dict[str, Any]]) -> tuple[int, dict[str, Any]]:
     return min(shown, key=lambda pair: pair[0])
 
 
+@dataclass
+class Reasons:
+    """Why one search is given what it is, for the search card to say. Never sent to
+    cite: its input stays what `build` makes."""
+
+    # kind "asked": the person's years (`asked`, before any cut); "maps": between the
+    # last printing without the section (`without`) and the first with it; "open": no
+    # earlier printing to search back to. `first` is always the first printing with it.
+    years: dict[str, Any]
+    # Each value cite is told is not the answer, and who said so: "rejected" (store's
+    # rejected claim) or "asked" (the person turned it down).
+    ruled_out: list[dict[str, str]]
+
+
+def reasons(
+    ask: CiteAsk, feature: dict[str, Any], merged: list[dict[str, Any]], editions: Editions
+) -> Reasons:
+    """The reasons behind `build`'s input, from the same reads. Raises NoEdition."""
+    own = [feature, *merged]
+    year, _ = _first_shown(own)
+    if ask.years:
+        years: dict[str, Any] = {"kind": "asked", "first": year, "asked": list(ask.years)}
+    elif default_window(year, editions):
+        without = max(y for y in editions.years if y < year)
+        years = {"kind": "maps", "first": year, "without": without}
+    else:
+        years = {"kind": "open", "first": year}
+    by: dict[tuple[str, str], str] = {}
+    for pair in _rejected(own, ask.attributes):
+        by.setdefault(pair, "rejected")
+    for pair in ask.ruled_out:
+        by.setdefault(pair, "asked")
+    ruled = [{"attribute": a, "value": v, "by": who} for (a, v), who in by.items()]
+    return Reasons(years=years, ruled_out=ruled)
+
+
 def build(
     ask: CiteAsk,
     feature: dict[str, Any],
