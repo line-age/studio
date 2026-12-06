@@ -101,7 +101,7 @@ export interface QuestionAction {
    * dismissed), recorded in the thread; fresh_start: clear the messages, keep
    * findings.
    */
-  kind: "propose" | "search" | "outcome" | "fresh_start"
+  kind: "propose" | "search" | "outcome" | "fresh_start" | "way"
   /** For propose: the finding's handle in the conversation (F1). */
   finding?: string
   /**
@@ -109,7 +109,10 @@ export interface QuestionAction {
    * left out; or the pipeline that section is confirmed part of, for an owner.
    */
   target?: string
-  /** For search and outcome: the offer's id, or for outcome a finding's handle. */
+  /**
+   * For search and outcome: the offer's id, or for outcome a finding's handle.
+   * For way: the way on's id; the Agent answers with the card that acts.
+   */
   offer?: string
   /** For outcome: what came of it. */
   state?: OutcomeState

@@ -4,7 +4,13 @@ import type { AgentStatement } from "@/data/agent/answer"
 import type { AgentTurn } from "@/data/agent/use-agent"
 import type { QuestionAction } from "@/data/question"
 
-import { isPress, outcomesIn, searchesIn, shownOfSearch } from "./agent-cards"
+import {
+  isPress,
+  outcomesIn,
+  searchesIn,
+  shownOfSearch,
+  waysTakenIn,
+} from "./agent-cards"
 
 /* What became of each card, read from the thread's turns. Invented. */
 
@@ -164,5 +170,17 @@ describe("found in review", () => {
     expect(
       shownOfSearch(turn({ kind: "search", offer: "s1" }, [refusal]))
     ).toEqual([])
+  })
+})
+
+describe("the ways on pressed", () => {
+  it("are the offers of way presses, and nothing else", () => {
+    const taken = waysTakenIn([
+      turn({ kind: "way", offer: "w-1" }),
+      turn({ kind: "search", offer: "o-1" }),
+      turn(),
+      turn({ kind: "way" }),
+    ])
+    expect([...taken]).toEqual(["w-1"])
   })
 })

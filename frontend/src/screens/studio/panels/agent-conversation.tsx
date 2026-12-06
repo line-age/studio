@@ -51,6 +51,8 @@ import {
   outcomesIn,
   searchesIn,
   shownOfSearch,
+  waysTakenIn,
+  WaysTaken,
   type AgentCardsValue,
 } from "./agent-cards"
 import { AgentStatementView, ProposeFinding } from "./agent-statement"
@@ -340,6 +342,24 @@ function Turn({
     return pipeline ? pipelineLabel(pipeline) : name(id)
   }
   const action = turn.question.action?.kind
+  // A way on pressed (Figma section 34): the card it brought follows the line,
+  // with no message of the person's above it.
+  if (action === "way") {
+    if (!turn.answer) return null
+    return (
+      <div
+        className="flex flex-col gap-3"
+        role="article"
+        aria-label="The Agent's answer"
+      >
+        <AnswerBody
+          turn={{ ...turn, answer: turn.answer }}
+          name={name}
+          open={open}
+        />
+      </div>
+    )
+  }
   // A press is drawn on its card, not as a message (plan 2026-11-23-001, D2).
   // A search's own findings follow the card that started it.
   if (action === "search") {
@@ -579,15 +599,17 @@ function Conversation({
           <ProposeFinding value={propose}>
             <PipelineOfSection value={pipelineOf}>
               <ProposeOutcomes value={outcomesOf(agent.turns, agent.working)}>
-                {agent.turns.map((turn, i) => (
-                  <Turn
-                    key={turn.id}
-                    turn={turn}
-                    working={agent.working}
-                    last={i === agent.turns.length - 1}
-                    liveSteps={agent.liveSteps}
-                  />
-                ))}
+                <WaysTaken value={waysTakenIn(agent.turns)}>
+                  {agent.turns.map((turn, i) => (
+                    <Turn
+                      key={turn.id}
+                      turn={turn}
+                      working={agent.working}
+                      last={i === agent.turns.length - 1}
+                      liveSteps={agent.liveSteps}
+                    />
+                  ))}
+                </WaysTaken>
               </ProposeOutcomes>
             </PipelineOfSection>
           </ProposeFinding>

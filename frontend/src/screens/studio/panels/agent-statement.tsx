@@ -22,6 +22,7 @@ import { AgentChangeCard } from "./agent-change-card"
 import { AgentFindingCard } from "./agent-finding"
 import { AgentNotice, NOTICE_KINDS } from "./agent-notice"
 import { AgentSearchCard } from "./agent-search-card"
+import { AgentWayOn } from "./agent-way-on"
 
 /** Proposes a finding by its handle; null while nothing may be sent. */
 export const ProposeFinding = createContext<
@@ -437,6 +438,9 @@ export function AgentStatementView({
             Open Edit
           </Button>
         </div>
+      )}
+      {statement.way && statement.way.length > 0 && (
+        <AgentWayOn ways={statement.way} open={open} />
       )}
       {statement.finding && (
         <AgentFindingCard

@@ -85,6 +85,22 @@ export function searchesIn(
   return out
 }
 
+/**
+ * The ways on (Figma section 34) a person pressed, by id. Their line goes
+ * past: the card they brought is below it.
+ */
+export function waysTakenIn(turns: readonly AgentTurn[]): ReadonlySet<string> {
+  return new Set(
+    turns.flatMap((turn) => {
+      const action = turn.question.action
+      return action?.kind === "way" && action.offer ? [action.offer] : []
+    })
+  )
+}
+
+/** The ways on pressed in this conversation; none outside one. */
+export const WaysTaken = createContext<ReadonlySet<string>>(new Set())
+
 /** Whether a turn is a press, drawn on its card and not as a message. */
 export function isPress(turn: AgentTurn): boolean {
   const kind = turn.question.action?.kind

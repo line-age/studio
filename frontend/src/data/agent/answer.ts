@@ -134,6 +134,24 @@ export const changeOffer = z.object({
 })
 export type ChangeOffer = z.infer<typeof changeOffer>
 
+/**
+ * What can be done next about a line, as a button under it (Figma section
+ * 34; studio/agent/src/answer/schemas.py, WayOn). A press spends and writes
+ * nothing. search and add: the Agent answers with the search card or the
+ * change card. show: Studio selects the section. set: Studio opens Edit.
+ */
+export const wayOn = z.object({
+  id: z.string(),
+  kind: z.enum(["search", "add", "show", "set"]),
+  /** The button's words, the Agent's: "Search our sources for the owner". */
+  label: z.string(),
+  section_id: z.string(),
+  attribute: z.string().nullable().optional(),
+  /** For add: the pipeline the section would go in. */
+  pipeline_id: z.string().nullable().optional(),
+})
+export type WayOn = z.infer<typeof wayOn>
+
 /** A search offered before it runs (studio/agent/src/answer/schemas.py, SearchOffer). */
 export const searchOffer = z.object({
   id: z.string(),
@@ -328,6 +346,8 @@ export const agentStatement = z.object({
   view: viewChange.nullable().optional(),
   // A web step's searches, as they were sent.
   queries: z.array(z.string()).optional(),
+  /** For an unknown or a lead: what can be done next, as buttons under it. */
+  way: z.array(wayOn).optional(),
 })
 
 export const agentAnswer = z.object({

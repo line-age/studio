@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { leadRule } from "./answer"
+import { leadRule, wayOn } from "./answer"
 
 /*
  * Studio reads the Agent's answers with its own schema (answer.ts). Where it
@@ -26,5 +26,10 @@ describe("the answer schema, against the Agent's contract", () => {
     }
     const sent = rule.anyOf.find((a) => a.enum)!.enum
     expect([...leadRule.options].sort()).toEqual([...sent!].sort())
+  })
+
+  it("knows every kind of way on the Agent sends", () => {
+    const kind = schema.$defs.WayOn.properties.kind as { enum: string[] }
+    expect([...wayOn.shape.kind.options].sort()).toEqual([...kind.enum].sort())
   })
 })

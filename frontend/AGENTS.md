@@ -703,7 +703,13 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   section), why it is in doubt, Open page, Propose and Dismiss. A lead (below cite's
   cut-off, or its reviewer not sure) is shown with its link and has no Propose. Propose sends the action `{kind: "propose", finding}` and is
   the only way a finding reaches store (as a candidate); Dismiss is recorded in the thread
-  and writes nothing. While cite searches, the search card follows it (cite's steps, Stop);
+  and writes nothing. An Unknown line and a lead naming a pipeline end with a way on
+  (`panels/agent-way-on.tsx`, Figma section 34): stock buttons in the Agent's words, not a
+  card. Search and Add send the action `{kind: "way", offer}` and the Agent answers with
+  the search card or the change card, drawn under the line with no message of the
+  person's; Show selects the section, Set opens Edit on it. A pressed line keeps its
+  words and loses its buttons (`waysTakenIn`). The search card's Network row says what
+  cite is told the line carries (`line_type`). While cite searches, the search card follows it (cite's steps, Stop);
   after a proposal Studio reads store
   again (`reload` in `studio-data.tsx`). About several attached sections it is grouped under each; the rest
   are listed to open. A fixed line (a question back, a refusal, a failure) stands alone. On the sample nothing answers: a
