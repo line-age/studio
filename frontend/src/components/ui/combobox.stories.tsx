@@ -34,12 +34,7 @@ const TOWNS = ["Alder", "Birch", "Calder", "Dale", "Elm", "Harlow"]
 export const Single: Story = {
   render: (args) => (
     <Combobox items={TOWNS} {...args}>
-      {/* No trigger: its button has no spoken name in the component (finding). */}
-      <ComboboxInput
-        aria-label="Town"
-        placeholder="Find a town"
-        showTrigger={false}
-      />
+      <ComboboxInput aria-label="Town" placeholder="Find a town" />
       <ComboboxContent>
         <ComboboxEmpty>Nothing matches.</ComboboxEmpty>
         <ComboboxList aria-label="Towns">
@@ -64,7 +59,28 @@ export const Single: Story = {
 /** Nothing matches what was typed: the list says so. */
 export const NothingMatches: Story = {
   name: "Nothing matches",
-  render: Single.render,
+  // As the app's attach picker has it: no arrow button. While the list is
+  // open, Base UI hides all but the input from a screen reader, and the
+  // arrow button inside the hidden part trips axe (aria-hidden-focus).
+  render: (args) => (
+    <Combobox items={TOWNS} {...args}>
+      <ComboboxInput
+        aria-label="Town"
+        placeholder="Find a town"
+        showTrigger={false}
+      />
+      <ComboboxContent>
+        <ComboboxEmpty>Nothing matches.</ComboboxEmpty>
+        <ComboboxList aria-label="Towns">
+          {(town: string) => (
+            <ComboboxItem key={town} value={town}>
+              {town}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  ),
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByRole("combobox", { name: "Town" }), "zz")
     const empty = await screen.findByText("Nothing matches.")
@@ -135,12 +151,7 @@ export const RemovingAChip: Story = {
 export const Disabled: Story = {
   render: (args) => (
     <Combobox items={TOWNS} {...args}>
-      <ComboboxInput
-        aria-label="Town"
-        placeholder="Find a town"
-        showTrigger={false}
-        disabled
-      />
+      <ComboboxInput aria-label="Town" placeholder="Find a town" disabled />
       <ComboboxContent>
         <ComboboxList aria-label="Towns">
           {(town: string) => (
