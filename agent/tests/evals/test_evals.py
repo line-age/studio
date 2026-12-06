@@ -2,15 +2,14 @@ import json
 
 import pytest
 
-from evals import report as reports
+from evals import run as reports
 from evals.cases import CASES, Case, load, question_for
-from evals.checks import check
-from evals.fake_store import FakeStore, load_world
-from evals.mutations import MUTATIONS, seeded
-from evals.score import ungrounded
-from evals.sync import _example
+from evals.judge import check, ungrounded
+from evals.run import _example
+from evals.world import FakeStore, load_world
 from src.answer.render import FIXED_LINES, Read, render, short_id
 from src.answer.schemas import Draft
+from tests.evals.mutations import MUTATIONS, seeded
 
 
 @pytest.fixture(scope="module")
@@ -285,7 +284,7 @@ def test_a_failing_draft_case_does_not_gate_and_a_reviewed_one_does():
 
 
 def test_a_claim_on_a_merged_trace_may_name_the_section_it_counts_for(world):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
     from src.answer.render import feature_name
 
     s13, d13 = world["codes"]["s13"], world["codes"]["d13"]
@@ -343,7 +342,7 @@ def test_the_context_shapes_are_drawn_as_their_cases_need(world):
 
 
 def test_a_citation_request_rests_on_the_feature_it_asks_about(world):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
 
     s14 = world["codes"]["s14"]
     answer = {
@@ -388,8 +387,8 @@ def test_the_review_table_says_when_an_attached_thing_is_not_in_store():
 
 
 def test_a_search_may_name_the_towns_near_its_line_and_no_others():
-    from evals.fake_store import load_world
-    from evals.score import _towns_near
+    from evals.judge import _towns_near
+    from evals.world import load_world
 
     world = load_world("small")
     towns = _towns_near(world, {world["codes"]["s01"]})

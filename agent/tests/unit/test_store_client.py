@@ -4,8 +4,7 @@ import json
 import httpx
 import pytest
 
-from evals.fake_store import CITE_TOKEN, WORLDS, FakeStore, load_world
-from evals.make_world import BUILDERS, TRACER, render
+from evals.world import BUILDERS, CITE_TOKEN, TRACER, WORLDS, FakeStore, load_world, render
 from src.clients.store_client import ATTRIBUTE_KEYS, StoreClient, StoreError
 
 
@@ -30,8 +29,7 @@ def test_world_files_are_exactly_what_the_generator_makes():
     assert on_disk <= set(BUILDERS)
     for name in on_disk:
         assert (WORLDS / f"{name}.json").read_text() == render(name), (
-            f"worlds/{name}.json was edited by hand or is stale: "
-            "run `uv run python -m evals.make_world`"
+            f"worlds/{name}.json was edited by hand or is stale: run `uv run python -m evals.world`"
         )
 
 

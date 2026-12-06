@@ -3,7 +3,7 @@ the Agent writes nothing, and what cannot be an edit is never offered."""
 
 import pytest
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.answer.grounding import problems_of, reads_from
 from src.answer.render import Unfillable, render
 from src.answer.schemas import Draft

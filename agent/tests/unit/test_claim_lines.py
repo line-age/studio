@@ -4,7 +4,7 @@ and is never cut off, and nothing in the sentence is the model's."""
 
 import pytest
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.answer.grounding import problems_of
 from src.answer.render import Read, Unfillable, feature_name, render, short_id
 from src.answer.schemas import Draft

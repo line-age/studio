@@ -1,20 +1,49 @@
-"""Make the invented store states the evals and tests run on.
+"""The invented worlds the evals and tests run on, and the fake store and fake cite that
+answer from them.
 
-    uv run python -m evals.make_world
+Making a world:
+
+    uv run python -m evals.world
 
 Every name, company, source, quote and coordinate here is made up. Nothing is copied
-from a real store, a real map or a real person. A world is written the way store answers:
-`features` holds what `GET /features/{id}` returns, `sections` the rows of
-`GET /sections`, `links` the rows of `GET /links`. The same seed gives the same file, and
-a test fails if a file in `worlds/` differs from what this makes.
+from a real store, a real map or a real person. A world is written the way store
+answers: `features` holds what `GET /features/{id}` returns, `sections` the rows of `GET
+/sections`, `links` the rows of `GET /links`. The same seed gives the same file, and a
+test fails if a file in `worlds/` differs from what this makes.
+
+The fake store answers from one invented world. It is an httpx transport, so the real
+`StoreClient` runs against it unchanged. It answers the four reads the Agent uses, in
+the shapes store returns, refuses what store refuses, and can be told to fail. It also
+takes the one write the Agent makes, a bundle from the proposal client with cite's
+token, and keeps it in the world as a candidate claim, so a case can check what store
+holds afterwards. Not modelled: a section cut into pieces by a proposed `overlaps` link
+(no world has one yet).
+
+The fake cite answers from a script; invented data only. It has the real client's shape
+(`start`, `get`, and runs that are polled), so the graph runs against it unchanged. Each
+search takes the next scripted result, made for the section it was asked about, and
+gives its step lines over a few polls. It keeps every input it was sent, so a test can
+check what reached cite (places, years, ruled out).
 """
 
+import copy
+import datetime as dt
 import json
 import random
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from functools import cache
 from pathlib import Path
 from typing import Any
+
+import httpx
+
+from src.clients.cite_service import CiteBusy
+from src.clients.store_client import StoreClient
+from src.clients.store_writer import ProposalClient
+
+# Making a world -----------------------------------------------------------------------
 
 WORLDS = Path(__file__).parent / "worlds"
 NAMESPACE = uuid.UUID("0c1d7e57-0000-4000-8000-000000000000")
@@ -768,3 +797,570 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# The fake store -----------------------------------------------------------------------
+
+CITE_TOKEN = "lgt_invented_cite_token_for_tests"
+
+
+@cache
+def _world_text(name: str) -> str:
+    path = WORLDS / f"{name}.json"
+    # Only the small world is kept in git, to be read and reviewed. The others are made
+    # on demand: the same seed gives the same world.
+    return path.read_text() if path.exists() else render(name)
+
+
+def load_world(name: str) -> dict[str, Any]:
+    """A fresh copy of a world `make_world.py` makes. Any other name is a KeyError."""
+    if name not in BUILDERS:
+        raise KeyError(f"no such world: {name!r}. Worlds are made by evals/world.py")
+    return json.loads(_world_text(name))
+
+
+def _bounds(geometry: dict[str, Any]) -> tuple[float, float, float, float]:
+    points = [point for line in geometry["coordinates"] for point in line]
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+class _Refused(Exception):
+    pass
+
+
+def _unprocessable(detail: str) -> httpx.Response:
+    return httpx.Response(422, json={"detail": detail})
+
+
+class FakeStore(httpx.BaseTransport):
+    def __init__(
+        self, world: dict[str, Any], *, fail: str | None = None, fail_path: str | None = None
+    ):
+        self.world = world
+        # None, "unreachable", "refused" or "error".
+        self.fail = fail
+        # A path that answers 500 while every other one works, such as "/sections".
+        self.fail_path = fail_path
+        self.requests: list[str] = []
+        # Bundles taken, in order.
+        self.bundles: list[dict[str, Any]] = []
+
+    def client(self) -> StoreClient:
+        return StoreClient("http://store", transport=self)
+
+    def writer(self) -> ProposalClient:
+        return ProposalClient("http://store", CITE_TOKEN, transport=self)
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        if request.method == "POST" and request.url.path == "/bundles":
+            if request.headers.get("authorization") != f"Bearer {CITE_TOKEN}":
+                return httpx.Response(401, json={"detail": "unknown token"})
+            return self._bundle(json.loads(request.content))
+        assert request.method == "GET", "the Agent only reads, and proposes through /bundles"
+        self.requests.append(str(request.url.raw_path, "ascii"))
+        if self.fail == "unreachable":
+            raise httpx.ConnectError("no store", request=request)
+        if self.fail == "error" or (self.fail_path and request.url.path.startswith(self.fail_path)):
+            return httpx.Response(500, json={"detail": "boom"})
+        if self.fail == "refused":
+            return httpx.Response(401, json={"detail": "unknown token"})
+        # Reads carry no token: the proposal token must never ride on a read.
+        assert "authorization" not in request.headers, "a read carried a token"
+
+        path, q = request.url.path, request.url.params
+        try:
+            if path == "/sections":
+                return httpx.Response(200, json=self._sections(q, self._limit(q)))
+            if path == "/missing":
+                return httpx.Response(200, json=self._missing(q, self._limit(q)))
+            if path == "/links":
+                return httpx.Response(200, json=self._links(q, self._limit(q)))
+            if path.startswith("/features/"):
+                return self._feature(path.removeprefix("/features/"))
+        except _Refused as refused:
+            return _unprocessable(str(refused))
+        return httpx.Response(404, json={"detail": "Not Found"})
+
+    def _bundle(self, bundle: dict[str, Any]) -> httpx.Response:
+        """Store's bundle, enough of it: sources, citations, features, claims and links,
+        by ref; a claim from a pipeline token is a candidate and a link proposed; an
+        external key already seen reuses its row."""
+        self.bundles.append(copy.deepcopy(bundle))
+        ids: dict[str, str] = {}
+        created: dict[str, bool] = {}
+
+        def row_id(row: dict[str, Any]) -> str:
+            key = row.get("external_key") or {}
+            return str(uuid.uuid5(uuid.NAMESPACE_URL, f"{key.get('system')}/{key.get('key')}"))
+
+        sources = {s["ref"]: s for s in bundle.get("sources", [])}
+        citations = {}
+        for s in bundle.get("sources", []):
+            ids[s["ref"]] = row_id(s)
+        for c in bundle.get("citations", []):
+            ids[c["ref"]] = row_id(c)
+            citations[c["ref"]] = c
+        for f in bundle.get("features", []):
+            fid = row_id(f)
+            ids[f["ref"]] = fid
+            created[f["ref"]] = fid not in self.world["features"]
+            self.world["features"].setdefault(
+                fid,
+                {
+                    "id": fid,
+                    "kind": f["kind"],
+                    "network": f["network"],
+                    "label": f.get("label"),
+                    "created_at": "2026-01-02T00:00:00+00:00",
+                    "external_keys": [f["external_key"]],
+                    "claims": [],
+                    "links": [],
+                },
+            )
+        for claim in bundle.get("claims", []):
+            feature = self.world["features"].get(claim["feature"])
+            if feature is None:
+                return _unprocessable("no such feature")
+            cid = row_id(claim)
+            ids[claim.get("ref") or cid] = cid
+            known = any(c["id"] == cid for c in feature["claims"])
+            created[claim.get("ref") or cid] = not known
+            if known:
+                continue
+            cited = []
+            for link in claim["citations"]:
+                c = citations[link["citation"]]
+                source = sources[c["source"]]
+                cited.append(
+                    {
+                        "id": ids[c["ref"]],
+                        "role": link["role"],
+                        "locator": c.get("locator"),
+                        "quote": c.get("quote"),
+                        "url": c.get("url"),
+                        "source_kind": source.get("kind"),
+                        "source_title": source.get("title"),
+                        "published_edtf": source.get("published_edtf"),
+                    }
+                )
+            feature["claims"].append(
+                {
+                    "id": cid,
+                    "attribute_key": claim["attribute"],
+                    "value_text": claim.get("value_text"),
+                    "value_num": claim.get("value_num"),
+                    "value_unit": claim.get("value_unit"),
+                    "valid_edtf": claim.get("valid_edtf"),
+                    "start_earliest": claim.get("start_earliest"),
+                    "start_latest": claim.get("start_latest"),
+                    "end_earliest": None,
+                    "end_latest": None,
+                    "status": "candidate",
+                    "asserted_by_kind": "pipeline",
+                    "citations": cited,
+                    "reviews": [],
+                }
+            )
+        for link in bundle.get("links", []):
+            lid = row_id(link)
+            ids[link["ref"]] = lid
+            ends = [ids.get(link[e], link[e]) for e in ("from", "to")]
+            if any(e not in self.world["features"] for e in ends):
+                return _unprocessable("no such feature")
+            known = any(r["id"] == lid for r in self.world["links"])
+            created[link["ref"]] = not known
+            if known:
+                continue
+            row = {
+                "id": lid,
+                "from_feature_id": ends[0],
+                "to_feature_id": ends[1],
+                "relation": link["relation"],
+                "status": "proposed",  # a pipeline token's link stays proposed
+                "score": link.get("score"),
+                "asserted_by": None,
+                "citation_id": None,
+                "created_at": "2026-01-02T00:00:00+00:00",
+            }
+            self.world["links"].append(row)
+            for end in ends:
+                self.world["features"][end]["links"].append(copy.deepcopy(row))
+        return httpx.Response(200, json={"ids": ids, "created": created})
+
+    def _limit(self, q: httpx.QueryParams) -> int:
+        try:
+            limit = int(q.get("limit", 1000))
+        except ValueError:
+            raise _Refused("limit must be an integer") from None
+        if not 1 <= limit <= 10_000:
+            raise _Refused("limit must be 1 to 10000")
+        return limit
+
+    def _feature(self, feature_id: str) -> httpx.Response:
+        try:
+            uuid.UUID(feature_id)
+        except ValueError:
+            return _unprocessable("feature id must be a UUID")
+        feature = self.world["features"].get(feature_id)
+        if feature is None:
+            return httpx.Response(404, json={"detail": "no such feature"})
+        return httpx.Response(200, json=copy.deepcopy(feature))
+
+    def _sections(self, q: httpx.QueryParams, limit: int) -> dict[str, Any]:
+        rows = self.world["sections"]
+        if "network" in q:
+            rows = [r for r in rows if r["properties"]["network"] == q["network"]]
+        if "at" in q:
+            try:
+                at = dt.date.fromisoformat(q["at"]).isoformat()
+            except ValueError:
+                raise _Refused("at must be a date") from None
+            rows = [
+                r
+                for r in rows
+                if (r["properties"]["time_start"] or at) <= at
+                and (r["properties"]["time_end"] or at) >= at
+            ]
+        if "bbox" in q:
+            try:
+                minx, miny, maxx, maxy = (float(n) for n in q["bbox"].split(","))
+            except ValueError:
+                raise _Refused("bbox must be minx,miny,maxx,maxy") from None
+            kept = []
+            for r in rows:
+                x0, y0, x1, y1 = _bounds(r["geometry"])
+                if x0 <= maxx and x1 >= minx and y0 <= maxy and y1 >= miny:
+                    kept.append(r)
+            rows = kept
+        rows = sorted(rows, key=lambda r: r["id"])[:limit]
+        return {"type": "FeatureCollection", "features": copy.deepcopy(rows)}
+
+    def _missing(self, q: httpx.QueryParams, limit: int) -> list[dict[str, Any]]:
+        # Like store: the key is not checked, and a section counts the accepted claims in
+        # its scope (itself, a trace merged into it, the section it was split from).
+        attribute, features, out = q["attribute"], self.world["features"], {}
+        for row in self.world["sections"]:
+            p = row["properties"]
+            if "network" in q and p["network"] != q["network"]:
+                continue
+            held = any(
+                c["attribute_key"] == attribute and c["status"] == "accepted"
+                for fid in scope(self.world["links"], p["section_id"])
+                for c in features[fid]["claims"]
+            )
+            if not held:
+                out[p["section_id"]] = {
+                    "section_id": p["section_id"],
+                    "label": p["label"],
+                    "network": p["network"],
+                }
+        return [out[k] for k in sorted(out)][:limit]
+
+    def _links(self, q: httpx.QueryParams, limit: int) -> list[dict[str, Any]]:
+        rows = self.world["links"]
+        if "status" in q and q["status"] not in ("proposed", "confirmed", "rejected"):
+            raise _Refused("status must be proposed, confirmed or rejected")
+        for key in ("status", "relation"):
+            if key in q:
+                rows = [r for r in rows if r[key] == q[key]]
+        return copy.deepcopy(sorted(rows, key=lambda r: r["created_at"])[:limit])
+
+
+# The fake cite ------------------------------------------------------------------------
+
+JOURNAL = "The Example Trade Journal"
+SOURCE = {"domain": "example.org", "name": "Example Archive"}
+LINES = [
+    "corpus: not available yet",
+    "searching the web: Sampleton Exampleville pipe line 1931 (4 results)",
+    "reading The Example Trade Journal 1931-03-12: Vol 12 Iss 3",
+]
+CUTOFF = 0.6
+WEIGHTS = {
+    "quote_on_page": 0.40,
+    "company_near": 0.20,
+    "town_near": 0.15,
+    "date_fits": 0.10,
+    "second_source": 0.15,
+}
+
+
+def citation(
+    n: int, date: str | None, page: str, text: str, places: list[str] | None = None
+) -> dict[str, Any]:
+    """A quote on an invented journal issue; `page` only tells two quotes apart."""
+    item = f"example-trade-journal-{date or 'undated'}-{n}"
+    return {
+        "id": f"{item}:{page}",
+        "source": SOURCE["domain"],
+        "source_name": SOURCE["name"],
+        "document": f"https://example.org/details/{item}",
+        "title": f"{JOURNAL} {date}: Vol 12 Iss {n}" if date else JOURNAL,
+        "date": date,
+        "quote": text,
+        "page_text": text,
+        "passage": text,
+        "url": f"https://example.org/details/{item}?q=%22{page}%22",
+        "places_matched": places or [],
+    }
+
+
+def checks(**passed: bool) -> list[dict[str, Any]]:
+    """The five checks, the quote always on the page; the rest pass unless said."""
+    out = []
+    for name, weight in WEIGHTS.items():
+        ok = True if name == "quote_on_page" else passed.get(name, name != "second_source")
+        out.append({"name": name, "passed": ok, "adds": weight if ok else 0.0, "note": ""})
+    return out
+
+
+def claim(
+    attribute: str,
+    value: str,
+    normalized: dict[str, Any],
+    cites: dict[str, Any],
+    sense: str = "laying",
+    flags: dict[str, str] | None = None,
+    **passed: bool,
+) -> dict[str, Any]:
+    flags = flags or {}
+    behind = checks(**passed)
+    confidence = round(sum(c["adds"] for c in behind), 2)
+    lead = confidence < CUTOFF or "judge_unclear" in flags or "other_line" in flags
+    return {
+        "id": f"{attribute}:{value}:{cites['id']}",
+        "attribute": attribute,
+        "value": value,
+        "normalized": normalized,
+        "date_sense": sense,
+        "kind": "lead" if lead else "finding",
+        "confidence": confidence,
+        "checks": behind,
+        "flags": list(flags),
+        "flag_reasons": flags,
+        "citation_ids": [cites["id"]],
+    }
+
+
+def searched(section: dict[str, Any], citations: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The two steps of every search: corpus, not available yet, then the web."""
+    window = section.get("search_window") or {}
+    years = [window["from"], window["to"]] if window else None
+    places = " ".join(section.get("places") or [])
+    read = len({c["document"] for c in citations}) or 2
+    return [
+        {"step": "corpus", "ran": False, "why_not": "not available yet"},
+        {
+            "step": "web",
+            "ran": True,
+            "queries": [f"{places} pipe line".strip(), f"{places} gas line laid".strip()],
+            "sources": [{**SOURCE, "results": 7, "pages_read": read, "not_read": 0}],
+            "pages_read": read,
+            "years": years,
+        },
+    ]
+
+
+def result(
+    section: dict[str, Any],
+    claims: list[dict[str, Any]],
+    citations: list[dict[str, Any]],
+    attempts: list[dict[str, Any]] | None = None,
+    status: str = "ok",
+) -> dict[str, Any]:
+    """A cite result for the section asked about: every asked attribute with no claim
+    comes back unknown, with what was searched."""
+    found = {c["attribute"] for c in claims}
+    asked = section.get("attributes") or ["YearConstructed", "Ownership", "Size", "LineType"]
+    steps = searched(section, citations)
+    if status != "ok":
+        steps[1] = {"step": "web", "ran": False, "why_not": "the search failed"}
+    return {
+        "schema_version": "0.4",
+        "status": status,
+        "reason": "" if status == "ok" else "invented failure",
+        "section": copy.deepcopy(section),
+        "citations": citations,
+        "claims": [c for c in claims if c["attribute"] in asked],
+        "unknowns": [
+            {"attribute": a, "note": "No verified passage."} for a in asked if a not in found
+        ],
+        "attempts": attempts or [],
+        "searched": steps,
+        "not_read": [],
+        "limits": {
+            "web_searches": {"used": 2, "allowed": 6},
+            "pages_read": {"used": steps[1].get("pages_read", 0), "allowed": 6},
+            "model_calls": {"used": 5, "allowed": 10},
+        },
+        "cutoff": CUTOFF,
+    }
+
+
+# A script answers a section: (section) -> cite result.
+Script = Callable[[dict[str, Any]], dict[str, Any]]
+
+
+def owner_found(section: dict[str, Any]) -> dict[str, Any]:
+    """The owner and diameter, found on one page; built as laying in 1931."""
+    places = section.get("places") or []
+    text = (
+        f"The Example Pipe Line Co. is laying a 10-in. line from "
+        f"{' to '.join(places) or 'the field'}."
+    )
+    page = citation(3, "1931-03-12", "41", text, places[:2])
+    claims = [
+        claim("Ownership", "Example Pipe Line Co.", {"owner": "example pipe line"}, page),
+        claim("Size", "10-in.", {"inches": 10.0}, page),
+        claim("YearConstructed", "1931", {"year": 1931, "basis": "issue_date"}, page),
+    ]
+    if not places:
+        reason = "no place names were given, so the passage was matched on name only"
+        for c in claims:
+            c["flags"], c["flag_reasons"] = (
+                ["low_confidence_no_places"],
+                {"low_confidence_no_places": reason},
+            )
+    ruled = {(r["attribute"], r["value"]) for r in section.get("ruled_out") or []}
+    attempts = [
+        {
+            "claim": {"attribute": c["attribute"], "value": c["value"]},
+            "stage": "ruled_out",
+            "reason": "this value was ruled out before the run",
+        }
+        for c in claims
+        if (c["attribute"], c["value"]) in ruled
+    ]
+    kept = [c for c in claims if (c["attribute"], c["value"]) not in ruled]
+    return result(section, kept, [page] if kept else [], attempts)
+
+
+def nothing_found(section: dict[str, Any]) -> dict[str, Any]:
+    attempt = {
+        "claim": {"attribute": "Ownership", "value": "Other Gas Co."},
+        "stage": "judge",
+        "reason": "the passage is about another line",
+    }
+    outage = {
+        "claim": {"attribute": "Ownership", "value": "Other Gas Co."},
+        "stage": "judge",
+        "reason": "reviewer unavailable (TimeoutError); try again later",
+    }
+    return result(section, [], [], [attempt, outage])
+
+
+def two_diameters(section: dict[str, Any]) -> dict[str, Any]:
+    """Two pages that disagree on the diameter; one flagged by the reviewer."""
+    places = section.get("places") or []
+    one = citation(3, "1931-03-12", "41", "A 10-in. line is being laid to Sampleton.", places[:1])
+    two = citation(9, "1931-05-07", "18", "The 12-in. line to Sampleton is in operation.")
+    claims = [
+        claim("Size", "10-in.", {"inches": 10.0}, one),
+        claim(
+            "Size",
+            "12-in.",
+            {"inches": 12.0},
+            two,
+            sense="in_operation",
+            flags={"judge_unclear": "the passage could be about the branch line"},
+            town_near=False,
+        ),
+    ]
+    return result(section, claims, [one, two])
+
+
+def built_by(section: dict[str, Any]) -> dict[str, Any]:
+    """A build date the passage gives only as "by": shown, never proposed."""
+    page = citation(5, "1930-06-05", "77", "The line to Sampleton, built in 1929, carries gas.")
+    return result(
+        section,
+        [claim("YearConstructed", "1929", {"year": 1929, "basis": "quote"}, page, sense="by")],
+        [page],
+    )
+
+
+def weak_lead(section: dict[str, Any]) -> dict[str, Any]:
+    """An owner on an undated page that names no town of the section and no company
+    known for it: the quote is there, little ties it to the section. A lead."""
+    page = citation(7, None, "12", "The Other Gas Co. owns a line in the district.")
+    lead = claim(
+        "Ownership",
+        "Other Gas Co.",
+        {"owner": "other gas"},
+        page,
+        company_near=False,
+        town_near=False,
+        date_fits=False,
+    )
+    return result(section, [lead], [page])
+
+
+def failed(section: dict[str, Any]) -> dict[str, Any]:
+    return result(section, [], [], status="failed")
+
+
+SCRIPTS: dict[str, Script] = {
+    "owner_found": owner_found,
+    "nothing_found": nothing_found,
+    "two_diameters": two_diameters,
+    "built_by": built_by,
+    "weak_lead": weak_lead,
+    "failed": failed,
+}
+
+
+class _FakeRun:
+    def __init__(self, outcome: dict[str, Any] | None, lines: list[str], polls: int) -> None:
+        self.id = str(uuid.uuid4())
+        self._outcome = outcome
+        self._lines = list(lines)
+        self._polls = polls
+        self.cancelled = False
+        self.touches = 0
+
+    def touch(self) -> None:
+        self.touches += 1
+
+    def take_lines(self) -> list[str]:
+        self._polls -= 1
+        return [self._lines.pop(0)] if self._lines else []
+
+    def done(self) -> bool:
+        return self.cancelled or (self._polls <= 0 and not self._lines)
+
+    def result(self) -> dict[str, Any] | None:
+        return None if self.cancelled else self._outcome
+
+    def error(self) -> str | None:
+        if self.cancelled:
+            return "stopped"
+        return None if self._outcome is not None else "cite could not be reached (ConnectError)"
+
+    def cancel(self) -> None:
+        self.cancelled = True
+
+
+class FakeCite:
+    """Answers each search with the next script ("owner_found" by default)."""
+
+    def __init__(self, *scripts: str, polls: int = 2, unreachable: bool = False) -> None:
+        self.scripts = list(scripts)
+        self.polls = polls
+        self.unreachable = unreachable
+        self.inputs: list[dict[str, Any]] = []
+        self.runs: dict[str, _FakeRun] = {}
+        self.busy = False
+
+    def start(self, section: dict[str, Any]) -> _FakeRun:
+        if self.busy:
+            raise CiteBusy("a search is already running")
+        self.inputs.append(copy.deepcopy(section))
+        name = self.scripts.pop(0) if self.scripts else "owner_found"
+        outcome = None if self.unreachable else SCRIPTS[name](section)
+        run = _FakeRun(outcome, LINES, self.polls)
+        self.runs[run.id] = run
+        return run
+
+    def get(self, run_id: str) -> _FakeRun | None:
+        return self.runs.get(run_id)

@@ -8,7 +8,7 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.agent.secrets import REDACTED, redact
 from src.answer.render import FIXED_LINES

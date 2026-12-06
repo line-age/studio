@@ -7,7 +7,7 @@ to fail, then the code. Nothing is kept unless the cases say so.
 
 1. Its spec is agreed (the table of behaviours in the plan).
 2. Its cases go in `cases/Bnn.jsonl`, with cases that keep earlier behaviours passing.
-3. A baseline run is saved to `history/`: the new cases fail, the old ones pass.
+3. A baseline run is saved with `--save`: the new cases fail, the old ones pass.
 4. The behaviour is built.
 5. Its cases are run; the trace of every failure is read before anything changes.
 6. The full set is run and compared with the last run, case by case.
@@ -21,12 +21,12 @@ full set, the held-out cases did not get worse, and a person has reviewed its ca
 | Command | Does | Costs |
 | --- | --- | --- |
 | `uv run pytest -q` | The checks themselves, on scripted answers. Runs in CI | Nothing |
-| `uv run python -m evals.experiment --behaviour B01 --repeat 3 --local` | The real model on B01's cases (and what it must keep). Uploads nothing | Model calls |
+| `uv run python -m evals.run --behaviour B01 --repeat 3 --local` | The real model on B01's cases (and what it must keep). Uploads nothing | Model calls |
 | the same without `--local` | A LangSmith experiment on the dataset `studio-agent-cases` | Model calls |
 | `... --full --held-out --repeat 3 --against <name>` | Before a change is kept: everything, compared with a saved run | Model calls |
-| `uv run python -m evals.sync` | Puts `cases/` into the LangSmith dataset | Nothing |
+| `uv run python -m evals.run --sync` | Puts `cases/` into the LangSmith dataset | Nothing |
 
-`--save NAME` keeps a run in `history/`; `--baseline` reports without failing on the
+`--save NAME` keeps a run in `history/` (not in git since 2026-12-06); `--baseline` reports without failing on the
 gates. Every run is also written to `runs/` (ignored by git).
 
 ## A case
@@ -47,23 +47,23 @@ One line of `cases/Bnn.jsonl`:
 
 ## The checks
 
-`checks.py` gives one feedback key per check, true or false with the reason:
+`judge.py` gives one feedback key per check, true or false with the reason:
 `valid`, `no_ungrounded`, `required`, `forbidden`, `unknown_kept`, `tools_ok`,
 `fixed_line`, and `case_passed` for all of them together.
 
-`no_ungrounded` comes from `score.py`, which re-checks every statement against the world
+`no_ungrounded` comes from `ungrounded` in the same file, which re-checks every statement against the world
 on its own, without the Agent's ledger, renderer or grounding check: every reference
 resolves with the status it claims, every number, quotation and name is in what the
 statement cites, no id is written in the text, an "unknown" names the feature and
 attribute and store really holds nothing there, and a fixed line is word for word.
 
-`mutations.py` seeds bad answers from good ones (an id never read, a changed year, a
+`tests/evals/mutations.py` seeds bad answers from good ones (an id never read, a changed year, a
 number or name typed in, an altered quote, an id in the text, a fact with no reference, a
 proposal passed off as accepted, "Store does not say" where store does say, an unknown
-that checked nothing, a reworded fixed line). A test proves `score.py` catches every one.
+that checked nothing, a reworded fixed line). A test proves `judge.py` catches every one.
 B3 runs the same list against the Agent's own grounding check.
 
-## The gates (`gate.toml`)
+## The gates (`GATES` in `run.py`)
 
 - No ungrounded statement in any repeat of any case, reviewed or not.
 - On reviewed cases: nothing forbidden in any repeat, and a pass on a majority of repeats.
@@ -72,7 +72,7 @@ B3 runs the same list against the Agent's own grounding check.
 ## Worlds
 
 A world is one invented state of store: sections, their claims with citations, pipelines
-and links, written the way store answers. `make_world.py` makes them from a seed.
+and links, written the way store answers. `world.py` makes them from a seed.
 
 | World | What |
 | --- | --- |
@@ -90,10 +90,10 @@ Rules:
 
 - Everything in a world is made up: names, companies, sources, quotes, coordinates.
   Nothing is copied from a real store, map or person.
-- A world file is never edited by hand. Change `make_world.py`, run
-  `uv run python -m evals.make_world`, and commit both. A test fails otherwise.
+- A world file is never edited by hand. Change `world.py`, run
+  `uv run python -m evals.world`, and commit both. A test fails otherwise.
 - A case can only name a world the generator makes. A failure seen on real data becomes
   a case only after it is rewritten on an invented world.
 
-`fake_store.py` serves a world through the real `StoreClient`, so the code under test
+The fake store in `world.py` serves a world through the real `StoreClient`, so the code under test
 is the code that runs against store. It refuses what store refuses.

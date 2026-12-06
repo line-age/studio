@@ -5,7 +5,7 @@ import itertools
 
 import pytest
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.answer.render import short_id
 from src.worked_out import context
 
@@ -106,7 +106,7 @@ def _answer_for(world, code):
 
 @pytest.mark.parametrize("code", ["s14", "s08", "s09", "s01"])
 def test_what_code_works_out_is_grounded_by_an_independent_check(world, code):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
 
     draft, answer, read, problems_of = _answer_for(world, code)
     assert problems_of(draft, answer, read) == []
@@ -139,7 +139,7 @@ def test_a_worked_out_handle_nobody_read_cannot_be_rendered(world):
 
 
 def test_a_build_year_said_as_worked_out_is_ungrounded(world):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
 
     _, answer, _, _ = _answer_for(world, "s14")
     bad = answer.model_dump()
@@ -192,7 +192,7 @@ def test_a_section_with_no_links_has_none(world):
 
 @pytest.mark.parametrize("code", ["s16", "s12", "s13", "s14"])
 def test_what_links_say_is_grounded_by_an_independent_check(world, code):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
 
     draft, answer, read, problems_of = _answer_for(world, code)
     assert problems_of(draft, answer, read) == []
@@ -253,7 +253,7 @@ def test_neighbours_are_found_by_how_they_are_drawn(world):
 
 @pytest.mark.parametrize("code", ["s14", "s15", "s16", "s17", "s18"])
 def test_what_is_drawn_touching_is_grounded_by_an_independent_check(world, code):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
 
     draft, answer, read, problems_of = _answer_for(world, code)
     assert problems_of(draft, answer, read) == []
@@ -263,7 +263,7 @@ def test_what_is_drawn_touching_is_grounded_by_an_independent_check(world, code)
 
 
 def test_touching_said_of_two_lines_that_only_cross_is_ungrounded(world):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
 
     s15, s18 = world["codes"]["s15"], world["codes"]["s18"]
     bad = {
@@ -377,7 +377,7 @@ def _written(world, code, text, pick):
 
 
 def test_a_written_sentence_takes_its_values_from_what_code_worked_out(world):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
 
     draft, read, render, problems_of = _written(
         world,
@@ -426,7 +426,7 @@ def test_a_written_sentence_that_cannot_be_filled_is_not_shown(world, text, pick
 
 
 def test_a_wrong_length_in_a_written_sentence_fails_the_independent_check(world):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
 
     draft, read, render, _ = _written(world, "s01", "It is {w1.km} long.", {"w1": "km"})
     answer = render(draft, read).model_dump()

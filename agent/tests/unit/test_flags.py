@@ -10,8 +10,7 @@ import pytest
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
-from evals.fake_cite import FakeCite
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeCite, FakeStore, load_world
 from src.agent import flags
 from src.agent.config import FLAGS_LOG, _flags_log
 from src.agent.graph import build_graph

@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.agent.config import ROOT
 from src.answer.render import FIXED_LINES, Read, Unfillable, period_words, render, value_words
 from src.answer.schemas import Answer, Draft, Question, SectionPack

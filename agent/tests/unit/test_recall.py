@@ -6,7 +6,7 @@ import pytest
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.agent.question import earlier_questions
 from src.answer.render import (

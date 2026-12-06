@@ -5,8 +5,7 @@ once the move is merged; the tests that say what a search must do are in `test_c
 
 import pytest
 
-from evals.fake_cite import FakeCite, _FakeRun
-from evals.fake_store import load_world
+from evals.world import FakeCite, _FakeRun, load_world
 from src.answer.render import FIXED_LINES
 from src.flows.cite_flow import CITE_LINES
 from tests.unit.test_cite import Chat, offered, request

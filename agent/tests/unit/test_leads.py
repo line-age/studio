@@ -3,7 +3,7 @@ miss that stays silent, and the checks that keep a lead from passing as a claim.
 
 import pytest
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.answer.grounding import problems_of, reads_from
 from src.answer.render import render
 from src.answer.schemas import Draft
@@ -125,7 +125,7 @@ def _picked(read, kind, handle):
 
 @pytest.mark.parametrize("code", ["s14", "s16", "s04", "s20"])
 def test_every_lead_is_grounded_by_an_independent_check(world, code):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
 
     read = context_of(world, code)
     draft = Draft.model_validate(
@@ -329,7 +329,7 @@ def test_two_independent_sources_for_one_value_rank_first():
 
 
 def test_a_twin_is_found_whichever_end_the_section_is(world):
-    from evals.fake_store import FakeStore
+    from evals.world import FakeStore
     from tests.support import bound_tools
 
     store = FakeStore(world)
@@ -343,7 +343,7 @@ def test_a_twin_is_found_whichever_end_the_section_is(world):
 
 
 def test_asking_context_of_a_pipeline_uses_no_slot(world):
-    from evals.fake_store import FakeStore
+    from evals.world import FakeStore
     from tests.support import bound_tools
 
     _, read_context, *_ = bound_tools(FakeStore(world).client())

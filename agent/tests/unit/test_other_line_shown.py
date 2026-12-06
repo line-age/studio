@@ -4,8 +4,8 @@ never offered to Propose."""
 
 import pytest
 
-from evals import fake_cite
-from evals.fake_store import load_world
+from evals import world as fake_cite
+from evals.world import load_world
 from src.flows import cite_flow
 from src.flows.cite_result import CiteResult
 from tests.unit.test_cite import Chat, request

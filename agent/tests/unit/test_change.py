@@ -14,7 +14,7 @@ import pytest
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.render import feature_name
 from src.answer.schemas import Answer
@@ -327,12 +327,12 @@ def test_the_agent_has_no_way_to_write_a_persons_change():
     assert [n for n in dir(store_writer.ProposalClient) if not n.startswith("_")] == ["propose"]
 
 
-# The independent re-check (evals/score.py) and the case check (evals/checks.py) --------
+# The independent re-check and the case check (evals/judge.py) -------------------------
 
 
 def test_a_faithful_offer_is_grounded_and_a_seeded_bad_one_is_caught(world):
-    from evals.mutations import an_offer_for_a_section_never_read
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
+    from tests.evals.mutations import an_offer_for_a_section_never_read
 
     for words, about in [
         ("Add these to Example trunk line", ["s01", "s16"]),
@@ -348,7 +348,7 @@ def test_a_faithful_offer_is_grounded_and_a_seeded_bad_one_is_caught(world):
 
 def test_an_offer_for_a_section_not_attached_fails_the_case(world):
     from evals.cases import load
-    from evals.checks import check
+    from evals.judge import check
 
     case = next(c for c in load() if c.id == "B44-001")
     answer = Chat(world).ask("Add these to Example trunk line", ["s01", "s02"]).model_dump()

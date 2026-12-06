@@ -7,7 +7,7 @@ import time
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
-from evals.fake_store import load_world
+from evals.world import load_world
 from src.agent.graph import build_graph
 from src.clients.cite_local import LocalCite
 from tests.cite import support as cite

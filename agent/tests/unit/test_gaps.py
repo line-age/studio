@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.answer.render import (
     FIXED_LINES,
     SAID_ONCE,

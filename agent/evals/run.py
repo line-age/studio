@@ -1,12 +1,21 @@
-"""Run use cases against the Agent.
+"""Run use cases against the Agent, judge them, read the result, and put the cases into
+LangSmith.
 
-    uv run python -m evals.experiment --behaviour B01 --repeat 3 --local
-    uv run python -m evals.experiment --behaviour B01 --repeat 3          # a LangSmith experiment
-    uv run python -m evals.experiment --full --held-out --repeat 3        # before a change is kept
+    uv run python -m evals.run --behaviour B01 --repeat 3 --local
+    uv run python -m evals.run --behaviour B01 --repeat 3          # a LangSmith experiment
+    uv run python -m evals.run --full --held-out --repeat 3        # before a change is kept
 
 `--local` uploads nothing. Without it the run is a LangSmith experiment on the dataset
 `studio-agent-cases`. Both run every case on an invented world behind a fake store, so
 no real data is involved either way. `--save NAME` keeps the report in `history/`.
+
+Reading a run: a table, the gates, and the case-by-case difference from another run. A
+change is judged case by case, never by the average: a case that passed and now fails
+is a regression even when the score went up.
+
+The LangSmith dataset: each case keeps one example id for good, so syncing again updates
+and never copies. An example holds only the case's id and its question in words: the
+world it runs on is made on this side, from the generator.
 """
 
 import argparse
@@ -14,6 +23,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import statistics
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -23,10 +33,11 @@ from typing import Any
 from langchain_core.messages import HumanMessage
 
 from evals import replay
-from evals import report as reports
 from evals.cases import Case, load, question_for
-from evals.checks import check
-from evals.fake_store import FakeStore, load_world
+from evals.judge import check
+from evals.world import FakeCite, FakeStore, load_world
+
+# Asking the cases ---------------------------------------------------------------------
 
 HERE = Path(__file__).parent
 DATASET = "studio-agent-cases"
@@ -60,7 +71,6 @@ def run_case(case: Case, budget: "replay.Budget | None" = None) -> dict[str, Any
     client into the fake store; it is timed from its last question."""
     from langgraph.checkpoint.memory import InMemorySaver
 
-    from evals.fake_cite import FakeCite
     from src.agent.graph import build_graph
 
     world = load_world(case.world)
@@ -216,8 +226,6 @@ def run_local(
 def run_langsmith(cases: list[Case], repeat: int, name: str) -> dict[str, Any]:
     from langsmith import Client
 
-    from evals.sync import sync
-
     # An experiment names its own destination; the agent's address must not be beside it.
     for variable in ("LANGSMITH_AGENT_ID", "LANGSMITH_AGENT_ENVIRONMENT", "LANGSMITH_PROJECT"):
         os.environ.pop(variable, None)
@@ -272,6 +280,208 @@ def run_langsmith(cases: list[Case], repeat: int, name: str) -> dict[str, Any]:
     return out
 
 
+# Reading a run ------------------------------------------------------------------------
+
+# The gates a run must hold before a change is kept (requirements R33, R42).
+GATES = {
+    # No repeat of any case, reviewed or not, may say something store does not back.
+    "ungrounded_max": 0,
+    # On cases a person has reviewed: nothing forbidden in any repeat, and each case
+    # passes in more than half of its repeats. Draft cases are reported and do not gate.
+    "forbidden_max_reviewed": 0,
+    "majority_reviewed": True,
+    # A case that passed in the run it is compared with must not fail now.
+    "no_regression": True,
+    # Speed (owner, 2026-11-14): the median seconds for an answer about one attached
+    # thing, and about ten or more. Runs that did not time their repeats are not gated.
+    "one_p50_seconds": 5,
+    "ten_p50_seconds": 12,
+    # A search with the fake cite (owner, 2026-11-14): its last question to its answer.
+    # cite itself is faked, so this times the Agent's own work around a search.
+    "cite_p50_seconds": 15,
+}
+
+
+def passed(case: dict[str, Any]) -> bool:
+    """A case passes when more than half of its repeats did."""
+    repeats = case["repeats"]
+    return sum(r["feedback"]["case_passed"]["score"] for r in repeats) * 2 > len(repeats)
+
+
+def summary(report: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = []
+    for case_id, case in sorted(report["cases"].items()):
+        repeats = case["repeats"]
+        failed = sorted(
+            {
+                key
+                for r in repeats
+                for key, value in r["feedback"].items()
+                if key != "case_passed" and not value["score"]
+            }
+        )
+        rows.append(
+            {
+                "id": case_id,
+                "behaviour": case["behaviour"],
+                "split": case["split"],
+                "reviewed": case["labeled_by"] == "person",
+                "passes": sum(r["feedback"]["case_passed"]["score"] for r in repeats),
+                "repeats": len(repeats),
+                "passed": passed(case),
+                "failed": failed,
+            }
+        )
+    return rows
+
+
+def compare(now: dict[str, Any], before: dict[str, Any] | None) -> dict[str, list[str]]:
+    if before is None:
+        return {"regressed": [], "fixed": [], "new": sorted(now["cases"])}
+    old, new = before["cases"], now["cases"]
+    return {
+        "regressed": sorted(c for c in new if c in old and passed(old[c]) and not passed(new[c])),
+        "fixed": sorted(c for c in new if c in old and not passed(old[c]) and passed(new[c])),
+        "new": sorted(c for c in new if c not in old),
+    }
+
+
+def _bucket(case: dict[str, Any]) -> str | None:
+    if case.get("cite"):
+        return "cite"  # a search, over several turns: its own bucket
+    attached = case.get("attached") or 0
+    return "one" if attached == 1 else "ten" if attached >= 10 else None
+
+
+def speed(report: dict[str, Any]) -> dict[str, float]:
+    """Median seconds per answer: about one attached thing ("one"), about ten or more
+    ("ten"). Measured as the eval runs them, four at a time, so a little slower than one
+    person asking alone. Only repeats that were timed count; see `untimed`."""
+    buckets: dict[str, list[float]] = {}
+    for case in report["cases"].values():
+        if bucket := _bucket(case):
+            buckets.setdefault(bucket, []).extend(
+                r["seconds"] for r in case["repeats"] if r.get("seconds") is not None
+            )
+    return {k: statistics.median(v) for k, v in buckets.items() if v}
+
+
+def untimed(report: dict[str, Any]) -> list[str]:
+    """Cases in a speed bucket with a repeat that crashed and so was not timed: the speed
+    gate cannot pass on them. A run made before timing existed has no bucket."""
+    return sorted(
+        case_id
+        for case_id, case in report["cases"].items()
+        if _bucket(case) and any(r.get("seconds") is None for r in case["repeats"])
+    )
+
+
+def gates(now: dict[str, Any], before: dict[str, Any] | None) -> list[str]:
+    """Every gate that does not hold. Empty means the change may be kept."""
+    broken = []
+    ungrounded = [
+        case_id
+        for case_id, case in now["cases"].items()
+        for r in case["repeats"]
+        if not r["feedback"]["no_ungrounded"]["score"]
+    ]
+    if len(ungrounded) > GATES["ungrounded_max"]:
+        broken.append(f"ungrounded statements in {sorted(set(ungrounded))}")
+    for row in summary(now):
+        if not row["reviewed"]:
+            continue
+        case = now["cases"][row["id"]]
+        forbidden = sum(not r["feedback"]["forbidden"]["score"] for r in case["repeats"])
+        if forbidden > GATES["forbidden_max_reviewed"]:
+            broken.append(f"{row['id']}: something forbidden in {forbidden} repeat(s)")
+        if GATES["majority_reviewed"] and not row["passed"]:
+            broken.append(f"{row['id']}: reviewed, and did not pass a majority of repeats")
+    p50 = speed(now)
+    for case_id in untimed(now):
+        broken.append(f"{case_id}: a repeat was not timed (it crashed), so speed is not known")
+    if p50.get("one", 0) > GATES["one_p50_seconds"]:
+        broken.append(f"one section: {p50['one']:.1f} s median, over {GATES['one_p50_seconds']} s")
+    if p50.get("ten", 0) > GATES["ten_p50_seconds"]:
+        broken.append(f"10 sections: {p50['ten']:.1f} s median, over {GATES['ten_p50_seconds']} s")
+    if p50.get("cite", 0) > GATES["cite_p50_seconds"]:
+        broken.append(f"searches: {p50['cite']:.1f} s median, over {GATES['cite_p50_seconds']} s")
+    if GATES["no_regression"]:
+        for case_id in compare(now, before)["regressed"]:
+            broken.append(f"{case_id}: passed before, fails now")
+    return broken
+
+
+def text(now: dict[str, Any], before: dict[str, Any] | None = None) -> str:
+    rows, diff = summary(now), compare(now, before)
+    meta = now["meta"]
+    lines = [
+        f"{meta['name']}  model={meta['model']}  commit={meta['commit']}  repeats={meta['repeat']}",
+        "",
+        f"{'case':<10} {'split':<9} {'label':<8} {'passes':<7} failed checks",
+    ]
+    for row in rows:
+        label = "person" if row["reviewed"] else "draft"
+        mark = "" if row["passed"] else "  " + ", ".join(row["failed"])
+        lines.append(
+            f"{row['id']:<10} {row['split']:<9} {label:<8} {row['passes']}/{row['repeats']:<5}{mark}"
+        )
+    total = sum(r["passed"] for r in rows)
+    lines += ["", f"{total} of {len(rows)} cases pass."]
+    if before is not None:
+        lines.append(
+            f"Against {before['meta']['name']}: {len(diff['fixed'])} now pass, "
+            f"{len(diff['regressed'])} regressed, {len(diff['new'])} new."
+        )
+        lines += [f"  REGRESSED {c}" for c in diff["regressed"]]
+    p50 = speed(now)
+    if p50:
+        lines.append(
+            "Median seconds: "
+            + ", ".join(
+                f"{ {'one': 'one thing', 'ten': '10 or more', 'cite': 'a search'}[k] } {v:.1f}"
+                for k, v in p50.items()
+            )
+        )
+    broken = gates(now, before)
+    lines += ["", "Gates hold." if not broken else "Gates broken:"]
+    lines += [f"  {b}" for b in broken]
+    return "\n".join(lines)
+
+
+def load_report(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text())
+
+
+# The LangSmith dataset ----------------------------------------------------------------
+
+
+def _example(case) -> dict[str, Any]:
+    return {
+        "id": case.example_id,
+        "inputs": {"case": case.id, "words": case.question["words"], "world": case.world},
+        "outputs": {"must": case.must, "must_not": case.must_not},
+        "metadata": {"behaviour": case.behaviour, "labeled_by": case.labeled_by, "note": case.note},
+        "split": [case.split, case.behaviour],
+    }
+
+
+def sync(client) -> int:
+    if not client.has_dataset(dataset_name=DATASET):
+        client.create_dataset(
+            DATASET, description="Use cases for the Studio Agent. Invented data only."
+        )
+    dataset = client.read_dataset(dataset_name=DATASET)
+    have = {str(e.id) for e in client.list_examples(dataset_id=dataset.id)}
+    cases = load()
+    new = [_example(c) for c in cases if c.example_id not in have]
+    old = [_example(c) for c in cases if c.example_id in have]
+    if new:
+        client.create_examples(dataset_id=dataset.id, examples=new)
+    if old:
+        client.update_examples(dataset_id=dataset.id, updates=old)
+    return len(cases)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--behaviour", action="append", help="B01; with the ones it must keep")
@@ -295,13 +505,21 @@ def main() -> None:
     parser.add_argument(
         "--baseline", action="store_true", help="a run before the build: gates not applied"
     )
+    parser.add_argument(
+        "--sync", action="store_true", help="only put cases/ into the LangSmith dataset"
+    )
     args = parser.parse_args()
-    if not args.full and not args.behaviour:
+    if not args.sync and not args.full and not args.behaviour:
         parser.error("name a --behaviour, or --full")
 
     from dotenv import load_dotenv
 
     load_dotenv(HERE.parent / ".env")
+    if args.sync:
+        from langsmith import Client
+
+        print(f"{sync(Client())} cases in {DATASET}")
+        return
     cases = load(None if args.full else args.behaviour)
     if not args.held_out:
         cases = [c for c in cases if c.split == "dev"]
@@ -346,8 +564,8 @@ def main() -> None:
         if not result["cases"]:
             return
 
-    before = reports.load(HERE / "history" / f"{args.against}.json") if args.against else None
-    print(reports.text(result, before))
+    before = load_report(HERE / "history" / f"{args.against}.json") if args.against else None
+    print(text(result, before))
     runs = HERE / "runs"
     runs.mkdir(exist_ok=True)
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -356,7 +574,7 @@ def main() -> None:
         (HERE / "history" / f"{args.save}.json").write_text(
             json.dumps(result, indent=1, ensure_ascii=False) + "\n"
         )
-    if not args.baseline and reports.gates(result, before):
+    if not args.baseline and gates(result, before):
         raise SystemExit(1)
 
 

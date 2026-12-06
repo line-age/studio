@@ -6,8 +6,7 @@ import pytest
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
-from evals.fake_cite import FakeCite
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeCite, FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.render import FIXED_LINES
 from src.flows.cite_flow import CITE_LINES

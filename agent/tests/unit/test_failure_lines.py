@@ -7,8 +7,7 @@ import httpx
 import pytest
 from langchain_core.messages import HumanMessage
 
-from evals.fake_cite import FakeCite
-from evals.fake_store import load_world
+from evals.world import FakeCite, load_world
 from src.answer.render import FIXED_LINES
 from src.clients.cite_local import LocalCite
 from src.flows.cite_flow import CITE_LINES

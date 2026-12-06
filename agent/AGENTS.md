@@ -117,7 +117,7 @@ people and for agents working here.
   the model's current price per token, looked up at the time, never from memory. If the
   price is not known, say so and give the tokens.
 - **The default costs nothing.** `uv run pytest -q` and
-  `uv run python -m evals.experiment --full --held-out` call no model: the second answers
+  `uv run python -m evals.run --full --held-out` call no model: the second answers
   every case from its recording.
 - **A live eval run is fixed:** 48 cases, 50 questions, each once, no retries, stopped by
   the code at 60 model calls. It runs only with `--live --yes`. After a prompt or tool
@@ -153,7 +153,7 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `src/clients/` | `store_client.py` (store over HTTP, GET only, a listed set of fields), `store_writer.py` (the one write, `POST /bundles`), `cite_service.py` (what the graph needs of a search: start, follow, stop; the idle rule), `cite_local.py` (the engine in a worker thread), `value_rules.py` (what a value may be) |
 | `src/cite/` | The search engine: one section in, checked citations out. Its README says how it works and its rules |
 | `contract/` | The question, the answer and the section pack as JSON Schema, with examples (one invented pack is the golden cite brief); checked against the code. Also store's bundle (`store-bundle.schema.json`), vendored, and `composer-examples.json` and `help-words.json` (what a word means; Studio keeps a copy of each) |
-| `evals/` | Cases, checks, gates, runs and reports (`evals/README.md`); `make_world.py` and `worlds/` (the invented store states), `fake_store.py`, `fake_cite.py` |
+| `evals/` | Cases, the judge, runs and reports (`evals/README.md`): `cases.py`, `judge.py` (grounding re-check and case checks), `run.py` (ask, read, gate, sync), `replay.py`, and `world.py` with `worlds/` (the invented store states, the fake store and the fake cite) |
 | `tests/unit/`, `tests/evals/` | Offline: no network, no key, no trace. `tests/support.py` has the scripted model and `bound_tools` (the tools bound to one question) |
 | `tests/cite/`, `evals/cite/` | The search engine's tests (offline, on recorded pages, with 15 golden results in `tests/cite/golden/`) and its evals, two layers of which are paid (`evals/cite/README.md`) |
 | `Dockerfile` | The service for a local stack |
@@ -168,7 +168,7 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `uv run pytest -q --cov=src --cov-branch` | The same, with line and branch coverage |
 | `uv run python serve.py` | Serve the graph locally on port 47190. Always start it this way |
 | `uv run python -m src.agent.flags_report` | Count the flags of the last 7 days. Free |
-| `uv run python -m evals.make_world` | Rewrite `evals/worlds/small.json` after changing the generator |
+| `uv run python -m evals.world` | Rewrite `evals/worlds/small.json` after changing the generator |
 | `uv run python -m src.cite.scripts.record <url>` | Record a page for the search's tests. Free: fetches text, calls no model |
 | `GOLDEN_WRITE=1 uv run pytest tests/cite/test_golden.py` | Rewrite the search's golden results, only on purpose |
 

@@ -8,9 +8,8 @@ import pytest
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
-from evals import fake_cite
-from evals.fake_cite import FakeCite
-from evals.fake_store import FakeStore, load_world
+from evals import world as fake_cite
+from evals.world import FakeCite, FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.schemas import Answer
 from src.flows import cite_flow
@@ -360,7 +359,7 @@ def test_an_operator_question_is_never_searched_as_the_owner(world):
 
 
 def test_two_owners_found_are_not_a_disagreement_and_no_name_ends_in_two_stops():
-    from evals import fake_cite
+    from evals import world as fake_cite
     from src.flows.cite_result import CiteResult
 
     section = {"section_id": "s", "places": [], "attributes": ["Ownership"]}
@@ -520,7 +519,7 @@ def test_what_the_offer_says_is_what_is_searched_whatever_studio_sends(world):
 def test_a_search_started_from_words_fails_its_case(world):
     """The mutation of plan 2b: an answer that starts cite with no Search pressed."""
     from evals.cases import load
-    from evals.checks import check
+    from evals.judge import check
 
     s01 = world["codes"]["s01"]
     chat = Chat(world, request(s01, places=["Sampleton"]), cite=FakeCite("owner_found"))

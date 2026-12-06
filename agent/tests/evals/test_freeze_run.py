@@ -14,12 +14,12 @@ from pathlib import Path
 
 import pytest
 
-from evals import experiment as runner
 from evals import replay
-from evals import report as reports
+from evals import run as reports
+from evals import run as runner
 from evals.cases import load
-from evals.fake_store import load_world
-from evals.sync import DATASET, _example
+from evals.run import DATASET, _example
+from evals.world import load_world
 
 SNAPSHOT = Path(__file__).with_name("freeze_run.json")
 

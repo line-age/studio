@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import httpx
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 
 
 def handler_for(store: FakeStore) -> type[BaseHTTPRequestHandler]:

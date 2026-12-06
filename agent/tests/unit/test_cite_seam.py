@@ -10,7 +10,7 @@ import time
 
 import pytest
 
-from evals.fake_cite import FakeCite
+from evals.world import FakeCite
 from src.clients.cite_local import LocalCite
 from src.clients.cite_service import IDLE_SECONDS, MAX_SECONDS, CiteBusy
 from src.clients.cite_service import Run as _Run

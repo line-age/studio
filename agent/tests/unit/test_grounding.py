@@ -5,7 +5,7 @@ import copy
 import pytest
 from pydantic import ValidationError
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.grounding import fact_problems, own_words_problems, problems_of, reads_from
 from src.answer.render import FIXED_LINES, render

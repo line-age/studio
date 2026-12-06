@@ -7,7 +7,7 @@ import httpx
 import pytest
 from langchain_core.messages import HumanMessage
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.render import FIXED_LINES
 from tests.support import ScriptedModel, scripted

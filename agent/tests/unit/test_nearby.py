@@ -5,7 +5,7 @@ import itertools
 
 import pytest
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.answer.render import feature_name
 from src.worked_out import context
 
@@ -106,7 +106,7 @@ def _answer_for(world, code):
 
 @pytest.mark.parametrize("code", ["s14", "s20", "s02", "s10"])
 def test_what_it_finds_passes_the_answer_check(world, code):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
 
     draft, answer, read, problems_of = _answer_for(world, code)
     assert answer.statements
@@ -136,7 +136,7 @@ def test_asked_twice_it_reads_once(world):
 
 
 def test_a_distance_changed_is_caught_by_the_independent_check(world):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
 
     _, answer, _, _ = _answer_for(world, "s20")
     bad = answer.model_dump()
