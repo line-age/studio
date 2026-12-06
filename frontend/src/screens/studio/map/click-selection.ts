@@ -35,3 +35,20 @@ export function mapClick(click: {
   // The first of a set opens like any single selection.
   return click.addKey && !click.empty ? "toggle" : "select-one"
 }
+
+export type MapRightClick = "select-then-menu" | "menu"
+
+/**
+ * What a right click on the map does. On a line not in the selection it
+ * selects that line alone first, as a right click does in a file list, so
+ * the menu acts on what was pointed at; the tour tells a person to do just
+ * this. On a selected line or on empty map the menu acts on the selection.
+ */
+export function mapRightClick(click: {
+  /** The right click landed on a section. */
+  onSection: boolean
+  /** That section is already selected. */
+  selected: boolean
+}): MapRightClick {
+  return click.onSection && !click.selected ? "select-then-menu" : "menu"
+}
