@@ -39,6 +39,7 @@ from typing import Any
 
 import httpx
 
+from src.cite.progress import WEB, corpus_line
 from src.clients.cite_service import CiteBusy
 from src.clients.store_client import StoreClient
 from src.clients.store_writer import ProposalClient
@@ -1068,7 +1069,8 @@ class FakeStore(httpx.BaseTransport):
 JOURNAL = "The Example Trade Journal"
 SOURCE = {"domain": "example.org", "name": "Example Archive"}
 LINES = [
-    "corpus: not available yet",
+    corpus_line("not available yet"),
+    WEB,
     "searching the web: Sampleton Exampleville pipe line 1931 (4 results)",
     "reading The Example Trade Journal 1931-03-12: Vol 12 Iss 3",
 ]

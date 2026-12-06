@@ -126,7 +126,8 @@ def test_the_steps_of_a_search_are_the_services_lines_in_order_and_end_closed(wo
     cited = [s for s in out["steps"] if s.get("by") == "cite"]
     assert [s["text"] for s in cited] == [
         "Searching our sources",
-        "corpus: not available yet",
+        "Our corpus of the journals: not available yet",
+        "Searching the web, our sources only",
         "searching the web: Sampleton Exampleville pipe line 1931 (4 results)",
         "reading The Example Trade Journal 1931-03-12: Vol 12 Iss 3",
     ]

@@ -29,7 +29,7 @@ from langgraph.runtime import Runtime
 from src.cite import prompts, stop, websearch
 from src.cite.agent_limits import MODEL_CALLS, PAGE_READS, TOOL_CALLS, WEB_SEARCHES
 from src.cite.output import build_result
-from src.cite.progress import progress
+from src.cite.progress import WEB, corpus_line, progress
 from src.cite.schemas import CiteAgentState, CiteContext, SearchStep, SectionState
 from src.cite.settings import load_sources
 from src.cite.sources import corpus
@@ -56,7 +56,8 @@ def prepare(state: SectionState, runtime: Runtime[CiteContext]) -> dict:
         asked = SearchStep(step="corpus", ran=True, years=terms.window)
     except corpus.CorpusNotAvailable as e:
         asked = SearchStep(step="corpus", ran=False, why_not=str(e))
-    progress(f"corpus: {asked.why_not or 'searched'}")
+    progress(corpus_line(asked.why_not))
+    progress(WEB)
     return {
         "section": section,
         "terms": terms,

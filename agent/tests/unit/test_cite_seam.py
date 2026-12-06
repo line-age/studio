@@ -79,7 +79,11 @@ def test_an_id_the_service_never_gave_finds_nothing(service):
 def test_lines_arrive_in_order_and_each_is_given_once(service):
     run = service.start(SECTION)
     lines = follow(run)
-    assert lines and lines[0].startswith("corpus:")
+    # Corpus first, then the web begun, before any line of the web's own.
+    assert lines[:2] == [
+        "Our corpus of the journals: not available yet",
+        "Searching the web, our sources only",
+    ]
     assert all(isinstance(line, str) and line for line in lines)
     assert run.take_lines() == []
 

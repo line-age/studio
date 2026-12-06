@@ -61,7 +61,11 @@ def test_a_search_runs_the_engine_here_and_shows_its_lines_and_what_it_found(wor
     )
     out = press(chat, world)
     steps = [s["text"] for s in out["steps"] if s.get("by") == "cite"]
-    assert steps[:2] == ["Searching our sources", "corpus: not available yet"]
+    assert steps[:3] == [
+        "Searching our sources",
+        "Our corpus of the journals: not available yet",
+        "Searching the web, our sources only",
+    ]
     found = [s for s in out["answer"]["statements"] if s["kind"] in ("finding", "lead")]
     assert [s["finding"]["value"] for s in found] == ["Illinois Pipe Line Co."]
     assert "Sandoval to Patoka" in found[0]["finding"]["quote"]
