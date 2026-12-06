@@ -408,7 +408,12 @@ def read(result: dict[str, Any], baseline: dict[str, Any] | None) -> dict[str, A
     held = [c for c in done if cases[c]["split"] == "held_out" and c in before]
     report = {
         "meta": result["meta"],
-        "baseline": {k: v for k, v in (baseline or {}).items() if k != "cases"}
+        "baseline": {
+            **{k: v for k, v in baseline.items() if k != "cases"},
+            "fallbacks": sum(v.get("fallback", False) for v in before.values())
+            if before and all("fallback" in v for v in before.values())
+            else None,
+        }
         if baseline
         else None,
         "total": len(ids),
@@ -594,42 +599,46 @@ def case_rows(report: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda r: (order[r["move"]], r["id"]))
 
 
-def scorecard(report: dict[str, Any]) -> list[tuple[str, str, str, str]]:
-    """(measure, baseline, this run, note) rows: the two side by side."""
+def measures(report: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every number with its baseline value beside it: (label, was, now, unit, digits,
+    whether lower is better, limit, note). `was` is None when the baseline has no value."""
     base, live = report["baseline"], report["live"]
     before = report["before"]
     base_live = (base or {}).get("live") or {}
-    none = "none yet"
+    was_fallback = (base or {}).get("fallbacks")
     rows = [
-        (
-            "Cases passed",
-            _of((sum(before.values()), len(before))) if base else none,
-            _of((report["passed"], report["judged"])),
-            "of the cases judged",
-        ),
-        (
-            "Untrue statements",
-            "0" if base else none,
-            str(len({c for ids in report["honest"].values() for c in ids})),
-            "must be 0",
-        ),
-        (
-            "Not checked",
-            "",
-            str(len(set(report["stale"]) | set(report["crashed"]))),
-            "no recording fits this code",
-        ),
-        (
-            "Fallback answers",
-            "",
-            str(sum(len(v) for v in report["fallbacks"].values())),
-            "could not back it, could not finish, asked back",
-        ),
-    ]
-    rows += [
-        (f"Kind: {KINDS[k]}", "", _of(pair), "passed of judged")
-        for k, pair in report["by_kind"].items()
-        if k is not None
+        {
+            "label": "Cases passed",
+            "was": 100 * sum(before.values()) / len(before) if before else None,
+            "now": 100 * report["passed"] / report["judged"] if report["judged"] else None,
+            "unit": "%",
+            "digits": 0,
+            "lower": False,
+            "limit": None,
+            "scale": 100,
+            "was_note": _of((sum(before.values()), len(before))) if before else "",
+            "now_note": _of((report["passed"], report["judged"])),
+        },
+        {
+            "label": "Untrue statements",
+            "was": 0 if base else None,
+            "now": len({c for ids in report["honest"].values() for c in ids}),
+            "unit": "",
+            "digits": 0,
+            "lower": True,
+            "limit": 0,
+            "note": "must be 0",
+        },
+        {
+            "label": "Fallback answers",
+            "was": was_fallback,
+            "now": sum(len(v) for v in report["fallbacks"].values()),
+            "unit": "",
+            "digits": 0,
+            "lower": True,
+            "limit": None,
+            "note": "could not back it, could not finish, asked back",
+        },
     ]
     for k, limit in SPEED_LIMITS.items():
         now = live["speed"].get(k) if live else None
@@ -637,23 +646,88 @@ def scorecard(report: dict[str, Any]) -> list[tuple[str, str, str, str]]:
         if now is None and was is None:
             continue
         rows.append(
-            (
-                f"Median answer, {SPEED_WORDS[k]}",
-                f"{was:.1f} s" if was is not None else none,
-                f"{now:.1f} s" if now is not None else "not measured",
-                f"limit {limit} s",
-            )
+            {
+                "label": f"Median answer, {SPEED_WORDS[k]}",
+                "was": was,
+                "now": now,
+                "unit": " s",
+                "digits": 1,
+                "lower": True,
+                "limit": limit,
+                "note": f"limit {limit} s",
+            }
         )
     if live or base_live:
-        cost = live["cost"] if live else None
+        per_q = live["calls"] / live["questions"] if live and live["questions"] else None
+        rows += [
+            {
+                "label": "Cost per answer",
+                "was": base_live.get("cost_per_answer"),
+                "now": live["cost_per_answer"] if live else None,
+                "unit": "$",
+                "digits": 3,
+                "lower": True,
+                "limit": None,
+                "note": f"${live['cost']:.2f} this run" if live and live["cost"] else "",
+            },
+            {
+                "label": "Model calls per question",
+                "was": base_live.get("calls_per_question"),
+                "now": per_q,
+                "unit": "",
+                "digits": 1,
+                "lower": True,
+                "limit": None,
+                "note": f"{live['drafts_sent_back']} drafts sent back" if live else "",
+            },
+        ]
+    return rows
+
+
+def _fmt(m: dict[str, Any], value: float | None, missing: str) -> str:
+    if value is None:
+        return missing
+    if m["unit"] == "$":
+        return f"${value:.{m['digits']}f}"
+    return f"{value:.{m['digits']}f}{m['unit']}"
+
+
+def change(m: dict[str, Any]) -> tuple[str, str]:
+    """('▲ 12 pts', 'better' | 'worse' | 'same' | ''): the move from baseline to now."""
+    was, now = m["was"], m["now"]
+    if was is None or now is None:
+        return "", ""
+    diff = now - was
+    if abs(diff) < 0.5 * 10 ** -m["digits"]:
+        return "same", "same"
+    unit = " pts" if m["unit"] == "%" else m["unit"]
+    size = f"${abs(diff):.{m['digits']}f}" if unit == "$" else f"{abs(diff):.{m['digits']}f}{unit}"
+    good = (diff < 0) == m["lower"]
+    return f"{'▲' if diff > 0 else '▼'} {size}", "better" if good else "worse"
+
+
+def scorecard(report: dict[str, Any]) -> list[tuple[str, str, str, str, str]]:
+    """(measure, baseline, this run, change, note) rows: the two side by side."""
+    none = "none yet" if report["baseline"] else "no baseline"
+    rows = []
+    for m in measures(report):
+        note = m.get("note") or ""
         rows.append(
             (
-                "Cost",
-                f"${base_live['cost']:.2f}" if base_live.get("cost") is not None else none,
-                f"${cost:.2f}" if cost is not None else "not measured",
-                f"{live['calls']} model calls" if live else "",
+                m["label"],
+                _fmt(m, m["was"], none),
+                _fmt(m, m["now"], "not measured"),
+                change(m)[0],
+                note,
             )
         )
+    not_checked = len(set(report["stale"]) | set(report["crashed"]))
+    rows.append(("Not checked", "", str(not_checked), "", "no recording fits this code"))
+    rows += [
+        (f"Kind: {KINDS[k]}", "", _of(pair), "", "passed of judged")
+        for k, pair in report["by_kind"].items()
+        if k is not None
+    ]
     return rows
 
 
@@ -682,10 +756,10 @@ def text(report: dict[str, Any]) -> str:
         f"  Baseline   {was}",
         f"  This run   {now}",
         "",
-        f"  {'':<30}{'BASELINE':<16}{'THIS RUN':<16}",
+        f"  {'':<30}{'BASELINE':<16}{'THIS RUN':<16}{'CHANGE':<14}",
     ]
-    for name, b, n, note in scorecard(report):
-        lines.append(f"  {name:<30}{b:<16}{n:<16}{note}".rstrip())
+    for name, b, n, moved, note in scorecard(report):
+        lines.append(f"  {name:<30}{b:<16}{n:<16}{moved:<14}{note}".rstrip())
     rows = [r for r in case_rows(report) if r["move"] != "same"]
     if rows:
         lines += ["", f"  {'CASE':<10}{'BASELINE':<10}{'THIS RUN':<12}{'':<14}ASKED"]
@@ -705,12 +779,12 @@ def text(report: dict[str, Any]) -> str:
 _STYLE = """
 :root{--bg:#fff;--ink:#16202c;--muted:#5d6b7c;--line:#dfe3e8;--head:#f3f5f7;
 --good:#1a7f45;--good-soft:#e3f3e9;--bad:#b42318;--bad-soft:#fdeceb;--warn:#9a5b00;
---warn-soft:#fdf2dc;--track:#e7e7e7;--accent:#257de0;--s-worse:#dc3c3d;
+--warn-soft:#fdf2dc;--track:#eef0f3;--accent:#257de0;--was:#9aa3ae;--s-worse:#dc3c3d;
 --s-fail:#f18a59;--s-better:#257de0;--s-pass:#0aac23;--s-none:#c9ced5;--s-fail-ink:#0b0b0b;--s-none-ink:#0b0b0b;--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
 --mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#191919;--ink:#efefef;--muted:#9c9c9c;
 --line:#303030;--head:#232323;--good:#5fcf8b;--good-soft:#173524;--bad:#f07070;
---bad-soft:#3d1d1a;--warn:#f0b65a;--warn-soft:#3a2a12;--track:#303030;--accent:#338ced;
+--bad-soft:#3d1d1a;--warn:#f0b65a;--warn-soft:#3a2a12;--track:#2a2a2a;--accent:#338ced;--was:#6b7380;
 --s-fail:#d28e05;--s-better:#338ced;--s-none:#4a4f56;--s-none-ink:#fff;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/20px var(--sans)}
@@ -763,132 +837,144 @@ flex-direction:column;gap:2px}
 .kpi b{font-size:28px;line-height:34px;font-weight:600}
 .kpi .d{font-size:12px;color:var(--muted)}.kpi .up{color:var(--good)}.kpi .down{color:var(--bad)}
 .kpi.alarm{border-color:var(--bad)}.kpi.alarm b{color:var(--bad)}
-.seg{display:flex;gap:2px;height:28px}
-.seg div{border-radius:4px;color:#fff;font-size:12px;font-weight:600;line-height:28px;
-padding-left:8px;overflow:hidden;white-space:nowrap;min-width:2px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);
-margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted)}
+.legend.top{margin-bottom:12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;
 vertical-align:-1px}
-.bars{display:grid;grid-template-columns:max-content 1fr max-content;gap:8px 12px;
-align-items:center;font-size:13px}
+.kpi .better{color:var(--good)}.kpi .worse{color:var(--bad)}
+.pairs{display:flex;flex-direction:column;gap:2px}
+.pair{display:grid;grid-template-columns:210px 1fr 90px;grid-template-rows:auto auto;
+column-gap:16px;row-gap:4px;padding:10px 0;border-bottom:1px solid var(--line);
+align-items:center}
+.plabel{grid-row:1/3;font-weight:500;display:flex;flex-direction:column}
+.plabel small{font-size:12px;font-weight:400;color:var(--muted)}
+.prow{display:grid;grid-template-columns:64px 1fr 96px;gap:10px;align-items:center;
+grid-column:2}
+.who{font-size:12px;color:var(--muted)}
+.val{font-variant-numeric:tabular-nums;text-align:right;font-size:13px}
+.pchange{grid-column:3;grid-row:1/3;text-align:right;font-weight:600;font-size:13px;
+color:var(--muted)}
+.pchange.better{color:var(--good)}.pchange.worse{color:var(--bad)}
 .track{position:relative;height:12px;background:var(--track);border-radius:4px}
-.fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--accent)}
-.fill.over{background:var(--bad)}
-.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);
-border-radius:1px}
+.track.empty{background:repeating-linear-gradient(135deg,var(--track) 0 4px,transparent 4px 8px)}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.fill.was{background:var(--was)}.fill.now{background:var(--accent)}
+.fill.bad{background:var(--bad)}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px}
 .tick.limit{background:var(--bad)}
-.viz{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+table.grid{width:auto;min-width:60%}
+.grid th{text-align:center}.grid th.rowh{text-align:left;background:var(--head)}
+.grid th.corner{font-weight:500;text-align:left}
+.cell{text-align:center;min-width:140px;border:1px solid var(--line)}
+.cell b{display:block;font-size:22px;line-height:28px}
+.cell .mono{color:var(--muted)}
+.cell.worse{background:var(--bad-soft)}.cell.worse b{color:var(--bad)}
+.cell.better{background:#e6f0fc}.cell.better b{color:var(--accent)}
+.cell.kept{background:var(--good-soft)}.cell.kept b{color:var(--good)}
+.cell.still{background:var(--warn-soft)}.cell.still b{color:var(--warn)}
+.cell.zero b{color:var(--line)}
+@media (max-width:700px){.pair{grid-template-columns:1fr}.plabel,.prow,.pchange{grid-column:1;
+grid-row:auto}}
 @media (max-width:700px){.sides,.viz{grid-template-columns:1fr}}
 """
 
 
-def _pct(pair: tuple[int, int]) -> float | None:
-    return 100 * pair[0] / pair[1] if pair[1] else None
-
-
 def _kpis(report: dict[str, Any]) -> str:
-    """The headline numbers, each with how it moved from the baseline."""
+    """The headline numbers: this run large, the baseline beside it, the change."""
     e = escape
-    base, live = report["baseline"], report["live"]
-    base_live = (base or {}).get("live") or {}
-    before = report["before"]
-    now_rate = _pct((report["passed"], report["judged"]))
-    was_rate = _pct((sum(before.values()), len(before))) if base else None
-    untrue = len({c for ids in report["honest"].values() for c in ids})
-
-    def delta(now, was, unit, up_is_good=True, digits=0):
-        if now is None or was is None:
-            return "<span class='d'>no baseline</span>" if base is None else ""
-        diff = now - was
-        if abs(diff) < 10**-digits / 2:
-            return "<span class='d'>same as baseline</span>"
-        good = (diff > 0) == up_is_good
-        arrow = "▲" if diff > 0 else "▼"
-        return (
-            f"<span class='d {'up' if good else 'down'}'>{arrow} {abs(diff):.{digits}f}{unit} "
-            "vs baseline</span>"
+    none = "none yet" if report["baseline"] else "no baseline"
+    out = []
+    for m in measures(report):
+        if m["label"].startswith("Median answer,") and not m["label"].endswith("one thing"):
+            continue
+        moved, how = change(m)
+        alarm = m["now"] is not None and (
+            (m["limit"] is not None and m["now"] > m["limit"]) or how == "worse"
         )
+        label = "Median answer" if m["label"].startswith("Median answer") else m["label"]
+        out.append(
+            f"<div class='kpi{' alarm' if alarm else ''}'><small>{e(label)}</small>"
+            f"<b>{e(_fmt(m, m['now'], '–'))}</b>"
+            f"<span class='d'>baseline {e(_fmt(m, m['was'], none))}</span>"
+            + (f"<span class='d {how}'>{e(moved)}</span>" if moved else "")
+            + "</div>"
+        )
+    return "".join(out)
 
-    one = live["speed"].get("one") if live else None
-    tiles = [
-        (
-            "Cases passed",
-            f"{now_rate:.0f}%" if now_rate is not None else "–",
-            f"{report['passed']} of {report['judged']} judged",
-            delta(now_rate, was_rate, " pts"),
-            False,
-        ),
-        ("Untrue statements", str(untrue), "must be 0", "", untrue > 0),
-        (
-            "Median answer",
-            f"{one:.1f} s" if one is not None else "–",
-            f"one section · limit {SPEED_LIMITS['one']} s" if one is not None else "live runs only",
-            delta(one, base_live.get("seconds", {}).get("one"), " s", False, 1),
-            one is not None and one > SPEED_LIMITS["one"],
-        ),
-        (
-            "Cost per answer",
-            f"${live['cost_per_answer']:.3f}" if live and live["cost_per_answer"] else "–",
-            f"${live['cost']:.2f} this run"
-            if live and live["cost"] is not None
-            else "live runs only",
-            "",
-            False,
-        ),
-        (
-            "Model calls per question",
-            f"{live['calls'] / live['questions']:.1f}" if live and live["questions"] else "–",
-            f"{live['drafts_sent_back']} drafts sent back" if live else "live runs only",
-            "",
-            False,
-        ),
-    ]
-    return "".join(
-        f"<div class='kpi{' alarm' if alarm else ''}'><small>{e(label)}</small><b>{e(value)}</b>"
-        f"<span class='d'>{e(sub)}</span>{d}</div>"
-        for label, value, sub, d, alarm in tiles
+
+def _bar(m: dict[str, Any], value: float | None, cls: str, top: float) -> str:
+    if value is None:
+        return "<div class='track empty'></div>"
+    limit = m["limit"]
+    mark = (
+        f"<span class='tick limit' style='left:{100 * limit / top:.1f}%' "
+        f"title='Limit {_fmt(m, limit, '')}'></span>"
+        if limit
+        else ""
+    )
+    return (
+        f"<div class='track'><div class='fill {cls}' "
+        f"style='width:{max(100 * value / top, 0.8):.1f}%'></div>{mark}</div>"
     )
 
 
-# The case outcomes as one bar: (key, words, colour variable, moves it counts).
-OUTCOMES = (
-    ("worse", "Got worse", "--s-worse", {"worse"}),
-    ("fails", "Fails", "--s-fail", {"new_fail", "still"}),
-    ("better", "Got better", "--s-better", {"better"}),
-    ("passes", "Passes", "--s-pass", {"new_pass", "same"}),
-    ("unchecked", "Not checked", "--s-none", {"unchecked"}),
-)
+def _paired(report: dict[str, Any]) -> str:
+    """Each number as two bars on its own scale: the baseline grey, this run in colour."""
+    e = escape
+    none = "none yet" if report["baseline"] else "no baseline"
+    out = []
+    for m in measures(report):
+        was, now, limit = m["was"], m["now"], m["limit"]
+        top = m.get("scale") or max(was or 0, now or 0, limit or 0) * 1.15 or 1
+        moved, how = change(m)
+        over = now is not None and limit is not None and now > limit
+
+        out.append(
+            f"<div class='pair'><div class='plabel'>{e(m['label'])}"
+            f"<small>{e(m.get('note') or '')}</small></div>"
+            f"<div class='prow'><span class='who'>Baseline</span>{_bar(m, was, 'was', top)}"
+            f"<span class='val'>{e(_fmt(m, was, none))}</span></div>"
+            f"<div class='prow'><span class='who'>This run</span>"
+            f"{_bar(m, now, 'bad' if over or how == 'worse' else 'now', top)}"
+            f"<span class='val'>{e(_fmt(m, now, 'not measured'))}</span></div>"
+            f"<div class='pchange {how}'>{e(moved or '–')}</div></div>"
+        )
+    return "".join(out)
 
 
-def _outcomes(report: dict[str, Any]) -> str:
+def _grid(report: dict[str, Any]) -> str:
+    """Where every case went: the baseline's result down, this run's across."""
     e = escape
     rows = case_rows(report)
-    total = len(rows) or 1
-    parts = [
-        (words, var, [r["id"] for r in rows if r["move"] in moves])
-        for _, words, var, moves in OUTCOMES
-    ]
-    blocks = "".join(
-        f"<div style='flex:{len(ids)};background:var({var})"
-        f"{';color:var(' + var + '-ink)' if var in ('--s-fail', '--s-none') else ''}' "
-        f"title='{e(words)}: {len(ids)} ({100 * len(ids) / total:.0f}%) {e(' '.join(ids))}'>"
-        f"{len(ids) if len(ids) / total >= 0.06 else ''}</div>"
-        for words, var, ids in parts
-        if ids
-    )
-    legend = "".join(
-        f"<span><i style='background:var({var})'></i>{e(words)} {len(ids)}</span>"
-        for words, var, ids in parts
-        if ids
-    )
-    return f"<div class='seg' role='img' aria-label='Case outcomes'>{blocks}</div>" + (
-        f"<div class='legend'>{legend}</div>"
+    downs = (("pass", "Passed"), ("fail", "Failed"), ("none", "Not in baseline"))
+    acrosses = (("pass", "Passes"), ("fail", "Fails"), ("not checked", "Not checked"))
+    tone = {
+        ("pass", "fail"): "worse",
+        ("fail", "pass"): "better",
+        ("pass", "pass"): "kept",
+        ("fail", "fail"): "still",
+        ("none", "fail"): "still",
+    }
+    head = "".join(f"<th>{e(w)}</th>" for _, w in acrosses)
+    body = ""
+    for b, bw in downs:
+        cells = ""
+        for n, _ in acrosses:
+            ids = [r["id"] for r in rows if r["before"] == b and r["now"] == n]
+            cls = tone.get((b, n), "plain") if ids else "zero"
+            cells += (
+                f"<td class='cell {cls}'><b>{len(ids)}</b>"
+                f"<span class='mono'>{e(_ids(ids, 6))}</span></td>"
+            )
+        body += f"<tr><th class='rowh'>{e(bw)}</th>{cells}</tr>"
+    return (
+        "<table class='grid'><tr><th class='corner'>Baseline ↓ · This run →</th>"
+        f"{head}</tr>{body}</table>"
     )
 
 
 def _by_behaviour(report: dict[str, Any]) -> str:
-    """Pass rate per behaviour, with the baseline's rate as a tick."""
+    """Pass rate per behaviour: the baseline's bar above this run's."""
     e = escape
     groups: dict[str, list[str]] = {}
     for c, b in sorted(report["behaviours"].items()):
@@ -896,57 +982,32 @@ def _by_behaviour(report: dict[str, Any]) -> str:
     out = []
     for b, ids in groups.items():
         judged_ids = [c for c in ids if report["status"][c] != "not checked"]
-        if not judged_ids:
+        was = [report["before"][c] for c in ids if c in report["before"]]
+        if not judged_ids and not was:
             continue
         ok = sum(report["status"][c] == "pass" for c in judged_ids)
-        rate = 100 * ok / len(judged_ids)
-        was = [report["before"][c] for c in ids if c in report["before"]]
-        tick = (
-            f"<span class='tick' style='left:calc({100 * sum(was) / len(was):.0f}% - 1px)' "
-            f"title='Baseline {sum(was)} of {len(was)}'></span>"
-            if was
-            else ""
-        )
-        out.append(
-            f"<span class='mono'>{e(b)}</span><div class='track' "
-            f"title='{e(b)}: {ok} of {len(judged_ids)} passed'>"
-            f"<div class='fill' style='width:{rate:.0f}%'></div>{tick}</div>"
-            f"<span class='mono'>{ok} / {len(judged_ids)}</span>"
-        )
-    if not out:
-        return "<p class='next'>Nothing judged.</p>"
-    return f"<div class='bars'>{''.join(out)}</div>"
+        now_rate = 100 * ok / len(judged_ids) if judged_ids else None
+        was_rate = 100 * sum(was) / len(was) if was else None
+        worse = now_rate is not None and was_rate is not None and now_rate < was_rate
 
+        def bar(rate, cls):
+            if rate is None:
+                return "<div class='track empty'></div>"
+            return (
+                f"<div class='track'><div class='fill {cls}' "
+                f"style='width:{max(rate, 0.8):.0f}%'></div></div>"
+            )
 
-def _speed_bars(report: dict[str, Any]) -> str:
-    """Median answer time against its limit; the baseline's as a tick."""
-    live = report["live"]
-    if live is None:
-        return "<p class='next'>Not measured: a replay does not wait for a model.</p>"
-    base_live = ((report["baseline"] or {}).get("live") or {}).get("seconds", {})
-    out = []
-    for k, v in live["speed"].items():
-        limit = SPEED_LIMITS[k]
-        top = max(v, limit, base_live.get(k) or 0) * 1.1
-        was = base_live.get(k)
-        tick = (
-            f"<span class='tick' style='left:{100 * was / top:.0f}%' "
-            f"title='Baseline {was:.1f} s'></span>"
-            if was is not None
-            else ""
-        )
         out.append(
-            f"<span>{escape(SPEED_WORDS[k])}</span><div class='track'>"
-            f"<div class='fill{' over' if v > limit else ''}' style='width:{100 * v / top:.0f}%'>"
-            f"</div><span class='tick limit' style='left:{100 * limit / top:.0f}%' "
-            f"title='Limit {limit} s'></span>{tick}</div>"
-            f"<span class='mono'>{v:.1f} s / {limit} s</span>"
+            f"<div class='pair'><div class='plabel mono'>{e(b)}</div>"
+            f"<div class='prow'><span class='who'>Baseline</span>{bar(was_rate, 'was')}"
+            f"<span class='val'>{f'{sum(was)} / {len(was)}' if was else '–'}</span></div>"
+            f"<div class='prow'><span class='who'>This run</span>"
+            f"{bar(now_rate, 'bad' if worse else 'now')}"
+            f"<span class='val'>{f'{ok} / {len(judged_ids)}' if judged_ids else '–'}</span>"
+            "</div></div>"
         )
-    return (
-        f"<div class='bars'>{''.join(out)}</div><div class='legend'>"
-        "<span><i style='background:var(--bad)'></i>Limit</span>"
-        "<span><i style='background:var(--ink)'></i>Baseline</span></div>"
-    )
+    return "".join(out) or "<p class='next'>Nothing judged.</p>"
 
 
 def _pill(word: str) -> str:
@@ -960,13 +1021,6 @@ def html(report: dict[str, Any]) -> str:
     worse = (report["compare"] or {}).get("now_failing", [])
     state = "bad" if report["gates"] else "none" if report["judged"] == 0 or worse else "good"
     was, now = _sides(report)
-
-    score = "".join(
-        f"<tr><td>{e(name)}</td><td class='n'>{e(b)}</td>"
-        f"<td class='n{' bad-cell' if name == 'Untrue statements' and n != '0' else ''}'>"
-        f"{e(n)}</td><td class='note'>{e(note)}</td></tr>"
-        for name, b, n, note in scorecard(report)
-    )
 
     def row(r: dict[str, Any]) -> str:
         why = "".join(f"<li>{e(w)}</li>" for w in r["why"])
@@ -995,16 +1049,14 @@ def html(report: dict[str, Any]) -> str:
 <div class="side"><small>Baseline: what passed last time</small>{e(was)}</div>
 <div class="side"><small>This run</small>{e(now)}</div></div>
 <section><h2>The numbers</h2><div class="kpis">{_kpis(report)}</div></section>
-<section><h2>What happened to each case</h2>{_outcomes(report)}</section>
-<div class="viz">
-<section><h2>Passed, by behaviour</h2>{_by_behaviour(report)}
-<div class="legend"><span><i style="background:var(--accent)"></i>This run</span>
-<span><i style="background:var(--ink)"></i>Baseline</span></div></section>
-<section><h2>Median answer time</h2>{_speed_bars(report)}</section>
-</div>
 <section><h2>Baseline against this run</h2>
-<table><tr><th></th><th class="n">Baseline</th><th class="n">This run</th><th></th></tr>
-{score}</table></section>
+<div class="legend top"><span><i style="background:var(--was)"></i>Baseline</span>
+<span><i style="background:var(--accent)"></i>This run</span>
+<span><i style="background:var(--bad)"></i>Worse, or over its limit</span></div>
+<div class="pairs">{_paired(report)}</div></section>
+<section><h2>Where each case went</h2>{_grid(report)}</section>
+<section><h2>Passed, by behaviour</h2><div class="pairs">{_by_behaviour(report)}</div>
+</section>
 <section><h2>Every case</h2>
 <table><tr><th>Case</th><th>Asked</th><th>Baseline</th><th>This run</th><th>Change</th></tr>
 {cases}</table></section>
@@ -1051,7 +1103,11 @@ def update_baseline(
     cases = dict((baseline or {}).get("cases", {}))
     for cid, case in result["cases"].items():
         if judged(case):
-            cases[cid] = {"passed": passed(case), "failed": failed_checks(case)}
+            cases[cid] = {
+                "passed": passed(case),
+                "failed": failed_checks(case),
+                "fallback": any(cid in ids for ids in report["fallbacks"].values()),
+            }
     meta = result["meta"]
     live = (baseline or {}).get("live")
     if report["live"] and meta["name"] == "full":
@@ -1062,6 +1118,12 @@ def update_baseline(
             "prompt": meta["prompt"],
             "seconds": {k: round(v, 1) for k, v in report["live"]["speed"].items()},
             "calls": report["live"]["calls"],
+            "calls_per_question": round(report["live"]["calls"] / report["live"]["questions"], 2)
+            if report["live"]["questions"]
+            else None,
+            "cost_per_answer": round(report["live"]["cost_per_answer"], 4)
+            if report["live"]["cost_per_answer"] is not None
+            else None,
             "cost": round(report["live"]["cost"], 2)
             if report["live"]["cost"] is not None
             else None,

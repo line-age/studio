@@ -328,7 +328,7 @@ def test_speed_is_not_measured_on_a_replay_and_gates_on_a_live_run():
     slow["meta"]["mode"] = "live"
     report = run.read(slow, None)
     assert report["gates"] == ["one thing: 9.0 s median, over 5 s"]
-    assert "Median answer, one thing      none yet        9.0 s" in run.text(report)
+    assert "Median answer, one thing      no baseline     9.0 s" in run.text(report)
 
 
 def test_cost_comes_from_the_price_and_cached_tokens_cost_less():
@@ -355,8 +355,8 @@ def test_the_baseline_moves_freely_when_nothing_regressed(tmp_path):
     run.update_baseline(now, report, None, None, tmp_path / "b.json")
     saved = json.loads((tmp_path / "b.json").read_text())
     assert saved["cases"] == {
-        "a": {"passed": True, "failed": []},
-        "b": {"passed": False, "failed": ["required"]},
+        "a": {"passed": True, "failed": [], "fallback": False},
+        "b": {"passed": False, "failed": ["required"], "fallback": False},
     }
     assert saved["moved"] == {"date": "2026-12-06", "commit": "abc1234"}
 
