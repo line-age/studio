@@ -53,6 +53,40 @@ function withManyClaims(network: Network, n: number): Network {
   })
 }
 
+/** S-0005, already in a pipeline, proposed into the same one as S-0004. */
+function withPlaced(network: Network): Network {
+  return parseNetwork({
+    ...network,
+    sections: network.sections.map((s) =>
+      s.id === "s-5"
+        ? {
+            ...s,
+            proposedMemberships: [
+              { id: "pm-2", pipelineId: "p-3", score: 0.6, proposer: "stitch" },
+            ],
+          }
+        : s
+    ),
+  })
+}
+
+/** The end on S-0006 with no editions to rest on and no tool named. */
+function withBareEnd(network: Network): Network {
+  return parseNetwork({
+    ...network,
+    sections: network.sections.map((s) =>
+      s.id === "s-6"
+        ? {
+            ...s,
+            proposedEnds: [
+              { ...s.proposedEnds[0], citations: [], proposer: undefined },
+            ],
+          }
+        : s
+    ),
+  })
+}
+
 async function openInbox(network: Network) {
   const user = userEvent.setup()
   await renderInStudio(<AgentInbox />, network)
@@ -133,6 +167,29 @@ describe("the inbox", () => {
       await screen.findByRole("button", { name: /2 proposals waiting/ })
     ).toBeInTheDocument()
     expect(screen.queryByRole("article", { name: /^Last seen of/ })).toBeNull()
+  })
+
+  it("confirms only the sections in no pipeline, and says the others stay where they are", async () => {
+    await openInbox(withPlaced(evidenceNetwork()))
+    const pipeline = card(/^Make one pipeline of 2 sections$/)
+    expect(pipeline).toHaveTextContent(
+      "1 section is already in another pipeline and stays there."
+    )
+    expect(
+      within(pipeline).getByRole("button", { name: "Confirm 1" })
+    ).toBeInTheDocument()
+    expect(
+      within(pipeline).queryByRole("button", { name: /Confirm all/ })
+    ).toBeNull()
+  })
+
+  it("words an end with no editions to rest on without years", async () => {
+    await openInbox(withBareEnd(evidenceNetwork()))
+    const end = card(/^Fir to Gale ends$/)
+    expect(end).toHaveTextContent("Proposed, how sure 0.99. You decide.")
+    expect(end).toHaveTextContent(
+      "A line traced as gone runs along this whole section."
+    )
   })
 
   it("shows twenty at a time, then a line saying how many more wait", async () => {
