@@ -609,14 +609,46 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 - The selection is a set of sections (`selection` in the Studio store) and may span
   pipelines. Derive pipelines from it with `groupSelection`; do not store a selected
   pipeline. Use `aria-label` on icon-only buttons.
-- The Agent's inbox (`panels/agent-inbox.tsx`, Figma `216:9658`), above the chat:
-  "n proposals waiting", folded until opened, then every proposal on a ProposalCard
-  (the Proposed badge, the tool that proposed it, now and proposed, why) with its
-  decision: a proposed pipeline "Confirm all n" (or "Confirm m" when some sections are
-  already in another pipeline, which the card says) and "Reject all"; a proposed end
-  Confirm and Reject; a candidate claim, cite's findings among them, Accept and Reject;
-  a proposed cut no button. Read from the network, no model; twenty at a time. The
-  claim detail still decides nothing: its proposal points to the Agent.
+- The Agent's inbox (`panels/agent-inbox.tsx`, items in `panels/agent-inbox-item.tsx`),
+  above the chat: "n proposals waiting", folded until opened, then each proposal on the
+  chat's card (Figma section 36, board C `663:30129`): a purple dot, the title, which
+  tool and how sure, what confirming writes, then Confirm and Reject. A proposed
+  pipeline "Confirm all n" (or "Confirm m" when some sections are already in another
+  pipeline, which the card says) and "Reject all"; a proposed end and a candidate claim
+  Confirm and Reject. A proposed cut is a line with Show on map: it is decided in Same
+  section. Past twenty, a line says how many more wait, with "Show n more". Read from
+  the network, no model; a decided proposal leaves the list at once. The claim detail
+  still decides nothing: its proposal points to the Agent.
+- What the Agent offers takes one of four shapes, by what the press does (Figma section
+  36, `663:29079`; requirements `2026-12-06-agent-action-shapes`): a **card**
+  (`components/decision-card.tsx`) writes or spends and waits for a person; a **line**
+  (`components/found-set.tsx`) changes the view, opens something or brings a card; a
+  **notice** (`panels/agent-notice.tsx`) offers nothing, and its one button tries again
+  or brings a card; **answer text** never carries a button. Button words: a card's
+  first Approve, Propose, Confirm or Search; its quiet second Decline (writes nothing),
+  Reject (records a decision) or Not now; a running search Stop; a line's the verb and
+  its object. A card may carry one quiet link that only changes the view. The controls
+  on every message (Copy the answer, Ask again) take no shape. A new action takes a
+  row here before it is built; if it fits no shape, the rule changes first, with the
+  owner.
+
+  | Action                                    | Shape       | Buttons                                               | Component           | Figma            |
+  | ----------------------------------------- | ----------- | ----------------------------------------------------- | ------------------- | ---------------- |
+  | A change: add, make, move, remove         | Card        | Approve · Decline                                     | `agent-change-card` | 28 A `532:23604` |
+  | Your typed edit                           | Card        | Approve · Decline                                     | `agent-change-card` | 28 A `532:23604` |
+  | A search, before it runs and running      | Card        | Search · Not now; Stop                                | `agent-search-card` | 29 A `543:24166` |
+  | A finding from cite                       | Card        | Propose · Decline                                     | `agent-finding`     | 29 B `544:24064` |
+  | A proposal from a tool, in the inbox      | Card        | Confirm · Reject (Confirm all n · Reject all)         | `agent-inbox-item`  | 36 C `663:30129` |
+  | A link inside a card                      | Card's link | Show on map · Open page · Change towns                | `DecisionCardLink`  | 28 A `532:23604` |
+  | A proposed cut, in the inbox              | Line        | Show on map                                           | `agent-inbox-item`  | 36 C `663:30129` |
+  | Select, filter, colour, move the map      | Line        | Select these n · Show them · Undo                     | `agent-found-set`   | 33 A `615:25832` |
+  | Open a thing: a fact's sources, a section | Line        | Open the sources · Show S-0016                        | `agent-found-set`   | 33 A `615:25832` |
+  | A way on; a pipeline lead                 | Line        | Search our sources for the owner · Add to Harlow main | `agent-way-on`      | 34 A `640:27698` |
+  | The Edit form filled in                   | Line        | Open the Edit window                                  | `agent-edit-offer`  | 36 B `663:29829` |
+  | More proposals waiting                    | Line        | Show n more                                           | `agent-inbox`       | 36 C `663:30129` |
+  | Cannot, failed, stopped, refused          | Notice      | Try again · Ask again, or one that brings a card      | `agent-notice`      | 28 C `533:23650` |
+  | Everything else the Agent says            | Answer text | none                                                  | `agent-statement`   | 28 C `533:23650` |
+
 - The Agent's cards (2026-11-23, Figma sections 28 and 29; plan `2026-11-23-001`). Every
   thing in the chat that waits on a press is one `components/decision-card.tsx` (a dot for
   whose it is: blue the person's, purple the Agent's or a tool's, grey closed; the title;
