@@ -48,7 +48,10 @@ def test_the_form_is_filled_with_the_persons_own_value(world):
     assert statement.edit.value == "20 in"
     assert statement.edit.feature_ids == [world["codes"]["s01"]]
     assert statement.text.startswith("I filled in the Edit form: diameter 20 in for ")
-    assert statement.text.endswith("Nothing is changed until you save.")
+    assert statement.text.endswith(".") and "Open it" not in statement.text
+    assert statement.note == (
+        "Open it, check it, add the source and save. Nothing is changed until you save."
+    )
 
 
 def test_several_sections_take_one_value(world):

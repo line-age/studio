@@ -1014,18 +1014,17 @@ def _edit_offer(draft: DraftStatement, read: "Read") -> Statement:
     if rule.get("value_type") == "enum" and value not in rule["enum_values"]:
         raise Unfillable(f"{value} is not a value of {draft.attribute}")
     names = ", ".join(feature_name(f) for f in features)
-    text = (
-        f"I filled in the Edit form: {draft.attribute.replace('_', ' ')} {value} for "
-        f"{names}. Open it, check it, add the source and save. Nothing is changed until "
-        "you save."
-    )
+    # A line with one button (Figma section 36, board B): what is filled in, then
+    # what the person does in the window, in grey under it.
+    text = f"I filled in the Edit form: {draft.attribute.replace('_', ' ')} {value} for {names}."
+    note = "Open it, check it, add the source and save. Nothing is changed until you save."
     offer = EditOffer(
         target="pipeline" if kind == "line" else "sections",
         feature_ids=[f["id"] for f in features],
         attribute=draft.attribute,
         value=value,
     )
-    return Statement(kind="edit_offer", text=text, refs=refs, edit=offer)
+    return Statement(kind="edit_offer", text=text, note=note, refs=refs, edit=offer)
 
 
 def as_it(text: str, read: "Read") -> str:

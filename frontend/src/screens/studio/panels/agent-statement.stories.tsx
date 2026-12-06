@@ -236,23 +236,3 @@ export const Traced: Story = {
     ).toBeVisible()
   },
 }
-
-/** A value the person asked to set: Open Edit fills the form (its press is an RTL test). */
-export const EditOffer: Story = {
-  name: "Edit offer",
-  args: {
-    statement: {
-      ...statement(
-        "edit_offer",
-        "I filled in the Edit form: diameter 20 in for Alder to Birch. Open it, check it, add the source and save. Nothing is changed until you save.",
-        [section]
-      ),
-      edit: {
-        target: "sections",
-        feature_ids: [SECTION],
-        attribute: "diameter",
-        value: "20 in",
-      },
-    },
-  },
-}

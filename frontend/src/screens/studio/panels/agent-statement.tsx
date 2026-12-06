@@ -3,7 +3,6 @@ import { createContext, use, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons/icon"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import {
   HoverCard,
   HoverCardContent,
@@ -16,9 +15,9 @@ import {
 } from "@/components/ui/tooltip"
 import type { AgentAnswerRef, AgentStatement } from "@/data/agent/answer"
 
-import { useStudio } from "../studio-store"
 import { AgentFoundSet } from "./agent-found-set"
 import { AgentChangeCard } from "./agent-change-card"
+import { AgentEditOffer } from "./agent-edit-offer"
 import { AgentFindingCard } from "./agent-finding"
 import { AgentNotice, NOTICE_KINDS } from "./agent-notice"
 import { AgentSearchCard } from "./agent-search-card"
@@ -372,23 +371,21 @@ export function AgentStatementView({
   subject?: string
 }) {
   const propose = use(ProposeFinding)
-  const edit = useStudio((s) => s.edit)
-  // The form's fields are named as Studio shows them: "Diameter", "Owner".
-  const openEdit = (offer: NonNullable<AgentStatement["edit"]>) => {
-    const field =
-      offer.attribute.charAt(0).toUpperCase() + offer.attribute.slice(1)
-    const prefill = { [field]: offer.value }
-    edit(
-      offer.target === "pipeline"
-        ? { kind: "edit-pipeline", pipelineId: offer.feature_ids[0], prefill }
-        : { kind: "edit-sections", sectionIds: offer.feature_ids, prefill }
-    )
-  }
   // A card says it all: its title is the sentence (Figma sections 28, 29).
   if (statement.kind === "change_offer" && statement.change)
     return <AgentChangeCard title={statement.text} offer={statement.change} />
   if (statement.kind === "search_offer" && statement.search)
     return <AgentSearchCard title={statement.text} offer={statement.search} />
+  // The Edit form filled in: a line, since opening it writes nothing (Figma
+  // section 36, board B).
+  if (statement.kind === "edit_offer" && statement.edit)
+    return (
+      <AgentEditOffer
+        text={statement.text}
+        note={statement.note}
+        offer={statement.edit}
+      />
+    )
   // A change to the view: Studio's own line and buttons (Figma section 33).
   if (statement.kind === "view_change" && statement.view)
     return <AgentFoundSet change={statement.view} />
@@ -442,13 +439,6 @@ export function AgentStatementView({
           {prefix && <KindPrefix kind={statement.kind} prefix={prefix} />}
           {nodes}
         </p>
-      )}
-      {statement.kind === "edit_offer" && statement.edit && (
-        <div className="flex">
-          <Button size="sm" onClick={() => openEdit(statement.edit!)}>
-            Open Edit
-          </Button>
-        </div>
       )}
       {statement.way && statement.way.length > 0 && (
         <AgentWayOn ways={statement.way} open={open} />

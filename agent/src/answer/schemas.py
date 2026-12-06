@@ -651,8 +651,9 @@ class Statement(_Strict):
     queries: list[str] = Field(default_factory=list)
     # For kinds unknown and lead: what can be done next, as buttons under the line.
     way: list[WayOn] = Field(default_factory=list)
-    # For a lead with a way on: its second line, in grey, under the first (Figma
-    # section 34): why it is a lead and who decides.
+    # Its second line, in grey, under the first: for a lead with a way on, why it is a
+    # lead and who decides (Figma section 34); for an edit_offer, what the person does
+    # in the Edit window (section 36, board B).
     note: str | None = None
 
 

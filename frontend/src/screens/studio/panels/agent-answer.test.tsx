@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vitest"
 
 import type { AgentAnswerRef, AgentStatement } from "@/data/agent/answer"
 
-import { useStudio } from "../studio-store"
 import { AgentSources } from "./agent-sources"
 import { AgentStatementView, NOT_LOADED } from "./agent-statement"
 import { AgentSteps } from "./agent-steps"
@@ -32,18 +31,6 @@ const owner: AgentAnswerRef = {
   status: "accepted",
   label: "section 44444444",
   source: "Example Gazette, vol. 32 no. 3, p. 52",
-}
-
-const editOffer: AgentStatement = {
-  kind: "edit_offer",
-  text: "I filled in the Edit form: diameter 20 in for section 11111111. Open it, check it, add the source and save. Nothing is changed until you save.",
-  refs: [{ type: "feature", id: SECTION, label: "section 11111111" }],
-  edit: {
-    target: "sections",
-    feature_ids: [SECTION],
-    attribute: "diameter",
-    value: "20 in",
-  },
 }
 
 const lead: AgentStatement = {
@@ -289,27 +276,10 @@ describe("a source pill", () => {
 })
 
 describe("an edit the Agent prepared", () => {
-  it("offers Open Edit, which opens the form on those sections with the value filled in", async () => {
-    useStudio.setState({ editing: null })
-    render(
-      <AgentStatementView statement={editOffer} name={name} open={vi.fn()} />
-    )
-    expect(
-      screen.getByText(/Nothing is changed until you save\./)
-    ).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "Open Edit" }))
-    // The form itself is tested in edit-sections-dialog.test.tsx: here, what it is opened with.
-    expect(useStudio.getState().editing).toEqual({
-      kind: "edit-sections",
-      sectionIds: [SECTION],
-      prefill: { Diameter: "20 in" },
-    })
-  })
-
-  it("shows no button on any other kind of statement", () => {
+  it("shows no Open the Edit window on any other kind of statement", () => {
     render(<AgentStatementView statement={lead} name={name} open={vi.fn()} />)
     expect(
-      screen.queryByRole("button", { name: "Open Edit" })
+      screen.queryByRole("button", { name: "Open the Edit window" })
     ).not.toBeInTheDocument()
   })
 })
