@@ -18,6 +18,7 @@ import {
   type SelectMode,
 } from "../view-change"
 import { AgentFilterSet, useChatFilters } from "./agent-filter-set"
+import { AgentLook } from "./agent-look"
 import { useMadeOnArrival, useViewChange } from "./use-view-change"
 
 /*
@@ -36,6 +37,7 @@ const HELD = "Not made: a window is open. Close it, then press the button."
 const cap = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
 
 export function AgentFoundSet({ change }: { change: ViewChange }) {
+  if (change.look) return <AgentLook change={change} />
   return change.filter ? (
     <AgentFilters change={change} />
   ) : (

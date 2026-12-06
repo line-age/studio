@@ -681,6 +681,14 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   as the chips read and counts what shows; "Open filters" (`filtersOpen` in the
   store), "Clear these" (only its own) and Undo follow. A selection the chat made
   offers "Filter to these" under the same check (`panels/agent-filter-set.tsx`).
+  Looking from the chat (phase 3, R54 and R55; `panels/agent-look.tsx`): "what am I
+  looking at?" is said back as the Agent was told it; "why can't I see S-0142?" names
+  the switch and each filter that hides the section, as its chip reads, with "Show
+  it", which clears only those (Undo after); "open S-0142", "open the sources for its
+  owner", "open the pipeline", "open the filters" open what a click would, once, when
+  the answer arrives, and never while a window is open. A thing named in words is
+  found here by its code or its name (`lookedAt` in `view-change.ts`); nothing found
+  says so. Opening has no Undo, and never opens a window that edits.
 - Asking (`src/data/question.ts`): a question carries the words, each attached thing by
   kind and store id (or its section and attribute when the data has no id), the edition
   in force and the network's key (`networkKey`: "gas", never its title, which the Agent

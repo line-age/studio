@@ -252,6 +252,31 @@ export const viewChange = z.object({
   filter: z.enum(["set", "clear"]).nullable().optional(),
   /** Each part of the rule, in order, as a filter or as none. */
   settings: z.array(viewSetting).default([]),
+  /**
+   * Something to look at, never to change: the view said back, why a section
+   * is not on the screen, or a thing opened to read. The thing is the attached
+   * one by id, or the person's words for it, found here by code or by name.
+   */
+  look: z
+    .object({
+      what: z.enum([
+        "view",
+        "why_hidden",
+        "section",
+        "sources",
+        "pipeline", // words: a key
+        "filters",
+      ]),
+      section_id: z.string().nullable().optional(),
+      pipeline_id: z.string().nullable().optional(),
+      named: z.string().nullable().optional(),
+      /** sources: the fact, in the person's word. */
+      attribute: z.string().nullable().optional(),
+      /** view: what the screen showed with the question. */
+      said: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
   /** Where the map goes: a place's bounds, sections, a group, the selection. */
   fit: z
     .object({

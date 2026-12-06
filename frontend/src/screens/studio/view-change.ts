@@ -13,7 +13,7 @@ import {
   type Bounds,
   type SectionCriteria,
 } from "@/data/derive"
-import type { Edition, Section } from "@/data/schema"
+import type { Edition, Network, Section } from "@/data/schema"
 
 import {
   ALL_OFF,
@@ -446,3 +446,62 @@ export const sayCleared = (names: readonly string[], shown: number): Said => ({
 export const sayAllCleared = (any: boolean, shown: number): Said => ({
   line: any ? `Filters cleared. ${show(shown)}` : "No filters were set.",
 })
+
+/*
+ * Looking from the chat (R54, R55): a thing the person named is found here,
+ * by its code or its name, and what hides a section is said in the screen's
+ * own words.
+ */
+
+type Look = NonNullable<ViewChange["look"]>
+type Group = Network["pipelines"][number]
+
+const key = (words: string) =>
+  words
+    .trim()
+    .replace(/^the\s+/i, "")
+    .toLocaleLowerCase()
+
+const called = (thing: { code: string; name: string | null }, wanted: string) =>
+  key(thing.code) === wanted ||
+  (thing.name !== null && key(thing.name) === wanted)
+
+/**
+ * The section and the group a look is about: the attached one by id, or the
+ * one whose code or name is the person's words. A section's group comes with
+ * it, so "open the pipeline" of an attached section finds one.
+ */
+export function lookedAt(
+  look: Look,
+  network: Pick<Network, "sections" | "pipelines">
+): { section: Section | null; group: Group | null } {
+  const wanted = look.named ? key(look.named) : null
+  const section =
+    network.sections.find((s) =>
+      wanted ? called(s, wanted) : s.id === look.section_id
+    ) ?? null
+  const groupId = look.pipeline_id ?? section?.pipelineId
+  const group =
+    network.pipelines.find((p) =>
+      wanted && !section ? called(p, wanted) : p.id === groupId
+    ) ?? null
+  return { section, group }
+}
+
+/** Why a section is not on the screen, or that it is. */
+export function sayHidden(
+  name: string,
+  by: Hiding,
+  state: FilterState,
+  words: FilterWords
+): string {
+  const parts = [
+    ...(by.scope ? [`the switch on ${SCOPE_WORD[state.scope]}`] : []),
+    ...by.filters.map(
+      (filter) => `the filter ${filter.chip(state, words).label}`
+    ),
+  ]
+  return parts.length === 0
+    ? `${name} is on the screen.`
+    : `${name} is hidden by ${parts.join(" and ")}.`
+}

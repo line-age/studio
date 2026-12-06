@@ -96,6 +96,11 @@ questions (B8). Behaviours are added one at a time, each with its eval first.
   with the found set. A select answer carries the same settings, for "Filter to
   these". "Clear the filters" needs no model. A new rule in `parts` says its setting,
   or None, in the same place.
+  Looking (phase 3, `Look`): what the screen shows is said back from `question.view`
+  in code's words; "why can't I see X" and "open X" (a section, a fact's sources, a
+  pipeline, the Filters panel) go to Studio with the attached thing's id or the
+  person's own words for it, which Studio finds by code or name. No model and no
+  store for any of them, so the prompt is not changed by this.
 - **A search waits for Search.** When the guard lets a citation request through, the
   answer is a `search_offer` card (section, years, towns, ready or not) and the thread
   keeps the request by id; nothing runs and nothing is spent. Only the action `search`
