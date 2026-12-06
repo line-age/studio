@@ -21,16 +21,16 @@ file is corrected in the same piece of work.
 The file is being reorganised into the pages below (plan phase 4). Until the owner
 has saved a named version and the move is done, the "Today" column is what holds.
 
-| What | Today | After the reorganisation |
-| --- | --- | --- |
-| A component (any part used on more than one frame) | Library page (`58:2`), in its group | Components page, in the section named as its Storybook group |
-| A component drawn for one sketch, not yet reused | In that sketch's section, named `Name (sketch, section n)` | Same; it moves to Components when it is built or used by a second section |
-| A colour, size, radius, shadow or text style | A variable (`Color`, `Scale`) or a style (`ui/*`); swatches on Foundations (`13:2`) | Same, on Foundations |
-| An icon | Icons page (`14:2`), "In use" or "Not used yet" | Foundations, Icons |
-| A sketch (an idea, a proposal, options to choose from) | A new numbered section on the Studio page (`24:2`), after the last one | Explorations, a numbered section |
-| A screen that ships | Studio page, frame `24:3` and the state panels beside it | Screens, one frame per state, 1728 x 1000, grouped by area |
-| A flow (screens in order, with captions or prototype links) | A section of its own, "n. ...: the flow" | Flows, built on Screens frames, never copies |
-| A retired component | Left in place, listed in the skill as not in code | Archive |
+| What                                                        | Today                                                                               | After the reorganisation                                                  |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| A component (any part used on more than one frame)          | Library page (`58:2`), in its group                                                 | Components page, in the section named as its Storybook group              |
+| A component drawn for one sketch, not yet reused            | In that sketch's section, named `Name (sketch, section n)`                          | Same; it moves to Components when it is built or used by a second section |
+| A colour, size, radius, shadow or text style                | A variable (`Color`, `Scale`) or a style (`ui/*`); swatches on Foundations (`13:2`) | Same, on Foundations                                                      |
+| An icon                                                     | Icons page (`14:2`), "In use" or "Not used yet"                                     | Foundations, Icons                                                        |
+| A sketch (an idea, a proposal, options to choose from)      | A new numbered section on the Studio page (`24:2`), after the last one              | Explorations, a numbered section                                          |
+| A screen that ships                                         | Studio page, frame `24:3` and the state panels beside it                            | Screens, one frame per state, 1728 x 1000, grouped by area                |
+| A flow (screens in order, with captions or prototype links) | A section of its own, "n. ...: the flow"                                            | Flows, built on Screens frames, never copies                              |
+| A retired component                                         | Left in place, listed in the skill as not in code                                   | Archive                                                                   |
 
 A sketch section always has, in this order:
 
@@ -58,18 +58,18 @@ Rules for every frame in Figma:
 
 ### In code (`studio/frontend`)
 
-| What | Where | With |
-| --- | --- | --- |
-| A shadcn control | `src/components/ui/<name>.tsx`, added by the CLI | `<name>.stories.tsx`, titled `UI/<Name>` |
-| A part any screen can use | `src/components/<name>.tsx`, one per file | Stories titled `Parts/<Name>`; JSDoc naming its Figma node |
-| An icon | `src/components/icons/icon.tsx`, path data from Figma's Icons page | The icon stories |
-| A part only one screen uses | `src/screens/<screen>/<area>/` | Stories titled `Studio/<Area>/<Name>` when it takes props; else an RTL test |
-| A modal for editing | `src/screens/studio/editing/` | Stories titled `Studio/Editing/<Name>` |
-| A screen's behaviour with data | `src/screens/<screen>/*.test.tsx` | React Testing Library on the sample |
-| A flow across panels | `e2e/` | Playwright, on the built app and the sample |
-| An approved screenshot | `visual/`, made on Linux only (`pnpm test:visual:update`) | Never a macOS screenshot |
-| A token | Figma first, then `tokens/figma-tokens.json`, then `pnpm tokens:build` | Never by hand in `src/styles/tokens.css` |
-| Invented data | `public/fixtures/` (the app), `src/test/` (tests) | Never store's data |
+| What                           | Where                                                                  | With                                                                        |
+| ------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| A shadcn control               | `src/components/ui/<name>.tsx`, added by the CLI                       | `<name>.stories.tsx`, titled `UI/<Name>`                                    |
+| A part any screen can use      | `src/components/<name>.tsx`, one per file                              | Stories titled `Parts/<Name>`; JSDoc naming its Figma node                  |
+| An icon                        | `src/components/icons/icon.tsx`, path data from Figma's Icons page     | The icon stories                                                            |
+| A part only one screen uses    | `src/screens/<screen>/<area>/`                                         | Stories titled `Studio/<Area>/<Name>` when it takes props; else an RTL test |
+| A modal for editing            | `src/screens/studio/editing/`                                          | Stories titled `Studio/Editing/<Name>`                                      |
+| A screen's behaviour with data | `src/screens/<screen>/*.test.tsx`                                      | React Testing Library on the sample                                         |
+| A flow across panels           | `e2e/`                                                                 | Playwright, on the built app and the sample                                 |
+| An approved screenshot         | `visual/`, made on Linux only (`pnpm test:visual:update`)              | Never a macOS screenshot                                                    |
+| A token                        | Figma first, then `tokens/figma-tokens.json`, then `pnpm tokens:build` | Never by hand in `src/styles/tokens.css`                                    |
+| Invented data                  | `public/fixtures/` (the app), `src/test/` (tests)                      | Never store's data                                                          |
 
 The Storybook sidebar has the same groups as Figma's library: Foundations, UI, Parts,
 Sign in, Studio. A Figma component's name is its React component's name; its variant
@@ -77,14 +77,14 @@ properties are the component's props.
 
 ### In the docs
 
-| What | Where |
-| --- | --- |
-| What a person sits down to do, step by step, and which test walks it | `docs/review-scenarios.md` |
-| What the Studio Agent is asked and how it did | workspace `research/agent-scenarios.md` (private) |
-| Requirements for a feature (the why, the owner's decisions) | workspace `docs/brainstorms/YYYY-MM-DD-<topic>-requirements.md` (local) |
-| A plan (phases, steps, findings) | workspace `docs/plans/YYYY-MM-DD-NNN-<type>-<topic>-plan.md` (local) |
-| A Figma section's state (drawn, reviewed, built) | workspace `AGENTS.md`, Figma open items |
-| Node ids and what is built from each section | the `lineage-figma` skill |
+| What                                                                 | Where                                                                   |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| What a person sits down to do, step by step, and which test walks it | `docs/review-scenarios.md`                                              |
+| What the Studio Agent is asked and how it did                        | workspace `research/agent-scenarios.md` (private)                       |
+| Requirements for a feature (the why, the owner's decisions)          | workspace `docs/brainstorms/YYYY-MM-DD-<topic>-requirements.md` (local) |
+| A plan (phases, steps, findings)                                     | workspace `docs/plans/YYYY-MM-DD-NNN-<type>-<topic>-plan.md` (local)    |
+| A Figma section's state (drawn, reviewed, built)                     | workspace `AGENTS.md`, Figma open items                                 |
+| Node ids and what is built from each section                         | the `lineage-figma` skill                                               |
 
 ## How things look
 
@@ -94,17 +94,17 @@ is missing in Figma: say so, do not add a one-off.
 
 ### Colour
 
-| Role | Tokens | Use for |
-| --- | --- | --- |
-| Surface | `background`, `card`, `popover`, `muted`, `sidebar` | Page, panels, cards, popups, quiet blocks |
-| Text | `foreground`, `strong-foreground`, `muted-foreground`, `disabled-foreground` | Body, emphasis, secondary lines, disabled |
-| Action | `primary` (+ `-hover`, `-pressed`, `-subtle`), `secondary`, `destructive`, `link` | The one main action in a place; other actions; deleting or removing; links |
-| Selection | `selected`, `selected-hover`, `primary-subtle` | A selected row; the active rail item and tool |
-| Lines | `border`, `border-subtle`, `input`, `input-focus`, `ring` | Dividers, field edges, focus |
-| Top bar | `topbar`, `topbar-foreground`, `topbar-hover`, `topbar-pressed` | The dark top bar only |
-| State | `state-ai`, `state-cited`, `state-unknown`, `state-rejected`, `state-note` (+ `-foreground`, `-subtle`) | What a fact or proposal is: always with its word |
-| Map | `map-*` | Lines, proposed lines, selection, pins on the map. Provisional: not yet tested over a scan |
-| Overlay | `overlay` | Behind the tour and dialogs |
+| Role      | Tokens                                                                                                  | Use for                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Surface   | `background`, `card`, `popover`, `muted`, `sidebar`                                                     | Page, panels, cards, popups, quiet blocks                                                  |
+| Text      | `foreground`, `strong-foreground`, `muted-foreground`, `disabled-foreground`                            | Body, emphasis, secondary lines, disabled                                                  |
+| Action    | `primary` (+ `-hover`, `-pressed`, `-subtle`), `secondary`, `destructive`, `link`                       | The one main action in a place; other actions; deleting or removing; links                 |
+| Selection | `selected`, `selected-hover`, `primary-subtle`                                                          | A selected row; the active rail item and tool                                              |
+| Lines     | `border`, `border-subtle`, `input`, `input-focus`, `ring`                                               | Dividers, field edges, focus                                                               |
+| Top bar   | `topbar`, `topbar-foreground`, `topbar-hover`, `topbar-pressed`                                         | The dark top bar only                                                                      |
+| State     | `state-ai`, `state-cited`, `state-unknown`, `state-rejected`, `state-note` (+ `-foreground`, `-subtle`) | What a fact or proposal is: always with its word                                           |
+| Map       | `map-*`                                                                                                 | Lines, proposed lines, selection, pins on the map. Provisional: not yet tested over a scan |
+| Overlay   | `overlay`                                                                                               | Behind the tour and dialogs                                                                |
 
 Rules:
 
@@ -125,13 +125,13 @@ Rules:
 `type-ui-*` utilities only, never a size class with a weight class. Inter for words,
 JetBrains Mono (`type-ui-mono-*`) for codes, ids and numbers read as data.
 
-| Style | Use for |
-| --- | --- |
-| `type-ui-sm` (14/20) | Body text, controls, rows |
+| Style                            | Use for                             |
+| -------------------------------- | ----------------------------------- |
+| `type-ui-sm` (14/20)             | Body text, controls, rows           |
 | `type-ui-sm-medium`, `-semibold` | Titles of panels, cards and dialogs |
-| `type-ui-xs` (12/16) | Row meta, captions, hints |
-| `type-ui-2xs` (11/16) | Rail labels, badges, map key |
-| `type-ui-mono-*` | Section codes, counts in tables |
+| `type-ui-xs` (12/16)             | Row meta, captions, hints           |
+| `type-ui-2xs` (11/16)            | Rail labels, badges, map key        |
+| `type-ui-mono-*`                 | Section codes, counts in tables     |
 
 Sentence case everywhere: titles, buttons, menu items, labels.
 
@@ -148,9 +148,9 @@ Sentence case everywhere: titles, buttons, menu items, labels.
   and `rounded-xl` (12) for cards and popups, `rounded-full` for pills and dots.
 - Depth: `shadow-panel` for floating panels, `shadow-popover` for menus and popups,
   `shadow-map-control` on the map, `shadow-focus-ring` for focus. Nothing else casts
-  a shadow. Known gaps: stock `shadow-sm` in `scope-switch.tsx` and
-  `sections-modal.tsx`, and shadcn's `shadow-md` and `shadow-lg` in the popover,
-  hover card and menus (`src/components/ui/`).
+  a shadow: menus, popovers and the hover card use `shadow-popover`, shadcn's
+  included. One exception, the scope switch's pressed pill (`shadow-sm`), which
+  section 35 means to replace.
 - Long text is cut with an ellipsis only where the whole value can still be read (a
   tooltip, the hover card, the right panel).
 
@@ -190,3 +190,5 @@ product's icons, fonts or artwork. An icon-only button always has a spoken name.
 - A built sketch is marked built in the workspace `AGENTS.md`; after the
   reorganisation its screens are rebuilt on Screens from instances.
 - `src/test/every-component-has-stories.test.ts` fails a part without stories.
+- `src/test/design-rules.guard.test.ts` fails a raw palette or hex colour, a stock
+  shadow, or `italic`, with its file and line. A line it allows says why there.

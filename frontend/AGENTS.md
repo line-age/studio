@@ -225,9 +225,6 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 - Use `type-ui-*` for text, not a size class plus a weight class.
 - One light theme. There is no dark mode. Do not write `dark:` classes. The ones inside
   shadcn components are inert and stay untouched.
-- State colours always come with their word. Unknown is the orange word with a dotted
-  underline, never a grey value, blank or dash.
-- Nothing of Mapbox's: no icons, fonts or artwork.
 
 **shadcn**
 

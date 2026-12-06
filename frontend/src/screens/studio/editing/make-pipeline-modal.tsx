@@ -74,7 +74,6 @@ export function MakePipelineModal({
             id="make-name"
             value={name}
             placeholder="Optional"
-            className="placeholder:italic"
             autoFocus
             aria-invalid={!!error}
             onChange={(event) => {

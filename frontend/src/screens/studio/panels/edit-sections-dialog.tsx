@@ -358,7 +358,6 @@ function EditSectionsForm({
                           placeholder={isMixed ? "Mixed" : undefined}
                           disabled={disabled}
                           autoFocus={fieldId === firstFieldId}
-                          className="placeholder:italic"
                           aria-invalid={!!fieldError}
                           aria-describedby={
                             fieldError ? `${fieldId}-error` : undefined
@@ -412,7 +411,6 @@ function EditSectionsForm({
               id="edit-note"
               value={note}
               placeholder="Why this changed"
-              className="placeholder:italic"
               onChange={(event) => setNote(event.target.value)}
             />
           </EditModalField>

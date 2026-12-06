@@ -24,7 +24,7 @@ export const Default: Story = {
   },
 }
 
-/** The small italic note under a date field. */
+/** The small note under a date field. */
 export const Small: Story = {
-  args: { className: "type-ui-xs italic", children: "Originally: by 1931" },
+  args: { className: "type-ui-xs", children: "Originally: by 1931" },
 }
