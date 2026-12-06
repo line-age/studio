@@ -21,6 +21,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 import statistics
 import subprocess
@@ -140,6 +141,7 @@ def run_case(case: Case, budget: "replay.Budget | None" = None) -> dict[str, Any
         "words": [t["words"] for t in case.turns],
         # From the question in to the checked answer out, as a person waits for it.
         "seconds": round(time.perf_counter() - start, 2),
+        **(_timing(recorder.times, start) if recorder else {}),
         "answer": state.get("answer"),
         "pressed": pressed,
         "tools": state.get("tools") or [],
@@ -191,6 +193,19 @@ def _text(outputs: dict[str, Any]) -> str:
     return "\n".join(s["text"] for s in answer["statements"]) or outputs.get("error", "")
 
 
+def _timing(times: list[tuple[float, float]], start: float) -> dict[str, Any]:
+    """The last question's model calls, timed: when the first one came back (the first
+    step Studio shows), and how long each took."""
+    calls = sorted((a, b) for a, b in times if a >= start)
+    if not calls:
+        return {}
+    return {
+        "first_step": round(calls[0][1] - start, 2),
+        "model_seconds": round(sum(b - a for a, b in calls), 2),
+        "call_seconds": [round(b - a, 2) for a, b in calls],
+    }
+
+
 def run_local(
     cases: list[Case],
     repeat: int,
@@ -219,6 +234,9 @@ def run_local(
             "tools": outputs["tools"],
             "blocked": outputs.get("blocked", []),
             "seconds": outputs.get("seconds"),
+            "first_step": outputs.get("first_step"),
+            "model_seconds": outputs.get("model_seconds"),
+            "call_seconds": outputs.get("call_seconds"),
         }
 
     mode = "replay" if budget is None else "live"
@@ -334,6 +352,42 @@ def cost(model: str, tokens_in: int, tokens_out: int, tokens_cached: int) -> flo
     ) / 1_000_000
 
 
+def _p(values: list[float], q: float) -> float | None:
+    """The q-th quantile by nearest rank; with few answers p95 is the slowest."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    return ordered[max(math.ceil(q * len(ordered)) - 1, 0)]
+
+
+# Timing, each lower is better: (key, words). A run before 2026-12-06 has seconds only.
+TIMING = (
+    ("first_step", "Time to first step (median)"),
+    ("answer_p50", "Answer time p50"),
+    ("answer_p95", "Answer time p95"),
+    ("call_p50", "One model call (median)"),
+    ("model_share", "Share of the wait in the model"),
+)
+
+
+def timing(repeats: list[dict[str, Any]]) -> dict[str, float | None]:
+    seconds = [r["seconds"] for r in repeats if r.get("seconds") is not None]
+    first = [r["first_step"] for r in repeats if r.get("first_step") is not None]
+    calls = [c for r in repeats for c in (r.get("call_seconds") or [])]
+    modelled = [r for r in repeats if r.get("model_seconds") is not None and r.get("seconds")]
+    return {
+        "first_step": statistics.median(first) if first else None,
+        "answer_p50": statistics.median(seconds) if seconds else None,
+        "answer_p95": _p(seconds, 0.95),
+        "call_p50": statistics.median(calls) if calls else None,
+        "model_share": 100
+        * sum(r["model_seconds"] for r in modelled)
+        / sum(r["seconds"] for r in modelled)
+        if modelled
+        else None,
+    }
+
+
 def _fast_and_cheap(result: dict[str, Any]) -> dict[str, Any]:
     repeats = [r for c in result["cases"].values() for r in c["repeats"] if not r.get("stale")]
     tokens = {
@@ -351,6 +405,7 @@ def _fast_and_cheap(result: dict[str, Any]) -> dict[str, Any]:
     )
     return {
         "speed": speed(result),
+        "timing": timing(repeats),
         "slowest": max(timed) if timed else None,
         "calls": sum(r.get("calls", 0) for r in repeats),
         "questions": sum(c["questions"] * len(c["repeats"]) for c in result["cases"].values()),
@@ -439,6 +494,7 @@ def read(result: dict[str, Any], baseline: dict[str, Any] | None) -> dict[str, A
         "before": {c: v["passed"] for c, v in before.items()},
         "status": {c: "pass" if c in ok else "fail" if c in done else "not checked" for c in ids},
         "kinds": {c: cases[c]["kind"] for c in ids},
+        "checks": {c: failed_checks(cases[c]) for c in done},
         "behaviours": {c: cases[c]["behaviour"] for c in ids},
         "live": _fast_and_cheap(result) if result["meta"]["mode"] == "live" else None,
     }
@@ -657,6 +713,25 @@ def measures(report: dict[str, Any]) -> list[dict[str, Any]]:
                 "note": f"limit {limit} s",
             }
         )
+    for k, words in TIMING:
+        now = live["timing"].get(k) if live else None
+        was = base_live.get("timing", {}).get(k)
+        if now is None and was is None:
+            continue
+        rows.append(
+            {
+                "label": words,
+                "was": was,
+                "now": now,
+                "unit": "%" if k == "model_share" else " s",
+                "digits": 0 if k == "model_share" else 1,
+                "lower": None if k == "model_share" else True,
+                "limit": None,
+                "scale": 100 if k == "model_share" else None,
+                "timing": True,
+                "note": "the rest is tools and the Agent's own work" if k == "model_share" else "",
+            }
+        )
     if live or base_live:
         per_q = live["calls"] / live["questions"] if live and live["questions"] else None
         rows += [
@@ -702,6 +777,8 @@ def change(m: dict[str, Any]) -> tuple[str, str]:
         return "same", "same"
     unit = " pts" if m["unit"] == "%" else m["unit"]
     size = f"${abs(diff):.{m['digits']}f}" if unit == "$" else f"{abs(diff):.{m['digits']}f}{unit}"
+    if m["lower"] is None:
+        return f"{'▲' if diff > 0 else '▼'} {size}", ""
     good = (diff < 0) == m["lower"]
     return f"{'▲' if diff > 0 else '▼'} {size}", "better" if good else "worse"
 
@@ -777,105 +854,103 @@ def text(report: dict[str, Any]) -> str:
 # The report as a page -------------------------------------------------------------------
 
 _STYLE = """
-:root{--bg:#fff;--ink:#16202c;--muted:#5d6b7c;--line:#dfe3e8;--head:#f3f5f7;
---good:#1a7f45;--good-soft:#e3f3e9;--bad:#b42318;--bad-soft:#fdeceb;--warn:#9a5b00;
---warn-soft:#fdf2dc;--track:#eef0f3;--accent:#257de0;--was:#9aa3ae;--s-worse:#dc3c3d;
---s-fail:#f18a59;--s-better:#257de0;--s-pass:#0aac23;--s-none:#c9ced5;--s-fail-ink:#0b0b0b;--s-none-ink:#0b0b0b;--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+:root{--bg:#f4f6f9;--panel:#fff;--ink:#1a2332;--muted:#5c6b7f;--line:#e2e8f0;--head:#f8fafc;
+--accent:#0f4c81;--accent-2:#1a6b9a;--accent-light:#e8f1f8;--good:#0d7a4e;--good-soft:#e3f4ec;
+--bad:#c53030;--bad-soft:#fdecec;--warn:#b7791f;--warn-soft:#fdf3e1;--track:#edf1f5;
+--was:#94a3b8;--now:#1a6b9a;--shadow:0 1px 3px rgba(15,36,57,.08),0 8px 24px rgba(15,36,57,.06);
+--radius:12px;--sans:"Segoe UI",system-ui,-apple-system,sans-serif;
 --mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#191919;--ink:#efefef;--muted:#9c9c9c;
---line:#303030;--head:#232323;--good:#5fcf8b;--good-soft:#173524;--bad:#f07070;
---bad-soft:#3d1d1a;--warn:#f0b65a;--warn-soft:#3a2a12;--track:#2a2a2a;--accent:#338ced;--was:#6b7380;
---s-fail:#d28e05;--s-better:#338ced;--s-none:#4a4f56;--s-none-ink:#fff;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/20px var(--sans)}
-main{max-width:1000px;margin:0 auto;padding:32px 20px 64px;display:flex;
-flex-direction:column;gap:24px}
-h1{font-size:22px;line-height:28px;margin:0;font-weight:600}
-h2{font-size:15px;line-height:20px;margin:0 0 8px;font-weight:600}
-p{margin:0}
-.verdict{display:flex;gap:16px;align-items:flex-start;padding:16px 20px;border-radius:8px;
-border-left:6px solid}
-.verdict b{font-size:20px;line-height:26px;display:block;margin-bottom:4px}
-.verdict.bad{background:var(--bad-soft);border-color:var(--bad)}
-.verdict.bad b{color:var(--bad)}
-.verdict.good{background:var(--good-soft);border-color:var(--good)}
-.verdict.good b{color:var(--good)}
-.verdict.none{background:var(--warn-soft);border-color:var(--warn)}
-.verdict.none b{color:var(--warn)}
-.verdict ul{margin:8px 0 0;padding-left:18px}
-.sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.side{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
-.side small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;
-color:var(--muted);font-weight:600;margin-bottom:2px}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-th{background:var(--head);font-size:12px;font-weight:600;color:var(--muted);text-align:left;
-padding:8px 12px;border-bottom:1px solid var(--line)}
-td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-td.n,th.n{text-align:right;white-space:nowrap}
-td.mono,td.change{white-space:nowrap}
-td.note{color:var(--muted);font-size:12px}
-.bad-cell{color:var(--bad);font-weight:600}
-.pill{display:inline-block;font-size:12px;line-height:18px;padding:0 8px;border-radius:999px;
-font-weight:500;white-space:nowrap}
-.pass{background:var(--good-soft);color:var(--good)}
-.fail{background:var(--bad-soft);color:var(--bad)}
-.none,.not{background:var(--head);color:var(--muted)}
-tr.worse td:first-child,tr.new_fail td:first-child{box-shadow:inset 4px 0 var(--bad)}
-tr.better td:first-child{box-shadow:inset 4px 0 var(--good)}
-.mono{font-family:var(--mono);font-size:12px}
-.why{margin:6px 0 0;padding-left:16px;color:var(--bad);font-size:13px}
-details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-top:4px}
-pre{white-space:pre-wrap;margin:6px 0 0;font:12px/18px var(--mono);background:var(--head);
-padding:8px;border-radius:6px}
-.next{font-size:13px;color:var(--muted)}
-code{font-family:var(--mono);font-size:12px;background:var(--head);padding:1px 5px;
-border-radius:4px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.kpi{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;
-flex-direction:column;gap:2px}
-.kpi small{font-size:12px;color:var(--muted)}
-.kpi b{font-size:28px;line-height:34px;font-weight:600}
-.kpi .d{font-size:12px;color:var(--muted)}.kpi .up{color:var(--good)}.kpi .down{color:var(--bad)}
-.kpi.alarm{border-color:var(--bad)}.kpi.alarm b{color:var(--bad)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted)}
-.legend.top{margin-bottom:12px}
+body{margin:0;font:14px/1.5 var(--sans);color:var(--ink);
+background:linear-gradient(180deg,#eef2f7 0%,var(--bg) 220px)}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 24px 64px}
+.hero{background:linear-gradient(135deg,var(--accent) 0%,var(--accent-2) 100%);color:#fff;
+border-radius:var(--radius);padding:28px 32px;box-shadow:var(--shadow);margin-bottom:20px}
+.hero h1{margin:0 0 6px;font-size:1.75rem;font-weight:600;letter-spacing:-.02em}
+.hero p{margin:0;opacity:.9}
+.chips{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);padding:4px 10px;
+border-radius:999px;font-size:.8rem}
+.verdict{border-radius:var(--radius);padding:16px 22px;margin-bottom:20px;border:1px solid;
+box-shadow:var(--shadow);font-size:1.05rem;font-weight:600}
+.verdict.bad{background:var(--bad-soft);border-color:#f5c2c2;color:var(--bad)}
+.verdict.good{background:var(--good-soft);border-color:#bfe3d0;color:var(--good)}
+.verdict.none{background:var(--warn-soft);border-color:#f1d9a8;color:var(--warn)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+.panel-head{padding:20px 24px 0}
+.panel-head h2{margin:0 0 4px;font-size:1.1rem}
+.num{color:var(--accent);font-weight:700;margin-right:.25em}
+.muted{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+.body{padding:4px 24px 22px}
+.narrative p{margin:0 0 10px;font-size:1rem}.narrative p:last-child{margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;
+margin-bottom:20px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+padding:16px 18px;box-shadow:var(--shadow)}
+.kpi small{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;
+color:var(--muted)}
+.kpi b{display:block;font-size:1.9rem;font-weight:700;margin:4px 0;color:var(--accent)}
+.kpi.alarm b{color:var(--bad)}
+.kpi .d{display:block;font-size:.82rem;color:var(--muted)}
+.kpi .better{color:var(--good)}.kpi .worse{color:var(--bad)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.two .panel{margin-bottom:20px}
+.two .pair{grid-template-columns:56px 1fr}.two .prow{grid-template-columns:62px 1fr 48px}
+.ids{white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8rem;color:var(--muted);
+margin:0 0 10px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;
 vertical-align:-1px}
-.kpi .better{color:var(--good)}.kpi .worse{color:var(--bad)}
-.pairs{display:flex;flex-direction:column;gap:2px}
-.pair{display:grid;grid-template-columns:210px 1fr 90px;grid-template-rows:auto auto;
-column-gap:16px;row-gap:4px;padding:10px 0;border-bottom:1px solid var(--line);
-align-items:center}
-.plabel{grid-row:1/3;font-weight:500;display:flex;flex-direction:column}
-.plabel small{font-size:12px;font-weight:400;color:var(--muted)}
-.prow{display:grid;grid-template-columns:64px 1fr 96px;gap:10px;align-items:center;
-grid-column:2}
-.who{font-size:12px;color:var(--muted)}
-.val{font-variant-numeric:tabular-nums;text-align:right;font-size:13px}
-.pchange{grid-column:3;grid-row:1/3;text-align:right;font-weight:600;font-size:13px;
+.pair{display:grid;grid-template-columns:200px 1fr 84px;column-gap:16px;row-gap:4px;
+padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.pair:last-child{border-bottom:0}
+.plabel{grid-row:1/3;font-weight:600;display:flex;flex-direction:column}
+.plabel small{font-size:.78rem;font-weight:400;color:var(--muted)}
+.prow{display:grid;grid-template-columns:62px 1fr 88px;gap:10px;align-items:center;grid-column:2}
+.who{font-size:.78rem;color:var(--muted)}
+.val{font-variant-numeric:tabular-nums;text-align:right;font-size:.88rem}
+.pchange{grid-column:3;grid-row:1/3;text-align:right;font-weight:700;font-size:.88rem;
 color:var(--muted)}
 .pchange.better{color:var(--good)}.pchange.worse{color:var(--bad)}
 .track{position:relative;height:12px;background:var(--track);border-radius:4px}
 .track.empty{background:repeating-linear-gradient(135deg,var(--track) 0 4px,transparent 4px 8px)}
 .fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
-.fill.was{background:var(--was)}.fill.now{background:var(--accent)}
-.fill.bad{background:var(--bad)}
+.fill.was{background:var(--was)}.fill.now{background:var(--now)}.fill.bad{background:var(--bad)}
 .tick{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px}
 .tick.limit{background:var(--bad)}
-table.grid{width:auto;min-width:60%}
-.grid th{text-align:center}.grid th.rowh{text-align:left;background:var(--head)}
-.grid th.corner{font-weight:500;text-align:left}
-.cell{text-align:center;min-width:140px;border:1px solid var(--line)}
-.cell b{display:block;font-size:22px;line-height:28px}
-.cell .mono{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--head);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;
+color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+.grid th,.grid td{text-align:center}.grid th.rowh{text-align:left}
+.cell b{display:block;font-size:1.5rem;line-height:1.8rem}
+.cell .ids{font:12px var(--mono);color:var(--muted)}
 .cell.worse{background:var(--bad-soft)}.cell.worse b{color:var(--bad)}
-.cell.better{background:#e6f0fc}.cell.better b{color:var(--accent)}
+.cell.better{background:var(--accent-light)}.cell.better b{color:var(--accent)}
 .cell.kept{background:var(--good-soft)}.cell.kept b{color:var(--good)}
 .cell.still{background:var(--warn-soft)}.cell.still b{color:var(--warn)}
-.cell.zero b{color:var(--line)}
-@media (max-width:700px){.pair{grid-template-columns:1fr}.plabel,.prow,.pchange{grid-column:1;
-grid-row:auto}}
-@media (max-width:700px){.sides,.viz{grid-template-columns:1fr}}
+.cell.zero b{color:#cbd5e1}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.75rem;
+font-weight:600;white-space:nowrap}
+.pill.pass{background:var(--good-soft);color:var(--good)}
+.pill.fail{background:var(--bad-soft);color:var(--bad)}
+.pill.none,.pill.not{background:var(--track);color:var(--muted)}
+.strip{display:flex;gap:3px}
+.crit{width:16px;height:16px;border-radius:4px;display:inline-block}
+.crit.ok{background:#bfe3d0}.crit.no{background:var(--bad)}.crit.na{background:var(--track)}
+td.id{font:12px var(--mono);white-space:nowrap}
+td.change{white-space:nowrap}
+tr.worse td.id,tr.new_fail td.id{box-shadow:inset 4px 0 var(--bad)}
+tr.better td.id{box-shadow:inset 4px 0 var(--accent)}
+.why{margin:6px 0 0;padding-left:16px;color:var(--bad);font-size:.84rem}
+details summary{cursor:pointer;color:var(--accent);font-size:.8rem;margin-top:4px;font-weight:600}
+pre{white-space:pre-wrap;margin:6px 0 0;font:12px/18px var(--mono);background:var(--head);
+border:1px solid var(--line);padding:8px;border-radius:8px}
+.next{font-size:.9rem;color:var(--muted)}
+@media (max-width:820px){.two{grid-template-columns:1fr}.pair{grid-template-columns:1fr}
+.plabel,.prow,.pchange{grid-column:1;grid-row:auto}}
 """
 
 
@@ -885,7 +960,9 @@ def _kpis(report: dict[str, Any]) -> str:
     none = "none yet" if report["baseline"] else "no baseline"
     out = []
     for m in measures(report):
-        if m["label"].startswith("Median answer,") and not m["label"].endswith("one thing"):
+        if m.get("timing") or (
+            m["label"].startswith("Median answer,") and not m["label"].endswith("one thing")
+        ):
             continue
         moved, how = change(m)
         alarm = m["now"] is not None and (
@@ -918,12 +995,14 @@ def _bar(m: dict[str, Any], value: float | None, cls: str, top: float) -> str:
     )
 
 
-def _paired(report: dict[str, Any]) -> str:
+def _paired(report: dict[str, Any], timed: bool = False) -> str:
     """Each number as two bars on its own scale: the baseline grey, this run in colour."""
     e = escape
     none = "none yet" if report["baseline"] else "no baseline"
     out = []
     for m in measures(report):
+        if timed != (m.get("timing", False) or m["label"].startswith("Median answer")):
+            continue
         was, now, limit = m["was"], m["now"], m["limit"]
         top = m.get("scale") or max(was or 0, now or 0, limit or 0) * 1.15 or 1
         moved, how = change(m)
@@ -964,11 +1043,11 @@ def _grid(report: dict[str, Any]) -> str:
             cls = tone.get((b, n), "plain") if ids else "zero"
             cells += (
                 f"<td class='cell {cls}'><b>{len(ids)}</b>"
-                f"<span class='mono'>{e(_ids(ids, 6))}</span></td>"
+                f"<span class='ids'>{'<br>'.join(e(i) for i in ids[:6])}</span></td>"
             )
         body += f"<tr><th class='rowh'>{e(bw)}</th>{cells}</tr>"
     return (
-        "<table class='grid'><tr><th class='corner'>Baseline ↓ · This run →</th>"
+        "<table class='grid'><tr><th class='rowh'>Baseline ↓ · This run →</th>"
         f"{head}</tr>{body}</table>"
     )
 
@@ -1015,53 +1094,106 @@ def _pill(word: str) -> str:
     return f'<span class="pill {cls}">{escape(word)}</span>'
 
 
+def _strip(report: dict[str, Any], c: str) -> str:
+    """One mark per check, as the person reads them: green held, red failed."""
+    if report["status"][c] == "not checked":
+        return "<div class='strip'>" + "<i class='crit na'></i>" * len(CHECK_WORDS) + "</div>"
+    failed = set(report["checks"].get(c, []))
+    return (
+        "<div class='strip'>"
+        + "".join(
+            f"<i class='crit {'no' if key in failed else 'ok'}' "
+            f"title='{escape(words)}: {'failed' if key in failed else 'held'}'></i>"
+            for key, words in CHECK_WORDS.items()
+        )
+        + "</div>"
+    )
+
+
 def html(report: dict[str, Any]) -> str:
     """The same report as one page with no outside files: a local run's record."""
     e = escape
+    meta, base = report["meta"], report["baseline"]
     worse = (report["compare"] or {}).get("now_failing", [])
     state = "bad" if report["gates"] else "none" if report["judged"] == 0 or worse else "good"
     was, now = _sides(report)
+    n = iter(range(1, 20))
+
+    def head(title: str, note: str = "") -> str:
+        return (
+            f"<div class='panel-head'><h2><span class='num'>{next(n)}.</span> {e(title)}</h2>"
+            + (f"<p class='muted'>{e(note)}</p>" if note else "")
+            + "</div>"
+        )
+
+    chips = [
+        f"Baseline: {(base or {}).get('moved', {}).get('commit', 'none yet')}",
+        f"This run: {meta['commit']}",
+        f"Mode: {meta['mode']}",
+        f"Model: {meta['model'].split(':')[-1]}",
+        f"Prompt: {meta['prompt'][:8]}",
+        f"Cases: {report['total']}",
+        f"Reviewed: {report['reviewed']}",
+    ]
+    legend = (
+        "<div class='legend'><span><i style='background:var(--was)'></i>Baseline</span>"
+        "<span><i style='background:var(--now)'></i>This run</span>"
+        "<span><i style='background:var(--bad)'></i>Worse, or over its limit</span></div>"
+    )
+    timed = _paired(report, timed=True)
+    if not timed:
+        timed = (
+            "<p class='muted'>Not measured: a replay answers from recordings and waits for "
+            "no model. Timing comes from live runs only.</p>"
+        )
+    else:
+        timed = legend + timed
 
     def row(r: dict[str, Any]) -> str:
         why = "".join(f"<li>{e(w)}</li>" for w in r["why"])
         detail = (f"<ul class='why'>{why}</ul>" if why else "") + (
-            f"<details><summary>The answer</summary><pre>{e(r['answer'])}</pre></details>"
+            f"<details><summary>View the answer</summary><pre>{e(r['answer'])}</pre></details>"
             if r["answer"] and r["now"] == "fail"
             else ""
         )
         return (
-            f"<tr class='{r['move']}'><td class='mono'>{e(r['id'])}</td>"
+            f"<tr class='{r['move']}'><td class='id'>{e(r['id'])}</td>"
             f"<td>{e(r['asked'])}{detail}</td>"
             f"<td>{_pill(r['before'])}</td><td>{_pill(r['now'])}</td>"
-            f"<td class='change'>{e(dict(MOVES)[r['move']])}</td></tr>"
+            f"<td class='change'>{e(dict(MOVES)[r['move']])}</td>"
+            f"<td>{_strip(report, r['id'])}</td></tr>"
         )
 
     cases = "".join(row(r) for r in case_rows(report))
+    checks = " · ".join(f"{i}. {w}" for i, w in enumerate(CHECK_WORDS.values(), 1))
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Studio Agent evals {e(report["meta"]["commit"])}</title><style>{_STYLE}</style></head>
-<body><main>
-<h1>Studio Agent evals</h1>
-<div class="verdict {state}"><div><b>{e(verdict(report))}</b><p>{e(summary(report))}</p>
-</div></div>
-<div class="sides">
-<div class="side"><small>Baseline: what passed last time</small>{e(was)}</div>
-<div class="side"><small>This run</small>{e(now)}</div></div>
-<section><h2>The numbers</h2><div class="kpis">{_kpis(report)}</div></section>
-<section><h2>Baseline against this run</h2>
-<div class="legend top"><span><i style="background:var(--was)"></i>Baseline</span>
-<span><i style="background:var(--accent)"></i>This run</span>
-<span><i style="background:var(--bad)"></i>Worse, or over its limit</span></div>
-<div class="pairs">{_paired(report)}</div></section>
-<section><h2>Where each case went</h2>{_grid(report)}</section>
-<section><h2>Passed, by behaviour</h2><div class="pairs">{_by_behaviour(report)}</div>
-</section>
-<section><h2>Every case</h2>
-<table><tr><th>Case</th><th>Asked</th><th>Baseline</th><th>This run</th><th>Change</th></tr>
-{cases}</table></section>
-<p class="next">{e(next_step(report))}</p>
-</main></body></html>
+<title>Studio Agent evals {e(meta["commit"])}</title><style>{_STYLE}</style></head>
+<body><div class="wrap">
+<header class="hero"><h1>Studio Agent evals</h1>
+<p>This run against the baseline · generated {e(meta["at"][:16].replace("T", " "))} UTC</p>
+<div class="chips">{"".join(f"<span class='chip'>{e(c)}</span>" for c in chips)}</div></header>
+<div class="verdict {state}">{e(verdict(report))}</div>
+<section class="panel">{head("Summary")}<div class="body narrative">
+<p>{e(summary(report))}</p>
+<p><b>Baseline:</b> {e(was)}. <b>This run:</b> {e(now)}.</p>
+<p>{e(next_step(report))}</p></div></section>
+<div class="kpis">{_kpis(report)}</div>
+<section class="panel">{head("Baseline against this run", "Quality and cost, the baseline's bar above this run's on one scale.")}
+<div class="body">{legend}{_paired(report)}</div></section>
+<section class="panel">{head("Timing", "From the question to the checked answer, as a person waits in Studio.")}
+<div class="body">{timed}</div></section>
+<div class="two">
+<section class="panel">{head("Where each case went", "The baseline's result down, this run's across.")}
+<div class="body">{_grid(report)}</div></section>
+<section class="panel">{head("Pass rate by behaviour", "Each behaviour: the baseline's rate above this run's.")}
+<div class="body">{legend}{_by_behaviour(report)}</div></section>
+</div>
+<section class="panel">{head("Every case", "Worst first. The strip shows each check: " + checks + ".")}
+<table><tr><th>Case</th><th>Asked</th><th>Baseline</th><th>This run</th><th>Change</th>
+<th>Checks</th></tr>{cases}</table></section>
+</div></body></html>
 """
 
 
@@ -1117,6 +1249,9 @@ def update_baseline(
             "model": meta["model"],
             "prompt": meta["prompt"],
             "seconds": {k: round(v, 1) for k, v in report["live"]["speed"].items()},
+            "timing": {
+                k: round(v, 2) for k, v in report["live"]["timing"].items() if v is not None
+            },
             "calls": report["live"]["calls"],
             "calls_per_question": round(report["live"]["calls"] / report["live"]["questions"], 2)
             if report["live"]["questions"]

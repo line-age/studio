@@ -562,3 +562,23 @@ def test_the_command_moves_the_baseline_when_nothing_regressed(recorded, monkeyp
     assert "Baseline moved" in capsys.readouterr().out
     saved = json.loads((recorded / "baseline.json").read_text())["cases"]
     assert set(saved) == {"B01-001", "B01-002", "B01-003"}  # B01-004 was stale
+
+
+# Timing
+
+
+def test_timing_counts_only_the_last_questions_calls_from_when_it_was_asked():
+    t = run._timing([(1.0, 2.0), (10.5, 12.0), (12.5, 13.0)], start=10.0)
+    assert t == {"first_step": 2.0, "model_seconds": 2.0, "call_seconds": [1.5, 0.5]}
+    assert run._timing([(1.0, 2.0)], start=10.0) == {}
+
+
+def test_timing_gives_the_median_first_step_p50_p95_and_the_models_share():
+    repeats = [
+        {"seconds": s, "first_step": 1.0, "model_seconds": s / 2, "call_seconds": [s / 2]}
+        for s in (2.0, 4.0, 6.0, 8.0, 20.0)
+    ]
+    t = run.timing(repeats)
+    assert (t["first_step"], t["answer_p50"], t["answer_p95"]) == (1.0, 6.0, 20.0)
+    assert t["model_share"] == 50
+    assert run.timing([{"seconds": 3.0}])["first_step"] is None
