@@ -23,8 +23,7 @@ const meta = {
   },
   // FINDINGS (plan 005, phase 3), component fixes, not token questions:
   // the trigger's name ("Added to Lineage") leaves out its visible words
-  // (axe label-content-name-mismatch); the open popover is a dialog with no
-  // name (aria-dialog-name); each calendar day's name leaves out its number
+  // (axe label-content-name-mismatch); each calendar day's name leaves out its number
   // (react-day-picker's label); the muted From and To on the opened trigger's
   // muted ground are 4.32 to 1 (color-contrast, a token question for Figma).
   parameters: { a11y: { test: "todo" } },

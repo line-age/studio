@@ -55,9 +55,6 @@ export const Picked: Story = {
 
 /** Open: twelve years, those before the first one off, and no earlier page. */
 export const Open: Story = {
-  // FINDING (plan 005, phase 3): the open popover is a dialog with no name
-  // (axe aria-dialog-name). A component fix, not a token question.
-  parameters: { a11y: { test: "todo" } },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
       canvas.getByRole("button", { name: "Built from year" })
@@ -74,9 +71,6 @@ export const Open: Story = {
 /** Pick a year on the next page; it closes and shows the year. */
 export const PickAYear: Story = {
   name: "Pick a year",
-  // FINDING (plan 005, phase 3): the open popover is a dialog with no name
-  // (axe aria-dialog-name). A component fix, not a token question.
-  parameters: { a11y: { test: "todo" } },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(
       canvas.getByRole("button", { name: "Built from year" })
@@ -90,14 +84,13 @@ export const PickAYear: Story = {
     await expect(
       await canvas.findByRole("button", { name: "Built from year: 1947" })
     ).toBeVisible()
+    // It closes with a fade; Base UI's focus guards leave with it.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   },
 }
 
 /** From the keyboard: Enter opens, Tab reaches a year, Enter picks it. */
 export const Keyboard: Story = {
-  // FINDING (plan 005, phase 3): the open popover is a dialog with no name
-  // (axe aria-dialog-name). A component fix, not a token question.
-  parameters: { a11y: { test: "todo" } },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.tab()
     await userEvent.keyboard("{Enter}")
@@ -116,14 +109,13 @@ export const Keyboard: Story = {
     await expect(
       await canvas.findByRole("button", { name: "Built from year: 1925" })
     ).toBeVisible()
+    // It closes with a fade; Base UI's focus guards leave with it.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   },
 }
 
 /** Clear the year puts it back to none. */
 export const Clear: Story = {
-  // FINDING (plan 005, phase 3): the open popover is a dialog with no name
-  // (axe aria-dialog-name). A component fix, not a token question.
-  parameters: { a11y: { test: "todo" } },
   args: { value: 1937 },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(
@@ -136,5 +128,7 @@ export const Clear: Story = {
     await expect(
       await canvas.findByRole("button", { name: "Built from year" })
     ).toHaveTextContent("From")
+    // It closes with a fade; Base UI's focus guards leave with it.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   },
 }

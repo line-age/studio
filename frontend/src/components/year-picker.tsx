@@ -67,7 +67,7 @@ export function YearPicker({
         {value ?? placeholder}
         <Icon name="chevron-down" className="size-3.5 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-56">
+      <PopoverContent align="start" className="w-56" aria-label={label}>
         <div className="flex items-center justify-between">
           <Button
             variant="ghost"
