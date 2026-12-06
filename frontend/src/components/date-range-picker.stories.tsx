@@ -111,11 +111,6 @@ export const PickARange: Story = {
 
 /** From the keyboard: Enter opens, Tab reaches the chosen day, arrows move, Enter picks. */
 export const Keyboard: Story = {
-  // FINDING (plan 005, phase 3): arrows do not move focus between days.
-  // ui/calendar.tsx's CalendarDayButton makes a ref to focus the day
-  // react-day-picker marks focused, but never passes it to the Button
-  // (upstream shadcn has ref={ref}). Off the test run until that is fixed.
-  tags: ["!test"],
   args: { from: "2026-11-10" },
   play: async ({ userEvent, args }) => {
     await userEvent.tab()
