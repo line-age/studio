@@ -774,6 +774,7 @@
             "lead",
             "finding",
             "searched",
+            "search_step",
             "ask_places",
             "proposed",
             "pipeline_offer",
@@ -898,6 +899,13 @@
             }
           ],
           "default": null
+        },
+        "queries": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Queries",
+          "type": "array"
         }
       },
       "required": [

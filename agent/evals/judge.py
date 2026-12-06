@@ -800,7 +800,7 @@ _CITE_LINES = [
     re.compile("^" + re.sub(r"\\\{\w+\\\}", ".+", re.escape(line)) + "$", re.DOTALL)
     for line in CITE_LINES.values()
 ]
-CITE_KINDS = ("finding", "searched", "ask_places", "proposed")
+CITE_KINDS = ("finding", "searched", "search_step", "ask_places", "proposed")
 
 
 def _cite_line(text: str) -> bool:

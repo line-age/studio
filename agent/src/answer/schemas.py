@@ -38,6 +38,9 @@ StatementKind = Literal[
     "finding",
     # What cite searched for one attribute and did not find: journal, dates, issues read.
     "searched",
+    # One step of a search, run or not (corpus, the web, pages refused, values turned
+    # down): Studio shows these inside the search card, folded, never as a notice.
+    "search_step",
     # A search needs place names from the person first; the request is kept until then.
     "ask_places",
     # A finding the person proposed is in store now, as a candidate claim; or a pipeline
@@ -501,6 +504,8 @@ class Statement(_Strict):
     change: ChangeOffer | None = None
     # For kind search_offer: the search, for Studio to start on Search.
     search: SearchOffer | None = None
+    # For kind search_step on the web: the searches it ran, as they were sent.
+    queries: list[str] = Field(default_factory=list)
 
 
 class Answer(_Strict):

@@ -497,8 +497,8 @@ def report(
         # A search that could not run says so, with what did and did not run: it is
         # never worded as "not found".
         return [
-            Statement(kind="searched", text=text, refs=[feature])
-            for text in [line, *searched_lines(result)]
+            Statement(kind="searched", text=line, refs=[feature]),
+            *search_steps(result, feature),
         ]
     names = {section_id: subject}
     out = [finding_statement(r, None, names) for r in records]
@@ -537,9 +537,7 @@ def report(
             )
         )
     # What was searched, step by step, whatever was found: corpus first, then the web.
-    out += [
-        Statement(kind="searched", text=line, refs=[feature]) for line in searched_lines(result)
-    ]
+    out += search_steps(result, feature)
     # Passages cite read and turned down, in one line. An outage is not a verdict.
     turned_down = [
         a
@@ -550,7 +548,7 @@ def report(
         n = len(turned_down)
         out.append(
             Statement(
-                kind="searched",
+                kind="search_step",
                 text=(
                     f"cite turned down {n} other proposed value{'' if n == 1 else 's'}: the "
                     "page did not say it, it was about another line, or it was ruled out."
@@ -561,19 +559,34 @@ def report(
     return out
 
 
-def searched_lines(result: CiteResult) -> list[str]:
-    """One line a step, in code's words: whether it ran, and what it covered."""
-    lines = []
+def search_steps(result: CiteResult, feature: Ref) -> list[Statement]:
+    """One statement a step, in code's words: whether it ran, and what it covered. The web
+    step carries its searches as a list, for Studio to show one a line."""
+    out = []
     for step in result.searched:
-        lines.append(_corpus_line(step) if step.step == "corpus" else _web_line(step))
+        if step.step == "corpus":
+            out.append(Statement(kind="search_step", text=_corpus_line(step), refs=[feature]))
+        else:
+            out.append(
+                Statement(
+                    kind="search_step",
+                    text=_web_line(step),
+                    refs=[feature],
+                    queries=list(step.queries) if step.ran else [],
+                )
+            )
     refused = [n for n in result.not_read if n.source]
     if refused:
         n = len(refused)
-        lines.append(
-            f"Could not be read: {n} page{'' if n == 1 else 's'} a source refused or that "
-            "holds no text. They are not counted as searched."
+        out.append(
+            Statement(
+                kind="search_step",
+                text=f"Could not be read: {n} page{'' if n == 1 else 's'} a source refused or "
+                "that holds no text. They are not counted as searched.",
+                refs=[feature],
+            )
         )
-    return lines
+    return out
 
 
 def _corpus_line(step: CiteSearchStep) -> str:
@@ -589,15 +602,14 @@ def _web_line(step: CiteSearchStep) -> str:
     read = [s for s in step.sources if s.pages_read]
     where = ", ".join(f"{s.name} ({s.pages_read})" for s in read) or "none"
     years = f" Years asked for: {_years(step.years)}." if step.years else ""
-    words = "; ".join(step.queries)
     failed = (
         f" {len(step.errors)} kind{'' if len(step.errors) == 1 else 's'} of search error."
         if step.errors
         else ""
     )
     return one_full_stop(
-        f"Searched the web, our sources only: {n} search{'' if n == 1 else 'es'}"
-        f"{f' ({words})' if words else ''}. Pages read: {where}.{years}{failed}"
+        f"Searched the web, our sources only: {n} search{'' if n == 1 else 'es'}. "
+        f"Pages read: {where}.{years}{failed}"
     )
 
 

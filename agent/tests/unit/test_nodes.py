@@ -177,7 +177,8 @@ def test_a_search_that_failed_is_said(world):
     s01 = world["codes"]["s01"]
     chat = Chat(world, request(s01, places=["Sampleton"]), cite=FakeCite("failed"))
     out = chat.ask("Find the owner, through Sampleton.", [s01])
-    assert kinds(out)[-1] == "searched"
+    # The failure is said; the steps after it are for the search card.
+    assert "searched" in kinds(out) and kinds(out)[-1] == "search_step"
     assert out["cite"]["runs"][-1]["outcome"] == "cite could not search it"
 
 
