@@ -3,21 +3,17 @@ import { Suspense, lazy } from "react"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { Hint } from "@/components/hint"
 
+import { loadStudioMap, mapboxToken } from "./map-code"
 import { PickingBar } from "./pick-bar"
 import { AgentBar } from "./selection-bar"
 
 /*
- * The map library is large, so it loads in its own chunk after the panels
- * are on screen.
+ * The map library is large, so it loads in its own chunk, started beside
+ * the first read of the data (`preloadMap`).
  */
 const StudioMap = lazy(() =>
-  import("./studio-map").then((m) => ({ default: m.StudioMap }))
+  loadStudioMap().then((m) => ({ default: m.StudioMap }))
 )
-
-function mapboxToken(): string | null {
-  const token: unknown = import.meta.env.VITE_MAPBOX_TOKEN
-  return typeof token === "string" && token.length > 0 ? token : null
-}
 
 function Message({ title, children }: { title: string; children: string }) {
   return (
