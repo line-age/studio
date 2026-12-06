@@ -49,3 +49,20 @@ export const Caught: Story = {
     )
   },
 }
+
+function ThrowsText(): never {
+  // Something below threw a bare string, not an Error.
+  throw "the data did not read" as unknown as Error
+}
+
+/** Something threw a value that is not an Error: its words still show. */
+export const CaughtText: Story = {
+  name: "Caught, not an Error",
+  args: { children: <ThrowsText /> },
+  beforeEach: Caught.beforeEach,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("alert")).toHaveTextContent(
+      "Couldn't show this part: the data did not read"
+    )
+  },
+}

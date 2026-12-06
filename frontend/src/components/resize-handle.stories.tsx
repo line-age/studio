@@ -106,3 +106,61 @@ export const LeftEdge: Story = {
     await expect(handle).toHaveAttribute("aria-valuenow", "316")
   },
 }
+
+/** Dragged with the pointer: the width follows it, within min and max. */
+export const Dragged: Story = {
+  args: { onDraggingChange: fn() },
+  play: async ({ canvas, userEvent, args }) => {
+    const handle = canvas.getByRole("separator", { name: "List width" })
+    const box = handle.getBoundingClientRect()
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    await userEvent.pointer([
+      { keys: "[MouseLeft>]", target: handle, coords: { x, y } },
+      { target: handle, coords: { x: x + 40, y } },
+    ])
+    await expect(args.onDraggingChange).toHaveBeenLastCalledWith(true)
+    await expect(handle).toHaveAttribute("aria-valuenow", "340")
+    // Far past the widest: it stops at max.
+    await userEvent.pointer({ target: handle, coords: { x: x + 900, y } })
+    await expect(handle).toHaveAttribute("aria-valuenow", "480")
+    await userEvent.pointer({ keys: "[/MouseLeft]", target: handle })
+    await expect(args.onDraggingChange).toHaveBeenLastCalledWith(false)
+  },
+}
+
+/** Dragged on the left edge: moving left widens the panel. */
+export const DraggedOnTheLeft: Story = {
+  name: "Dragged on the left",
+  args: { edge: "left", label: "Details width" },
+  play: async ({ canvas, userEvent }) => {
+    const handle = canvas.getByRole("separator", { name: "Details width" })
+    const box = handle.getBoundingClientRect()
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    await userEvent.pointer([
+      { keys: "[MouseLeft>]", target: handle, coords: { x, y } },
+      { target: handle, coords: { x: x - 20, y } },
+      { keys: "[/MouseLeft]", target: handle },
+    ])
+    await expect(handle).toHaveAttribute("aria-valuenow", "320")
+  },
+}
+
+/** A right click is not a drag: moving after it changes nothing. */
+export const RightClick: Story = {
+  name: "Right click",
+  play: async ({ canvas, userEvent, args }) => {
+    const handle = canvas.getByRole("separator", { name: "List width" })
+    const box = handle.getBoundingClientRect()
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    await userEvent.pointer([
+      { keys: "[MouseRight>]", target: handle, coords: { x, y } },
+      { target: handle, coords: { x: x + 40, y } },
+      { keys: "[/MouseRight]", target: handle },
+    ])
+    await expect(args.onResize).not.toHaveBeenCalled()
+    await expect(handle).toHaveAttribute("aria-valuenow", "300")
+  },
+}
