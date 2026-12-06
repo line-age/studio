@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react"
 
 import { CheckMark } from "@/components/check-mark"
-import { Icon } from "@/components/icons/icon"
+import { Disclosure } from "@/components/disclosure"
 import { cn } from "@/lib/utils"
 
 /**
@@ -61,19 +61,7 @@ export function PipelineRow({
       {...props}
     >
       {onToggle ? (
-        <span
-          aria-hidden="true"
-          onClick={(event) => {
-            event.stopPropagation()
-            onToggle()
-          }}
-          className="-m-1 flex p-1 text-muted-foreground"
-        >
-          <Icon
-            name={expanded ? "chevron-down" : "chevron-right"}
-            className="size-3.5"
-          />
-        </span>
+        <Disclosure expanded={expanded ?? false} onToggle={onToggle} />
       ) : (
         <span aria-hidden="true" className="w-3.5 shrink-0" />
       )}

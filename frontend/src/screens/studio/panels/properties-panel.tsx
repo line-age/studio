@@ -30,7 +30,7 @@ import { citedCount, PIPELINE_ROW, proposedEndsFor } from "@/data/evidence"
 import { useSectionDetail } from "@/data/detail-store"
 import type { Geometry, Section, SectionLink } from "@/data/schema"
 import { Button } from "@/components/ui/button"
-import { isActivate, moveRovingFocus } from "@/lib/roving"
+import { disclosureKey, isActivate, moveRovingFocus } from "@/lib/roving"
 import { cn } from "@/lib/utils"
 
 import { AddToAgentMenu, useSelectionAttachments } from "../add-to-agent"
@@ -161,12 +161,8 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
     } else if (event.key === "Enter") {
       event.preventDefault()
       pick(section)
-    } else if (event.key === "ArrowRight" && !open) {
-      event.preventDefault()
-      toggleExpanded(section.id)
-    } else if (event.key === "ArrowLeft" && open) {
-      event.preventDefault()
-      toggleExpanded(section.id)
+    } else {
+      disclosureKey(event, open, () => toggleExpanded(section.id))
     }
   }
 
