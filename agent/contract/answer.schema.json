@@ -403,6 +403,101 @@
       "title": "FindingFlag",
       "type": "object"
     },
+    "Fit": {
+      "additionalProperties": false,
+      "description": "Where the map goes. One of: a place's bounds (west, south, east, north), these\nsections, this pipeline, or the selection as it is.",
+      "properties": {
+        "place": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Place"
+        },
+        "bounds": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bounds"
+        },
+        "section_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Section Ids",
+          "type": "array"
+        },
+        "pipeline_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipeline Id"
+        },
+        "selection": {
+          "default": false,
+          "title": "Selection",
+          "type": "boolean"
+        }
+      },
+      "title": "Fit",
+      "type": "object"
+    },
+    "FoundPart": {
+      "additionalProperties": false,
+      "description": "One part of a rule, taken alone: its words and the sections it finds.",
+      "properties": {
+        "words": {
+          "title": "Words",
+          "type": "string"
+        },
+        "section_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Section Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "words",
+        "section_ids"
+      ],
+      "title": "FoundPart",
+      "type": "object"
+    },
     "Hint": {
       "additionalProperties": false,
       "description": "A lead handed to cite with a citation request: where to look, not what is true.",
@@ -786,7 +881,8 @@
             "changed",
             "traced",
             "asked_before",
-            "asked_again"
+            "asked_again",
+            "view_change"
           ],
           "title": "Kind",
           "type": "string"
@@ -902,6 +998,17 @@
           ],
           "default": null
         },
+        "view": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewChange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "queries": {
           "items": {
             "type": "string"
@@ -915,6 +1022,79 @@
         "text"
       ],
       "title": "Statement",
+      "type": "object"
+    },
+    "ViewChange": {
+      "additionalProperties": false,
+      "description": "A change to the view, for Studio to make as a click would. Nothing in store\nchanges. The sections are the set a rule found across the network; Studio selects\nthe ones the screen shows and words the line with its own counts.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "told": {
+          "title": "Told",
+          "type": "boolean"
+        },
+        "select": {
+          "anyOf": [
+            {
+              "enum": [
+                "replace",
+                "add",
+                "narrow",
+                "drop"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Select"
+        },
+        "section_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Section Ids",
+          "type": "array"
+        },
+        "rule": {
+          "default": "",
+          "title": "Rule",
+          "type": "string"
+        },
+        "cut_short": {
+          "default": false,
+          "title": "Cut Short",
+          "type": "boolean"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/FoundPart"
+          },
+          "title": "Parts",
+          "type": "array"
+        },
+        "fit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "told"
+      ],
+      "title": "ViewChange",
       "type": "object"
     },
     "YearsBasis": {
@@ -966,7 +1146,7 @@
   "description": "Only an answer that passed the grounding check is `checked`, and Studio shows no\nother.",
   "properties": {
     "version": {
-      "default": 2,
+      "default": 3,
       "title": "Version",
       "type": "integer"
     },

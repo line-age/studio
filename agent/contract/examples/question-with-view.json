@@ -1,0 +1,15 @@
+{
+  "words": "of these, only the ones with no owner",
+  "about": [],
+  "network": "gas",
+  "action": null,
+  "view": {
+    "selected": 143,
+    "selected_by": "in New York and in no pipeline",
+    "scope": "all",
+    "filters": [
+      "State: New York"
+    ],
+    "query": null
+  }
+}

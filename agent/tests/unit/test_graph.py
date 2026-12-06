@@ -126,6 +126,7 @@ def test_two_bad_drafts_end_with_the_fixed_line(world):
             "edit": None,
             "change": None,
             "search": None,
+            "view": None,
             "queries": [],
         }
     ]

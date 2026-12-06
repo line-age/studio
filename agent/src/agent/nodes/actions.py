@@ -17,15 +17,15 @@ from src.tools.views import with_merged
 
 
 def _cards_in(state: AgentState) -> set[str]:
-    """The ids of every card in this thread: change and search offers, and the handles
-    of what cite found."""
+    """The ids of every card in this thread: change and search offers, changes to the
+    view, and the handles of what cite found."""
     ids = set(((state.get("cite") or {}).get("findings") or {}).keys())
     for m in state["messages"]:
         if not isinstance(m, AIMessage):
             continue
         answer = (m.additional_kwargs or {}).get("answer") or {}
         for st in answer.get("statements") or []:
-            for field in ("change", "search"):
+            for field in ("change", "search", "view"):
                 if st.get(field):
                     ids.add(st[field]["id"])
     return ids

@@ -175,6 +175,34 @@ def find(
     return found, [words for words, _ in given]
 
 
+# The rule said when none was given: every section there is.
+EVERY = "in the network"
+
+
+def found_set(
+    sections: list[Found],
+    found: list[Found],
+    rules: Rules,
+    lacking_ids: set[str] | None,
+    cut: bool,
+) -> dict[str, Any]:
+    """The whole found set by id, with its rule in words: what the screen may select.
+    Nothing found by several rules together: each rule alone too, so the person sees
+    which one emptied it."""
+    given = parts(rules, lacking_ids)
+    alone = (
+        [{"words": words, "ids": [s.id for s in sections if test(s)]} for words, test in given]
+        if not found and len(given) > 1
+        else []
+    )
+    return {
+        "ids": [s.id for s in found],
+        "rule": " and ".join(words for words, _ in given) or EVERY,
+        "parts": alone,
+        "cut": cut,
+    }
+
+
 def town_named(
     words: str, sections: list[Found], within_km: float | None = None
 ) -> places.Place | str:

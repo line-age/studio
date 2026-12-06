@@ -1,0 +1,384 @@
+"""A change to the view asked for in words (view_flow.py): code reads the verb, the set
+is the one find_sections found, and nothing in store changes. On the invented world."""
+
+import pytest
+
+from evals.world import FakeStore, load_world
+from src.agent.graph import build_graph
+from src.answer.schemas import Answer
+from src.flows import view_flow
+from src.flows.view_flow import Intent, read_intent
+from tests.support import recording, scripted, studio_message
+
+
+@pytest.fixture
+def world():
+    return load_world("small")
+
+
+WORKED_OUT = {
+    "statements": [
+        {
+            "kind": "worked_out",
+            "text": "",
+            "refs": [{"key": "w1", "type": "worked_out", "id": "W1"}],
+        }
+    ]
+}
+
+
+def ask(world, model, words, about=(), view=None, action=None, graph=None, config=None, id="q1"):
+    store = FakeStore(world)
+    graph = graph or build_graph(store=store.client(), model=model)
+    question = {"words": words, "about": [{"kind": "section", "id": i} for i in about]}
+    if view is not None:
+        question["view"] = view
+    if action is not None:
+        question["action"] = action
+    out = graph.invoke({"messages": [studio_message(words, question, id=id)]}, config)
+    return Answer.model_validate(out["answer"]), out, store
+
+
+def in_oklahoma(world):
+    from src.worked_out import network, states
+
+    sections = network.sections_of(FakeStore(world).client().sections().rows)
+    return [s.id for s in sections if "Oklahoma" in states.states_of(s.lines)]
+
+
+# Reading the verb ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("words", "kind"),
+    [
+        ("Select all sections without a pipeline in New York", "replace"),
+        ("highlight every section in Oklahoma", "replace"),
+        ("please select the sections first shown in 1932", "replace"),
+        ("Can you select all sections in the state of New York?", "replace"),
+        ("could you please highlight sections with no owner", "replace"),
+        ("tick the sections longer than 50 km", "replace"),
+        ("also add Pennsylvania", "add"),
+        ("add the sections in no pipeline in Ohio", "add"),
+        ("also select the ones in Kansas", "add"),
+        ("select the ones in Kansas too", "add"),
+        ("include those near Tulsa", "add"),
+        ("of these, only the ones with no owner", "narrow"),
+        ("Of those keep the ones in Texas", "narrow"),
+        ("narrow to sections with a proposal waiting", "narrow"),
+        ("keep only the ones first shown by 1940", "narrow"),
+        ("select only the ones in Ohio from these", "narrow"),
+        ("drop the ones longer than 50 km", "drop"),
+        ("deselect the sections in Kansas", "drop"),
+        ("take away those in no pipeline", "drop"),
+        ("remove the ones in Texas", "drop"),
+    ],
+)
+def test_a_command_is_read_by_the_words_that_open_it(words, kind):
+    assert read_intent(words) == Intent(kind)
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "Which sections are in New York?",
+        "How many sections have no owner?",
+        "show me the sections in New York",
+        "How do I select several sections?",
+        "what does highlight mean here",
+        "Sections in Oklahoma",
+        "I want to see what is selected",
+        "Who owns this section?",
+        # A change to the data is change_flow's, never the view's.
+        "add these to the pipeline Example trunk line",
+        "add it to that pipeline",
+        "remove these from the pipeline",
+        "take these out of their pipeline and add them to it",
+        "set the owner to Example Co.",
+    ],
+)
+def test_a_question_and_a_change_to_the_data_are_never_a_command(words):
+    assert read_intent(words) is None
+
+
+@pytest.mark.parametrize(
+    ("words", "place"),
+    [
+        ("zoom to New York", "New York"),
+        ("Zoom in on Tulsa, Oklahoma.", "Tulsa, Oklahoma"),
+        ("please go to the state of Kansas", "the state of Kansas"),
+        ("fit the map to this", "this"),
+        ("can you zoom to the selection?", "the selection?"),
+        ("move the map to Moffat", "Moffat"),
+    ],
+)
+def test_moving_the_map_is_read_with_its_place(words, place):
+    assert read_intent(words) == Intent("zoom", place)
+
+
+# Told to: the set is the change ----------------------------------------------------------
+
+
+def test_told_to_select_the_found_set_is_the_whole_answer(world):
+    model = scripted([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
+
+    answer, out, _ = ask(world, model, "Select every section in Oklahoma")
+
+    [statement] = answer.statements
+    assert statement.kind == "view_change" and answer.checked
+    view = statement.view
+    assert (view.told, view.select, view.rule) == (True, "replace", "in Oklahoma")
+    assert view.section_ids == in_oklahoma(world) and len(view.section_ids) == 6
+    assert view.fit is None and view.parts == [] and not view.cut_short
+    assert statement.text == "Found 6 sections in Oklahoma, for Studio to select."
+    assert out["tools"] == ["find_sections"]
+
+
+@pytest.mark.parametrize(
+    ("words", "select", "said"),
+    [
+        ("also add the ones in Oklahoma", "add", "to add to the selection"),
+        ("of these, only the ones in Oklahoma", "narrow", "to narrow the selection to"),
+        ("drop the ones in Oklahoma", "drop", "to take out of the selection"),
+    ],
+)
+def test_adding_narrowing_and_taking_away_carry_the_new_rule_alone(world, words, select, said):
+    model = scripted([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, words, view={"selected": 9})
+
+    [statement] = answer.statements
+    assert statement.view.select == select and statement.view.told
+    assert statement.view.section_ids == in_oklahoma(world)
+    assert statement.text == f"Found 6 sections in Oklahoma, for Studio {said}."
+
+
+def test_a_draft_that_fails_its_check_does_not_stop_a_selection_the_tool_found(world):
+    wrong = {"statements": [{"kind": "answer", "text": "There are 999 of them.", "refs": []}]}
+    model = scripted([("find_sections", {"in_pipeline": False})], wrong)
+
+    answer, _, _ = ask(world, model, "highlight the sections in no pipeline")
+
+    assert [s.kind for s in answer.statements] == ["view_change"]
+    assert answer.statements[0].view.rule == "in no pipeline"
+
+
+def test_no_rule_given_selects_every_section_and_says_so(world):
+    model = scripted([("find_sections", {})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "select every section")
+
+    view = answer.statements[0].view
+    assert len(view.section_ids) == 20 and view.rule == "in the network"
+
+
+def test_told_to_select_with_no_rule_found_selects_nothing_and_says_why(world):
+    s01 = world["codes"]["s01"]
+    draft = {
+        "statements": [
+            {
+                "kind": "unknown",
+                "text": "No source says who owns it.",
+                "refs": [{"key": "f1", "type": "feature", "id": s01}],
+                "attribute": "owner",
+            }
+        ]
+    }
+
+    answer, _, _ = ask(world, scripted(draft), "select the nice ones", [s01])
+
+    assert [s.kind for s in answer.statements] == ["unknown", "refusal"]
+    assert answer.statements[-1].text == view_flow.LINES["no_rule"]
+    assert all(s.view is None for s in answer.statements)
+
+
+def test_nothing_found_by_two_rules_gives_each_rule_alone(world):
+    model = scripted([("find_sections", {"state": "Oklahoma", "first_shown": 1800})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "select sections in Oklahoma first shown in 1800")
+
+    view = answer.statements[0].view
+    assert view.section_ids == [] and view.rule == "first shown on the 1800 map and in Oklahoma"
+    assert [(p.words, len(p.section_ids)) for p in view.parts] == [
+        ("first shown on the 1800 map", 0),
+        ("in Oklahoma", 6),
+    ]
+
+
+# Asked: a button -------------------------------------------------------------------------
+
+
+def test_a_question_keeps_its_answer_and_gains_the_set_as_a_button(world):
+    model = scripted([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "Which sections are in Oklahoma?")
+
+    assert [s.kind for s in answer.statements] == ["worked_out", "view_change"]
+    assert answer.statements[0].text.startswith("Sections in Oklahoma: 6 of the 20")
+    view = answer.statements[1].view
+    assert (view.told, view.select) == (False, "replace")
+    assert view.section_ids == in_oklahoma(world)
+    assert answer.statements[1].text == "Found 6 sections in Oklahoma, offered to select."
+
+
+def test_a_question_that_finds_nothing_by_one_rule_offers_nothing(world):
+    model = scripted([("find_sections", {"first_shown": 1800})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "Which sections first appear in 1800?")
+
+    assert [s.kind for s in answer.statements] == ["worked_out"]
+
+
+def test_a_question_about_what_is_attached_offers_nothing(world):
+    s01 = world["codes"]["s01"]
+    draft = {
+        "statements": [
+            {
+                "kind": "unknown",
+                "text": "",
+                "refs": [{"key": "f1", "type": "feature", "id": s01}],
+                "attribute": "owner",
+            }
+        ]
+    }
+
+    answer, _, _ = ask(world, scripted(draft), "Who owns this section?", [s01])
+
+    assert [s.kind for s in answer.statements] == ["unknown"]
+
+
+# What the model is told ------------------------------------------------------------------
+
+
+def test_the_model_is_told_the_selection_in_counts_and_what_a_command_needs(world):
+    model = recording([("find_sections", {"lacking": "owner"})], WORKED_OUT)
+    view = {"selected": 143, "selected_by": "in New York and in no pipeline"}
+
+    ask(world, model, "of these, only the ones with no owner", view=view)
+
+    first = model.sent[0]
+    assert (
+        "143 sections are selected, selected by the rule: in New York and in no pipeline" in first
+    )
+    assert "only the new rule: Studio takes it to the selection" in first
+
+
+def test_a_plain_question_says_nothing_about_selecting(world):
+    model = recording([("find_sections", {"lacking": "owner"})], WORKED_OUT)
+
+    ask(world, model, "How many sections have no owner?")
+
+    assert "telling you to change which sections" not in model.sent[0]
+    assert "are selected" not in model.sent[0]
+
+
+# Moving the map: no model ----------------------------------------------------------------
+
+
+def test_zoom_to_a_state_gives_its_bounds_and_needs_no_model(world):
+    answer, out, store = ask(world, scripted(), "zoom to the state of Oklahoma")
+
+    [statement] = answer.statements
+    fit = statement.view.fit
+    assert statement.kind == "view_change" and statement.view.told
+    assert statement.view.select is None and statement.view.section_ids == []
+    assert fit.place == "Oklahoma" and statement.text == "Moved the map to Oklahoma."
+    west, south, east, north = fit.bounds
+    assert -104 < west < east < -94 and 33 < south < north < 38
+    assert out["tools"] == [] and store.requests == []
+
+
+def test_zoom_to_a_town_gives_a_box_around_it(world):
+    answer, _, _ = ask(world, scripted(), "zoom to Moffat, Colorado")
+
+    fit = answer.statements[0].view.fit
+    assert fit.place == "Moffat, Colorado"
+    west, south, east, north = fit.bounds
+    assert east - west == pytest.approx(0.5) and north - south == pytest.approx(0.5)
+
+
+def test_a_town_in_several_states_is_the_one_near_the_network_or_is_asked(world):
+    answer, _, _ = ask(world, scripted(), "go to Temple")
+
+    [statement] = answer.statements
+    assert statement.kind == "clarify" and statement.view is None
+    assert statement.text.startswith("There are towns called Temple in ")
+    assert statement.text.endswith("Which one?")
+
+
+def test_zoom_to_what_is_attached_or_to_the_selection(world):
+    s01, s02 = world["codes"]["s01"], world["codes"]["s02"]
+
+    attached, _, _ = ask(world, scripted(), "zoom to these", [s01, s02])
+    selection, _, _ = ask(world, scripted(), "zoom to the selection")
+    nothing_attached, _, _ = ask(world, scripted(), "fit the map to this")
+
+    assert attached.statements[0].view.fit.section_ids == [s01, s02]
+    assert selection.statements[0].view.fit.selection
+    assert nothing_attached.statements[0].view.fit.selection
+
+
+def test_a_place_that_is_none_gets_the_fixed_line(world):
+    answer, _, _ = ask(world, scripted(), "zoom to Exampleton")
+
+    [statement] = answer.statements
+    assert (statement.kind, statement.text) == ("refusal", view_flow.LINES["no_place"])
+
+
+# What came of it -------------------------------------------------------------------------
+
+
+def test_what_came_of_a_view_change_is_recorded_and_can_be_undone(world):
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    store = FakeStore(world)
+    model = scripted([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
+    graph = build_graph(store=store.client(), model=model)
+    graph.checkpointer = InMemorySaver()
+    config = {"configurable": {"thread_id": "t1"}}
+    answer, _, _ = ask(world, model, "select the sections in Oklahoma", graph=graph, config=config)
+    offer = answer.statements[0].view.id
+
+    for n, (state, line) in enumerate(
+        [("done", "Done."), ("undone", "Undone. The view is as it was.")]
+    ):
+        said, _, _ = ask(
+            world,
+            model,
+            "",
+            action={"kind": "outcome", "offer": offer, "state": state, "detail": "Selected 6"},
+            graph=graph,
+            config=config,
+            id=f"o{n}",
+        )
+        assert [(s.kind, s.text) for s in said.statements] == [("changed", line)]
+
+
+def test_nothing_is_ever_written_for_a_view_change(world):
+    model = scripted([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
+
+    _, _, store = ask(world, model, "select the sections in Oklahoma")
+
+    assert all(r.startswith("/") for r in store.requests)
+    assert not [r for r in store.requests if "POST" in r or "bundles" in r]
+
+
+def test_store_failing_while_a_town_is_placed_is_said_as_that(world):
+    from src.answer.render import FIXED_LINES
+
+    store = FakeStore(world, fail="unreachable")
+    graph = build_graph(store=store.client(), model=scripted())
+    words = "zoom to Temple"
+    out = graph.invoke({"messages": [studio_message(words, {"words": words}, id="q1")]})
+
+    assert out["answer"]["statements"][0]["text"] == FIXED_LINES["store_unreachable"]
+
+
+def test_a_change_to_the_data_code_cannot_read_is_still_refused(world):
+    from src.flows import change_flow
+
+    answer, _, _ = ask(world, scripted(), "set the line to something else")
+
+    assert [(s.kind, s.text) for s in answer.statements] == [
+        ("refusal", change_flow.LINES["cannot_read"])
+    ]

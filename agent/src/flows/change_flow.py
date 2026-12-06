@@ -64,6 +64,7 @@ OUTCOME_LINES = {
     "failed": "Couldn't save. Nothing was changed.",
     "out_of_date": "Out of date. Nothing was changed.",
     "dismissed": "Dismissed. Nothing was written.",
+    "undone": "Undone. The view is as it was.",
 }
 
 # The words -------------------------------------------------------------------------------

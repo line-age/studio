@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.agent.config import CITE_PAGE_READS, CITE_WEB_SEARCHES
 
-CONTRACT_VERSION = 2
+CONTRACT_VERSION = 3
 
 StatementKind = Literal[
     # The answer in the model's own words; every value in it was read this turn
@@ -69,6 +69,10 @@ StatementKind = Literal[
     "asked_before",
     # An earlier question asked again: code's line, then the answer read now (R16).
     "asked_again",
+    # A change to what the screen shows (the selection, where the map is), never to the
+    # data: code's, from a set a rule found (view_flow.py). Studio makes it as a click
+    # would, at once when the person told it to, on a button when they asked.
+    "view_change",
 ]
 # Kinds whose text is written by code, never by the model, and which carry no reference.
 FIXED_KINDS: frozenset[str] = frozenset(
@@ -99,7 +103,8 @@ class QuestionItem(_Strict):
     on: Where | None = None
 
 
-OutcomeState = Literal["done", "declined", "failed", "out_of_date", "dismissed"]
+# undone: a change to the view, put back by the person.
+OutcomeState = Literal["done", "declined", "failed", "out_of_date", "dismissed", "undone"]
 
 
 class Action(_Strict):
@@ -108,8 +113,8 @@ class Action(_Strict):
     propose: write a finding to store as a candidate claim, on its section or, by
     `target`, on the pipeline that section is confirmed part of.
     search: start the search a search_offer in this thread offered, by its id.
-    outcome: what came of a card (a change offer, a search offer, a finding), by its id
-    or handle: recorded in the thread, so every reader sees the card's state. Nothing is
+    outcome: what came of a card (a change offer, a search offer, a finding, a change
+    to the view), by its id or handle: recorded in the thread, so every reader sees the card's state. Nothing is
     written to store; a change was made by Studio, as the person, before this is sent.
     fresh_start: drop the conversation's messages, keep what cite found."""
 
@@ -130,9 +135,24 @@ class Action(_Strict):
 NETWORKS = ("gas", "oil", "refined", "electric", "road", "water")
 
 
+class Looking(_Strict):
+    """What the screen shows when the question is asked, as counts and words, never ids:
+    the Agent says what it is told here and reads no section from it."""
+
+    # How many sections are selected, and the rule that selected them when the chat did.
+    selected: int = 0
+    selected_by: str | None = None
+    # The switch above the list.
+    scope: Literal["all", "pipelines", "unplaced"] | None = None
+    # Each filter in force, as the Filters panel words it ("State: New York").
+    filters: list[str] = Field(default_factory=list)
+    # What is typed in the search box.
+    query: str | None = None
+
+
 class Question(_Strict):
-    """Everything a question carries. The selection, the map view and the filters are
-    not sent: "this" means what is attached."""
+    """Everything a question carries. "This" means what is attached; the screen is told
+    in `view`, in words and counts, and no section is read from it."""
 
     words: str
     about: list[QuestionItem] = Field(default_factory=list)
@@ -140,6 +160,7 @@ class Question(_Strict):
     # refused, never read across every network.
     network: str | None = None
     action: Action | None = None
+    view: Looking | None = None
 
 
 # The draft: what the model writes ---------------------------------------------------------
@@ -491,6 +512,45 @@ class SearchOffer(_Strict):
     pages: int = CITE_PAGE_READS
 
 
+class FoundPart(_Strict):
+    """One part of a rule, taken alone: its words and the sections it finds."""
+
+    words: str
+    section_ids: list[str]
+
+
+class Fit(_Strict):
+    """Where the map goes. One of: a place's bounds (west, south, east, north), these
+    sections, this pipeline, or the selection as it is."""
+
+    place: str | None = None
+    bounds: tuple[float, float, float, float] | None = None
+    section_ids: list[str] = Field(default_factory=list)
+    pipeline_id: str | None = None
+    selection: bool = False
+
+
+class ViewChange(_Strict):
+    """A change to the view, for Studio to make as a click would. Nothing in store
+    changes. The sections are the set a rule found across the network; Studio selects
+    the ones the screen shows and words the line with its own counts."""
+
+    id: str
+    # True: the person told the Agent to, so Studio makes it when it arrives. False:
+    # they asked a question, and it is a button under the answer.
+    told: bool
+    # What the found set does to the selection; None when only the map moves.
+    select: Literal["replace", "add", "narrow", "drop"] | None = None
+    section_ids: list[str] = Field(default_factory=list)
+    # The rule in code's words ("in New York and in no pipeline").
+    rule: str = ""
+    # Store's list was cut off: the set may be incomplete.
+    cut_short: bool = False
+    # Nothing found by several rules together: each rule alone.
+    parts: list[FoundPart] = Field(default_factory=list)
+    fit: Fit | None = None
+
+
 class Statement(_Strict):
     kind: StatementKind
     text: str
@@ -511,6 +571,8 @@ class Statement(_Strict):
     change: ChangeOffer | None = None
     # For kind search_offer: the search, for Studio to start on Search.
     search: SearchOffer | None = None
+    # For kind view_change: the change, for Studio to make.
+    view: ViewChange | None = None
     # For kind search_step on the web: the searches it ran, as they were sent.
     queries: list[str] = Field(default_factory=list)
 

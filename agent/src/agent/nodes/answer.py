@@ -39,7 +39,7 @@ from src.answer.schemas import NETWORKS, Answer, Draft, DraftRef, Question, Ref,
 from src.answer.tracer import name_tracers
 from src.clients import model_errors
 from src.clients.store_client import StoreError
-from src.flows import change_flow, cite_flow
+from src.flows import change_flow, cite_flow, view_flow
 from src.prompts.retry import RETRY
 from src.tools import BY_NAME
 from src.tools.question import QuestionContext, run_tool
@@ -271,6 +271,23 @@ def _cut_off(error: Exception) -> bool:
     return getattr(message, "response_metadata", {}).get("stop_reason") == "max_tokens"
 
 
+def _zoom(deps: Deps, question: Question, place: str, message: HumanMessage, seen: int) -> dict:
+    """Move the map where the person said. No model; store is read only for a town
+    whose name is in several states."""
+    from src.worked_out import network
+
+    def sections():
+        return network.sections_of(deps.store.sections(network=question.network).rows)
+
+    try:
+        statement = view_flow.zoom(question, place, sections)
+    except StoreError as error:
+        return finish(
+            failure(STORE_FAILURES.get(error.kind, "store_unreachable")), message, [], seen
+        )
+    return finish(Answer(statements=[statement]), message, [], seen)
+
+
 def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
     store, cite = deps.store, deps.cite
     seen = len(state["messages"])
@@ -302,7 +319,12 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
         # Deciding what a tool proposed is a person's, in the inbox (R12).
         line = Statement(kind="refusal", text=change_flow.LINES["person_decides"])
         return finish(Answer(statements=[line]), message, [], seen)
-    if change_flow.sounds_like_a_change(question.words):
+    # What the person told the Agent to do to the view, read before a change to the
+    # data is refused: "add the sections in no pipeline" selects, and changes nothing.
+    intent = view_flow.read_intent(question.words)
+    if intent is not None and intent.kind == "zoom":
+        return _zoom(deps, question, intent.place, message, seen)
+    if intent is None and change_flow.sounds_like_a_change(question.words):
         # A change code could not read: a fixed line, never a wrong card (R9).
         line = Statement(kind="refusal", text=change_flow.LINES["cannot_read"])
         return finish(Answer(statements=[line]), message, [], seen)
@@ -365,6 +387,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
     shown = {"id": steering, "name": names.get(steering, "a section")} if steering else None
     prompt = (
         _prompt(question, shown, carried=bool(carried))
+        + view_flow.note_for(question, intent)
         + (cite_flow.so_far(cite_state, names) if cite is not None else "")
         + _history(state["messages"], message)
         + _earlier(earlier)
@@ -402,11 +425,20 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
             return finish(failure(line), message, tools, seen, blocked, steps=steps)
         run = result["messages"][len(messages) :]
         tools += [c["name"] for m in run if isinstance(m, AIMessage) for c in m.tool_calls]
-        artifacts += [m.artifact for m in run if isinstance(m, ToolMessage) and m.artifact]
+        run_artifacts = [m.artifact for m in run if isinstance(m, ToolMessage) and m.artifact]
+        artifacts += run_artifacts
 
         if _all_gone(question, artifacts):
             answer_ = Answer(statements=[Statement(kind="failure", text=FIXED_LINES["not_found"])])
             return finish(answer_, message, tools, seen, steps=steps)
+
+        found = view_flow.latest_found(artifacts)
+        if intent is not None and found is not None:
+            # Told to, and a rule found the set: the change is the whole answer, and
+            # Studio words it. The model's sentence about the set is not needed.
+            steps.reads(run_artifacts, set())
+            change = view_flow.change_of(found, intent)
+            return finish(Answer(statements=[change]), message, tools, seen, blocked, steps)
 
         steps.start("Checking the answer")
         draft = result.get("structured_response")
@@ -454,7 +486,16 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
                 return with_search(
                     deps, state, draft, rendered, read, message, tools, seen, blocked, steps
                 )
-            return finish(say_once(rendered), message, tools, seen, blocked, steps=steps)
+            rendered = say_once(rendered)
+            if intent is not None:
+                # Told to select, and no rule found a set: nothing is selected (R5).
+                rendered.statements.append(
+                    Statement(kind="refusal", text=view_flow.LINES["no_rule"])
+                )
+            elif found is not None and (change := view_flow.change_of(found, None)):
+                # Asked: the same set as a button. Nothing moves until it is pressed.
+                rendered.statements.append(change)
+            return finish(rendered, message, tools, seen, blocked, steps=steps)
         blocked.append(
             [
                 *problems,

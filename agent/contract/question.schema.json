@@ -2,7 +2,7 @@
   "$defs": {
     "Action": {
       "additionalProperties": false,
-      "description": "A button the person pressed, not words: code acts on it, no model reads it.\n\npropose: write a finding to store as a candidate claim, on its section or, by\n`target`, on the pipeline that section is confirmed part of.\nsearch: start the search a search_offer in this thread offered, by its id.\noutcome: what came of a card (a change offer, a search offer, a finding), by its id\nor handle: recorded in the thread, so every reader sees the card's state. Nothing is\nwritten to store; a change was made by Studio, as the person, before this is sent.\nfresh_start: drop the conversation's messages, keep what cite found.",
+      "description": "A button the person pressed, not words: code acts on it, no model reads it.\n\npropose: write a finding to store as a candidate claim, on its section or, by\n`target`, on the pipeline that section is confirmed part of.\nsearch: start the search a search_offer in this thread offered, by its id.\noutcome: what came of a card (a change offer, a search offer, a finding, a change\nto the view), by its id or handle: recorded in the thread, so every reader sees the card's state. Nothing is\nwritten to store; a change was made by Studio, as the person, before this is sent.\nfresh_start: drop the conversation's messages, keep what cite found.",
       "properties": {
         "kind": {
           "enum": [
@@ -58,7 +58,8 @@
                 "declined",
                 "failed",
                 "out_of_date",
-                "dismissed"
+                "dismissed",
+                "undone"
               ],
               "type": "string"
             },
@@ -86,6 +87,67 @@
         "kind"
       ],
       "title": "Action",
+      "type": "object"
+    },
+    "Looking": {
+      "additionalProperties": false,
+      "description": "What the screen shows when the question is asked, as counts and words, never ids:\nthe Agent says what it is told here and reads no section from it.",
+      "properties": {
+        "selected": {
+          "default": 0,
+          "title": "Selected",
+          "type": "integer"
+        },
+        "selected_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Selected By"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "enum": [
+                "all",
+                "pipelines",
+                "unplaced"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scope"
+        },
+        "filters": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Filters",
+          "type": "array"
+        },
+        "query": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Query"
+        }
+      },
+      "title": "Looking",
       "type": "object"
     },
     "QuestionItem": {
@@ -178,7 +240,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Everything a question carries. The selection, the map view and the filters are\nnot sent: \"this\" means what is attached.",
+  "description": "Everything a question carries. \"This\" means what is attached; the screen is told\nin `view`, in words and counts, and no section is read from it.",
   "properties": {
     "words": {
       "title": "Words",
@@ -207,6 +269,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/Action"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "view": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Looking"
         },
         {
           "type": "null"

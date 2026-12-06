@@ -96,6 +96,8 @@ def find_sections(
         "network": len(sections),
         "context_features": [named[i].stub() for i in fact.rests_on],
         "worked_out": [fact.model_dump()],
+        # Every section found, for the screen to select (view_flow.py). Not for the model.
+        "found": network.found_set(sections, found, rules, lacking_ids, cut),
     }
     return json.dumps(view, ensure_ascii=False), artifact
 
