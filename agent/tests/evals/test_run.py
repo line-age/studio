@@ -125,7 +125,7 @@ def test_the_default_command_costs_nothing_and_writes_a_page(recorded, monkeypat
     monkeypatch.setattr(run, "load", lambda ids=None: four({c.id: c for c in load(["B01"])}))
     run.main([])
     out = capsys.readouterr().out
-    assert "VERDICT: Safe to merge" in out and "not measured (replay)" in out
+    assert "VERDICT: Safe to merge" in out and "answers from recordings, free" in out
     assert "LangSmith: not uploaded" in out
     page = next((recorded / "runs").glob("*.html"))
     assert "Safe to merge" in page.read_text()
@@ -250,8 +250,8 @@ def test_a_case_passes_on_a_majority_of_repeats():
 def test_with_no_baseline_every_case_is_reported_and_nothing_compared():
     report = run.read(result(a=("person", "dev", [False])), None)
     assert report["compare"] is None and report["gates"] == []
-    assert "a  fails (no baseline to compare with)" in run.text(report)
-    assert "Wrong:  Left out what it must say" in run.text(report)
+    assert "New, fails" in run.text(report)
+    assert "- Left out what it must say" in run.text(report)
     assert "no baseline yet" in run.next_step(report)
 
 
@@ -262,7 +262,7 @@ def test_by_kind_counts_each_kind_and_the_cases_with_none():
     now["cases"]["a"]["kind"] = now["cases"]["b"]["kind"] = "search"
     report = run.read(now, None)
     assert report["by_kind"] == {"search": (1, 2), None: (1, 1)}
-    assert f"{run.KINDS['search']} 1 / 2" in run.text(report)
+    assert "Kind: Search" in run.text(report)
 
 
 # Honest: four counts, each apart
@@ -328,7 +328,7 @@ def test_speed_is_not_measured_on_a_replay_and_gates_on_a_live_run():
     slow["meta"]["mode"] = "live"
     report = run.read(slow, None)
     assert report["gates"] == ["one thing: 9.0 s median, over 5 s"]
-    assert "Whole answer      one thing 9.0 s" in run.text(report)
+    assert "Median answer, one thing      none yet        9.0 s" in run.text(report)
 
 
 def test_cost_comes_from_the_price_and_cached_tokens_cost_less():
@@ -492,7 +492,7 @@ def test_a_run_that_judged_nothing_says_not_checked_not_safe():
 def test_a_failing_case_shows_what_was_asked_and_what_went_wrong(recorded, cases):
     ran = run.run_local(four(cases), 1, "full")
     page = run.html(run.read(ran, {"cases": {"B01-003": {"passed": True, "failed": []}}}))
-    assert "passed before, fails now" in page
+    assert "Got worse" in page
     assert escape(cases["B01-003"].question["words"]) in page
     assert "Left out what it must say" in page or "Said" in page
 
@@ -530,9 +530,9 @@ def test_a_live_report_against_a_live_baseline_says_both(tmp_path):
     now = result(mode="live", a=("person", "dev", [True]))
     now["cases"]["a"]["repeats"][0].update(calls=1, tokens_in=1000, tokens_out=100)
     report = run.read(now, before)
-    assert "live run old1234, 2026-12-01" in run.text(report)
+    assert "timed by the live run of 2026-12-01" in run.text(report)
     page = run.html(report)
-    assert "live run old1234" in page and "Whole answer, one thing" in page and "$0.00" in page
+    assert "2026-12-01" in page and "Median answer, one thing" in page and "$0.00" in page
 
 
 def test_live_without_yes_spends_nothing(recorded, monkeypatch, capsys):
