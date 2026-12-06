@@ -1,6 +1,7 @@
 import { pipelineLabel, sectionLabel } from "./derive"
 import { claimsWith, ownDetail, type DetailLookup } from "./detail"
 import { proposedEndsFor } from "./evidence"
+import { networkKey } from "./network-words"
 import type { AgentRef, Network, Section } from "./schema"
 
 export type { AgentRef }
@@ -124,6 +125,7 @@ export type OutcomeState =
 export interface Question {
   words: string
   about: QuestionItem[]
+  /** Store's key for the network on screen ("gas"), never its title: the Agent reads only it. */
   network: string
   action?: QuestionAction
 }
@@ -228,7 +230,7 @@ export function buildQuestion({
       ...sections.flatMap((s) => sectionItems(s, network)),
       ...refs.map((ref) => refItem(ref, network, details)),
     ],
-    network: network.name,
+    network: networkKey(network),
   }
 }
 

@@ -226,7 +226,7 @@ describe("asking the Agent", () => {
           on: { sectionId: "s-2", attribute: "Build date" },
         },
       ],
-      network: "Test network",
+      network: "gas",
     })
   })
 

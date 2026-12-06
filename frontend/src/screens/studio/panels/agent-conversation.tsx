@@ -33,6 +33,7 @@ import {
   useSharedThread,
   type AgentTurn,
 } from "@/data/agent/use-agent"
+import { networkKey } from "@/data/network-words"
 import type { Question } from "@/data/question"
 
 import { useRevealSection, useStudioData } from "../studio-data"
@@ -438,7 +439,7 @@ function Conversation({
         void agent.ask({
           words: `Propose ${handle}`,
           about: [],
-          network: network.name,
+          network: networkKey(network),
           action: {
             kind: "propose",
             finding: handle,
@@ -452,7 +453,7 @@ function Conversation({
     return pipeline ? { id: pipeline.id, name: pipelineLabel(pipeline) } : null
   }
   const askAgent = useStudio((s) => s.askAgent)
-  const report = useOutcomeQueue(agent, network.name)
+  const report = useOutcomeQueue(agent, networkKey(network))
   const cards: AgentCardsValue = {
     outcome: (id) => outcomesIn(agent.turns).get(id),
     search: (id) =>
@@ -468,7 +469,7 @@ function Conversation({
                 {
                   words: "Search",
                   about: [],
-                  network: network.name,
+                  network: networkKey(network),
                   action: { kind: "search", offer: id },
                 },
                 () => {
