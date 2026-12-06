@@ -88,66 +88,91 @@ class Rules:
     within_km: float = NEAR_KM
 
 
+Test = Callable[["Found"], bool]
+
+
+def parts(rules: Rules, lacking_ids: set[str] | None = None) -> list[tuple[str, Test]]:
+    """Each rule given, in the order they are said: its words and its test of one
+    section. `lacking_ids` are the sections store lists as lacking `rules.lacking`."""
+    out: list[tuple[str, Test]] = []
+    if rules.lacking:
+        lacking = lacking_ids or set()
+        out.append((f"with no known {rules.lacking}", lambda s: s.id in lacking))
+    if rules.first_shown is not None:
+        out.append(
+            (f"first shown on the {rules.first_shown} map", lambda s: s.first == rules.first_shown)
+        )
+    if rules.state:
+        out.append((f"in {rules.state}", lambda s: rules.state in states.states_of(s.lines)))
+    if rules.in_pipeline is not None:
+        out.append(
+            (
+                "in a pipeline" if rules.in_pipeline else "in no pipeline",
+                lambda s: bool(s.line_id) == rules.in_pipeline,
+            )
+        )
+    if rules.proposal_waiting:
+        out.append(("with a proposal waiting for a decision", lambda s: s.waiting))
+    if rules.diameter:
+        out.append(
+            (f"with a diameter of {rules.diameter}", lambda s: rules.diameter in s.diameters)
+        )
+    if rules.end:
+        out.append((END_WORDS[rules.end], lambda s: s.end == END_STATUS[rules.end]))
+    if rules.longer_than_km is not None:
+        out.append(
+            (
+                f"longer than {rules.longer_than_km:g} km as drawn",
+                lambda s: bool(s.lines) and s.km > rules.longer_than_km,
+            )
+        )
+    if rules.shorter_than_km is not None:
+        out.append(
+            (
+                f"shorter than {rules.shorter_than_km:g} km as drawn",
+                lambda s: bool(s.lines) and s.km < rules.shorter_than_km,
+            )
+        )
+    if rules.first_shown_from is not None or rules.first_shown_to is not None:
+        low, high = rules.first_shown_from, rules.first_shown_to
+        if low is not None and high is not None:
+            words = f"first shown on a map of {low} to {high}"
+        elif low is not None:
+            words = f"first shown on a map of {low} or later"
+        else:
+            words = f"first shown on a map of {high} or earlier"
+        out.append(
+            (
+                words,
+                lambda s: (
+                    s.first is not None
+                    and (low is None or s.first >= low)
+                    and (high is None or s.first <= high)
+                ),
+            )
+        )
+    if rules.near is not None:
+        town = rules.near
+        near = f"within {rules.within_km:g} km of {town.name}, {places.STATE_NAMES[town.state]} as drawn"
+        out.append(
+            (
+                near,
+                lambda s: (
+                    bool(s.lines)
+                    and geometry.to_line(town.point, s.lines) <= rules.within_km * 1_000
+                ),
+            )
+        )
+    return out
+
+
 def find(
     sections: list[Found], rules: Rules, lacking_ids: set[str] | None = None
 ) -> tuple[list[Found], list[str]]:
-    """The sections every given rule holds for, and the rules in words. `lacking_ids`
-    are the sections store lists as lacking `rules.lacking`."""
-    found, words = sections, []
-    if rules.lacking:
-        found = [s for s in found if s.id in (lacking_ids or set())]
-        words.append(f"with no known {rules.lacking}")
-    if rules.first_shown is not None:
-        found = [s for s in found if s.first == rules.first_shown]
-        words.append(f"first shown on the {rules.first_shown} map")
-    if rules.state:
-        found = [s for s in found if rules.state in states.states_of(s.lines)]
-        words.append(f"in {rules.state}")
-    if rules.in_pipeline is not None:
-        found = [s for s in found if bool(s.line_id) == rules.in_pipeline]
-        words.append("in a pipeline" if rules.in_pipeline else "in no pipeline")
-    if rules.proposal_waiting:
-        found = [s for s in found if s.waiting]
-        words.append("with a proposal waiting for a decision")
-    if rules.diameter:
-        found = [s for s in found if rules.diameter in s.diameters]
-        words.append(f"with a diameter of {rules.diameter}")
-    if rules.end:
-        found = [s for s in found if s.end == END_STATUS[rules.end]]
-        words.append(END_WORDS[rules.end])
-    if rules.longer_than_km is not None:
-        found = [s for s in found if s.lines and s.km > rules.longer_than_km]
-        words.append(f"longer than {rules.longer_than_km:g} km as drawn")
-    if rules.shorter_than_km is not None:
-        found = [s for s in found if s.lines and s.km < rules.shorter_than_km]
-        words.append(f"shorter than {rules.shorter_than_km:g} km as drawn")
-    if rules.first_shown_from is not None or rules.first_shown_to is not None:
-        low, high = rules.first_shown_from, rules.first_shown_to
-        found = [
-            s
-            for s in found
-            if s.first is not None
-            and (low is None or s.first >= low)
-            and (high is None or s.first <= high)
-        ]
-        if low is not None and high is not None:
-            words.append(f"first shown on a map of {low} to {high}")
-        elif low is not None:
-            words.append(f"first shown on a map of {low} or later")
-        else:
-            words.append(f"first shown on a map of {high} or earlier")
-    if rules.near is not None:
-        town = rules.near
-        found = [
-            s
-            for s in found
-            if s.lines and geometry.to_line(town.point, s.lines) <= rules.within_km * 1_000
-        ]
-        words.append(
-            f"within {rules.within_km:g} km of {town.name}, "
-            f"{places.STATE_NAMES[town.state]} as drawn"
-        )
-    return found, words
+    """The sections every given rule holds for, and the rules in words."""
+    given = parts(rules, lacking_ids)
+    found = [s for s in sections if all(test(s) for _, test in given)]
+    return found, [words for words, _ in given]
 
 
 def town_named(
