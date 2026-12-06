@@ -116,6 +116,9 @@ export default defineConfig(({ mode }) => {
           ],
           test: {
             name: "storybook",
+            // Stories run on the sample, as the unit tests do, whatever a
+            // developer's .env.local or shell says.
+            env: { VITE_DATA_SOURCE: "fixture" },
             browser: {
               enabled: true,
               headless: true,
@@ -137,6 +140,7 @@ export default defineConfig(({ mode }) => {
           test: {
             name: "visual",
             setupFiles: ["./src/test/visual-setup.ts"],
+            env: { VITE_DATA_SOURCE: "fixture" },
             browser: {
               enabled: true,
               headless: true,
