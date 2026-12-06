@@ -100,6 +100,15 @@ def _rejected(features: list[dict[str, Any]], attributes: list[str]) -> list[tup
     return out
 
 
+def _first_shown(own: list[dict[str, Any]]) -> tuple[int, dict[str, Any]]:
+    """The first printing store shows the section on, and the claim that says so.
+    Raises NoEdition."""
+    shown = [s for f in own if (s := first_shown(f))]
+    if not shown:
+        raise NoEdition(own[0]["id"])
+    return min(shown, key=lambda pair: pair[0])
+
+
 def build(
     ask: CiteAsk,
     feature: dict[str, Any],
@@ -109,10 +118,7 @@ def build(
 ) -> dict[str, Any]:
     """cite's input for one search. Raises NoEdition."""
     own = [feature, *merged]
-    shown = [s for f in own if (s := first_shown(f))]
-    if not shown:
-        raise NoEdition(feature["id"])
-    year, claim = min(shown, key=lambda pair: pair[0])
+    year, claim = _first_shown(own)
     source = next(
         (c.get("source_title") for c in claim.get("citations") or [] if c.get("source_title")),
         None,
