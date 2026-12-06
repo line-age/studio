@@ -39,7 +39,12 @@ def _for_pipeline_lead(statement: Statement, read: Read) -> list[WayOn]:
     section_id = read.only_subject()
     if section_id is None or read.features[section_id].get("kind") != "section":
         return []
-    features = [read.features[r.id] for r in statement.refs if r.id in read.features]
+    return _pipeline_ways(section_id, [r.id for r in statement.refs], read)
+
+
+def _pipeline_ways(section_id: str, rests_on: list[str], read: Read) -> list[WayOn]:
+    """Add to the one pipeline a lead names, and Show the first other section it rests on."""
+    features = [read.features[i] for i in rests_on if i in read.features]
     lines = [f for f in features if f.get("kind") == "line"]
     others = [f for f in features if f.get("kind") == "section" and f["id"] != section_id]
     ways = []
