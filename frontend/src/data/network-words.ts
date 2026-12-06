@@ -99,13 +99,21 @@ const WORDS: Partial<Record<string, NetworkWords>> = {
 }
 
 /**
+ * Which of store's networks this is. One that does not say is natural gas
+ * (every sample and answer before networks were told apart).
+ */
+export function networkKey(network: { network?: string }): string {
+  return network.network ?? "gas"
+}
+
+/**
  * The words of a network. One that does not say which it is, is natural gas
  * (every sample and answer before networks were told apart). One Studio has
  * no words for yet still opens: it goes by its key, its lines are lines, and
  * it has no size fact.
  */
 export function wordsOf(network: { network?: string }): NetworkWords {
-  const key = network.network ?? "gas"
+  const key = networkKey(network)
   // Kept, so a network's words are one object however often they are asked for.
   return (WORDS[key] ??= {
     ...ELECTRIC_WORDS,
