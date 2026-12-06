@@ -2,7 +2,6 @@ import json
 
 import pytest
 
-from evals import run as reports
 from evals.cases import CASES, Case, load, question_for
 from evals.judge import check, ungrounded
 from evals.run import _example
@@ -200,87 +199,6 @@ def test_answering_without_reading_store_fails_the_case(world):
 
 def test_the_not_found_line_is_a_fixed_line():
     assert "not_found" in FIXED_LINES
-
-
-# The report
-
-
-def run(**cases):
-    def repeat(ok, grounded=True, forbidden=True):
-        return {
-            "feedback": {
-                "case_passed": {"score": ok},
-                "no_ungrounded": {"score": grounded},
-                "forbidden": {"score": forbidden},
-                "required": {"score": ok},
-            }
-        }
-
-    return {
-        "meta": {"name": "t", "model": "m", "commit": "c", "repeat": 3},
-        "cases": {
-            cid: {
-                "behaviour": "B01",
-                "split": "dev",
-                "labeled_by": label,
-                "repeats": [repeat(*r) for r in reps],
-            }
-            for cid, (label, reps) in cases.items()
-        },
-    }
-
-
-def timed(attached, seconds):
-    report = run(a=("agent-draft", [(True,)] * len(seconds)))
-    case = report["cases"]["a"]
-    case["attached"] = attached
-    for r, s in zip(case["repeats"], seconds, strict=True):
-        r["seconds"] = s
-    return report
-
-
-def test_speed_is_the_median_of_repeats_by_how_much_is_attached():
-    assert reports.speed(timed(1, [3.0, 9.0, 4.0])) == {"one": 4.0}
-    assert reports.speed(timed(10, [11.0, 12.5, 30.0])) == {"ten": 12.5}
-    assert reports.speed(run(a=("agent-draft", [(True,)]))) == {}
-
-
-def test_a_slow_answer_breaks_the_speed_gate():
-    assert reports.gates(timed(1, [4.0, 5.0, 6.0]), None) == []
-    assert any("one section" in g for g in reports.gates(timed(1, [5.5, 6.0, 4.0]), None))
-    assert any("10 sections" in g for g in reports.gates(timed(10, [13.0, 13.0, 1.0]), None))
-
-
-def test_a_crashed_repeat_is_never_fast():
-    report = timed(1, [1.0, 1.0, 1.0])
-    report["cases"]["a"]["repeats"][2]["seconds"] = None
-    assert any("not timed" in g for g in reports.gates(report, None))
-
-
-def test_a_case_passes_on_a_majority_of_repeats():
-    report = run(
-        a=("person", [(True,), (True,), (False,)]), b=("person", [(True,), (False,), (False,)])
-    )
-    assert [r["passed"] for r in reports.summary(report)] == [True, False]
-
-
-def test_a_regression_is_seen_case_by_case_even_when_more_cases_pass():
-    before = run(a=("person", [(True,)]), b=("person", [(False,)]), c=("person", [(False,)]))
-    now = run(a=("person", [(False,)]), b=("person", [(True,)]), c=("person", [(True,)]))
-    diff = reports.compare(now, before)
-    assert diff["regressed"] == ["a"] and diff["fixed"] == ["b", "c"]
-    assert any("passed before, fails now" in g for g in reports.gates(now, before))
-
-
-def test_one_ungrounded_repeat_breaks_the_gate_even_on_a_draft_case():
-    report = run(a=("agent-draft", [(True,), (True,), (True, False)]))
-    assert any("ungrounded" in g for g in reports.gates(report, None))
-
-
-def test_a_failing_draft_case_does_not_gate_and_a_reviewed_one_does():
-    assert reports.gates(run(a=("agent-draft", [(False,)])), None) == []
-    assert reports.gates(run(a=("person", [(False,)])), None)
-    assert reports.gates(run(a=("person", [(True, True, False), (True,), (True,)])), None)
 
 
 def test_a_claim_on_a_merged_trace_may_name_the_section_it_counts_for(world):

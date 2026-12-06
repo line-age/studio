@@ -17,5 +17,5 @@ __pycache__/
 .coverage
 .ruff_cache/
 
-# Eval runs that were not saved on purpose to evals/history/.
+# Every local eval run, as its numbers and as a report page (evals/run.py).
 evals/runs/

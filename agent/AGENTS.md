@@ -117,8 +117,8 @@ people and for agents working here.
   the model's current price per token, looked up at the time, never from memory. If the
   price is not known, say so and give the tokens.
 - **The default costs nothing.** `uv run pytest -q` and
-  `uv run python -m evals.run --full --held-out` call no model: the second answers
-  every case from its recording.
+  `uv run python -m evals.run` call no model: the second answers every case from its
+  recording.
 - **A live eval run is fixed:** 48 cases, 50 questions, each once, no retries, stopped by
   the code at 60 model calls. It runs only with `--live --yes`. After a prompt or tool
   change, record only the stale cases: `--live --stale --yes`.

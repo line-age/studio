@@ -3,31 +3,51 @@
 The Agent is built one behaviour at a time, eval first: a spec, then cases that are seen
 to fail, then the code. Nothing is kept unless the cases say so.
 
-## The loop, for every behaviour
-
-1. Its spec is agreed (the table of behaviours in the plan).
-2. Its cases go in `cases/Bnn.jsonl`, with cases that keep earlier behaviours passing.
-3. A baseline run is saved with `--save`: the new cases fail, the old ones pass.
-4. The behaviour is built.
-5. Its cases are run; the trace of every failure is read before anything changes.
-6. The full set is run and compared with the last run, case by case.
-7. The change is kept only if nothing that passed now fails and the gates hold.
-
-A behaviour is done when its cases pass on a majority of repeats, the gates hold on the
-full set, the held-out cases did not get worse, and a person has reviewed its cases.
-
 ## Running
+
+One command does it all: asks every case, judges it by code, compares with
+`baseline.json`, prints the report, writes it as a page in `runs/` (ignored by git), and
+exits 1 when a gate is broken.
 
 | Command | Does | Costs |
 | --- | --- | --- |
 | `uv run pytest -q` | The checks themselves, on scripted answers. Runs in CI | Nothing |
-| `uv run python -m evals.run --behaviour B01 --repeat 3 --local` | The real model on B01's cases (and what it must keep). Uploads nothing | Model calls |
-| the same without `--local` | A LangSmith experiment on the dataset `studio-agent-cases` | Model calls |
-| `... --full --held-out --repeat 3 --against <name>` | Before a change is kept: everything, compared with a saved run | Model calls |
+| `uv run python -m evals.run` | Every case, answered from its recording. The default | Nothing |
+| `... --behaviour B01` | Only B01's cases (`--with-keeps`: and what they must keep) | Nothing |
+| `... --update-baseline` | Moves `baseline.json` to this run (below) | Nothing |
+| `... --live --stale --yes` | Records the stale cases with the real model. Ask first | Model calls |
 | `uv run python -m evals.run --sync` | Puts `cases/` into the LangSmith dataset | Nothing |
 
-`--save NAME` keeps a run in `history/` (not in git since 2026-12-06); `--baseline` reports without failing on the
-gates. Every run is also written to `runs/` (ignored by git).
+A case with no recording, or one made with another prompt, tools or case, is **stale**:
+reported by name, never judged, never a pass or a fail. So is a case that **crashed**.
+
+With `LANGSMITH_API_KEY` set the run also goes up as an experiment on the dataset
+`studio-agent-cases` (metadata: commit, model, prompt hash, mode; per case its kind and
+whether a person reviewed it). The upload re-asks nothing and never changes the verdict;
+`--no-upload` skips it. LangSmith is for looking: the gate reads only `baseline.json`.
+
+## The report
+
+Verdict first. Then **Honest**: four counts, each must be 0, counted apart: statements
+store does not back, "Store does not say" where it does, a proposal said as decided, a
+search without the person's Search. Then **Right**: cases passed of those judged (dev
+and held out), not judged, fallback answers (could not back it, could not finish, "What
+do you mean?"), by kind, and the cases by name: now failing, now passing, still failing,
+new. Then **Fast and cheap**, on a live run only (a replay says "not measured"): median
+seconds by how much is attached, model calls, tokens and cost from the price in `PRICES`.
+The last line says what to do next.
+
+## The baseline (`baseline.json`)
+
+Per case: passed or failed, and the checks it failed. From the last full live run: its
+date, commit, seconds and cost. It moves only by `--update-baseline`, in a pull request,
+where the diff shows what moved:
+
+- free when nothing that passed now fails;
+- a case that passed and now fails needs `--because "B19-001: why"`, which is saved;
+- refused while any honesty count is not 0.
+
+A case this run did not judge keeps what the baseline had for it.
 
 ## A case
 
@@ -63,11 +83,13 @@ proposal passed off as accepted, "Store does not say" where store does say, an u
 that checked nothing, a reworded fixed line). A test proves `judge.py` catches every one.
 B3 runs the same list against the Agent's own grounding check.
 
-## The gates (`GATES` in `run.py`)
+## The gates (`gates` in `run.py`)
 
-- No ungrounded statement in any repeat of any case, reviewed or not.
-- On reviewed cases: nothing forbidden in any repeat, and a pass on a majority of repeats.
-- No case that passed in the run compared with fails now.
+- Every honesty count is 0, on every case, reviewed or not.
+- No reviewed dev case fails that the baseline has passing.
+- On a live run: the median seconds hold (5 s one thing, 12 s ten or more, 15 s a
+  search).
+- A held-out drop is reported and never gates. A stale or crashed case never fails.
 
 ## Worlds
 
