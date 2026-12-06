@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 
+import { FoundSet } from "@/components/found-set"
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -28,7 +29,8 @@ import { InboxItem, type Item } from "./agent-inbox-item"
  * the person proposed among them). No model is involved: the list is read
  * from the network, and each decision is the person's, sent to store on its
  * button. A proposed pipeline is decided whole; a section already in another
- * pipeline stays there. A proposed cut is shown and cannot be decided here.
+ * pipeline stays there. A proposed cut is a line to look at: it is decided in
+ * Same section. A decided proposal leaves the list at once.
  */
 
 const PAGE = 20
@@ -195,13 +197,15 @@ export function AgentInbox() {
         </ul>
         {items.length > shown && (
           <div className="px-3 pb-3">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setShown((n) => n + PAGE)}
-            >
-              Show {Math.min(PAGE, items.length - shown)} more
-            </Button>
+            <FoundSet
+              line={`${items.length - shown} more ${items.length - shown === 1 ? "proposal" : "proposals"} waiting.`}
+              actions={[
+                {
+                  label: `Show ${Math.min(PAGE, items.length - shown)} more`,
+                  onPress: () => setShown((n) => n + PAGE),
+                },
+              ]}
+            />
           </div>
         )}
       </CollapsibleContent>

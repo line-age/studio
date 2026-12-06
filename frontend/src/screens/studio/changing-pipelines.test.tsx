@@ -86,7 +86,7 @@ describe("deciding proposals in the Agent", () => {
     const proposals = inbox.getByRole("list", { name: "Proposals waiting" })
     const before = within(proposals).getAllByRole("listitem").length
     const pipeline = within(proposals)
-      .getByText("1 section could be one pipeline.")
+      .getByRole("article", { name: "Make one pipeline of 1 section" })
       .closest("li")!
     await user.click(
       within(pipeline as HTMLElement).getByRole("button", {
@@ -94,21 +94,27 @@ describe("deciding proposals in the Agent", () => {
       })
     )
     expect(
-      within(proposals).queryByText("1 section could be one pipeline.")
+      within(proposals).queryByRole("article", {
+        name: "Make one pipeline of 1 section",
+      })
     ).toBeNull()
     expect(within(proposals).getAllByRole("listitem")).toHaveLength(before - 1)
   })
 
-  it("accepts a candidate claim", async () => {
+  it("confirms a candidate claim", async () => {
     const user = await open()
     await user.click(screen.getByRole("button", { name: /Agent/ }))
     const inbox = within(agent())
     await user.click(inbox.getByRole("button", { name: /proposals? waiting/ }))
-    const item = inbox.getByText("Diameter of Birch to Cedar").closest("li")!
+    const item = inbox.getByRole("article", {
+      name: /^Diameter of Birch to Cedar/,
+    })
     await user.click(
-      within(item as HTMLElement).getByRole("button", { name: "Accept" })
+      within(item as HTMLElement).getByRole("button", { name: "Confirm" })
     )
-    expect(inbox.queryByText("Diameter of Birch to Cedar")).toBeNull()
+    expect(
+      inbox.queryByRole("article", { name: /^Diameter of Birch to Cedar/ })
+    ).toBeNull()
   })
 })
 
@@ -118,9 +124,11 @@ describe("a decision pressed twice", () => {
     await user.click(screen.getByRole("button", { name: /Agent/ }))
     const inbox = within(agent())
     await user.click(inbox.getByRole("button", { name: /proposals? waiting/ }))
-    const item = inbox.getByText("Diameter of Birch to Cedar").closest("li")!
+    const item = inbox.getByRole("article", {
+      name: /^Diameter of Birch to Cedar/,
+    })
     const accept = within(item as HTMLElement).getByRole("button", {
-      name: "Accept",
+      name: "Confirm",
     })
     applied.count = 0
     await act(async () => {
@@ -137,18 +145,41 @@ describe("a proposal someone else decided first", () => {
     await user.click(screen.getByRole("button", { name: /Agent/ }))
     const inbox = within(agent())
     await user.click(inbox.getByRole("button", { name: /proposals? waiting/ }))
-    const item = inbox.getByText("Diameter of Birch to Cedar").closest("li")!
+    const item = inbox.getByRole("article", {
+      name: /^Diameter of Birch to Cedar/,
+    })
     applied.decidedElsewhere = true
     const before = reads.count
     try {
       await user.click(
-        within(item as HTMLElement).getByRole("button", { name: "Accept" })
+        within(item as HTMLElement).getByRole("button", { name: "Confirm" })
       )
     } finally {
       applied.decidedElsewhere = false
     }
     expect(reads.count).toBe(before + 1)
-    expect(within(item as HTMLElement).queryByRole("alert")).toBeNull()
+    expect(within(item as HTMLElement).queryByText(/Couldn't save/)).toBeNull()
+  })
+})
+
+describe("a decision that could not be saved", () => {
+  it("says so on the card and keeps its buttons, so it can be pressed again", async () => {
+    const user = await open()
+    await user.click(screen.getByRole("button", { name: /Agent/ }))
+    const inbox = within(agent())
+    await user.click(inbox.getByRole("button", { name: /proposals? waiting/ }))
+    const item = inbox.getByRole("article", {
+      name: /^Diameter of Birch to Cedar/,
+    })
+    applied.loseNext = true
+    await user.click(within(item).getByRole("button", { name: "Confirm" }))
+    expect(within(item).getByRole("status")).toHaveTextContent(
+      "Couldn't save. Nothing was changed."
+    )
+    await user.click(within(item).getByRole("button", { name: "Confirm" }))
+    expect(
+      inbox.queryByRole("article", { name: /^Diameter of Birch to Cedar/ })
+    ).toBeNull()
   })
 })
 
