@@ -297,6 +297,7 @@ export function planFilters(
     else if (filter === "pipeline" && value === "none") set.scope = "unplaced"
     else if (filter === "proposal_waiting") set.needsDecisionOnly = true
     else if (filter === "diameter" && value) set.diameters = [value]
+    else if (filter === "company" && value) set.companies = [value]
     else if (filter === "proposed_end") set.proposedEnd = [...PROPOSED_ENDS]
     else if (filter === "lacking" && value && ATTRIBUTE_LABEL[value])
       set.unknownIn = [ATTRIBUTE_LABEL[value]]

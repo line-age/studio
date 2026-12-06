@@ -329,6 +329,7 @@ describe("planFilters", () => {
       plan(
         { words: "in Ohio", filter: "state", value: "Ohio" },
         { words: "of 24 in", filter: "diameter", value: "24 in" },
+        { words: "owned by Alder", filter: "company", value: "Alder Gas Co." },
         { words: "with no known owner", filter: "lacking", value: "owner" },
         { words: "with a proposal waiting", filter: "proposal_waiting" },
         { words: "with an end proposed", filter: "proposed_end" }
@@ -337,6 +338,7 @@ describe("planFilters", () => {
       set: {
         states: ["Ohio"],
         diameters: ["24 in"],
+        companies: ["Alder Gas Co."],
         unknownIn: ["Owner"],
         needsDecisionOnly: true,
         proposedEnd: ["end", "cut"],

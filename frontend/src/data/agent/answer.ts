@@ -220,6 +220,7 @@ const viewSetting = z.object({
       "diameter", // words: a key
       "proposed_end",
       "length",
+      "company",
     ])
     .nullable()
     .optional(),

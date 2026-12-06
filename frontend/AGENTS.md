@@ -689,6 +689,9 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   the answer arrives, and never while a window is open. A thing named in words is
   found here by its code or its name (`lookedAt` in `view-change.ts`); nothing found
   says so. Opening has no Undo, and never opens a window that edits.
+  The Agent finds sections by a fact's value as the row shows it now (phase 4): its
+  reading of "what holds now" is held equal to `src/data/facts.ts` by the cases in
+  `agent/contract/fact-cases.json` (`facts.cases.test.ts`); change both together.
 - Asking (`src/data/question.ts`): a question carries the words, each attached thing by
   kind and store id (or its section and attribute when the data has no id), the edition
   in force and the network's key (`networkKey`: "gas", never its title, which the Agent
