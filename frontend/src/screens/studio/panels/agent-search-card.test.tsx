@@ -127,6 +127,13 @@ describe("a search card", () => {
       "Found 2 passages, below.",
     ],
     [
+      {
+        state: "done",
+        statements: [{ kind: "finding", text: "", refs: [] }],
+      },
+      "Found 1 passage, below.",
+    ],
+    [
       { state: "stopped" },
       "The search was stopped. Nothing was found and nothing was written.",
     ],
@@ -160,6 +167,29 @@ describe("the years a search reads", () => {
     [[1930, 1933], "1930 to 1933"],
   ])("%j reads %s", (years, words) => {
     expect(yearsWords(years)).toBe(words)
+  })
+})
+
+describe("a search card, at its edges", () => {
+  it("names a section the network does not hold by its id's start", async () => {
+    const elsewhere = {
+      ...offer,
+      search: {
+        ...offer.search!,
+        section_id: "abcdef12-0000-4000-8000-000000000000",
+      },
+    }
+    await show(elsewhere)
+    expect(screen.getByText("abcdef12")).toBeVisible()
+  })
+
+  it("follows the search once Search was taken", async () => {
+    const value = cards({ start: vi.fn(async () => true) })
+    const { user } = await show(offer, value)
+    await user.click(screen.getByRole("button", { name: "Search" }))
+    expect(
+      await screen.findByRole("button", { name: "Stop the search" })
+    ).toBeVisible()
   })
 })
 
