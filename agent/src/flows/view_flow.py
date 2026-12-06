@@ -1,7 +1,7 @@
 """A change to the view asked for in words: what the screen shows, never the data.
 
 Code, never the model, reads what the person told the Agent to do (select, add, narrow,
-take away, move the map). The model only picks the rule, by calling find_sections; the
+take away, filter, clear the filters, move the map). The model only picks the rule, by calling find_sections; the
 set that tool found becomes a `view_change` for Studio to make as a click would. A
 question is never a command: it gets the same set as a button under its answer. Words
 code cannot place default to a question, so nothing on the screen moves by a guess.
@@ -14,10 +14,10 @@ from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import uuid4
 
-from src.answer.schemas import Fit, FoundPart, Question, Statement, ViewChange
+from src.answer.schemas import Fit, FoundPart, Question, Setting, Statement, ViewChange
 from src.worked_out import network, places, states
 
-Kind = Literal["replace", "add", "narrow", "drop", "zoom"]
+Kind = Literal["replace", "add", "narrow", "drop", "filter", "clear", "zoom"]
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,12 @@ LINES = {
         "Nothing was selected. I can select sections only by a rule I can check: where "
         "they are, the map that first shows them, a pipeline or none, a fact not known "
         "yet, a proposal waiting, a diameter, an end, a length, near a town."
+    ),
+    # Told to filter, and no rule found a set.
+    "no_rule_filter": (
+        "No filter was set. I can filter only by a rule I can check and Studio has a "
+        "filter for: a state, the map that first shows them, no pipeline, a fact not "
+        "known yet, a proposal waiting, a diameter, a proposed end, a length."
     ),
     "no_place": (
         "I can move the map to a US state by its full name, to a town, or to what is "
@@ -76,6 +82,15 @@ _VERBS: tuple[tuple[Kind, re.Pattern[str]], ...] = (
     ),
     ("replace", re.compile(rf"^{_POLITE}(?:select|highlight|tick|pick\s+out)\b", re.IGNORECASE)),
 )
+# Only every filter at once is cleared here: "remove the filter on state" is not this.
+# "Filter" and "show only" set the Filters panel and leave the selection (R46). "Show
+# me" stays a question: it gets a button.
+_FILTER = re.compile(rf"^{_POLITE}(?:filter\b|show\s+only\b|only\s+show\b)", re.IGNORECASE)
+_CLEAR = re.compile(
+    rf"^{_POLITE}(?:clear|reset|remove|drop|turn\s+off|take\s+off)\s+(?:all\s+)?"
+    r"(?:(?:of\s+)?(?:the|my|these|those)\s+)?(?:all\s+)?filters?[.!?\s]*$",
+    re.IGNORECASE,
+)
 _ZOOM = re.compile(
     rf"^{_POLITE}(?:zoom|pan|fly|go|jump|move(?:\s+the\s+map)?|take\s+me|centre(?:\s+the\s+map)?|"
     r"center(?:\s+the\s+map)?|fit(?:\s+the\s+map)?)\s+(?:in\s+|out\s+)?(?:to|on|onto|into|over)\s+"
@@ -102,6 +117,10 @@ def read_intent(words: str) -> Intent | None:
     zoom = _ZOOM.match(said)
     if zoom:
         return Intent("zoom", zoom.group("place").strip().strip("\"'"))
+    if _CLEAR.match(said):
+        return Intent("clear")
+    if _FILTER.match(said):
+        return Intent("filter")
     for kind, pattern in _VERBS:
         if pattern.search(said):
             if kind in ("add", "drop") and _TO_A_PIPELINE.search(said):
@@ -126,16 +145,22 @@ def note_for(question: Question, intent: Intent | None) -> str:
             '"of these" mean them. You cannot read them; Studio holds them.'
         )
     if intent is not None:
+        does = (
+            "filter the screen to some sections"
+            if intent.kind == "filter"
+            else "change which sections are selected"
+        )
+        made = "sets the filters" if intent.kind == "filter" else "makes the selection"
         lines.append(
-            "The person is telling you to change which sections are selected. Call "
+            f"The person is telling you to {does}. Call "
             "find_sections once, with the rule their words give"
             + (
                 " (only the new rule: Studio takes it to the selection)"
                 if intent.kind in ("add", "narrow", "drop")
                 else ""
             )
-            + ", then answer with its result as usual. Code makes the selection from what "
-            "the tool found; never say you cannot select."
+            + f", then answer with its result as usual. Code {made} from what "
+            "the tool found; never say you cannot."
         )
     return ("\n\n" + "\n".join(lines)) if lines else ""
 
@@ -151,22 +176,47 @@ def change_of(found: dict[str, Any], intent: Intent | None) -> Statement | None:
     ids, parts = found["ids"], found.get("parts") or []
     if intent is None and not ids and not parts:
         return None
+    filtering = intent is not None and intent.kind == "filter"
     view = ViewChange(
         id=str(uuid4()),
         told=intent is not None,
-        select=intent.kind if intent is not None else "replace",
+        select=None if filtering else (intent.kind if intent is not None else "replace"),
         section_ids=ids,
         rule=found["rule"],
         cut_short=bool(found.get("cut")),
         parts=[FoundPart(words=p["words"], section_ids=p["ids"]) for p in parts],
+        filter="set" if filtering else None,
+        settings=[_setting(p) for p in found.get("settings") or []],
     )
     return Statement(kind="view_change", text=_said(view), view=view)
+
+
+def _setting(part: dict[str, Any]) -> Setting:
+    """One part of the rule for Studio: its words, and its filter when it has one."""
+    setting = part["setting"]
+    if setting is None:
+        return Setting(words=part["words"])
+    return Setting(
+        words=part["words"],
+        filter=setting.filter,
+        value=setting.value,
+        low=setting.low,
+        high=setting.high,
+    )
+
+
+def clear() -> Statement:
+    """Every filter off, for Studio to do. No model, no store."""
+    view = ViewChange(id=str(uuid4()), told=True, filter="clear")
+    return Statement(kind="view_change", text="Told Studio to clear the filters.", view=view)
 
 
 def _said(view: ViewChange) -> str:
     """The change as the chat's history keeps it. Studio shows its own line."""
     n = len(view.section_ids)
     found = f"Found {n} section{'' if n == 1 else 's'} {view.rule}"
+    if view.filter == "set":
+        return f"{found}, for Studio to set its filters to."
     if not view.told:
         return f"{found}, offered to select."
     does = {

@@ -92,11 +92,24 @@ Test = Callable[["Found"], bool]
 
 
 @dataclass(frozen=True)
+class Setting:
+    """A rule as a setting of Studio's Filters panel or its switch: which filter, and
+    its value or its span. Studio checks it means the same there before it sets it."""
+
+    filter: str
+    value: str | None = None
+    low: float | None = None
+    high: float | None = None
+
+
+@dataclass(frozen=True)
 class Part:
-    """One rule given: its words and its test of one section."""
+    """One rule given: its words, its test of one section, and the filter that says
+    the same on the screen; None when Studio has no such filter."""
 
     words: str
     test: Test
+    setting: Setting | None = None
 
 
 def parts(rules: Rules, lacking_ids: set[str] | None = None) -> list[Part]:
@@ -104,36 +117,65 @@ def parts(rules: Rules, lacking_ids: set[str] | None = None) -> list[Part]:
     section. `lacking_ids` are the sections store lists as lacking `rules.lacking`."""
     out: list[Part] = []
 
-    def add(words: str, test: Test) -> None:
-        out.append(Part(words, test))
+    def add(words: str, test: Test, setting: Setting | None = None) -> None:
+        out.append(Part(words, test, setting))
 
     if rules.lacking:
         lacking = lacking_ids or set()
-        add(f"with no known {rules.lacking}", lambda s: s.id in lacking)
+        add(
+            f"with no known {rules.lacking}",
+            lambda s: s.id in lacking,
+            Setting("lacking", value=rules.lacking),
+        )
     if rules.first_shown is not None:
-        add(f"first shown on the {rules.first_shown} map", lambda s: s.first == rules.first_shown)
+        add(
+            f"first shown on the {rules.first_shown} map",
+            lambda s: s.first == rules.first_shown,
+            Setting("first_shown", low=rules.first_shown, high=rules.first_shown),
+        )
     if rules.state:
-        add(f"in {rules.state}", lambda s: rules.state in states.states_of(s.lines))
+        add(
+            f"in {rules.state}",
+            lambda s: rules.state in states.states_of(s.lines),
+            Setting("state", value=rules.state),
+        )
     if rules.in_pipeline is not None:
         add(
             "in a pipeline" if rules.in_pipeline else "in no pipeline",
             lambda s: bool(s.line_id) == rules.in_pipeline,
+            # The switch has Unplaced. Its Pipelines side lists pipelines, proposed
+            # ones too, and pauses the filters about a section: not the same rule.
+            None if rules.in_pipeline else Setting("pipeline", value="none"),
         )
     if rules.proposal_waiting:
-        add("with a proposal waiting for a decision", lambda s: s.waiting)
+        add(
+            "with a proposal waiting for a decision",
+            lambda s: s.waiting,
+            Setting("proposal_waiting"),
+        )
     if rules.diameter:
-        add(f"with a diameter of {rules.diameter}", lambda s: rules.diameter in s.diameters)
+        add(
+            f"with a diameter of {rules.diameter}",
+            lambda s: rules.diameter in s.diameters,
+            Setting("diameter", value=rules.diameter),
+        )
     if rules.end:
-        add(END_WORDS[rules.end], lambda s: s.end == END_STATUS[rules.end])
+        add(
+            END_WORDS[rules.end],
+            lambda s: s.end == END_STATUS[rules.end],
+            Setting("proposed_end") if rules.end == "proposed" else None,
+        )
     if rules.longer_than_km is not None:
         add(
             f"longer than {rules.longer_than_km:g} km as drawn",
             lambda s: bool(s.lines) and s.km > rules.longer_than_km,
+            Setting("length", low=rules.longer_than_km),
         )
     if rules.shorter_than_km is not None:
         add(
             f"shorter than {rules.shorter_than_km:g} km as drawn",
             lambda s: bool(s.lines) and s.km < rules.shorter_than_km,
+            Setting("length", high=rules.shorter_than_km),
         )
     if rules.first_shown_from is not None or rules.first_shown_to is not None:
         low, high = rules.first_shown_from, rules.first_shown_to
@@ -150,6 +192,7 @@ def parts(rules: Rules, lacking_ids: set[str] | None = None) -> list[Part]:
                 and (low is None or s.first >= low)
                 and (high is None or s.first <= high)
             ),
+            Setting("first_shown", low=low, high=high),
         )
     if rules.near is not None:
         town = rules.near
@@ -197,6 +240,8 @@ def found_set(
         "rule": " and ".join(p.words for p in given) or EVERY,
         "parts": alone,
         "cut": cut,
+        # Each rule as the filter that says the same on the screen, or none.
+        "settings": [{"words": p.words, "setting": p.setting} for p in given],
     }
 
 

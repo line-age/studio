@@ -72,6 +72,15 @@ def in_oklahoma(world):
         ("deselect the sections in Kansas", "drop"),
         ("take away those in no pipeline", "drop"),
         ("remove the ones in Texas", "drop"),
+        ("filter to the sections in New York", "filter"),
+        ("Filter by state: Oklahoma", "filter"),
+        ("show only sections first shown by 1940", "filter"),
+        ("please only show the ones in no pipeline", "filter"),
+        ("clear the filters", "clear"),
+        ("could you remove all filters?", "clear"),
+        ("reset my filters", "clear"),
+        ("turn off all of the filters", "clear"),
+        ("drop the filter", "clear"),
     ],
 )
 def test_a_command_is_read_by_the_words_that_open_it(words, kind):
@@ -95,6 +104,9 @@ def test_a_command_is_read_by_the_words_that_open_it(words, kind):
         "remove these from the pipeline",
         "take these out of their pipeline and add them to it",
         "set the owner to Example Co.",
+        "which filters are on?",
+        "filters: what do they do?",
+        "clear the owner",
     ],
 )
 def test_a_question_and_a_change_to_the_data_are_never_a_command(words):
@@ -382,3 +394,121 @@ def test_a_change_to_the_data_code_cannot_read_is_still_refused(world):
     assert [(s.kind, s.text) for s in answer.statements] == [
         ("refusal", change_flow.LINES["cannot_read"])
     ]
+
+
+# Filtering: the Filters panel and the switch, never the selection (R46 to R50) -----------
+
+
+def settings_of(view):
+    return [(s.words, s.filter, s.value, s.low, s.high) for s in view.settings]
+
+
+def test_told_to_filter_sends_each_rule_as_its_filter_and_selects_nothing(world):
+    model = scripted([("find_sections", {"state": "Oklahoma", "in_pipeline": False})], WORKED_OUT)
+
+    answer, out, _ = ask(world, model, "Filter to sections in Oklahoma in no pipeline")
+
+    [statement] = answer.statements
+    view = statement.view
+    assert (view.told, view.filter, view.select) == (True, "set", None)
+    assert settings_of(view) == [
+        ("in Oklahoma", "state", "Oklahoma", None, None),
+        ("in no pipeline", "pipeline", "none", None, None),
+    ]
+    # The found set rides along: Studio sets a filter only where its count agrees.
+    assert set(view.section_ids) <= set(in_oklahoma(world)) and view.section_ids
+    n = len(view.section_ids)
+    assert statement.text == (
+        f"Found {n} section{'' if n == 1 else 's'} in Oklahoma and in no pipeline, "
+        "for Studio to set its filters to."
+    )
+    assert out["tools"] == ["find_sections"]
+
+
+@pytest.mark.parametrize(
+    ("rules", "expected"),
+    [
+        ({"lacking": "owner"}, [("with no known owner", "lacking", "owner", None, None)]),
+        ({"first_shown": 1932}, [("first shown on the 1932 map", "first_shown", None, 1932, 1932)]),
+        (
+            {"first_shown_from": 1930, "first_shown_to": 1940},
+            [("first shown on a map of 1930 to 1940", "first_shown", None, 1930, 1940)],
+        ),
+        (
+            {"first_shown_to": 1940},
+            [("first shown on a map of 1940 or earlier", "first_shown", None, None, 1940)],
+        ),
+        (
+            {"proposal_waiting": True},
+            [("with a proposal waiting for a decision", "proposal_waiting", None, None, None)],
+        ),
+        (
+            {"end": "proposed"},
+            [("with an end proposed, not decided yet", "proposed_end", None, None, None)],
+        ),
+        (
+            {"longer_than_km": 10, "shorter_than_km": 50},
+            [
+                ("longer than 10 km as drawn", "length", None, 10, None),
+                ("shorter than 50 km as drawn", "length", None, None, 50),
+            ],
+        ),
+        # No filter says these: sent as words only, for Studio to say so (R47).
+        ({"in_pipeline": True}, [("in a pipeline", None, None, None, None)]),
+        ({"end": "no_longer_shown"}, [("no longer shown on a later map", None, None, None, None)]),
+    ],
+)
+def test_each_rule_goes_as_its_filter_or_as_none(world, rules, expected):
+    model = scripted([("find_sections", rules)], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "show only those")
+
+    assert settings_of(answer.statements[0].view) == expected
+
+
+def test_a_rule_near_a_town_has_no_filter(world):
+    model = scripted([("find_sections", {"near": "Tulsa, Oklahoma"})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "filter to sections near Tulsa, Oklahoma")
+
+    [setting] = answer.statements[0].view.settings
+    assert setting.filter is None and setting.words.startswith("within 5 km of Tulsa")
+
+
+def test_a_select_answer_carries_the_settings_for_filter_to_these(world):
+    model = scripted([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "Select every section in Oklahoma")
+
+    view = answer.statements[0].view
+    assert (view.select, view.filter) == ("replace", None)
+    assert settings_of(view) == [("in Oklahoma", "state", "Oklahoma", None, None)]
+
+
+def test_told_to_filter_with_no_rule_found_sets_nothing_and_says_why(world):
+    draft = {"statements": [{"kind": "greeting", "text": "Hello.", "refs": []}]}
+
+    answer, _, _ = ask(world, scripted(draft), "filter to the nice ones")
+
+    assert answer.statements[-1].kind == "refusal"
+    assert answer.statements[-1].text == view_flow.LINES["no_rule_filter"]
+    assert all(s.view is None for s in answer.statements)
+
+
+def test_clearing_the_filters_needs_no_model_and_no_store(world):
+    answer, out, _ = ask(world, scripted(), "clear the filters")
+
+    [statement] = answer.statements
+    view = statement.view
+    assert (view.told, view.filter, view.select, view.settings) == (True, "clear", None, [])
+    assert statement.text == "Told Studio to clear the filters."
+    assert out["tools"] == []
+
+
+def test_the_model_is_told_a_filter_command_needs_the_rule(world):
+    model = recording([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
+
+    ask(world, model, "filter to sections in Oklahoma")
+
+    assert "filter the screen to some sections" in model.sent[0]
+    assert "Code sets the filters" in model.sent[0]

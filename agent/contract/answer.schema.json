@@ -862,6 +862,79 @@
       "title": "SearchOffer",
       "type": "object"
     },
+    "Setting": {
+      "additionalProperties": false,
+      "description": "One part of a rule as a setting of Studio's Filters panel or its switch. The\nclosed list of what the chat may set there. `filter` None: Studio has no filter that\nsays this. Studio sets one only where its own count agrees with the found set.",
+      "properties": {
+        "words": {
+          "title": "Words",
+          "type": "string"
+        },
+        "filter": {
+          "anyOf": [
+            {
+              "enum": [
+                "state",
+                "first_shown",
+                "pipeline",
+                "lacking",
+                "proposal_waiting",
+                "diameter",
+                "proposed_end",
+                "length"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Filter"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Low"
+        },
+        "high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "High"
+        }
+      },
+      "required": [
+        "words"
+      ],
+      "title": "Setting",
+      "type": "object"
+    },
     "Statement": {
       "additionalProperties": false,
       "properties": {
@@ -1107,6 +1180,29 @@
             }
           ],
           "default": null
+        },
+        "filter": {
+          "anyOf": [
+            {
+              "enum": [
+                "set",
+                "clear"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Filter"
+        },
+        "settings": {
+          "items": {
+            "$ref": "#/$defs/Setting"
+          },
+          "title": "Settings",
+          "type": "array"
         }
       },
       "required": [

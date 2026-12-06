@@ -26,7 +26,24 @@
         "rule": "in Oklahoma and in no pipeline",
         "cut_short": false,
         "parts": [],
-        "fit": null
+        "fit": null,
+        "filter": null,
+        "settings": [
+          {
+            "words": "in Oklahoma",
+            "filter": "state",
+            "value": "Oklahoma",
+            "low": null,
+            "high": null
+          },
+          {
+            "words": "in no pipeline",
+            "filter": "pipeline",
+            "value": "none",
+            "low": null,
+            "high": null
+          }
+        ]
       },
       "queries": []
     }

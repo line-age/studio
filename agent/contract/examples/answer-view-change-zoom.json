@@ -33,7 +33,9 @@
           "section_ids": [],
           "pipeline_id": null,
           "selection": false
-        }
+        },
+        "filter": null,
+        "settings": []
       },
       "queries": []
     }

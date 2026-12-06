@@ -324,6 +324,8 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
     intent = view_flow.read_intent(question.words)
     if intent is not None and intent.kind == "zoom":
         return _zoom(deps, question, intent.place, message, seen)
+    if intent is not None and intent.kind == "clear":
+        return finish(Answer(statements=[view_flow.clear()]), message, [], seen)
     if intent is None and change_flow.sounds_like_a_change(question.words):
         # A change code could not read: a fixed line, never a wrong card (R9).
         line = Statement(kind="refusal", text=change_flow.LINES["cannot_read"])
@@ -492,7 +494,12 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
             if intent is not None:
                 # Told to select, and no rule found a set: nothing is selected (R5).
                 rendered.statements.append(
-                    Statement(kind="refusal", text=view_flow.LINES["no_rule"])
+                    Statement(
+                        kind="refusal",
+                        text=view_flow.LINES[
+                            "no_rule_filter" if intent.kind == "filter" else "no_rule"
+                        ],
+                    )
                 )
             elif found is not None and (change := view_flow.change_of(found, None)):
                 # Asked: the same set as a button. Nothing moves until it is pressed.

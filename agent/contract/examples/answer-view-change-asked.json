@@ -50,7 +50,9 @@
             "section_ids": []
           }
         ],
-        "fit": null
+        "fit": null,
+        "filter": null,
+        "settings": []
       },
       "queries": []
     }

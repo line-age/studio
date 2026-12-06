@@ -525,6 +525,33 @@ class FoundPart(_Strict):
     section_ids: list[str]
 
 
+class Setting(_Strict):
+    """One part of a rule as a setting of Studio's Filters panel or its switch. The
+    closed list of what the chat may set there. `filter` None: Studio has no filter that
+    says this. Studio sets one only where its own count agrees with the found set."""
+
+    words: str
+    filter: (
+        Literal[
+            "state",
+            "first_shown",
+            "pipeline",
+            "lacking",
+            "proposal_waiting",
+            "diameter",
+            "proposed_end",
+            "length",
+        ]
+        | None
+    ) = None
+    # state: its full name. pipeline: "none". lacking: the attribute's key. diameter:
+    # as store spells it.
+    value: str | None = None
+    # first_shown: years of the map, either end open. length: km, either end open.
+    low: float | None = None
+    high: float | None = None
+
+
 class Fit(_Strict):
     """Where the map goes. One of: a place's bounds (west, south, east, north), these
     sections, this pipeline, or the selection as it is."""
@@ -555,6 +582,12 @@ class ViewChange(_Strict):
     # Nothing found by several rules together: each rule alone.
     parts: list[FoundPart] = Field(default_factory=list)
     fit: Fit | None = None
+    # set: the person told the Agent to filter, and `settings` are what to set; the
+    # selection is left alone. clear: every filter off. None with settings: a bridge,
+    # "Filter to these", on a select answer.
+    filter: Literal["set", "clear"] | None = None
+    # Each part of the rule, in order, as a filter or as none.
+    settings: list[Setting] = Field(default_factory=list)
 
 
 class WayOn(_Strict):
