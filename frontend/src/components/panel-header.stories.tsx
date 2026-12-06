@@ -73,3 +73,26 @@ export const LongTitle: Story = {
     ),
   },
 }
+
+/**
+ * A long quiet line, as the Agent's "Changes nothing until you approve" at
+ * the panel's narrowest: the line gives way first, the title is never cut.
+ */
+export const LongMeta: Story = {
+  name: "Long meta gives way",
+  args: {
+    title: "Agent",
+    meta: "Changes nothing until you approve",
+    divider: true,
+    children: (
+      <Button variant="ghost" size="icon-sm" aria-label="Hide panels">
+        <Icon name="panel-left" />
+      </Button>
+    ),
+  },
+  parameters: { width: "panel-left" },
+  play: async ({ canvas }) => {
+    const title = canvas.getByRole("heading", { name: "Agent" })
+    await expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth)
+  },
+}

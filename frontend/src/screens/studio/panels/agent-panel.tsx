@@ -117,9 +117,11 @@ function Sent({ sent }: { sent: SentQuestion }) {
         The Agent cannot answer yet. The question stays here; it was not sent
         anywhere.
       </Marker>
-      <span className="sr-only">
-        {`Asked about ${plural(sent.question.about.length, "thing")} in ${network.name}.`}
-      </span>
+      {sent.question.about.length > 0 && (
+        <span className="sr-only">
+          {`Asked about ${plural(sent.question.about.length, "thing")} in ${network.name}.`}
+        </span>
+      )}
     </>
   )
 }
@@ -341,6 +343,13 @@ export function AgentPanel() {
   const asked = useStudio((s) => s.agentAsked)
   const draft = useStudio((s) => s.agentDraft)
   const sent = useStudio((s) => s.sentQuestions)
+  // Keep the newest question and its line in view, as the conversation on
+  // store's data does.
+  const logRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const log = logRef.current
+    if (log) log.scrollTop = log.scrollHeight
+  }, [sent.length])
   const send = useStudio((s) => s.sendQuestion)
   const messageRef = useRef<HTMLTextAreaElement>(null)
   // While the Agent is open, what is selected is what the next question is
@@ -534,6 +543,7 @@ export function AgentPanel() {
       ) : (
         <>
           <div
+            ref={logRef}
             role="log"
             aria-label="Conversation with the Agent"
             className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-3 py-4"
