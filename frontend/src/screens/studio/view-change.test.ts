@@ -55,6 +55,31 @@ describe("planSelect", () => {
     expect(none).toMatchObject({ next: null, took: 0, hidden: [] })
   })
 
+  it("keeps the selection when what is found and shown is the selection already", () => {
+    const same = planSelect(
+      "replace",
+      ["a", "b", "x"],
+      new Set(["b", "a"]),
+      (id) => id !== "x",
+      all
+    )
+    expect(same).toEqual({
+      next: null,
+      took: 0,
+      total: 2,
+      hidden: [],
+      gone: 1,
+      already: 2,
+    })
+    // One more, or one fewer, is a change.
+    expect(
+      planSelect("replace", ["a"], new Set(["a", "b"]), all, all).next
+    ).toEqual(["a"])
+    expect(
+      planSelect("replace", ["a", "b"], new Set(["a"]), all, all).next
+    ).toEqual(["a", "b"])
+  })
+
   it("adds only what is on the screen and not selected yet", () => {
     const planned = planSelect(
       "add",
@@ -163,6 +188,16 @@ describe("saySelect", () => {
     ).toBe("Took away 1: in Calder County. 1 selected.")
   })
 
+  it("says a replace that finds the selection itself as already selected", () => {
+    const said = saySelect(
+      "replace",
+      RULE,
+      plan("replace", ["a"], ["a"]),
+      nothing
+    )
+    expect(said.line).toBe(`Already selected, all 1: ${RULE}.`)
+  })
+
   it("says when nothing was found, and that the selection is kept", () => {
     expect(
       saySelect("replace", RULE, plan("replace", [], ["a"]), nothing)
@@ -202,14 +237,14 @@ describe("saySelect", () => {
     )
   })
 
-  it("says what the data no longer holds, and a list that was cut off", () => {
+  it("says what is not in the data loaded here, and a list that was cut off", () => {
     const planned = plan("replace", ["a", "x"], [], all, (id) => id !== "x")
     expect(saySelect("replace", RULE, planned, nothing, true).note).toBe(
-      "1 section found then is no longer in the data. The list was cut off, so the set may be incomplete."
+      "1 section found is not in the data loaded here. The list was cut off, so the set may be incomplete."
     )
     const none = plan("replace", ["x", "y"], [], all, () => false)
     expect(saySelect("replace", RULE, none, nothing).note).toBe(
-      "2 sections found then are no longer in the data."
+      "2 sections found are not in the data loaded here."
     )
   })
 })

@@ -46,7 +46,8 @@ export interface Planned {
   total: number
   /** Found, in the network, and not on the screen now. */
   hidden: string[]
-  /** How many of the found the network no longer holds. */
+  /** How many of the found are not in the data Studio loaded: outside the area
+   * loaded, or gone since the Agent read them. */
   gone: number
   /** Add only: found, on the screen, and selected already. */
   already: number
@@ -103,6 +104,13 @@ export function planSelect(
     }
   }
   if (visible.length === 0) return kept(0, hidden)
+  // Replacing the selection with itself changes nothing: said as already selected,
+  // with nothing to undo.
+  if (
+    visible.length === selection.size &&
+    visible.every((id) => selection.has(id))
+  )
+    return kept(0, hidden, visible.length)
   return {
     next: visible,
     took: visible.length,
@@ -190,7 +198,7 @@ export function saySelect(
     `${hidden.length} more ${are(hidden.length)} hidden by ${hiddenBy(by)}.`
   const lost =
     gone > 0 &&
-    `${plural(gone, "section")} found then ${are(gone)} no longer in the data.`
+    `${plural(gone, "section")} found ${are(gone)} not in the data loaded here.`
   const rest = notes(more, lost, cutShort && CUT)
   if (planned.next !== null)
     return {

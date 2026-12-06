@@ -312,7 +312,7 @@ describe("asked", () => {
     expect(selected()).toEqual([])
   })
 
-  it("skips a section the data no longer holds, and counts it", async () => {
+  it("skips a section not in the data loaded here, and counts it", async () => {
     await show(view({ told: false, section_ids: ["s-1", "gone-1"] }))
 
     await userEvent.click(
@@ -321,7 +321,7 @@ describe("asked", () => {
 
     expect(selected()).toEqual(["s-1"])
     expect(
-      screen.getByText("1 section found then is no longer in the data.")
+      screen.getByText("1 section found is not in the data loaded here.")
     ).toBeVisible()
   })
 
@@ -366,6 +366,37 @@ describe("nothing found by several rules", () => {
     expect(
       screen.getByText("Selected 2 sections: in Calder County.")
     ).toBeVisible()
+  })
+
+  it("says a rule that finds only what is selected already, with nothing to undo", async () => {
+    useStudio.setState({ selection: new Set(["s-4"]) })
+    const value = await show(
+      view({
+        told: false,
+        section_ids: [],
+        rule: "in a pipeline and near Alder",
+        parts: [
+          { words: "in a pipeline", section_ids: ["s-1", "s-2"] },
+          { words: "near Alder", section_ids: ["s-4"] },
+        ],
+      })
+    )
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Near Alder: select 1" })
+    )
+
+    expect(selected()).toEqual(["s-4"])
+    expect(
+      screen.getByText("Already selected, all 1: near Alder.")
+    ).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull()
+    expect(useStudio.getState().chatView).toBeNull()
+    expect(value.report).toHaveBeenCalledWith(
+      "v-1",
+      "done",
+      "Already selected, all 1: near Alder."
+    )
   })
 })
 
