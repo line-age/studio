@@ -105,6 +105,10 @@ Lineage parts, with no shadcn equivalent. Build them from the controls above and
 | Citation | `81:625` | SelectionBar | `172:553` |
 | TourCard | `201:601` | TourHighlight | `201:602` |
 
+Not in code (deleted 2026-12-06, nothing used them): SwitchRow, SearchResult, LegendItem,
+MapLabel, Citation. Their Figma components wait to be retired in the Figma cleanup; build
+again from Figma if a screen needs one.
+
 Naming in code: the React component keeps the Figma name (`PipelineRow`); the file is
 kebab-case (`pipeline-row.tsx`). Figma variant properties become props of the same name
 in camelCase. A Figma `State` variant (hover, pressed, focus) is CSS state, not a prop;
