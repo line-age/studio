@@ -25,6 +25,10 @@ export function RailItem({
     <button
       type="button"
       aria-pressed={active}
+      // The dot's meaning is part of the name, said with the label as one
+      // phrase ("Agent, waiting for you"). A hidden span after the label
+      // read with a space before its comma.
+      aria-label={indicator ? `${label}, ${indicator.label}` : undefined}
       className={cn(
         "group/rail flex w-full flex-col items-center gap-1 py-1 outline-none",
         active
@@ -52,10 +56,7 @@ export function RailItem({
           />
         )}
       </span>
-      <span>
-        {label}
-        {indicator && <span className="sr-only">, {indicator.label}</span>}
-      </span>
+      <span>{label}</span>
     </button>
   )
 }

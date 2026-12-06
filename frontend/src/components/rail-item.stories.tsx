@@ -66,7 +66,7 @@ export const Waiting: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("button", { name: /^Agent ?, waiting for you$/ })
+      canvas.getByRole("button", { name: "Agent, waiting for you" })
     ).toBeVisible()
   },
 }
