@@ -448,7 +448,8 @@ def next_step(report: dict[str, Any]) -> str:
     if report["judged"] == 0:
         return (
             f"Next: nothing was judged. Record the {len(report['stale'])} stale cases with "
-            "--live --stale --yes: it is paid, so ask first."
+            f"--live --stale --yes, at most {replay.QUESTIONS} questions a run (narrow with "
+            "--behaviour): it is paid, so ask first."
         )
     compare = report["compare"]
     if compare is None:
@@ -817,23 +818,27 @@ def sync(client) -> int:
     return len(cases)
 
 
-def upload(result: dict[str, Any], cases: list[Case], client) -> str:
+def upload(result: dict[str, Any], cases: list[Case], client) -> str | None:
     """Put a run that is already judged into LangSmith as an experiment on the dataset.
 
     Nothing is asked again: the target hands back each case's answer from this run and
     the evaluator its feedback, so the upload costs no model call and changes no verdict.
-    Only judged cases go up. Returns the experiment's name."""
+    Only judged cases go up. Returns the experiment's name, or None when none was judged."""
     import threading
 
     # An experiment names its own destination; the agent's address must not be beside it.
     for variable in ("LANGSMITH_AGENT_ID", "LANGSMITH_AGENT_ENVIRONMENT", "LANGSMITH_PROJECT"):
         os.environ.pop(variable, None)
-    sync(client)
     up = [c for c in cases if judged(result["cases"][c.id])]
-    examples = list(
-        client.list_examples(dataset_name=DATASET, example_ids=[c.example_id for c in up])
-    )
+    if not up:
+        return None  # an empty id list filters nothing: the whole dataset would come back
+    sync(client)
     lock, handed = threading.Lock(), {c.id: 0 for c in up}
+    examples = [
+        e
+        for e in client.list_examples(dataset_name=DATASET, example_ids=[c.example_id for c in up])
+        if e.inputs.get("case") in handed
+    ]
 
     def target(inputs: dict[str, Any]) -> dict[str, Any]:
         with lock:
@@ -904,6 +909,8 @@ def main(argv: list[str] | None = None) -> None:
     if args.behaviour and not args.with_keeps:
         cases = [c for c in cases if c.behaviour in args.behaviour]
     name = "-".join(args.behaviour) if args.behaviour else "full"
+    if args.live and args.stale:
+        name += "-stale"  # a part of the cases: never the baseline's full live run
     if not args.live:
         # The default costs nothing: every case is answered from its recording.
         result = run_local(cases, 1, name)
@@ -943,7 +950,12 @@ def main(argv: list[str] | None = None) -> None:
         from langsmith import Client
 
         try:
-            print(f"LangSmith: experiment {upload(result, cases, Client())}")
+            experiment = upload(result, cases, Client())
+            print(
+                f"LangSmith: experiment {experiment}"
+                if experiment
+                else "LangSmith: not uploaded (nothing judged)"
+            )
         except Exception as exc:  # noqa: BLE001 - an upload never changes the verdict
             print(f"LangSmith: not uploaded ({type(exc).__name__}: {str(exc)[:200]})")
 

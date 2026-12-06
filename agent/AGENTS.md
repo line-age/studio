@@ -121,7 +121,8 @@ people and for agents working here.
   recording.
 - **A live eval run is fixed:** 48 cases, 50 questions, each once, no retries, stopped by
   the code at 60 model calls. It runs only with `--live --yes`. After a prompt or tool
-  change, record only the stale cases: `--live --stale --yes`.
+  change, record only the stale cases: `--live --stale --yes`; above 50 questions,
+  narrow it with `--behaviour`.
 - **Never** more than one live run for one change, never a run repeated three times to
   be sure, never cite in a batch: one search per explicit request.
 - **The search's own evals and scripts are paid too**: `evals.cite.experiment`,
@@ -139,7 +140,8 @@ in the same pull request:
    fixed first. A case that passed on the baseline and fails now is read before anything
    else; a few points of pass rate on about 50 cases is noise, a named case is not.
 3. **Stale cases** (a prompt, tool or case changed) are not judged. Re-record them only
-   on a yes for that run, with its cost stated (above): `--live --stale --yes`, then
+   on a yes for that run, with its cost stated (above): `--live --stale --yes`, at most
+   50 questions a run (narrow with `--behaviour`), then
    commit `evals/recorded/`.
 4. **Update the baseline** in the same pull request when results moved:
    `--update-baseline`, and commit `evals/baseline.json`. A case that passed and now

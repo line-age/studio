@@ -443,7 +443,8 @@ class FakeClient:
         if example_ids is None:
             return []
         by = {c.example_id: c for c in load()}
-        return [type("E", (), {"id": i, "inputs": {"case": by[i].id}})() for i in example_ids]
+        ids = example_ids or list(by)  # as LangSmith: an empty id list filters nothing
+        return [type("E", (), {"id": i, "inputs": {"case": by[i].id}})() for i in ids]
 
     def create_examples(self, dataset_id, examples):
         self.examples += examples
@@ -473,6 +474,13 @@ def test_the_upload_hands_back_this_runs_answers_and_asks_nothing(recorded, case
     assert {r["key"] for r in feedback["results"]} >= {"case_passed", "no_ungrounded"}
 
 
+def test_a_run_with_nothing_judged_uploads_nothing(recorded, cases):
+    ran = run.run_local([cases["B01-004"]], 1, "full")  # stale: not judged
+    client = FakeClient()
+    assert run.upload(ran, [cases["B01-004"]], client) is None
+    assert client.evaluated is None
+
+
 def test_an_example_carries_kind_and_whether_a_person_reviewed_it(cases):
     meta = run._example(dataclasses.replace(cases["B01-001"], kind="one_section"))["metadata"]
     assert meta["kind"] == "one_section" and meta["reviewed"] is False
@@ -484,7 +492,7 @@ def test_an_example_carries_kind_and_whether_a_person_reviewed_it(cases):
 @pytest.mark.parametrize(
     ("before", "now", "says"),
     [
-        (None, {"a": ("person", "dev", ["stale"])}, "nothing was judged"),
+        (None, {"a": ("person", "dev", ["stale"])}, "(narrow with --behaviour)"),
         ({"a": False}, {"a": ("person", "dev", [True])}, "Update the baseline in this pull"),
         ({"a": True}, {"a": ("agent-draft", "dev", [False])}, "Update the baseline in this pull"),
         ({"a": True}, {"a": ("person", "dev", [True])}, "nothing moved"),
@@ -517,6 +525,17 @@ def test_live_without_yes_spends_nothing(recorded, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "Nothing was run. Add --yes to spend this." in out
     assert not (recorded / "runs").exists()
+
+
+def test_a_live_run_of_the_stale_cases_is_never_the_full_run(recorded, monkeypatch):
+    names = []
+    monkeypatch.setattr(run, "load", lambda ids=None: four({c.id: c for c in load(["B01"])}))
+    monkeypatch.setattr(
+        run, "run_local", lambda cases, repeat, name, *a: names.append(name) or pytest.fail()
+    )
+    with pytest.raises(pytest.fail.Exception):
+        run.main(["--live", "--stale", "--yes", "--no-upload"])
+    assert names == ["full-stale"]
 
 
 def test_the_command_moves_the_baseline_when_nothing_regressed(recorded, monkeypatch, capsys):
