@@ -198,6 +198,8 @@ export interface StudioState {
    * the map lights them before anything is selected. Looking only.
    */
   pointedIds: readonly string[] | null
+  /** The filters are open in place of the list, in the list's panel. */
+  filtersOpen: boolean
   /** The change to the view the chat made last, while it can be undone. */
   chatView: ChatView | null
   /**
@@ -329,6 +331,7 @@ export interface StudioState {
   pointAt: (sectionId: string | null) => void
   /** Light these sections on the map, or none (null). Looking only. */
   pointAtMany: (sectionIds: readonly string[] | null) => void
+  setFiltersOpen: (filtersOpen: boolean) => void
   /**
    * Make a change to the view the chat asked for, in one move, keeping the
    * view before it: the selection (`select`), what stops hiding sections
@@ -502,6 +505,7 @@ export const useStudio = create<StudioState>((set) => ({
   agentBar: null,
   pointedSectionId: null,
   pointedIds: null,
+  filtersOpen: false,
   chatView: null,
   viewsSaid: new Map(),
   selectedSectionId: null,
@@ -684,6 +688,7 @@ export const useStudio = create<StudioState>((set) => ({
   openInbox: () => set((s) => ({ inboxAsked: s.inboxAsked + 1 })),
   pointAt: (pointedSectionId) => set({ pointedSectionId }),
   pointAtMany: (pointedIds) => set({ pointedIds }),
+  setFiltersOpen: (filtersOpen) => set({ filtersOpen }),
   sayView: (id, said) =>
     set((s) => ({ viewsSaid: new Map(s.viewsSaid).set(id, said) })),
   applyChatView: ({
