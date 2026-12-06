@@ -151,52 +151,58 @@ export const searchOffer = z.object({
 })
 export type SearchOffer = z.infer<typeof searchOffer>
 
+// A chat saved before 2026-12-06 calls a not_implemented statement "not_yet".
+const LEGACY_KINDS: Record<string, string> = { not_yet: "not_implemented" }
+
 export const agentStatement = z.object({
-  kind: z.enum([
-    // The answer in the Agent's own words; every value in it was read.
-    "answer",
-    "fact",
-    "unknown",
-    "set",
-    "reading",
-    "help",
-    "clarify",
-    "refusal",
-    "greeting",
-    "failure",
-    "citation_request",
-    // Worked out by code from what store holds, never a claim.
-    "worked_out",
-    // Somewhere to look, found by code by a fixed rule: "Not in store".
-    "lead",
-    // What cite found in the journals, not in store; with the passage.
-    "finding",
-    // What cite searched for and did not find.
-    "searched",
-    // A search waits for the towns along the line.
-    "ask_places",
-    // A finding the person proposed, now a candidate claim in store; or a
-    // pipeline the person proposed, now a line with proposed memberships.
-    "proposed",
-    // The attached sections could be proposed as one pipeline, on a button.
-    "pipeline_offer",
-    // The Edit form filled in from the person's words; a button opens it.
-    "edit_offer",
-    // Something the Agent cannot do yet: one fixed line for its topic.
-    "not_yet",
-    // A change asked for in words, read by code: a card Studio makes on Approve.
-    "change_offer",
-    // A search offered before it runs: only Search starts it.
-    "search_offer",
-    // What came of a card, as the person's action reported it.
-    "changed",
-    // Who traced one section: code's sentence, the name read from store.
-    "traced",
-    // What the person asked earlier in this chat, listed by code in their words.
-    "asked_before",
-    // An earlier question asked again: code's line, then its answer read now.
-    "asked_again",
-  ]),
+  kind: z.preprocess(
+    (kind) => (typeof kind === "string" && LEGACY_KINDS[kind]) || kind,
+    z.enum([
+      // The answer in the Agent's own words; every value in it was read.
+      "answer",
+      "fact",
+      "unknown",
+      "set",
+      "reading",
+      "help",
+      "clarify",
+      "refusal",
+      "greeting",
+      "failure",
+      "citation_request",
+      // Worked out by code from what store holds, never a claim.
+      "worked_out",
+      // Somewhere to look, found by code by a fixed rule: "Not in store".
+      "lead",
+      // What cite found in the journals, not in store; with the passage.
+      "finding",
+      // What cite searched for and did not find.
+      "searched",
+      // A search waits for the towns along the line.
+      "ask_places",
+      // A finding the person proposed, now a candidate claim in store; or a
+      // pipeline the person proposed, now a line with proposed memberships.
+      "proposed",
+      // The attached sections could be proposed as one pipeline, on a button.
+      "pipeline_offer",
+      // The Edit form filled in from the person's words; a button opens it.
+      "edit_offer",
+      // Something the Agent cannot do yet: one fixed line for its topic.
+      "not_implemented",
+      // A change asked for in words, read by code: a card Studio makes on Approve.
+      "change_offer",
+      // A search offered before it runs: only Search starts it.
+      "search_offer",
+      // What came of a card, as the person's action reported it.
+      "changed",
+      // Who traced one section: code's sentence, the name read from store.
+      "traced",
+      // What the person asked earlier in this chat, listed by code in their words.
+      "asked_before",
+      // An earlier question asked again: code's line, then its answer read now.
+      "asked_again",
+    ])
+  ),
   text: z.string(),
   refs: z.array(agentAnswerRef).default([]),
   attribute: z.string().nullable().optional(),

@@ -54,7 +54,7 @@ CITE_LINES = {
         "Which towns does it run between or through? I search the journals by place names. "
         "Say them, or say to search without them."
     ),
-    "not_yet": (
+    "not_implemented": (
         "I cannot look for the {what} yet. I can look for the owner, the diameter and when "
         "it was built."
     ),
@@ -190,7 +190,7 @@ def check_request(
     cannot = [a for a in attributes if a not in TO_CITE]
     if cannot or not attributes:
         what = " or the ".join(a.replace("_", " ") for a in cannot) or "that"
-        return Refused(CITE_LINES["not_yet"].format(what=what))
+        return Refused(CITE_LINES["not_implemented"].format(what=what))
     said = _fold(" ".join(words))
     found_values = {_fold(str(f["finding"]["value"])) for f in findings.values()}
     found_years = {y for f in findings.values() for y in years_in(f["finding"].get("date") or "")}

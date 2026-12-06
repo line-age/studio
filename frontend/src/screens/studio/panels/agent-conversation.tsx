@@ -148,7 +148,7 @@ function AnswerBody({
       "refusal",
       "failure",
       "greeting",
-      "not_yet",
+      "not_implemented",
       "help",
       "answer",
       "edit_offer",

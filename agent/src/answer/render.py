@@ -143,15 +143,15 @@ FIXED_LINES = {
     ),
     # What the Agent cannot do yet, one line per topic (B31). A line leaves when its
     # behaviour is built; the wording waits for the owner's review of B31's cases.
-    "not_yet_network": (
+    "not_implemented_network": (
         "I cannot find sections by an owner's name yet. Attach the sections you mean, or "
         "use the list's Company filter."
     ),
-    "not_yet_tracer": (
+    "not_implemented_tracer": (
         "I can say who traced one section at a time, not several at once yet. Ask about "
         "one section, or use the list's Traced by filter."
     ),
-    "not_yet_help": "I cannot explain Studio or its words yet. Help is in the top bar.",
+    "not_implemented_help": "I cannot explain Studio or its words yet. Help is in the top bar.",
 }
 FIXED_LINES |= help_words.help_lines()
 UNKNOWN_OPENING = "No source says"
@@ -163,7 +163,9 @@ HELP_LINES = {k.split("_", 1)[1]: k for k in FIXED_LINES if k.startswith(("why_"
     "capabilities": "capabilities"
 }
 WHY_TOPICS = tuple(k.removeprefix("why_") for k in FIXED_LINES if k.startswith("why_"))
-NOT_YET_TOPICS = tuple(k.removeprefix("not_yet_") for k in FIXED_LINES if k.startswith("not_yet_"))
+NOT_IMPLEMENTED_TOPICS = tuple(
+    k.removeprefix("not_implemented_") for k in FIXED_LINES if k.startswith("not_implemented_")
+)
 
 SLOT = re.compile(r"\{([A-Za-z]\w*)\.([a-z]+)\}")
 SLOT_FIELDS = ("value", "period", "status", "source", "quote", "locator")
@@ -772,10 +774,10 @@ def asked_again(value: str | None, earlier: list[str]) -> str:
 
 def render_statement(draft: DraftStatement, read: Read, name_things: bool = False) -> Statement:
     """Fill a draft statement's slots. Raises Unfillable; never invents."""
-    if draft.kind == "not_yet":
-        if draft.topic not in NOT_YET_TOPICS:
-            raise Unfillable("a not_yet statement needs one of its topics")
-        return Statement(kind="not_yet", text=FIXED_LINES[f"not_yet_{draft.topic}"])
+    if draft.kind == "not_implemented":
+        if draft.topic not in NOT_IMPLEMENTED_TOPICS:
+            raise Unfillable("a not_implemented statement needs one of its topics")
+        return Statement(kind="not_implemented", text=FIXED_LINES[f"not_implemented_{draft.topic}"])
     if draft.kind == "help":
         if draft.topic not in HELP_LINES:
             raise Unfillable("a help statement needs one of its topics")

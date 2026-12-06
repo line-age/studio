@@ -50,7 +50,7 @@ StatementKind = Literal[
     # Nothing is written: Studio opens the form and the person saves it.
     "edit_offer",
     # Something the Agent cannot do yet, said as one fixed line for its topic (B31).
-    "not_yet",
+    "not_implemented",
     # A change the person asked for in words, read by code (change_flow.py): Studio shows
     # it as a card and makes it as the person on Approve. The Agent writes nothing.
     "change_offer",
@@ -69,7 +69,7 @@ StatementKind = Literal[
 ]
 # Kinds whose text is written by code, never by the model, and which carry no reference.
 FIXED_KINDS: frozenset[str] = frozenset(
-    {"refusal", "greeting", "failure", "not_yet", "help", "changed"}
+    {"refusal", "greeting", "failure", "not_implemented", "help", "changed"}
 )
 # Kinds that must rest on something read from store in this run.
 GROUNDED_KINDS: frozenset[str] = frozenset({"fact", "unknown", "set", "reading"})
@@ -179,7 +179,7 @@ class DraftStatement(_Strict):
         "worked_out",
         "lead",
         "finding",
-        "not_yet",
+        "not_implemented",
         "help",
         "edit_offer",
         "answer",
@@ -217,7 +217,7 @@ class DraftStatement(_Strict):
     ) = Field(
         None,
         description=(
-            "For not_yet: what cannot be done yet (network, tracer, help). "
+            "For not_implemented: what cannot be done yet (network, tracer, help). "
             " For refusal: unrelated (the default) or background. For help: "
             "capabilities, or why an answer says what it says (towns, map_year, touching, "
             "drawn_length, unknown), what a word means (section, pipeline, edition, claim, "

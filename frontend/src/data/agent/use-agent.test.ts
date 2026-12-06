@@ -27,7 +27,7 @@ describe("the answer contract", () => {
     "answer-fact",
     "answer-unknown-with-proposal",
     "answer-refusal",
-    "answer-not-yet",
+    "answer-not-implemented",
     "answer-help",
     "answer-failure",
     "answer-context",
@@ -36,6 +36,22 @@ describe("the answer contract", () => {
     "answer-proposed",
   ])("reads the service's example %s", (name) => {
     expect(agentAnswer.safeParse(example(name)).success).toBe(true)
+  })
+})
+
+describe("a chat saved before not_yet was renamed", () => {
+  it("reads its not_yet statement as not_implemented", () => {
+    const saved = example("answer-not-implemented") as {
+      statements: { kind: string }[]
+    }
+    const old = {
+      ...saved,
+      statements: saved.statements.map((s) => ({ ...s, kind: "not_yet" })),
+    }
+    const parsed = agentAnswer.parse(old)
+    expect(parsed.statements.map((s) => s.kind)).toEqual(
+      saved.statements.map(() => "not_implemented")
+    )
   })
 })
 

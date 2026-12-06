@@ -19,7 +19,7 @@ import { AgentCards, CardQuestion } from "./agent-cards"
 export const NOTICE_KINDS: ReadonlySet<AgentStatement["kind"]> = new Set([
   "refusal",
   "failure",
-  "not_yet",
+  "not_implemented",
   "searched",
 ])
 

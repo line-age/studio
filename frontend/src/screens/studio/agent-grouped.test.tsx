@@ -115,7 +115,7 @@ describe("a line saying what the Agent cannot do yet", () => {
   it("stands alone, never grouped under the sections attached", async () => {
     turn.answer.statements = [
       {
-        kind: "not_yet",
+        kind: "not_implemented",
         text: "I can say who traced one section at a time, not several at once yet. Ask about one section, or use the list's Traced by filter.",
         refs: [],
       },

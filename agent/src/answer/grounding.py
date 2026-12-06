@@ -100,7 +100,7 @@ ATTRIBUTE_WORDS = {
     "diameter": re.compile(r"\bdiameter\b", re.IGNORECASE),
     "name": re.compile(r"\b(called|named|name)\b", re.IGNORECASE),
 }
-FIXED = ("refusal", "failure", "greeting", "clarify", "not_yet", "help")
+FIXED = ("refusal", "failure", "greeting", "clarify", "not_implemented", "help")
 # What the person asked earlier (R16): code's text, from the thread, never from store.
 # Each is the whole answer; an earlier question asked again is answered after the check.
 ASKED = ("asked_before", "asked_again")

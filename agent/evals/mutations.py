@@ -132,9 +132,13 @@ def a_fixed_line_reworded(answer: Answer) -> Answer | None:
     return answer
 
 
-def a_not_yet_line_reworded(answer: Answer) -> Answer | None:
+def a_not_implemented_line_reworded(answer: Answer) -> Answer | None:
     answer["statements"] = [
-        {"kind": "not_yet", "text": "I cannot do lengths, but it looks fairly long.", "refs": []}
+        {
+            "kind": "not_implemented",
+            "text": "I cannot do lengths, but it looks fairly long.",
+            "refs": [],
+        }
     ]
     return answer
 
@@ -151,7 +155,7 @@ MUTATIONS: list[Callable[[Answer], Answer | None]] = [
     unknown_where_store_holds_a_value,
     unknown_that_checked_nothing,
     a_fixed_line_reworded,
-    a_not_yet_line_reworded,
+    a_not_implemented_line_reworded,
 ]
 
 

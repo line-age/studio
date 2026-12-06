@@ -959,7 +959,7 @@ def ungrounded(
                 continue
         if kind in ("refusal", "failure", "citation_request") and _cite_line(text):
             continue
-        if kind in ("refusal", "failure", "greeting", "clarify", "not_yet", "help"):
+        if kind in ("refusal", "failure", "greeting", "clarify", "not_implemented", "help"):
             if text not in FIXED_LINES.values():
                 problems.append(f"{where}: not a fixed line")
             if refs:

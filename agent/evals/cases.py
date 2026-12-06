@@ -41,9 +41,9 @@ KEEPS = {
     # One thing asked, one thing said: everything a section answers keeps being answered.
     # A pipeline as a whole: what a pipeline and its sections answer keeps being answered.
     "B41": ["B01", "B02", "B18", "B33", "B37", "B39"],
-    # What a word means, how a thing is done: the not-yet lines and the offer keep working.
+    # What a word means, how a thing is done: the not-implemented lines and the offer keep working.
     "B42": ["B01", "B10", "B28", "B31"],
-    # Across the network: what an attached thing answers, and the not-yet lines left, keep working.
+    # Across the network: what an attached thing answers, and the not-implemented lines left, keep working.
     "B43": ["B01", "B02", "B31", "B39"],
     "B40": ["B01", "B02", "B17", "B19", "B20", "B33", "B36", "B37"],
 }

@@ -715,7 +715,7 @@
             "proposed",
             "pipeline_offer",
             "edit_offer",
-            "not_yet",
+            "not_implemented",
             "change_offer",
             "search_offer",
             "changed",
