@@ -62,6 +62,7 @@ def build_graph(
     builder.add_node("search", partial(actions.search, deps))
     builder.add_node("outcome", actions.outcome)
     builder.add_node("fresh_start", actions.fresh_start)
+    builder.add_node("way", partial(actions.way, deps))
     builder.add_node("start_cite_search", partial(searching.start_cite_search, deps))
     builder.add_node("follow_cite_search", partial(searching.follow_cite_search, deps))
     builder.add_node("report_cite_search", partial(searching.report_cite_search, deps))
@@ -80,7 +81,7 @@ def build_graph(
     builder.add_conditional_edges(
         "take_question",
         take_question.route_question,
-        ["read", "propose", "search", "outcome", "fresh_start"],
+        ["read", "propose", "search", "outcome", "fresh_start", "way"],
     )
     builder.add_edge("read", "answer")
     builder.add_conditional_edges("answer", search_asked, ["start_cite_search", "note_flags"])
@@ -92,7 +93,7 @@ def build_graph(
         "follow_cite_search", still_searching, ["follow_cite_search", "report_cite_search"]
     )
     # Every turn ends by noting what code could not handle (flags.py).
-    for last in ("report_cite_search", "propose", "outcome", "fresh_start"):
+    for last in ("report_cite_search", "propose", "outcome", "fresh_start", "way"):
         builder.add_edge(last, "note_flags")
     builder.add_edge("note_flags", END)
     # A search is followed one pass at a time, so its run takes many steps.

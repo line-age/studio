@@ -67,4 +67,4 @@ def route_question(state: AgentState) -> str:
         return "read"
     if question is None or question.action is None:
         return "read"
-    return question.action.kind  # propose, search, outcome or fresh_start
+    return question.action.kind  # propose, search, outcome, fresh_start or way

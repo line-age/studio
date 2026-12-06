@@ -1,10 +1,11 @@
-"""The person's buttons: Propose, Search, what came of a card, and Start fresh. No model."""
+"""The person's buttons: Propose, Search, what came of a card, Start fresh and a way on.
+No model."""
 
 from langchain_core.messages import AIMessage, RemoveMessage
 from langgraph.graph.message import REMOVE_ALL_MESSAGES
 
 from src.agent.deps import Deps
-from src.agent.nodes.cite import ask_of
+from src.agent.nodes.cite import ask_for_places, ask_of, offer_search
 from src.agent.question import last_message, question_of
 from src.agent.reply import CARD_GONE, STORE_FAILURES, finish
 from src.agent.state import AgentState
@@ -12,8 +13,11 @@ from src.answer.render import FIXED_LINES, feature_name
 from src.answer.schemas import Answer, CitationRequest, Ref, Statement
 from src.clients import store_writer
 from src.clients.store_client import StoreError
-from src.flows import change_flow, cite_flow
+from src.flows import change_flow, cite_flow, cite_input
+from src.flows.cite_networks import cite_network
 from src.tools.views import with_merged
+from src.worked_out.context import route_lines
+from src.worked_out.places import towns_along
 
 
 def _cards_in(state: AgentState) -> set[str]:
@@ -181,3 +185,59 @@ def fresh_start(state: AgentState) -> dict:
         "seen": 0,
         "cite_job": None,
     }
+
+
+def way(deps: Deps, state: AgentState) -> dict:
+    """The person pressed a way on under an answer (Figma section 34): answer with the
+    card that acts, as the thread keeps the way (Studio sends only its id). Search
+    brings the search card, never a search; Add brings the change card. No model,
+    nothing spent or written."""
+    message = last_message(state)
+    seen = len(state["messages"])
+    cite_state = dict(state.get("cite") or {})
+    kept = (cite_state.get("ways") or {}).get(question_of(message).action.offer or "")
+
+    def say(statement: Statement) -> dict:
+        return {**finish(Answer(statements=[statement]), message, [], seen), "cite": cite_state}
+
+    if kept is None:
+        return say(Statement(kind="refusal", text=CARD_GONE))
+    try:
+        section = deps.store.feature(kept["section_id"])
+        line = deps.store.feature(kept["pipeline_id"]) if kept["kind"] == "add" else None
+    except StoreError as error:
+        failed = STORE_FAILURES.get(error.kind, "store_unreachable")
+        return say(Statement(kind="failure", text=FIXED_LINES[failed]))
+    refs = [Ref(type="feature", id=section["id"], label=feature_name(section))]
+    if line is not None:
+        return say(
+            change_flow.offer(
+                change_flow.Request(kind="add", target="this pipeline"),
+                [section],
+                [line],
+                find_pipeline=lambda _: [],
+                pipeline_names=lambda ids: _names(deps, ids),
+            )
+        )
+    if deps.cite is None:
+        return say(Statement(kind="refusal", text=cite_flow.CITE_LINES["search_off"]))
+    if cite_network(section.get("network")) is None:
+        return say(Statement(kind="refusal", text=cite_flow.CITE_LINES["network_not_searched"]))
+    attributes = [kept["attribute"]]
+    places = towns_along(route_lines(section))
+    if not places:
+        return say(
+            ask_for_places(cite_state, cite_flow.AskForPlaces(section["id"], attributes), refs)
+        )
+    ask = cite_input.CiteAsk(section["id"], attributes, places, from_line=True)
+    return say(offer_search(deps, cite_state, ask, refs, feature_name(section), []))
+
+
+def _names(deps: Deps, ids: list[str]) -> dict[str, str]:
+    out = {}
+    for fid in dict.fromkeys(ids):
+        try:
+            out[fid] = feature_name(deps.store.feature(fid))
+        except StoreError:
+            continue
+    return out

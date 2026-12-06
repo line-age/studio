@@ -1027,6 +1027,13 @@
           },
           "title": "Queries",
           "type": "array"
+        },
+        "way": {
+          "items": {
+            "$ref": "#/$defs/WayOn"
+          },
+          "title": "Way",
+          "type": "array"
         }
       },
       "required": [
@@ -1107,6 +1114,66 @@
         "told"
       ],
       "title": "ViewChange",
+      "type": "object"
+    },
+    "WayOn": {
+      "additionalProperties": false,
+      "description": "What can be done next about a line of an answer, as a button under it (Figma\nsection 34). A press spends and writes nothing. search and add: the Agent answers\nwith the search card or the change card, whose own button acts. show: Studio selects\nthe section and moves the map to it. set: Studio opens its edit window on the\nattribute, where a person sets it by hand with a source.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "search",
+            "add",
+            "show",
+            "set"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "section_id": {
+          "title": "Section Id",
+          "type": "string"
+        },
+        "attribute": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attribute"
+        },
+        "pipeline_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipeline Id"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "section_id"
+      ],
+      "title": "WayOn",
       "type": "object"
     },
     "YearsBasis": {

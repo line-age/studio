@@ -39,7 +39,7 @@ from src.answer.schemas import NETWORKS, Answer, Draft, DraftRef, Question, Ref,
 from src.answer.tracer import name_tracers
 from src.clients import model_errors
 from src.clients.store_client import StoreError
-from src.flows import change_flow, cite_flow, view_flow
+from src.flows import change_flow, cite_flow, view_flow, ways_on
 from src.prompts.retry import RETRY
 from src.tools import BY_NAME
 from src.tools.question import QuestionContext, run_tool
@@ -487,6 +487,8 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
                     deps, state, draft, rendered, read, message, tools, seen, blocked, steps
                 )
             rendered = say_once(rendered)
+            # What can be done next, as buttons; nothing spends until one is pressed.
+            rendered, ways = ways_on.add_ways(rendered, read)
             if intent is not None:
                 # Told to select, and no rule found a set: nothing is selected (R5).
                 rendered.statements.append(
@@ -495,7 +497,10 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
             elif found is not None and (change := view_flow.change_of(found, None)):
                 # Asked: the same set as a button. Nothing moves until it is pressed.
                 rendered.statements.append(change)
-            return finish(rendered, message, tools, seen, blocked, steps=steps)
+            out = finish(rendered, message, tools, seen, blocked, steps=steps)
+            if ways:
+                out["cite"] = {**cite_state, "ways": {**(cite_state.get("ways") or {}), **ways}}
+            return out
         blocked.append(
             [
                 *problems,

@@ -116,15 +116,18 @@ class Action(_Strict):
     outcome: what came of a card (a change offer, a search offer, a finding, a change
     to the view), by its id or handle: recorded in the thread, so every reader sees the card's state. Nothing is
     written to store; a change was made by Studio, as the person, before this is sent.
-    fresh_start: drop the conversation's messages, keep what cite found."""
+    fresh_start: drop the conversation's messages, keep what cite found.
+    way: a way on under an answer (Figma section 34), by its id: the Agent answers with
+    the card that acts, a search card or a change card. Nothing is spent or written."""
 
-    kind: Literal["propose", "search", "outcome", "fresh_start"]
+    kind: Literal["propose", "search", "outcome", "fresh_start", "way"]
     # For propose: the finding's handle in this thread (F1).
     finding: str | None = None
     # For propose: the feature to write it to, the finding's section (the default) or
     # the pipeline that section is confirmed part of. An owner belongs to the pipeline.
     target: str | None = None
-    # For search and outcome: the offer's id (or, for outcome, a finding's handle).
+    # For search and outcome: the offer's id (or, for outcome, a finding's handle). For
+    # way: the way on's id.
     offer: str | None = None
     # For outcome: what came of it, and Studio's words for why when it failed.
     state: OutcomeState | None = None
@@ -554,6 +557,23 @@ class ViewChange(_Strict):
     fit: Fit | None = None
 
 
+class WayOn(_Strict):
+    """What can be done next about a line of an answer, as a button under it (Figma
+    section 34). A press spends and writes nothing. search and add: the Agent answers
+    with the search card or the change card, whose own button acts. show: Studio selects
+    the section and moves the map to it. set: Studio opens its edit window on the
+    attribute, where a person sets it by hand with a source."""
+
+    id: str
+    kind: Literal["search", "add", "show", "set"]
+    # The button's words, code's: "Search our sources for the owner".
+    label: str
+    section_id: str
+    attribute: str | None = None
+    # For add: the pipeline the section would go in.
+    pipeline_id: str | None = None
+
+
 class Statement(_Strict):
     kind: StatementKind
     text: str
@@ -578,6 +598,8 @@ class Statement(_Strict):
     view: ViewChange | None = None
     # For kind search_step on the web: the searches it ran, as they were sent.
     queries: list[str] = Field(default_factory=list)
+    # For kinds unknown and lead: what can be done next, as buttons under the line.
+    way: list[WayOn] = Field(default_factory=list)
 
 
 class Answer(_Strict):
