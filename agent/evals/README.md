@@ -18,9 +18,10 @@ exits 1 when a gate is broken.
 | `... --live --stale --yes` | Records the stale cases with the real model, at most 50 questions a run (narrow with `--behaviour`). Ask first | Model calls |
 | `uv run python -m evals.run --sync` | Puts `cases/` into the LangSmith dataset | Nothing |
 
-Python is pinned to 3.12 (`.python-version`, as the Dockerfile). Python 3.13 and later
-strip the indentation from docstrings, so the tool descriptions come out different and
-every recording goes stale.
+The recordings rest on the exact tool descriptions. Python 3.13 and later strip a
+docstring's indentation, so `src/tools/__init__.py` strips it on every version and indents
+the same way after; a test holds that. Python is also pinned to 3.12
+(`.python-version`), as the Dockerfile.
 
 A case with no recording, or one made with another prompt, tools or case, is **stale**:
 reported by name, never judged, never a pass or a fail. So is a case that **crashed**.
