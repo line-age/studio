@@ -297,4 +297,6 @@ Measured with `@langchain/react` 1.2.14 `useStream` against `langgraph dev`
   search writes one per pass of `follow_cite_search`). Chats are never deleted. `langgraph dev`
   ignores it: its in-memory runtime does not sweep.
 - **Container.** `--host 0.0.0.0 --no-reload`, a named volume on `/app/.langgraph_api`,
-  the host port bound to `127.0.0.1`. Removing the volume deletes the threads.
+  the host port bound to `127.0.0.1`. The flags are kept on that volume too
+  (`AGENT_FLAGS_LOG` in the Dockerfile). Removing the volume deletes the threads and
+  the flags.
