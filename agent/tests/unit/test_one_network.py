@@ -10,8 +10,10 @@ import uuid
 import pytest
 
 from evals.world import FakeStore, load_world
+from src.flows.cite_flow import CITE_LINES
 from src.worked_out import context
 from tests.support import bound_tools
+from tests.unit.test_cite import Chat, offered, request
 
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
@@ -79,3 +81,35 @@ def test_what_touches_a_section_and_what_is_near_it_are_in_its_network(worlds):
         assert not {i for i, _ in near.found} & twins
         assert touching.found == context.find_neighbours(before, before.feature(sid)).found
         assert near.found == context.find_nearby(before, before.feature(sid)).found
+
+
+# cite searches a network only as its entry says (src/flows/cite_networks.py).
+
+
+def drawn_in(world: dict, network: str) -> str:
+    """s01, moved into `network`: its feature and its rows."""
+    s01 = world["codes"]["s01"]
+    world["features"][s01]["network"] = network
+    for row in world["sections"]:
+        if row["properties"]["section_id"] == s01:
+            row["properties"]["network"] = network
+    return s01
+
+
+def test_a_section_in_a_network_cite_does_not_search_gets_a_line_and_no_search():
+    world = load_world("small")
+    s01 = drawn_in(world, "electric")
+    chat = Chat(world, request(s01, places=["Sampleton"]), network="electric")
+    out = chat.ask("Find who owned it; it runs through Sampleton.", [s01])
+    assert offered(out) is None
+    assert [s["text"] for s in out["answer"]["statements"]] == [CITE_LINES["network_not_searched"]]
+    assert chat.cite.inputs == []
+
+
+@pytest.mark.parametrize(("network", "carries"), [("gas", "natural gas"), ("oil", "crude oil")])
+def test_a_section_in_a_network_cite_searches_is_searched_as_its_network(network, carries):
+    world = load_world("small")
+    s01 = drawn_in(world, network)
+    chat = Chat(world, request(s01, places=["Sampleton"]), network=network)
+    chat.ask("Find who owned it; it runs through Sampleton.", [s01])
+    assert [i["line_type"] for i in chat.cite.inputs] == [carries]

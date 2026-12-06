@@ -29,6 +29,7 @@ from src.answer.schemas import (
     Statement,
 )
 from src.flows.cite_input import FROM_CITE, TO_CITE, WORDS, CiteAsk, years_in
+from src.flows.cite_networks import cite_network
 from src.flows.cite_result import CiteClaim, CiteResult, CiteSearchStep
 from src.worked_out.context import route_lines
 from src.worked_out.places import towns_along
@@ -59,6 +60,10 @@ CITE_LINES = {
         "it was built."
     ),
     "one_section": "I search for one section at a time. Attach one section and ask again.",
+    # Draft, for the owner's review (plan 2026-12-06-003, phase 1).
+    "network_not_searched": (
+        "I cannot search our sources for this network yet. Nothing was searched."
+    ),
     "no_edition": (
         "I cannot search for this section: no map printing in store shows it, so there is "
         "no year to search from."
@@ -169,6 +174,11 @@ def check_request(
     )
     if len(sections) != 1:
         return Refused(CITE_LINES["one_section"])
+    # Searched only as its network's entry says; a network with none is not searched.
+    feature = read.features.get(sections[0])
+    network = cite_network(feature.get("network") if feature else None)
+    if network is None:
+        return Refused(CITE_LINES["network_not_searched"])
     attributes = list(dict.fromkeys(d.attribute for d in drafts if d.attribute))
     # Asked about what cite cannot look for: never searched as something else instead.
     asked = _ASKED_ONLY.findall(words[-1]) if words else []
@@ -187,7 +197,7 @@ def check_request(
         attributes = gaps(sections[0])
         if not attributes:
             return Refused(CITE_LINES["nothing_missing"])
-    cannot = [a for a in attributes if a not in TO_CITE]
+    cannot = [a for a in attributes if a not in network.facts]
     if cannot or not attributes:
         what = " or the ".join(a.replace("_", " ") for a in cannot) or "that"
         return Refused(CITE_LINES["not_implemented"].format(what=what))
@@ -237,8 +247,7 @@ def check_request(
     if not places and not without:
         # No towns named: the towns along the traced line, worked out by code. Only when
         # none is near it does the person get asked.
-        feature = read.features.get(sections[0])
-        places = towns_along(route_lines(feature)) if feature else []
+        places = towns_along(route_lines(feature))
         if not places:
             return AskForPlaces(sections[0], attributes)
         from_line = True

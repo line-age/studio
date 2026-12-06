@@ -41,8 +41,8 @@ def world():
 class Chat:
     """One thread, several turns, as Studio holds it."""
 
-    def __init__(self, world, *steps, cite=None, writer=None) -> None:
-        self.world = world
+    def __init__(self, world, *steps, cite=None, writer=None, network="gas") -> None:
+        self.world, self.network = world, network
         self.cite = cite if cite is not None else FakeCite()
         self.writer = writer if writer is not None else FakeWriter()
         self.store = FakeStore(world)
@@ -58,7 +58,11 @@ class Chat:
 
     def ask(self, words, about=(), action=None, press=True) -> dict:
         self.n += 1
-        question = {"words": words, "about": [{"kind": "section", "id": i} for i in about]}
+        question = {
+            "words": words,
+            "about": [{"kind": "section", "id": i} for i in about],
+            "network": self.network,
+        }
         if action:
             question["action"] = action
         message = studio_message(words, question, id=f"q{self.n}")
