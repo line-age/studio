@@ -216,10 +216,11 @@ def test_a_pipeline_lead_on_a_question_about_several_things_gets_no_way(world):
 
 
 # A lead the model told in its own words, not as a lead (seen live, 2026-12-06): the
-# way on comes from what code found, on the line that names the pipeline.
+# lead's block (Figma section 34) comes from what code found, under the line that names
+# the pipeline.
 
 
-def test_a_pipeline_lead_told_in_words_still_ends_with_add_and_show(world):
+def test_a_pipeline_lead_told_in_words_gets_its_block_with_add_and_show(world):
     s15, s16, l01 = (world["codes"][c] for c in ("s15", "s16", "l01"))
     line_name, touching = feature_name(world["features"][l01]), feature_name(world["features"][s16])
     draft = {
@@ -233,9 +234,15 @@ def test_a_pipeline_lead_told_in_words_still_ends_with_add_and_show(world):
     }
     chat = Chat(world, [("read_context", {"section_id": s15})], draft)
     out = chat.ask("Which pipeline might this belong to?", [s15], press=False)
-    [line] = out["answer"]["statements"]
-    assert line["kind"] == "answer"
-    add, show = line["way"]
+    prose, block = out["answer"]["statements"]
+    assert prose["kind"] == "answer" and prose["way"] == []
+    assert block["kind"] == "lead" and block["rule"] == "pipeline_candidate"
+    assert block["text"] == f"May be part of {line_name}. A lead, not a fact."
+    assert block["note"] == (
+        f"{touching[:1].upper()}{touching[1:]} is drawn touching it and is in {line_name}. "
+        "Drawn lines touching do not prove the pipes joined; you decide."
+    )
+    add, show = block["way"]
     assert (add["kind"], add["pipeline_id"], show["section_id"]) == ("add", l01, s16)
 
     [card] = press(chat, add)
@@ -247,23 +254,47 @@ def told(world, text, kind="answer"):
     return Statement(kind=kind, text=text, refs=[feature(world, "s15")])
 
 
+def blocks(world, *statements):
+    read = context_of(world, "s15")
+    read.asked_about = [world["codes"]["s15"]]
+    answer, kept = add_ways(Answer(statements=list(statements)), read)
+    return [(s.kind, [w.kind for w in s.way]) for s in answer.statements], kept
+
+
 def test_the_pipeline_is_found_by_its_name_or_its_short_code(world):
-    l01, s15, s16 = (world["codes"][c] for c in ("l01", "s15", "s16"))
-    by_code = told(world, f"It may belong to pipeline {short_id(l01)}.")
-    found, kept = ways(world, by_code)
-    assert found == [[("add", s15), ("show", s16)]]
+    l01 = world["codes"]["l01"]
+    found, kept = blocks(world, told(world, f"It may belong to pipeline {short_id(l01)}."))
+    assert found == [("answer", []), ("lead", ["add", "show"])]
     assert [k["pipeline_id"] for k in kept.values()] == [l01]
 
 
-def test_only_the_first_line_naming_it_gets_the_way_and_others_none(world):
+def test_the_block_goes_under_the_first_line_naming_it_and_only_once(world):
     name = feature_name(world["features"][world["codes"]["l01"]])
-    found, _ = ways(
+    found, _ = blocks(
         world,
         told(world, "It is in no pipeline."),
         told(world, f"It may be part of {name}."),
         told(world, f"{name} has an owner."),
     )
-    assert [len(w) for w in found] == [0, 2, 0]
+    assert found == [
+        ("answer", []),
+        ("answer", []),
+        ("lead", ["add", "show"]),
+        ("answer", []),
+    ]
+
+
+def test_a_lead_the_model_wrote_as_a_lead_is_redrawn_as_the_block(world):
+    s15 = world["codes"]["s15"]
+    handle = lead(context_of(world, "s15"), "pipeline_candidate")["handle"]
+    draft = {
+        "statements": [
+            {"kind": "lead", "text": "", "refs": [{"key": "l", "type": "lead", "id": handle}]}
+        ]
+    }
+    chat = Chat(world, [("read_context", {"section_id": s15})], draft)
+    [block] = chat.ask("Which pipeline is this?", [s15], press=False)["answer"]["statements"]
+    assert block["text"].startswith("May be part of ") and block["note"].endswith("you decide.")
 
 
 def test_a_lead_already_offering_the_pipeline_is_not_offered_twice(world):
@@ -271,8 +302,8 @@ def test_a_lead_already_offering_the_pipeline_is_not_offered_twice(world):
     as_lead = Statement(
         kind="lead", text="x", rule="pipeline_candidate", refs=[feature(world, "l01")]
     )
-    found, _ = ways(world, as_lead, told(world, f"It may be part of {name}."))
-    assert [len(w) for w in found] == [1, 0]
+    found, _ = blocks(world, as_lead, told(world, f"It may be part of {name}."))
+    assert [kind for kind, _ in found] == ["lead", "answer"]
 
 
 def test_a_fixed_line_or_an_unknown_naming_the_pipeline_gets_no_add(world):

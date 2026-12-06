@@ -6,11 +6,12 @@ nothing: search and add bring the card that acts (the Agent answers the action w
 show and set are Studio's own (select the section; open its edit window).
 """
 
+import re
 import uuid
 from typing import Any
 
-from src.answer.render import Read, feature_name, short_id
-from src.answer.schemas import Answer, Statement, WayOn
+from src.answer.render import Read, as_it, feature_name, short_id
+from src.answer.schemas import Answer, Ref, Statement, WayOn
 from src.flows.cite_flow import offer_line
 from src.flows.cite_networks import cite_network
 
@@ -35,11 +36,28 @@ def _for_unknown(statement: Statement, read: Read) -> list[WayOn]:
     return [_way(kind, label, section_id, attribute=attribute)]
 
 
-def _for_pipeline_lead(statement: Statement, read: Read) -> list[WayOn]:
-    section_id = read.only_subject()
-    if section_id is None or read.features[section_id].get("kind") != "section":
-        return []
-    return _pipeline_ways(section_id, [r.id for r in statement.refs], read)
+def _lead_block(section_id: str, lead_text: str, rests_on: list[str], read: Read):
+    """A pipeline lead as Figma section 34 draws it, apart from the answer's words: the
+    line ("May be part of North line. A lead, not a fact."), why in grey, then Add and
+    Show. None when it names no one pipeline: then it stays as it was said."""
+    features = [read.features[i] for i in rests_on if i in read.features]
+    lines = [f for f in features if f.get("kind") == "line"]
+    if len(lines) != 1:
+        return None
+    name = feature_name(lines[0])
+    # Code's words (leads.py, rule 8): "<it> may be part of <line>: <why>. <caveat>".
+    why = as_it(lead_text, read).partition(": ")[2] or ""
+    why = re.sub(r"\b(and|,) is in it\b", rf"\1 is in {name}", why)
+    why = why.replace("; a person decides", "; you decide").strip().rstrip(".")
+    why = f"{why}." if why else ""
+    return Statement(
+        kind="lead",
+        rule="pipeline_candidate",
+        text=f"May be part of {name}. A lead, not a fact.",
+        note=(why[:1].upper() + why[1:]) or None,
+        refs=[Ref(type="feature", id=f["id"], label=feature_name(f)) for f in features],
+        way=_pipeline_ways(section_id, rests_on, read),
+    )
 
 
 def _pipeline_ways(section_id: str, rests_on: list[str], read: Read) -> list[WayOn]:
@@ -64,12 +82,24 @@ def add_ways(answer: Answer, read: Read) -> tuple[Answer, dict[str, dict[str, An
     """The answer with its ways on, and what the thread keeps of the ones the Agent
     answers (search, add), by id, so a press can only do what was offered."""
     kept: dict[str, dict[str, Any]] = {}
+    section_id = read.only_subject()
+    if section_id is not None and read.features[section_id].get("kind") != "section":
+        section_id = None
+    statements = []
     for statement in answer.statements:
         if statement.kind == "unknown":
             statement.way = _for_unknown(statement, read)
-        elif statement.kind == "lead" and statement.rule == "pipeline_candidate":
-            statement.way = _for_pipeline_lead(statement, read)
-    _from_leads_told_in_words(answer, read)
+        elif statement.kind == "lead" and statement.rule == "pipeline_candidate" and section_id:
+            ids = [r.id for r in statement.refs]
+            block = _lead_block(section_id, statement.text, ids, read)
+            if block is None:
+                statement.way = _pipeline_ways(section_id, ids, read)
+            else:
+                statement = block
+        statements.append(statement)
+    answer.statements = statements
+    if section_id:
+        _from_leads_told_in_words(answer, read, section_id)
     for statement in answer.statements:
         for way in statement.way:
             if way.kind in ("search", "add"):
@@ -81,13 +111,10 @@ def add_ways(answer: Answer, read: Read) -> tuple[Answer, dict[str, dict[str, An
 _TOLD_IN = ("answer", "fact", "worked_out")
 
 
-def _from_leads_told_in_words(answer: Answer, read: Read) -> None:
-    """A pipeline lead the model told in its own words, not as a lead, still ends with
-    its way on: on the first line that names the pipeline, from what code found. The
-    model's words are its own; what can be done next is code's."""
-    section_id = read.only_subject()
-    if section_id is None or read.features[section_id].get("kind") != "section":
-        return
+def _from_leads_told_in_words(answer: Answer, read: Read, section_id: str) -> None:
+    """A pipeline lead the model told in its own words, not as a lead, still gets its
+    block, under the first line that names the pipeline, from what code found. The
+    model's words are its own; the lead and what can be done next are code's."""
     offered = {w.pipeline_id for s in answer.statements for w in s.way if w.kind == "add"}
     for item in read.leads.values():
         if item["rule"] != "pipeline_candidate" or item["rests_on"][0] != section_id:
@@ -100,14 +127,10 @@ def _from_leads_told_in_words(answer: Answer, read: Read) -> None:
         ]
         if len(lines) != 1 or lines[0]["id"] in offered:
             continue
-        line = lines[0]
-        names = (feature_name(line), short_id(line["id"]))
-        for statement in answer.statements:
-            if (
-                statement.kind in _TOLD_IN
-                and not statement.way
-                and any(n in statement.text for n in names)
-            ):
-                statement.way = _pipeline_ways(section_id, item["rests_on"], read)
-                offered.add(line["id"])
+        names = (feature_name(lines[0]), short_id(lines[0]["id"]))
+        for n, statement in enumerate(answer.statements):
+            if statement.kind in _TOLD_IN and any(name in statement.text for name in names):
+                block = _lead_block(section_id, item["text"], item["rests_on"], read)
+                answer.statements.insert(n + 1, block)
+                offered.add(lines[0]["id"])
                 break
