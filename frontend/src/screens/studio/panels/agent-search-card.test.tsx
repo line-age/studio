@@ -109,10 +109,7 @@ describe("a search card", () => {
   })
 
   it.each<[SearchRun, string]>([
-    [
-      { state: "done", statements: [] },
-      "Nothing was found. What was searched is below.",
-    ],
+    [{ state: "done", statements: [] }, "Nothing was found."],
     [
       {
         state: "done",
@@ -231,6 +228,48 @@ describe("what cite is given, and why", () => {
   it("offers no Show all for three lines or fewer", async () => {
     await show(offer, running({ state: "searching", steps: ["A", "B", "C"] }))
     expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull()
+  })
+})
+
+describe("what cite did, once the search is over", () => {
+  const steps: AgentStatement[] = [
+    {
+      kind: "search_step",
+      text: "Our corpus of the journals: not searched, not available yet.",
+      refs: [],
+    },
+    {
+      kind: "search_step",
+      text: "Searched the web, our sources only: 2 searches. Pages read: none.",
+      refs: [],
+      queries: ["Sampleton pipe line 1931", "Sampleton gas company"],
+    },
+  ]
+
+  it("folds every step, and opens to each with the web's searches one a line", async () => {
+    const { user } = await show(
+      offer,
+      running({ state: "done", statements: steps })
+    )
+    const part = within(screen.getByRole("region", { name: "What cite did" }))
+    expect(part.queryByText(/Our corpus of the journals/)).toBeNull()
+    const fold = part.getByRole("button", { name: "Show what was searched" })
+    expect(fold).toHaveAttribute("aria-expanded", "false")
+    await user.click(fold)
+    expect(part.getByText(/Our corpus of the journals/)).toBeVisible()
+    const searches = within(part.getByRole("list", { name: "Searches" }))
+    expect(
+      searches.getAllByRole("listitem").map((li) => li.textContent)
+    ).toEqual(["Sampleton pipe line 1931", "Sampleton gas company"])
+    await user.click(
+      part.getByRole("button", { name: "Hide what was searched" })
+    )
+    expect(part.queryByText(/Our corpus of the journals/)).toBeNull()
+  })
+
+  it("has no What cite did part when the search sent no steps", async () => {
+    await show(offer, running({ state: "done", statements: [] }))
+    expect(screen.queryByRole("region", { name: "What cite did" })).toBeNull()
   })
 })
 

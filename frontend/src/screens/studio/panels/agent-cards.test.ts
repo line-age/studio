@@ -128,6 +128,30 @@ describe("a press is drawn on its card", () => {
       shownOfSearch(turn({ kind: "search", offer: "s1" }, [started, finding]))
     ).toEqual([finding])
   })
+
+  it("keeps a search's steps on its card, not under it", () => {
+    const notFound: AgentStatement = {
+      kind: "searched",
+      text: "Searched, not found: the owner of Alder to Birch.",
+      refs: [],
+    }
+    const step: AgentStatement = {
+      kind: "search_step",
+      text: "Searched the web, our sources only: 2 searches.",
+      refs: [],
+      queries: ["Alder pipe line", "Birch gas line"],
+    }
+    const searched = turn({ kind: "search", offer: "s1" }, [
+      started,
+      notFound,
+      step,
+    ])
+    expect(shownOfSearch(searched)).toEqual([notFound])
+    expect(searchesIn([searched], false, []).get("s1")).toEqual({
+      state: "done",
+      statements: [notFound, step],
+    })
+  })
 })
 
 describe("found in review", () => {

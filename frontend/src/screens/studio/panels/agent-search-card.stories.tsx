@@ -166,6 +166,38 @@ export const Done: Story = {
   },
 }
 
+/** Done, with what cite did opened: each step, and the web's searches one a line. */
+export const DoneWhatWasSearched: Story = {
+  name: "Done, what was searched",
+  args: {
+    run: {
+      state: "done",
+      statements: [
+        {
+          kind: "search_step",
+          text: "Our corpus of the journals: not searched, not available yet.",
+          refs: [],
+        },
+        {
+          kind: "search_step",
+          text: "Searched the web, our sources only: 2 searches. Pages read: 1.",
+          refs: [],
+          queries: ["Alder Birch pipe line 1931", "Alder gas company 1932"],
+        },
+        { kind: "finding", text: "Found", refs: [] },
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Show what was searched" })
+    )
+    await waitFor(() =>
+      expect(canvas.getByText("Alder gas company 1932")).toBeVisible()
+    )
+  },
+}
+
 /** Stopped: nothing found, nothing written. */
 export const Stopped: Story = { args: { run: { state: "stopped" } } }
 

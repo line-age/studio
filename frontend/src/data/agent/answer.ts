@@ -202,6 +202,9 @@ export const agentStatement = z.object({
       "finding",
       // What cite searched for and did not find.
       "searched",
+      // One step of a search (corpus, the web, pages refused, values turned
+      // down): shown inside the search card, folded, never as a notice.
+      "search_step",
       // A search waits for the towns along the line.
       "ask_places",
       // A finding the person proposed, now a candidate claim in store; or a
@@ -275,6 +278,8 @@ export const agentStatement = z.object({
   change: changeOffer.nullable().optional(),
   /** For a search offer: the search, for Studio to start on Search. */
   search: searchOffer.nullable().optional(),
+  // A web step's searches, as they were sent.
+  queries: z.array(z.string()).optional(),
 })
 
 export const agentAnswer = z.object({

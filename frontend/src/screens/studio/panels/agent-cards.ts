@@ -100,7 +100,10 @@ export function shownOfSearch(turn: AgentTurn): AgentStatement[] {
   const started = (turn.answer?.statements ?? []).some(
     (s) => s.kind === "citation_request" && s.request
   )
-  return started ? searchStatements(turn) : []
+  // A search's steps are on its card (Figma section 32): not repeated below.
+  return started
+    ? searchStatements(turn).filter((s) => s.kind !== "search_step")
+    : []
 }
 
 /** What a card can do, from the conversation. Null while it cannot. */

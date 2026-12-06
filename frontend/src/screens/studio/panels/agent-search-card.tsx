@@ -13,7 +13,7 @@ import {
   DecisionCardRows,
 } from "@/components/decision-card"
 import { Button } from "@/components/ui/button"
-import type { SearchOffer } from "@/data/agent/answer"
+import type { AgentStatement, SearchOffer } from "@/data/agent/answer"
 import { sectionLabel } from "@/data/derive"
 
 import { useStudioData } from "../studio-data"
@@ -164,6 +164,47 @@ function SearchDoing({ steps }: { steps: readonly string[] }) {
   )
 }
 
+/**
+ * What cite did, once it is over: each step it ran or could not (corpus, the
+ * web with its searches one a line, pages refused, values turned down),
+ * folded (Figma section 32, board A). Only here: not repeated below the card.
+ */
+function SearchDid({ steps }: { steps: readonly AgentStatement[] }) {
+  const [open, setOpen] = useState(false)
+  if (steps.length === 0) return null
+  return (
+    <DecisionCardPart title="What cite did">
+      <div>
+        <DecisionCardLink onClick={() => setOpen(!open)} expanded={open}>
+          {open ? "Hide what was searched" : "Show what was searched"}
+        </DecisionCardLink>
+      </div>
+      {open && (
+        <ul className="flex flex-col gap-1.5 type-ui-xs text-muted-foreground">
+          {steps.map((step, i) => (
+            <li
+              key={i}
+              className="flex animate-in flex-col gap-1 duration-200 ease-out fade-in"
+            >
+              {step.text}
+              {step.queries && step.queries.length > 0 && (
+                <ul
+                  aria-label="Searches"
+                  className="flex flex-col gap-0.5 border-l border-border-subtle pl-2"
+                >
+                  {step.queries.map((query) => (
+                    <li key={query}>{query}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </DecisionCardPart>
+  )
+}
+
 const WHO = "A paid search by cite. Takes a few minutes; you can keep working."
 
 export function AgentSearchCard({
@@ -238,9 +279,12 @@ export function AgentSearchCard({
           who="A paid search by cite."
         />
         {rows}
+        <SearchDid
+          steps={run.statements.filter((s) => s.kind === "search_step")}
+        />
         <DecisionCardOutcome tone="done" title="Done">
           {found === 0
-            ? "Nothing was found. What was searched is below."
+            ? "Nothing was found."
             : `Found ${found === 1 ? "1 passage" : `${found} passages`}, below.`}
         </DecisionCardOutcome>
       </DecisionCard>
