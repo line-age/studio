@@ -166,6 +166,7 @@ After a restart, confirm before saying it is ready: the page answers, and for a 
 | `src/data/store/`          | Reads the Lineage store; adapts it to the schema     |
 | `public/fixtures/`         | `sample.json` (invented). `local/` is git-ignored    |
 | `docs/fixtures.md`         | The fixture format                                   |
+| `docs/design-system.md`    | Where things go; how they look and read              |
 | `src/styles/tokens.css`    | Generated theme. Never edit                          |
 | `src/index.css`            | Tailwind entry, imports, base layer                  |
 | `tokens/figma-tokens.json` | What was read from Figma                             |
@@ -215,6 +216,9 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 
 **Design**
 
+- Where a thing goes (Figma page or section, code folder, doc) and how it looks and
+  reads (colour roles, type, space, motion, words) is `docs/design-system.md`. Read it
+  before drawing, building or placing any part; keep it true in the same change.
 - Figma is the reference. Read the `lineage-figma` skill before building from it.
 - Tokens only. No raw colour, radius, shadow or font size in components. If a value is
   missing, it is missing in Figma: say so; do not add a one-off.

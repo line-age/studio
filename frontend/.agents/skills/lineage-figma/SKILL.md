@@ -9,6 +9,10 @@ The Figma file is the reference. Code follows it. If code and Figma disagree, Fi
 unless the difference is listed under "Deliberate departures" or the user says otherwise.
 Do not change the Figma file to make code easier without asking.
 
+Where a sketch, a screen, a flow, a component or a token goes in Figma and in code,
+and which colour, type, spacing, motion and words to use, is `docs/design-system.md`
+in this app. Read it first; this skill holds the file's facts.
+
 This skill holds what the general Figma skills cannot know. For how to read a design into
 code use the Figma plugin skill `figma-design-to-code` (required before
 `get_design_context`). For how to write to the file use `figma-use`. For shadcn
