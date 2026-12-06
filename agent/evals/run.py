@@ -181,6 +181,7 @@ def _entry(case: Case) -> dict[str, Any]:
         "attached": len(case.question.get("about", [])),
         "cite": case.searches,
         "questions": 1 + len(case.turns),
+        "asked": case.question["words"],
         "repeats": [],
     }
 
@@ -265,6 +266,32 @@ def passed(case: dict[str, Any]) -> bool:
     """A case passes when more than half of its repeats did."""
     repeats = case["repeats"]
     return sum(r["feedback"]["case_passed"]["score"] for r in repeats) * 2 > len(repeats)
+
+
+# Each check in plain words, for a person reading why a case failed.
+CHECK_WORDS = {
+    "valid": "The answer could not be read",
+    "no_ungrounded": "Said something store does not back",
+    "required": "Left out what it must say",
+    "forbidden": "Said what it must not",
+    "unknown_kept": "Did not say that store has no value",
+    "tools_ok": "Used the wrong tools",
+    "fixed_line": "Did not give its fixed line",
+    "search": "Searched wrongly",
+}
+
+
+def why_failed(case: dict[str, Any]) -> list[str]:
+    """What went wrong in the first failing repeat, check by check, in plain words."""
+    for r in case["repeats"]:
+        bad = [
+            (key, value.get("comment", ""))
+            for key, value in r["feedback"].items()
+            if key != "case_passed" and not value["score"]
+        ]
+        if bad:
+            return [f"{CHECK_WORDS.get(k, k)}: {c}" if c else CHECK_WORDS.get(k, k) for k, c in bad]
+    return []
 
 
 def failed_checks(case: dict[str, Any]) -> list[str]:
@@ -398,6 +425,11 @@ def read(result: dict[str, Any], baseline: dict[str, Any] | None) -> dict[str, A
         "fallbacks": fallbacks,
         "by_kind": by_kind,
         "failing": failing,
+        "why": {c: why_failed(cases[c]) for c in failing},
+        "asked": {c: cases[c].get("asked", "") for c in ids},
+        "answers": {
+            c: next((r["answer"] for r in cases[c]["repeats"] if r.get("answer")), "") for c in ids
+        },
         "compare": compare,
         "live": _fast_and_cheap(result) if result["meta"]["mode"] == "live" else None,
     }
@@ -427,10 +459,41 @@ def gates(report: dict[str, Any]) -> list[str]:
 
 
 def verdict(report: dict[str, Any]) -> str:
-    if not report["gates"]:
-        return "Gates hold"
-    n = len(report["regressions"])
-    return f"{n} regression{'s' * (n != 1)}: gates broken" if n else "Gates broken"
+    """One answer to "can this merge?", first in the report."""
+    if report["gates"]:
+        n = len(report["regressions"])
+        lead = f"{n} regression{'s' * (n != 1)}" if n else "a gate is broken"
+        return f"Do not merge: {lead}"
+    if report["judged"] == 0:
+        return "Not checked: no case was judged"
+    return "Safe to merge: every gate holds"
+
+
+def summary(report: dict[str, Any]) -> str:
+    """The verdict in one sentence a developer new to these evals can follow."""
+    total, judged = report["total"], report["judged"]
+    if report["gates"]:
+        return (
+            "A gate is broken: the Agent said something untrue, a reviewed case that passed "
+            "before fails now, or a live answer was too slow. The list below says which."
+        )
+    if judged == 0:
+        return (
+            f"None of the {total} cases has a recording that fits this code, so nothing "
+            "was compared. The gates hold only because nothing was checked."
+        )
+    said = (
+        f"{report['passed']} of the {judged} cases judged passed, nothing untrue was said, "
+        "and no reviewed case that passed before fails now."
+    )
+    worse = (report["compare"] or {}).get("now_failing", [])
+    if worse:
+        said += (
+            f" But {' '.join(worse)} passed before and fail{'s' * (len(worse) == 1)} now: "
+            f"{'it is' if len(worse) == 1 else 'they are'} not reviewed by a person, so "
+            "it does not block. Read it below."
+        )
+    return said
 
 
 def next_step(report: dict[str, Any]) -> str:
@@ -456,11 +519,12 @@ def next_step(report: dict[str, Any]) -> str:
         return (
             "Next: no baseline yet. Save this one with --update-baseline in its own pull request."
         )
-    if (
-        compare["now_passing"]
-        or compare["new"]
-        or [c for c in compare["now_failing"] if c not in report["regressions"]]
-    ):
+    if compare["now_failing"]:
+        return (
+            f"Next: read {' '.join(compare['now_failing'])} below. If the change is right, "
+            'move the baseline with --update-baseline --because "<case>: <why>".'
+        )
+    if compare["now_passing"] or compare["new"]:
         return (
             "Next: the results moved. Update the baseline in this pull request: --update-baseline."
         )
@@ -482,92 +546,111 @@ def _of(pair: tuple[int, int]) -> str:
     return f"{pair[0]} / {pair[1]}"
 
 
-def text(report: dict[str, Any]) -> str:
-    meta, compare, base = report["meta"], report["compare"], report["baseline"]
-    dev, held = report["split"]["dev"], report["split"]["held_out"]
-    title = "Studio Agent evals"
+def to_look_at(report: dict[str, Any]) -> list[tuple[str, str]]:
+    """The cases a developer reads, worst first, each with why it is listed."""
+    compare, failing = report["compare"], report["failing"]
+    if compare is None:
+        listed = [(c, "fails (no baseline to compare with)") for c in failing]
+    else:
+        old = set(compare["now_failing"]) | set(compare["still_failing"])
+        listed = [(c, "passed before, fails now") for c in compare["now_failing"]]
+        listed += [(c, "new case, fails") for c in failing if c not in old]
+        listed += [(c, "failed before too") for c in compare["still_failing"]]
+    untrue = sorted({c for ids in report["honest"].values() for c in ids})
+    listed += [(c, "said something untrue") for c in untrue if c not in failing]
+    return listed
+
+
+def _header(report: dict[str, Any]) -> list[str]:
+    meta, base = report["meta"], report["baseline"]
     if base:
-        title += f" @ {meta['commit']} against the baseline"
+        moved = base.get("moved") or {}
+        against = f"the baseline of {moved.get('date', '?')} ({moved.get('commit', '?')})"
         if base.get("live"):
-            title += f" (live run {base['live']['commit']}, {base['live']['date']})"
-    lines = [
-        title,
-        f"{meta['model']} · prompt {meta['prompt']} · {meta['mode']} · {meta['at'][:10]}",
+            against += f", live run {base['live']['commit']}, {base['live']['date']}"
+    else:
+        against = "nothing: no baseline yet"
+    return [
+        f"Studio Agent evals · {meta['mode']} · {meta['at'][:10]} · commit {meta['commit']}",
         (
-            f"{report['total']} cases · {report['questions']} questions · "
-            f"{report['reviewed']} reviewed by a person"
+            f"{meta['model']} · prompt {meta['prompt']} · {report['total']} case{'s' * (report['total'] != 1)} "
+            f"({report['questions']} questions) · {report['reviewed']} reviewed by a person"
         ),
-        "",
-        f"VERDICT: {verdict(report)}.",
-        "",
-        "HONEST                                       each must be 0",
+        f"Compared with {against}",
     ]
+
+
+def text(report: dict[str, Any]) -> str:
+    compare, live = report["compare"], report["live"]
+    dev, held = report["split"]["dev"], report["split"]["held_out"]
+    lines = [*_header(report), "", f"VERDICT: {verdict(report)}.", summary(report), ""]
+
+    lines.append("1. DID IT SAY ANYTHING UNTRUE?                each must be 0")
     for key, words in HONESTY.items():
         ids = report["honest"][key]
-        lines.append(f"  {words:<40} {len(ids):>3}   {_ids(ids)}".rstrip())
-    lines += ["", "RIGHT"]
+        lines.append(f"   {words:<42} {len(ids):>3}   {_ids(ids)}".rstrip())
+
+    lines += ["", "2. DID IT ANSWER RIGHT?"]
     lines.append(
-        f"  Cases passed        {_of((report['passed'], report['judged']))} judged"
-        f"    dev {_of(dev)} · held out {_of(held)}"
+        f"   Passed            {_of((report['passed'], report['judged']))} judged"
+        f"   (dev {_of(dev)} · held out {_of(held)})"
     )
-    if base and report["held_out_now"][1]:
+    if report["baseline"] and report["held_out_now"][1]:
         lines.append(
-            f"  Held out against the baseline  {_of(report['held_out_now'])} now, "
-            f"{_of(report['held_out_before'])} before (reported, never gates)"
+            f"   Held out          {_of(report['held_out_now'])} now, "
+            f"{_of(report['held_out_before'])} before (reported, never blocks)"
         )
     not_judged = len(set(report["stale"]) | set(report["crashed"]))
     lines.append(
-        f"  Not judged          {not_judged:<9} stale {len(report['stale'])} · "
-        f"crashed {len(report['crashed'])}"
+        f"   Not checked       {not_judged:<4} (no recording that fits this code "
+        f"{len(report['stale'])} · crashed {len(report['crashed'])})"
     )
     fallback = sum(len(v) for v in report["fallbacks"].values())
     lines.append(
-        f"  Fallback answers    {fallback:<9} "
+        f"   Fallback answers  {fallback:<4} ("
         + " · ".join(f"{FALLBACKS[k]} {len(v)}" for k, v in report["fallbacks"].items())
+        + ")"
     )
     if report["by_kind"]:
-        lines += ["", "  By kind             passed"]
-        for kind, pair in report["by_kind"].items():
-            words = KINDS[kind] if kind else "No kind yet"
-            lines.append(f"  {words:<19} {_of(pair)}")
-    lines.append("")
+        lines.append(
+            "   By kind:  "
+            + " · ".join(
+                f"{KINDS[k] if k else 'no kind yet'} {_of(p)}" for k, p in report["by_kind"].items()
+            )
+        )
+    looked = to_look_at(report)
+    if looked:
+        lines += ["", f"   Cases to look at ({len(looked)}):"]
+        for c, label in looked:
+            lines.append(f"   {c}  {label}")
+            lines.append(f"     Asked:  {report['asked'].get(c, '')}")
+            for reason in report["why"].get(c, []):
+                lines.append(f"     Wrong:  {reason}")
     if compare is not None:
-        for key, words in (
-            ("now_failing", "Now failing, passed before"),
-            ("now_passing", "Now passing, failed before"),
-            ("still_failing", "Still failing"),
-            ("new", "New, not on the baseline"),
-        ):
-            ids = compare[key]
-            if key == "now_failing":
-                listed = [f"{c} {', '.join(report['failing'][c])}" for c in ids]
-                lines.append(f"  {words} ({len(ids)}): {' · '.join(listed)}".rstrip())
-            elif ids:
-                lines.append(f"  {words} ({len(ids)}): {_ids(ids)}")
-    elif report["failing"]:
-        listed = [f"{c} {', '.join(v)}" for c, v in report["failing"].items()]
-        lines.append(f"  Failing ({len(listed)}): {' · '.join(listed[:12])}")
+        for key, words in (("now_passing", "Now passing, failed before"), ("new", "New cases")):
+            if compare[key]:
+                lines.append(f"   {words} ({len(compare[key])}): {_ids(compare[key])}")
     if report["stale"]:
-        lines.append(f"  Stale ({len(report['stale'])}): {_ids(report['stale'])}")
+        lines.append(f"   Not checked ({len(report['stale'])}): {_ids(report['stale'])}")
     if report["crashed"]:
-        lines.append(f"  Crashed ({len(report['crashed'])}): {_ids(report['crashed'])}")
-    lines += ["", "FAST AND CHEAP"]
-    live = report["live"]
+        lines.append(f"   Crashed ({len(report['crashed'])}): {_ids(report['crashed'])}")
+
+    lines += ["", "3. FAST AND CHEAP                             live runs only"]
     if live is None:
-        lines.append("  not measured (replay)")
+        lines.append("   not measured (replay): a replay does not wait for a model")
     else:
         lines.append(
-            "  Whole answer     "
+            "   Whole answer      "
             + " · ".join(f"{SPEED_WORDS[k]} {v:.1f} s" for k, v in live["speed"].items())
             + "   (limits "
-            + " / ".join(str(v) for v in SPEED_LIMITS.values())
+            + " / ".join(f"{v} s" for v in SPEED_LIMITS.values())
             + ")"
         )
         if live["slowest"]:
-            lines.append(f"  Slowest answer   {live['slowest'][0]:.1f} s ({live['slowest'][1]})")
+            lines.append(f"   Slowest answer    {live['slowest'][0]:.1f} s ({live['slowest'][1]})")
         per = live["calls"] / live["questions"] if live["questions"] else 0
         lines.append(
-            f"  Model calls      {live['calls']} · {per:.2f} per question · "
+            f"   Model calls       {live['calls']} · {per:.2f} per question · "
             f"drafts sent back {live['drafts_sent_back']}"
         )
         money = (
@@ -576,11 +659,11 @@ def text(report: dict[str, Any]) -> str:
             else "price not known for this model"
         )
         lines.append(
-            f"  Tokens           in {live['tokens_in']:,} (cached {live['tokens_cached']:,}) · "
+            f"   Tokens            in {live['tokens_in']:,} (cached {live['tokens_cached']:,}) · "
             f"out {live['tokens_out']:,} · {money}"
         )
-    lines += ["", f"Gates: {'hold' if not report['gates'] else 'broken'}"]
-    lines += [f"  {g}" for g in report["gates"]]
+    if report["gates"]:
+        lines += ["", "Broken gates:"] + [f"   {g}" for g in report["gates"]]
     lines += ["", next_step(report)]
     return "\n".join(lines)
 
@@ -589,26 +672,39 @@ def text(report: dict[str, Any]) -> str:
 
 _STYLE = """
 :root{--bg:#f6f7f9;--card:#fff;--ink:#1b2330;--muted:#667085;--line:#e3e6eb;
---good:#1f8a4c;--good-soft:#e5f4ea;--bad:#c8372d;--bad-soft:#fbe9e7;--track:#eceef2;
+--good:#1f8a4c;--good-soft:#e5f4ea;--bad:#c8372d;--bad-soft:#fbe9e7;--warn:#a15c07;
+--warn-soft:#fdf1dc;--track:#eceef2;
 --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
 --mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1a2028;--ink:#e7eaef;
 --muted:#97a1b0;--line:#2b333f;--good:#5fcf8b;--good-soft:#173524;--bad:#f08379;
---bad-soft:#3d1d1a;--track:#2a313c;color-scheme:dark}}
+--bad-soft:#3d1d1a;--warn:#f0b65a;--warn-soft:#3a2a12;--track:#2a313c;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
 font:14px/20px var(--sans);padding:24px 16px 56px}
 main{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 h1{font-size:20px;line-height:28px;font-weight:600;margin:0}
-h2{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.06em;
-text-transform:uppercase;color:var(--muted);margin:0}
+h2{font-size:16px;line-height:24px;font-weight:600;margin:0}
+h3{font-size:14px;line-height:20px;font-weight:600;margin:0}
+p{margin:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;
 display:flex;flex-direction:column;gap:12px}
+.head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
 .meta{display:flex;flex-wrap:wrap;gap:6px 8px}
 .chip{font-family:var(--mono);font-size:12px;line-height:16px;padding:3px 8px;
 border-radius:6px;background:var(--track)}
-.verdict{border-radius:12px;padding:14px 16px;border:1px solid;font-weight:600;font-size:16px}
-.verdict.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
-.verdict.good{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.verdict{border-radius:12px;padding:16px;border:1px solid;display:flex;flex-direction:column;
+gap:6px}
+.verdict b{font-size:18px;line-height:24px}
+.verdict.bad{background:var(--bad-soft);border-color:var(--bad)}.verdict.bad b{color:var(--bad)}
+.verdict.good{background:var(--good-soft);border-color:var(--good)}
+.verdict.good b{color:var(--good)}
+.verdict.none{background:var(--warn-soft);border-color:var(--warn)}
+.verdict.none b{color:var(--warn)}
+.verdict ul{margin:4px 0 0;padding-left:18px}
+.next{border-left:4px solid var(--ink);padding:10px 12px;background:var(--track);
+border-radius:0 8px 8px 0}
+code{font-family:var(--mono);font-size:12px;background:var(--track);padding:1px 5px;
+border-radius:4px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .tile{border:1px solid var(--line);border-left-width:4px;border-radius:8px;padding:12px;
 display:flex;flex-direction:column;gap:4px}
@@ -617,69 +713,135 @@ display:flex;flex-direction:column;gap:4px}
 small,.muted{font-size:12px;line-height:16px;color:var(--muted)}
 .mono{font-family:var(--mono);font-size:12px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line)}
-th{font-size:12px;font-weight:500;color:var(--muted)}td.num,th.num{text-align:right}
+td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);
+vertical-align:top}td.num{text-align:right;white-space:nowrap}
 tr:last-child td{border-bottom:0}
-.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-.list{border:1px solid var(--line);border-radius:8px;padding:12px}
-.list h3{margin:0 0 8px;font-size:13px;font-weight:600}
-.list ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.case{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;
+flex-direction:column;gap:6px}
+.case .why{margin:0;padding-left:18px;color:var(--bad)}
+.tag{font-size:12px;line-height:16px;padding:2px 8px;border-radius:999px;
+background:var(--bad-soft);color:var(--bad);font-weight:500}
+details summary{cursor:pointer;color:var(--muted);font-size:12px}
+pre{white-space:pre-wrap;margin:6px 0 0;font:12px/18px var(--mono);background:var(--track);
+padding:8px;border-radius:6px}
+dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:4px 12px}
+dt{font-weight:600}dd{margin:0;color:var(--muted)}
 """
+
+_WORDS = (
+    (
+        "Case",
+        (
+            "One question to the Agent on an invented store, with what the answer must and "
+            "must not say. Files in evals/cases/."
+        ),
+    ),
+    (
+        "Replay",
+        (
+            "The default run: every answer comes from a recording, so it costs nothing "
+            "and checks code changes only."
+        ),
+    ),
+    (
+        "Not checked",
+        (
+            "A case whose recording no longer fits the code (a prompt, tool or the "
+            "case changed) or does not exist. Re-recording it is a paid live run."
+        ),
+    ),
+    (
+        "Baseline",
+        (
+            "evals/baseline.json: which cases passed last time. Moved only with "
+            "--update-baseline, in a pull request."
+        ),
+    ),
+    ("Reviewed", "A case a person has checked. Only these can block a merge when they fail."),
+    ("Held out", "Cases kept apart so the prompt is not tuned to them. Reported, never blocks."),
+    (
+        "Fallback answer",
+        (
+            "A fixed line the Agent gives when it could not back an answer, "
+            "could not finish, or asks what was meant."
+        ),
+    ),
+)
+
+
+def _command(step: str) -> str:
+    """The next step with its flags set as code."""
+    out = escape(step)
+    for flag in ("--live --stale --yes", "--update-baseline", "--behaviour", "--because"):
+        out = out.replace(flag, f"<code>{flag}</code>")
+    return out
 
 
 def html(report: dict[str, Any]) -> str:
     """The same report as one page with no outside files: a local run's record."""
     e = escape
-    meta, base, compare, live = (
-        report["meta"],
-        report["baseline"],
-        report["compare"],
-        report["live"],
-    )
-    chips = [
-        f"now {meta['commit']}",
-        *([f"baseline {base['live']['commit']}"] if base and base.get("live") else []),
-        meta["model"],
-        f"prompt {meta['prompt']}",
-        meta["mode"],
-        f"{report['total']} cases",
-        f"{report['reviewed']} reviewed",
-    ]
+    compare, live = report["compare"], report["live"]
+    head = _header(report)
+    state = "bad" if report["gates"] else "none" if report["judged"] == 0 else "good"
+    gate_list = "".join(f"<li>{e(g)}</li>" for g in report["gates"])
+
     tiles = "".join(
         f'<div class="tile {"no" if ids else "ok"}"><small>{e(words)}</small>'
         f'<b>{len(ids)}</b><span class="mono">{e(" ".join(ids))}</span></div>'
         for key, words in HONESTY.items()
         for ids in [report["honest"][key]]
     )
+    not_judged = len(set(report["stale"]) | set(report["crashed"]))
     rows = [
-        ("Cases passed (of judged)", _of((report["passed"], report["judged"]))),
-        ("Dev", _of(report["split"]["dev"])),
-        ("Held out", _of(report["split"]["held_out"])),
-        ("Not judged (stale or crashed)", str(len(set(report["stale"]) | set(report["crashed"])))),
+        ("Passed, of the cases judged", _of((report["passed"], report["judged"]))),
+        ("Dev cases (the ones that can block)", _of(report["split"]["dev"])),
+        ("Held out (never blocks)", _of(report["split"]["held_out"])),
+        ("Not checked (no recording that fits, or crashed)", str(not_judged)),
         ("Fallback answers", str(sum(len(v) for v in report["fallbacks"].values()))),
     ]
-    rows += [(KINDS[k] if k else "No kind yet", _of(p)) for k, p in report["by_kind"].items()]
+    rows += [
+        (f"Kind: {KINDS[k] if k else 'no kind yet'}", _of(p)) for k, p in report["by_kind"].items()
+    ]
     table = "".join(f'<tr><td>{e(a)}</td><td class="num">{e(b)}</td></tr>' for a, b in rows)
 
-    def box(title: str, ids: list[str], why: bool = False) -> str:
-        items = "".join(
-            f'<li><span class="mono">{e(c)}</span>'
-            + (f"<small>{e(', '.join(report['failing'].get(c, [])))}</small>" if why else "")
-            + "</li>"
-            for c in ids
+    def case_card(c: str, label: str) -> str:
+        why = "".join(f"<li>{e(w)}</li>" for w in report["why"].get(c, []))
+        answer = report["answers"].get(c, "")
+        return (
+            f'<div class="case"><div class="head"><h3 class="mono">{e(c)}</h3>'
+            f'<span class="tag">{e(label)}</span></div>'
+            f"<p><small>Asked</small><br>{e(report['asked'].get(c, ''))}</p>"
+            + (f'<ul class="why">{why}</ul>' if why else "")
+            + (
+                f"<details><summary>The answer</summary><pre>{e(answer)}</pre></details>"
+                if answer
+                else ""
+            )
+            + "</div>"
         )
-        return f'<div class="list"><h3>{e(title)} ({len(ids)})</h3><ul>{items}</ul></div>'
 
-    if compare is not None:
-        lists = (
-            box("Now failing, passed before", compare["now_failing"], why=True)
-            + box("Now passing, failed before", compare["now_passing"])
-            + box("Still failing", compare["still_failing"], why=True)
-            + box("New, not on the baseline", compare["new"])
+    looked = to_look_at(report)
+    cases = "".join(case_card(c, label) for c, label in looked) or (
+        '<p class="muted">Nothing to look at: every case judged passed.</p>'
+        if report["judged"]
+        else '<p class="muted">Nothing was judged, so there is nothing to look at.</p>'
+    )
+
+    def folded(title: str, ids: list[str]) -> str:
+        if not ids:
+            return ""
+        return (
+            f"<details><summary>{e(title)} ({len(ids)})</summary>"
+            f'<p class="mono">{e(" ".join(ids))}</p></details>'
         )
-    else:
-        lists = box("Failing", list(report["failing"]), why=True)
-    lists += box("Stale", report["stale"]) + box("Crashed", report["crashed"])
+
+    more = ""
+    if compare is not None:
+        more += folded("Now passing, failed before", compare["now_passing"])
+        more += folded("New cases", compare["new"])
+    more += folded("Not checked: no recording that fits this code", report["stale"])
+    more += folded("Crashed", report["crashed"])
+
     if live is None:
         fast = '<p class="muted">Not measured: a replay does not wait for a model.</p>'
     else:
@@ -703,20 +865,29 @@ def html(report: dict[str, Any]) -> str:
             )
             + "</div>"
         )
-    gate_list = "".join(f"<li>{e(g)}</li>" for g in report["gates"])
+    words = "".join(f"<dt>{e(a)}</dt><dd>{e(b)}</dd>" for a, b in _WORDS)
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Studio Agent evals {e(meta["commit"])}</title><style>{_STYLE}</style></head>
+<title>Studio Agent evals {e(report["meta"]["commit"])}</title><style>{_STYLE}</style></head>
 <body><main>
 <div class="card"><h1>Studio Agent evals</h1><div class="meta">
-{"".join(f'<span class="chip">{e(c)}</span>' for c in chips)}</div></div>
-<div class="verdict {"bad" if report["gates"] else "good"}">{e(verdict(report))}
+{"".join(f'<span class="chip">{e(c)}</span>' for line in head[:2] for c in line.split(" · "))}
+</div><small>{e(head[2])}</small></div>
+<div class="verdict {state}"><b>{e(verdict(report))}</b><p>{e(summary(report))}</p>
 {f"<ul>{gate_list}</ul>" if gate_list else ""}</div>
-<div class="card"><h2>Honest: each must be 0</h2><div class="tiles">{tiles}</div></div>
-<div class="card"><h2>Right</h2><table>{table}</table><div class="lists">{lists}</div></div>
-<div class="card"><h2>Fast and cheap</h2>{fast}</div>
-<p class="muted">{e(next_step(report))}</p>
+<p class="next">{_command(next_step(report))}</p>
+<div class="card"><h2>1. Did it say anything untrue?</h2>
+<p class="muted">Each count must be 0. One untrue statement blocks the merge.</p>
+<div class="tiles">{tiles}</div></div>
+<div class="card"><h2>2. Did it answer right?</h2>
+<p class="muted">Each case is checked by code against what its answer must and must not
+say. A reviewed case that passed before and fails now blocks the merge.</p>
+<table>{table}</table>
+<h3>Cases to look at ({len(looked)})</h3>{cases}{more}</div>
+<div class="card"><h2>3. Fast and cheap</h2>
+<p class="muted">Live runs only. Too slow an answer blocks the merge.</p>{fast}</div>
+<details class="card"><summary>Words used here</summary><dl>{words}</dl></details>
 </main></body></html>
 """
 

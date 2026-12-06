@@ -7,6 +7,7 @@ stale, crashed); on a run's own shape where only the reading of it does.
 import copy
 import dataclasses
 import json
+from html import escape
 
 import pytest
 
@@ -124,10 +125,10 @@ def test_the_default_command_costs_nothing_and_writes_a_page(recorded, monkeypat
     monkeypatch.setattr(run, "load", lambda ids=None: four({c.id: c for c in load(["B01"])}))
     run.main([])
     out = capsys.readouterr().out
-    assert "VERDICT: Gates hold." in out and "not measured (replay)" in out
+    assert "VERDICT: Safe to merge" in out and "not measured (replay)" in out
     assert "LangSmith: not uploaded" in out
     page = next((recorded / "runs").glob("*.html"))
-    assert "Gates hold" in page.read_text()
+    assert "Safe to merge" in page.read_text()
 
 
 def test_the_verdict_is_the_same_when_the_upload_fails(recorded, monkeypatch, capsys):
@@ -216,7 +217,7 @@ def test_a_regression_is_named_case_by_case_even_when_more_cases_pass():
     assert report["compare"]["now_failing"] == ["a"]
     assert report["compare"]["now_passing"] == ["b", "c"]
     assert report["gates"] == ["a: reviewed, passed on the baseline, fails now"]
-    assert "VERDICT: 1 regression: gates broken." in run.text(report)
+    assert "VERDICT: Do not merge: 1 regression." in run.text(report)
 
 
 def test_only_a_reviewed_dev_case_that_passed_before_gates():
@@ -249,7 +250,8 @@ def test_a_case_passes_on_a_majority_of_repeats():
 def test_with_no_baseline_every_case_is_reported_and_nothing_compared():
     report = run.read(result(a=("person", "dev", [False])), None)
     assert report["compare"] is None and report["gates"] == []
-    assert "Failing (1): a required" in run.text(report)
+    assert "a  fails (no baseline to compare with)" in run.text(report)
+    assert "Wrong:  Left out what it must say" in run.text(report)
     assert "no baseline yet" in run.next_step(report)
 
 
@@ -260,7 +262,7 @@ def test_by_kind_counts_each_kind_and_the_cases_with_none():
     now["cases"]["a"]["kind"] = now["cases"]["b"]["kind"] = "search"
     report = run.read(now, None)
     assert report["by_kind"] == {"search": (1, 2), None: (1, 1)}
-    assert "Search              1 / 2" in run.text(report)
+    assert f"{run.KINDS['search']} 1 / 2" in run.text(report)
 
 
 # Honest: four counts, each apart
@@ -326,7 +328,7 @@ def test_speed_is_not_measured_on_a_replay_and_gates_on_a_live_run():
     slow["meta"]["mode"] = "live"
     report = run.read(slow, None)
     assert report["gates"] == ["one thing: 9.0 s median, over 5 s"]
-    assert "Whole answer     one thing 9.0 s" in run.text(report)
+    assert "Whole answer      one thing 9.0 s" in run.text(report)
 
 
 def test_cost_comes_from_the_price_and_cached_tokens_cost_less():
@@ -421,7 +423,7 @@ def test_the_page_escapes_what_it_shows_and_carries_the_verdict():
     now["meta"]["commit"] = "<b>x</b>"
     page = run.html(run.read(now, baseline(a=True)))
     assert "<b>x</b>" not in page and "&lt;b&gt;x&lt;/b&gt;" in page
-    assert "1 regression: gates broken" in page and "http" not in page
+    assert "Do not merge: 1 regression" in page and "http" not in page
 
 
 # LangSmith
@@ -481,6 +483,20 @@ def test_a_run_with_nothing_judged_uploads_nothing(recorded, cases):
     assert client.evaluated is None
 
 
+def test_a_run_that_judged_nothing_says_not_checked_not_safe():
+    report = run.read(result(a=("person", "dev", ["stale"])), None)
+    assert "VERDICT: Not checked: no case was judged." in run.text(report)
+    assert "only because nothing was checked" in run.summary(report)
+
+
+def test_a_failing_case_shows_what_was_asked_and_what_went_wrong(recorded, cases):
+    ran = run.run_local(four(cases), 1, "full")
+    page = run.html(run.read(ran, {"cases": {"B01-003": {"passed": True, "failed": []}}}))
+    assert "passed before, fails now" in page
+    assert escape(cases["B01-003"].question["words"]) in page
+    assert "Left out what it must say" in page or "Said" in page
+
+
 def test_an_example_carries_kind_and_whether_a_person_reviewed_it(cases):
     meta = run._example(dataclasses.replace(cases["B01-001"], kind="one_section"))["metadata"]
     assert meta["kind"] == "one_section" and meta["reviewed"] is False
@@ -494,7 +510,7 @@ def test_an_example_carries_kind_and_whether_a_person_reviewed_it(cases):
     [
         (None, {"a": ("person", "dev", ["stale"])}, "(narrow with --behaviour)"),
         ({"a": False}, {"a": ("person", "dev", [True])}, "Update the baseline in this pull"),
-        ({"a": True}, {"a": ("agent-draft", "dev", [False])}, "Update the baseline in this pull"),
+        ({"a": True}, {"a": ("agent-draft", "dev", [False])}, "read a below"),
         ({"a": True}, {"a": ("person", "dev", [True])}, "nothing moved"),
         (
             {"a": True, "b": True},
@@ -514,9 +530,9 @@ def test_a_live_report_against_a_live_baseline_says_both(tmp_path):
     now = result(mode="live", a=("person", "dev", [True]))
     now["cases"]["a"]["repeats"][0].update(calls=1, tokens_in=1000, tokens_out=100)
     report = run.read(now, before)
-    assert "(live run old1234, 2026-12-01)" in run.text(report)
+    assert "live run old1234, 2026-12-01" in run.text(report)
     page = run.html(report)
-    assert "baseline old1234" in page and "Whole answer, one thing" in page and "$0.00" in page
+    assert "live run old1234" in page and "Whole answer, one thing" in page and "$0.00" in page
 
 
 def test_live_without_yes_spends_nothing(recorded, monkeypatch, capsys):

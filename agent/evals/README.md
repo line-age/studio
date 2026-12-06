@@ -28,14 +28,20 @@ whether a person reviewed it). The upload re-asks nothing and never changes the 
 
 ## The report
 
-Verdict first. Then **Honest**: four counts, each must be 0, counted apart: statements
-store does not back, "Store does not say" where it does, a proposal said as decided, a
-search without the person's Search. Then **Right**: cases passed of those judged (dev
-and held out), not judged, fallback answers (could not back it, could not finish, "What
-do you mean?"), by kind, and the cases by name: now failing, now passing, still failing,
-new. Then **Fast and cheap**, on a live run only (a replay says "not measured"): median
-seconds by how much is attached, model calls, tokens and cost from the price in `PRICES`.
-The last line says what to do next.
+It opens with one answer: **Safe to merge**, **Do not merge** (and which gate), or **Not
+checked** (no case was judged, so nothing was compared), then a sentence saying why, and
+the next step with its command. Three questions follow:
+
+1. **Did it say anything untrue?** Four counts, each must be 0, counted apart: statements
+   store does not back, "Store does not say" where it does, a proposal said as decided, a
+   search without the person's Search.
+2. **Did it answer right?** Cases passed of those judged (dev and held out), not checked,
+   fallback answers, by kind. Then **cases to look at**, worst first: each with what was
+   asked, every check it failed in plain words, and (on the page) the answer itself.
+3. **Fast and cheap**, on a live run only: median seconds by how much is attached, model
+   calls, tokens and cost from the price in `PRICES`.
+
+The page ends with the words it uses (stale, baseline, reviewed, held out), explained.
 
 ## The baseline (`baseline.json`)
 
