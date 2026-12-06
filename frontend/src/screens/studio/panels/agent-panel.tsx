@@ -33,6 +33,7 @@ import { AttachPicker } from "./attach-picker"
 import { SendWhenFree } from "./send-when-free"
 import { useRevealSection, useStudioData } from "../studio-data"
 import { useStudio, type SentQuestion } from "../studio-store"
+import { useWords } from "../words-context"
 
 /** A message sent while the Agent answers, with what was attached to it. */
 interface Waiting {
@@ -247,6 +248,7 @@ function AttachmentChips({
   onRemove?: (pipelineId: string) => void
   onRemoveRef?: (key: string) => void
 }) {
+  const w = useWords()
   const { network, summaryById, sectionById, everySection } = useStudioData()
   const details = useDetailLookup()
   const groupById = new Map(everySection.map((g) => [g.id, g]))
@@ -305,7 +307,7 @@ function AttachmentChips({
           summary.unassigned
             ? plural(count, "section")
             : count === total
-              ? "Whole pipeline"
+              ? `Whole ${w.line}`
               : `${count} of ${plural(total, "section")}`
         }
         onRemove={remove}
@@ -433,7 +435,7 @@ export function AgentPanel() {
         // the chat has a question in it.
         examples={
           (agent ? agent.turns.length === 0 : sent.length === 0)
-            ? examplesFor(attachments)
+            ? examplesFor(attachments, network.network)
             : []
         }
         attachments={<PendingAttachments />}

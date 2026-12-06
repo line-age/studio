@@ -8,6 +8,8 @@ server {
   index index.html;
 
   gzip on;
+  # nginx squeezes least by default (level 1): the app's code went out 17% larger.
+  gzip_comp_level 6;
   gzip_types text/css application/javascript application/json image/svg+xml;
 
   # Vite puts a content hash in every file name under /assets/.

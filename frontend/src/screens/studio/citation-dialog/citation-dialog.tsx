@@ -55,6 +55,7 @@ import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useOpenPipeline } from "../use-open-pipeline"
 import { CitationFooter } from "./footer"
+import { useWords } from "../words-context"
 
 /*
  * Where a value comes from: one claim of a section at a time (Figma section 21,
@@ -162,6 +163,7 @@ function EntryCard({
   /** Where its citations start among the claim's, for asking about one; none for a proposal. */
   firstIndex: number | null
 }) {
+  const w = useWords()
   const openPipeline = useOpenPipeline()
   const closeCitation = useStudio((s) => s.closeCitation)
   const { network } = useStudioData()
@@ -178,7 +180,7 @@ function EntryCard({
         openPipeline(line.id)
       }}
     >
-      From the pipeline {pipelineLabel(line)}
+      From the {w.line} {pipelineLabel(line)}
     </button>
   ) : section.pipelineId !== null && attribute in FROM_PIPELINE_KEYS ? (
     "This section only"
@@ -381,13 +383,14 @@ function ClaimBody({
 
 /** Which pipeline a section is in: confirmed, proposed, or Unknown. */
 function PipelineBody({ section }: { section: Section }) {
+  const w = useWords()
   const { network } = useStudioData()
   const byId = new Map(network.pipelines.map((p) => [p.id, p]))
   const pipeline = section.pipelineId ? byId.get(section.pipelineId) : undefined
   const proposed = pipeline ? [] : section.proposedMemberships
   return (
     <section
-      aria-label={`Pipeline of ${sectionLabel(section)}`}
+      aria-label={`${w.Line} of ${sectionLabel(section)}`}
       className="flex flex-col gap-3"
     >
       {proposed.length > 0 && (
@@ -399,7 +402,7 @@ function PipelineBody({ section }: { section: Section }) {
             const target = byId.get(membership.pipelineId)
             return target ? (
               <Hint key={membership.id}>
-                {proposedMembershipWords(membership, target)}
+                {proposedMembershipWords(membership, target, w)}
               </Hint>
             ) : null
           })}
@@ -408,10 +411,10 @@ function PipelineBody({ section }: { section: Section }) {
       )}
       <Hint className="type-ui-xs">
         {pipeline
-          ? "A person confirmed that this section is part of the pipeline. Which pipeline a section belongs to is a judgement; no source is cited for it."
+          ? `A person confirmed that this section is part of the ${w.line}. Which ${w.line} a section belongs to is a judgement; no source is cited for it.`
           : proposed.length > 0
-            ? "Which pipeline a section belongs to is a judgement a person confirms. No source is cited for it."
-            : "No link places this section in a pipeline, and none is proposed. It shows in the Sections list only."}
+            ? `Which ${w.line} a section belongs to is a judgement a person confirms. No source is cited for it.`
+            : `No link places this section in a ${w.line}, and none is proposed. It shows in the Sections list only.`}
       </Hint>
     </section>
   )
@@ -513,6 +516,7 @@ function OtherClaims({
  * store's `openedCitation` says which section and claim.
  */
 export function CitationDialog() {
+  const w = useWords()
   const opened = useStudio((s) => s.openedCitation)
   const closeCitation = useStudio((s) => s.closeCitation)
   const { sectionById, network } = useStudioData()
@@ -537,10 +541,10 @@ export function CitationDialog() {
               <DialogTitle className="type-ui-sm-semibold break-words">
                 {pipelineRow ? (
                   pipeline ? (
-                    `${PIPELINE_ROW}: ${pipelineLabel(pipeline)}`
+                    `${w.Line}: ${pipelineLabel(pipeline)}`
                   ) : (
                     <>
-                      {PIPELINE_ROW}: <StatusLabel status="unknown" size="sm" />
+                      {w.Line}: <StatusLabel status="unknown" size="sm" />
                     </>
                   )
                 ) : (
@@ -548,7 +552,7 @@ export function CitationDialog() {
                 )}
               </DialogTitle>
               <DialogDescription className="type-ui-xs text-muted-foreground">
-                {featureIdentity(section)} · {section.code}
+                {featureIdentity(section, w)} · {section.code}
               </DialogDescription>
             </DialogHeader>
             <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-3">

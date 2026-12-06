@@ -60,6 +60,9 @@ const accepted = z.object({
   inherited_from: z.string().nullish(),
 })
 
+/** A list answer read only for whether it is empty. */
+const anySections = z.object({ features: z.array(z.unknown()) })
+
 const sectionRows = z.object({
   features: z.array(
     z.object({
@@ -251,6 +254,16 @@ export async function fetchSectionRows(
     )
   }
   return features.map((f) => ({ ...f.properties, geometry: f.geometry }))
+}
+
+/** Whether store holds a drawn section of this network: one row is asked for. */
+export async function hasSections(
+  network: string,
+  signal?: AbortSignal
+): Promise<boolean> {
+  const query = new URLSearchParams({ network, limit: "1" })
+  const { features } = await get(`/sections?${query}`, anySections, signal)
+  return features.length > 0
 }
 
 /** The links of one relation that touch one network, whatever their status. */

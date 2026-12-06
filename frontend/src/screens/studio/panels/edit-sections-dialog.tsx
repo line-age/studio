@@ -29,13 +29,15 @@ import {
 import { findEmbeddedDate, type DateParts } from "@/data/evidence"
 import { dataSource } from "@/data/load-network"
 import type { Section } from "@/data/schema"
-import { WriteError } from "@/data/store/write"
+import { WriteError, messageWords } from "@/data/store/write"
 import { typedError, writableOnStore } from "@/data/store/write-edits"
 import { cn } from "@/lib/utils"
 
 import { DateField } from "./date-field"
 import { toastSaved } from "../editing/use-save-change"
 import { savedWords, useSaveSectionEdits } from "./section-edits"
+import type { NetworkWords } from "@/data/network-words"
+import { useWords } from "../words-context"
 
 /*
  * Edit, on section rows: one section, prefilled; several, a bulk edit with
@@ -56,13 +58,18 @@ function compareDateParts(a: DateParts, b: DateParts): number {
 }
 
 /** Fields read top to bottom: what a section is, then when it was seen. */
-const DETAIL_FIELDS = ["Diameter", "Status", "Geometry"]
+const detailFields = (w: NetworkWords) => [
+  ...(w.size ? [w.size.attribute] : []),
+  "Status",
+  "Geometry",
+]
 const DATE_FIELDS = ["First seen", "Last seen", "Build date"]
 
 function groupFields(
-  attributes: string[]
+  attributes: string[],
+  w: NetworkWords
 ): { label: string; attrs: string[] }[] {
-  const details = DETAIL_FIELDS.filter((a) => attributes.includes(a))
+  const details = detailFields(w).filter((a) => attributes.includes(a))
   const dates = DATE_FIELDS.filter((a) => attributes.includes(a))
   const known = new Set([...details, ...dates])
   const rest = attributes.filter((a) => !known.has(a))
@@ -120,7 +127,8 @@ function EditSectionsForm({
   const [saving, setSaving] = useState(false)
 
   const attributes = useMemo(() => editableAttributes(active), [active])
-  const groups = useMemo(() => groupFields(attributes), [attributes])
+  const w = useWords()
+  const groups = useMemo(() => groupFields(attributes, w), [attributes, w])
   const shared = useMemo(() => {
     const map = new Map<string, string | null | typeof MIXED>()
     for (const attribute of attributes) {
@@ -209,12 +217,17 @@ function EditSectionsForm({
           `Updated ${listWords(changedAttributes)} on ${plural(active.length, "section")}.`,
           replaced
         ),
-        undo
+        undo,
+        w
       )
       onDone()
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "Could not save the edit."
+        error instanceof WriteError
+          ? messageWords(error, w)
+          : error instanceof Error
+            ? error.message
+            : "Could not save the edit."
       // Store's own reason, when it gave one, so the person can act on it.
       if (error instanceof WriteError && error.detail) {
         toast.error(message, { description: error.detail })

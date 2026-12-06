@@ -25,7 +25,14 @@ import {
   sectionLabel,
   unionBounds,
 } from "@/data/derive"
-import { fixtureUrl, loadNetwork } from "@/data/load-network"
+import {
+  dataSource,
+  fixtureUrlOf,
+  loadNetwork,
+  pickNetwork,
+  sampleNetworks,
+} from "@/data/load-network"
+import { openStore, type Opening } from "@/data/open-store"
 import { FixtureError, type Network } from "@/data/schema"
 import { StoreError } from "@/data/store/client"
 
@@ -35,36 +42,64 @@ import { useHelp } from "./help/help-store"
 import { Tour } from "./help/tour"
 import { LeftPanelContext, useLeftPanel } from "./left-panel-context"
 import { MapArea } from "./map/map-area"
+import { preloadMap } from "./map/map-code"
 import { ShowPanels } from "./panel-toggle"
 import { AgentPanel } from "./panels/agent-panel"
 import { PipelinesPanel, SEARCH_INPUT_ID } from "./panels/pipelines-panel"
 import { PropertiesPanel } from "./panels/properties-panel"
-import { DEFAULT_REQUIRED } from "@/data/status"
+import { wordsOf } from "@/data/network-words"
+import { requiredFor } from "@/data/status"
 import { SidePanel } from "./side-panel"
 import {
   StudioDataProvider,
   useSelectionGroups,
   useStudioData,
 } from "./studio-data"
-import { useStudio, type LeftPanel } from "./studio-store"
+import { useCamera, useStudio, type LeftPanel } from "./studio-store"
 import { EditingModals } from "./panels/editing-modals"
 import { TopBar, type Crumb } from "./top-bar"
-import { applyUrl, followView, type UrlView } from "./url-state"
+import {
+  NetworkSwitchContext,
+  useNetworkSwitch,
+  type NetworkSwitch,
+} from "./network-switch"
+import {
+  applyUrl,
+  DEFAULT_VIEW,
+  followView,
+  writeView,
+  type UrlView,
+} from "./url-state"
 import { TABLE_SHOWN } from "./panels/table-shown"
+import { useWords, WordsContext } from "./words-context"
 
 /**
- * The first read of the network, started once however often React runs the
- * initialiser (StrictMode runs it twice in development).
+ * The first read, started once however often React runs the initialiser
+ * (StrictMode runs it twice in development). The network asked for opens when
+ * it is offered; else the usual one. The sample's networks are known at once;
+ * store is read at once and asked for its networks after (`openStore`).
  */
-let started: Promise<Network> | null = null
-function firstLoad(): Promise<Network> {
-  started ??= loadNetwork()
-  const load = started
+let started: Opening | null = null
+function firstOpen(asked: string | null): Opening {
+  if (started === null) {
+    // The map's code comes down while the data is read, not after it.
+    preloadMap()
+    const chosen = (key: string) => useStudio.setState({ networkKey: key })
+    if (dataSource() === "store") {
+      started = openStore(asked, chosen)
+    } else {
+      const offered = sampleNetworks()
+      const key = pickNetwork(asked, offered)
+      chosen(key)
+      started = { offered: Promise.resolve(offered), network: loadNetwork(key) }
+    }
+  }
+  const opening = started
   // The next screen mounted (a test, a remount) reads again.
   queueMicrotask(() => {
     started = null
   })
-  return load
+  return opening
 }
 
 /*
@@ -75,8 +110,24 @@ function firstLoad(): Promise<Network> {
  */
 export function StudioScreen() {
   // The view in the URL is applied once, before anything draws.
-  const [linked] = useState(() => applyUrl(window.location.search))
-  const [network, setNetwork] = useState(firstLoad)
+  const [linked, setLinked] = useState(() => applyUrl(window.location.search))
+  const [opening] = useState(() => firstOpen(linked.network))
+  // Which of the networks is on screen, and which can be.
+  const networkKey = useStudio((s) => s.networkKey)
+  const [offered, setOffered] = useState<readonly string[]>([])
+  useEffect(() => {
+    let current = true
+    void opening.offered.then((list) => {
+      if (current) setOffered(list)
+    })
+    return () => {
+      current = false
+    }
+  }, [opening])
+  const [network, setNetwork] = useState(opening.network)
+  // The sample's networks as the person left them: an edit made on one is
+  // still there on coming back, until the page is read again.
+  const kept = useRef(new Map<string, Network>())
   // Read store again, as after a write, keeping the screen as it is until the
   // new data is in. Only the latest read is shown: a newer one stops an older
   // one. If it fails, what is on screen stays and says so until dismissed.
@@ -89,7 +140,7 @@ export function StudioScreen() {
       reading.current?.abort()
       const mine = new AbortController()
       reading.current = mine
-      const next = loadNetwork(mine.signal)
+      const next = loadNetwork(useStudio.getState().networkKey, mine.signal)
       let read: Network
       try {
         read = await next
@@ -126,6 +177,33 @@ export function StudioScreen() {
     return again
   }, [readOnce])
   const [loading, setLoading] = useState(true)
+  const networkSwitch = useMemo<NetworkSwitch>(
+    () => ({
+      current: networkKey,
+      offered,
+      switchTo: (key, shown) => {
+        const from = useStudio.getState().networkKey
+        if (key === from) return
+        if (dataSource() === "fixture" && shown) kept.current.set(from, shown)
+        // A read of the network being left changes nothing when it answers.
+        reading.current?.abort()
+        // Nothing of the view comes along: not the selection, the filters or
+        // the search, not the link the screen opened on, not the map's place.
+        useCamera.setState({ zoom: null, center: null })
+        useStudio.getState().resetForNetwork(key)
+        // What was said about the network being left goes with it: a toast's
+        // words are that network's, and its Undo has nothing left to undo.
+        toast.dismiss()
+        // The address now, whatever is on screen (a load error follows no view).
+        writeView()
+        setLinked(DEFAULT_VIEW)
+        setLoading(true)
+        const held = kept.current.get(key)
+        setNetwork(held ? Promise.resolve(held) : loadNetwork(key))
+      },
+    }),
+    [networkKey, offered]
+  )
   const [panel, setPanel] = useState<LeftPanel>("pipelines")
   const [leftOpen, setLeftOpen] = useState(true)
 
@@ -181,26 +259,34 @@ export function StudioScreen() {
 
   return (
     <LeftPanelContext value={leftPanel}>
-      <div className="relative flex h-svh flex-col overflow-hidden">
-        <LoadBar loading={loading} />
-        <ErrorBoundary
-          fallback={(error) => (
-            <Frame>
-              <LoadError error={error} />
-            </Frame>
-          )}
-        >
-          <Suspense fallback={<Frame busy />}>
-            <StudioDataProvider
-              network={network}
-              reload={reload}
-              readAgain={readAgain}
+      <NetworkSwitchContext value={networkSwitch}>
+        {/* While a network loads, or could not be, the frame still speaks its words. */}
+        <WordsContext value={wordsOf({ network: networkKey })}>
+          <div className="relative flex h-svh flex-col overflow-hidden">
+            <LoadBar loading={loading} />
+            {/* Each network starts clean: its data, and an error of its own. */}
+            <ErrorBoundary
+              key={networkKey}
+              fallback={(error) => (
+                <Frame>
+                  <LoadError error={error} />
+                </Frame>
+              )}
             >
-              <Loaded linked={linked} />
-            </StudioDataProvider>
-          </Suspense>
-        </ErrorBoundary>
-      </div>
+              <Suspense fallback={<Frame busy />}>
+                <StudioDataProvider
+                  key={networkKey}
+                  network={network}
+                  reload={reload}
+                  readAgain={readAgain}
+                >
+                  <Loaded linked={linked} />
+                </StudioDataProvider>
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+        </WordsContext>
+      </NetworkSwitchContext>
     </LeftPanelContext>
   )
 }
@@ -231,8 +317,11 @@ function Frame({
   left,
   right,
   busy = false,
+  shown,
   children,
 }: {
+  /** The network on screen as it is now, kept when the person switches away. */
+  shown?: Network
   networkName?: string
   trail?: Crumb[]
   onHome?: () => void
@@ -247,6 +336,11 @@ function Frame({
   children?: ReactNode
 }) {
   const { panel, open, togglePanel, openPanel } = useLeftPanel()
+  const w = useWords()
+  const networks = useNetworkSwitch()
+  // No switching in the middle of a change: Pick on the map folds its window
+  // into a bar, and the top bar is in reach again.
+  const changing = useStudio((s) => s.editing !== null)
   const hasSelection = useStudio((s) => s.selection.size > 0)
   const setHelpOpen = useHelp((s) => s.setDialogOpen)
   const startTour = useHelp((s) => s.start)
@@ -257,6 +351,18 @@ function Frame({
     <>
       <TopBar
         networkName={networkName}
+        networks={
+          networks
+            ? {
+                // The network on screen says which it is: a fixture of one's
+                // own may be any network, whatever the screen asked for.
+                current: shown ? (shown.network ?? "gas") : networks.current,
+                offered: networks.offered,
+                onPick: (key) => networks.switchTo(key, shown),
+                disabled: busy || changing,
+              }
+            : undefined
+        }
         trail={trail}
         onRoot={onHome}
         help={
@@ -307,7 +413,8 @@ function Frame({
         <SidePanel
           side="left"
           open={open}
-          label={panel}
+          // The list is named for what the network calls its lines.
+          label={panel === "pipelines" ? w.lines : panel}
           // The list and the Agent each keep their own width.
           storageKey={
             panel === "agent"
@@ -357,6 +464,7 @@ function Frame({
  * `home` clears the selection and shows the whole network again.
  */
 function useTrail(): { trail: Crumb[]; home: () => void } {
+  const w = useWords()
   const { everySection: summaries, sectionById } = useStudioData()
   const groups = useSelectionGroups()
   const sectionId = useStudio((s) => s.selectedSectionId)
@@ -375,10 +483,14 @@ function useTrail(): { trail: Crumb[]; home: () => void } {
     )
   }
   if (groups.length === 1) {
-    trail.push({ label: groups[0].summary.name, onClick: whole })
+    // As the row in the list names it: a pipeline's name, or the edition.
+    trail.push({ label: groups[0].summary.label, onClick: whole })
   } else if (groups.length > 1) {
     trail.push({
-      label: groupsLabel(groups.map((g) => g.summary)),
+      label: groupsLabel(
+        groups.map((g) => g.summary),
+        w
+      ),
       onClick: whole,
     })
   }
@@ -403,6 +515,7 @@ function Loaded({ linked }: { linked: UrlView }) {
   return (
     <Frame
       networkName={network.name}
+      shown={network}
       trail={trail}
       onHome={home}
       agentWaiting={agentWaiting}
@@ -453,11 +566,13 @@ function useLinkedView(linked: UrlView) {
         ),
         companies: s.companies.filter((name) => companies.has(name)),
         unknownIn: s.unknownIn.filter((name) => attributes.has(name)),
+        // A size asked for means nothing on a network with no size fact.
+        ...(wordsOf(network).size ? {} : { diameters: [] }),
       })
       const section = linked.section ? sectionById.get(linked.section) : null
       // A link that names a pipeline opens on it, with the pipelines listed.
       const pipeline = linked.pipeline
-        ? summarise(network, DEFAULT_REQUIRED, "pipelines").find(
+        ? summarise(network, requiredFor(wordsOf(network)), "pipelines").find(
             (row) => row.pipeline && row.id === linked.pipeline
           )
         : undefined
@@ -483,6 +598,7 @@ function useLinkedView(linked: UrlView) {
 }
 
 function LoadError({ error }: { error: Error }) {
+  const networkKey = useStudio((state) => state.networkKey)
   const fromStore = error instanceof StoreError
   const detail = error instanceof FixtureError || fromStore ? error.detail : ""
   return (
@@ -495,8 +611,8 @@ function LoadError({ error }: { error: Error }) {
         <Hint>{error.message} The app reads the Lineage store.</Hint>
       ) : (
         <Hint>
-          {error.message} The app reads <code>{fixtureUrl()}</code>. See
-          docs/fixtures.md for the format.
+          {error.message} The app reads <code>{fixtureUrlOf(networkKey)}</code>.
+          See docs/fixtures.md for the format.
         </Hint>
       )}
       {detail && (

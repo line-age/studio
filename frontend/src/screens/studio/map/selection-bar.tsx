@@ -7,6 +7,7 @@ import { useHelp } from "../help/help-store"
 import { HELP_STEPS } from "../help/steps"
 import { useSelectionGroups } from "../studio-data"
 import { useStudio } from "../studio-store"
+import { useWords } from "../words-context"
 
 /**
  * The SelectionBar for the selection just made, on the map or in the list,
@@ -25,6 +26,7 @@ export function AgentBar() {
 }
 
 function AgentBarShown() {
+  const w = useWords()
   const dismiss = useStudio((s) => s.dismissAgentBar)
   const groups = useSelectionGroups()
   const selection = useSelectionAttachments()
@@ -35,7 +37,7 @@ function AgentBarShown() {
         // One section goes by its name.
         groups.length === 1 && groups[0].sections.length === 1
           ? sectionLabel(groups[0].sections[0])
-          : selectionSize(groups)
+          : selectionSize(groups, w)
       }
       onAsk={() => {
         askAgent(selection)

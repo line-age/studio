@@ -7,6 +7,7 @@ import { testNetwork } from "@/test/network"
 
 import { LeftPanelContext } from "../left-panel-context"
 import { PropertiesPanel } from "../panels/properties-panel"
+import { SectionPeek } from "./section-peek"
 import { StudioDataProvider } from "../studio-data"
 import { useStudio } from "../studio-store"
 
@@ -43,14 +44,35 @@ beforeEach(() => {
   useStudio.setState(useStudio.getInitialState(), true)
 })
 
-describe("Pointing at a section's row", () => {
-  it("shows a card with the section's basic facts", async () => {
-    const user = await renderTree()
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+/** The card as the map shows it, beside the pointer. */
+async function renderCard(id: string) {
+  const network = Promise.resolve(testNetwork())
+  await act(async () => {
+    render(
+      <Suspense fallback="Loading">
+        <StudioDataProvider network={network}>
+          <SectionPeek
+            peek={{
+              id,
+              leaving: false,
+              anchor: {
+                kind: "pointer",
+                x: 100,
+                y: 100,
+                within: { left: 0, top: 0, right: 1200, bottom: 900 },
+              },
+            }}
+          />
+        </StudioDataProvider>
+      </Suspense>
+    )
+  })
+  return screen.getByRole("tooltip")
+}
 
-    await user.hover(row(/Alder to Birch/))
-
-    const card = await screen.findByRole("tooltip")
+describe("The card of a section pointed at on the map", () => {
+  it("shows the section's basic facts", async () => {
+    const card = await renderCard("s-1")
     expect(card).toHaveTextContent("Alder to Birch")
     expect(card).toHaveTextContent("S-0001")
     expect(card).toHaveTextContent("North line · P-001")
@@ -63,29 +85,16 @@ describe("Pointing at a section's row", () => {
   })
 
   it("says Unknown in words and that a proposal waits, never the proposed value", async () => {
-    const user = await renderTree()
-    await user.hover(row(/Birch to Cedar/))
-
-    const card = await screen.findByRole("tooltip")
+    const card = await renderCard("s-2")
     expect(
       within(card).getByText("Diameter").nextElementSibling
     ).toHaveTextContent("Unknown")
     expect(card).toHaveTextContent("1 proposal waiting")
     expect(card).not.toHaveTextContent("8 in")
   })
+})
 
-  it("changes nothing: the selection and the section being read stay", async () => {
-    const user = await renderTree()
-    const before = useStudio.getState()
-    await user.hover(row(/Birch to Cedar/))
-    await screen.findByRole("tooltip")
-
-    const after = useStudio.getState()
-    expect([...after.selection]).toEqual([...before.selection])
-    expect(after.selectedSectionId).toBe(before.selectedSectionId)
-    expect(after.expandedSectionIds).toBe(before.expandedSectionIds)
-  })
-
+describe("Pointing at a section's row", () => {
   it("tells the map which section's row the pointer is on, and stops when it leaves", async () => {
     const user = await renderTree()
     await user.hover(row(/Birch to Cedar/))
@@ -95,51 +104,30 @@ describe("Pointing at a section's row", () => {
     expect(useStudio.getState().pointedSectionId).toBeNull()
   })
 
-  it("takes the card away when the pointer leaves the row", async () => {
+  it("shows no card: the card is the map's", async () => {
     const user = await renderTree()
     await user.hover(row(/Alder to Birch/))
-    await screen.findByRole("tooltip")
-
-    await user.unhover(row(/Alder to Birch/))
-    await user.hover(screen.getByText("Sections"))
-
-    await expect
-      .poll(() => screen.queryByRole("tooltip"))
-      .not.toBeInTheDocument()
+    await new Promise((done) => setTimeout(done, 300))
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
   })
 
-  it("shows the other section's card when the pointer moves to its row", async () => {
+  it("changes nothing: the selection and the section being read stay", async () => {
     const user = await renderTree()
-    await user.hover(row(/Alder to Birch/))
-    await screen.findByRole("tooltip")
-
+    const before = useStudio.getState()
     await user.hover(row(/Birch to Cedar/))
 
-    await expect
-      .poll(() => screen.getByRole("tooltip").textContent)
-      .toContain("Birch to Cedar")
+    const after = useStudio.getState()
+    expect([...after.selection]).toEqual([...before.selection])
+    expect(after.selectedSectionId).toBe(before.selectedSectionId)
+    expect(after.expandedSectionIds).toBe(before.expandedSectionIds)
   })
 
-  it("shows no card for a touch", async () => {
+  it("marks nothing for a touch", async () => {
     const user = await renderTree()
     await user.pointer({
       keys: "[TouchA>]",
       target: row(/Alder to Birch/),
     })
-    await new Promise((done) => setTimeout(done, 300))
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
-  })
-
-  it("takes the card away when the row's right-click menu opens", async () => {
-    const user = await renderTree()
-    await user.hover(row(/Alder to Birch/))
-    await screen.findByRole("tooltip")
-
-    await user.pointer({ keys: "[MouseRight]", target: row(/Alder to Birch/) })
-
-    await screen.findByRole("menu")
-    await expect
-      .poll(() => screen.queryByRole("tooltip"))
-      .not.toBeInTheDocument()
+    expect(useStudio.getState().pointedSectionId).toBeNull()
   })
 })

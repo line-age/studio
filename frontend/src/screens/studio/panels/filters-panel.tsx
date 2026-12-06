@@ -15,7 +15,7 @@ import {
   isProposedEndKind,
   plural,
   PROPOSED_END_LABEL,
-  SCOPE,
+  scopeWords,
 } from "@/data/derive"
 import { isSectionStatus, STATUSES, STATUS_LABEL } from "@/data/status"
 
@@ -30,6 +30,7 @@ import {
   OptionRow,
 } from "./filter-controls"
 import { useFilterOptions } from "./filter-options"
+import { useWords } from "../words-context"
 
 /*
  * The second level of the list panel: every filter on one screen, in place
@@ -56,15 +57,21 @@ const THIS_YEAR = new Date().getFullYear()
  */
 
 /**
- * The diameter filter as typed: "31", or "30, 31" for either. The filter holds
- * diameters as the data words them ("31 in").
+ * The size filter as typed: "31", or "30, 31" for either. The filter holds
+ * sizes as the data words them ("31 in").
  */
-export const fromInches = (typed: string): string[] =>
-  [...typed.matchAll(/\d+(?:\.\d+)?/g)].map((m) => `${Number(m[0])} in`)
-export const inchesOf = (diameters: readonly string[]): string =>
-  diameters.map((d) => d.replace(/\s*in$/, "")).join(", ")
+const capital = (text: string) =>
+  text.charAt(0).toLocaleUpperCase() + text.slice(1)
+export const fromTyped = (typed: string, unit: string): string[] =>
+  [...typed.matchAll(/\d+(?:\.\d+)?/g)].map((m) => `${Number(m[0])} ${unit}`)
+export const typedOf = (sizes: readonly string[], unit: string): string =>
+  sizes
+    .map((d) => (d.endsWith(unit) ? d.slice(0, -unit.length).trim() : d))
+    .join(", ")
 
 export function FiltersPanel({ onBack }: { onBack: () => void }) {
+  const w = useWords()
+  const { size } = w
   // Only what this view reads, so panning the map does not redraw it.
   const s = useStudio(
     useShallow((x) => ({
@@ -128,7 +135,7 @@ export function FiltersPanel({ onBack }: { onBack: () => void }) {
     <>
       <PanelHeader
         // Which tab it filters, and how many are on (Figma `406:15648`).
-        title={`Filters · ${SCOPE[scope].label}`}
+        title={`Filters · ${scopeWords(w)[scope].label}`}
         meta={onCount === 0 ? "None on" : `${formatCount(onCount)} on`}
         divider
         className="pl-1.5"
@@ -303,7 +310,7 @@ export function FiltersPanel({ onBack }: { onBack: () => void }) {
             onClear={() => s.setCompanies([])}
           >
             {companies.length === 0 ? (
-              <Hint>No section or pipeline has a cited owner yet.</Hint>
+              <Hint>No section or {w.line} has a cited owner yet.</Hint>
             ) : (
               <MultiPick
                 noun="companies"
@@ -315,35 +322,35 @@ export function FiltersPanel({ onBack }: { onBack: () => void }) {
           </Group>
         )}
 
-        {show.diameters && (
+        {show.diameters && size && (
           <Group
-            title="Diameter"
+            title={size.attribute}
             on={s.diameters.length > 0}
             onClear={() => s.setDiameters([])}
           >
             {diameters.length > 0 && (
               <Input
-                aria-label="Diameter in inches"
+                aria-label={`${size.attribute} in ${size.units}`}
                 inputMode="decimal"
-                placeholder="Inches, for example 31"
-                value={inchesOf(s.diameters)}
+                placeholder={`${capital(size.units)}, for example ${size.example}`}
+                value={typedOf(s.diameters, size.unit)}
                 onChange={(event) =>
-                  s.setDiameters(fromInches(event.target.value))
+                  s.setDiameters(fromTyped(event.target.value, size.unit))
                 }
               />
             )}
             {diameters.length === 0 ? (
-              <Hint>No section has a cited diameter yet.</Hint>
+              <Hint>No section has a cited {size.word} yet.</Hint>
             ) : diameters.length > LONG_LIST ? (
               <MultiPick
-                noun="diameters"
+                noun={size.words}
                 options={diameters}
                 value={s.diameters}
                 onChange={s.setDiameters}
               />
             ) : (
               <CheckList
-                label="Diameter"
+                label={size.attribute}
                 options={diameters}
                 value={s.diameters}
                 onChange={s.setDiameters}

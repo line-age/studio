@@ -1,3 +1,4 @@
+import { wordsOf } from "@/data/network-words"
 import type { Change } from "../changes"
 import { pipelineLabel, sectionLabel, type SectionEdit } from "../derive"
 import type { Network } from "../schema"
@@ -94,6 +95,7 @@ export function labelOf(attribute: string | null | undefined): string {
  * nothing is sent.
  */
 export function staleness(offer: ChangeOffer, network: Network): string | null {
+  const w = wordsOf(network)
   const pipelines = new Map(network.pipelines.map((p) => [p.id, p]))
   const sections = new Map(network.sections.map((s) => [s.id, s]))
   for (const basis of offer.basis) {
@@ -105,10 +107,10 @@ export function staleness(offer: ChangeOffer, network: Network): string | null {
     const now = section.pipelineId ? pipelines.get(section.pipelineId) : null
     return now
       ? `${name} was moved to ${pipelineLabel(now)} after this was offered.`
-      : `${name} was taken out of its pipeline after this was offered.`
+      : `${name} was taken out of its ${w.line} after this was offered.`
   }
   if (offer.pipeline_id && !pipelines.has(offer.pipeline_id))
-    return "The pipeline on the card is no longer there."
+    return `The ${w.line} on the card is no longer there.`
   return null
 }
 
@@ -123,8 +125,9 @@ function sentence(text: string): string {
 
 /** What the card says once it is made: "4 sections are in Tolland lateral." */
 export function doneWords(offer: ChangeOffer, network: Network): string {
+  const w = wordsOf(network)
   const pipeline = network.pipelines.find((p) => p.id === offer.pipeline_id)
-  const name = pipeline ? pipelineLabel(pipeline) : "the pipeline"
+  const name = pipeline ? pipelineLabel(pipeline) : `the ${w.line}`
   const first = network.sections.find((s) => s.id === offer.section_ids[0])
   const n = offer.section_ids.length
   const these = count(n, first ? sectionLabel(first) : "1 section")
@@ -134,13 +137,13 @@ export function doneWords(offer: ChangeOffer, network: Network): string {
     case "move":
       return `${these} ${verb} in ${name}.`
     case "remove":
-      return `${these} ${verb} in no pipeline.`
+      return `${these} ${verb} in no ${w.line}.`
     case "make":
       return offer.name
         ? `${offer.name} holds ${count(n, "1 section")}.`
-        : `A new pipeline holds ${count(n, "1 section")}.`
+        : `A new ${w.line} holds ${count(n, "1 section")}.`
     case "rename":
-      return sentence(`The pipeline is named ${offer.name}`)
+      return sentence(`The ${w.line} is named ${offer.name}`)
     case "edit":
       return n > 0
         ? `${labelOf(offer.attribute)} is ${offer.value} on ${these}.`

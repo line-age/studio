@@ -8,11 +8,11 @@ import {
 
 import { AttributeRow } from "@/components/attribute-row"
 import { GroupLabel } from "@/components/group-label"
+import { StatusLabel } from "@/components/status-label"
 import { SectionLinkRow } from "@/components/section-link-row"
 import { Hint } from "@/components/hint"
 import { ListGroupHeader } from "@/components/list-group-header"
 import { ListHeader } from "@/components/list-header"
-import { PanelFooter } from "@/components/panel-footer"
 import { PanelHeader } from "@/components/panel-header"
 import { TreeItem } from "@/components/tree-item"
 import {
@@ -20,13 +20,11 @@ import {
   formatCount,
   geometryBounds,
   groupsLabel,
-  plural,
   sectionLabel,
   sectionMatches,
-  selectionSize,
-  summaryProgress,
   unionBounds,
   type SelectionGroup,
+  summaryProgress,
 } from "@/data/derive"
 import { citedCount, PIPELINE_ROW, proposedEndsFor } from "@/data/evidence"
 import { useSectionDetail } from "@/data/detail-store"
@@ -43,9 +41,8 @@ import {
   useSelectionGroups,
   useStudioData,
 } from "../studio-data"
-import { SectionPeek } from "../peek/section-peek"
-import { usePeek, type PeekAnchor } from "../peek/use-peek"
 import { useStudio } from "../studio-store"
+import { useWords } from "../words-context"
 
 export function PropertiesPanel() {
   const groups = useSelectionGroups()
@@ -70,6 +67,7 @@ export function PropertiesPanel() {
  * selected ones ticked. Several pipelines are listed one under the other.
  */
 function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
+  const w = useWords()
   const selectedSectionId = useStudio((s) => s.selectedSectionId)
   const selectedAttribute = useStudio((s) => s.selectedAttribute)
   const sectionPicked = useStudio((s) => s.sectionPicked)
@@ -90,14 +88,11 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
   const [menuTargetIds, setMenuTargetIds] = useState<ReadonlySet<string>>(
     new Set()
   )
-  // Pointing at a section's row shows its card (Figma 524:23541), beside
-  // the row. An open right-click menu covers the rows, so the card goes.
-  // The map marks that section's line meanwhile.
-  const pointedId = useStudio((s) => s.pointedSectionId)
+  // Pointing at a section's row marks its line on the map. The card of
+  // basic facts shows on the map only (the owner, 2026-11-30): the row
+  // already opens to every fact.
   const setPointedId = useStudio((s) => s.pointAt)
   useEffect(() => () => setPointedId(null), [setPointedId])
-  const peekAnchor = useRef<PeekAnchor | null>(null)
-  const peek = usePeek(pointedId, peekAnchor)
   const edit = useStudio((s) => s.edit)
   const pipelineById = new Map(network.pipelines.map((p) => [p.id, p]))
   // Only the one-click filters dim: they are about the section itself.
@@ -131,12 +126,10 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
   const isChecked = (id: string) => selection.has(id)
   const sectionChanges = useSectionChanges()
   const checkedCount = selection.size
-  // The header speaks for what is selected, not for the pipeline around it.
-  const progress = multi
-    ? undefined
-    : groups[0].whole
+  const score =
+    !multi && groups[0].whole && single.kind === "proposed"
       ? summaryProgress(single, "long")
-      : `${plural(groups[0].sections.length, "section")} selected`
+      : undefined
   // A box changes the selection, so it offers the Agent, as on the map.
   const check = (section: Section) => {
     pickedInTree.current = true
@@ -181,25 +174,48 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
     ? selectedSectionId
     : allSections[0]?.id
 
+  const unnamed = !multi && single.pipeline?.name === null
+
   return (
     <>
       <PanelHeader
         icon="line"
-        title={multi ? groupsLabel(groups.map((g) => g.summary)) : single.name}
-        // An unnamed pipeline goes by its code: do not say it twice.
+        title={
+          multi ? (
+            groupsLabel(
+              groups.map((g) => g.summary),
+              w
+            )
+          ) : unnamed ? (
+            <StatusLabel status="unknown">Unknown name</StatusLabel>
+          ) : (
+            // An edition's group is named as its row in the list: the edition.
+            single.label
+          )
+        }
+        // A pipeline no source names says so, as its row in the list does, and
+        // goes by its code. Anything else whose name is its code says it once.
+        // An edition's group is no pipeline, and says so.
         meta={
-          multi || single.name === single.code
+          multi
             ? undefined
-            : (single.code ?? undefined)
+            : single.kind === "first-seen"
+              ? `Not in a ${w.line}`
+              : !unnamed && single.name === single.code
+                ? undefined
+                : (single.code ?? undefined)
         }
         divider
       >
-        {progress && (
+        {/* Not a count: how sure the tool is of a proposed one, in full. */}
+        {score && (
           <span className="shrink-0 type-ui-xs whitespace-nowrap text-muted-foreground tabular-nums">
-            {progress}
+            {score}
           </span>
         )}
       </PanelHeader>
+      {/* The one count of the panel: how many of its sections are selected
+          (the owner, 2026-11-29: one count is enough). */}
       <ListHeader
         label="Sections"
         trailing={`${formatCount(checkedCount)} of ${formatCount(allIds.length)} selected`}
@@ -224,15 +240,10 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
             event.pointerType !== "touch" && event.target instanceof Element
               ? event.target.closest<HTMLElement>("[data-section]")
               : null
-          if (row)
-            peekAnchor.current = {
-              kind: "row",
-              rect: row.getBoundingClientRect(),
-            }
           setPointedId(row?.dataset.section ?? null)
         }}
         onPointerLeave={() => setPointedId(null)}
-        // The rows move under the pointer: the card would point at nothing.
+        // The rows move under the pointer: the mark would be on the wrong line.
         onScroll={() => setPointedId(null)}
       >
         {groups.map((group) => (
@@ -363,7 +374,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
                                 aria-selected={chosen}
                                 data-roving
                                 tabIndex={-1}
-                                label={PIPELINE_ROW}
+                                label={w.Line}
                                 value={
                                   pipeline
                                     ? pipelineLabel(pipeline)
@@ -415,10 +426,6 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
           </Fragment>
         ))}
       </div>
-      <PanelFooter>
-        <span className="truncate">{selectionSize(groups)}</span>
-      </PanelFooter>
-      <SectionPeek peek={peek} />
     </>
   )
 }

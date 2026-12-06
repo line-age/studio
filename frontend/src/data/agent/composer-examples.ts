@@ -26,8 +26,17 @@ export function attachedKind(
   return count === 1 ? "section" : "sections"
 }
 
-/** The examples for what is attached: asks and does, taken in turn. */
-export function examplesFor(attachments: readonly AgentAttachment[]): string[] {
+/**
+ * The examples for what is attached: asks and does, taken in turn. They are
+ * written in natural gas's words, the only network the Agent is taught, so
+ * another network's box shows none (`network`: store's key, natural gas when
+ * not given).
+ */
+export function examplesFor(
+  attachments: readonly AgentAttachment[],
+  network = "gas"
+): string[] {
+  if (network !== "gas") return []
   const { ask, do: does } = examples[attachedKind(attachments)]
   const out: string[] = []
   for (let i = 0; i < Math.max(ask.length, does.length); i++) {

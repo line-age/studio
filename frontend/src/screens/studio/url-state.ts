@@ -6,13 +6,16 @@ import {
   type ProposedEndKind,
   type Scope,
 } from "@/data/derive"
+import { openingNetwork } from "@/data/load-network"
+import { NETWORK_KEYS } from "@/data/network-words"
 import { STATUSES, type SectionStatus } from "@/data/status"
 
 import { useCamera, useStudio } from "./studio-store"
 
 /*
  * The view in the address bar, so a link shows another person the same set:
- * the switch (All, Pipelines, Unplaced), the status, the filters, the search, whether the list follows
+ * the network (`net`, when it is not the one the screen opens on), the
+ * switch (All, Pipelines, Unplaced), the status, the filters, the search, whether the list follows
  * the map, where the map is, and the one section in focus. Not the layout:
  * panel widths, layer switches and Settings stay with each person.
  *
@@ -51,6 +54,8 @@ export interface UrlView {
   scope: Scope
   /** The pipeline selected as a whole. */
   pipeline: string | null
+  /** Which network, by store's key; null when the address does not say. */
+  network: string | null
 }
 
 export const DEFAULT_VIEW: UrlView = {
@@ -76,6 +81,7 @@ export const DEFAULT_VIEW: UrlView = {
   section: null,
   scope: "all",
   pipeline: null,
+  network: null,
 }
 
 const round = (n: number, places: number) => Number(n.toFixed(places))
@@ -83,6 +89,9 @@ const round = (n: number, places: number) => Number(n.toFixed(places))
 /** Only what differs from how the screen opens goes in the URL. */
 export function toSearchParams(view: UrlView): URLSearchParams {
   const params = new URLSearchParams()
+  // The network first: everything after it is a view of that network.
+  if (view.network !== null && view.network !== openingNetwork())
+    params.set("net", view.network)
   if (view.status !== "all") params.set("s", view.status)
   if (view.needsDecision) params.set("n", "1")
   if (view.query.trim() !== "") params.set("q", view.query)
@@ -118,6 +127,7 @@ export function toSearchParams(view: UrlView): URLSearchParams {
 }
 
 const status = z.enum(STATUSES)
+const networkKey = z.enum(NETWORK_KEYS)
 const year = z.coerce.number().int().min(1000).max(9999)
 const km = z.coerce.number().min(0).max(100000)
 const day = z.iso.date()
@@ -157,6 +167,7 @@ export function fromSearchParams(params: URLSearchParams): UrlView {
   view.followMap = params.get("v") === "1"
   view.section = params.get("sel") || null
   view.pipeline = params.get("p") || null
+  view.network = read(networkKey, params.get("net") ?? undefined)
   const scope = params.get("sc")
   view.scope = isScope(scope) ? scope : "all"
 
@@ -208,6 +219,8 @@ export function currentView(): UrlView {
     section: s.selection.size === 1 ? s.selectedSectionId : null,
     scope: s.scope,
     pipeline: s.selectedPipelineId,
+    // As the address says it: nothing for the network the screen opens on.
+    network: s.networkKey === openingNetwork() ? null : s.networkKey,
   }
 }
 
@@ -238,6 +251,8 @@ export function applyUrl(search: string): UrlView {
     states: view.states,
     onlyInView: view.followMap,
     scope: view.scope,
+    // As asked; the screen opens another when this one has no sections.
+    networkKey: view.network ?? openingNetwork(),
   })
   if (view.camera) {
     useCamera.setState({
@@ -248,7 +263,8 @@ export function applyUrl(search: string): UrlView {
   return view
 }
 
-function write() {
+/** Write the view as it is now into the address. */
+export function writeView() {
   const query = toSearchParams(currentView()).toString()
   const next = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`
   const now = `${window.location.pathname}${window.location.search}${window.location.hash}`
@@ -266,10 +282,10 @@ const CAMERA_REST = 300
  */
 export function followView(): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined
-  const stopStudio = useStudio.subscribe(write)
+  const stopStudio = useStudio.subscribe(writeView)
   const stopCamera = useCamera.subscribe(() => {
     clearTimeout(timer)
-    timer = setTimeout(write, CAMERA_REST)
+    timer = setTimeout(writeView, CAMERA_REST)
   })
   return () => {
     clearTimeout(timer)

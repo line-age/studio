@@ -1,8 +1,19 @@
 import { describe, expect, it } from "vitest"
 
-import shared from "../../../agent/data/states-cases.json"
-
 import { statesOf } from "./us-states"
+
+// Read through Vite, not imported: the file is outside this folder, so the image's
+// build (which holds this folder only) must not need it to check types.
+interface SharedCase {
+  name: string
+  lines: number[][][]
+  states: string[]
+}
+const SHARED = import.meta.glob<{ cases: SharedCase[] }>(
+  "../../../agent/data/states-cases.json",
+  { eager: true, import: "default" }
+)
+const shared = Object.values(SHARED)[0]
 
 describe("statesOf", () => {
   it("places a line inside one state", () => {

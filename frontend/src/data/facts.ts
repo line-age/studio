@@ -1,3 +1,4 @@
+import { GAS_WORDS, type NetworkWords } from "./network-words"
 import { ruleFor } from "./edit-rules"
 import type { Claim, ClaimEntry } from "./schema"
 
@@ -224,9 +225,13 @@ export function differsFromPipeline(
 }
 
 /** The sentence the warning icon says when a section's value is not its pipeline's. */
-export function differsWords(key: string, pipeline: readonly Stated[]): string {
+export function differsWords(
+  key: string,
+  pipeline: readonly Stated[],
+  w: NetworkWords = GAS_WORDS
+): string {
   const has = shownValue(key, pipeline)!
-  return `Differs from the pipeline, which has ${has}${has.endsWith(".") ? "" : "."} One of the two may be wrong.`
+  return `Differs from the ${w.line}, which has ${has}${has.endsWith(".") ? "" : "."} One of the two may be wrong.`
 }
 
 /** A row's value, whose it is, and why it needs checking, if it does. */
@@ -247,7 +252,8 @@ export interface FactRow {
 export function factRow(
   key: string,
   own: readonly Stated[],
-  pipeline: readonly Stated[] | null = null
+  pipeline: readonly Stated[] | null = null,
+  w: NetworkWords = GAS_WORDS
 ): FactRow {
   const shown = own.length > 0 ? own : (pipeline ?? [])
   const pair = contradiction(key, shown)
@@ -256,7 +262,7 @@ export function factRow(
     pipeline !== null &&
     differsFromPipeline(key, own, pipeline)
   const notice = [
-    differs ? differsWords(key, pipeline!) : null,
+    differs ? differsWords(key, pipeline!, w) : null,
     pair ? disagreeWords(pair) : null,
   ]
     .filter(Boolean)

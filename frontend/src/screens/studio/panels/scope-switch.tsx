@@ -1,7 +1,8 @@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { isScope, SCOPE, SCOPES } from "@/data/derive"
+import { isScope, scopeWords, SCOPES } from "@/data/derive"
 
 import { useStudio } from "../studio-store"
+import { useWords } from "../words-context"
 
 /**
  * The switch above the list: All, Pipelines or Unplaced (Figma section 18,
@@ -17,6 +18,7 @@ import { useStudio } from "../studio-store"
 export function ScopeSwitch() {
   const scope = useStudio((s) => s.scope)
   const setScope = useStudio((s) => s.setScope)
+  const labels = scopeWords(useWords())
   return (
     <ToggleGroup
       aria-label="Show"
@@ -35,7 +37,7 @@ export function ScopeSwitch() {
           value={value}
           className="h-full flex-1 rounded-md border border-transparent px-1.5 text-foreground/70 hover:bg-transparent hover:text-foreground active:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm aria-pressed:active:bg-background"
         >
-          {SCOPE[value].label}
+          {labels[value].label}
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

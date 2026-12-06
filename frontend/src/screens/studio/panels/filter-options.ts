@@ -150,7 +150,10 @@ export function useFilterOptions() {
     [summaries, criteria, owners]
   )
   const diameters = useMemo(
-    () => optionCounts(summaries, criteria, "diameters", diameterOf),
+    () =>
+      optionCounts(summaries, criteria, "diameters", (x) =>
+        diameterOf(x, criteria.words)
+      ),
     [summaries, criteria]
   )
   // Like every other group: counted after the other filters, so a count

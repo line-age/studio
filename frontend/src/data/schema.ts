@@ -1,5 +1,12 @@
 import { z } from "zod"
 
+import {
+  GAS_WORDS,
+  NETWORK_KEYS,
+  wordsOf,
+  type NetworkWords,
+} from "./network-words"
+
 import { buildDateOf, entriesOf, factRow, FROM_PIPELINE_KEYS } from "./facts"
 
 /*
@@ -345,7 +352,11 @@ type ParsedPipeline = z.output<typeof pipeline>
  */
 export function withDerivedRows<
   S extends Pick<ParsedSection, "claims" | "values" | "pipelineId">,
->(section: S, pipelines: readonly Pick<ParsedPipeline, "id" | "claims">[]): S {
+>(
+  section: S,
+  pipelines: readonly Pick<ParsedPipeline, "id" | "claims">[],
+  w: NetworkWords = GAS_WORDS
+): S {
   const claims = section.claims
   // Store's detail words these rows itself: its other claims carry entries.
   const worded = claims?.some(
@@ -365,7 +376,10 @@ export function withDerivedRows<
     const row = factRow(
       FROM_PIPELINE_KEYS[attribute],
       said,
-      line ? lineClaims.map((c) => ({ value: c.value!, valid: c.valid })) : null
+      line
+        ? lineClaims.map((c) => ({ value: c.value!, valid: c.valid }))
+        : null,
+      w
     )
     if (row.fromPipeline) {
       return {
@@ -549,6 +563,8 @@ export const networkSchema = z
   .object({
     version: z.union([z.literal(1), z.literal(2)]),
     name: z.string().min(1),
+    /** Which of store's networks this is; natural gas when it does not say. */
+    network: z.enum(NETWORK_KEYS).optional(),
     editions: z.array(edition).min(1),
     pipelines: z.array(pipeline),
     sections: z.array(sectionWithValues),
@@ -592,7 +608,7 @@ export const networkSchema = z
       if (s.pipelineId !== null && !pipelineIds.has(s.pipelineId)) {
         ctx.addIssue({
           code: "custom",
-          message: `No pipeline with id "${s.pipelineId}".`,
+          message: `No pipeline with id "${s.pipelineId}".`, // words: the file's own
           path: ["sections", i, "pipelineId"],
         })
       }
@@ -602,7 +618,7 @@ export const networkSchema = z
         if (!pipelineIds.has(m.pipelineId)) {
           ctx.addIssue({
             code: "custom",
-            message: `No pipeline with id "${m.pipelineId}".`,
+            message: `No pipeline with id "${m.pipelineId}".`, // words: the file's own
             path: ["sections", i, "proposedMemberships", j, "pipelineId"],
           })
         }
@@ -630,7 +646,9 @@ export const networkSchema = z
   })
   .transform((n) => ({
     ...n,
-    sections: n.sections.map((s) => withDerivedRows(s, n.pipelines)),
+    sections: n.sections.map((s) =>
+      withDerivedRows(s, n.pipelines, wordsOf(n))
+    ),
   }))
 
 /**

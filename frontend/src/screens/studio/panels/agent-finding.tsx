@@ -12,12 +12,13 @@ import {
   type DecisionTone,
 } from "@/components/decision-card"
 import { Button } from "@/components/ui/button"
-import type { AgentFinding } from "@/data/agent/answer"
+import { ATTRIBUTE_LABEL, type AgentFinding } from "@/data/agent/answer"
 import { sectionLabel } from "@/data/derive"
 
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { AgentCards } from "./agent-cards"
+import { useWords } from "../words-context"
 
 /** What became of a Propose, by finding handle, read from the later turns. */
 export type ProposeOutcome =
@@ -64,7 +65,8 @@ function confidenceWords(f: AgentFinding): string {
 /** The card's title: what was found, as a fact would read. */
 function titleOf(f: AgentFinding): string {
   if (f.attribute === "owner") return `Owner: ${f.value}`
-  if (f.attribute === "diameter") return `Diameter: ${f.value}`
+  if (f.attribute === "diameter")
+    return `${ATTRIBUTE_LABEL[f.attribute]}: ${f.value}`
   return `Built: ${f.date_words}`
 }
 
@@ -86,6 +88,7 @@ export function AgentFindingCard({
   /** Sends the Propose action; absent while the Agent is busy or offline. */
   onPropose?: (handle: string, target?: string) => void
 }) {
+  const w = useWords()
   const outcome = use(ProposeOutcomes).get(finding.handle)
   const cards = use(AgentCards)
   const openInbox = useStudio((s) => s.openInbox)
@@ -161,7 +164,7 @@ export function AgentFindingCard({
           finding.lead
             ? "A lead found by cite, not saved. Too little ties it to this section to propose it."
             : toPipeline
-              ? "Found by cite, not saved. An owner belongs to the pipeline, so Propose sends it there."
+              ? `Found by cite, not saved. An owner belongs to the ${w.line}, so Propose sends it there.`
               : "Found by cite, not saved. Propose sends it to be decided."
         }
         aside={

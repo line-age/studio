@@ -3,16 +3,22 @@ import { toast } from "sonner"
 
 import type { EditModalFailure } from "@/components/edit-modal"
 import type { Change } from "@/data/changes"
-import { NOT_SAVED, WriteError } from "@/data/store/write"
+import { GAS_WORDS, type NetworkWords } from "@/data/network-words"
+import { NOT_SAVED, reasonWords, WriteError } from "@/data/store/write"
 
 import { useStudioData } from "../studio-data"
+import { useWords } from "../words-context"
 
 /** Why a save failed, as a modal's alert says it (Figma `471:17432`). */
-export function failureOf(error: unknown): EditModalFailure {
+export function failureOf(
+  error: unknown,
+  w: NetworkWords = GAS_WORDS
+): EditModalFailure {
   if (error instanceof WriteError) {
+    const reason = reasonWords(error.kind, w)
     return {
       title: NOT_SAVED,
-      reason: error.detail ? `${error.reason} ${error.detail}` : error.reason,
+      reason: error.detail ? `${reason} ${error.detail}` : reason,
     }
   }
   const message = error instanceof Error ? error.message : String(error)
@@ -26,7 +32,11 @@ export function failureOf(error: unknown): EditModalFailure {
  * The toast for a saved change, with Undo. Undo says when it worked too, so
  * a person knows the change is gone ("Undone: …"), or why it did not.
  */
-export function toastSaved(saved: string, undo?: () => Promise<void>) {
+export function toastSaved(
+  saved: string,
+  undo?: () => Promise<void>,
+  w: NetworkWords = GAS_WORDS
+) {
   toast.success(
     saved,
     undo
@@ -37,7 +47,7 @@ export function toastSaved(saved: string, undo?: () => Promise<void>) {
               undo().then(
                 () => toast.success(`Undone: ${saved}`),
                 (error: unknown) => {
-                  const failure = failureOf(error)
+                  const failure = failureOf(error, w)
                   toast.error(failure.title, { description: failure.reason })
                 }
               )
@@ -55,6 +65,7 @@ export function toastSaved(saved: string, undo?: () => Promise<void>) {
  */
 export function useSave(onSaved: () => void) {
   const { undoable } = useStudioData()
+  const w = useWords()
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<EditModalFailure | null>(null)
   const save = async (made: Change, key: string, saved: string) => {
@@ -62,10 +73,10 @@ export function useSave(onSaved: () => void) {
     setFailure(null)
     try {
       const undo = await undoable(made, key)
-      toastSaved(saved, undo)
+      toastSaved(saved, undo, w)
       onSaved()
     } catch (error) {
-      setFailure(failureOf(error))
+      setFailure(failureOf(error, w))
     } finally {
       setSaving(false)
     }

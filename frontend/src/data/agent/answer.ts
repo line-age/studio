@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { SIZE_FACTS } from "@/data/network-words"
 
 /*
  * The answer the Agent service gives (studio/agent/contract/answer.schema.json).
@@ -261,7 +262,7 @@ export const ATTRIBUTE_LABEL: Record<string, string> = {
   owner: "Owner",
   operator: "Operator",
   name: "Name",
-  diameter: "Diameter",
+  ...Object.fromEntries(SIZE_FACTS.map((f) => [f.key, f.attribute])),
   status: "Status",
   route: "Geometry",
 }

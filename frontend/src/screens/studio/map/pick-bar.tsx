@@ -6,6 +6,7 @@ import { pipelineLabel } from "@/data/derive"
 
 import { useStudioData } from "../studio-data"
 import { useStudio, type SectionsDraft } from "../studio-store"
+import { useWords } from "../words-context"
 
 /**
  * Pick on the map (Figma `475:17477`): the Sections modal folded into a bar
@@ -56,6 +57,7 @@ export function PickingBar() {
 }
 
 function PickingBarShown({ draft }: { draft: SectionsDraft }) {
+  const w = useWords()
   const stopPicking = useStudio((s) => s.stopPicking)
   const { network } = useStudioData()
   useEffect(() => {
@@ -75,7 +77,7 @@ function PickingBarShown({ draft }: { draft: SectionsDraft }) {
   ).length
   return (
     <PickBar
-      pipeline={pipeline ? pipelineLabel(pipeline) : "the pipeline"}
+      pipeline={pipeline ? pipelineLabel(pipeline) : `the ${w.line}`}
       picked={picked}
       onCancel={() => stopPicking(false)}
       onDone={() => stopPicking(true)}

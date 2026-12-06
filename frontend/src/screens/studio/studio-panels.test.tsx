@@ -79,6 +79,17 @@ describe("Studio panels", () => {
     expect(list).toHaveTextContent("Not in a pipeline1")
   })
 
+  it("heads the right panel of a pipeline no source names with Unknown name and its code", async () => {
+    const user = userEvent.setup()
+    await renderPanels()
+
+    await user.click(screen.getByRole("option", { name: /P-003/ }))
+
+    const heading = screen.getByRole("heading", { name: "Unknown name" })
+    expect(heading).toBeVisible()
+    expect(heading.parentElement).toHaveTextContent("P-003")
+  })
+
   it("shows the sections of the selected pipeline and asks the map to show it", async () => {
     const user = userEvent.setup()
     await renderPanels()
@@ -218,7 +229,7 @@ describe("Studio panels", () => {
     expect(
       screen.getByRole("heading", { name: "2 pipelines" })
     ).toBeInTheDocument()
-    expect(screen.getByText("4 sections in 2 pipelines")).toBeInTheDocument()
+    expect(screen.getByText(/^4 of \d+ selected$/)).toBeInTheDocument()
 
     // Unticking one section leaves its pipeline partly selected.
     const tree = screen.getByRole("tree")
@@ -398,7 +409,7 @@ describe("Studio panels", () => {
       await user.click(tabs.getByRole("button", { name: tab }))
       expect([...useStudio.getState().selection].sort()).toEqual(picked)
       // The right panel still counts every one of them.
-      expect(screen.getByText(/^3 sections/)).toBeVisible()
+      expect(screen.getByText(/^3 of \d+ selected$/)).toBeVisible()
     }
   })
 
@@ -476,9 +487,10 @@ describe("Studio panels", () => {
     act(() => useStudio.getState().setDiameters(["6 in"]))
     expect([...useStudio.getState().selection]).toHaveLength(3)
     // One group for the edition, holding all three: never two with one id.
-    expect(screen.getAllByText("First seen in the 1937 edition")).toHaveLength(
-      1
-    )
+    // It is headed as its row in the list is, and says it is no pipeline.
+    const headings = screen.getAllByRole("heading", { name: "1937 edition" })
+    expect(headings).toHaveLength(1)
+    expect(headings[0].parentElement).toHaveTextContent("Not in a pipeline")
     expect(screen.getAllByRole("treeitem")).toHaveLength(3)
   })
 
@@ -1102,14 +1114,18 @@ describe("Progress says what it counts", () => {
     expect(row).not.toHaveTextContent(/cited|\d Unknown/)
   })
 
-  it("speaks in the header for what is selected, not the pipeline around it", async () => {
+  it("counts once in the right panel: how many of its sections are selected", async () => {
     await renderPanels()
     act(() => useStudio.getState().select(["s-1", "s-2"]))
-    expect(screen.getByText("2 sections")).toBeInTheDocument()
+    expect(screen.getByText("2 of 2 selected")).toBeInTheDocument()
     expect(screen.queryByText(/done/)).toBeNull()
+    // No second count in the header, and none under the list.
+    expect(screen.queryByText("2 sections")).toBeNull()
+    expect(screen.queryByText(/sections? in \d+ pipeline/)).toBeNull()
 
     act(() => useStudio.getState().select(["s-2"]))
-    expect(screen.getByText("1 section selected")).toBeInTheDocument()
+    expect(screen.getByText("1 of 2 selected")).toBeInTheDocument()
+    expect(screen.queryByText("1 section selected")).toBeNull()
   })
 
   it("says selected of all in each group of a selection across pipelines", async () => {

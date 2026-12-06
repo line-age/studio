@@ -247,7 +247,10 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 - On store's data a section's claims, citations and proposed ends in full are its
   detail (`src/data/detail-store.ts`; plan `2026-11-21-001-feat-studio-store-light-loading`). Opening Studio reads the
   sections' rows, the links of the network and its lines: a handful of requests, none
-  per section. A section's detail is read when something needs it
+  per section. The opening network is read at once (`src/data/open-store.ts`): which
+  other networks store holds is asked only after that read, since those questions cost
+  store as much as the list and held the screen back about 2 s (measured 2026-12-06).
+  The map's code is fetched beside that read, not after it (`map/map-code.ts`). A section's detail is read when something needs it
   (`useSectionDetail`: the opened section, its claim, the citation pop-up, the Agent's
   inbox when it opens), several sections per request. While it is read, the value
   shows and only the sources pulse (shadcn Skeleton); nothing reads Unknown because it
@@ -351,20 +354,24 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   decided in the Agent's inbox; a proposed cut has no button anywhere (store would take a
   confirm with its default cut). Last seen stays Unknown until a person confirms the link in store; then it is
   cited to both maps (Figma `213:8036`).
-- Pointing at a section shows its hover card (`screens/studio/peek/`, Figma section 27,
-  `524:23541`; the owner, 2026-11-23): on the map beside the pointer, and beside a
-  section's row in the right panel, on the map's side. `sectionFacts`
-  (`src/data/section-facts.ts`) says what is in it: name and code, the pipeline or "In no
-  pipeline", then Owner (as its row reads), Diameter, First seen, Last seen and Length
-  (worked out, in km). No counts of cited facts; a proposed value is never the value,
-  the card says a proposal waits. `usePeek` holds the timing (150 ms before it shows,
-  100 ms to fade out) and `placePeek` where it sits. It takes no pointer and changes
-  nothing: not the selection, the right panel or the link. Not shown while a loop is
-  drawn, sections are picked, the map moves, or a menu or a modal is open, nor for a
-  touch. A line traced as gone has no card: it is not a section. While the pointer is
-  on a row, the map marks that section's line with a wide halo (`pointedSectionId` in
-  the store; never the selection, never in the link). Pointing at a line does not mark
-  its row: the owner left that out.
+- Pointing at a section on the map shows its hover card beside the pointer
+  (`screens/studio/peek/`, Figma section 27, `524:23541`; the owner, 2026-11-23). On
+  the map only (the owner, 2026-11-30): a row in the right panel shows no card, since
+  it opens to every fact. `sectionFacts` (`src/data/section-facts.ts`) says what is in
+  it: name and code, the pipeline or "In no pipeline", then Owner (as its row reads),
+  Diameter, First seen, Last seen and Length (worked out, in km). No counts of cited
+  facts; a proposed value is never the value, the card says a proposal waits.
+  `usePeek` holds the timing (150 ms before it shows, 100 ms to fade out) and
+  `placePeek` where it sits. It takes no pointer and changes nothing: not the
+  selection, the right panel or the link. Not shown while a loop is drawn, sections
+  are picked, the map moves, or a menu or a modal is open, nor for a touch. A line
+  traced as gone has no card: it is not a section. While the pointer is on a row in
+  the right panel, the map marks that section's line with a wide halo
+  (`pointedSectionId` in the store; never the selection, never in the link). Pointing
+  at a line does not mark its row: the owner left that out.
+- The right panel's heading for a pipeline no source names reads "Unknown name"
+  (the orange word) with its code beside it, as its row in the list does; never the
+  code in the name's place.
 - One list, one rail item ("Network"), with a three-way switch above it: All, Pipelines,
   Unplaced (`panels/scope-switch.tsx`, a shadcn ToggleGroup: three buttons, one pressed, drawn as
   Figma has it, a grey track with the chosen one on a white pill; Figma section 18,
@@ -721,6 +728,30 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   the interface says "claim", never "fact" (the owner, 2026-11-13). "Pipeline" as a
   group of sections, "edition", "proposal" and "Unknown" are Studio's words and
   are not in the glossary yet.
+- **A network has its own words** (line-age/studio, plan `2026-11-29-002`): its name, its
+  word for a line as a whole (natural gas: pipeline; electricity: line) and its size
+  fact (Diameter in inches; Voltage in kV). They are written in one file,
+  `src/data/network-words.ts`, and nowhere else: a text that names one takes it from
+  there. In a component, `const w = useWords()` (`screens/studio/words-context.ts`) and
+  `` `Move to a ${w.line}` ``; outside React, the function takes the words or the
+  network (`wordsOf(network)`). A sentence is written once with the word put in, never
+  once per network. Do not keep "the current words" in a module variable. Names in
+  code stay (`pipelineId`, `PipelineRow`, `scope: "pipelines"`, `diameters`, the
+  address keys). `network-words.guard.test.ts` fails on a text that writes "pipeline"
+  or "diameter" out (`node scripts/network-words-scan.mjs` lists them); a name in
+  code that only reads like one says why on its line (`// words: a key`). Text sent
+  to the Agent (`src/data/question.ts`, `session-context.ts`) and the Agent's example
+  questions stay natural gas's: the Agent is not taught another network yet. A new
+  network needs an entry in that file, its facts in `attribute-rules.json` (both
+  copies) and its data; no screen changes.
+- **One network is on screen** (Figma section 31). The top bar's select names it and
+  switches (`NetworkSelect` in `top-bar.tsx`; `switchTo` in `studio-screen.tsx`). The
+  data provider is keyed by the network, so a switch starts clean; the store's
+  `resetForNetwork` clears the view; the address carries `net` unless it is the
+  network the screen opens on. Which networks are offered: the sample's files
+  (`sampleNetworks`), or on store those that answer one row (`storeNetworks`); both in
+  `src/data/load-network.ts`. On the sample an edit is kept across a switch until
+  the page is read again.
 
 **Data and privacy**
 
