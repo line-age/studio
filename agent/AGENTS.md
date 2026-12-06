@@ -88,6 +88,14 @@ questions (B8). Behaviours are added one at a time, each with its eval first.
   knows what the screen shows. A question may carry `view` (how many are selected and
   by which rule, the switch, the filters, the search), in counts and words; no section
   is read from it. Nothing is written to store, and `tests/unit/test_view.py` says so.
+  Filtering (phase 2): "filter" and "show only" are read the same way and leave the
+  selection; the set goes with each part of its rule as a filter of Studio's from a
+  closed list (`Setting` in `schemas.py`, made beside each rule's test in
+  `network.parts`), or as none where Studio has no filter that says it (near a town,
+  in a pipeline, no longer shown). Studio sets them only where its own count agrees
+  with the found set. A select answer carries the same settings, for "Filter to
+  these". "Clear the filters" needs no model. A new rule in `parts` says its setting,
+  or None, in the same place.
 - **A search waits for Search.** When the guard lets a citation request through, the
   answer is a `search_offer` card (section, years, towns, ready or not) and the thread
   keeps the request by id; nothing runs and nothing is spent. Only the action `search`

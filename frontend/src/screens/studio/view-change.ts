@@ -1,13 +1,19 @@
-import type { ViewChange } from "@/data/agent/answer"
+import {
+  ATTRIBUTE_LABEL,
+  type ViewChange,
+  type ViewSetting,
+} from "@/data/agent/answer"
 import {
   geometryBounds,
+  inScope,
   plural,
+  PROPOSED_ENDS,
   sectionMatches,
   unionBounds,
   type Bounds,
   type SectionCriteria,
 } from "@/data/derive"
-import type { Section } from "@/data/schema"
+import type { Edition, Section } from "@/data/schema"
 
 import {
   ALL_OFF,
@@ -16,6 +22,7 @@ import {
   inForce,
   type Filter,
   type FilterState,
+  type FilterWords,
 } from "./filters"
 
 /*
@@ -253,3 +260,189 @@ export function boundsOf(
     })
   )
 }
+
+/*
+ * Filtering from the chat (R46 to R50): the Agent sends each part of its rule
+ * as the filter it takes to say the same. Studio sets one only when every
+ * part has a filter and its own filters, alone, leave exactly the sections
+ * the rule found: a filter that means something else is never set in the
+ * rule's name (R47).
+ */
+
+/** A rule as settings of the Filters panel and the switch. */
+export interface FilterPlan {
+  /** What to set, when every part has a filter. */
+  set: Partial<FilterState>
+  /** The parts no filter says, in the Agent's code's words. */
+  none: string[]
+}
+
+/** Each part of a rule as the state its filter takes. */
+export function planFilters(
+  settings: readonly ViewSetting[],
+  editions: readonly Edition[]
+): FilterPlan {
+  const set: Partial<FilterState> = {}
+  const none: string[] = []
+  for (const { words, filter, value, low, high } of settings) {
+    if (filter === "state" && value) set.states = [value]
+    else if (filter === "pipeline" && value === "none") set.scope = "unplaced"
+    else if (filter === "proposal_waiting") set.needsDecisionOnly = true
+    else if (filter === "diameter" && value) set.diameters = [value]
+    else if (filter === "proposed_end") set.proposedEnd = [...PROPOSED_ENDS]
+    else if (filter === "lacking" && value && ATTRIBUTE_LABEL[value])
+      set.unknownIn = [ATTRIBUTE_LABEL[value]]
+    else if (filter === "length") {
+      if (low != null) set.lengthFrom = low
+      if (high != null) set.lengthTo = high
+    } else if (filter === "first_shown") {
+      const ids = editions
+        .filter(
+          (edition) =>
+            (low == null || edition.year >= low) &&
+            (high == null || edition.year <= high)
+        )
+        .map((edition) => edition.id)
+      // No edition of those years: the filter has nothing to tick.
+      if (ids.length > 0) set.firstSeenEditions = ids
+      else none.push(words)
+    } else none.push(words)
+  }
+  return { set, none }
+}
+
+/** The filters a plan sets, as entries of the filters' table. */
+const filtersOf = (set: Partial<FilterState>) =>
+  FILTERS.filter((filter) => Object.keys(filter.off).some((key) => key in set))
+
+/**
+ * The plan as it lands on this screen: on Pipelines the filters about a
+ * section on its own are paused, so setting one moves the switch to All.
+ */
+export function landing(
+  set: Partial<FilterState>,
+  state: FilterState
+): Partial<FilterState> {
+  const paused =
+    set.scope === undefined &&
+    state.scope === "pipelines" &&
+    filtersOf(set).some((filter) => filter.aboutSection)
+  return paused ? { ...set, scope: "all" } : set
+}
+
+/** The sections a state of the filters and the switch leaves. */
+export function leaves(
+  state: FilterState,
+  sections: readonly Section[],
+  criteria: SectionCriteria,
+  /** What the switch shows; `inScope` when not given. */
+  inSwitch: (section: Section) => boolean = (section) =>
+    inScope(section, state.scope)
+): Section[] {
+  const asked = { ...criteria, ...filterCriteria(state) }
+  return sections.filter(
+    (section) => inSwitch(section) && sectionMatches(section, asked)
+  )
+}
+
+/** The sections the plan's filters leave with nothing else set. */
+export function leavesAlone(
+  set: Partial<FilterState>,
+  state: FilterState,
+  sections: readonly Section[],
+  criteria: SectionCriteria
+): Section[] {
+  return leaves(
+    { ...state, ...ALL_OFF, scope: "all", ...set },
+    sections,
+    criteria
+  )
+}
+
+/**
+ * Why the filters are not set for this rule, or null when they may be. The
+ * found set is the check: where Studio's filters leave other sections than
+ * the rule found, they do not mean the same, and none is set.
+ */
+export function filtersRefused(
+  change: Pick<ViewChange, "settings" | "section_ids" | "cut_short">,
+  plan: FilterPlan,
+  alone: readonly Section[],
+  exists: (id: string) => boolean
+): string | null {
+  if (change.settings.length === 0)
+    return "No filter was set: the rule names nothing to filter by."
+  if (plan.none.length > 0)
+    return `No filter was set. There is no filter for: ${plan.none.join("; ")}.`
+  // A list cut off cannot be checked against.
+  if (change.cut_short) return null
+  const found = new Set(change.section_ids.filter(exists))
+  const same =
+    found.size === alone.length && alone.every((s) => found.has(s.id))
+  return same
+    ? null
+    : `No filter was set: the filters would show ${plural(alone.length, "section")}, and the rule finds ${found.size}. They do not mean the same here.`
+}
+
+const SCOPE_WORD = { all: "All", pipelines: "Pipelines", unplaced: "Unplaced" } // words: the switch's own labels
+
+/** What a plan sets, each as its chip reads, the switch first. */
+export function namesOf(
+  set: Partial<FilterState>,
+  state: FilterState,
+  words: FilterWords
+): string[] {
+  const after = { ...state, ...set }
+  return [
+    ...(set.scope ? [`the switch on ${SCOPE_WORD[set.scope]}`] : []),
+    ...filtersOf(set).map((filter) => filter.chip(after, words).label),
+  ]
+}
+
+/** Whether the screen still holds everything the plan set. */
+export function holds(set: Partial<FilterState>, state: FilterState): boolean {
+  const keys = Object.keys(set) as (keyof FilterState)[]
+  return (
+    keys.length > 0 &&
+    keys.every((key) => JSON.stringify(set[key]) === JSON.stringify(state[key]))
+  )
+}
+
+/** The state that takes away only what the plan set (R48). */
+export function clearing(set: Partial<FilterState>): Partial<FilterState> {
+  return Object.assign(
+    {},
+    ...filtersOf(set).map((filter) => filter.off),
+    set.scope ? { scope: "all" } : {}
+  )
+}
+
+const show = (n: number) =>
+  `${plural(n, "section")} ${n === 1 ? "shows" : "show"}.`
+
+/** The sentence for filters the chat set (R48). */
+export function sayFilters(
+  names: readonly string[],
+  shown: number,
+  alone: number,
+  cutShort = false
+): Said {
+  return {
+    line: `Filters set: ${names.join(", ")}. ${show(shown)}`,
+    ...notes(
+      shown < alone &&
+        `Your other filters narrow it: ${alone} match these alone.`,
+      cutShort && CUT
+    ),
+  }
+}
+
+/** The sentence for the chat's own filters taken away again. */
+export const sayCleared = (names: readonly string[], shown: number): Said => ({
+  line: `Cleared: ${names.join(", ")}. ${show(shown)}`,
+})
+
+/** The sentence for every filter cleared from the chat. */
+export const sayAllCleared = (any: boolean, shown: number): Said => ({
+  line: any ? `Filters cleared. ${show(shown)}` : "No filters were set.",
+})

@@ -83,6 +83,7 @@ const answered = (told: boolean): AgentTurn[] => [
             rule: "in Calder County",
             cut_short: false,
             parts: [],
+            settings: [],
           },
         },
       ],

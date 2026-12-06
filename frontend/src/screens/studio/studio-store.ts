@@ -726,9 +726,13 @@ export const useStudio = create<StudioState>((set) => ({
         pointedIds: null,
         chatView: {
           id,
-          selection: settled?.selection ?? null,
-          rule,
-          hidden,
+          // A second move that selects nothing (filters, after a selection)
+          // keeps the selection the answer made, and its rule.
+          selection:
+            settled?.selection ??
+            (s.chatView?.id === id ? s.chatView.selection : null),
+          rule: rule || (s.chatView?.id === id ? s.chatView.rule : ""),
+          hidden: settled || s.chatView?.id !== id ? hidden : s.chatView.hidden,
           before,
         },
       }

@@ -28,6 +28,7 @@ const view = (fields: Partial<ViewChange> = {}): AgentStatement => ({
     rule: "in Calder County",
     cut_short: false,
     parts: [],
+    settings: [],
     ...fields,
   },
 })

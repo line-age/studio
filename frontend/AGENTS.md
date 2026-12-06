@@ -670,6 +670,17 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   Studio tells the Agent what the screen shows (`screens/studio/looking.ts`: how many
   are selected and by which rule, the switch, the filters as their chips word them,
   the search), in counts and words, never a section's id or a tracer's name.
+  Filtering from the chat (phase 2, R46 to R50): "filter" and "show only" set the
+  Filters panel and the switch and never the selection; "clear the filters" turns
+  every filter off and leaves the switch. The Agent sends each part of its rule as a
+  filter from a closed list (`settings`), or as none. Studio sets them only when every
+  part has a filter and those filters, alone, leave exactly the sections the rule
+  found (`filtersRefused` in `view-change.ts`): where they differ, nothing is set, the
+  line says so and the found set is offered to select. The person's own filters stay;
+  a filter paused on Pipelines moves the switch to All. The line names what was set
+  as the chips read and counts what shows; "Open filters" (`filtersOpen` in the
+  store), "Clear these" (only its own) and Undo follow. A selection the chat made
+  offers "Filter to these" under the same check (`panels/agent-filter-set.tsx`).
 - Asking (`src/data/question.ts`): a question carries the words, each attached thing by
   kind and store id (or its section and attribute when the data has no id), the edition
   in force and the network's key (`networkKey`: "gas", never its title, which the Agent

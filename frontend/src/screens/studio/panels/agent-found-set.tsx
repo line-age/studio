@@ -17,6 +17,7 @@ import {
   showing,
   type SelectMode,
 } from "../view-change"
+import { AgentFilterSet, useChatFilters } from "./agent-filter-set"
 import { useMadeOnArrival, useViewChange } from "./use-view-change"
 
 /*
@@ -35,6 +36,33 @@ const HELD = "Not made: a window is open. Close it, then press the button."
 const cap = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
 
 export function AgentFoundSet({ change }: { change: ViewChange }) {
+  return change.filter ? (
+    <AgentFilters change={change} />
+  ) : (
+    <AgentSelectSet change={change} />
+  )
+}
+
+/**
+ * Told to filter. A rule no filter says the same as sets nothing: the line
+ * says why, and the found set is offered to select instead (R47).
+ */
+function AgentFilters({ change }: { change: ViewChange }) {
+  const { refused } = useChatFilters(change)
+  if (change.filter === "clear" || refused === null)
+    return <AgentFilterSet change={change} />
+  return (
+    <>
+      <FoundSet line={refused} />
+      <AgentSelectSet
+        change={{ ...change, told: false, filter: null, select: "replace" }}
+      />
+    </>
+  )
+}
+
+function AgentSelectSet({ change }: { change: ViewChange }) {
+  const chat = useChatFilters(change)
   const { made, recorded, fresh, undone, held, hold, done, undo } =
     useViewChange(change)
   const { sectionById, shows, network } = useStudioData()
@@ -146,6 +174,15 @@ export function AgentFoundSet({ change }: { change: ViewChange }) {
                       change.rule,
                       true
                     ),
+                },
+              ]
+            : []),
+          // Every part of the rule has a filter that means the same (R50).
+          ...(chat.refused === null && !chat.inForce && change.select
+            ? [
+                {
+                  label: "Filter to these",
+                  onPress: () => done(chat.set()),
                 },
               ]
             : []),

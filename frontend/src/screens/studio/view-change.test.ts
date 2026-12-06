@@ -4,7 +4,11 @@ import { testNetwork } from "@/test/network"
 
 import {
   boundsOf,
+  clearing,
   fitBounds,
+  holds,
+  landing,
+  planFilters,
   planSelect,
   saySelect,
   showing,
@@ -269,5 +273,110 @@ describe("where the map goes", () => {
     expect(
       fitBounds({ section_ids: [], selection: true }, byId, new Set(), () => [])
     ).toBeNull()
+  })
+})
+
+/*
+ * A rule's parts as filters (R47): each sets the state its control would,
+ * and a part no filter says is named, never guessed at.
+ */
+describe("planFilters", () => {
+  const editions = [
+    { id: "ed-1931", year: 1931, label: "1931 edition" },
+    { id: "ed-1937", year: 1937, label: "1937 edition" },
+    { id: "ed-1947", year: 1947, label: "1947 edition" },
+  ]
+  const plan = (...settings: Parameters<typeof planFilters>[0]) =>
+    planFilters(settings, editions)
+
+  it("sets a state, a size, a fact not known, a proposal waiting and a proposed end", () => {
+    expect(
+      plan(
+        { words: "in Ohio", filter: "state", value: "Ohio" },
+        { words: "of 24 in", filter: "diameter", value: "24 in" },
+        { words: "with no known owner", filter: "lacking", value: "owner" },
+        { words: "with a proposal waiting", filter: "proposal_waiting" },
+        { words: "with an end proposed", filter: "proposed_end" }
+      )
+    ).toEqual({
+      set: {
+        states: ["Ohio"],
+        diameters: ["24 in"],
+        unknownIn: ["Owner"],
+        needsDecisionOnly: true,
+        proposedEnd: ["end", "cut"],
+      },
+      none: [],
+    })
+  })
+
+  it("joins a longer-than and a shorter-than into one length", () => {
+    expect(
+      plan(
+        { words: "longer than 10 km", filter: "length", low: 10 },
+        { words: "shorter than 50 km", filter: "length", high: 50 }
+      ).set
+    ).toEqual({ lengthFrom: 10, lengthTo: 50 })
+  })
+
+  it("ticks the editions of the years asked, either end open", () => {
+    const first = (low?: number, high?: number) =>
+      plan({ words: "w", filter: "first_shown", low, high }).set
+        .firstSeenEditions
+    expect(first(1937, 1937)).toEqual(["ed-1937"])
+    expect(first(1935)).toEqual(["ed-1937", "ed-1947"])
+    expect(first(undefined, 1940)).toEqual(["ed-1931", "ed-1937"])
+  })
+
+  it("names a part with no filter, a fact Studio has no word for, and a value left out", () => {
+    expect(
+      plan(
+        { words: "near Alder" },
+        { words: "with no known gauge", filter: "lacking", value: "gauge-x" },
+        { words: "in", filter: "state" },
+        { words: "in a group", filter: "pipeline", value: "some" } // words: a key
+      )
+    ).toEqual({
+      set: {},
+      none: ["near Alder", "with no known gauge", "in", "in a group"],
+    })
+  })
+})
+
+describe("the chat's filters on the screen", () => {
+  const state = {
+    scope: "all",
+    states: ["Ohio"],
+    lengthFrom: 10,
+    firstSeenEditions: [],
+  } as unknown as Parameters<typeof holds>[1]
+
+  it("holds while every field it set is as it set it", () => {
+    expect(holds({ states: ["Ohio"], lengthFrom: 10 }, state)).toBe(true)
+    expect(holds({ states: ["Iowa"] }, state)).toBe(false)
+    expect(holds({}, state)).toBe(false)
+  })
+
+  it("clears only its own filters, and the switch it moved", () => {
+    expect(clearing({ states: ["Ohio"], scope: "unplaced" })).toEqual({
+      states: [],
+      scope: "all",
+    })
+    expect(clearing({ lengthFrom: 10 })).toEqual({
+      lengthFrom: null,
+      lengthTo: null,
+    })
+  })
+
+  it("moves the switch off Pipelines only for a filter that is paused there", () => {
+    const onPipelines = { ...state, scope: "pipelines" } as typeof state
+    expect(landing({ states: ["Ohio"] }, onPipelines)).toEqual({
+      states: ["Ohio"],
+      scope: "all",
+    })
+    expect(landing({ needsDecisionOnly: true }, onPipelines)).toEqual({
+      needsDecisionOnly: true,
+    })
+    expect(landing({ states: ["Ohio"] }, state)).toEqual({ states: ["Ohio"] })
   })
 })

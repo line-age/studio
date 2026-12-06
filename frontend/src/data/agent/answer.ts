@@ -205,6 +205,30 @@ export type SearchOffer = z.infer<typeof searchOffer>
  * across the network; Studio selects the ones the screen shows and words the
  * line itself, with its own counts.
  */
+/** One part of a rule as a filter of the Filters panel or the switch, or none. */
+const viewSetting = z.object({
+  /** The part in the Agent's code's words. */
+  words: z.string(),
+  /** Which filter says the same; none when Studio has no such filter. */
+  filter: z
+    .enum([
+      "state",
+      "first_shown",
+      "pipeline", // words: a key
+      "lacking",
+      "proposal_waiting",
+      "diameter", // words: a key
+      "proposed_end",
+      "length",
+    ])
+    .nullable()
+    .optional(),
+  value: z.string().nullable().optional(),
+  low: z.number().nullable().optional(),
+  high: z.number().nullable().optional(),
+})
+export type ViewSetting = z.infer<typeof viewSetting>
+
 export const viewChange = z.object({
   id: z.string(),
   /** True: the person told the Agent to, so it is made on arrival. */
@@ -220,6 +244,14 @@ export const viewChange = z.object({
   parts: z
     .array(z.object({ words: z.string(), section_ids: z.array(z.string()) }))
     .default([]),
+  /**
+   * set: told to filter, and `settings` are what to set; the selection is
+   * left alone. clear: every filter off. None, with settings: "Filter to
+   * these" on a select answer.
+   */
+  filter: z.enum(["set", "clear"]).nullable().optional(),
+  /** Each part of the rule, in order, as a filter or as none. */
+  settings: z.array(viewSetting).default([]),
   /** Where the map goes: a place's bounds, sections, a group, the selection. */
   fit: z
     .object({
