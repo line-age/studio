@@ -31,8 +31,8 @@ import {
   loadNetwork,
   pickNetwork,
   sampleNetworks,
-  storeNetworks,
 } from "@/data/load-network"
+import { openStore, type Opening } from "@/data/open-store"
 import { FixtureError, type Network } from "@/data/schema"
 import { StoreError } from "@/data/store/client"
 
@@ -42,6 +42,7 @@ import { useHelp } from "./help/help-store"
 import { Tour } from "./help/tour"
 import { LeftPanelContext, useLeftPanel } from "./left-panel-context"
 import { MapArea } from "./map/map-area"
+import { preloadMap } from "./map/map-code"
 import { ShowPanels } from "./panel-toggle"
 import { AgentPanel } from "./panels/agent-panel"
 import { PipelinesPanel, SEARCH_INPUT_ID } from "./panels/pipelines-panel"
@@ -72,32 +73,25 @@ import {
 import { TABLE_SHOWN } from "./panels/table-shown"
 import { useWords, WordsContext } from "./words-context"
 
-/** What the screen opens on: the networks offered, and the one shown. */
-interface Opening {
-  offered: Promise<string[]>
-  network: Promise<Network>
-}
-
 /**
  * The first read, started once however often React runs the initialiser
  * (StrictMode runs it twice in development). The network asked for opens when
  * it is offered; else the usual one. The sample's networks are known at once;
- * store is asked which of its networks hold sections, then read.
+ * store is read at once and asked for its networks after (`openStore`).
  */
 let started: Opening | null = null
 function firstOpen(asked: string | null): Opening {
   if (started === null) {
-    const open = (offered: readonly string[]) => {
-      const key = pickNetwork(asked, offered)
-      useStudio.setState({ networkKey: key })
-      return loadNetwork(key)
-    }
+    // The map's code comes down while the data is read, not after it.
+    preloadMap()
+    const chosen = (key: string) => useStudio.setState({ networkKey: key })
     if (dataSource() === "store") {
-      const offered = storeNetworks()
-      started = { offered, network: offered.then(open) }
+      started = openStore(asked, chosen)
     } else {
       const offered = sampleNetworks()
-      started = { offered: Promise.resolve(offered), network: open(offered) }
+      const key = pickNetwork(asked, offered)
+      chosen(key)
+      started = { offered: Promise.resolve(offered), network: loadNetwork(key) }
     }
   }
   const opening = started

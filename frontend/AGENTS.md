@@ -247,7 +247,10 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 - On store's data a section's claims, citations and proposed ends in full are its
   detail (`src/data/detail-store.ts`; plan `2026-11-21-001-feat-studio-store-light-loading`). Opening Studio reads the
   sections' rows, the links of the network and its lines: a handful of requests, none
-  per section. A section's detail is read when something needs it
+  per section. The opening network is read at once (`src/data/open-store.ts`): which
+  other networks store holds is asked only after that read, since those questions cost
+  store as much as the list and held the screen back about 2 s (measured 2026-12-06).
+  The map's code is fetched beside that read, not after it (`map/map-code.ts`). A section's detail is read when something needs it
   (`useSectionDetail`: the opened section, its claim, the citation pop-up, the Agent's
   inbox when it opens), several sections per request. While it is read, the value
   shows and only the sources pulse (shadcn Skeleton); nothing reads Unknown because it
