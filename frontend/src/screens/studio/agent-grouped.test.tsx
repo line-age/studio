@@ -141,6 +141,55 @@ describe("a line saying what the Agent cannot do yet", () => {
   })
 })
 
+describe("an answer about the chat, with sections attached", () => {
+  it("lists the earlier questions whole, never as sections left out", async () => {
+    turn.answer.statements = [
+      {
+        kind: "asked_before",
+        text: "Earlier in this chat you asked, oldest first:\n- “Who owns it?”\n- “How long is it?”",
+        refs: [],
+      },
+    ]
+    await act(async () => {
+      render(<StudioScreen />)
+    })
+    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
+    const answer = screen.getByRole("article", { name: "The Agent's answer" })
+    expect(
+      within(answer)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent)
+    ).toContain("“Who owns it?”")
+    expect(within(answer).queryByRole("region")).not.toBeInTheDocument()
+    expect(answer).not.toHaveTextContent("not in this answer")
+  })
+
+  it("reads a question asked again as its line, then its answer, not cut up", async () => {
+    turn.answer.statements = [
+      {
+        kind: "asked_again",
+        text: "Asked again, and read now: “Who traced this section?”",
+        refs: [],
+      },
+      {
+        kind: "traced",
+        text: "Birch to Cedar was traced by Jordan Sample.",
+        refs: [{ type: "feature", id: "s-2", label: "Birch to Cedar" }],
+      },
+    ]
+    await act(async () => {
+      render(<StudioScreen />)
+    })
+    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
+    const answer = screen.getByRole("article", { name: "The Agent's answer" })
+    expect(answer).toHaveTextContent(
+      /Asked again, and read now: “Who traced this section\?”.*Birch to Cedar was traced by Jordan Sample\./
+    )
+    expect(within(answer).queryByRole("region")).not.toBeInTheDocument()
+    expect(answer).not.toHaveTextContent("not in this answer")
+  })
+})
+
 describe("a source under a statement", () => {
   it("opens its citation in the citation pop-up at once", async () => {
     turn.answer.statements = [

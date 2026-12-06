@@ -141,7 +141,9 @@ function AnswerBody({
   const statements = turn.answer.statements
   // A fixed line (a question back, a refusal, a failure, something it cannot
   // do yet, what it can do) is the whole answer. So is an answer the Agent
-  // wrote in its own words: it reads as written, never cut up by section.
+  // wrote in its own words: it reads as written, never cut up by section. So
+  // is one about the chat itself: the earlier questions, or one asked again
+  // (its line, then its answer).
   const fixed = statements.some((s) =>
     [
       "clarify",
@@ -152,6 +154,8 @@ function AnswerBody({
       "help",
       "answer",
       "edit_offer",
+      "asked_before",
+      "asked_again",
     ].includes(s.kind)
   )
   const from = carried.length > 0 && (
