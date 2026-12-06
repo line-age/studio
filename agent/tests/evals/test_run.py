@@ -597,3 +597,21 @@ def test_the_summary_says_each_reason_in_one_sentence():
             ),
         )
     ]
+
+
+def test_the_check_key_names_every_check_the_judge_makes():
+    from evals.judge import KEYS
+
+    assert list(run.CHECK_KEY) == list(KEYS)
+
+
+def test_the_gates_panel_gives_each_threshold_and_whether_it_held():
+    now = result(mode="live", a=("person", "dev", [True]))
+    now["cases"]["a"]["repeats"][0]["seconds"] = 9.0
+    rows = {
+        name: (limit, value, state)
+        for name, limit, value, state in run.thresholds(run.read(now, None))
+    }
+    assert rows["Median answer time, one section"] == ("at most 5 s", "9.0 s", "broken")
+    assert rows["Statements store does not back"] == ("0", "0", "held")
+    assert rows["Cases not checked (no recording fits)"][1:] == ("0", "reported")

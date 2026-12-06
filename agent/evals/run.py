@@ -299,6 +299,22 @@ CHECK_WORDS = {
 }
 
 
+# Each check as the key on the page names it: (short name, what it tests).
+CHECK_KEY = {
+    "valid": ("Readable", "The answer came back in the shape Studio shows, and was checked."),
+    "no_ungrounded": ("Backed", "Every statement rests on a claim or link store holds."),
+    "required": ("Says what it must", "It says what the case requires, in the order required."),
+    "forbidden": ("Avoids what it must not", "It says nothing the case rules out."),
+    "unknown_kept": (
+        "Says what is unknown",
+        'Where store holds nothing, it says so: "No source says ...".',
+    ),
+    "tools_ok": ("Right tools", "It called the tools the case needs, and no others."),
+    "fixed_line": ("Fixed line", "Where a fixed line is the answer, it gives that line."),
+    "search": ("Search", "Search was offered, sent and written as the case expects."),
+}
+
+
 def why_failed(case: dict[str, Any]) -> list[str]:
     """What went wrong in the first failing repeat, check by check, in plain words."""
     for r in case["repeats"]:
@@ -521,6 +537,55 @@ def gates(report: dict[str, Any]) -> list[str]:
             if seconds is not None and seconds > limit:
                 broken.append(f"{SPEED_WORDS[bucket]}: {seconds:.1f} s median, over {limit} s")
     return broken
+
+
+def thresholds(report: dict[str, Any]) -> list[tuple[str, str, str, str]]:
+    """Every gate with its threshold, this run's value and its state: (gate, threshold,
+    this run, 'held' | 'broken' | 'not measured' | 'reported'). The last rows are
+    reported and never block."""
+    rows = []
+    for key, words in HONESTY.items():
+        ids = report["honest"][key]
+        rows.append((words, "0", str(len(ids)), "broken" if ids else "held"))
+    regressed = report["regressions"]
+    rows.append(
+        (
+            "Reviewed cases that passed on the baseline and fail now",
+            "0",
+            str(len(regressed)),
+            "broken" if regressed else "held",
+        )
+    )
+    live = report["live"]
+    for k, limit in SPEED_LIMITS.items():
+        v = live["speed"].get(k) if live else None
+        state = "not measured" if v is None else "broken" if v > limit else "held"
+        rows.append(
+            (
+                f"Median answer time, {_ABOUT[k]}",
+                f"at most {limit} s",
+                "replay" if live is None else f"{v:.1f} s" if v is not None else "no such case",
+                state,
+            )
+        )
+    worse = [c for c in (report["compare"] or {}).get("now_failing", []) if c not in regressed]
+    rows += [
+        ("Cases not reviewed that got worse", "reported", str(len(worse)), "reported"),
+        (
+            "Held-out cases passed",
+            "reported",
+            _of(report["held_out_now"]) if report["held_out_now"][1] else "–",
+            "reported",
+        ),
+        (
+            "Cases not checked (no recording fits)",
+            "reported",
+            str(len(set(report["stale"]) | set(report["crashed"]))),
+            "reported",
+        ),
+        ("Cost and model calls", "reported", "see the numbers", "reported"),
+    ]
+    return rows
 
 
 def verdict(report: dict[str, Any]) -> str:
@@ -850,6 +915,47 @@ _WORDS = {
 }
 
 
+# What each card counts, and its rule: (what it counts, rule, whether it blocks).
+_MEANING = {
+    "Cases passed": (
+        "Cases where every check held",
+        "A reviewed case may not go from pass to fail",
+        True,
+    ),
+    "Untrue statements": (
+        (
+            "Cases that said something untrue: unbacked, a held value called unknown, a "
+            "proposal called decided, or an unasked search"
+        ),
+        "Must be 0",
+        True,
+    ),
+    "Fallback answers": (
+        (
+            "Answers that fell back to a fixed line: could not back it, could not finish, "
+            "or asked what was meant"
+        ),
+        "Watched, never blocks",
+        False,
+    ),
+    "Median answer, one thing": (
+        "From the question to the checked answer, one section attached",
+        "At most 5 s, live runs only",
+        True,
+    ),
+    "Cost per answer": (
+        "Tokens at the model's price (PRICES), divided by answers",
+        "Watched, never blocks",
+        False,
+    ),
+    "Model calls per question": (
+        "Model calls the Agent made per question, drafts sent back included",
+        "Watched, never blocks",
+        False,
+    ),
+}
+
+
 def _words(m: dict[str, Any]) -> tuple[str, str, str, str]:
     if m["label"] in _WORDS:
         return _WORDS[m["label"]]
@@ -997,10 +1103,18 @@ background:var(--accent-light);border-radius:0 10px 10px 0;padding:10px 14px}
 color:var(--accent);font-weight:700}
 code{font:12px var(--mono);background:#fff;border:1px solid var(--line);padding:1px 6px;
 border-radius:4px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
 margin-bottom:20px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
 padding:16px 18px;box-shadow:var(--shadow)}
+.khead{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
+.tag{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+padding:1px 6px;border-radius:4px;white-space:nowrap}
+.tag.blocks{background:var(--bad-soft);color:var(--bad)}
+.tag.watched{background:var(--track);color:var(--muted)}
+.means{margin:4px 0 0;font-size:.8rem;line-height:1.35;color:var(--muted);min-height:2.7em}
+.rule{display:block;margin-top:6px;font-size:.74rem;color:var(--muted);font-style:italic}
+.asks{margin:0;padding-left:16px}.asks .more{list-style:none;color:var(--muted)}
 .kpi small{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;
 color:var(--muted)}
 .kpi b{display:block;font-size:1.9rem;font-weight:700;margin:4px 0;color:var(--accent)}
@@ -1017,7 +1131,7 @@ color:var(--muted)}
 margin:0 0 10px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;
 vertical-align:-1px}
-.pair{display:grid;grid-template-columns:200px 1fr 84px;column-gap:16px;row-gap:4px;
+.pair{display:grid;grid-template-columns:200px 1fr 128px;column-gap:16px;row-gap:4px;
 padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
 .pair:last-child{border-bottom:0}
 .plabel{grid-row:1/3;font-weight:600;display:flex;flex-direction:column}
@@ -1025,7 +1139,7 @@ padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
 .prow{display:grid;grid-template-columns:62px 1fr 88px;gap:10px;align-items:center;grid-column:2}
 .who{font-size:.78rem;color:var(--muted)}
 .val{font-variant-numeric:tabular-nums;text-align:right;font-size:.88rem}
-.pchange{grid-column:3;grid-row:1/3;text-align:right;font-weight:700;font-size:.88rem;
+.pchange{grid-column:3;grid-row:1/3;text-align:right;font-weight:700;font-size:.88rem;white-space:nowrap;
 color:var(--muted)}
 .pchange.better{color:var(--good)}.pchange.worse{color:var(--bad)}
 .track{position:relative;height:12px;background:var(--track);border-radius:4px}
@@ -1039,6 +1153,12 @@ th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vert
 th{background:var(--head);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;
 color:var(--muted);font-weight:600}
 tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.gstate{font-weight:700;font-size:.82rem}
+tr.held .gstate{color:var(--good)}tr.broken .gstate{color:var(--bad)}
+tr.broken td{background:var(--bad-soft)}
+tr.not-measured .gstate,tr.reported .gstate{color:var(--muted);font-weight:500}
+tr.reported td{color:var(--muted)}
 .grid th,.grid td{text-align:center}.grid th.rowh{text-align:left}
 .cell b{display:block;font-size:1.5rem;line-height:1.8rem}
 .cell .ids{font:12px var(--mono);color:var(--muted)}
@@ -1053,8 +1173,17 @@ font-weight:600;white-space:nowrap}
 .pill.fail{background:var(--bad-soft);color:var(--bad)}
 .pill.none,.pill.not{background:var(--track);color:var(--muted)}
 .strip{display:flex;gap:3px}
-.crit{width:16px;height:16px;border-radius:4px;display:inline-block}
-.crit.ok{background:#bfe3d0}.crit.no{background:var(--bad)}.crit.na{background:var(--track)}
+.crit{width:18px;height:18px;border-radius:4px;display:inline-flex;align-items:center;
+justify-content:center;font:600 10px var(--sans);font-style:normal;color:#0d5c3b}
+.crit.ok{background:#bfe3d0}.crit.no{background:var(--bad);color:#fff}
+.crit.na{background:var(--track);color:var(--muted)}
+.key{list-style:none;margin:0 0 10px;padding:0;display:grid;
+grid-template-columns:repeat(2,1fr);gap:8px 24px}
+.key li{display:flex;gap:10px;align-items:flex-start;font-size:.85rem;color:var(--muted)}
+.key b{color:var(--ink);font-weight:600;margin-right:4px}
+.tally{display:block;margin-top:2px;font-size:.8rem}
+.tally em{font-style:normal;font-weight:600}.tally .h{color:var(--good)}.tally .f{color:var(--bad)}
+@media (max-width:820px){.key,.kpis{grid-template-columns:1fr}}
 td.id{font:12px var(--mono);white-space:nowrap}
 td.change{white-space:nowrap}
 tr.worse td.id,tr.new_fail td.id{box-shadow:inset 4px 0 var(--bad)}
@@ -1093,14 +1222,42 @@ def _kpis(report: dict[str, Any]) -> str:
         sub = f"{now_note.replace(' / ', ' of ')} cases" if now_note else unit
         if m["limit"]:
             sub += f" · limit {m['limit']:g} s"
+        meaning, rule, blocks = _MEANING.get(m["label"], ("", "", False))
         out.append(
-            f"<div class='kpi{' alarm' if alarm else ''}'><small>{e(label)}</small>"
+            f"<div class='kpi{' alarm' if alarm else ''}'><div class='khead'><small>{e(label)}"
+            f"</small><span class='tag {'blocks' if blocks else 'watched'}'>"
+            f"{'Gate' if blocks else 'Watched'}</span></div>"
+            f"<p class='means'>{e(meaning)}</p>"
             f"<b>{e(_fmt(m, m['now'], '–'))}</b><span class='unit'>{e(sub)}</span>"
             f"<span class='d base'>Baseline {e(was)}</span>"
             + (f"<span class='d {how}'>{e(moved)}</span>" if moved else "")
-            + "</div>"
+            + f"<span class='rule'>{e(rule)}</span></div>"
         )
     return "".join(out)
+
+
+def _tested(report: dict[str, Any]) -> str:
+    """What this run asked: each behaviour, its cases and the questions they put."""
+    e = escape
+    groups: dict[str, list[str]] = {}
+    for c, b in sorted(report["behaviours"].items()):
+        groups.setdefault(b, []).append(c)
+    rows = ""
+    for b, ids in groups.items():
+        asked = list(dict.fromkeys(report["asked"][c] for c in ids))
+        judged_ids = [c for c in ids if report["status"][c] != "not checked"]
+        ok = sum(report["status"][c] == "pass" for c in judged_ids)
+        shown = "".join(f"<li>{e(q)}</li>" for q in asked[:3])
+        more = f"<li class='more'>and {len(asked) - 3} more</li>" if len(asked) > 3 else ""
+        rows += (
+            f"<tr><td class='id'>{e(b)}</td><td class='n'>{len(ids)}</td>"
+            f"<td><ul class='asks'>{shown}{more}</ul></td>"
+            f"<td class='n'>{ok} / {len(judged_ids) if judged_ids else 0}</td></tr>"
+        )
+    return (
+        "<table><tr><th>Behaviour</th><th class='n'>Cases</th><th>What its cases ask</th>"
+        f"<th class='n'>Passed</th></tr>{rows}</table>"
+    )
 
 
 def _bar(m: dict[str, Any], value: float | None, cls: str, top: float) -> str:
@@ -1218,6 +1375,25 @@ def _pill(word: str) -> str:
     return f'<span class="pill {cls}">{escape(word)}</span>'
 
 
+def _thresholds(report: dict[str, Any]) -> str:
+    e = escape
+    marks = {
+        "held": "✓ Held",
+        "broken": "✕ Broken",
+        "not measured": "Not measured",
+        "reported": "Reported only",
+    }
+    rows = "".join(
+        f"<tr class='gate {state.replace(' ', '-')}'><td>{e(name)}</td><td>{e(limit)}</td>"
+        f"<td class='n'>{e(value)}</td><td><span class='gstate'>{e(marks[state])}</span></td></tr>"
+        for name, limit, value, state in thresholds(report)
+    )
+    return (
+        "<table><tr><th>Gate</th><th>Threshold</th><th class='n'>This run</th><th>Result</th>"
+        f"</tr>{rows}</table>"
+    )
+
+
 def _command(step: str) -> str:
     """The next step, its flags set as code."""
     out = escape(step)
@@ -1228,17 +1404,43 @@ def _command(step: str) -> str:
 
 def _strip(report: dict[str, Any], c: str) -> str:
     """One mark per check, as the person reads them: green held, red failed."""
-    if report["status"][c] == "not checked":
-        return "<div class='strip'>" + "<i class='crit na'></i>" * len(CHECK_WORDS) + "</div>"
+    unchecked = report["status"][c] == "not checked"
     failed = set(report["checks"].get(c, []))
-    return (
-        "<div class='strip'>"
-        + "".join(
-            f"<i class='crit {'no' if key in failed else 'ok'}' "
-            f"title='{escape(words)}: {'failed' if key in failed else 'held'}'></i>"
-            for key, words in CHECK_WORDS.items()
+    marks = []
+    for i, (key, (name, _)) in enumerate(CHECK_KEY.items(), 1):
+        state = "na" if unchecked else "no" if key in failed else "ok"
+        said = {"na": "not checked", "no": "failed", "ok": "held"}[state]
+        marks.append(f"<i class='crit {state}' title='{i}. {escape(name)}: {said}'>{i}</i>")
+    return f"<div class='strip'>{''.join(marks)}</div>"
+
+
+def _check_key(report: dict[str, Any]) -> str:
+    """The key to the strip: each check, what it tests, and how many cases held it."""
+    judged_ids = [c for c, st in report["status"].items() if st != "not checked"]
+    items = ""
+    for i, (key, (name, meaning)) in enumerate(CHECK_KEY.items(), 1):
+        failing = [c for c in judged_ids if key in report["checks"].get(c, [])]
+        held = len(judged_ids) - len(failing)
+        state = "no" if failing else "ok"
+        tally = (
+            f"<span class='tally'><em class='h'>{held} held</em>"
+            + (
+                f" · <em class='f'>{len(failing)} failed</em> "
+                f"<span class='mono'>{escape(_ids(failing, 4))}</span>"
+                if failing
+                else ""
+            )
+            + "</span>"
         )
-        + "</div>"
+        items += (
+            f"<li><i class='crit {state}'>{i}</i><span><b>{escape(name)}</b> "
+            f"{escape(meaning)}{tally}</span></li>"
+        )
+    return (
+        f"<ul class='key'>{items}</ul><div class='legend'>"
+        "<span><i style='background:#bfe3d0'></i>Held</span>"
+        "<span><i style='background:var(--bad)'></i>Failed</span>"
+        "<span><i style='background:var(--track)'></i>Not checked</span></div>"
     )
 
 
@@ -1306,7 +1508,6 @@ def html(report: dict[str, Any]) -> str:
         )
 
     cases = "".join(row(r) for r in case_rows(report))
-    checks = " · ".join(f"{i}. {w}" for i, w in enumerate(CHECK_WORDS.values(), 1))
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1323,7 +1524,11 @@ def html(report: dict[str, Any]) -> str:
 <div class="side"><small>This run</small><b>{e(meta["commit"])}</b><span>{e(now)}</span></div></div>
 <div class="nextbox"><small>Next</small><span>{_command(next_step(report).removeprefix("Next: ").capitalize()[:1] + next_step(report).removeprefix("Next: ")[1:])}</span></div>
 </div></section>
+<section class="panel">{head("What this run tested", "Each behaviour is one thing the Agent must do; its cases ask it on an invented store and are judged by code.")}
+{_tested(report)}</section>
 <div class="kpis">{_kpis(report)}</div>
+<section class="panel">{head("The gates", "What blocks a merge, and the threshold for each. The last rows are reported and never block.")}
+{_thresholds(report)}</section>
 <section class="panel">{head("Baseline against this run", "Quality and cost, the baseline's bar above this run's on one scale.")}
 <div class="body">{legend}{_paired(report)}</div></section>
 <section class="panel">{head("Timing", "From the question to the checked answer, as a person waits in Studio.")}
@@ -1334,7 +1539,8 @@ def html(report: dict[str, Any]) -> str:
 <section class="panel">{head("Pass rate by behaviour", "Each behaviour: the baseline's rate above this run's.")}
 <div class="body">{legend}{_by_behaviour(report)}</div></section>
 </div>
-<section class="panel">{head("Every case", "Worst first. The strip shows each check: " + checks + ".")}
+<section class="panel">{head("Every case", "Worst first. Each case gets eight checks, numbered as in the key.")}
+<div class="body">{_check_key(report)}</div>
 <table><tr><th>Case</th><th>Asked</th><th>Baseline</th><th>This run</th><th>Change</th>
 <th>Checks</th></tr>{cases}</table></section>
 </div></body></html>
