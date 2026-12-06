@@ -182,6 +182,21 @@ describe("what cite is given, and why", () => {
     expect(screen.getByText(/Rejected earlier/)).toBeVisible()
   })
 
+  it("names the network: what cite is told the line carries", async () => {
+    await show(offer)
+    const given = within(
+      screen.getByRole("region", { name: "What cite will be given" })
+    )
+    expect(given.getByText("Network")).toBeVisible()
+    expect(given.getByText("Natural gas pipelines")).toBeVisible()
+    expect(given.getByText("The network you are looking at.")).toBeVisible()
+  })
+
+  it("has no Network row for an offer saved before it said one", async () => {
+    await show({ ...offer, search: { ...offer.search!, line_type: null } })
+    expect(screen.queryByText("Network")).toBeNull()
+  })
+
   it("has no Not row when nothing is ruled out", async () => {
     await show({ ...offer, search: { ...offer.search!, ruled_out: [] } })
     expect(screen.queryByText("Not")).toBeNull()

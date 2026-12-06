@@ -510,6 +510,9 @@ class SearchOffer(_Strict):
     # The most the search may do: web searches of our sources, and pages read.
     web_searches: int = CITE_WEB_SEARCHES
     pages: int = CITE_PAGE_READS
+    # What cite is told the line carries ("natural gas"), from its network's entry
+    # (src/flows/cite_networks.py); none in an offer saved before 2026-12-06.
+    line_type: str | None = None
 
 
 class FoundPart(_Strict):

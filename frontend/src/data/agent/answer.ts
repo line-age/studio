@@ -172,6 +172,11 @@ export const searchOffer = z.object({
   /** The most the search may do: web searches of our sources, pages read. */
   web_searches: z.number().default(6),
   pages: z.number().default(6),
+  /**
+   * What cite is told the line carries ("natural gas"), from its network's
+   * entry. None in an offer saved before 2026-12-06.
+   */
+  line_type: z.string().nullable().optional(),
 })
 export type SearchOffer = z.infer<typeof searchOffer>
 

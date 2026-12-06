@@ -17,6 +17,7 @@ import type { AgentStatement, SearchOffer } from "@/data/agent/answer"
 import { sectionLabel } from "@/data/derive"
 
 import { useStudioData } from "../studio-data"
+import { useWords } from "../words-context"
 import { AgentCards } from "./agent-cards"
 
 /*
@@ -65,7 +66,8 @@ function lookingFor(title: string): string | null {
 
 /**
  * What cite is given, each input with where it came from (Figma section 32,
- * board C). Code chose them all; the card says how.
+ * board C; the Network row, section 34 board B). Code chose them all; the
+ * card says how.
  */
 function SearchGiven({
   offer,
@@ -82,6 +84,10 @@ function SearchGiven({
   started: boolean
 }) {
   const what = lookingFor(title)
+  const w = useWords()
+  const carries = offer.line_type
+    ? `${offer.line_type.charAt(0).toUpperCase()}${offer.line_type.slice(1)} ${w.lines}`
+    : null
   const towns =
     offer.places.length > 0
       ? offer.places.join(", ")
@@ -98,6 +104,14 @@ function SearchGiven({
     >
       <DecisionCardRows>
         {what && <DecisionCardRow label="Looks for">{what}</DecisionCardRow>}
+        {carries && (
+          <DecisionCardRow
+            label="Network"
+            note="The network you are looking at."
+          >
+            {carries}
+          </DecisionCardRow>
+        )}
         <DecisionCardRow label="Section" code>
           {section}
         </DecisionCardRow>

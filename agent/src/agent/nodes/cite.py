@@ -160,6 +160,7 @@ def with_search(deps: Deps, state, draft, rendered, read, message, tools, seen, 
                     from_line=verdict.from_line,
                     years_basis=YearsBasis.model_validate(why.years),
                     ruled_out=[RuledOut.model_validate(r) for r in why.ruled_out],
+                    line_type=section.get("line_type"),
                 ),
             )
             cite_state["pending"] = None

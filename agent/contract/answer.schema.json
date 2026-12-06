@@ -840,6 +840,18 @@
           "default": 6,
           "title": "Pages",
           "type": "integer"
+        },
+        "line_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Type"
         }
       },
       "required": [

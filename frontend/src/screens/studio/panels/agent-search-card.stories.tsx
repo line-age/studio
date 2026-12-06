@@ -31,6 +31,7 @@ const meta = {
       ruled_out: [],
       web_searches: 6,
       pages: 6,
+      line_type: "natural gas",
     },
     onReport: fn(),
     onStart: fn(),
