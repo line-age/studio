@@ -12,7 +12,7 @@ exits 1 when a gate is broken.
 | Command | Does | Costs |
 | --- | --- | --- |
 | `uv run pytest -q` | The checks themselves, on scripted answers. Runs in CI | Nothing |
-| `uv run python -m evals.run` | Every case, answered from its recording. The default | Nothing |
+| `uv run python -m evals.run` | Every case, answered from its recording. The default. In CI by hand: the label `evals` on a pull request | Nothing |
 | `... --behaviour B01` | Only B01's cases (`--with-keeps`: and what they must keep) | Nothing |
 | `... --update-baseline` | Moves `baseline.json` to this run (below) | Nothing |
 | `... --live --stale --yes` | Records the stale cases with the real model, at most 50 questions a run (narrow with `--behaviour`). Ask first | Model calls |

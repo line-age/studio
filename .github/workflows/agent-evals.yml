@@ -1,0 +1,40 @@
+name: agent evals
+
+# Run by hand, never on its own: add the label "evals" to a pull request (remove and add
+# it again after new commits), or "Run workflow" in the Actions tab once this file is on
+# main. Every case is answered from its recording: no key, no model call, no upload.
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'evals'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: agent
+    env:
+      AGENT_TRACING: "false"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: "0.9.9"
+      - run: uv sync --frozen
+      # The report is the job summary; the step fails when a gate is broken.
+      - name: Evals, from recordings (free)
+        run: |
+          set +e
+          uv run python -m evals.run --no-upload > eval-report.txt
+          status=$?
+          cat eval-report.txt
+          { echo '```'; sed '/^Report: /d' eval-report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status

@@ -145,7 +145,8 @@ Every change to the Agent (prompt, tools, graph, rendering, checks) goes through
 in the same pull request:
 
 1. **Run** `uv run python -m evals.run`. Free: every case is answered from its
-   recording. CI runs the same on every pull request touching `agent/`.
+   recording. In CI it runs only by hand: add the label `evals` to the pull request
+   (remove and add it again after new commits).
 2. **Read** the report: the verdict, then the cases by name. Any honesty count above 0 is
    fixed first. A case that passed on the baseline and fails now is read before anything
    else; a few points of pass rate on about 50 cases is noise, a named case is not.
