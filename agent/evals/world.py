@@ -1004,8 +1004,46 @@ class FakeStore(httpx.BaseTransport):
             return httpx.Response(404, json={"detail": "no such feature"})
         return httpx.Response(200, json=copy.deepcopy(feature))
 
+    def _summary(self, row: dict[str, Any]) -> dict[str, Any]:
+        """A row with store's `include=summary`: per attribute, the accepted claims that
+        have a citation, newest first, and how many cited candidates wait."""
+        claims = self.world["features"][row["properties"]["section_id"]]["claims"]
+        cited = [c for c in claims if c["citations"]]
+        accepted: dict[str, list[dict[str, Any]]] = {}
+        candidates: dict[str, int] = {}
+        for c in sorted(cited, key=lambda c: c["created_at"], reverse=True):
+            if c["status"] == "accepted":
+                accepted.setdefault(c["attribute_key"], []).append(
+                    {
+                        "claim_id": c["id"],
+                        "value_text": c["value_text"],
+                        "value_num": c["value_num"],
+                        "value_unit": c["value_unit"],
+                        "valid_edtf": c["valid_edtf"],
+                        "created_at": c["created_at"],
+                        "shown_as_of": min(
+                            (
+                                x["as_of_edtf"]
+                                for x in c["citations"]
+                                if x.get("role") == "map_shows"
+                                and x.get("source_kind") == "map_sheet"
+                                and x.get("as_of_edtf")
+                            ),
+                            default=None,
+                        ),
+                        "inherited_from": None,
+                    }
+                )
+            elif c["status"] == "candidate":
+                candidates[c["attribute_key"]] = candidates.get(c["attribute_key"], 0) + 1
+        return row | {
+            "properties": row["properties"] | {"accepted": accepted, "candidates": candidates}
+        }
+
     def _sections(self, q: httpx.QueryParams, limit: int) -> dict[str, Any]:
         rows = self.world["sections"]
+        if q.get("include") == "summary" and not self.world.get("no_summary"):
+            rows = [self._summary(r) for r in rows]
         if "network" in q:
             rows = [r for r in rows if r["properties"]["network"] == q["network"]]
         if "at" in q:

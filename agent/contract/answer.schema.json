@@ -964,7 +964,8 @@
                 "proposal_waiting",
                 "diameter",
                 "proposed_end",
-                "length"
+                "length",
+                "company"
               ],
               "type": "string"
             },

@@ -541,6 +541,7 @@ class Setting(_Strict):
             "diameter",
             "proposed_end",
             "length",
+            "company",
         ]
         | None
     ) = None

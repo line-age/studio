@@ -110,6 +110,9 @@ _SECTION = (
     "diameter",
     "has_candidates",
 )
+# Only with `include=summary`: per attribute, the accepted claims with a citation (raw)
+# and how many candidates wait. Kept as store gives them.
+_SUMMARY = ("accepted", "candidates")
 _MISSING = ("section_id", "label", "network")
 
 # An importer writes "traced in <file name>" as a map citation's locator, and the file
@@ -167,7 +170,8 @@ def _section(row: dict[str, Any]) -> dict[str, Any]:
         "type": "Feature",
         "id": row.get("id"),
         "geometry": row.get("geometry"),
-        "properties": _keep(row.get("properties") or {}, _SECTION),
+        "properties": _keep(row.get("properties") or {}, _SECTION)
+        | {k: v for k, v in (row.get("properties") or {}).items() if k in _SUMMARY},
     }
 
 
@@ -276,10 +280,14 @@ class StoreClient:
         bbox: tuple[float, float, float, float] | None = None,
         at: dt.date | None = None,
         limit: int = MAX_LIMIT,
+        summary: bool = False,
     ) -> Listing:
-        """Drawn sections as GeoJSON features (rows of the map, one or more per section)."""
+        """Drawn sections as GeoJSON features (rows of the map, one or more per section).
+        `summary`: each row also carries its accepted values and candidate counts per
+        attribute, where store serves them; a store that does not leaves them out."""
         limit = self._limit(limit)
         params = {
+            "include": "summary" if summary else None,
             "network": network,
             "bbox": ",".join(str(float(n)) for n in bbox) if bbox else None,
             "at": at.isoformat() if at else None,

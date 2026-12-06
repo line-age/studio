@@ -1,0 +1,233 @@
+{
+  "note": "Invented. What a row holds now from its accepted claims, in store's order (newest written first). Both the Agent (src/worked_out/facts.py) and Studio (frontend/src/data/facts.ts) are tested on these.",
+  "cases": [
+    {
+      "name": "one claim",
+      "key": "operator",
+      "claims": [
+        {
+          "value": "Alder Gas Co.",
+          "valid": "1931"
+        }
+      ],
+      "holds": [
+        "Alder Gas Co."
+      ],
+      "disagree": false
+    },
+    {
+      "name": "years that follow each other are history: the later holds",
+      "key": "operator",
+      "claims": [
+        {
+          "value": "Alder Gas Co.",
+          "valid": "1931/1935"
+        },
+        {
+          "value": "Birch Fuel Co.",
+          "valid": "1936/1940"
+        }
+      ],
+      "holds": [
+        "Birch Fuel Co."
+      ],
+      "disagree": false
+    },
+    {
+      "name": "overlapping years disagree",
+      "key": "operator",
+      "claims": [
+        {
+          "value": "Alder Gas Co.",
+          "valid": "1931/1936"
+        },
+        {
+          "value": "Birch Fuel Co.",
+          "valid": "1935/1940"
+        }
+      ],
+      "holds": [
+        "Birch Fuel Co."
+      ],
+      "disagree": true
+    },
+    {
+      "name": "one with no period comes after one with a period, and they disagree",
+      "key": "name",
+      "claims": [
+        {
+          "value": "Old route",
+          "valid": null
+        },
+        {
+          "value": "New route",
+          "valid": "1940"
+        }
+      ],
+      "holds": [
+        "New route"
+      ],
+      "disagree": true
+    },
+    {
+      "name": "none says when: the first given holds",
+      "key": "diameter",
+      "claims": [
+        {
+          "value": "12 in",
+          "valid": null
+        },
+        {
+          "value": "8 in",
+          "valid": null
+        }
+      ],
+      "holds": [
+        "12 in"
+      ],
+      "disagree": true
+    },
+    {
+      "name": "the same value twice does not disagree",
+      "key": "diameter",
+      "claims": [
+        {
+          "value": "12 in",
+          "valid": "1931"
+        },
+        {
+          "value": "12 in",
+          "valid": "1937"
+        }
+      ],
+      "holds": [
+        "12 in"
+      ],
+      "disagree": false
+    },
+    {
+      "name": "an open end is later than any year",
+      "key": "status",
+      "claims": [
+        {
+          "value": "operational",
+          "valid": "1931"
+        },
+        {
+          "value": "under_construction",
+          "valid": "1929/.."
+        }
+      ],
+      "holds": [
+        "under_construction"
+      ],
+      "disagree": true
+    },
+    {
+      "name": "a point year at the edge of a span overlaps it",
+      "key": "operator",
+      "claims": [
+        {
+          "value": "Alder Gas Co.",
+          "valid": "1935"
+        },
+        {
+          "value": "Birch Fuel Co.",
+          "valid": "1931/1935"
+        }
+      ],
+      "holds": [
+        "Alder Gas Co."
+      ],
+      "disagree": true
+    },
+    {
+      "name": "two spans that only touch do not overlap",
+      "key": "operator",
+      "claims": [
+        {
+          "value": "Alder Gas Co.",
+          "valid": "1931/1935"
+        },
+        {
+          "value": "Birch Fuel Co.",
+          "valid": "1935/1940"
+        }
+      ],
+      "holds": [
+        "Birch Fuel Co."
+      ],
+      "disagree": false
+    },
+    {
+      "name": "every owner holds, and owners never disagree",
+      "key": "owner",
+      "claims": [
+        {
+          "value": "Alder Gas Co.",
+          "valid": "1931"
+        },
+        {
+          "value": "Birch Fuel Co.",
+          "valid": "1931"
+        }
+      ],
+      "holds": [
+        "Alder Gas Co.",
+        "Birch Fuel Co."
+      ],
+      "disagree": false
+    },
+    {
+      "name": "a period that cannot be read counts as none",
+      "key": "operator",
+      "claims": [
+        {
+          "value": "Alder Gas Co.",
+          "valid": "about 1931"
+        },
+        {
+          "value": "Birch Fuel Co.",
+          "valid": "1930-05"
+        }
+      ],
+      "holds": [
+        "Birch Fuel Co."
+      ],
+      "disagree": true
+    },
+    {
+      "name": "nothing accepted",
+      "key": "operator",
+      "claims": [],
+      "holds": [],
+      "disagree": false
+    },
+    {
+      "name": "periods of three parts, open at both ends or backwards say no years",
+      "key": "operator",
+      "claims": [
+        {
+          "value": "Alder Gas Co.",
+          "valid": "1931/1935/1940"
+        },
+        {
+          "value": "Birch Fuel Co.",
+          "valid": "../.."
+        },
+        {
+          "value": "Cedar Light Co.",
+          "valid": "1940/1931"
+        },
+        {
+          "value": "Dale Gas Co.",
+          "valid": "1930"
+        }
+      ],
+      "holds": [
+        "Dale Gas Co."
+      ],
+      "disagree": true
+    }
+  ]
+}

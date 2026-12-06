@@ -101,6 +101,21 @@ questions (B8). Behaviours are added one at a time, each with its eval first.
   pipeline, the Filters panel) go to Studio with the attached thing's id or the
   person's own words for it, which Studio finds by code or name. No model and no
   store for any of them, so the prompt is not changed by this.
+- **Finding by any attribute** (`find_sections`'s `where`; plan `2026-12-06-004`,
+  phase 4). A rule names an attribute of the rules file that a section of the network
+  can hold (`network.attributes_for`: words, a list of words or a quantity; never
+  geometry), a comparison from the closed set for that kind of value (`BY_TYPE`,
+  `ANY_TYPE`) and a value checked as the Edit form checks one (`where_named`); a rule
+  the file refuses reads nothing from store and returns the line saying what is
+  allowed. The value compared is what the section's row holds now, read as Studio
+  reads it (`worked_out/facts.py`, a port of `frontend/src/data/facts.ts`; both are
+  tested on `contract/fact-cases.json`): its own accepted claims, or its pipeline's
+  for name, owner and operator; the latest claim, or every owner. A status only a map
+  supports is never that status. Text is matched whatever its capitals and no
+  further; when "is X" finds nothing, each value that contains X is offered with its
+  sections. Needs store's `include=summary` (asked for only then); a store without it
+  gets a fixed line, never an empty set. A fact added to the rules file is found by
+  with no other change. This changed a tool the model calls: eval before and after.
 - **A search waits for Search.** When the guard lets a citation request through, the
   answer is a `search_offer` card (section, years, towns, ready or not) and the thread
   keeps the request by id; nothing runs and nothing is spent. Only the action `search`
