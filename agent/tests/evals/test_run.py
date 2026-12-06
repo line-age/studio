@@ -582,3 +582,18 @@ def test_timing_gives_the_median_first_step_p50_p95_and_the_models_share():
     assert (t["first_step"], t["answer_p50"], t["answer_p95"]) == (1.0, 6.0, 20.0)
     assert t["model_share"] == 50
     assert run.timing([{"seconds": 3.0}])["first_step"] is None
+
+
+def test_the_summary_says_each_reason_in_one_sentence():
+    before = baseline(a=True, b=True)
+    now = result(a=("agent-draft", "dev", [False]), b=("agent-draft", "dev", [False]))
+    said = run.reasons(run.read(now, before))
+    assert said == [
+        (
+            "warn",
+            (
+                "a and b passed on the baseline and fail now. They are not reviewed by a person, "
+                "so they do not block."
+            ),
+        )
+    ]

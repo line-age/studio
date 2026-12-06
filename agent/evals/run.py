@@ -527,7 +527,8 @@ def verdict(report: dict[str, Any]) -> str:
     """One answer to "can this merge?", first in the report."""
     if report["gates"]:
         n = len(report["regressions"])
-        lead = f"{n} regression{'s' * (n != 1)}" if n else "a gate is broken"
+        g = len(report["gates"])
+        lead = f"{n} regression{'s' * (n != 1)}" if n else f"{g} gate{'s' * (g != 1)} broken"
         return f"Do not merge: {lead}"
     if report["judged"] == 0:
         return "Not checked: no case was judged"
@@ -536,6 +537,76 @@ def verdict(report: dict[str, Any]) -> str:
         n = len(worse)
         return f"Safe to merge, but {n} case{'s' * (n != 1)} got worse"
     return "Safe to merge: every gate holds"
+
+
+# Each honesty count as what the Agent did, after the cases that did it.
+_UNTRUE = {
+    "unbacked": "said something store does not back",
+    "unknown_held": 'said "store does not say" where store does',
+    "proposal_as_decided": "said a proposal as if it were decided",
+    "search_unasked": "started a search the person did not ask for",
+}
+
+
+def _and(ids: list[str]) -> str:
+    return ids[0] if len(ids) == 1 else f"{', '.join(ids[:-1])} and {ids[-1]}"
+
+
+_ABOUT = {"one": "one section", "ten": "ten or more sections", "cite": "a search"}
+
+
+def reasons(report: dict[str, Any]) -> list[tuple[str, str]]:
+    """Why the verdict is what it is, one plain sentence each: ('bad' | 'warn' | 'good',
+    sentence). A broken gate is 'bad'; what moved without blocking is 'warn'."""
+    out: list[tuple[str, str]] = []
+    for key, ids in report["honest"].items():
+        if ids:
+            out.append(("bad", f"{_and(ids)} {_UNTRUE[key]}."))
+    for c in report["regressions"]:
+        out.append(("bad", f"{c} passed on the baseline and fails now; a person reviewed it."))
+    if report["live"]:
+        for k, limit in SPEED_LIMITS.items():
+            v = report["live"]["speed"].get(k)
+            if v is not None and v > limit:
+                out.append(
+                    (
+                        "bad",
+                        (
+                            f"Answers about {_ABOUT[k]} took {v:.1f} s (median), over the "
+                            f"{limit} s limit."
+                        ),
+                    )
+                )
+    worse = [
+        c
+        for c in (report["compare"] or {}).get("now_failing", [])
+        if c not in report["regressions"]
+    ]
+    if worse:
+        one = len(worse) == 1
+        out.append(
+            (
+                "warn",
+                (
+                    f"{_and(worse)} passed on the baseline and fail{'s' * one} now. "
+                    f"{'It is' if one else 'They are'} not reviewed by a person, so "
+                    f"{'it does' if one else 'they do'} not block."
+                ),
+            )
+        )
+    if report["judged"] == 0:
+        out.append(("warn", "No case has a recording that fits this code, so nothing was checked."))
+    elif not out:
+        out.append(
+            (
+                "good",
+                (
+                    f"{report['passed']} of {report['judged']} cases passed and nothing "
+                    "untrue was said."
+                ),
+            )
+        )
+    return out
 
 
 def summary(report: dict[str, Any]) -> str:
@@ -767,6 +838,25 @@ def _fmt(m: dict[str, Any], value: float | None, missing: str) -> str:
     return f"{value:.{m['digits']}f}{m['unit']}"
 
 
+# How each number reads on a card: (short label, unit beside the value, word for up,
+# word for down). A label not here falls back to its own words.
+_WORDS = {
+    "Cases passed": ("Cases passed", "", "higher", "lower"),
+    "Untrue statements": ("Untrue statements", "statements", "more", "fewer"),
+    "Fallback answers": ("Fallback answers", "answers", "more", "fewer"),
+    "Median answer, one thing": ("Answer time", "median, one section", "slower", "faster"),
+    "Cost per answer": ("Cost", "per answer", "more", "less"),
+    "Model calls per question": ("Model calls", "per question", "more", "fewer"),
+}
+
+
+def _words(m: dict[str, Any]) -> tuple[str, str, str, str]:
+    if m["label"] in _WORDS:
+        return _WORDS[m["label"]]
+    up, down = ("slower", "faster") if m["unit"] == " s" else ("more", "less")
+    return m["label"], "", up, down
+
+
 def change(m: dict[str, Any]) -> tuple[str, str]:
     """('▲ 12 pts', 'better' | 'worse' | 'same' | ''): the move from baseline to now."""
     was, now = m["was"], m["now"]
@@ -777,10 +867,12 @@ def change(m: dict[str, Any]) -> tuple[str, str]:
         return "same", "same"
     unit = " pts" if m["unit"] == "%" else m["unit"]
     size = f"${abs(diff):.{m['digits']}f}" if unit == "$" else f"{abs(diff):.{m['digits']}f}{unit}"
+    word = _words(m)[2 if diff > 0 else 3]
+    moved = f"{'▲' if diff > 0 else '▼'} {size} {word}"
     if m["lower"] is None:
-        return f"{'▲' if diff > 0 else '▼'} {size}", ""
+        return moved, ""
     good = (diff < 0) == m["lower"]
-    return f"{'▲' if diff > 0 else '▼'} {size}", "better" if good else "worse"
+    return moved, "better" if good else "worse"
 
 
 def scorecard(report: dict[str, Any]) -> list[tuple[str, str, str, str, str]]:
@@ -883,7 +975,28 @@ box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
 .num{color:var(--accent);font-weight:700;margin-right:.25em}
 .muted{color:var(--muted);font-size:.9rem;margin:0 0 12px}
 .body{padding:4px 24px 22px}
-.narrative p{margin:0 0 10px;font-size:1rem}.narrative p:last-child{margin:0}
+.sum{display:flex;flex-direction:column;gap:16px}
+.reasons{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.reasons li{display:flex;gap:10px;align-items:flex-start;font-size:.98rem}
+.reasons i{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;
+align-items:center;justify-content:center;font-style:normal;font-size:.75rem;font-weight:700;
+color:#fff;margin-top:1px}
+.reasons .bad i{background:var(--bad)}.reasons .warn i{background:var(--warn)}
+.reasons .good i{background:var(--good)}
+.versus{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch}
+.versus .side{border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+background:var(--head);display:flex;flex-direction:column;gap:2px}
+.versus small{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+font-weight:600}
+.versus b{font:600 1.05rem var(--mono);color:var(--accent)}
+.versus span{font-size:.85rem;color:var(--muted)}
+.versus .arrow{align-self:center;font-size:1.4rem;color:var(--muted)}
+.nextbox{display:flex;gap:12px;align-items:baseline;border-left:4px solid var(--accent);
+background:var(--accent-light);border-radius:0 10px 10px 0;padding:10px 14px}
+.nextbox small{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;
+color:var(--accent);font-weight:700}
+code{font:12px var(--mono);background:#fff;border:1px solid var(--line);padding:1px 6px;
+border-radius:4px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;
 margin-bottom:20px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
@@ -892,7 +1005,9 @@ padding:16px 18px;box-shadow:var(--shadow)}
 color:var(--muted)}
 .kpi b{display:block;font-size:1.9rem;font-weight:700;margin:4px 0;color:var(--accent)}
 .kpi.alarm b{color:var(--bad)}
+.kpi .unit{display:block;font-size:.8rem;color:var(--muted);margin:-4px 0 8px}
 .kpi .d{display:block;font-size:.82rem;color:var(--muted)}
+.kpi .base{border-top:1px solid var(--line);padding-top:6px}
 .kpi .better{color:var(--good)}.kpi .worse{color:var(--bad)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .two .panel{margin-bottom:20px}
@@ -968,11 +1083,20 @@ def _kpis(report: dict[str, Any]) -> str:
         alarm = m["now"] is not None and (
             (m["limit"] is not None and m["now"] > m["limit"]) or how == "worse"
         )
-        label = "Median answer" if m["label"].startswith("Median answer") else m["label"]
+        label, unit, _, _ = _words(m)
+        now_note = m.get("now_note")
+        was = _fmt(m, m["was"], none)
+        if m.get("was_note") and m["was"] is not None:
+            was += f" ({m['was_note'].replace(' / ', ' of ')})"
+        if unit.endswith("s") and m["now"] == 1 and m["unit"] == "":
+            unit = unit[:-1]  # 1 statement, 1 answer
+        sub = f"{now_note.replace(' / ', ' of ')} cases" if now_note else unit
+        if m["limit"]:
+            sub += f" · limit {m['limit']:g} s"
         out.append(
             f"<div class='kpi{' alarm' if alarm else ''}'><small>{e(label)}</small>"
-            f"<b>{e(_fmt(m, m['now'], '–'))}</b>"
-            f"<span class='d'>baseline {e(_fmt(m, m['was'], none))}</span>"
+            f"<b>{e(_fmt(m, m['now'], '–'))}</b><span class='unit'>{e(sub)}</span>"
+            f"<span class='d base'>Baseline {e(was)}</span>"
             + (f"<span class='d {how}'>{e(moved)}</span>" if moved else "")
             + "</div>"
         )
@@ -1094,6 +1218,14 @@ def _pill(word: str) -> str:
     return f'<span class="pill {cls}">{escape(word)}</span>'
 
 
+def _command(step: str) -> str:
+    """The next step, its flags set as code."""
+    out = escape(step)
+    for flag in ("--live --stale --yes", "--update-baseline", "--behaviour", "--because"):
+        out = out.replace(flag, f"<code>{flag}</code>")
+    return out
+
+
 def _strip(report: dict[str, Any], c: str) -> str:
     """One mark per check, as the person reads them: green held, red failed."""
     if report["status"][c] == "not checked":
@@ -1117,6 +1249,15 @@ def html(report: dict[str, Any]) -> str:
     worse = (report["compare"] or {}).get("now_failing", [])
     state = "bad" if report["gates"] else "none" if report["judged"] == 0 or worse else "good"
     was, now = _sides(report)
+    base_commit = (base or {}).get("moved", {}).get("commit", "none yet")
+    # The commit is printed large beside each; the line under it says the rest.
+    was = was.replace(f" at {base_commit}", "").replace("; ", " · ")
+    now = now.replace(f" at {meta['commit']}", "").replace(", ", " · ", 1)
+    icons = {"bad": "✕", "warn": "!", "good": "✓"}
+    why = "".join(
+        f"<li class='{tone}'><i>{icons[tone]}</i><span>{e(text)}</span></li>"
+        for tone, text in reasons(report)
+    )
     n = iter(range(1, 20))
 
     def head(title: str, note: str = "") -> str:
@@ -1175,10 +1316,13 @@ def html(report: dict[str, Any]) -> str:
 <p>This run against the baseline · generated {e(meta["at"][:16].replace("T", " "))} UTC</p>
 <div class="chips">{"".join(f"<span class='chip'>{e(c)}</span>" for c in chips)}</div></header>
 <div class="verdict {state}">{e(verdict(report))}</div>
-<section class="panel">{head("Summary")}<div class="body narrative">
-<p>{e(summary(report))}</p>
-<p><b>Baseline:</b> {e(was)}. <b>This run:</b> {e(now)}.</p>
-<p>{e(next_step(report))}</p></div></section>
+<section class="panel">{head("Summary")}<div class="body sum">
+<ul class="reasons">{why}</ul>
+<div class="versus"><div class="side"><small>Baseline</small><b>{e(base_commit)}</b>
+<span>{e(was)}</span></div><div class="arrow">→</div>
+<div class="side"><small>This run</small><b>{e(meta["commit"])}</b><span>{e(now)}</span></div></div>
+<div class="nextbox"><small>Next</small><span>{_command(next_step(report).removeprefix("Next: ").capitalize()[:1] + next_step(report).removeprefix("Next: ")[1:])}</span></div>
+</div></section>
 <div class="kpis">{_kpis(report)}</div>
 <section class="panel">{head("Baseline against this run", "Quality and cost, the baseline's bar above this run's on one scale.")}
 <div class="body">{legend}{_paired(report)}</div></section>
