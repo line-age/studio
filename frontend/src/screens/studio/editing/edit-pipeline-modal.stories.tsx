@@ -44,7 +44,7 @@ export const UnknownName: Story = {
   },
 }
 
-/** An operator typed: the footer says what Save will update. */
+/** An operator typed: the dot and Reset on it, and the footer says what it becomes. */
 export const Changed: Story = {
   play: async ({ userEvent }) => {
     await dialog()
@@ -52,7 +52,12 @@ export const Changed: Story = {
       screen.getByRole("textbox", { name: "Operator" }),
       "Birch Transmission"
     )
-    await expect(screen.getByText("Will update Operator")).toBeInTheDocument()
+    await expect(
+      screen.getByText("Will set Operator to Birch Transmission")
+    ).toBeInTheDocument()
+    await expect(
+      screen.getByRole("button", { name: "Reset Operator" })
+    ).toBeVisible()
     await expect(screen.getByRole("button", { name: "Save" })).toBeEnabled()
   },
 }

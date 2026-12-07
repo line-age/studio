@@ -366,7 +366,13 @@ describe("a pipeline row's menu", () => {
     expect(modal.getByRole("button", { name: "Save" })).toBeDisabled()
     await user.clear(name)
     await user.type(name, "Calder Valley")
-    expect(modal.getByText("Will update Name")).toBeTruthy()
+    expect(modal.getByText("Will set Name to Calder Valley")).toBeTruthy()
+    // As in the Edit sections window: a changed field can be put back.
+    await user.click(modal.getByRole("button", { name: "Reset Name" }))
+    expect(name).toHaveValue("North line")
+    expect(modal.getByRole("button", { name: "Save" })).toBeDisabled()
+    await user.clear(name)
+    await user.type(name, "Calder Valley")
     await user.click(modal.getByRole("button", { name: "Save" }))
     expect(
       await screen.findByText("Updated Name on Calder Valley.")
@@ -384,7 +390,7 @@ describe("a pipeline row's menu", () => {
       modal.getByRole("textbox", { name: "Note" }),
       "sold in 1950"
     )
-    expect(modal.getByText("Will update Owner")).toBeTruthy()
+    expect(modal.getByText("Will set Owner to Birch Gas Co.")).toBeTruthy()
     await user.click(modal.getByRole("button", { name: "Save" }))
     expect(await screen.findByText("Updated Owner on North line.")).toBeTruthy()
   })

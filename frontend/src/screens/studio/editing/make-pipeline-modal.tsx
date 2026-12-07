@@ -7,7 +7,6 @@ import {
   EditModalFooter,
   EditModalHeader,
 } from "@/components/edit-modal"
-import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { listWords, pipelineLabel, plural } from "@/data/derive"
 import type { Section } from "@/data/schema"
@@ -15,6 +14,7 @@ import { pipelineTypedError } from "@/data/store/write-edits"
 import { actionKey } from "@/data/store/write"
 
 import { useStudioData } from "../studio-data"
+import { ModalSectionRow } from "./modal-section-row"
 import { useSave } from "./use-save-change"
 import { useWords } from "../words-context"
 
@@ -87,16 +87,13 @@ export function MakePipelineModal({
             <span className="w-24 shrink-0 pt-0.5 type-ui-xs text-muted-foreground">
               Sections
             </span>
+            {/* Code and name, as the Sections window lists them. */}
             <ul
               aria-label="Sections"
-              className="flex max-h-24 min-w-0 flex-1 flex-wrap gap-1.5 overflow-y-auto"
+              className="max-h-40 min-w-0 flex-1 overflow-y-auto rounded-md border"
             >
               {sections.map((s) => (
-                <li key={s.id}>
-                  <Badge variant="secondary" title={s.name ?? undefined}>
-                    {s.code}
-                  </Badge>
-                </li>
+                <ModalSectionRow key={s.id} code={s.code} name={s.name} />
               ))}
             </ul>
           </div>
