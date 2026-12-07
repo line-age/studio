@@ -814,7 +814,7 @@ describe("Studio panels", () => {
     await renderPanels()
     await user.click(screen.getByRole("button", { name: /^Filters/ }))
     const box = screen.getByRole("combobox", { name: "Search editions" })
-    expect(box).toHaveAttribute("placeholder", "Type to find an edition…")
+    expect(box).toHaveAttribute("placeholder", "Find an edition…")
     await user.click(box)
     const options = await screen.findAllByRole("option")
     expect(options.map((o) => o.textContent)).toEqual([
@@ -857,7 +857,7 @@ describe("Studio panels", () => {
     })
     await user.click(screen.getByRole("button", { name: /^Filters/ }))
     const box = screen.getByRole("combobox", { name: "Search tracers" })
-    expect(box).toHaveAttribute("placeholder", "Type to find a tracer…")
+    expect(box).toHaveAttribute("placeholder", "Find a tracer…")
     await user.type(box, "Ann")
     const option = await screen.findByRole("option", { name: /Ann Example/ })
     expect(option).toHaveTextContent("Ann Example2")
@@ -1198,5 +1198,21 @@ describe("Opening a row under it", () => {
     expect(
       within(tree).getByRole("group", { name: "Claims of Alder to Birch" })
     ).toBeVisible()
+  })
+})
+
+describe("the search's count", () => {
+  it("says matches in words: one match, several matches, no matches", async () => {
+    const user = userEvent.setup()
+    await renderPanels()
+    const box = screen.getByRole("combobox", { name: "Search name or code" })
+    await user.type(box, "north line")
+    expect(screen.getByText("1 match")).toBeVisible()
+    await user.clear(box)
+    await user.type(box, "line")
+    expect(screen.getByText(/^\d+ matches$/)).toBeVisible()
+    await user.clear(box)
+    await user.type(box, "zzz")
+    expect(screen.getByText("No matches")).toBeVisible()
   })
 })

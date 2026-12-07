@@ -143,7 +143,9 @@ export function PipelinesPanel() {
         // Sections, whatever the rows are; on Pipelines, the pipelines too.
         meta={
           searching
-            ? `${formatCount(hits.length)} match`
+            ? hits.length === 0
+              ? "No matches"
+              : plural(hits.length, "match", "matches")
             : onlyInView && shown.inView < shown.all
               ? `${formatCount(shown.inView)} of ${formatCount(shown.all)} in view`
               : scope === "pipelines"

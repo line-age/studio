@@ -18,7 +18,7 @@ import {
   useComboboxAnchor,
 } from "@/components/ui/combobox"
 import { Input } from "@/components/ui/input"
-import { formatCount } from "@/data/derive"
+import { findWords, formatCount } from "@/data/derive"
 import { cn } from "@/lib/utils"
 
 /*
@@ -149,16 +149,16 @@ export function CheckList({
 /** Many options: type to find one; the chosen ones stay as chips. */
 export function MultiPick({
   noun,
-  placeholder = `Search ${noun}`,
+  one,
   options,
   value,
   onChange,
   name = (option) => option,
 }: {
-  /** "companies", "states": for the search box and its empty line. */
+  /** "companies", "states": for the search box's name and its empty line. */
   noun: string
-  /** What the empty search box says. */
-  placeholder?: string
+  /** One of them, "company": the empty box says "Find a company…" (`findWords`). */
+  one: string
   /** Every option, by its key, with how many sections it would leave. */
   options: { name: string; count: number }[]
   /** The keys picked, shown as chips. */
@@ -209,7 +209,7 @@ export function MultiPick({
                 name={`filter-${noun}`}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder={chosen.length === 0 ? placeholder : ""}
+                placeholder={chosen.length === 0 ? findWords(one) : ""}
               />
             </>
           )}

@@ -16,7 +16,7 @@ const meta = {
   component: MultiPick,
   args: {
     noun: "editions",
-    placeholder: "Type to find an edition…",
+    one: "edition",
     options: [
       { name: "ed-1929", count: 664 },
       { name: "ed-1931", count: 266 },
@@ -48,7 +48,7 @@ export const Empty: Story = {
   play: async ({ canvas }) => {
     await expect(searchBox(canvas)).toHaveAttribute(
       "placeholder",
-      "Type to find an edition…"
+      "Find an edition…"
     )
   },
 }

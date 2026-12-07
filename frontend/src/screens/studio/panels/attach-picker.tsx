@@ -9,6 +9,7 @@ import {
   ComboboxList,
 } from "@/components/ui/combobox"
 import {
+  findWords,
   NO_PIPELINE_ID,
   pipelineLabel,
   plural,
@@ -78,7 +79,7 @@ export function AttachPicker({ onClose }: { onClose: () => void }) {
         autoFocus
         showTrigger={false}
         aria-label={`Find a section or ${w.line} to attach`}
-        placeholder={`Find a section or ${w.line}`}
+        placeholder={findWords(`section or ${w.line}`)}
       />
       <ComboboxContent>
         <ComboboxEmpty>Nothing goes by that name.</ComboboxEmpty>

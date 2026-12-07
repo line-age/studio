@@ -42,6 +42,7 @@ import {
   filterCounts,
   summarise,
   visiblePipelines,
+  findWords,
 } from "./derive"
 
 const network = testNetwork()
@@ -696,5 +697,13 @@ describe("an edit of one section's only value on the sample", () => {
       (c) => c.attribute === "Diameter"
     )!
     expect(diameter.replaced).toBeUndefined()
+  })
+})
+
+describe("findWords", () => {
+  it("says what an empty search box finds, with a or an", () => {
+    expect(findWords("edition")).toBe("Find an edition…")
+    expect(findWords("company")).toBe("Find a company…")
+    expect(findWords("section or pipeline")).toBe("Find a section or pipeline…")
   })
 })

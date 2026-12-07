@@ -10,7 +10,7 @@ import { Hint } from "@/components/hint"
 import { StatusLabel } from "@/components/status-label"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { pipelineLabel, plural, sectionLabel } from "@/data/derive"
+import { findWords, pipelineLabel, plural, sectionLabel } from "@/data/derive"
 import type { Section } from "@/data/schema"
 import { actionKey, type Target } from "@/data/store/write"
 import { cn } from "@/lib/utils"
@@ -149,7 +149,7 @@ export function MoveModal({
             <>
               <Input
                 aria-label={`Find a ${w.line}`}
-                placeholder={`Find a ${w.line}`}
+                placeholder={findWords(w.line)}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />

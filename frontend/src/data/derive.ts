@@ -1428,6 +1428,14 @@ export function plural(n: number, one: string, many = `${one}s`): string {
   return `${formatCount(n)} ${n === 1 ? one : many}`
 }
 
+/**
+ * What an empty search box says, the same way everywhere: "Find an
+ * edition…", "Find a company…". Pass the thing, singular.
+ */
+export function findWords(thing: string): string {
+  return `Find ${/^[aeiou]/i.test(thing) ? "an" : "a"} ${thing}…`
+}
+
 /** "a, b and c": how a short list of names reads in a sentence. */
 export function listWords(items: string[]): string {
   if (items.length <= 1) return items[0] ?? ""
