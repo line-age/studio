@@ -76,7 +76,6 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
   const select = useStudio((s) => s.select)
   const focusSection = useStudio((s) => s.focusSection)
   const toggleSelected = useStudio((s) => s.toggleSelected)
-  const offerAgent = useStudio((s) => s.offerAgent)
   const selectAttribute = useStudio((s) => s.selectAttribute)
   const openCitation = useStudio((s) => s.openCitation)
   const toggleExpanded = useStudio((s) => s.toggleExpanded)
@@ -134,7 +133,6 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
   const check = (section: Section) => {
     pickedInTree.current = true
     toggleSelected([section.id])
-    offerAgent()
   }
 
   // Reading is not selecting: a click opens the section (or closes the one
@@ -219,7 +217,6 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
         selectionLabel="Select all sections"
         onSelectionChange={() => {
           select(checkedCount === allIds.length ? [] : allIds)
-          offerAgent()
         }}
       />
       <div

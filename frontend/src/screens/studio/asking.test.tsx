@@ -6,7 +6,7 @@ import { parseNetwork } from "@/data/schema"
 import { evidenceNetwork } from "@/test/network"
 
 import { StudioScreen } from "./studio-screen"
-import { useCamera, useStudio } from "./studio-store"
+import { agentBarShown, useCamera, useStudio } from "./studio-store"
 
 /*
  * Asking the Agent about what is on screen. Every question only reads; the
@@ -138,9 +138,9 @@ describe("asking the Agent", () => {
   it("offers the Agent for a selection made in the list", async () => {
     const user = await open()
     await user.click(screen.getByRole("treeitem", { name: /North line/ }))
-    const { selection, agentBar } = useStudio.getState()
-    expect(selection.size).toBeGreaterThan(0)
-    expect(agentBar).toBe(selection)
+    const s = useStudio.getState()
+    expect(s.selection.size).toBeGreaterThan(0)
+    expect(agentBarShown(s)).toBe(true)
   })
 
   it("offers the Agent for a selection made with the boxes", async () => {
@@ -150,17 +150,15 @@ describe("asking the Agent", () => {
     await user.click(
       screen.getByRole("checkbox", { name: "Select Birch to Cedar" })
     )
-    let { selection, agentBar } = useStudio.getState()
-    expect([...selection]).toEqual(["s-1"])
-    expect(agentBar).toBe(selection)
+    expect([...useStudio.getState().selection]).toEqual(["s-1"])
+    expect(agentBarShown(useStudio.getState())).toBe(true)
     // A row's box in the list.
     useStudio.getState().dismissAgentBar()
     await user.click(
       screen.getByRole("checkbox", { name: "Select South line" })
     )
-    ;({ selection, agentBar } = useStudio.getState())
-    expect(selection.has("s-3")).toBe(true)
-    expect(agentBar).toBe(selection)
+    expect(useStudio.getState().selection.has("s-3")).toBe(true)
+    expect(agentBarShown(useStudio.getState())).toBe(true)
   })
 
   it("offers Edit and Ask on a claim; Edit opens that section's Edit window", async () => {

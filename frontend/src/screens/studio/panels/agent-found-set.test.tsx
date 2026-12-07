@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { AgentStatement, ViewChange } from "@/data/agent/answer"
 import { renderInStudio } from "@/test/in-studio"
 
-import { useStudio } from "../studio-store"
+import { agentBarShown, useStudio } from "../studio-store"
 import { AgentCards, type AgentCardsValue } from "./agent-cards"
 import { AgentStatementView } from "./agent-statement"
 
@@ -84,7 +84,7 @@ describe("told to select", () => {
     await show(view())
 
     const s = useStudio.getState()
-    expect(s.agentBar).toBe(s.selection)
+    expect(agentBarShown(s)).toBe(true)
     expect(s.chatView).toMatchObject({ rule: "in Calder County" })
   })
 

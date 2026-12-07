@@ -88,7 +88,6 @@ export function PipelineList({
   const select = useStudio((s) => s.select)
   const selectPipeline = useStudio((s) => s.selectPipeline)
   const addToSelection = useStudio((s) => s.addToSelection)
-  const offerAgent = useStudio((s) => s.offerAgent)
   const toggleSelected = useStudio((s) => s.toggleSelected)
   const requestFit = useStudio((s) => s.requestFit)
   const selection = useStudio((s) => s.selection)
@@ -156,7 +155,6 @@ export function PipelineList({
     if (shift && from !== -1 && to !== -1) {
       const run = rows.slice(Math.min(from, to), Math.max(from, to) + 1)
       addToSelection(run.flatMap((row) => idsOf(row.summary)))
-      offerAgent()
       return
     }
     anchor.current = summary.id
@@ -170,7 +168,6 @@ export function PipelineList({
     }
     if (summary.pipeline) selectPipeline(summary.id, idsOf(summary))
     else select(idsOf(summary))
-    offerAgent()
     requestFit(summary.bounds)
   }
   // The box, Space and Ctrl or Cmd with a click add the row to the selection
@@ -178,7 +175,6 @@ export function PipelineList({
   const toggleRow = (summary: PipelineSummary) => {
     anchor.current = summary.id
     toggleSelected(idsOf(summary))
-    offerAgent()
   }
   const allShown =
     rows.length > 0 &&
@@ -415,7 +411,6 @@ export function PipelineList({
             const off = new Set(shown)
             select([...selection].filter((id) => !off.has(id)))
           }
-          offerAgent()
         }}
       />
       <div

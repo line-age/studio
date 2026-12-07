@@ -27,7 +27,7 @@ import { AddToAgentMenu, useSelectionAttachments } from "../add-to-agent"
 import { useSectionChanges } from "../pipeline-actions"
 import { useLeftPanel } from "../left-panel-context"
 import { useCriteria, useSelectionGroups, useStudioData } from "../studio-data"
-import { useCamera, useStudio } from "../studio-store"
+import { agentBarShown, useCamera, useStudio } from "../studio-store"
 import { linesInLoop, type Point } from "./lasso"
 import { readMapColors } from "./map-colors"
 import {
@@ -122,13 +122,10 @@ export function StudioMap({ token }: { token: string }) {
   // The loop being drawn with the Lasso, in screen pixels.
   const [loop, setLoop] = useState<Point[] | null>(null)
   const loopRef = useRef<Point[] | null>(null)
-  // The bar at the top of the map offers the Agent for the selection just
-  // made, until it changes (see AgentBar).
-  const bar = useStudio((s) => s.agentBar)
-  const offerAgent = useStudio((s) => s.offerAgent)
+  // The bar at the top of the map offers the Agent for the selection,
+  // until it is put away (see AgentBar).
+  const barShown = useStudio(agentBarShown)
   const dismissAgentBar = useStudio((s) => s.dismissAgentBar)
-  // The hint sits under the bar while the bar shows.
-  const barShown = bar !== null && bar === selected
   // A click can follow the release that ends a loop; it must not select.
   const skipClick = useRef(false)
   const setView = useStudio((s) => s.setView)
@@ -325,7 +322,6 @@ export function StudioMap({ token }: { token: string }) {
     // Nothing caught changes nothing; the Lasso stays in hand to try again.
     if (caught.length === 0) return
     select(shift ? [...new Set([...selected, ...caught])] : caught)
-    offerAgent()
     setTool("select")
   }
   const finishRef = useRef(finishLoop)
@@ -347,7 +343,7 @@ export function StudioMap({ token }: { token: string }) {
       if (event.key === "Escape") {
         if (loopRef.current) cancelLoop()
         else if (useStudio.getState().editing?.kind === "sections") return
-        else if (bar) dismissAgentBar()
+        else if (barShown) dismissAgentBar()
         else setTool("select")
       } else if (event.key === "v" || event.key === "V") setTool("select")
       else if (event.key === "l" || event.key === "L") setTool("lasso")
@@ -359,7 +355,7 @@ export function StudioMap({ token }: { token: string }) {
       window.removeEventListener("keydown", onKeyDown)
       window.removeEventListener("mouseup", onMouseUp)
     }
-  }, [bar, dismissAgentBar, setTool])
+  }, [barShown, dismissAgentBar, setTool])
 
   const onMouseDown = (event: MapMouseEvent) => {
     const { button, ctrlKey } = event.originalEvent
@@ -390,18 +386,15 @@ export function StudioMap({ token }: { token: string }) {
       empty: selected.size === 0,
     })
     if (action === "nothing") return
-    dismissAgentBar()
     if (action === "step-back" || id === null) {
       stepBack(groups.flatMap((g) => g.summary.sections.map((s) => s.id)))
       return
     }
     if (action === "select-one") selectSection(id)
     else toggleSelected([id])
-    // Every selection made on the map offers the Agent.
     const selection = useStudio.getState().selection
     // Of several, the one just added is the one opened on the right.
     if (selection.size > 1 && selection.has(id)) focusSection(id)
-    offerAgent()
   }
 
   const onMouseMove = (event: MapMouseEvent) => {
@@ -564,11 +557,7 @@ export function StudioMap({ token }: { token: string }) {
               event.stopPropagation()
               const { clientX, clientY } = event
               const target = event.currentTarget
-              flushSync(() => {
-                dismissAgentBar()
-                selectSection(hoveredId)
-              })
-              offerAgent()
+              flushSync(() => selectSection(hoveredId))
               target.dispatchEvent(
                 new MouseEvent("contextmenu", {
                   bubbles: true,

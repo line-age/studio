@@ -191,10 +191,12 @@ export interface StudioState {
   /** The selected sections. They may belong to several pipelines. */
   selection: ReadonlySet<string>
   /**
-   * The selection the "Ask the Agent" bar offers: the one the person just
-   * made, on the map or in the list. Any later change retires the bar.
+   * The selection whose "Ask the Agent" bar the person put away. The bar
+   * offers every selection, whatever made it (a click, a box, a link, the
+   * chat), until it is dismissed; a new selection brings it back. See
+   * `agentBarShown`.
    */
-  agentBar: ReadonlySet<string> | null
+  agentBarDismissed: ReadonlySet<string> | null
   /**
    * The section whose row the pointer is on, so the map can mark its line.
    * Looking only: never the selection, never in the link.
@@ -330,8 +332,7 @@ export interface StudioState {
   /** The last hand-over the message box took the cursor for. */
   agentAskFocused: number
   agentAskTaken: () => void
-  /** Show the "Ask the Agent" bar for the selection as it is now. */
-  offerAgent: () => void
+  /** Put the "Ask the Agent" bar away for the selection as it is now. */
   dismissAgentBar: () => void
   /** Open the Agent's inbox, where what a tool proposed is decided. */
   openInbox: () => void
@@ -425,6 +426,11 @@ function mergeAttachments(
   return next
 }
 
+/** The "Ask the Agent" bar shows: something is selected, and not put away. */
+export const agentBarShown = (
+  s: Pick<StudioState, "selection" | "agentBarDismissed">
+): boolean => s.selection.size > 0 && s.selection !== s.agentBarDismissed
+
 /** The section in focus follows the selection: the only one, or none. */
 const selected = (ids: Iterable<string>) => {
   const selection = new Set(ids)
@@ -507,7 +513,7 @@ export const useStudio = create<StudioState>((set) => ({
   scope: "all",
   selectedPipelineId: null,
   selection: new Set(),
-  agentBar: null,
+  agentBarDismissed: null,
   pointedSectionId: null,
   pointedIds: null,
   filtersOpen: false,
@@ -687,9 +693,7 @@ export const useStudio = create<StudioState>((set) => ({
   // One attachment per pipeline: adding to a pipeline already attached
   // widens that attachment.
   agentAskTaken: () => set((s) => ({ agentAskFocused: s.agentAsked })),
-  offerAgent: () =>
-    set((s) => ({ agentBar: s.selection.size > 0 ? s.selection : null })),
-  dismissAgentBar: () => set({ agentBar: null }),
+  dismissAgentBar: () => set((s) => ({ agentBarDismissed: s.selection })),
   openInbox: () => set((s) => ({ inboxAsked: s.inboxAsked + 1 })),
   pointAt: (pointedSectionId) => set({ pointedSectionId }),
   pointAtMany: (pointedIds) => set({ pointedIds }),
@@ -724,8 +728,6 @@ export const useStudio = create<StudioState>((set) => ({
         ...(settled && {
           ...settled,
           selectedAttribute: null,
-          // The bar on the map offers it, as any selection just made.
-          agentBar: settled.selection.size > 0 ? settled.selection : null,
         }),
         ...(fit && { fit: { bounds: fit, nonce: (nonce += 1), follow } }),
         pointedIds: null,
@@ -753,7 +755,8 @@ export const useStudio = create<StudioState>((set) => ({
       return {
         ...before,
         selectedAttribute: null,
-        agentBar: null,
+        // Back to the view before: no bar offers it again.
+        agentBarDismissed: before.selection,
         chatView: null,
         ...(view && {
           fit: {

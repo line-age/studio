@@ -600,10 +600,11 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   of the map names the key ("Hold Cmd to select several"): under the SelectionBar
   when that shows, never by the tools, no border or shadow (the owner, 2026-11-15);
   it takes no click.
-- Every selection made on the map or in the list shows the `SelectionBar` ("Ask the
-  Agent") at the top
-  centre of the map (`AgentBar`, `agentBar` in the store), also when the map has no
-  token.
+- Every selection, whatever made it (the map, the list, a link, the chat), shows the
+  `SelectionBar` ("Ask the Agent") at the top centre of the map, also when the map has
+  no token (`AgentBar`; `agentBarShown` in the store). Esc or Ask puts it away for that
+  selection (`agentBarDismissed`); the next selection brings it back. No caller offers
+  it: a new way to select needs nothing for the bar.
 - In the list, Ctrl or Cmd and a click on a row adds it to the selection or takes it off
   and leaves the map where it is, as the box and Space do. A plain click still selects
   just that row and fits the map.
