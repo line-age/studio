@@ -571,8 +571,8 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   what it opened with gets a small dot and a Reset that puts the old value back, and the
   footer lists what will change ("Will update Diameter on Alder to Birch" / "Will update
   Diameter on 3 sections"). Saving shows an Undo toast. A date field
-  (`panels/date-field.tsx`: day, month or year, with "Originally: …" under it while the
-  typed value still reads as the text the claim opened with, and the Last-before-First
+  (`panels/date-field.tsx`: day, month or year, with "Originally: …" under it once the
+  value is changed from the text the claim opened with, never while it still holds it, and the Last-before-First
   error under Last seen) is disabled with a short note on real store, since store cannot
   yet take a date write from Studio — the simpler of the two options the owner allowed,
   over blocking Save. Build date is the exception: a year typed is saved as status
