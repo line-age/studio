@@ -1,6 +1,6 @@
 import { Suspense, useState } from "react"
 
-import { act, render, screen } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { toast } from "sonner"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -96,7 +96,9 @@ describe("EditSectionsDialog", () => {
       "placeholder",
       "Mixed"
     )
-    expect(screen.getAllByText("Mixed").length).toBeGreaterThan(0)
+    // Said once, as the placeholder: no chip beside it saying it again.
+    const field = screen.getByLabelText("Diameter").closest('[role="group"]')!
+    expect(within(field as HTMLElement).queryByText("Mixed")).toBeNull()
     expect(
       screen.getByRole("button", { name: "Update 2 sections" })
     ).toBeInTheDocument()

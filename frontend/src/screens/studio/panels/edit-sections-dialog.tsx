@@ -13,11 +13,7 @@ import {
 } from "@/components/edit-modal"
 import { Hint } from "@/components/hint"
 import { Badge } from "@/components/ui/badge"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group"
+import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { Input } from "@/components/ui/input"
 import {
   editableAttributes,
@@ -371,13 +367,6 @@ function EditSectionsForm({
                               })
                             }
                           />
-                        )}
-                        {!changed && isMixed && (
-                          <InputGroupAddon align="inline-end">
-                            <Badge variant="outline" className="type-ui-xs">
-                              Mixed
-                            </Badge>
-                          </InputGroupAddon>
                         )}
                       </InputGroup>
                     )}
