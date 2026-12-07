@@ -41,8 +41,8 @@ describe("Studio side panels", () => {
     await renderScreen()
     await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     expect(sidePanels()).toEqual([
-      { name: "pipelines", open: true },
-      { name: "Properties", open: true },
+      { name: "Network", open: true },
+      { name: "Selection", open: true },
     ])
 
     await user.click(
@@ -72,8 +72,8 @@ describe("Studio side panels", () => {
 
     await user.click(screen.getByRole("button", { name: /Agent/ }))
     expect(sidePanels()).toEqual([
-      { name: "agent", open: true },
-      { name: "Properties", open: true },
+      { name: "Agent", open: true },
+      { name: "Selection", open: true },
     ])
   })
 })

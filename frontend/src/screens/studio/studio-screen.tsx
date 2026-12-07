@@ -336,7 +336,6 @@ function Frame({
   children?: ReactNode
 }) {
   const { panel, open, togglePanel, openPanel } = useLeftPanel()
-  const w = useWords()
   const networks = useNetworkSwitch()
   // No switching in the middle of a change: Pick on the map folds its window
   // into a bar, and the top bar is in reach again.
@@ -413,8 +412,9 @@ function Frame({
         <SidePanel
           side="left"
           open={open}
-          // The list is named for what the network calls its lines.
-          label={panel === "pipelines" ? w.lines : panel}
+          // Named as its rail item is, so a screen reader's landmarks read
+          // as the screen does.
+          label={panel === "pipelines" ? "Network" : "Agent"}
           // The list and the Agent each keep their own width.
           storageKey={
             panel === "agent"
@@ -445,7 +445,7 @@ function Frame({
         <SidePanel
           side="right"
           open={rightOpen}
-          label="Properties"
+          label="Selection"
           storageKey="studio.right-panel-width"
           widthToken="--layout-panel-right"
           className="bg-background"

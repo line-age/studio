@@ -75,7 +75,7 @@ async function open() {
   return userEvent.setup()
 }
 
-const agent = () => screen.getByRole("complementary", { name: "agent" })
+const agent = () => screen.getByRole("complementary", { name: "Agent" })
 
 describe("deciding proposals in the Agent", () => {
   it("lists what tools proposed, and a confirm places the section", async () => {

@@ -75,7 +75,7 @@ test("choosing a pipeline shows its sections on the right, across a switch", asy
     .first()
     .click()
   const right = page
-    .getByRole("complementary", { name: "Properties" })
+    .getByRole("complementary", { name: "Selection" })
     .getByRole("heading", { name: "Calder Valley" })
   await expect(right).toBeVisible()
   await expect(page.getByText("Nothing selected")).toBeHidden()

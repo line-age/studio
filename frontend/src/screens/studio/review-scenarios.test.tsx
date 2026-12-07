@@ -305,7 +305,7 @@ describe("reviewing", () => {
     })
     await user.click(await screen.findByRole("menuitem", { name: "Ask" }))
 
-    const agent = screen.getByRole("complementary", { name: "agent" })
+    const agent = screen.getByRole("complementary", { name: "Agent" })
     expect(within(agent).getByText("North line")).toBeVisible()
     expect(within(agent).getByText("South line")).toBeVisible()
     expect(
@@ -324,7 +324,7 @@ describe("reviewing", () => {
     expect(useStudio.getState().agentAttachments).toEqual([
       { pipelineId: "unassigned:ed-1937", sectionIds: ["s-4"] },
     ])
-    const agent = screen.getByRole("complementary", { name: "agent" })
+    const agent = screen.getByRole("complementary", { name: "Agent" })
     expect(within(agent).getByText("Unnamed section")).toBeVisible()
     // On Pipelines, where the edition has no row, it is still attached.
     act(() => useStudio.getState().setScope("pipelines"))

@@ -66,7 +66,7 @@ async function open() {
   return userEvent.setup()
 }
 
-const agent = () => screen.getByRole("complementary", { name: "agent" })
+const agent = () => screen.getByRole("complementary", { name: "Agent" })
 const message = () => within(agent()).getByRole("textbox")
 
 async function openSection(user: ReturnType<typeof userEvent.setup>) {
