@@ -34,7 +34,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div role="listbox" aria-label="Pipelines">
+      <div role="tree" aria-label="Pipelines">
         <Story />
       </div>
     ),
@@ -68,7 +68,7 @@ type Story = StoryObj<typeof meta>
 /** Two found: one by its name, one by its owner, which it says. */
 export const Two: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole("option")).toHaveLength(2)
+    await expect(canvas.getAllByRole("treeitem")).toHaveLength(2)
     await expect(canvas.getByText("Owner: Alder Gas Co.")).toBeVisible()
   },
 }
@@ -85,7 +85,7 @@ export const NoName: Story = {
 export const Many: Story = {
   args: { found: Array.from({ length: 9 }, (_, i) => found(i + 1)) },
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole("option")).toHaveLength(6)
+    await expect(canvas.getAllByRole("treeitem")).toHaveLength(6)
     await expect(canvas.getByText("and 3 more sections")).toBeVisible()
   },
 }

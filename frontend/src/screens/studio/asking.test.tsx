@@ -70,7 +70,7 @@ const agent = () => screen.getByRole("complementary", { name: "agent" })
 const message = () => within(agent()).getByRole("textbox")
 
 async function openSection(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("option", { name: /North line/ }))
+  await user.click(screen.getByRole("treeitem", { name: /North line/ }))
   await user.click(screen.getByRole("treeitem", { name: /Birch to Cedar/ }))
   return within(screen.getByRole("group", { name: "Claims of Birch to Cedar" }))
 }
@@ -93,7 +93,7 @@ beforeEach(() => {
 describe("asking the Agent", () => {
   it("offers Edit, then Edit selected, then Ask, on a section row", async () => {
     const user = await open()
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     const section = screen.getByRole("treeitem", { name: /Birch to Cedar/ })
     // The row is ticked with its pipeline, so the changes are the selection's,
     // under the Edit items (Figma 472:17496).
@@ -137,7 +137,7 @@ describe("asking the Agent", () => {
 
   it("offers the Agent for a selection made in the list", async () => {
     const user = await open()
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     const { selection, agentBar } = useStudio.getState()
     expect(selection.size).toBeGreaterThan(0)
     expect(agentBar).toBe(selection)
@@ -146,7 +146,7 @@ describe("asking the Agent", () => {
   it("offers the Agent for a selection made with the boxes", async () => {
     const user = await open()
     // A section's box in the properties panel.
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     await user.click(
       screen.getByRole("checkbox", { name: "Select Birch to Cedar" })
     )
@@ -258,7 +258,7 @@ describe("asking the Agent", () => {
 
   it("attaches a pipeline's own claim and a source by right click", async () => {
     const user = await open()
-    screen.getByRole("option", { name: /North line/ }).focus()
+    screen.getByRole("treeitem", { name: /North line/ }).focus()
     await user.keyboard("{ArrowRight}")
     const own = screen.getByRole("group", { name: "Claims about North line" })
     const owner = within(own).getAllByText("Owner")[1].closest("div")!

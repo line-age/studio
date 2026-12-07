@@ -182,6 +182,7 @@ export function PipelinesPanel() {
                 name="pipeline-search"
                 role="combobox"
                 aria-label="Search name or code"
+                aria-haspopup="tree"
                 aria-expanded={searching}
                 aria-controls="pipeline-search-results"
                 aria-activedescendant={

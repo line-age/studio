@@ -29,7 +29,8 @@ export function FoundSections({
           items={[{ pipelineId, sectionIds: [match.sectionId] }]}
         >
           <div
-            role="option"
+            role="treeitem"
+            aria-level={2}
             aria-selected={false}
             data-roving
             tabIndex={-1}

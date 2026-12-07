@@ -24,7 +24,7 @@ test("Studio opens on All, with the whole network listed", async ({ page }) => {
   await expect(
     scopeSwitch(page).getByRole("button", { name: "All" })
   ).toHaveAttribute("aria-pressed", "true")
-  await expect(page.getByRole("listbox", { name: "Network" })).toBeVisible()
+  await expect(page.getByRole("tree", { name: "Network" })).toBeVisible()
   await expect(page.getByText("Nothing selected")).toBeVisible()
 })
 
@@ -33,7 +33,7 @@ test("the switch changes the list, and a link keeps it", async ({ page }) => {
   const all = await sectionCount(page)
   await scopeSwitch(page).getByRole("button", { name: "Unplaced" }).click()
   await expect(page).toHaveURL(/[?&]sc=unplaced/)
-  await expect(page.getByRole("listbox", { name: "Unplaced" })).toBeVisible()
+  await expect(page.getByRole("tree", { name: "Unplaced" })).toBeVisible()
   expect(await sectionCount(page)).toBeLessThan(all)
 
   // The address opens the same view.
@@ -41,7 +41,7 @@ test("the switch changes the list, and a link keeps it", async ({ page }) => {
   await expect(
     scopeSwitch(page).getByRole("button", { name: "Unplaced" })
   ).toHaveAttribute("aria-pressed", "true")
-  await expect(page.getByRole("listbox", { name: "Unplaced" })).toBeVisible()
+  await expect(page.getByRole("tree", { name: "Unplaced" })).toBeVisible()
 })
 
 test("a length filter narrows the list, and its chip takes it off", async ({
@@ -71,7 +71,7 @@ test("choosing a pipeline shows its sections on the right, across a switch", asy
 }) => {
   await page.goto("/")
   await page
-    .getByRole("option", { name: /Calder Valley/ })
+    .getByRole("treeitem", { name: /Calder Valley/ })
     .first()
     .click()
   const right = page
@@ -89,7 +89,7 @@ test("a pipeline's sections change in a modal, and the list follows", async ({
   page,
 }) => {
   await page.goto("/")
-  const row = page.getByRole("option").filter({ hasText: "Calder Valley" })
+  const row = page.getByRole("treeitem").filter({ hasText: "Calder Valley" })
   await row.click({ button: "right" })
   // A pipeline is edited, never made again.
   await expect(
@@ -111,7 +111,7 @@ test("a pipeline's sections change in a modal, and the list follows", async ({
 test("a pipeline is renamed in Edit pipeline", async ({ page }) => {
   await page.goto("/")
   await page
-    .getByRole("option")
+    .getByRole("treeitem")
     .filter({ hasText: "Tolland" })
     .click({ button: "right" })
   await page.getByRole("menuitem", { name: "Edit pipeline" }).click()
@@ -120,7 +120,7 @@ test("a pipeline is renamed in Edit pipeline", async ({ page }) => {
   await modal.getByRole("button", { name: "Save" }).click()
   await expect(modal).toBeHidden()
   await expect(
-    page.getByRole("option").filter({ hasText: "Tolland trunk" })
+    page.getByRole("treeitem").filter({ hasText: "Tolland trunk" })
   ).toBeVisible()
 })
 
@@ -128,7 +128,7 @@ test("pointing at a section's row shows no card, and changes nothing", async ({
   page,
 }) => {
   await page.goto("/")
-  await page.getByRole("option", { name: /Calder Valley/ }).click()
+  await page.getByRole("treeitem", { name: /Calder Valley/ }).click()
   const row = page.getByRole("treeitem", { name: /Harlow to Brecken S-0142/ })
   await expect(row).toBeVisible()
   const address = page.url()
@@ -168,13 +168,13 @@ test("the network is switched in the top bar, and the link opens the same one", 
   await page.reload()
   await expect(select).toHaveText("Electricity")
   await expect(
-    page.getByRole("option").filter({ hasText: "Northgate" })
+    page.getByRole("treeitem").filter({ hasText: "Northgate" })
   ).toBeVisible()
 
   await select.click()
   await page.getByRole("menuitemradio", { name: "Natural gas" }).click()
   await expect(
-    page.getByRole("option").filter({ hasText: "Calder Valley" })
+    page.getByRole("treeitem").filter({ hasText: "Calder Valley" })
   ).toBeVisible()
   await expect(page).not.toHaveURL(/net=/)
 })

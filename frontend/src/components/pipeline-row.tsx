@@ -19,6 +19,7 @@ export function PipelineRow({
   statusWide = false,
   expanded,
   onToggle,
+  toggleLabel,
   selected = false,
   checked = selected ? "checked" : "unchecked",
   onCheck,
@@ -39,6 +40,8 @@ export function PipelineRow({
   expanded?: boolean
   /** Opens or closes it. Without it, the row keeps the chevron's room. */
   onToggle?: () => void
+  /** The chevron's name, as the group it opens is named. Needed with `onToggle`. */
+  toggleLabel?: string
   selected?: boolean
   /** How much of the row's sections is selected. Defaults to `selected`. */
   checked?: "unchecked" | "checked" | "indeterminate"
@@ -61,7 +64,11 @@ export function PipelineRow({
       {...props}
     >
       {onToggle ? (
-        <Disclosure expanded={expanded ?? false} onToggle={onToggle} />
+        <Disclosure
+          expanded={expanded ?? false}
+          onToggle={onToggle}
+          label={toggleLabel ?? "Open"}
+        />
       ) : (
         <span aria-hidden="true" className="w-3.5 shrink-0" />
       )}

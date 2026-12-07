@@ -831,8 +831,11 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 - Reading is not selecting. A click on a section in the right panel opens it (or
   closes the one being read) and the map draws it heavier (`sections-reading`); only
   the boxes, the list and the map change the selection.
-- The left list has one row per pipeline or first-seen group and nothing opens under
-  it: a row's sections are listed in the right panel only, so they are never shown
+- The left list is a tree, as the right panel is (`role="tree"`, rows `treeitem`):
+  a pipeline row opens to its own claims (`aria-expanded`) by its chevron
+  (`components/disclosure.tsx`, shared with TreeItem) or ArrowRight and ArrowLeft
+  (`disclosureKey`). It has one row per pipeline or first-seen group and no section
+  opens under it: a row's sections are listed in the right panel only, so they are never shown
   twice. Search is the exception; it lists the sections it found under each hit.
 - Progress is said one way, with its noun, from `derive.ts`: a pipeline "4/6 done", a
   section "2/3 cited" (required claims, by the rule in Settings), a group in no

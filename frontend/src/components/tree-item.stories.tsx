@@ -23,6 +23,7 @@ const meta = {
     trailing: "2/3 cited",
     expanded: false,
     onToggle: fn(),
+    toggleLabel: "Claims of Alder to Birch",
     checkLabel: "Select Alder to Birch",
   },
   parameters: { width: "panel-right" },
@@ -56,8 +57,10 @@ export const Expanded: Story = {
       "aria-expanded": !current.expanded,
     })),
   ],
-  play: async ({ canvas, canvasElement, userEvent, args }) => {
-    await userEvent.click(canvasElement.querySelector("span[aria-hidden]")!)
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Claims of Alder to Birch" })
+    )
     await expect(args.onToggle).toHaveBeenCalledOnce()
     await expect(canvas.getByRole("treeitem")).toHaveAttribute(
       "aria-expanded",

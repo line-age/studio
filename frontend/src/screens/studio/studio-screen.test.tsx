@@ -39,7 +39,7 @@ describe("Studio side panels", () => {
   it("hides both side panels with one button and brings both back", async () => {
     const user = userEvent.setup()
     await renderScreen()
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     expect(sidePanels()).toEqual([
       { name: "pipelines", open: true },
       { name: "Properties", open: true },
@@ -104,7 +104,7 @@ describe("a shared link", () => {
     )
     await renderScreen()
     const s = useStudio.getState()
-    expect(screen.getByRole("listbox", { name: "Pipelines" })).toBeVisible()
+    expect(screen.getByRole("tree", { name: "Pipelines" })).toBeVisible()
     expect(screen.getByRole("button", { name: "Pipelines" })).toHaveAttribute(
       "aria-pressed",
       "true"
@@ -126,7 +126,7 @@ describe("a shared link", () => {
     window.history.replaceState(null, "", "/?l=sections&e=ed-1931&pm=in")
     await renderScreen()
     expect(useStudio.getState().scope).toBe("all")
-    expect(screen.getByRole("listbox", { name: "Network" })).toBeVisible()
+    expect(screen.getByRole("tree", { name: "Network" })).toBeVisible()
     expect(screen.queryByRole("group", { name: "Filters in force" })).toBeNull()
     // The next change writes the address without them.
     act(() => useStudio.getState().setOnlyInView(true))
@@ -139,7 +139,7 @@ describe("a shared link", () => {
     await renderScreen()
     expect([...useStudio.getState().selection]).toEqual(["s-2"])
     expect(useStudio.getState().scope).toBe("all")
-    expect(screen.getByRole("listbox", { name: "Network" })).toBeVisible()
+    expect(screen.getByRole("tree", { name: "Network" })).toBeVisible()
   })
 
   it("ignores what the data does not have, and a broken link", async () => {
@@ -156,7 +156,7 @@ describe("a shared link", () => {
     expect(s.firstSeenEditions).toEqual([])
     expect(s.selection.size).toBe(0)
     expect(screen.queryByRole("group", { name: "Filters in force" })).toBeNull()
-    expect(screen.getByRole("listbox", { name: "Network" })).toBeVisible()
+    expect(screen.getByRole("tree", { name: "Network" })).toBeVisible()
   })
 })
 

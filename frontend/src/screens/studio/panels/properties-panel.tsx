@@ -328,6 +328,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
                       trailing={null}
                       checkLabel={`Select ${sectionLabel(section)}`}
                       onToggle={() => toggleExpanded(section.id)}
+                      toggleLabel={`Claims of ${sectionLabel(section)}`}
                       onClick={() => pick(section)}
                       onKeyDown={(event) => onSectionKeyDown(event, section)}
                     />

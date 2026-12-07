@@ -239,8 +239,11 @@ export function PipelineList({
         >
           <PipelineRow
             id={hit ? `search-hit-${summary.id}` : undefined}
-            role="option"
+            role="treeitem"
+            aria-level={1}
             aria-selected={checked !== "unchecked"}
+            // Only a pipeline opens: to its own claims. An edition has none.
+            aria-expanded={own ? opened : undefined}
             data-roving
             data-pipeline={summary.id}
             tabIndex={summary.id === tabStop ? 0 : -1}
@@ -249,6 +252,7 @@ export function PipelineList({
             checkLabel={`Select ${summary.name}`}
             expanded={own ? opened : undefined}
             onToggle={own ? () => togglePipeline(summary.id) : undefined}
+            toggleLabel={`Claims about ${summary.name}`}
             onCheck={() => toggleRow(summary)}
             className={cn(hit && hit === activeHit && "bg-muted")}
             name={name}
@@ -414,7 +418,8 @@ export function PipelineList({
       <div
         ref={listRef}
         id="pipeline-search-results"
-        role="listbox"
+        role="tree"
+        aria-multiselectable="true"
         aria-label={search ? "Search results" : scopeWords(w)[scope].title}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         onKeyDown={moveRovingFocus}

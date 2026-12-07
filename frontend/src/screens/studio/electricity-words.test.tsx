@@ -59,7 +59,7 @@ async function open() {
   return userEvent.setup()
 }
 
-const line = () => screen.getByRole("option", { name: /Northgate/ })
+const line = () => screen.getByRole("treeitem", { name: /Northgate/ })
 const menuOf = async (
   user: ReturnType<typeof userEvent.setup>,
   target: HTMLElement
@@ -200,7 +200,7 @@ describe("on electricity", () => {
 
   it("says how sure the tool is of a proposed line, beside its name", async () => {
     const user = await open()
-    await user.click(screen.getByRole("option", { name: /Proposed/ }))
+    await user.click(screen.getByRole("treeitem", { name: /Proposed/ }))
     expect(await screen.findByText("Scores 0.84 to 0.90")).toBeVisible()
     expect(screen.getByText("2 of 2 selected")).toBeVisible()
   })

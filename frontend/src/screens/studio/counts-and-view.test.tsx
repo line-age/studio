@@ -88,9 +88,7 @@ async function renderList({
 const allCount = () => statusCount("All")
 
 const rows = () =>
-  within(screen.getByRole("listbox", { name: "Network" })).getAllByRole(
-    "option"
-  )
+  within(screen.getByRole("tree", { name: "Network" })).getAllByRole("treeitem")
 
 beforeEach(() => {
   localStorage.clear()

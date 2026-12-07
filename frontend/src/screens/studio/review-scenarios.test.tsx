@@ -34,10 +34,10 @@ async function open() {
 }
 
 const list = () =>
-  screen.getByRole("listbox", { name: /^(Network|Pipelines|Unplaced)$/ })
+  screen.getByRole("tree", { name: /^(Network|Pipelines|Unplaced)$/ })
 const rows = () =>
   within(list())
-    .getAllByRole("option")
+    .getAllByRole("treeitem")
     .map((row) => row.textContent ?? "")
 const rowOf = (section: string, attribute: string) =>
   within(claimsOf(section))
@@ -69,7 +69,7 @@ describe("reviewing", () => {
       expect.stringContaining("1937 edition"),
     ])
 
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     // Both sections are listed; the one already begun is only dimmed.
     expect(
       screen.getByRole("treeitem", { name: /Alder to Birch/ })
@@ -139,7 +139,7 @@ describe("reviewing", () => {
       expect.stringContaining("1937 edition"),
     ])
 
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     await user.click(screen.getByRole("treeitem", { name: /Birch to Cedar/ }))
     expect(rowOf("Birch to Cedar", "Diameter")).toHaveTextContent("Unknown")
   })
@@ -147,7 +147,7 @@ describe("reviewing", () => {
   it("reads who owned a pipeline, and when, from one of its sections", async () => {
     const user = await open()
     // A pipeline opens in the list to its own claims, each with its period.
-    screen.getByRole("option", { name: /North line/ }).focus()
+    screen.getByRole("treeitem", { name: /North line/ }).focus()
     await user.keyboard("{ArrowRight}")
     const own = screen.getByRole("group", { name: "Claims about North line" })
     expect(own).toHaveTextContent("Alder Gas Co., by 1931")
@@ -187,8 +187,8 @@ describe("reviewing", () => {
       "yew fuel"
     )
     expect(
-      within(screen.getByRole("listbox", { name: "Search results" }))
-        .getAllByRole("option")
+      within(screen.getByRole("tree", { name: "Search results" }))
+        .getAllByRole("treeitem")
         .map((row) => row.textContent)
     ).toEqual([expect.stringContaining("North line")])
   })
@@ -204,7 +204,7 @@ describe("reviewing", () => {
       expect.stringContaining("1937 edition"),
     ])
 
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     await user.click(screen.getByRole("treeitem", { name: /Birch to Cedar/ }))
     const diameter = rowOf("Birch to Cedar", "Diameter")
     expect(diameter).toHaveTextContent("Diameter")
@@ -235,13 +235,13 @@ describe("reviewing", () => {
     // Unplaced: every section in no pipeline, under the edition that first
     // shows it.
     await user.click(screen.getByRole("button", { name: "Unplaced" }))
-    const sections = screen.getByRole("listbox", { name: "Unplaced" })
+    const sections = screen.getByRole("tree", { name: "Unplaced" })
     expect(
       screen.getByRole("combobox", { name: "Search name or code" })
     ).toBeVisible()
     // A group's sections are listed on the right, where they are read.
     await user.click(
-      within(sections).getByRole("option", { name: /1937 edition/ })
+      within(sections).getByRole("treeitem", { name: /1937 edition/ })
     )
     const section = screen.getByRole("treeitem", { name: /Unnamed section/ })
     expect(section).not.toHaveTextContent("cited")
@@ -271,7 +271,7 @@ describe("reviewing", () => {
   it("looks at only the unplaced sections, and keeps what was selected", async () => {
     const user = await open()
     expect(screen.getByRole("heading", { name: "Network" })).toBeVisible()
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     const selected = [...useStudio.getState().selection]
 
     await user.click(screen.getByRole("button", { name: "Unplaced" }))
@@ -298,7 +298,7 @@ describe("reviewing", () => {
 
     await user.pointer({
       keys: "[MouseRight]",
-      target: screen.getByRole("option", { name: /North line/ }),
+      target: screen.getByRole("treeitem", { name: /North line/ }),
     })
     await user.click(await screen.findByRole("menuitem", { name: "Ask" }))
 
@@ -314,7 +314,7 @@ describe("reviewing", () => {
     const user = await open()
     await user.pointer({
       keys: "[MouseRight]",
-      target: screen.getByRole("option", { name: /1937 edition/ }),
+      target: screen.getByRole("treeitem", { name: /1937 edition/ }),
     })
     await user.click(await screen.findByRole("menuitem", { name: "Ask" }))
     // A group is only a way of listing: never "all" of it.

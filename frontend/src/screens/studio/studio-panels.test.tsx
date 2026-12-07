@@ -52,8 +52,8 @@ describe("Studio panels", () => {
     await renderPanels()
     // The screen opens on All: the pipelines, the proposed one, then what
     // is in no pipeline, by edition.
-    const list = screen.getByRole("listbox", { name: "Network" })
-    const rows = within(list).getAllByRole("option")
+    const list = screen.getByRole("tree", { name: "Network" })
+    const rows = within(list).getAllByRole("treeitem")
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining("North line"),
       expect.stringContaining("South line"),
@@ -83,7 +83,7 @@ describe("Studio panels", () => {
     const user = userEvent.setup()
     await renderPanels()
 
-    await user.click(screen.getByRole("option", { name: /P-003/ }))
+    await user.click(screen.getByRole("treeitem", { name: /P-003/ }))
 
     const heading = screen.getByRole("heading", { name: "Unknown name" })
     expect(heading).toBeVisible()
@@ -95,12 +95,11 @@ describe("Studio panels", () => {
     await renderPanels()
     expect(screen.getByText("Nothing selected")).toBeInTheDocument()
 
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
 
-    expect(screen.getByRole("option", { name: /North line/ })).toHaveAttribute(
-      "aria-selected",
-      "true"
-    )
+    expect(
+      screen.getByRole("treeitem", { name: /North line/ })
+    ).toHaveAttribute("aria-selected", "true")
     const tree = screen.getByRole("tree", { name: "Sections of North line" })
     expect(within(tree).getAllByRole("treeitem")).toHaveLength(2)
     expect(useStudio.getState().fit?.bounds).toEqual([0, 10, 2, 11])
@@ -109,7 +108,7 @@ describe("Studio panels", () => {
   it("opens a section to its claims and marks Unknown in words", async () => {
     const user = userEvent.setup()
     await renderPanels()
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     await user.click(screen.getByRole("treeitem", { name: /Birch to Cedar/ }))
 
     const section = screen.getByRole("treeitem", { name: /Birch to Cedar/ })
@@ -136,10 +135,14 @@ describe("Studio panels", () => {
     await renderPanels()
     act(() => useStudio.getState().selectSection("s-3"))
 
-    expect(screen.getByRole("option", { name: /South line/ })).toHaveAttribute(
-      "aria-selected",
-      "true"
-    )
+    expect(
+      within(screen.getByRole("tree", { name: "Network" })).getByRole(
+        "treeitem",
+        {
+          name: /South line/,
+        }
+      )
+    ).toHaveAttribute("aria-selected", "true")
     expect(
       screen.getByRole("treeitem", { name: /Dale to Elm/ })
     ).toHaveAttribute("aria-selected", "true")
@@ -165,7 +168,7 @@ describe("Studio panels", () => {
 
       // Picked in the tree itself: only into view, no jump.
       calls.length = 0
-      await user.click(screen.getByRole("option", { name: /North line/ }))
+      await user.click(screen.getByRole("treeitem", { name: /North line/ }))
       await user.click(screen.getByRole("treeitem", { name: /Birch to Cedar/ }))
       expect(calls.filter((c) => c.id !== null).at(-1)?.block).toBe("nearest")
 
@@ -190,7 +193,7 @@ describe("Studio panels", () => {
     act(() => useStudio.getState().select(["s-1", "s-2"]))
 
     const all = screen.getByRole("checkbox", { name: "Select all sections" })
-    const tree = screen.getByRole("tree")
+    const tree = screen.getByRole("tree", { name: /^Sections of/ })
     const boxes = within(tree).getAllByRole("checkbox")
     expect(all).toBeChecked()
     boxes.forEach((box) => expect(box).toBeChecked())
@@ -212,7 +215,7 @@ describe("Studio panels", () => {
   it("adds pipelines by their boxes and lists them grouped on the right", async () => {
     const user = userEvent.setup()
     await renderPanels()
-    const list = screen.getByRole("listbox", { name: "Network" })
+    const list = screen.getByRole("tree", { name: "Network" })
 
     await user.click(
       within(list).getByRole("checkbox", { name: "Select North line" })
@@ -232,22 +235,22 @@ describe("Studio panels", () => {
     expect(screen.getByText(/^4 of \d+ selected$/)).toBeInTheDocument()
 
     // Unticking one section leaves its pipeline partly selected.
-    const tree = screen.getByRole("tree")
+    const tree = screen.getByRole("tree", { name: /^Sections of/ })
     await user.click(within(tree).getAllByRole("checkbox")[0])
     expect(
       within(list).getByRole("checkbox", { name: "Select North line" })
     ).toHaveAttribute("aria-checked", "mixed")
 
     // A plain click on a row replaces the selection with that pipeline.
-    await user.click(within(list).getByRole("option", { name: /South line/ }))
+    await user.click(within(list).getByRole("treeitem", { name: /South line/ }))
     expect([...useStudio.getState().selection]).toEqual(["s-3", "s-5"])
   })
 
   it("selects a run of rows with Shift, and all or none with the header box", async () => {
     const user = userEvent.setup()
     await renderPanels()
-    const list = screen.getByRole("listbox", { name: "Network" })
-    const rows = within(list).getAllByRole("option")
+    const list = screen.getByRole("tree", { name: "Network" })
+    const rows = within(list).getAllByRole("treeitem")
 
     await user.click(rows[0])
     await user.keyboard("{Shift>}")
@@ -302,7 +305,7 @@ describe("Studio panels", () => {
   it("moves through the list with the arrow keys and selects with Enter", async () => {
     const user = userEvent.setup()
     await renderPanels()
-    const rows = screen.getAllByRole("option")
+    const rows = screen.getAllByRole("treeitem")
     rows[0].focus()
 
     await user.keyboard("{ArrowDown}")
@@ -317,9 +320,9 @@ describe("Studio panels", () => {
     const input = screen.getByRole("combobox", { name: "Search name or code" })
 
     await user.type(input, "cedar")
-    const results = screen.getByRole("listbox", { name: "Search results" })
+    const results = screen.getByRole("tree", { name: "Search results" })
     // The pipeline that holds the match, then the matching section under it.
-    const found = within(results).getAllByRole("option")
+    const found = within(results).getAllByRole("treeitem")
     expect(found).toHaveLength(2)
     expect(found[1]).toHaveTextContent("Birch to Cedar")
 
@@ -367,10 +370,10 @@ describe("Studio panels", () => {
     // What is counted is said: the pipelines, and the sections its rows
     // hold, the one only proposed for a pipeline among them.
     expect(screen.getByText("2 pipelines · 5 sections")).toBeVisible()
-    const pipelines = screen.getByRole("listbox", { name: "Pipelines" })
+    const pipelines = screen.getByRole("tree", { name: "Pipelines" })
     expect(
       within(pipelines)
-        .getAllByRole("option")
+        .getAllByRole("treeitem")
         .map((row) => row.textContent)
     ).toEqual([
       expect.stringContaining("North line"),
@@ -382,10 +385,10 @@ describe("Studio panels", () => {
     await user.click(tabs.getByRole("button", { name: "Unplaced" }))
     expect(screen.getByRole("heading", { name: "Unplaced" })).toBeVisible()
     expect(screen.getByText("1 section")).toBeVisible()
-    const unplaced = screen.getByRole("listbox", { name: "Unplaced" })
+    const unplaced = screen.getByRole("tree", { name: "Unplaced" })
     expect(
       within(unplaced)
-        .getAllByRole("option")
+        .getAllByRole("treeitem")
         .map((row) => row.textContent)
     ).toEqual([expect.stringContaining("1937 edition1")])
     // Editions are not under a heading of their own here.
@@ -396,7 +399,7 @@ describe("Studio panels", () => {
     const user = userEvent.setup()
     await renderPanels()
     const tabs = within(screen.getByRole("group", { name: "Show" }))
-    const list = screen.getByRole("listbox", { name: "Network" })
+    const list = screen.getByRole("tree", { name: "Network" })
     await user.click(
       within(list).getByRole("checkbox", { name: "Select North line" })
     )
@@ -468,8 +471,8 @@ describe("Studio panels", () => {
       useStudio.getState().setDiameters(["12 in"])
     })
     await renderPanels()
-    const list = screen.getByRole("listbox", { name: "Pipelines" })
-    expect(within(list).getAllByRole("option")).toHaveLength(1)
+    const list = screen.getByRole("tree", { name: "Pipelines" })
+    expect(within(list).getAllByRole("treeitem")).toHaveLength(1)
     expect(screen.getByText("1 pipeline · 1 section")).toBeVisible()
   })
 
@@ -483,7 +486,7 @@ describe("Studio panels", () => {
     })
     // All three sections the 1937 edition first shows are selected; then a
     // filter leaves one of them.
-    await user.click(screen.getByRole("option", { name: /1937 edition/ }))
+    await user.click(screen.getByRole("treeitem", { name: /1937 edition/ }))
     act(() => useStudio.getState().setDiameters(["6 in"]))
     expect([...useStudio.getState().selection]).toHaveLength(3)
     // One group for the edition, holding all three: never two with one id.
@@ -491,14 +494,18 @@ describe("Studio panels", () => {
     const headings = screen.getAllByRole("heading", { name: "1937 edition" })
     expect(headings).toHaveLength(1)
     expect(headings[0].parentElement).toHaveTextContent("Not in a pipeline")
-    expect(screen.getAllByRole("treeitem")).toHaveLength(3)
+    expect(
+      within(screen.getByRole("tree", { name: /^Sections of/ })).getAllByRole(
+        "treeitem"
+      )
+    ).toHaveLength(3)
   })
 
   it("says the network is empty on Unplaced, not that all is placed", async () => {
     const network = testNetwork()
     act(() => useStudio.getState().setScope("unplaced"))
     await renderPanels({ ...network, pipelines: [], sections: [] })
-    const list = screen.getByRole("listbox", { name: "Unplaced" })
+    const list = screen.getByRole("tree", { name: "Unplaced" })
     expect(list).toHaveTextContent("This network has no sections.")
     expect(list).not.toHaveTextContent("Every section is in a pipeline.")
   })
@@ -524,7 +531,7 @@ describe("Studio panels", () => {
   it("says why the list is empty: the view, the filters or the search", async () => {
     const user = userEvent.setup()
     await renderPanels()
-    const list = () => screen.getByRole("listbox")
+    const list = () => screen.getByRole("tree")
     // Nothing in the map view while the list follows it (turned on: off by default).
     act(() => {
       useStudio.getState().setOnlyInView(true)
@@ -554,7 +561,7 @@ describe("Studio panels", () => {
       screen.getByRole("combobox", { name: "Search name or code" }),
       "alder"
     )
-    const found = screen.getByRole("option", { name: /Alder to Birch/ })
+    const found = screen.getByRole("treeitem", { name: /Alder to Birch/ })
     expect(found).toHaveTextContent("S-0001")
     found.focus()
     await user.keyboard("{Enter}")
@@ -591,8 +598,8 @@ describe("Studio panels", () => {
       })),
     })
     await user.click(screen.getByRole("button", { name: "Pipelines" }))
-    const list = screen.getByRole("listbox", { name: "Pipelines" })
-    expect(within(list).queryAllByRole("option")).toHaveLength(0)
+    const list = screen.getByRole("tree", { name: "Pipelines" })
+    expect(within(list).queryAllByRole("treeitem")).toHaveLength(0)
     expect(list).toHaveTextContent("No pipelines yet.")
     expect(list).toHaveTextContent("Make pipeline")
     expect(screen.getByText("0 pipelines · 0 sections")).toBeVisible()
@@ -614,9 +621,9 @@ describe("Studio panels", () => {
         proposedMemberships: [],
       })),
     })
-    const list = screen.getByRole("listbox", { name: "Unplaced" })
+    const list = screen.getByRole("tree", { name: "Unplaced" })
     // Only s-3 has that diameter: the 1937 row is one section, not three.
-    const row = within(list).getByRole("option", { name: /1937 edition/ })
+    const row = within(list).getByRole("treeitem", { name: /1937 edition/ })
     expect(row).toHaveTextContent("1937 edition1")
     await user.click(row)
     expect([...useStudio.getState().selection]).toEqual(["s-3"])
@@ -634,9 +641,9 @@ describe("Studio panels", () => {
   it("puts what is in no pipeline last, under its heading, by edition", async () => {
     const user = userEvent.setup()
     await renderPanels()
-    const list = screen.getByRole("listbox", { name: "Network" })
+    const list = screen.getByRole("tree", { name: "Network" })
     expect(list).toHaveTextContent("Not in a pipeline1")
-    const row = within(list).getByRole("option", { name: /1937 edition/ })
+    const row = within(list).getByRole("treeitem", { name: /1937 edition/ })
     await user.click(row)
     expect([...useStudio.getState().selection]).toEqual(["s-4"])
     // A group is not a pipeline: the link does not name one.
@@ -652,12 +659,14 @@ describe("Studio panels", () => {
       ...network,
       sections: network.sections.map((s) => ({ ...s, pipelineId: null })),
     })
-    const list = screen.getByRole("listbox", { name: "Unplaced" })
+    const list = screen.getByRole("tree", { name: "Unplaced" })
     // The list has one row per group and nothing to open under it.
     expect(
       within(list).queryByRole("button", { name: /^List the sections/ })
     ).toBeNull()
-    await user.click(within(list).getByRole("option", { name: /1937 edition/ }))
+    await user.click(
+      within(list).getByRole("treeitem", { name: /1937 edition/ })
+    )
     expect(within(list).queryByText("Unnamed section")).toBeNull()
     const row = screen.getByRole("treeitem", { name: /Unnamed section/ })
     await user.click(row)
@@ -937,11 +946,11 @@ describe("Studio panels", () => {
     expect(
       screen.getByRole("group", { name: "Filters in force" })
     ).toHaveTextContent("Not started")
-    const list = screen.getByRole("listbox", { name: "Network" })
+    const list = screen.getByRole("tree", { name: "Network" })
     // North and South line stay: one of each one's sections is not started.
     expect(
       within(list)
-        .getAllByRole("option")
+        .getAllByRole("treeitem")
         .map((row) => row.textContent)
     ).toEqual([
       expect.stringContaining("North line"),
@@ -953,7 +962,7 @@ describe("Studio panels", () => {
 
     // In the right panel the section that does not match is dimmed.
     await user.click(within(list).getByText("North line"))
-    const tree = screen.getByRole("tree")
+    const tree = screen.getByRole("tree", { name: /^Sections of/ })
     const dimmed = within(tree)
       .getAllByRole("treeitem")
       .filter((row) => row.hasAttribute("data-dimmed"))
@@ -972,14 +981,14 @@ describe("Studio panels", () => {
     const user = userEvent.setup()
     await renderPanels()
     await user.click(screen.getByRole("button", { name: "Filters" }))
-    expect(screen.queryByRole("listbox", { name: "Pipelines" })).toBeNull()
+    expect(screen.queryByRole("tree", { name: "Pipelines" })).toBeNull()
 
     await user.click(screen.getByRole("checkbox", { name: /Diameter/ }))
     // The count is live: three sections have no cited diameter.
     const show = screen.getByRole("button", { name: "Show 3 sections" })
     await user.click(show)
 
-    expect(screen.getByRole("listbox", { name: "Network" })).toBeVisible()
+    expect(screen.getByRole("tree", { name: "Network" })).toBeVisible()
     expect(useStudio.getState().unknownIn).toEqual(["Diameter"])
     expect(
       screen.getByRole("button", { name: /^Filters, \d+ (is|are) on$/ })
@@ -1008,7 +1017,7 @@ describe("Studio panels", () => {
     expect(useStudio.getState().unknownIn).toEqual([])
     expect(useStudio.getState().status).toBe("all")
     await user.click(screen.getByRole("button", { name: "Back to the list" }))
-    expect(screen.getByRole("listbox", { name: "Network" })).toBeVisible()
+    expect(screen.getByRole("tree", { name: "Network" })).toBeVisible()
   })
 })
 
@@ -1016,7 +1025,7 @@ describe("Reading is not selecting", () => {
   it("opens one section after another and keeps the whole pipeline selected", async () => {
     const user = userEvent.setup()
     await renderPanels()
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     expect(useStudio.getState().selection).toEqual(new Set(["s-1", "s-2"]))
 
     await user.click(screen.getByRole("treeitem", { name: /Alder to Birch/ }))
@@ -1033,7 +1042,7 @@ describe("Reading is not selecting", () => {
   it("keeps the selection when a claim is opened", async () => {
     const user = userEvent.setup()
     await renderPanels()
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     await user.click(screen.getByRole("treeitem", { name: /Birch to Cedar/ }))
     const claims = screen.getByRole("group", {
       name: "Claims of Birch to Cedar",
@@ -1064,7 +1073,7 @@ describe("Reading is not selecting", () => {
   it("closes the section being read on a second click", async () => {
     const user = userEvent.setup()
     await renderPanels()
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     const row = () => screen.getByRole("treeitem", { name: /Birch to Cedar/ })
     await user.click(row())
     expect(row()).toHaveAttribute("aria-expanded", "true")
@@ -1076,7 +1085,7 @@ describe("Reading is not selecting", () => {
   it("changes the selection only through the boxes", async () => {
     const user = userEvent.setup()
     await renderPanels()
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     await user.click(
       screen.getByRole("checkbox", { name: "Select Alder to Birch" })
     )
@@ -1097,7 +1106,7 @@ describe("Progress says what it counts", () => {
     ).toBeNull()
 
     act(() => useStudio.getState().togglePipelineOpen("p-1"))
-    const list = screen.getByRole("listbox", { name: "Network" })
+    const list = screen.getByRole("tree", { name: "Network" })
     const own = within(list).getByRole("group", {
       name: "Claims about North line",
     })
@@ -1146,5 +1155,48 @@ describe("the Filters panel's head", () => {
     expect(screen.getByText("None on")).toBeVisible()
     act(() => useStudio.getState().setDiameters(["6 in"]))
     expect(screen.getByText("1 on")).toBeVisible()
+  })
+})
+
+describe("Opening a row under it", () => {
+  it("opens a pipeline by its chevron, which says whether it is open", async () => {
+    const user = userEvent.setup()
+    await renderPanels()
+    const list = screen.getByRole("tree", { name: "Network" })
+    const chevron = within(list).getByRole("button", {
+      name: "Claims about North line",
+    })
+    expect(chevron).toHaveAttribute("aria-expanded", "false")
+    // Kept out of Tab: the row takes the keys, ArrowRight and ArrowLeft.
+    expect(chevron).toHaveAttribute("tabindex", "-1")
+
+    await user.click(chevron)
+    expect(chevron).toHaveAttribute("aria-expanded", "true")
+    expect(
+      within(list).getByRole("group", { name: "Claims about North line" })
+    ).toBeVisible()
+    // Opening is not selecting.
+    expect(useStudio.getState().selection.size).toBe(0)
+
+    await user.click(chevron)
+    expect(
+      within(list).queryByRole("group", { name: "Claims about North line" })
+    ).toBeNull()
+  })
+
+  it("opens a section in the tree by its chevron, which says whether it is open", async () => {
+    const user = userEvent.setup()
+    await renderPanels()
+    act(() => useStudio.getState().select(["s-1", "s-2"]))
+    const tree = screen.getByRole("tree", { name: "Sections of North line" })
+    const chevron = within(tree).getByRole("button", {
+      name: "Claims of Alder to Birch",
+    })
+    expect(chevron).toHaveAttribute("aria-expanded", "false")
+    await user.click(chevron)
+    expect(chevron).toHaveAttribute("aria-expanded", "true")
+    expect(
+      within(tree).getByRole("group", { name: "Claims of Alder to Birch" })
+    ).toBeVisible()
   })
 })

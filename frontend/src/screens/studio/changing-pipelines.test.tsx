@@ -193,7 +193,7 @@ async function rightClick(user: User, target: Element, item: string) {
 
 /** Alder to Birch, ticked alone in North line, right-clicked. */
 async function oneSection(user: User, item: string) {
-  await user.click(screen.getByRole("option", { name: /North line/ }))
+  await user.click(screen.getByRole("treeitem", { name: /North line/ }))
   // Leave one section ticked: the menu then changes that section alone.
   await user.click(
     screen.getByRole("checkbox", { name: "Select Birch to Cedar" })
@@ -202,7 +202,7 @@ async function oneSection(user: User, item: string) {
   return rightClick(user, row, item)
 }
 
-const pipelineRow = () => screen.getByRole("option", { name: /North line/ })
+const pipelineRow = () => screen.getByRole("treeitem", { name: /North line/ })
 
 describe("a section's menu", () => {
   it("offers Edit, Move to a pipeline and Remove from its pipeline, no dots", async () => {
@@ -284,7 +284,7 @@ describe("a section's menu", () => {
     ).toBeTruthy()
     // Back in North line: its row counts both sections again.
     expect(
-      screen.getByRole("option", { name: /North line/ })
+      screen.getByRole("treeitem", { name: /North line/ })
     ).toHaveTextContent(/2$/)
   })
 
@@ -371,7 +371,7 @@ describe("a pipeline row's menu", () => {
     expect(
       await screen.findByText("Updated Name on Calder Valley.")
     ).toBeTruthy()
-    expect(screen.getByRole("option", { name: /Calder Valley/ })).toBeTruthy()
+    expect(screen.getByRole("treeitem", { name: /Calder Valley/ })).toBeTruthy()
   })
 
   it("adds an owner to a pipeline, with why, and says so", async () => {

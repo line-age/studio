@@ -18,6 +18,7 @@ export function TreeItem({
   checked = selected,
   menuTarget = false,
   onToggle,
+  toggleLabel,
   onCheck,
   checkLabel,
   className,
@@ -34,6 +35,8 @@ export function TreeItem({
   /** What an open right-click menu acts on; shown while it is open. */
   menuTarget?: boolean
   onToggle: () => void
+  /** The chevron's name, as the group it opens is named: "Claims of Alder to Birch". */
+  toggleLabel: string
   /** Makes the box clickable on its own. */
   onCheck?: () => void
   /** Accessible name of the box, for example "Select Ash to Birch". */
@@ -49,7 +52,7 @@ export function TreeItem({
       )}
       {...props}
     >
-      <Disclosure expanded={expanded} onToggle={onToggle} />
+      <Disclosure expanded={expanded} onToggle={onToggle} label={toggleLabel} />
       <CheckMark
         value={checked ? "checked" : "unchecked"}
         label={checkLabel}

@@ -20,7 +20,8 @@ const meta = {
   title: "Parts/PipelineRow",
   component: PipelineRow,
   args: {
-    role: "option",
+    role: "treeitem",
+    "aria-level": 1,
     "aria-selected": false,
     name: "North line",
     progress: "4/6 done",
@@ -28,7 +29,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div role="listbox" aria-label="Pipelines">
+      <div role="tree" aria-label="Pipelines">
         <Story />
       </div>
     ),
@@ -41,7 +42,7 @@ type Story = StoryObj<typeof meta>
 /** A pipeline with its progress. */
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("option")).toHaveTextContent(
+    await expect(canvas.getByRole("treeitem")).toHaveTextContent(
       "North line4/6 done"
     )
   },
@@ -67,10 +68,8 @@ export const PartlySelected: Story = {
 /** Reached by ticking the box: the row is added to the selection. */
 export const Ticked: Story = {
   args: { onCheck: fn() },
-  // Two findings, reported and not failed until decided: muted-foreground on
-  // the selected row is 2.77:1 (a token question for Figma), and the box is a
-  // checkbox inside the option, which axe calls nested-interactive (the list
-  // in the app is built the same way).
+  // Token question for Figma: muted-foreground on the selected row
+  // (selected) is 2.77:1, under AA 4.5. Reported, not failed.
   parameters: { a11y: { test: "todo" } },
   decorators: [
     controlled<ComponentProps<typeof PipelineRow>>("onCheck", (current) => ({
@@ -88,16 +87,24 @@ export const Ticked: Story = {
 
 /** A pipeline with claims of its own opens to them with the chevron. */
 export const Expandable: Story = {
-  args: { expanded: false, onToggle: fn() },
+  args: {
+    expanded: false,
+    onToggle: fn(),
+    toggleLabel: "Claims about North line",
+  },
   decorators: [
     controlled<ComponentProps<typeof PipelineRow>>("onToggle", (current) => ({
       expanded: !current.expanded,
     })),
   ],
-  play: async ({ canvasElement, userEvent, args }) => {
-    const chevron = canvasElement.querySelector("span[aria-hidden]")!
+  play: async ({ canvas, userEvent, args }) => {
+    const chevron = canvas.getByRole("button", {
+      name: "Claims about North line",
+    })
+    await expect(chevron).toHaveAttribute("aria-expanded", "false")
     await userEvent.click(chevron)
     await expect(args.onToggle).toHaveBeenCalledOnce()
+    await expect(chevron).toHaveAttribute("aria-expanded", "true")
   },
 }
 
