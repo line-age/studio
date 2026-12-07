@@ -5,7 +5,6 @@ import { GroupLabel } from "@/components/group-label"
 import { Icon } from "@/components/icons/icon"
 import { WarningMark } from "@/components/warning-mark"
 import { Hint } from "@/components/hint"
-import { ProposalLink } from "@/components/proposal-link"
 import { SourceCard } from "@/components/source-card"
 import { StatusLabel } from "@/components/status-label"
 import { Button } from "@/components/ui/button"
@@ -66,38 +65,16 @@ import { useWords } from "../words-context"
  * panel and from a source in an Agent's answer. Read only.
  */
 
-/** Under a proposal: asks the Agent what is proposed and why. Decides nothing. */
-function AskAboutProposals({ refs }: { refs: AgentRef[] }) {
+/**
+ * Asks the Agent about this fact: what is proposed and why, or, with nothing
+ * proposed, what could be looked for. Decides nothing; the window steps aside
+ * for the Agent. One plain button wherever it shows: the group heading already
+ * says Proposed.
+ */
+function AskAboutThis({ refs, words }: { refs: AgentRef[]; words: string }) {
   const askAgent = useAskAgent()
   const closeCitation = useStudio((s) => s.closeCitation)
   if (refs.length === 0) return null
-  return (
-    <ProposalLink
-      badge="Proposed"
-      onClick={() => {
-        // The question goes to the Agent's panel: the pop-up steps aside.
-        closeCitation()
-        askAgent([], { refs, words: STARTERS.proposed })
-      }}
-    >
-      Ask the Agent about this
-    </ProposalLink>
-  )
-}
-
-/**
- * Under an Unknown with nothing proposed: the way on is to ask what could be
- * looked for. Decides nothing; the window steps aside for the Agent.
- */
-function AskAboutUnknown({
-  section,
-  attribute,
-}: {
-  section: Section
-  attribute: string
-}) {
-  const askAgent = useAskAgent()
-  const closeCitation = useStudio((s) => s.closeCitation)
   return (
     <Button
       variant="outline"
@@ -105,12 +82,7 @@ function AskAboutUnknown({
       className="self-start"
       onClick={() => {
         closeCitation()
-        askAgent([], {
-          refs: [
-            { kind: "claim", owner: "section", ownerId: section.id, attribute },
-          ],
-          words: STARTERS.lookFor,
-        })
+        askAgent([], { refs, words })
       }}
     >
       <Icon name="ask" />
@@ -357,7 +329,17 @@ function ClaimBody({
                   : "No source yet."}
           </p>
           {proposed.length === 0 && ends.length === 0 && (
-            <AskAboutUnknown section={section} attribute={claim.attribute} />
+            <AskAboutThis
+              refs={[
+                {
+                  kind: "claim",
+                  owner: "section",
+                  ownerId: section.id,
+                  attribute: claim.attribute,
+                },
+              ]}
+              words={STARTERS.lookFor}
+            />
           )}
         </>
       ) : (
@@ -414,8 +396,9 @@ function ClaimBody({
           {ends.map((end) => (
             <Hint key={end.id}>{proposedEndWords(end)}</Hint>
           ))}
-          <AskAboutProposals
+          <AskAboutThis
             refs={proposalRefs(section, claim.attribute, details)}
+            words={STARTERS.proposed}
           />
         </div>
       )}
@@ -448,7 +431,10 @@ function PipelineBody({ section }: { section: Section }) {
               </Hint>
             ) : null
           })}
-          <AskAboutProposals refs={membershipRefs(section)} />
+          <AskAboutThis
+            refs={membershipRefs(section)}
+            words={STARTERS.proposed}
+          />
         </div>
       )}
       <Hint className="type-ui-xs">

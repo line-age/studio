@@ -79,7 +79,7 @@ describe("evidence in the right panel", () => {
       within(detail)
         .getAllByRole("button")
         .map((button) => button.textContent)
-    ).toEqual(["ProposedAsk the Agent about this"])
+    ).toEqual(["Ask the Agent about this"])
   })
 
   it("marks a section with a proposed end as waiting for a decision", async () => {

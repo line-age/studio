@@ -267,7 +267,7 @@ describe("reviewing", () => {
       within(detail)
         .getAllByRole("button")
         .map((button) => button.textContent)
-    ).toEqual(["ProposedAsk the Agent about this"])
+    ).toEqual(["Ask the Agent about this"])
     expect(window.location.search).toContain("sc=unplaced")
   })
 
