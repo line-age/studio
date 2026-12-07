@@ -347,9 +347,8 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
                           selected && selectedAttribute === PIPELINE_ROW
                         const choose = () => {
                           selectAttribute(section.id, PIPELINE_ROW, true)
-                          // Unknown with nothing proposed: nothing to show.
-                          if (pipeline || proposed.length > 0)
-                            openCitation(section.id, PIPELINE_ROW)
+                          // In none and none proposed, the window says so.
+                          openCitation(section.id, PIPELINE_ROW)
                         }
                         return (
                           <>
@@ -512,10 +511,9 @@ function SectionClaimRows({
             value.attribute,
             ends.flatMap((end) => end.geometry ?? [])
           )
-          // A claim opens where it comes from; Unknown with nothing
-          // proposed has nothing to show (the owner, 2026-11-22).
-          if (value.value !== null || value.proposals + ends.length > 0)
-            openCitation(section.id, value.attribute)
+          // Every claim opens its window; an Unknown with nothing proposed
+          // says so there and offers Edit and Ask (plan 008, 1.5).
+          openCitation(section.id, value.attribute)
         }
         return (
           <AddToAgentMenu

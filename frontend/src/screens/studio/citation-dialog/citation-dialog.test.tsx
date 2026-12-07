@@ -152,3 +152,18 @@ describe("the sources pop-up", () => {
     }
   })
 })
+
+describe("an Unknown fact with nothing proposed", () => {
+  it("opens its window too: no source yet, and Ask the Agent about this", async () => {
+    const { user } = await openClaim("Owner")
+    expect(dialog()).toHaveAccessibleName("Owner")
+    expect(dialog()).toHaveTextContent("No source yet.")
+
+    await user.click(
+      within(dialog()).getByRole("button", { name: "Ask the Agent about this" })
+    )
+    // The question goes to the Agent; the window steps aside.
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(useStudio.getState().agentAsked).toBeGreaterThan(0)
+  })
+})

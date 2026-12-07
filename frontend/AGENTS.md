@@ -630,7 +630,9 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   this window, 2026-11-29), one line each with how many sources; a click swaps the
   window to that one. Edit (the section's Edit window, only for a fact it can change),
   Show on map and Done close it, back to the row. A claim that
-  is Unknown with nothing proposed opens nothing (Ask is in its menu). The Pipeline
+  is Unknown with nothing proposed opens it too: "No source yet." and "Ask the Agent
+  about this" (the question "What could we look for here?"); every row that reacts
+  to the pointer opens something. The Pipeline
   row opens the same pop-up with which pipeline and why. A source pill in an Agent's
   answer opens it too.
 - Notes are off the screen for now (owner, 2026-11-12): no pins, no layer row. The

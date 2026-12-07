@@ -84,6 +84,40 @@ function AskAboutProposals({ refs }: { refs: AgentRef[] }) {
   )
 }
 
+/**
+ * Under an Unknown with nothing proposed: the way on is to ask what could be
+ * looked for. Decides nothing; the window steps aside for the Agent.
+ */
+function AskAboutUnknown({
+  section,
+  attribute,
+}: {
+  section: Section
+  attribute: string
+}) {
+  const askAgent = useAskAgent()
+  const closeCitation = useStudio((s) => s.closeCitation)
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="self-start"
+      onClick={() => {
+        closeCitation()
+        askAgent([], {
+          refs: [
+            { kind: "claim", owner: "section", ownerId: section.id, attribute },
+          ],
+          words: STARTERS.lookFor,
+        })
+      }}
+    >
+      <Icon name="ask" />
+      Ask the Agent about this
+    </Button>
+  )
+}
+
 /** What a source does for the claim, a map's edition, and where in it. */
 function whereWords(citation: Citation): string | undefined {
   const parts = [
@@ -310,14 +344,21 @@ function ClaimBody({
         </p>
       )}
       {accepted.length === 0 ? (
-        <p className="flex items-center gap-2 type-ui-xs text-muted-foreground">
-          <StatusLabel status="unknown" size="sm" />
-          {readFromStatus
-            ? "No status claim says when it was built."
-            : ends.some((end) => end.kind === "end")
-              ? "No accepted claim yet. Confirming cites both editions."
-              : "No accepted claim yet."}
-        </p>
+        <>
+          <p className="flex items-center gap-2 type-ui-xs text-muted-foreground">
+            <StatusLabel status="unknown" size="sm" />
+            {readFromStatus
+              ? "No status claim says when it was built."
+              : ends.some((end) => end.kind === "end")
+                ? "No accepted claim yet. Confirming cites both editions."
+                : proposed.length > 0
+                  ? "No accepted claim yet."
+                  : "No source yet."}
+          </p>
+          {proposed.length === 0 && ends.length === 0 && (
+            <AskAboutUnknown section={section} attribute={claim.attribute} />
+          )}
+        </>
       ) : (
         <EntryGroup
           label={
