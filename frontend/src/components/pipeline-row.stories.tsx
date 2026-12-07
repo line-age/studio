@@ -108,14 +108,16 @@ export const Expandable: Story = {
   },
 }
 
-/** No source names it: the orange Unknown name, its code said aloud. */
+/** No source names it: the orange Unknown name, its code beside it, so two such rows differ. */
 export const UnknownName: Story = {
   name: "Unknown name",
   args: {
     name: (
-      <span>
+      <span className="flex min-w-0 items-baseline gap-1.5">
         <StatusLabel status="unknown">Unknown name</StatusLabel>
-        <span className="sr-only">, P-0031</span>
+        <span className="truncate type-ui-mono-xs text-muted-foreground">
+          P-0031
+        </span>
       </span>
     ),
     checkLabel: "Select P-0031",

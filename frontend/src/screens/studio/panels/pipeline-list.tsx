@@ -202,12 +202,15 @@ export function PipelineList({
     const found = hit?.sections ?? []
     const own = summary.pipeline ?? null
     const opened = own !== null && openPipelines.has(summary.id)
-    // A pipeline no source names says so, and goes by its code.
+    // A pipeline no source names says so, and shows its code beside it, as
+    // the right panel's heading does: two such rows never look the same.
     const name =
       summary.pipeline && summary.pipeline.name === null ? (
-        <span title={summary.code ?? undefined} className="flex min-w-0">
+        <span className="flex min-w-0 items-baseline gap-1.5">
           <StatusLabel status="unknown">Unknown name</StatusLabel>
-          <span className="sr-only">, {summary.code}</span>
+          <span className="truncate type-ui-mono-xs text-muted-foreground">
+            {summary.code}
+          </span>
         </span>
       ) : (
         summary.label
