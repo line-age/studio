@@ -382,6 +382,29 @@ export function inheritedWords(featureIds: readonly string[]): string {
   return `From ${which}, which a person linked to this section: its history. Each stays its own record.`
 }
 
+/** Store's status words as a person reads them. */
+const STATUS_WORDS: Record<string, string> = {
+  under_construction: "Under construction",
+  operational: "In operation",
+}
+
+/**
+ * A status as a row, a card and Build date say it: "In operation", never
+ * store's "operational". A word not listed reads with its first letter up
+ * and no underscores.
+ */
+export function statusWords(value: string): string {
+  const known = STATUS_WORDS[value]
+  if (known) return known
+  const plain = value.replaceAll("_", " ")
+  return plain.charAt(0).toUpperCase() + plain.slice(1)
+}
+
+/** A claim's value as it is shown: a status in words, anything else as it is. */
+export function valueWords(attribute: string, value: string): string {
+  return attribute === "Status" ? statusWords(value) : value
+}
+
 /** The source Studio saves a value typed by hand under: no source is cited. */
 export const BY_HAND_SOURCE = "Studio edit"
 

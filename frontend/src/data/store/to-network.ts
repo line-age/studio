@@ -8,7 +8,7 @@ import {
 } from "@/data/network-words"
 import { buildDateOf, factRow, FROM_PIPELINE_KEYS } from "../facts"
 import { shortId } from "../short-id"
-import { shownBy, yearOf } from "../evidence"
+import { shownBy, statusWords, yearOf } from "../evidence"
 import {
   citationRoles,
   parseNetwork,
@@ -272,13 +272,13 @@ function valueOf(c: Stated): string | null {
  * A status as a map can support it. "operational" cited to a map that shows
  * the line says only that the line was drawn by that map's date.
  */
-function statusWords(c: Stated): string | null {
+function statusRowWords(c: Stated): string | null {
   const text = valueOf(c)
   if (text !== "operational" || c.shownAsOf === null) return text
   return shownBy({ source: "", role: "map_shows", asOf: c.shownAsOf }) ?? text
 }
 
-const wordsFor = (key: string) => (key === "status" ? statusWords : valueOf)
+const wordsFor = (key: string) => (key === "status" ? statusRowWords : valueOf)
 
 /**
  * The accepted claims behind one claim row that have words to show: the
@@ -620,12 +620,6 @@ function editionsOf(
   return ids.length > 0 ? ids : [editions[0].id]
 }
 
-/** Store's two status words Build date reads, as its cards say them. */
-const STATUS_WORDS: Record<string, string> = {
-  under_construction: "Under construction",
-  operational: "In operation",
-}
-
 /**
  * Build date from the accepted status claims behind the Status row, as
  * facts.ts reads it. A status with a map's date counts as cited only to a
@@ -849,7 +843,7 @@ export function toDetail(
           entries: from.map((c) =>
             entryOf(
               c,
-              STATUS_WORDS[c.value_text ?? ""] ?? c.value_text ?? "",
+              statusWords(c.value_text ?? ""),
               "accepted",
               inScope
             )

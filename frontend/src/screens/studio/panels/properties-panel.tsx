@@ -26,7 +26,12 @@ import {
   type SelectionGroup,
   summaryProgress,
 } from "@/data/derive"
-import { citedCount, PIPELINE_ROW, proposedEndsFor } from "@/data/evidence"
+import {
+  citedCount,
+  PIPELINE_ROW,
+  proposedEndsFor,
+  valueWords,
+} from "@/data/evidence"
 import { useSectionDetail } from "@/data/detail-store"
 import type { Geometry, Section, SectionLink } from "@/data/schema"
 import { Button } from "@/components/ui/button"
@@ -542,7 +547,11 @@ function SectionClaimRows({
               data-roving
               tabIndex={-1}
               label={value.attribute}
-              value={value.value}
+              value={
+                value.value === null
+                  ? null
+                  : valueWords(value.attribute, value.value)
+              }
               notice={value.notice}
               sources={citedCount(claim?.citations)}
               sourcesLoading={status === "loading"}

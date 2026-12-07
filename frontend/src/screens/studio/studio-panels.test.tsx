@@ -1216,3 +1216,16 @@ describe("the search's count", () => {
     expect(screen.getByText("No matches")).toBeVisible()
   })
 })
+
+describe("a status, in words", () => {
+  it("reads In operation, never store's word operational", async () => {
+    await renderPanels()
+    act(() => useStudio.getState().select(["s-1"]))
+    const claims = screen.getByRole("group", { name: "Claims of Alder to Birch" })
+    const status = within(claims)
+      .getAllByRole("treeitem")
+      .find((item) => item.textContent?.startsWith("Status"))!
+    expect(status).toHaveTextContent("In operation")
+    expect(status).not.toHaveTextContent("operational")
+  })
+})

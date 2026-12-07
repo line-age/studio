@@ -39,6 +39,7 @@ import {
   roleWords,
   shortDay,
   sourceKindWords,
+  valueWords,
 } from "@/data/evidence"
 import { contradiction, entriesOf, FROM_PIPELINE_KEYS } from "@/data/facts"
 import { attributeStoreKey } from "@/data/store/to-network"
@@ -221,7 +222,7 @@ function EntryCard({
   ) : undefined
   return (
     <ClaimCard
-      value={entry.value}
+      value={entry.value && valueWords(attribute, entry.value)}
       mark={notice ? <WarningMark why={notice} /> : undefined}
       proposed={entry.state === "proposed"}
       details={entryDetails(entry, appliesTo)}
