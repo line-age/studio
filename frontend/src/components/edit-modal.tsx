@@ -1,5 +1,6 @@
 import type { FormEvent, ReactNode } from "react"
 
+import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -10,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { InputGroupAddon, InputGroupButton } from "@/components/ui/input-group"
 import { cn } from "@/lib/utils"
 
 /*
@@ -101,11 +103,13 @@ export function EditModalBody({
 
 /**
  * One field: the label on the left at 96, the control on the right, and a
- * rule's words under it when it breaks one.
+ * rule's words under it when it breaks one. A field changed from what it
+ * opened with shows a small dot after its label.
  */
 export function EditModalField({
   id,
   label,
+  changed = false,
   error,
   hint,
   children,
@@ -113,6 +117,8 @@ export function EditModalField({
   /** The control's id, for the label. */
   id: string
   label: ReactNode
+  /** Changed from what the window opened with: the dot after the label. */
+  changed?: boolean
   /** A rule the value breaks, in words. */
   error?: string
   /** A quiet line under the control. */
@@ -127,6 +133,12 @@ export function EditModalField({
           className="flex w-24 shrink-0 items-center gap-1.5 type-ui-xs text-muted-foreground"
         >
           {label}
+          {changed && (
+            <span
+              aria-hidden="true"
+              className="size-1.5 shrink-0 rounded-full bg-ring"
+            />
+          )}
         </label>
         <div className="min-w-0 flex-1">{children}</div>
       </div>
@@ -139,6 +151,28 @@ export function EditModalField({
         <p className="pl-27 type-ui-xs text-muted-foreground">{hint}</p>
       )}
     </div>
+  )
+}
+
+/**
+ * Puts a changed field back as it opened: the Reset at the end of its input
+ * (an `InputGroup`), shown only while the field is changed.
+ */
+export function EditModalReset({
+  field,
+  onReset,
+}: {
+  /** The field's name, for the button's spoken name: "Reset Diameter". */
+  field: string
+  onReset: () => void
+}) {
+  return (
+    <InputGroupAddon align="inline-end">
+      <InputGroupButton aria-label={`Reset ${field}`} onClick={onReset}>
+        <Icon name="undo" className="size-3" />
+        Reset
+      </InputGroupButton>
+    </InputGroupAddon>
   )
 }
 

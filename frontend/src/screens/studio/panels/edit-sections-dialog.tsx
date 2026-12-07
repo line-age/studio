@@ -9,13 +9,13 @@ import {
   EditModalField,
   EditModalFooter,
   EditModalHeader,
+  EditModalReset,
 } from "@/components/edit-modal"
 import { Hint } from "@/components/hint"
 import { Badge } from "@/components/ui/badge"
 import {
   InputGroup,
   InputGroupAddon,
-  InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { Input } from "@/components/ui/input"
@@ -316,17 +316,8 @@ function EditSectionsForm({
                   <EditModalField
                     key={attribute}
                     id={fieldId}
-                    label={
-                      <>
-                        {attribute}
-                        {changed && (
-                          <span
-                            aria-hidden="true"
-                            className="size-1.5 shrink-0 rounded-full bg-ring"
-                          />
-                        )}
-                      </>
-                    }
+                    label={attribute}
+                    changed={changed}
                     // A date field says its own mistake, under its own parts.
                     error={isDate ? undefined : fieldError}
                     hint={
@@ -370,21 +361,16 @@ function EditSectionsForm({
                           }
                         />
                         {changed && (
-                          <InputGroupAddon align="inline-end">
-                            <InputGroupButton
-                              aria-label={`Reset ${attribute}`}
-                              onClick={() =>
-                                setFields((prev) => {
-                                  const next = { ...prev }
-                                  delete next[attribute]
-                                  return next
-                                })
-                              }
-                            >
-                              <Icon name="undo" className="size-3" />
-                              Reset
-                            </InputGroupButton>
-                          </InputGroupAddon>
+                          <EditModalReset
+                            field={attribute}
+                            onReset={() =>
+                              setFields((prev) => {
+                                const next = { ...prev }
+                                delete next[attribute]
+                                return next
+                              })
+                            }
+                          />
                         )}
                         {!changed && isMixed && (
                           <InputGroupAddon align="inline-end">
