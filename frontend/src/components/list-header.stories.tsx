@@ -35,23 +35,30 @@ export const NoBox: Story = {
 export const Sortable: Story = {
   args: {
     sorted: "ascending",
-    sortLabel: "Pipeline order: first first. Reverse it",
+    sortLabel: "Pipeline, in list order. Reverse the list",
     onSort: fn(),
     trailing: "Progress",
   },
   decorators: [
     controlled<ComponentProps<typeof ListHeader>>("onSort", (current) => ({
       sorted: current.sorted === "descending" ? "ascending" : "descending",
-      sortLabel: `Pipeline order: ${current.sorted === "descending" ? "first first" : "last first"}. Reverse it`,
+      sortLabel:
+        current.sorted === "descending"
+          ? "Pipeline, in list order. Reverse the list"
+          : "Pipeline, reversed. Put the list back in order",
     })),
   ],
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(
-      canvas.getByRole("button", { name: /first first. Reverse it/ })
+      canvas.getByRole("button", {
+        name: "Pipeline, in list order. Reverse the list",
+      })
     )
     await expect(args.onSort).toHaveBeenCalledOnce()
     await expect(
-      canvas.getByRole("button", { name: /last first. Reverse it/ })
+      canvas.getByRole("button", {
+        name: "Pipeline, reversed. Put the list back in order",
+      })
     ).toBeVisible()
   },
 }

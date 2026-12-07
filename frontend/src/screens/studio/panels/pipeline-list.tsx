@@ -369,7 +369,11 @@ export function PipelineList({
       <ListHeader
         label={column}
         sorted={descending ? "descending" : "ascending"}
-        sortLabel={`${column} order: ${descending ? "last first" : "first first"}. Reverse it`}
+        sortLabel={
+          descending
+            ? `${column}, reversed. Put the list back in order`
+            : `${column}, in list order. Reverse the list`
+        }
         onSort={() => setDescending((d) => !d)}
         trailing={
           <span className="flex items-center gap-1.5">

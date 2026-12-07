@@ -1231,3 +1231,28 @@ describe("a status, in words", () => {
     expect(status).not.toHaveTextContent("operational")
   })
 })
+
+describe("the list's order", () => {
+  it("says the order it is in and what a press does, in words", async () => {
+    const user = userEvent.setup()
+    await renderPanels()
+    const tree = screen.getByRole("tree", { name: /^Network/ })
+    const names = () =>
+      within(tree)
+        .getAllByRole("treeitem")
+        .map((row) => row.getAttribute("aria-label") ?? row.textContent)
+    const before = names()
+    await user.click(
+      screen.getByRole("button", {
+        name: "Pipeline or edition, in list order. Reverse the list",
+      })
+    )
+    expect(names()).not.toEqual(before)
+    await user.click(
+      screen.getByRole("button", {
+        name: "Pipeline or edition, reversed. Put the list back in order",
+      })
+    )
+    expect(names()).toEqual(before)
+  })
+})
