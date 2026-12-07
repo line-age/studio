@@ -841,12 +841,7 @@ export function toDetail(
           proposals: [],
           // Its cards are the status claims it is read from.
           entries: from.map((c) =>
-            entryOf(
-              c,
-              statusWords(c.value_text ?? ""),
-              "accepted",
-              inScope
-            )
+            entryOf(c, statusWords(c.value_text ?? ""), "accepted", inScope)
           ),
         }
       }

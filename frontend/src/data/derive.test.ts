@@ -22,7 +22,6 @@ import {
   buildYearSpan,
   companiesOf,
   companyCounts,
-  datedValue,
   editionRows,
   inScope,
   ownersBySection,
@@ -152,12 +151,12 @@ describe("summarise", () => {
   it("lists a pipeline's claims, one row per period, Unknown where none", () => {
     const [north, south] = network.pipelines
     expect(
-      pipelineClaims(north).map((c) => [c.attribute, datedValue(c)])
+      pipelineClaims(north).map((c) => [c.attribute, c.value, c.valid])
     ).toEqual([
-      ["Name", null],
-      ["Owner", "Alder Gas Co., by 1931"],
-      ["Owner", "Yew Fuel Co., from 1936"],
-      ["Operator", null],
+      ["Name", null, undefined],
+      ["Owner", "Alder Gas Co.", "../1931"],
+      ["Owner", "Yew Fuel Co.", "1936/.."],
+      ["Operator", null, undefined],
     ])
     expect(pipelineClaims(south).map((c) => c.value)).toEqual([
       null,

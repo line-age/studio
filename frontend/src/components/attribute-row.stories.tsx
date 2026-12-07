@@ -42,6 +42,30 @@ export const Unknown: Story = {
   },
 }
 
+/** A value that holds for a period: the period muted after it, apart from the name. */
+export const WithPeriod: Story = {
+  name: "With period",
+  args: { label: "Owner", value: "Alder Gas Co.", period: "by 1931" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Alder Gas Co.")).toBeVisible()
+    await expect(canvas.getByText("by 1931")).toBeVisible()
+  },
+}
+
+/** A long value with a period: the value is cut, the period stays whole. */
+export const LongValueWithPeriod: Story = {
+  name: "Long value with period",
+  args: {
+    label: "Owner",
+    value:
+      "Example Natural Gas Transmission Company of the Northern Plains; Sample Fuel Co.",
+    period: "from 1936",
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("from 1936")).toBeVisible()
+  },
+}
+
 /** A proposal waits on the claim: the purple badge before the source count. */
 export const Proposal: Story = {
   args: { proposals: 1 },

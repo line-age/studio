@@ -150,8 +150,11 @@ describe("reviewing", () => {
     screen.getByRole("treeitem", { name: /North line/ }).focus()
     await user.keyboard("{ArrowRight}")
     const own = screen.getByRole("group", { name: "Claims about North line" })
-    expect(own).toHaveTextContent("Alder Gas Co., by 1931")
-    expect(own).toHaveTextContent("Yew Fuel Co., from 1936")
+    // The period stands apart from the value, never read as part of the name.
+    expect(within(own).getByText("Alder Gas Co.")).toBeVisible()
+    expect(within(own).getByText("by 1931")).toBeVisible()
+    expect(within(own).getByText("Yew Fuel Co.")).toBeVisible()
+    expect(within(own).getByText("from 1936")).toBeVisible()
     // No source names it or its operator: both Unknown, in words.
     expect(own).toHaveTextContent("NameUnknown")
     expect(own).toHaveTextContent("OperatorUnknown")

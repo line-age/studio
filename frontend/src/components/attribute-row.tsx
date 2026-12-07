@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils"
 export function AttributeRow({
   label,
   value,
+  period,
   sources = 0,
   sourcesLoading = false,
   proposals = 0,
@@ -29,6 +30,8 @@ export function AttributeRow({
   label: ReactNode
   /** null is Unknown. */
   value: string | null
+  /** When the value holds ("by 1931"), muted after it, never part of it. */
+  period?: string
   sources?: number
   /** The sources are not read yet. */
   sourcesLoading?: boolean
@@ -62,6 +65,11 @@ export function AttributeRow({
           <StatusLabel status="unknown" size="sm" />
         ) : (
           <span className="truncate type-ui-sm">{value}</span>
+        )}
+        {value !== null && period !== undefined && (
+          <span className="shrink-0 type-ui-xs text-muted-foreground">
+            {period}
+          </span>
         )}
         {notice !== undefined && <WarningMark why={notice} />}
       </span>

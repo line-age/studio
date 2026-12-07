@@ -1,6 +1,5 @@
 import { GAS_WORDS, wordsOf, type NetworkWords } from "./network-words"
 import { buildSpanOf } from "./facts"
-import { formatValid } from "./evidence"
 import { withClaims, withDerivedRows } from "./schema"
 import type {
   Claim,
@@ -229,14 +228,6 @@ export function pipelineClaims(pipeline: Pipeline): Claim[] {
       ? claims
       : [{ attribute, value: null, citations: [], proposals: [] }]
   })
-}
-
-/** A claim's value with the period it holds for: "Alder Gas Co., by 1931". */
-export function datedValue(claim: Claim): string | null {
-  if (claim.value === null) return null
-  return claim.valid === undefined
-    ? claim.value
-    : `${claim.value}, ${formatValid(claim.valid)}`
 }
 
 /** For each section in a pipeline, the owners its pipeline is cited as having. */

@@ -446,8 +446,9 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   progress column: an edition has neither. On All, where pipelines and editions are
   listed together, an edition's row leaves those two cells empty.
 - A pipeline's own claims are name, owner and operator. The right panel shows them
-  above its sections when one pipeline is selected (`pipelineClaims`, `datedValue`:
-  "Alder Gas Co., by 1931"; an owner that changed is two rows; a contradicting pair is
+  above its sections when one pipeline is selected (`pipelineClaims`; the value,
+  then its period muted apart, "Alder Gas Co." "by 1931", never one string that reads
+  as the name; an owner that changed is two rows; a contradicting pair is
   marked). A section has a Pipeline row: the pipeline's name, "Not yet <code>'s" with
   the proposal, or Unknown; its detail says which, and who proposed it. Then its Owner
   and Operator rows (Name only when the section holds a name claim): its own, or its
