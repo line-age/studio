@@ -104,6 +104,23 @@ describe("told to filter", () => {
     expect(value.report).toHaveBeenCalledWith("v-1", "done", line)
   })
 
+  it("offers no Undo once the person changed the selection or a filter", async () => {
+    await show(view())
+    expect(buttons()).toContain("Undo")
+
+    act(() => useStudio.setState({ firstSeenEditions: ["ed-1937"] }))
+    expect(buttons()).not.toContain("Undo")
+  })
+
+  it("keeps its Undo through its own Clear these", async () => {
+    const user = userEvent.setup()
+    await show(view())
+
+    await user.click(screen.getByRole("button", { name: "Clear these" }))
+
+    expect(buttons()).toContain("Undo")
+  })
+
   it("moves the switch for a rule the switch says", async () => {
     await show(
       view({

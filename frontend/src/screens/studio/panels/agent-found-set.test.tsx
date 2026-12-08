@@ -312,6 +312,18 @@ describe("asked", () => {
     expect(selected()).toEqual([])
   })
 
+  it("puts the light out when a press changes nothing", async () => {
+    act(() => useStudio.setState({ selection: new Set(["s-1", "s-2", "s-4"]) }))
+    await show(view({ told: false }))
+    const button = screen.getByRole("button", { name: "Select these 3" })
+
+    await userEvent.hover(button)
+    await userEvent.click(button)
+
+    expect(screen.queryByRole("button", { name: "Select these 3" })).toBeNull()
+    expect(useStudio.getState().pointedIds).toBeNull()
+  })
+
   it("skips a section not in the data loaded here, and counts it", async () => {
     await show(view({ told: false, section_ids: ["s-1", "gone-1"] }))
 
@@ -431,6 +443,26 @@ describe("moving the map", () => {
     await userEvent.click(screen.getByRole("button", { name: "Undo" }))
 
     expect(useStudio.getState().fit).toMatchObject({ bounds: [1, 2, 3, 4] })
+  })
+
+  it("offers no Undo once the person changed the selection or a filter", async () => {
+    await show(
+      view({
+        select: null,
+        section_ids: [],
+        rule: "",
+        fit: {
+          place: "Calder County",
+          bounds: [-103, 33, -94, 37],
+          section_ids: [],
+          selection: false,
+        },
+      })
+    )
+    expect(screen.getByRole("button", { name: "Undo" })).toBeVisible()
+
+    act(() => useStudio.setState({ selection: new Set(["s-2"]) }))
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull()
   })
 
   it("goes to what is attached, or to the selection", async () => {

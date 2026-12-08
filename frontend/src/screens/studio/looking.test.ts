@@ -26,6 +26,7 @@ describe("lookingOf", () => {
       rule: "in no group",
       hidden: [],
       before: {} as never,
+      after: {} as never,
     }
     expect(
       lookingOf({ ...state(), selection, chatView }, testNetwork(), null)

@@ -7,7 +7,7 @@ import type { Section } from "@/data/schema"
 
 import { ALL_OFF, filtersInForce, filterState } from "../filters"
 import { useCriteria, useStudioData } from "../studio-data"
-import { useStudio } from "../studio-store"
+import { chatViewStands, useStudio } from "../studio-store"
 import {
   clearing,
   filtersRefused,
@@ -116,7 +116,9 @@ export function AgentFilterSet({ change }: { change: ViewChange }) {
   const { made, recorded, fresh, undone, held, hold, done, undo } =
     useViewChange(change)
   const filters = useChatFilters(change)
-  const mine = useStudio((s) => s.chatView?.id === change.id)
+  const mine = useStudio(
+    (s) => s.chatView?.id === change.id && chatViewStands(s)
+  )
   const all = change.filter === "clear"
 
   const make = () => {

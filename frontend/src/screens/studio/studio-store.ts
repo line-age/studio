@@ -101,6 +101,11 @@ export interface ChatView {
   rule: string
   /** Found, and not on the screen when it was made: "Show them". */
   hidden: readonly string[]
+  /**
+   * The selection and the filters as the change left them, by identity: once
+   * the person changes either, its Undo would throw that away, so it goes.
+   */
+  after: { selection: ReadonlySet<string>; filters: FilterState }
   before: Pick<
     StudioState,
     | keyof FilterState
@@ -734,6 +739,10 @@ export const useStudio = create<StudioState>((set) => ({
           rule: rule || (s.chatView?.id === id ? s.chatView.rule : ""),
           hidden: settled || s.chatView?.id !== id ? hidden : s.chatView.hidden,
           before,
+          after: {
+            selection: settled?.selection ?? s.selection,
+            filters: { ...filterState(s), ...show },
+          },
         },
       }
     }),
@@ -846,3 +855,22 @@ export const useCamera = create<CameraState>((set) => ({
   center: null,
   setCamera: (zoom, center) => set({ zoom, center }),
 }))
+
+/**
+ * The chat's last change still stands: the person has changed neither the
+ * selection nor a filter since. Only then is its Undo offered, since Undo
+ * puts back the whole view from before it.
+ */
+export function chatViewStands(
+  s: Pick<StudioState, "chatView" | "selection"> & FilterState
+): boolean {
+  if (s.chatView === null) return false
+  const { selection, filters } = s.chatView.after
+  const now = filterState(s)
+  return (
+    selection === s.selection &&
+    (Object.keys(filters) as (keyof FilterState)[]).every(
+      (key) => filters[key] === now[key]
+    )
+  )
+}

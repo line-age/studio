@@ -7,7 +7,7 @@ import type { Section } from "@/data/schema"
 
 import { filterState } from "../filters"
 import { useCriteria, useStudioData } from "../studio-data"
-import { useStudio } from "../studio-store"
+import { chatViewStands, useStudio } from "../studio-store"
 import {
   boundsOf,
   fitBounds,
@@ -71,7 +71,7 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
   const criteria = useCriteria()
   const filters = useStudio(useShallow(filterState))
   const chatView = useStudio((s) => s.chatView)
-  const selection = useStudio((s) => s.selection)
+  const stands = useStudio(chatViewStands)
   const pointAtMany = useStudio((s) => s.pointAtMany)
   const exists = (id: string) => sectionById.has(id)
   const filtering = hasCriteria(criteria)
@@ -99,6 +99,8 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
     showAll = false
   ) => {
     const state = useStudio.getState()
+    // The button that lit the lines may go with the press: put the light out.
+    pointAtMany(null)
     if (state.editing !== null) return hold()
     const planned = planSelect(
       mode,
@@ -125,6 +127,7 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
   /** Move the map where the change says. */
   const move = (fit: NonNullable<ViewChange["fit"]>) => {
     const state = useStudio.getState()
+    pointAtMany(null)
     if (state.editing !== null) return hold()
     const bounds = fitBounds(fit, sectionById, state.selection, (pipelineId) =>
       network.sections
@@ -159,8 +162,7 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
   if (undone) return <FoundSet line={made?.line} state="undone" />
 
   const mine = chatView?.id === change.id ? chatView : null
-  const current =
-    mine !== null && (mine.selection === null || mine.selection === selection)
+  const current = mine !== null && stands
 
   if (made && (mine || !partsToOffer(change))) {
     const actions: FoundSetAction[] = current
