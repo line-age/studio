@@ -62,6 +62,11 @@ def in_oklahoma(world):
         ("add the sections in no pipeline in Ohio", "add"),
         ("also select the ones in Kansas", "add"),
         ("select the ones in Kansas too", "add"),
+        ("select those too.", "add"),
+        ("highlight the ones in Ohio as well!", "add"),
+        ("include those in Ohio", "add"),
+        ("add these to the selection", "add"),
+        ("remove these from the selection", "drop"),
         ("include those near Tulsa", "add"),
         ("of these, only the ones with no owner", "narrow"),
         ("Of those keep the ones in Texas", "narrow"),
@@ -111,6 +116,15 @@ def test_a_command_is_read_by_the_words_that_open_it(words, kind):
         "why can't I see sections in Ohio?",
         "why is this section unknown?",
         "clear the owner",
+        # A pipeline by any name, a fact or a note: the data, never the selection.
+        "add S-0142 and S-0143 to a new pipeline",
+        "include S-0142 in Texas Eastern",
+        "drop S-0142 from Texas Eastern",
+        "add a note to S-0142",
+        "remove the owner of S-0142",
+        # One filter taken off is the Filters panel's, never the selection.
+        "remove the filter on state",
+        "drop the Ohio filter",
     ],
 )
 def test_a_question_and_a_change_to_the_data_are_never_a_command(words):
@@ -411,10 +425,20 @@ def test_store_failing_while_a_town_is_placed_is_said_as_that(world):
     assert out["answer"]["statements"][0]["text"] == FIXED_LINES["store_unreachable"]
 
 
-def test_a_change_to_the_data_code_cannot_read_is_still_refused(world):
+@pytest.mark.parametrize(
+    "words",
+    [
+        "set the line to something else",
+        "add S-0142 and S-0143 to a new pipeline",
+        "include S-0142 in Texas Eastern",
+        "add a note to S-0142",
+        "remove the owner of S-0142",
+    ],
+)
+def test_a_change_to_the_data_code_cannot_read_is_still_refused(world, words):
     from src.flows import change_flow
 
-    answer, _, _ = ask(world, scripted(), "set the line to something else")
+    answer, _, _ = ask(world, scripted(), words)
 
     assert [(s.kind, s.text) for s in answer.statements] == [
         ("refusal", change_flow.LINES["cannot_read"])

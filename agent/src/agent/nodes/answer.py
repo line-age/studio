@@ -328,7 +328,10 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
         return finish(Answer(statements=[view_flow.look(question, intent)]), message, [], seen)
     if intent is not None and intent.kind == "clear":
         return finish(Answer(statements=[view_flow.clear()]), message, [], seen)
-    if intent is None and change_flow.sounds_like_a_change(question.words):
+    if intent is None and (
+        change_flow.sounds_like_a_change(question.words)
+        or view_flow.changes_the_data(question.words)
+    ):
         # A change code could not read: a fixed line, never a wrong card (R9).
         line = Statement(kind="refusal", text=change_flow.LINES["cannot_read"])
         return finish(Answer(statements=[line]), message, [], seen)

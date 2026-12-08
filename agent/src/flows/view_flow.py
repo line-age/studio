@@ -66,10 +66,6 @@ LINES = {
 }
 
 _POLITE = r"(?:(?:please|now|then|and|ok(?:ay)?|so)[,\s]+|(?:can|could|would|will)\s+you\s+(?:please\s+)?)*"
-# "Add these to the pipeline X" is a change to the data (change_flow.py), never this.
-_TO_A_PIPELINE = re.compile(
-    r"\bto\s+(?:the\s+|a\s+|that\s+|this\s+|its\s+)?(?:pipe)?line\b|\bto\s+it\b", re.IGNORECASE
-)
 _OF_THE_SELECTION = (
     r"(?:of|from|among|in)\s+(?:these|those|them|the\s+selection|the\s+selected(?:\s+ones)?)"
 )
@@ -93,13 +89,43 @@ _VERBS: tuple[tuple[Kind, re.Pattern[str]], ...] = (
     (
         "add",
         re.compile(
-            rf"^{_POLITE}(?:also\s+(?:add|select|highlight|include)|add|include|"
-            r"(?:select|highlight)\b.*\b(?:too|as\s+well)[.!]*$)\b",
+            rf"^{_POLITE}(?:also\s+(?:add|select|highlight|include)\b|add\b|include\b|"
+            r"(?:select|highlight)\b.*\b(?:too|as\s+well)[.!]*$)",
             re.IGNORECASE,
         ),
     ),
     ("replace", re.compile(rf"^{_POLITE}(?:select|highlight|tick|pick\s+out)\b", re.IGNORECASE)),
 )
+# Adding or taking away that changes the data, never the selection: a section to or
+# from a pipeline by any name ("to a new pipeline", "in Example Gas", "from Example
+# Gas"), or a fact or a note of a section ("add a note to S-0142", "remove the owner").
+_SELECTION = r"(?:the\s+|my\s+)?(?:selection|selected(?:\s+ones)?|these|those|them)\b"
+_SECTION_CODES = r"S-\d+(?:\s*(?:,|and|&)\s*S-\d+)*"
+# "Include those in Ohio" and "add these in no pipeline" still select; "include S-0142
+# in Texas Eastern" names a pipeline.
+_A_RULE = (
+    r"(?:no\s+(?:pipe)?line\b|"
+    + "|".join(re.escape(n) for n in sorted(places.STATE_NAMES.values(), key=len, reverse=True))
+    + r")[.!?,\s]*(?:$|(?:and|or|too|as\s+well|please)\b)"
+)
+_DATA_CHANGE = re.compile(
+    r"\b(?:to|into|onto)\s+(?:[\w'.&-]+\s+){0,4}(?:pipe)?line\b|\bto\s+it\b|"
+    rf"^{_POLITE}(?:also\s+)?(?:add|include|put)\s+(?:these|those|them|this|it|{_SECTION_CODES})"
+    rf"\s+(?:to|into|in)\s+(?!{_SELECTION}|{_A_RULE})|"
+    rf"^{_POLITE}(?:drop|remove|take\s+out|take\s+away|exclude)\b.*\bfrom\s+(?!{_SELECTION})|"
+    rf"^{_POLITE}(?:also\s+)?(?:add|include|drop|remove|take\s+(?:out|away))\s+"
+    r"(?:a|an|the|its|their|this\s+section's)\s+"
+    r"(?:note|owner|operator|name|diameter|source|citation|claim|value|status|date|year)s?\b",
+    re.IGNORECASE,
+)
+
+
+def changes_the_data(words: str) -> bool:
+    """Words that add or take away in the data, not in the selection: code reads no
+    selection change in them, and a change it cannot read gets a fixed line."""
+    return bool(_DATA_CHANGE.search(" ".join(words.split())))
+
+
 # Only every filter at once is cleared here: "remove the filter on state" is not this.
 # "Filter" and "show only" set the Filters panel and leave the selection (R46). "Show
 # me" stays a question: it gets a button.
@@ -178,11 +204,10 @@ def read_intent(words: str) -> Intent | None:
         return Intent("filter")
     for kind, pattern in _VERBS:
         if pattern.search(said):
-            if kind in ("add", "drop") and _TO_A_PIPELINE.search(said):
+            if kind in ("add", "drop") and changes_the_data(said):
                 return None
-            if kind == "drop" and re.search(
-                r"\bfrom\s+(?:the\s+|its\s+|their\s+)?(?:pipe)?line\b", said, re.IGNORECASE
-            ):
+            if kind == "drop" and re.search(r"\bfilters?\b", said, re.IGNORECASE):
+                # "Remove the filter on state" is about the Filters panel: the model's.
                 return None
             return Intent(kind)
     return None
