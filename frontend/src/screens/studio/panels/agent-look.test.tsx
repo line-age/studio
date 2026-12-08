@@ -159,6 +159,20 @@ describe("opening a thing to read", () => {
     )
   })
 
+  it("says a filter hides the section it opened, and clears no filter", async () => {
+    act(() => state().setFirstSeenEditions(["ed-1931"]))
+
+    await show(look({ what: "section", named: "S-0004" }))
+
+    expect(
+      screen.getByText(
+        "Opened Unnamed section. Unnamed section is hidden by the filter First shown by the 1931 edition."
+      )
+    ).toBeVisible()
+    expect(state().selectedSectionId).toBe("s-4")
+    expect(state().firstSeenEditions).toEqual(["ed-1931"])
+  })
+
   it("opens the attached section by its id", async () => {
     await show(look({ what: "section", section_id: "s-4" }))
 

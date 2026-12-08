@@ -85,7 +85,11 @@ export function AgentLook({ change }: { change: ViewChange }) {
     if (!shows(section.id)) state.setScope("all")
     state.selectSection(section.id)
     state.requestFit(geometryBounds(section.geometry))
-    return `Opened ${name}.`
+    // Opening clears no filter (it has no Undo): a filter that hides the line
+    // is said, so the person is not left looking for it.
+    return by.filters.length > 0
+      ? `Opened ${name}. ${sayHidden(name, { ...by, scope: false }, filters, chipWords)}`
+      : `Opened ${name}.`
   }
 
   const make = () => {
