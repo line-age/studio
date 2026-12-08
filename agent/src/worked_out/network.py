@@ -484,7 +484,17 @@ def town_named(
     near = [p for p in group if lines and geometry.to_line(p.point, lines) <= within_km * 1_000]
     if len(near) == 1:
         return near[0]
-    states_ = sorted(places.STATE_NAMES[p.state] for p in (near or group))
+    candidates = near or group
+    states_ = sorted({places.STATE_NAMES[p.state] for p in candidates})
+    if len(states_) == 1:
+        # Two towns of one name in one state: naming the state again cannot tell them
+        # apart. The one nearest the network, when there is a network to measure from.
+        if lines:
+            return min(candidates, key=lambda p: geometry.to_line(p.point, lines))
+        return (
+            f"There are {len(candidates)} towns called {name} in {states_[0]}, and I cannot "
+            "tell which is meant. Name another town near it."
+        )
     listed = ", ".join(states_[:-1]) + " and " + states_[-1]
     return (
         f"There are towns called {name} in {listed}. Ask which, then give it as "

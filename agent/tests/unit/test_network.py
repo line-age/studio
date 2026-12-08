@@ -238,3 +238,15 @@ def test_the_state_given_picks_the_town_and_a_town_that_is_none_is_said():
     assert find(world, near="Moffat, Texas")[0] == (
         "There is no town called Moffat in Texas in the list of US towns."
     )
+
+
+def test_two_towns_of_one_name_in_one_state_are_told_apart_by_the_network():
+    from src.worked_out.network import town_named
+
+    # Two towns called Windsor in Illinois: naming the state cannot tell them apart.
+    world = load_world("small")
+    assert "of Windsor, Illinois as drawn" in find(world, near="Windsor, Illinois")[0]
+    assert town_named("Windsor, IL", []) == (
+        "There are 2 towns called Windsor in Illinois, and I cannot tell which is meant. "
+        "Name another town near it."
+    )
