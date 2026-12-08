@@ -349,6 +349,27 @@ describe("asked", () => {
 })
 
 describe("nothing found by several rules", () => {
+  it("says the rules past three buttons, never drops them", async () => {
+    await show(
+      view({
+        told: false,
+        section_ids: [],
+        rule: "four rules",
+        parts: [
+          { words: "rule one", section_ids: ["s-1"] },
+          { words: "rule two", section_ids: ["s-2"] },
+          { words: "rule three", section_ids: ["s-3"] },
+          { words: "rule four", section_ids: ["s-4"] },
+        ],
+      })
+    )
+
+    expect(screen.getAllByRole("button")).toHaveLength(3)
+    expect(
+      screen.getByText("1 more rule finds sections alone: ask for it by name.")
+    ).toBeVisible()
+  })
+
   it("says so and offers each rule alone", async () => {
     useStudio.setState({ selection: new Set(["s-3"]) })
     await show(

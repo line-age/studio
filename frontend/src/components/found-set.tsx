@@ -53,9 +53,9 @@ export function FoundSet({
       )}
       {shown.length > 0 && (
         <div className="flex flex-wrap gap-1 pt-1.5">
-          {shown.map((action) => (
+          {shown.map((action, i) => (
             <Button
-              key={action.label}
+              key={i}
               size="sm"
               variant="outline"
               onClick={action.onPress}

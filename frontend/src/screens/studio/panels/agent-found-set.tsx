@@ -32,6 +32,9 @@ import { useMadeOnArrival, useViewChange } from "./use-view-change"
  * data, and nothing is made while a window is open.
  */
 
+/** What a line holds (FoundSet). */
+const MAX_ACTIONS = 3
+
 const HELD = "Not made: a window is open. Close it, then press the button."
 
 const cap = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
@@ -216,6 +219,21 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
     planSelect("replace", change.section_ids, new Set(), exists, onScreen),
     by
   )
+  // Nothing found by the rules together: each rule alone (R14).
+  const alone = change.fit
+    ? []
+    : change.parts.flatMap((part) => {
+        const ids = part.section_ids.filter(onScreen)
+        return ids.length > 0
+          ? [
+              {
+                label: `${cap(part.words)}: select ${ids.length}`,
+                onPress: () => select("replace", part.section_ids, part.words),
+                onPoint: point(ids),
+              },
+            ]
+          : []
+      })
   const actions: FoundSetAction[] = change.fit
     ? [{ label: "Move the map", onPress: () => move(change.fit!) }]
     : [
@@ -242,21 +260,14 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
               },
             ]
           : []),
-        // Nothing found by the rules together: each rule alone (R14).
-        ...change.parts.flatMap((part) => {
-          const ids = part.section_ids.filter(onScreen)
-          return ids.length > 0
-            ? [
-                {
-                  label: `${cap(part.words)}: select ${ids.length}`,
-                  onPress: () =>
-                    select("replace", part.section_ids, part.words),
-                  onPoint: point(ids),
-                },
-              ]
-            : []
-        }),
+        ...alone,
       ]
+  // A line holds three buttons: the rules past them are said, not dropped.
+  const left = Math.max(0, actions.length - MAX_ACTIONS)
+  const more =
+    left > 0
+      ? `${left === 1 ? "1 more rule finds" : `${left} more rules find`} sections alone: ask for ${left === 1 ? "it" : "one"} by name.`
+      : undefined
   return (
     <FoundSet
       line={
@@ -270,8 +281,15 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
               ? waiting.line
               : undefined
       }
-      note={visible.length > 0 && hidden.length > 0 ? waiting.note : made?.note}
-      actions={actions}
+      note={
+        [
+          visible.length > 0 && hidden.length > 0 ? waiting.note : made?.note,
+          more,
+        ]
+          .filter(Boolean)
+          .join(" ") || undefined
+      }
+      actions={actions.slice(0, MAX_ACTIONS)}
     />
   )
 }
