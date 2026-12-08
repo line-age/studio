@@ -657,29 +657,31 @@ def test_every_router_has_a_name_for_the_trace(world):
     assert names and all(names)
 
 
-def test_past_the_tool_limit_the_model_is_offered_no_tools_so_it_answers(world):
+def test_past_the_tool_limit_the_model_may_call_no_tool_so_it_answers(world):
     """Live, a model told to stop calling tools kept asking until the model limit ended
-    the loop with no draft. Past the tool limit it is offered none: the next call answers."""
+    the loop with no draft. Past the tool limit it may call none: the next call answers.
+    The tools stay declared, since the API refuses tool calls in a request with none."""
     from langchain_core.messages import AIMessage
     from langchain_core.outputs import ChatGeneration, ChatResult
     from pydantic import PrivateAttr
 
     from src.agent import config as agent_module
+    from src.middleware.limits import NO_TOOLS
     from tests.support import ScriptedModel
 
     s01 = world["codes"]["s01"]
 
-    class AsksWhileOffered(ScriptedModel):
-        """Calls a tool whenever tools are offered; answers only when none are."""
+    class AsksUntilTold(ScriptedModel):
+        """Calls a tool unless told it may call none; then answers."""
 
-        _offered: list[int] = PrivateAttr(default_factory=list)
+        _offered: list[tuple[int, object]] = PrivateAttr(default_factory=list)
 
         def bind_tools(self, tools, **kwargs):
-            self._offered.append(len(tools))
+            self._offered.append((len(tools), kwargs.get("tool_choice")))
             return self
 
         def _generate(self, messages, stop=None, run_manager=None, **kwargs):
-            if self._offered and self._offered[-1] > 0:
+            if self._offered and self._offered[-1][1] != NO_TOOLS:
                 n = len(self._offered)
                 call = {"name": "find_sections", "args": {}, "id": f"c{n}", "type": "tool_call"}
                 message = AIMessage(content="", tool_calls=[call])
@@ -687,9 +689,10 @@ def test_past_the_tool_limit_the_model_is_offered_no_tools_so_it_answers(world):
                 message = AIMessage(content=json.dumps(unknown_owner(s01)))
             return ChatResult(generations=[ChatGeneration(message=message)])
 
-    model = AsksWhileOffered(messages=iter([]))
+    model = AsksUntilTold(messages=iter([]))
     out, _ = ask(world, model, "Who owns it?", [s01])
 
     assert out["answer"]["statements"][0]["kind"] == "unknown"
-    assert model._offered[-1] == 0
+    tools, choice = model._offered[-1]
+    assert tools > 0 and choice == NO_TOOLS
     assert len(model._offered) <= agent_module.TOOL_CALLS + 1

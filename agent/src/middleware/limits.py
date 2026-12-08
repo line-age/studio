@@ -26,13 +26,22 @@ def loop_middleware() -> list:
     ]
 
 
+# Anthropic's way to say no tool may be called this turn.
+NO_TOOLS = {"type": "none"}
+
+
 @wrap_model_call
 def answer_at_the_tool_limit(request, handler):
-    """Past the tool limit the model is offered no tools, so its next call is the answer.
+    """Past the tool limit the model may call no tool, so its next call is the answer.
     Live (2026-12-06), told "Do not make additional tool calls", Sonnet asked for more
     until the model limit ended the loop with no draft, on every question that read past
-    the limit: the first of the two tries was always lost."""
+    the limit: the first of the two tries was always lost. The tools stay declared: the
+    API refuses a request whose messages hold tool calls and that declares no tools.
+    `tool_choice` goes in the model settings, since the draft's structured output binds
+    the tools with those and not with the request's own `tool_choice`."""
     used = (request.state.get("run_tool_call_count") or {}).get("__all__", 0)
     if used >= TOOL_CALLS:
-        request = request.override(tools=[])
+        request = request.override(
+            model_settings={**request.model_settings, "tool_choice": NO_TOOLS}
+        )
     return handler(request)
