@@ -383,8 +383,9 @@ export function filtersRefused(
     return "No filter was set: the rule names nothing to filter by."
   if (plan.none.length > 0)
     return `No filter was set. There is no filter for: ${plan.none.join("; ")}.`
-  // A list cut off cannot be checked against.
-  if (change.cut_short) return null
+  // A list cut off cannot be checked against, so nothing is set (R47).
+  if (change.cut_short)
+    return "No filter was set: the list of what the rule found was cut short, so the filters could not be checked against it."
   const found = new Set(change.section_ids.filter(exists))
   const same =
     found.size === alone.length && alone.every((s) => found.has(s.id))

@@ -196,7 +196,7 @@ describe("told to filter", () => {
   it("takes away only what it set with Clear these", async () => {
     const user = userEvent.setup()
     act(() => state().setLength(1, null))
-    const value = await show(view({ cut_short: true }))
+    const value = await show(view())
 
     await user.click(screen.getByRole("button", { name: "Clear these" }))
 
@@ -209,6 +209,18 @@ describe("told to filter", () => {
     ).toBeVisible()
     expect(buttons()).toEqual(["Open filters", "Undo"])
     expect(value.report).toHaveBeenCalledTimes(2)
+  })
+
+  it("sets nothing when the found list was cut short, and offers the set to select", async () => {
+    await show(view({ cut_short: true }))
+
+    expect(
+      screen.getByText(
+        "No filter was set: the list of what the rule found was cut short, so the filters could not be checked against it."
+      )
+    ).toBeVisible()
+    expect(state().firstSeenEditions).toEqual([])
+    expect(buttons()).toContain("Select these 2")
   })
 
   it("opens the Filters panel", async () => {
