@@ -771,18 +771,6 @@ export function StudioMap({ token }: { token: string }) {
         </p>
       )}
 
-      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
-        <div data-tour="tools" className="pointer-events-auto">
-          <ToolPalette
-            value={tool}
-            only={TOOLS}
-            onValueChange={(next) => {
-              if (next === "select" || next === "lasso") setTool(next)
-            }}
-          />
-        </div>
-      </div>
-
       <div className="absolute top-3 right-3 flex flex-col gap-2">
         <MapControl>
           <Button
@@ -830,6 +818,19 @@ export function StudioMap({ token }: { token: string }) {
             <Icon name="north" />
           </Button>
         </MapControl>
+      </div>
+
+      {/* After the controls at the top right, so Tab reaches them first. */}
+      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
+        <div data-tour="tools" className="pointer-events-auto">
+          <ToolPalette
+            value={tool}
+            only={TOOLS}
+            onValueChange={(next) => {
+              if (next === "select" || next === "lasso") setTool(next)
+            }}
+          />
+        </div>
       </div>
     </div>
   )
