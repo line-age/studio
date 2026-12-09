@@ -44,8 +44,9 @@ FULL_VIEWS = 10
 # How much of the chat the model is shown, to know what the person means.
 HISTORY_TURNS = 4
 HISTORY_ANSWER_CHARS = 500
+HISTORY_QUESTION_CHARS = 300
 
-# How long one pass of `cite_wait` waits for news before the graph shows what it has.
+# How long one pass of `follow_cite_search` waits for news before the graph shows what it has.
 CITE_POLL_SECONDS = 2.0
 # Step lines kept from a search: the latest ones, as a person follows them.
 CITE_STEPS = 40
@@ -59,19 +60,26 @@ class Settings:
     # The Agent's own read token for store (a pipeline token, starts with lgt_). Empty:
     # no token is sent, for a store that takes a request without one (development).
     store_token: str = field(default="", repr=False)
-    # cite's Agent Server. Empty: the Agent cannot search, and says what it would ask for.
-    cite_url: str = ""
+    # Search runs cite's engine in this process. SEARCH=off: no search can start, and
+    # pressing Search says the search could not finish.
+    search: bool = True
     # A second store token, minted for the pipeline `cite@<version>`: the only one that
     # writes, and only a finding the person pressed Propose on (plan D7).
     cite_store_token: str = field(default="", repr=False)
+    # Where the served Agent appends its flags (src/agent/flags.py), one JSON line each.
+    # AGENT_FLAGS_LOG=off: none are kept. On a real stack the file names sections, so it
+    # is kept like the threads: ignored by git, never shared.
+    flags_log: Path | None = None
 
 
 TRACING_VARIABLES = (
     "LANGSMITH_TRACING",
     "LANGSMITH_TRACING_V2",
     "LANGCHAIN_TRACING_V2",
-    "LANGCHAIN_TRACING",
 )
+# LangChain's retired first tracer. Always off: on, LangChain refuses every run made with
+# tracing turned off, and the search engine always runs so.
+RETIRED_TRACING = "LANGCHAIN_TRACING"
 
 
 _ON = ("1", "true", "yes", "on")
@@ -94,7 +102,7 @@ def tracing_environment(env: Mapping[str, str]) -> dict[str, str]:
     `serve.py` applies this before the server starts, which is the only moment it works.
     """
     value = "true" if tracing_wanted(env) else "false"
-    return dict.fromkeys(TRACING_VARIABLES, value)
+    return dict.fromkeys(TRACING_VARIABLES, value) | {RETIRED_TRACING: "false"}
 
 
 def refuse_undecided_tracing(env: Mapping[str, str] | None = None) -> None:
@@ -104,7 +112,11 @@ def refuse_undecided_tracing(env: Mapping[str, str] | None = None) -> None:
     LangSmith key in the shell) from sending store's data out.
     """
     env = os.environ if env is None else env
-    on = [name for name in TRACING_VARIABLES if env.get(name, "").strip().lower() in _ON]
+    on = [
+        name
+        for name in (*TRACING_VARIABLES, RETIRED_TRACING)
+        if env.get(name, "").strip().lower() in _ON
+    ]
     if on and not tracing_wanted(env):
         raise TracingNotAllowed(
             f"Tracing is on ({', '.join(on)}) but AGENT_TRACING is not. A trace holds what "
@@ -117,7 +129,18 @@ def load() -> Settings:
     return Settings(
         model=os.environ.get("AGENT_MODEL", "anthropic:claude-sonnet-5-5"),
         store_url=os.environ.get("STORE_URL", "http://localhost:47110").rstrip("/"),
-        cite_url=os.environ.get("CITE_URL", "").rstrip("/"),
+        search=os.environ.get("SEARCH", "on").strip().lower() not in ("off", "0", "false", "no"),
         store_token=os.environ.get("STORE_TOKEN", ""),
         cite_store_token=os.environ.get("STORE_CITE_TOKEN", ""),
+        flags_log=_flags_log(os.environ.get("AGENT_FLAGS_LOG", "")),
     )
+
+
+FLAGS_LOG = Path(__file__).resolve().parents[2] / ".flags" / "flags.jsonl"
+
+
+def _flags_log(value: str) -> Path | None:
+    value = value.strip()
+    if value.lower() in ("off", "0", "false", "no"):
+        return None
+    return Path(value) if value else FLAGS_LOG

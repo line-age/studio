@@ -513,6 +513,24 @@
       "title": "Reason",
       "type": "string"
     },
+    "failure": {
+      "anyOf": [
+        {
+          "enum": [
+            "no_access",
+            "timed_out",
+            "busy",
+            "other"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Failure"
+    },
     "section": {
       "anyOf": [
         {

@@ -5,8 +5,9 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.agent.config import (
+    RETIRED_TRACING,
     TRACING_VARIABLES,
     TracingNotAllowed,
     refuse_undecided_tracing,
@@ -15,7 +16,7 @@ from src.agent.config import (
 from src.agent.graph import build_graph
 from src.answer.render import FIXED_LINES
 from src.answer.schemas import Answer
-from tests.support import scripted
+from tests.support import scripted, studio_message
 
 
 @pytest.fixture
@@ -27,7 +28,7 @@ def ask(world, model, words, about=(), *, fail=None, graph=None, config=None, ms
     store = FakeStore(world, fail=fail)
     graph = graph or build_graph(store=store.client(), model=model)
     question = {"words": words, "about": [{"kind": "section", "id": i} for i in about]}
-    message = HumanMessage(words, id=msg_id, additional_kwargs={"question": question})
+    message = studio_message(words, question, id=msg_id)
     return graph.invoke({"messages": [message]}, config), store
 
 
@@ -125,6 +126,10 @@ def test_two_bad_drafts_end_with_the_fixed_line(world):
             "edit": None,
             "change": None,
             "search": None,
+            "view": None,
+            "queries": [],
+            "way": [],
+            "note": None,
         }
     ]
 
@@ -203,7 +208,7 @@ def test_a_stopped_run_does_not_leave_the_last_answer_against_the_new_question(w
     thread = {"configurable": {"thread_id": "t"}}
     ask(world, None, "Who owns this section?", [s01], graph=graph, config=thread, msg_id="q1")
     graph.invoke(
-        {"messages": [HumanMessage("second", id="q2")]}, thread, interrupt_after=["ingress"]
+        {"messages": [HumanMessage("second", id="q2")]}, thread, interrupt_after=["take_question"]
     )
     state = graph.get_state(thread).values
     assert state["messages"][-1].id == "q2"
@@ -231,13 +236,15 @@ SHELLS = [
 
 @pytest.mark.parametrize("shell", SHELLS)
 def test_the_launcher_turns_every_tracing_variable_off_whatever_the_shell_holds(shell):
-    assert tracing_environment(shell) == dict.fromkeys(TRACING_VARIABLES, "false")
+    assert tracing_environment(shell) == dict.fromkeys(
+        (*TRACING_VARIABLES, RETIRED_TRACING), "false"
+    )
 
 
 def test_tracing_is_on_only_by_its_own_switch():
     assert tracing_environment({"AGENT_TRACING": "true"}) == dict.fromkeys(
         TRACING_VARIABLES, "true"
-    )
+    ) | {RETIRED_TRACING: "false"}
 
 
 @pytest.mark.parametrize(
@@ -246,6 +253,7 @@ def test_tracing_is_on_only_by_its_own_switch():
         {"LANGSMITH_API_KEY": "lsv2_invented", "LANGSMITH_TRACING": "true"},
         {"LANGCHAIN_TRACING_V2": "true", "LANGSMITH_TRACING": "false"},
         {"AGENT_TRACING": "false", "LANGSMITH_TRACING": "true"},
+        {"LANGCHAIN_TRACING": "true"},
     ],
 )
 def test_the_graph_refuses_to_load_when_tracing_is_on_without_its_switch(env):
@@ -490,7 +498,7 @@ def test_a_failed_listing_of_printings_does_not_fail_the_question(world):
     store = FakeStore(world, fail_path="/sections")
     graph = build_graph(store=store.client(), model=scripted(unknown_owner(s01)))
     question = {"words": "Who owns it?", "about": [{"kind": "section", "id": s01}]}
-    message = HumanMessage("Who owns it?", id="q1", additional_kwargs={"question": question})
+    message = studio_message("Who owns it?", question, id="q1")
     out = graph.invoke({"messages": [message]})
     assert out["answer"]["statements"][0]["kind"] == "unknown"
 
@@ -639,3 +647,52 @@ def test_questions_asked_at_once_each_keep_their_own_reads(world):
         [statement] = out["answer"]["statements"]
         assert statement["kind"] == "fact", out["blocked"]
         assert statement["refs"][0]["id"] == next(c["id"] for c in claims if stated(c))
+
+
+def test_every_router_has_a_name_for_the_trace(world):
+    # LangSmith shows a router as a row named after its function; a lambda or a
+    # functools.partial has none, and the row reads "Unnamed".
+    graph = build_graph(store=FakeStore(world).client(), model=scripted())
+    names = [b.path.name for branches in graph.builder.branches.values() for b in branches.values()]
+    assert names and all(names)
+
+
+def test_past_the_tool_limit_the_model_may_call_no_tool_so_it_answers(world):
+    """Live, a model told to stop calling tools kept asking until the model limit ended
+    the loop with no draft. Past the tool limit it may call none: the next call answers.
+    The tools stay declared, since the API refuses tool calls in a request with none."""
+    from langchain_core.messages import AIMessage
+    from langchain_core.outputs import ChatGeneration, ChatResult
+    from pydantic import PrivateAttr
+
+    from src.agent import config as agent_module
+    from src.middleware.limits import NO_TOOLS
+    from tests.support import ScriptedModel
+
+    s01 = world["codes"]["s01"]
+
+    class AsksUntilTold(ScriptedModel):
+        """Calls a tool unless told it may call none; then answers."""
+
+        _offered: list[tuple[int, object]] = PrivateAttr(default_factory=list)
+
+        def bind_tools(self, tools, **kwargs):
+            self._offered.append((len(tools), kwargs.get("tool_choice")))
+            return self
+
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            if self._offered and self._offered[-1][1] != NO_TOOLS:
+                n = len(self._offered)
+                call = {"name": "find_sections", "args": {}, "id": f"c{n}", "type": "tool_call"}
+                message = AIMessage(content="", tool_calls=[call])
+            else:
+                message = AIMessage(content=json.dumps(unknown_owner(s01)))
+            return ChatResult(generations=[ChatGeneration(message=message)])
+
+    model = AsksUntilTold(messages=iter([]))
+    out, _ = ask(world, model, "Who owns it?", [s01])
+
+    assert out["answer"]["statements"][0]["kind"] == "unknown"
+    tools, choice = model._offered[-1]
+    assert tools > 0 and choice == NO_TOOLS
+    assert len(model._offered) <= agent_module.TOOL_CALLS + 1

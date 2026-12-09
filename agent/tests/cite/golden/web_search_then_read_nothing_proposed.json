@@ -1,0 +1,232 @@
+{
+ "attempts": [],
+ "citations": [],
+ "claims": [],
+ "cost": {
+  "input_tokens": 0,
+  "model_calls": 0,
+  "output_tokens": 0,
+  "seconds": 0,
+  "usd": null,
+  "web_searches": 1
+ },
+ "cutoff": 0.6,
+ "failure": null,
+ "limits": {
+  "model_calls": {
+   "allowed": 10,
+   "used": 2
+  },
+  "pages_read": {
+   "allowed": 6,
+   "used": 1
+  },
+  "web_searches": {
+   "allowed": 6,
+   "used": 1
+  }
+ },
+ "models": {
+  "agent": "scripted",
+  "judge": "fake",
+  "source": "fixtures"
+ },
+ "not_read": [],
+ "pages_read": [
+  {
+   "id": "https://archive.org/details/sim_oil-gas-journal_1939-12-14_38_31",
+   "source": "archive.org",
+   "title": "The Oil and Gas Journal 1939-12-14: Vol 38 Iss 31",
+   "url": "https://archive.org/details/sim_oil-gas-journal_1939-12-14_38_31"
+  }
+ ],
+ "reason": "",
+ "schema_version": "0.4",
+ "searched": [
+  {
+   "errors": [],
+   "pages_read": 0,
+   "queries": [],
+   "ran": false,
+   "sources": [],
+   "step": "corpus",
+   "why_not": "not available yet",
+   "years": null
+  },
+  {
+   "errors": [],
+   "pages_read": 1,
+   "queries": [
+    "Sandoval Patoka pipe line 1939"
+   ],
+   "ran": true,
+   "sources": [
+    {
+     "domain": "archive.org",
+     "name": "Internet Archive",
+     "not_read": 0,
+     "pages_read": 1,
+     "results": 1
+    },
+    {
+     "domain": "loc.gov",
+     "name": "Library of Congress",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 1
+    },
+    {
+     "domain": "courtlistener.com",
+     "name": "CourtListener",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "law.justia.com",
+     "name": "Justia",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "govinfo.gov",
+     "name": "govinfo",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "texashistory.unt.edu",
+     "name": "The Portal to Texas History",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "ohiomemory.org",
+     "name": "Ohio Memory",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "pubs.usgs.gov",
+     "name": "USGS Publications",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    }
+   ],
+   "step": "web",
+   "why_not": "",
+   "years": [
+    1939,
+    1940
+   ]
+  }
+ ],
+ "section": {
+  "attributes": [
+   "YearConstructed",
+   "Ownership",
+   "Size",
+   "LineType"
+  ],
+  "line": [],
+  "line_type": "crude oil",
+  "name": "Illinois Pipe Line",
+  "observations": [
+   {
+    "source": "sample (fictional IDs; public OGJ passage)",
+    "year": 1941
+   }
+  ],
+  "pipe_id": "P001",
+  "place_facts": [],
+  "places": [
+   "Sandoval",
+   "Patoka"
+  ],
+  "places_given": [],
+  "ruled_out": [],
+  "search_window": {
+   "from": 1939,
+   "to": 1940
+  },
+  "section_id": "P001-S1",
+  "states": [
+   "IL"
+  ]
+ },
+ "status": "ok",
+ "terms": {
+  "flags": [],
+  "line_type": "crude oil",
+  "map_year": 1941,
+  "names": [
+   "Illinois Pipe Line",
+   "Illinois Pipeline",
+   "Illinois Pipe-Line"
+  ],
+  "places": {
+   "Patoka": [
+    "Patoka"
+   ],
+   "Sandoval": [
+    "Sandoval"
+   ]
+  },
+  "states": {
+   "IL": [
+    "Illinois",
+    "Ill."
+   ]
+  },
+  "window": [
+   1939,
+   1940
+  ]
+ },
+ "unknowns": [
+  {
+   "attribute": "YearConstructed",
+   "id": "YearConstructed",
+   "note": "No verified passage. 1 web searches of the listed sources; 1 pages read (Internet Archive)."
+  },
+  {
+   "attribute": "Ownership",
+   "id": "Ownership",
+   "note": "No verified passage. 1 web searches of the listed sources; 1 pages read (Internet Archive)."
+  },
+  {
+   "attribute": "Size",
+   "id": "Size",
+   "note": "No verified passage. 1 web searches of the listed sources; 1 pages read (Internet Archive)."
+  },
+  {
+   "attribute": "LineType",
+   "id": "LineType",
+   "note": "No verified passage. 1 web searches of the listed sources; 1 pages read (Internet Archive)."
+  }
+ ],
+ "web_searches": [
+  {
+   "error": "",
+   "id": "srvtoolu_0_30",
+   "query": "Sandoval Patoka pipe line 1939",
+   "results": [
+    {
+     "source": "archive.org",
+     "title": "sim_oil-gas-journal_1939-12-14_38_31",
+     "url": "https://archive.org/details/sim_oil-gas-journal_1939-12-14_38_31"
+    },
+    {
+     "source": "loc.gov",
+     "title": "",
+     "url": "https://www.loc.gov/item/sn1/"
+    }
+   ]
+  }
+ ]
+}

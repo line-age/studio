@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vitest"
 
 import type { AgentAnswerRef, AgentStatement } from "@/data/agent/answer"
 
-import { useStudio } from "../studio-store"
 import { AgentSources } from "./agent-sources"
 import { AgentStatementView, NOT_LOADED } from "./agent-statement"
 import { AgentSteps } from "./agent-steps"
@@ -32,18 +31,6 @@ const owner: AgentAnswerRef = {
   status: "accepted",
   label: "section 44444444",
   source: "Example Gazette, vol. 32 no. 3, p. 52",
-}
-
-const editOffer: AgentStatement = {
-  kind: "edit_offer",
-  text: "I filled in the Edit form: diameter 20 in for section 11111111. Open it, check it, add the source and save. Nothing is changed until you save.",
-  refs: [{ type: "feature", id: SECTION, label: "section 11111111" }],
-  edit: {
-    target: "sections",
-    feature_ids: [SECTION],
-    attribute: "diameter",
-    value: "20 in",
-  },
 }
 
 const lead: AgentStatement = {
@@ -120,6 +107,18 @@ describe("a text with line breaks", () => {
       screen.getAllByRole("listitem").map((item) => item.textContent)
     ).toEqual(["What is known", "What is not"])
     expect(screen.getByText("Not yet: comparing.")).toBeInTheDocument()
+  })
+
+  it("lists the person's earlier questions, the same words twice if asked twice", () => {
+    const asked: AgentStatement = {
+      kind: "asked_before",
+      text: "Earlier in this chat you asked, oldest first:\n- “Who owns it?”\n- “Who owns it?”",
+      refs: [],
+    }
+    render(<AgentStatementView statement={asked} name={name} open={vi.fn()} />)
+    expect(
+      screen.getAllByRole("listitem").map((item) => item.textContent)
+    ).toEqual(["“Who owns it?”", "“Who owns it?”"])
   })
 })
 
@@ -223,6 +222,31 @@ describe("an inferred statement", () => {
   })
 })
 
+describe("an inferred statement over several lines", () => {
+  it("keeps its prefix", () => {
+    const inferred: AgentStatement = {
+      kind: "worked_out",
+      text: "section 11111111 is first shown on the 1932 map.\nIt is about 76 km long as drawn.",
+      refs: [{ type: "feature", id: SECTION, label: "section 11111111" }],
+    }
+    render(
+      <AgentStatementView statement={inferred} name={name} open={vi.fn()} />
+    )
+    expect(screen.getByText(/Inferred/)).toBeInTheDocument()
+  })
+
+  it("keeps it above a statement that is only a list", () => {
+    const leads: AgentStatement = {
+      kind: "lead",
+      text: "- Look in the 1931 journal.\n- Look in the county records.",
+      refs: [],
+    }
+    render(<AgentStatementView statement={leads} name={name} open={vi.fn()} />)
+    expect(screen.getByText(/Lead, not a fact/)).toBeInTheDocument()
+    expect(screen.getAllByRole("listitem")).toHaveLength(2)
+  })
+})
+
 describe("a source pill", () => {
   it("shows the passage and a link to the source on hover", async () => {
     const quoted: AgentStatement = {
@@ -252,27 +276,10 @@ describe("a source pill", () => {
 })
 
 describe("an edit the Agent prepared", () => {
-  it("offers Open Edit, which opens the form on those sections with the value filled in", async () => {
-    useStudio.setState({ editing: null })
-    render(
-      <AgentStatementView statement={editOffer} name={name} open={vi.fn()} />
-    )
-    expect(
-      screen.getByText(/Nothing is changed until you save\./)
-    ).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "Open Edit" }))
-    // The form itself is tested in edit-sections-dialog.test.tsx: here, what it is opened with.
-    expect(useStudio.getState().editing).toEqual({
-      kind: "edit-sections",
-      sectionIds: [SECTION],
-      prefill: { Diameter: "20 in" },
-    })
-  })
-
-  it("shows no button on any other kind of statement", () => {
+  it("shows no Open the Edit window on any other kind of statement", () => {
     render(<AgentStatementView statement={lead} name={name} open={vi.fn()} />)
     expect(
-      screen.queryByRole("button", { name: "Open Edit" })
+      screen.queryByRole("button", { name: "Open the Edit window" })
     ).not.toBeInTheDocument()
   })
 })

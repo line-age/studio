@@ -1,0 +1,183 @@
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { ComponentProps } from "react"
+import { expect, fn } from "storybook/test"
+
+import { controlled } from "@/test/controlled"
+
+import { Badge } from "./ui/badge"
+import { ListCell } from "./list-cell"
+import { PipelineRow } from "./pipeline-row"
+import { StatusBadge } from "./status-badge"
+import { StatusLabel } from "./status-label"
+import { StatusShareBar } from "./status-share-bar"
+
+/**
+ * One row of the left list (Figma `PipelineRow`, `61:185`): a pipeline, or a
+ * group of sections in no pipeline. A flush row with a divider; its sections
+ * are listed on the right, never under it.
+ */
+const meta = {
+  title: "Parts/PipelineRow",
+  component: PipelineRow,
+  args: {
+    role: "option",
+    "aria-selected": false,
+    name: "North line",
+    progress: "4/6 done",
+    checkLabel: "Select North line",
+  },
+  decorators: [
+    (Story) => (
+      <div role="listbox" aria-label="Pipelines">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof PipelineRow>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/** A pipeline with its progress. */
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("option")).toHaveTextContent(
+      "North line4/6 done"
+    )
+  },
+}
+
+/** Selected: the light blue row and its tick. */
+export const Selected: Story = {
+  args: { selected: true, "aria-selected": true },
+  // Token question for Figma: muted-foreground on the selected row
+  // (selected) is 2.77:1, under AA 4.5. Reported, not failed.
+  parameters: { a11y: { test: "todo" } },
+}
+
+/** Some of its sections selected: the box shows a dash. */
+export const PartlySelected: Story = {
+  name: "Partly selected",
+  args: { selected: true, "aria-selected": true, checked: "indeterminate" },
+  // Token question for Figma: muted-foreground on the selected row
+  // (selected) is 2.77:1, under AA 4.5. Reported, not failed.
+  parameters: { a11y: { test: "todo" } },
+}
+
+/** Reached by ticking the box: the row is added to the selection. */
+export const Ticked: Story = {
+  args: { onCheck: fn() },
+  // Two findings, reported and not failed until decided: muted-foreground on
+  // the selected row is 2.77:1 (a token question for Figma), and the box is a
+  // checkbox inside the option, which axe calls nested-interactive (the list
+  // in the app is built the same way).
+  parameters: { a11y: { test: "todo" } },
+  decorators: [
+    controlled<ComponentProps<typeof PipelineRow>>("onCheck", (current) => ({
+      selected: !current.selected,
+      "aria-selected": !current.selected,
+    })),
+  ],
+  play: async ({ canvas, userEvent, args }) => {
+    const box = canvas.getByRole("checkbox", { name: "Select North line" })
+    await userEvent.click(box)
+    await expect(args.onCheck).toHaveBeenCalledOnce()
+    await expect(box).toBeChecked()
+  },
+}
+
+/** A pipeline with claims of its own opens to them with the chevron. */
+export const Expandable: Story = {
+  args: { expanded: false, onToggle: fn() },
+  decorators: [
+    controlled<ComponentProps<typeof PipelineRow>>("onToggle", (current) => ({
+      expanded: !current.expanded,
+    })),
+  ],
+  play: async ({ canvasElement, userEvent, args }) => {
+    const chevron = canvasElement.querySelector("span[aria-hidden]")!
+    await userEvent.click(chevron)
+    await expect(args.onToggle).toHaveBeenCalledOnce()
+  },
+}
+
+/** No source names it: the orange Unknown name, its code said aloud. */
+export const UnknownName: Story = {
+  name: "Unknown name",
+  args: {
+    name: (
+      <span>
+        <StatusLabel status="unknown">Unknown name</StatusLabel>
+        <span className="sr-only">, P-0031</span>
+      </span>
+    ),
+    checkLabel: "Select P-0031",
+  },
+}
+
+/** Proposed by a tool: the purple word and the best score. */
+export const Proposed: Story = {
+  args: {
+    name: "Calder line",
+    progress: "0.82",
+    status: <Badge variant="ai">Proposed</Badge>,
+  },
+}
+
+/** Sections in no pipeline, grouped by the edition first to show them. */
+export const FirstShownGroup: Story = {
+  name: "First shown group",
+  args: { name: "1929 edition", progress: "14 sections" },
+}
+
+/** A long name is cut; its full text is in the title. */
+export const LongNameCut: Story = {
+  name: "Long name cut",
+  args: {
+    name: "Wexley Junction to Adair Compressor Station No. 4 Extension",
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByTitle(
+        "Wexley Junction to Adair Compressor Station No. 4 Extension"
+      )
+    ).toBeVisible()
+  },
+}
+
+/** Widened to a table: cells, then the split by status and its word. */
+export const AsATableRow: Story = {
+  name: "As a table row",
+  // Token question for Figma: the In progress badge is 4.32:1, under AA 4.5.
+  parameters: { width: "fit", a11y: { test: "todo" } },
+  args: {
+    className: "w-200",
+    cells: (
+      <>
+        <ListCell column="code" className="type-ui-mono-xs">
+          P-0012
+        </ListCell>
+        <ListCell column="sections">6</ListCell>
+        <ListCell column="attribute">
+          <StatusLabel status="unknown">2 Unknown</StatusLabel>
+        </ListCell>
+      </>
+    ),
+    progress: <ListCell column="progress">4/6 done</ListCell>,
+    statusWide: true,
+    status: (
+      <>
+        <StatusShareBar
+          className="w-24"
+          counts={{
+            "not-started": 1,
+            "in-progress": 1,
+            sufficient: 0,
+            done: 4,
+          }}
+        />
+        <StatusBadge status="in-progress" />
+      </>
+    ),
+  },
+}

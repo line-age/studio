@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "worked_out",
+      "text": "Sections in Oklahoma and first shown on the 1800 map: 0 of the 20 in the network.",
+      "refs": [],
+      "attribute": null,
+      "request": null,
+      "rule": null,
+      "finding": null,
+      "pipeline": null,
+      "edit": null,
+      "change": null,
+      "search": null,
+      "view": null,
+      "queries": []
+    },
+    {
+      "kind": "view_change",
+      "text": "Found 0 sections in Oklahoma and first shown on the 1800 map, offered to select.",
+      "refs": [],
+      "attribute": null,
+      "request": null,
+      "rule": null,
+      "finding": null,
+      "pipeline": null,
+      "edit": null,
+      "change": null,
+      "search": null,
+      "view": {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "told": false,
+        "select": "replace",
+        "section_ids": [],
+        "rule": "in Oklahoma and first shown on the 1800 map",
+        "cut_short": false,
+        "parts": [
+          {
+            "words": "in Oklahoma",
+            "section_ids": [
+              "00000000-0000-4000-8000-000000000001",
+              "00000000-0000-4000-8000-000000000002",
+              "00000000-0000-4000-8000-000000000003"
+            ]
+          },
+          {
+            "words": "first shown on the 1800 map",
+            "section_ids": []
+          }
+        ],
+        "fit": null,
+        "filter": null,
+        "settings": [],
+        "look": null
+      },
+      "queries": []
+    }
+  ],
+  "carried": []
+}

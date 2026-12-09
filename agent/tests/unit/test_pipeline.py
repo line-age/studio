@@ -6,7 +6,7 @@ import json
 
 import jsonschema
 
-from evals.fake_store import load_world
+from evals.world import load_world
 from src.agent.config import ROOT
 
 __all__ = ["load_world"]

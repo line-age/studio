@@ -29,6 +29,7 @@ from src.answer.schemas import (
     Statement,
 )
 from src.flows.cite_input import FROM_CITE, TO_CITE, WORDS, CiteAsk, years_in
+from src.flows.cite_networks import cite_network
 from src.flows.cite_result import CiteClaim, CiteResult, CiteSearchStep
 from src.worked_out.context import route_lines
 from src.worked_out.places import towns_along
@@ -54,11 +55,15 @@ CITE_LINES = {
         "Which towns does it run between or through? I search the journals by place names. "
         "Say them, or say to search without them."
     ),
-    "not_yet": (
+    "not_implemented": (
         "I cannot look for the {what} yet. I can look for the owner, the diameter and when "
         "it was built."
     ),
     "one_section": "I search for one section at a time. Attach one section and ask again.",
+    # Draft, for the owner's review (plan 2026-12-06-003, phase 1).
+    "network_not_searched": (
+        "I cannot search our sources for this network yet. Nothing was searched."
+    ),
     "no_edition": (
         "I cannot search for this section: no map printing in store shows it, so there is "
         "no year to search from."
@@ -78,6 +83,20 @@ CITE_LINES = {
         "by. Which towns does it run between or through?"
     ),
     "failed": "The search could not finish. Nothing was found and nothing was written.",
+    "failed_no_access": (
+        "The search could not run: its model refused the key, or the account has no credit "
+        "left. Searching again will not help: tell whoever runs the Agent. Nothing was "
+        "found and nothing was written."
+    ),
+    "failed_timed_out": (
+        "The search's model took too long to answer. Nothing was found and nothing was "
+        "written; search again in a minute."
+    ),
+    "failed_busy": (
+        "The search's model is busy right now. Nothing was found and nothing was written; "
+        "search again in a minute."
+    ),
+    "search_off": "Searching is turned off on this Agent, so nothing was searched.",
     "invalid": "cite could not search this section. Nothing was written.",
     "lost": "The search was lost, so nothing came back. Ask again.",
     "propose_words": (
@@ -155,6 +174,11 @@ def check_request(
     )
     if len(sections) != 1:
         return Refused(CITE_LINES["one_section"])
+    # Searched only as its network's entry says; a network with none is not searched.
+    feature = read.features.get(sections[0])
+    network = cite_network(feature.get("network") if feature else None)
+    if network is None:
+        return Refused(CITE_LINES["network_not_searched"])
     attributes = list(dict.fromkeys(d.attribute for d in drafts if d.attribute))
     # Asked about what cite cannot look for: never searched as something else instead.
     asked = _ASKED_ONLY.findall(words[-1]) if words else []
@@ -173,10 +197,10 @@ def check_request(
         attributes = gaps(sections[0])
         if not attributes:
             return Refused(CITE_LINES["nothing_missing"])
-    cannot = [a for a in attributes if a not in TO_CITE]
+    cannot = [a for a in attributes if a not in network.facts]
     if cannot or not attributes:
         what = " or the ".join(a.replace("_", " ") for a in cannot) or "that"
-        return Refused(CITE_LINES["not_yet"].format(what=what))
+        return Refused(CITE_LINES["not_implemented"].format(what=what))
     said = _fold(" ".join(words))
     found_values = {_fold(str(f["finding"]["value"])) for f in findings.values()}
     found_years = {y for f in findings.values() for y in years_in(f["finding"].get("date") or "")}
@@ -223,8 +247,7 @@ def check_request(
     if not places and not without:
         # No towns named: the towns along the traced line, worked out by code. Only when
         # none is near it does the person get asked.
-        feature = read.features.get(sections[0])
-        places = towns_along(route_lines(feature)) if feature else []
+        places = towns_along(route_lines(feature))
         if not places:
             return AskForPlaces(sections[0], attributes)
         from_line = True
@@ -263,6 +286,18 @@ def offer_line(attributes: list[str]) -> str:
     words = [_OFFER_WORDS.get(a, f"the {_what(a)}") for a in attributes]
     joined = words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
     return f"Search our sources for {joined}"
+
+
+def failed_line(kind: str | None) -> str:
+    """The line for a search that could not finish, by what failed
+    (`src/clients/model_errors.py`); today's line for anything else."""
+    return CITE_LINES.get(f"failed_{kind}", CITE_LINES["failed"]) if kind else CITE_LINES["failed"]
+
+
+def starting_line(ask: CiteAsk, subject: str) -> str:
+    """Said between the press and the search starting; `looking_line` once it has."""
+    what = " and the ".join(_what(a) for a in ask.attributes)
+    return f"Starting the search for the {what} of {subject}."
 
 
 def looking_line(ask: CiteAsk, subject: str) -> str:
@@ -322,6 +357,8 @@ def _date_words(claim: CiteClaim, printed: dt.date | None) -> str:
 def _not_proposable(claim: CiteClaim, printed: dt.date | None, cutoff: float | None) -> str | None:
     """Why Propose is not offered, or None when it is."""
     if claim.kind == "lead":
+        if "other_line" in claim.flags:
+            return claim.flag_reasons["other_line"]
         if "judge_unclear" in claim.flags:
             return "the reviewer was not sure the passage is about this section"
         below = f" ({cutoff:.2f})" if cutoff is not None else ""
@@ -465,12 +502,12 @@ def report(
     """What cite found and did not, for one search, all in code's words."""
     feature = Ref(type="feature", id=section_id, label=subject)
     if result.status != "ok":
-        line = CITE_LINES["invalid" if result.status == "invalid" else "failed"]
+        line = CITE_LINES["invalid"] if result.status == "invalid" else failed_line(result.failure)
         # A search that could not run says so, with what did and did not run: it is
         # never worded as "not found".
         return [
-            Statement(kind="searched", text=text, refs=[feature])
-            for text in [line, *searched_lines(result)]
+            Statement(kind="searched", text=line, refs=[feature]),
+            *search_steps(result, feature),
         ]
     names = {section_id: subject}
     out = [finding_statement(r, None, names) for r in records]
@@ -509,9 +546,7 @@ def report(
             )
         )
     # What was searched, step by step, whatever was found: corpus first, then the web.
-    out += [
-        Statement(kind="searched", text=line, refs=[feature]) for line in searched_lines(result)
-    ]
+    out += search_steps(result, feature)
     # Passages cite read and turned down, in one line. An outage is not a verdict.
     turned_down = [
         a
@@ -522,7 +557,7 @@ def report(
         n = len(turned_down)
         out.append(
             Statement(
-                kind="searched",
+                kind="search_step",
                 text=(
                     f"cite turned down {n} other proposed value{'' if n == 1 else 's'}: the "
                     "page did not say it, it was about another line, or it was ruled out."
@@ -533,19 +568,34 @@ def report(
     return out
 
 
-def searched_lines(result: CiteResult) -> list[str]:
-    """One line a step, in code's words: whether it ran, and what it covered."""
-    lines = []
+def search_steps(result: CiteResult, feature: Ref) -> list[Statement]:
+    """One statement a step, in code's words: whether it ran, and what it covered. The web
+    step carries its searches as a list, for Studio to show one a line."""
+    out = []
     for step in result.searched:
-        lines.append(_corpus_line(step) if step.step == "corpus" else _web_line(step))
+        if step.step == "corpus":
+            out.append(Statement(kind="search_step", text=_corpus_line(step), refs=[feature]))
+        else:
+            out.append(
+                Statement(
+                    kind="search_step",
+                    text=_web_line(step),
+                    refs=[feature],
+                    queries=list(step.queries) if step.ran else [],
+                )
+            )
     refused = [n for n in result.not_read if n.source]
     if refused:
         n = len(refused)
-        lines.append(
-            f"Could not be read: {n} page{'' if n == 1 else 's'} a source refused or that "
-            "holds no text. They are not counted as searched."
+        out.append(
+            Statement(
+                kind="search_step",
+                text=f"Could not be read: {n} page{'' if n == 1 else 's'} a source refused or "
+                "that holds no text. They are not counted as searched.",
+                refs=[feature],
+            )
         )
-    return lines
+    return out
 
 
 def _corpus_line(step: CiteSearchStep) -> str:
@@ -561,15 +611,14 @@ def _web_line(step: CiteSearchStep) -> str:
     read = [s for s in step.sources if s.pages_read]
     where = ", ".join(f"{s.name} ({s.pages_read})" for s in read) or "none"
     years = f" Years asked for: {_years(step.years)}." if step.years else ""
-    words = "; ".join(step.queries)
     failed = (
         f" {len(step.errors)} kind{'' if len(step.errors) == 1 else 's'} of search error."
         if step.errors
         else ""
     )
     return one_full_stop(
-        f"Searched the web, our sources only: {n} search{'' if n == 1 else 'es'}"
-        f"{f' ({words})' if words else ''}. Pages read: {where}.{years}{failed}"
+        f"Searched the web, our sources only: {n} search{'' if n == 1 else 'es'}. "
+        f"Pages read: {where}.{years}{failed}"
     )
 
 

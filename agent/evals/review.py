@@ -12,7 +12,7 @@ import json
 from typing import Any
 
 from evals.cases import Case, load
-from evals.fake_store import load_world
+from evals.world import load_world
 
 
 def _value(claim: dict[str, Any]) -> str:

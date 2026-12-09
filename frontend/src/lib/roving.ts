@@ -33,3 +33,23 @@ export function moveRovingFocus(event: KeyboardEvent<HTMLElement>): boolean {
 export function isActivate(event: KeyboardEvent): boolean {
   return event.key === "Enter" || event.key === " "
 }
+
+/**
+ * ArrowRight opens a closed row and ArrowLeft closes an open one, as a tree
+ * does. Returns true when it acted (and kept the key from the page).
+ */
+export function disclosureKey(
+  event: KeyboardEvent,
+  expanded: boolean,
+  toggle: () => void
+): boolean {
+  if (
+    (event.key === "ArrowRight" && !expanded) ||
+    (event.key === "ArrowLeft" && expanded)
+  ) {
+    event.preventDefault()
+    toggle()
+    return true
+  }
+  return false
+}

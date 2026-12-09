@@ -9,6 +9,10 @@ The Figma file is the reference. Code follows it. If code and Figma disagree, Fi
 unless the difference is listed under "Deliberate departures" or the user says otherwise.
 Do not change the Figma file to make code easier without asking.
 
+Where a sketch, a screen, a flow, a component or a token goes in Figma and in code,
+and which colour, type, spacing, motion and words to use, is `docs/design-system.md`
+in this app. Read it first; this skill holds the file's facts.
+
 This skill holds what the general Figma skills cannot know. For how to read a design into
 code use the Figma plugin skill `figma-design-to-code` (required before
 `get_design_context`). For how to write to the file use `figma-use`. For shadcn
@@ -18,7 +22,8 @@ components use the `shadcn` skill in this directory.
 
 - File key: `hbofXZlZNRK4L1MbG7wQsf`. The person signs in to Figma themselves; never ask
   for or store a token.
-- Node ids below were recorded on 2026-11-12. An id can go stale. If a lookup fails, find
+- Node ids below were recorded on 2026-11-12; the library tables were checked against the
+  file on 2026-12-06. An id can go stale. If a lookup fails, find
   the component by name on the library page; do not guess an id.
 
 | Page | Id | Holds |
@@ -78,7 +83,7 @@ then theme through tokens. The Figma name tells you the shadcn component.
 | Select | `58:197` | shadcn `select` |
 | Checkbox | `58:206` | shadcn `checkbox` |
 | Switch | `58:212` | shadcn `switch` |
-| SwitchRow | `80:492` | `switch` plus label; ours |
+| SwitchRow | `80:492` | retired: not in code |
 | Radio, RadioItem | `80:327`, `80:349` | shadcn `radio-group` |
 | Badge | `58:228` | shadcn `badge` plus our variants `unknown`, `cited`, `ai`, `note` |
 | Breadcrumb | `80:311` | shadcn `breadcrumb` |
@@ -95,15 +100,19 @@ Lineage parts, with no shadcn equivalent. Build them from the controls above and
 | PanelHeader | `61:111` | ListHeader | `61:113` |
 | PipelineRow | `61:185` | TreeItem | `61:223` |
 | AttributeRow | `61:267` | StatusBar | `80:353` |
-| ListGroupHeader | `80:359` | SearchResult | `80:397` |
+| ListGroupHeader | `80:359` | SearchResult (retired) | `80:397` |
 | Hint | `80:401` | GroupLabel | `80:406` |
 | LineKey | `80:422` | LayerRow | `80:476` |
-| LegendItem | `80:496` | PanelFooter | `80:503` |
+| LegendItem (retired) | `80:496` | PanelFooter | `80:503` |
 | Pin | `81:369` | Note | `81:373` |
-| ProposalLink | `81:408` | MapLabel | `81:545` |
+| ProposalLink | `81:408` | MapLabel (retired) | `81:545` |
 | MapHandle | `81:553` | ProposalCard | `81:621` |
-| Citation | `81:625` | SelectionBar | `172:553` |
+| Citation (retired) | `81:625` | SelectionBar | `172:553` |
 | TourCard | `201:601` | TourHighlight | `201:602` |
+
+Not in code (deleted 2026-12-06, nothing used them): SwitchRow, SearchResult, LegendItem,
+MapLabel, Citation. Their Figma components wait to be retired in the Figma cleanup; build
+again from Figma if a screen needs one.
 
 Naming in code: the React component keeps the Figma name (`PipelineRow`); the file is
 kebab-case (`pipeline-row.tsx`). Figma variant properties become props of the same name
@@ -116,8 +125,9 @@ Each Figma component's description holds its usage note. Read it before building
 
 These are intended. Do not "fix" them back to shadcn defaults.
 
-- The active rail item and active tool use a light blue tint (`primary-subtle`); shadcn
-  uses grey.
+- The active tool uses a light blue tint (`primary-subtle`); shadcn uses grey. Figma's
+  active rail item is the same tint; the code has a grey chip and a state dot, ahead
+  of Figma. Which one stays is the owner's call (plan 2026-12-06-005, A9).
 - Pipeline rows are a flush list with dividers, not rounded blocks.
 - Row meta text is 12px.
 - The rail shows labels under its icons.
@@ -127,21 +137,17 @@ These are intended. Do not "fix" them back to shadcn defaults.
 
 ## Rules the design serves
 
-- A claim is cited or Unknown. Unknown has one mark: the orange word with a dotted
-  underline (StatusLabel), a dotted line on the map. Never a greyed value, blank or dash.
-- State colours (AI purple, cited green, Unknown orange, rejected red, note yellow)
-  always appear with their word, never colour alone.
-- The AI only proposes; a person accepts or rejects. There is no delete tool.
-- Sample data is invented. No real section, company, source, map, sheet or person name.
-- Nothing of Mapbox's: no icons, fonts or artwork. Icons are our own set (Icons page).
+They are in `docs/design-system.md` ("How things look"): Unknown's one mark, state
+colours with their word, the AI only proposes, invented sample data, nothing of
+Mapbox's. Read them there; this skill does not repeat them.
 
 ## What is built in code
 
 As of 2026-11-12 the Studio screen (`24:3`) and its three state panels are built in
 `src/screens/studio/`, read-only, on fixture data. Lineage parts are in
 `src/components/`, icons in `src/components/icons/icon.tsx` (path data copied from the
-Icons page). Not built, because nothing on the screen uses them: MapHandle, ProposalCard,
-Citation.
+Icons page). Not built, because nothing on the screen uses it: MapHandle. Citation was
+deleted (see above); ProposalCard is built and used by the Agent's inbox.
 
 Help is drawn in section "9. Help" (`202:6267`) of the Studio page: the tour on the
 Sections list (`202:6268`) and on the map (`202:6377`), and the Help dialog on one area
@@ -299,8 +305,10 @@ Making a pipeline is a right-click menu item or a request to the Agent, never a 
 the right panel. Proposals are decided in the Agent on a ProposalCard (`216:9591`,
 `216:9658`); the right panel shows what is proposed and a ProposalLink to the Agent.
 
-Do not invent these in code; ask or design in Figma first: the full-width table,
-Tooltip, Popover, Dropdown Menu, Tabs, Table.
+In code ahead of Figma, as stock shadcn parts with stories but no Figma component yet
+(phase 4 of plan 2026-12-06-005): Tooltip, Popover, Hover Card, Dropdown Menu, Context
+Menu, Combobox, Calendar, Textarea, Toast (Sonner), Skeleton. Do not invent these in
+code; ask or design in Figma first: the full-width table, Tabs, Table.
 
 Section "28. The Agent chat" (`532:23947`) and section "29. Searching with cite"
 (`543:24042`) are built (2026-11-23, plan `2026-11-23-001`): the card on boards A and B

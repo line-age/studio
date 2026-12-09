@@ -1,7 +1,6 @@
 import { useState } from "react"
 
 import { Icon } from "@/components/icons/icon"
-import { Badge } from "@/components/ui/badge"
 import {
   Trace,
   TraceCollapsible,
@@ -19,7 +18,9 @@ import type { AgentStep } from "@/data/agent/answer"
  * Elements' Chain of Thought, on the stock Trace: above the answer, open while
  * it works and folded once it is done; the step under way shimmers. It says what
  * was read, never what is true, so it is quiet: small, grey, no state colour.
- * A line from cite's search carries a "cite" badge, as a search result does.
+ * cite's own lines are watched on the search card alone (Figma section 32,
+ * board A): here a search is one line that says how far it got and where to
+ * look.
  */
 
 /** "Read 10 sections and 2 pipelines" counts as 12; any other read as one. */
@@ -43,17 +44,34 @@ export function AgentSteps({
 }) {
   const [opened, setOpened] = useState(false)
   if (steps.length === 0 && !working) return null
-  const reads = readsIn(steps)
-  const searched = steps.some((step) => step.by === "cite")
+  const own = steps.filter((step) => step.by !== "cite")
+  const cite = steps.length - own.length
+  const reads = readsIn(own)
+  const read = `Read ${reads} ${reads === 1 ? "thing" : "things"}`
   const label = working
-    ? searched
-      ? "Searching our sources"
-      : "Reading the data"
-    : searched
-      ? "Searched our sources"
+    ? "Reading the data"
+    : cite > 0
+      ? reads === 0
+        ? "Searched our sources"
+        : `${read}, searched our sources`
       : reads === 0
         ? "Wrote and checked the answer"
-        : `Read ${reads} ${reads === 1 ? "thing" : "things"}`
+        : read
+  const lines: AgentStep[] =
+    cite === 0
+      ? own
+      : [
+          ...own,
+          working
+            ? {
+                text: `Searching: ${cite} ${cite === 1 ? "step" : "steps"} so far, on the search card`,
+                done: false,
+              }
+            : {
+                text: `Searched: ${cite} ${cite === 1 ? "step" : "steps"}, on the search card`,
+                done: true,
+              },
+        ]
   const open = working || opened
   return (
     <TraceCollapsible
@@ -71,13 +89,12 @@ export function AgentSteps({
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent>
         <Trace role="list" aria-label="What the Agent did">
-          {steps.map((step, i) => (
+          {lines.map((step, i) => (
             <div key={i} role="listitem">
               <TraceLine status={step.done ? undefined : "running"}>
                 <TraceIcon>
                   <Icon name={step.done ? "check" : "history"} />
                 </TraceIcon>
-                {step.by === "cite" && <Badge variant="secondary">cite</Badge>}
                 <TraceTitle>{step.text}</TraceTitle>
               </TraceLine>
             </div>

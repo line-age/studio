@@ -5,19 +5,17 @@ fake cite and the proposal client a fake that keeps what it was sent.
 """
 
 import pytest
-from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
-from evals import fake_cite
-from evals.fake_cite import FakeCite
-from evals.fake_store import FakeStore, load_world
+from evals import world as fake_cite
+from evals.world import FakeCite, FakeStore, load_world
 from src.agent.graph import build_graph
-from src.answer.schemas import Answer
+from src.answer.schemas import Answer, Ref
 from src.flows import cite_flow
 from src.flows.cite_flow import CITE_LINES
 from src.flows.cite_result import CiteResult
 from src.worked_out import context
-from tests.support import scripted
+from tests.support import scripted, studio_message
 
 
 class FakeWriter:
@@ -43,8 +41,8 @@ def world():
 class Chat:
     """One thread, several turns, as Studio holds it."""
 
-    def __init__(self, world, *steps, cite=None, writer=None) -> None:
-        self.world = world
+    def __init__(self, world, *steps, cite=None, writer=None, network="gas") -> None:
+        self.world, self.network = world, network
         self.cite = cite if cite is not None else FakeCite()
         self.writer = writer if writer is not None else FakeWriter()
         self.store = FakeStore(world)
@@ -60,10 +58,14 @@ class Chat:
 
     def ask(self, words, about=(), action=None, press=True) -> dict:
         self.n += 1
-        question = {"words": words, "about": [{"kind": "section", "id": i} for i in about]}
+        question = {
+            "words": words,
+            "about": [{"kind": "section", "id": i} for i in about],
+            "network": self.network,
+        }
         if action:
             question["action"] = action
-        message = HumanMessage(words, id=f"q{self.n}", additional_kwargs={"question": question})
+        message = studio_message(words, question, id=f"q{self.n}")
         config = {"configurable": {"thread_id": "t"}, "recursion_limit": 200}
         out = self.graph.invoke({"messages": [message]}, config)
         return press_search(self, out) if press else out
@@ -228,16 +230,18 @@ def test_searched_not_found_names_what_was_read_and_leaves_out_an_outage(world):
     s01 = world["codes"]["s01"]
     chat = Chat(world, request(s01, places=["Sampleton"]), cite=FakeCite("nothing_found"))
     out = chat.ask("Find the owner, through Sampleton.", [s01])
-    texts = [s["text"] for s in out["answer"]["statements"] if s["kind"] == "searched"]
-    assert texts[0].startswith("Searched, not found: the owner of")
-    assert texts[0].endswith("Not found here does not mean it does not exist.")
-    # What was searched, step by step: corpus first (not yet), then the web.
-    assert texts[1] == "Our corpus of the journals: not searched, not available yet."
-    assert texts[2].startswith(
-        "Searched the web, our sources only: 2 searches (Sampleton pipe line;"
-    )
-    assert "Pages read: Example Archive (2)." in texts[2]
-    assert texts[3].startswith("cite turned down 1 other proposed value:")
+    statements = out["answer"]["statements"]
+    [not_found] = [s["text"] for s in statements if s["kind"] == "searched"]
+    assert not_found.startswith("Searched, not found: the owner of")
+    assert not_found.endswith("Not found here does not mean it does not exist.")
+    # What was searched, step by step, for the search card: corpus first (not yet),
+    # then the web, its searches as a list, then what cite turned down.
+    steps = [s for s in statements if s["kind"] == "search_step"]
+    assert steps[0]["text"] == "Our corpus of the journals: not searched, not available yet."
+    assert steps[1]["text"].startswith("Searched the web, our sources only: 2 searches.")
+    assert "Pages read: Example Archive (2)." in steps[1]["text"]
+    assert steps[1]["queries"][0] == "Sampleton pipe line"
+    assert steps[2]["text"].startswith("cite turned down 1 other proposed value:")
 
 
 def test_sources_that_disagree_are_shown_side_by_side_and_doubt_has_its_reasons(world):
@@ -343,7 +347,7 @@ def test_a_finding_store_already_holds_is_not_proposed_again(world):
 
 
 def test_a_search_nobody_follows_any_more_is_cancelled():
-    from src.clients.cite_client import _Run
+    from src.clients.cite_service import Run as _Run
 
     run = _Run(release=lambda: None)
     assert not run.idle(15)
@@ -360,7 +364,7 @@ def test_an_operator_question_is_never_searched_as_the_owner(world):
 
 
 def test_two_owners_found_are_not_a_disagreement_and_no_name_ends_in_two_stops():
-    from evals import fake_cite
+    from evals import world as fake_cite
     from src.flows.cite_result import CiteResult
 
     section = {"section_id": "s", "places": [], "attributes": ["Ownership"]}
@@ -376,12 +380,12 @@ def test_two_owners_found_are_not_a_disagreement_and_no_name_ends_in_two_stops()
     result = CiteResult.model_validate(raw)
     records = cite_flow.findings_of(result, "s", 1)
     statements = cite_flow.report(result, records, ["owner"], "s", "section x")
-    assert [s.kind for s in statements] == ["finding", "finding", "searched", "searched"]
+    assert [s.kind for s in statements] == ["finding", "finding", "search_step", "search_step"]
     assert all(".. " not in s.text and not s.text.endswith("..") for s in statements)
 
 
 def test_a_search_left_running_by_stop_is_recorded_as_stopped():
-    from src.agent.nodes.ingress import ingress
+    from src.agent.nodes.take_question import take_question
 
     state = {
         "messages": [],
@@ -389,7 +393,7 @@ def test_a_search_left_running_by_stop_is_recorded_as_stopped():
         "cite_job": None,  # Studio's Stop clears it
         "cite": {"runs": [{"section_id": "s", "outcome": "running"}], "findings": {}},
     }
-    out = ingress(state)
+    out = take_question(state)
     assert out["cite"]["runs"][-1]["outcome"] == "stopped before it finished"
     assert out["cite_job"] is None
 
@@ -520,7 +524,7 @@ def test_what_the_offer_says_is_what_is_searched_whatever_studio_sends(world):
 def test_a_search_started_from_words_fails_its_case(world):
     """The mutation of plan 2b: an answer that starts cite with no Search pressed."""
     from evals.cases import load
-    from evals.checks import check
+    from evals.judge import check
 
     s01 = world["codes"]["s01"]
     chat = Chat(world, request(s01, places=["Sampleton"]), cite=FakeCite("owner_found"))
@@ -674,19 +678,21 @@ def test_every_search_says_what_was_searched_found_or_not(world):
     s01 = world["codes"]["s01"]
     chat = Chat(world, request(s01, places=["Sampleton"]))
     out = chat.ask("Find the owner, through Sampleton.", [s01])
-    searched = [s["text"] for s in out["answer"]["statements"] if s["kind"] == "searched"]
-    assert searched[0] == "Our corpus of the journals: not searched, not available yet."
-    assert searched[1].startswith("Searched the web, our sources only: 2 searches")
+    steps = [s["text"] for s in out["answer"]["statements"] if s["kind"] == "search_step"]
+    assert steps[0] == "Our corpus of the journals: not searched, not available yet."
+    assert steps[1].startswith("Searched the web, our sources only: 2 searches")
 
 
 def test_a_search_that_could_not_run_is_never_worded_as_not_found(world):
     s01 = world["codes"]["s01"]
     chat = Chat(world, request(s01, places=["Sampleton"]), cite=FakeCite("failed"))
     out = chat.ask("Find the owner, through Sampleton.", [s01])
-    searched = [s["text"] for s in out["answer"]["statements"] if s["kind"] == "searched"]
-    assert searched[0] == CITE_LINES["failed"]
-    assert "The web, our sources only: not searched, the search failed." in searched
-    assert not any("not found" in text for text in searched)
+    statements = out["answer"]["statements"]
+    searched = [s["text"] for s in statements if s["kind"] == "searched"]
+    steps = [s["text"] for s in statements if s["kind"] == "search_step"]
+    assert searched == [CITE_LINES["failed"]]
+    assert "The web, our sources only: not searched, the search failed." in steps
+    assert not any("not found" in text for text in searched + steps)
 
 
 def test_pages_a_source_refused_are_said_and_not_counted_as_searched():
@@ -696,8 +702,10 @@ def test_pages_a_source_refused_are_said_and_not_counted_as_searched():
         {"url": "https://refused.example/a", "source": "refused.example", "reason": "refused"},
         {"url": "https://elsewhere.example/b", "source": "", "reason": "not on the list"},
     ]
-    lines = cite_flow.searched_lines(CiteResult.model_validate(raw))
-    assert lines[-1].startswith("Could not be read: 1 page a source refused")
+    feature = Ref(type="feature", id="s", label="section x")
+    steps = cite_flow.search_steps(CiteResult.model_validate(raw), feature)
+    assert steps[-1].kind == "search_step"
+    assert steps[-1].text.startswith("Could not be read: 1 page a source refused")
 
 
 def test_the_search_card_says_the_most_a_search_may_do(world):

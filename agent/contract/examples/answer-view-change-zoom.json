@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "view_change",
+      "text": "Moved the map to Oklahoma.",
+      "refs": [],
+      "attribute": null,
+      "request": null,
+      "rule": null,
+      "finding": null,
+      "pipeline": null,
+      "edit": null,
+      "change": null,
+      "search": null,
+      "view": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "told": true,
+        "select": null,
+        "section_ids": [],
+        "rule": "",
+        "cut_short": false,
+        "parts": [],
+        "fit": {
+          "place": "Oklahoma",
+          "bounds": [
+            -103.0,
+            33.6,
+            -94.4,
+            37.0
+          ],
+          "section_ids": [],
+          "pipeline_id": null,
+          "selection": false
+        },
+        "filter": null,
+        "settings": [],
+        "look": null
+      },
+      "queries": []
+    }
+  ],
+  "carried": []
+}

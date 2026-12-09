@@ -85,6 +85,22 @@ export function searchesIn(
   return out
 }
 
+/**
+ * The ways on (Figma section 34) a person pressed, by id. Their line goes
+ * past: the card they brought is below it.
+ */
+export function waysTakenIn(turns: readonly AgentTurn[]): ReadonlySet<string> {
+  return new Set(
+    turns.flatMap((turn) => {
+      const action = turn.question.action
+      return action?.kind === "way" && action.offer ? [action.offer] : []
+    })
+  )
+}
+
+/** The ways on pressed in this conversation; none outside one. */
+export const WaysTaken = createContext<ReadonlySet<string>>(new Set())
+
 /** Whether a turn is a press, drawn on its card and not as a message. */
 export function isPress(turn: AgentTurn): boolean {
   const kind = turn.question.action?.kind
@@ -100,7 +116,10 @@ export function shownOfSearch(turn: AgentTurn): AgentStatement[] {
   const started = (turn.answer?.statements ?? []).some(
     (s) => s.kind === "citation_request" && s.request
   )
-  return started ? searchStatements(turn) : []
+  // A search's steps are on its card (Figma section 32): not repeated below.
+  return started
+    ? searchStatements(turn).filter((s) => s.kind !== "search_step")
+    : []
 }
 
 /** What a card can do, from the conversation. Null while it cannot. */
@@ -124,6 +143,11 @@ export interface AgentCardsValue {
   ask: ((question: Question) => void) | null
   /** Put words in the message box for the person to finish. */
   draft: (words: string) => void
+  /**
+   * Whether a change to the view, by its id, is in the answer that arrived
+   * last in this visit: only then is it made without a press.
+   */
+  fresh?: (viewId: string) => boolean
 }
 
 export const AgentCards = createContext<AgentCardsValue>({

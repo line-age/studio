@@ -16,7 +16,7 @@ import {
   type PipelineSummary,
   type SearchHit,
 } from "@/data/derive"
-import { isActivate, moveRovingFocus } from "@/lib/roving"
+import { disclosureKey, isActivate, moveRovingFocus } from "@/lib/roving"
 import { cn } from "@/lib/utils"
 
 import { AddToAgentMenu, useSelectionAttachments } from "../add-to-agent"
@@ -333,12 +333,11 @@ export function PipelineList({
               if (event.key === " ") {
                 event.preventDefault()
                 toggleRow(summary)
-              } else if (own && event.key === "ArrowRight" && !opened) {
-                event.preventDefault()
-                togglePipeline(summary.id)
-              } else if (own && event.key === "ArrowLeft" && opened) {
-                event.preventDefault()
-                togglePipeline(summary.id)
+              } else if (
+                own &&
+                disclosureKey(event, opened, () => togglePipeline(summary.id))
+              ) {
+                return
               } else if (isActivate(event)) {
                 event.preventDefault()
                 open()

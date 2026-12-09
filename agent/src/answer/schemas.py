@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.agent.config import CITE_PAGE_READS, CITE_WEB_SEARCHES
 
-CONTRACT_VERSION = 2
+CONTRACT_VERSION = 3
 
 StatementKind = Literal[
     # The answer in the model's own words; every value in it was read this turn
@@ -38,6 +38,9 @@ StatementKind = Literal[
     "finding",
     # What cite searched for one attribute and did not find: journal, dates, issues read.
     "searched",
+    # One step of a search, run or not (corpus, the web, pages refused, values turned
+    # down): Studio shows these inside the search card, folded, never as a notice.
+    "search_step",
     # A search needs place names from the person first; the request is kept until then.
     "ask_places",
     # A finding the person proposed is in store now, as a candidate claim; or a pipeline
@@ -50,7 +53,7 @@ StatementKind = Literal[
     # Nothing is written: Studio opens the form and the person saves it.
     "edit_offer",
     # Something the Agent cannot do yet, said as one fixed line for its topic (B31).
-    "not_yet",
+    "not_implemented",
     # A change the person asked for in words, read by code (change_flow.py): Studio shows
     # it as a card and makes it as the person on Approve. The Agent writes nothing.
     "change_offer",
@@ -59,10 +62,21 @@ StatementKind = Literal[
     "search_offer",
     # What came of a card, as the person's action reported it: code's line.
     "changed",
+    # Who traced one section: code's sentence, the name read from store after the answer
+    # is checked (`src/answer/tracer.py`). The model only picks it; it never sees a name.
+    "traced",
+    # What the person asked earlier in this chat, in their words, oldest first (R16).
+    "asked_before",
+    # An earlier question asked again: code's line, then the answer read now (R16).
+    "asked_again",
+    # A change to what the screen shows (the selection, where the map is), never to the
+    # data: code's, from a set a rule found (view_flow.py). Studio makes it as a click
+    # would, at once when the person told it to, on a button when they asked.
+    "view_change",
 ]
 # Kinds whose text is written by code, never by the model, and which carry no reference.
 FIXED_KINDS: frozenset[str] = frozenset(
-    {"refusal", "greeting", "failure", "not_yet", "help", "changed"}
+    {"refusal", "greeting", "failure", "not_implemented", "help", "changed"}
 )
 # Kinds that must rest on something read from store in this run.
 GROUNDED_KINDS: frozenset[str] = frozenset({"fact", "unknown", "set", "reading"})
@@ -89,7 +103,8 @@ class QuestionItem(_Strict):
     on: Where | None = None
 
 
-OutcomeState = Literal["done", "declined", "failed", "out_of_date", "dismissed"]
+# undone: a change to the view, put back by the person.
+OutcomeState = Literal["done", "declined", "failed", "out_of_date", "dismissed", "undone"]
 
 
 class Action(_Strict):
@@ -98,32 +113,57 @@ class Action(_Strict):
     propose: write a finding to store as a candidate claim, on its section or, by
     `target`, on the pipeline that section is confirmed part of.
     search: start the search a search_offer in this thread offered, by its id.
-    outcome: what came of a card (a change offer, a search offer, a finding), by its id
-    or handle: recorded in the thread, so every reader sees the card's state. Nothing is
+    outcome: what came of a card (a change offer, a search offer, a finding, a change
+    to the view), by its id or handle: recorded in the thread, so every reader sees the card's state. Nothing is
     written to store; a change was made by Studio, as the person, before this is sent.
-    fresh_start: drop the conversation's messages, keep what cite found."""
+    fresh_start: drop the conversation's messages, keep what cite found.
+    way: a way on under an answer (Figma section 34), by its id: the Agent answers with
+    the card that acts, a search card or a change card. Nothing is spent or written."""
 
-    kind: Literal["propose", "search", "outcome", "fresh_start"]
+    kind: Literal["propose", "search", "outcome", "fresh_start", "way"]
     # For propose: the finding's handle in this thread (F1).
     finding: str | None = None
     # For propose: the feature to write it to, the finding's section (the default) or
     # the pipeline that section is confirmed part of. An owner belongs to the pipeline.
     target: str | None = None
-    # For search and outcome: the offer's id (or, for outcome, a finding's handle).
+    # For search and outcome: the offer's id (or, for outcome, a finding's handle). For
+    # way: the way on's id.
     offer: str | None = None
     # For outcome: what came of it, and Studio's words for why when it failed.
     state: OutcomeState | None = None
     detail: str | None = None
 
 
+# Store's networks (`lineage_model.shapes.Network`). A question is read in one of them.
+NETWORKS = ("gas", "oil", "refined", "electric", "road", "water")
+
+
+class Looking(_Strict):
+    """What the screen shows when the question is asked, as counts and words, never ids:
+    the Agent says what it is told here and reads no section from it."""
+
+    # How many sections are selected, and the rule that selected them when the chat did.
+    selected: int = 0
+    selected_by: str | None = None
+    # The switch above the list.
+    scope: Literal["all", "pipelines", "unplaced"] | None = None
+    # Each filter in force, as the Filters panel words it ("State: New York").
+    filters: list[str] = Field(default_factory=list)
+    # What is typed in the search box.
+    query: str | None = None
+
+
 class Question(_Strict):
-    """Everything a question carries. The selection, the map view and the filters are
-    not sent: "this" means what is attached."""
+    """Everything a question carries. "This" means what is attached; the screen is told
+    in `view`, in words and counts, and no section is read from it."""
 
     words: str
     about: list[QuestionItem] = Field(default_factory=list)
-    network: str = "gas"
+    # Store's key for the network on screen. Without one of NETWORKS the question is
+    # refused, never read across every network.
+    network: str | None = None
     action: Action | None = None
+    view: Looking | None = None
 
 
 # The draft: what the model writes ---------------------------------------------------------
@@ -172,15 +212,17 @@ class DraftStatement(_Strict):
         "worked_out",
         "lead",
         "finding",
-        "not_yet",
+        "not_implemented",
         "help",
         "edit_offer",
         "answer",
+        "traced",
+        "asked_before",
+        "asked_again",
     ]
     topic: (
         Literal[
             "network",
-            "recall",
             "tracer",
             "help",
             "unrelated",
@@ -208,7 +250,7 @@ class DraftStatement(_Strict):
     ) = Field(
         None,
         description=(
-            "For not_yet: what cannot be done yet (network, recall, tracer, help). "
+            "For not_implemented: what cannot be done yet (network, tracer, help). "
             " For refusal: unrelated (the default) or background. For help: "
             "capabilities, or why an answer says what it says (towns, map_year, touching, "
             "drawn_length, unknown), what a word means (section, pipeline, edition, claim, "
@@ -248,7 +290,8 @@ class DraftStatement(_Strict):
         None,
         description=(
             "For edit_offer: the value the person asked to set, copied from their words "
-            "exactly as written. Never a value from your memory, a source or a finding."
+            "exactly as written. Never a value from your memory, a source or a finding. "
+            "For asked_again: the earlier question's handle (Q1, Q2) as the prompt lists it."
         ),
     )
 
@@ -296,6 +339,7 @@ LeadRule = Literal[
     "proposed_link",  # what confirming a proposed same_as or overlaps would carry
     "rejected_value",  # a value ruled out, so it is not proposed again
     "conflict",  # accepted claims that disagree for the same years
+    "pipeline_candidate",  # a pipeline a section in none may belong to, and why
 ]
 
 
@@ -424,6 +468,29 @@ class ChangeOffer(_Strict):
     basis: list[ChangeBasis] = Field(default_factory=list)
 
 
+class YearsBasis(_Strict):
+    """Why a search reads the years it does, for the card to say."""
+
+    # asked: the person's years; maps: between the last printing without the line and
+    # the first with it; open: no earlier printing to search back to.
+    kind: Literal["asked", "maps", "open"]
+    # The first printing that shows the line.
+    first: int
+    # maps: the last printing that does not.
+    without: int | None = None
+    # asked: the person's years, [from, to], before a cut to what one search reads.
+    asked: list[int] = Field(default_factory=list)
+
+
+class RuledOut(_Strict):
+    """A value cite is told is not the answer, and who said so."""
+
+    attribute: AttributeKey
+    value: str
+    # rejected: a claim store holds as rejected; asked: the person turned it down.
+    by: Literal["rejected", "asked"]
+
+
 class SearchOffer(_Strict):
     """A search the guard let through, read out before it runs. Studio sends its id back
     in the action search; the request itself stays in the thread, so nothing Studio sends
@@ -439,9 +506,123 @@ class SearchOffer(_Strict):
     from_line: bool = False
     # False: nothing to search by yet (no towns, no name); Search stays off.
     ready: bool = True
+    # Why these years; none in an offer saved before 2026-12-06.
+    years_basis: YearsBasis | None = None
+    # What cite is told is not the answer.
+    ruled_out: list[RuledOut] = Field(default_factory=list)
     # The most the search may do: web searches of our sources, and pages read.
     web_searches: int = CITE_WEB_SEARCHES
     pages: int = CITE_PAGE_READS
+    # What cite is told the line carries ("natural gas"), from its network's entry
+    # (src/flows/cite_networks.py); none in an offer saved before 2026-12-06.
+    line_type: str | None = None
+
+
+class FoundPart(_Strict):
+    """One part of a rule, taken alone: its words and the sections it finds."""
+
+    words: str
+    section_ids: list[str]
+
+
+class Setting(_Strict):
+    """One part of a rule as a setting of Studio's Filters panel or its switch. The
+    closed list of what the chat may set there. `filter` None: Studio has no filter that
+    says this. Studio sets one only where its own count agrees with the found set."""
+
+    words: str
+    filter: (
+        Literal[
+            "state",
+            "first_shown",
+            "pipeline",
+            "lacking",
+            "proposal_waiting",
+            "diameter",
+            "proposed_end",
+            "length",
+            "company",
+        ]
+        | None
+    ) = None
+    # state: its full name. pipeline: "none". lacking: the attribute's key. diameter:
+    # as store spells it.
+    value: str | None = None
+    # first_shown: years of the map, either end open. length: km, either end open.
+    low: float | None = None
+    high: float | None = None
+
+
+class Fit(_Strict):
+    """Where the map goes. One of: a place's bounds (west, south, east, north), these
+    sections, this pipeline, or the selection as it is."""
+
+    place: str | None = None
+    bounds: tuple[float, float, float, float] | None = None
+    section_ids: list[str] = Field(default_factory=list)
+    pipeline_id: str | None = None
+    selection: bool = False
+
+
+class Look(_Strict):
+    """Something to look at, never to change: what the screen shows said back, why a
+    section is not on it, or a thing opened (a section, a fact's sources, a pipeline,
+    the Filters panel). Never a window that edits. The thing is the attached one, by
+    id, or the person's own words for it, which Studio finds by code or by name."""
+
+    what: Literal["view", "why_hidden", "section", "sources", "pipeline", "filters"]
+    section_id: str | None = None
+    pipeline_id: str | None = None
+    named: str | None = None
+    # sources: the fact, in the person's word ("owner", "first seen").
+    attribute: str | None = None
+    # view: what the screen showed with the question, in code's words.
+    said: str | None = None
+
+
+class ViewChange(_Strict):
+    """A change to the view, for Studio to make as a click would. Nothing in store
+    changes. The sections are the set a rule found across the network; Studio selects
+    the ones the screen shows and words the line with its own counts."""
+
+    id: str
+    # True: the person told the Agent to, so Studio makes it when it arrives. False:
+    # they asked a question, and it is a button under the answer.
+    told: bool
+    # What the found set does to the selection; None when only the map moves.
+    select: Literal["replace", "add", "narrow", "drop"] | None = None
+    section_ids: list[str] = Field(default_factory=list)
+    # The rule in code's words ("in New York and in no pipeline").
+    rule: str = ""
+    # Store's list was cut off: the set may be incomplete.
+    cut_short: bool = False
+    # Nothing found by several rules together: each rule alone.
+    parts: list[FoundPart] = Field(default_factory=list)
+    fit: Fit | None = None
+    # set: the person told the Agent to filter, and `settings` are what to set; the
+    # selection is left alone. clear: every filter off. None with settings: a bridge,
+    # "Filter to these", on a select answer.
+    filter: Literal["set", "clear"] | None = None
+    # Each part of the rule, in order, as a filter or as none.
+    settings: list[Setting] = Field(default_factory=list)
+    look: Look | None = None
+
+
+class WayOn(_Strict):
+    """What can be done next about a line of an answer, as a button under it (Figma
+    section 34). A press spends and writes nothing. search and add: the Agent answers
+    with the search card or the change card, whose own button acts. show: Studio selects
+    the section and moves the map to it. set: Studio opens its edit window on the
+    attribute, where a person sets it by hand with a source."""
+
+    id: str
+    kind: Literal["search", "add", "show", "set"]
+    # The button's words, code's: "Search our sources for the owner".
+    label: str
+    section_id: str
+    attribute: str | None = None
+    # For add: the pipeline the section would go in.
+    pipeline_id: str | None = None
 
 
 class Statement(_Strict):
@@ -464,6 +645,16 @@ class Statement(_Strict):
     change: ChangeOffer | None = None
     # For kind search_offer: the search, for Studio to start on Search.
     search: SearchOffer | None = None
+    # For kind view_change: the change, for Studio to make.
+    view: ViewChange | None = None
+    # For kind search_step on the web: the searches it ran, as they were sent.
+    queries: list[str] = Field(default_factory=list)
+    # For kinds unknown and lead: what can be done next, as buttons under the line.
+    way: list[WayOn] = Field(default_factory=list)
+    # Its second line, in grey, under the first: for a lead with a way on, why it is a
+    # lead and who decides (Figma section 34); for an edit_offer, what the person does
+    # in the Edit window (section 36, board B).
+    note: str | None = None
 
 
 class Answer(_Strict):

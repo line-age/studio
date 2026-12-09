@@ -4,7 +4,13 @@ import type { AgentStatement } from "@/data/agent/answer"
 import type { AgentTurn } from "@/data/agent/use-agent"
 import type { QuestionAction } from "@/data/question"
 
-import { isPress, outcomesIn, searchesIn, shownOfSearch } from "./agent-cards"
+import {
+  isPress,
+  outcomesIn,
+  searchesIn,
+  shownOfSearch,
+  waysTakenIn,
+} from "./agent-cards"
 
 /* What became of each card, read from the thread's turns. Invented. */
 
@@ -128,6 +134,30 @@ describe("a press is drawn on its card", () => {
       shownOfSearch(turn({ kind: "search", offer: "s1" }, [started, finding]))
     ).toEqual([finding])
   })
+
+  it("keeps a search's steps on its card, not under it", () => {
+    const notFound: AgentStatement = {
+      kind: "searched",
+      text: "Searched, not found: the owner of Alder to Birch.",
+      refs: [],
+    }
+    const step: AgentStatement = {
+      kind: "search_step",
+      text: "Searched the web, our sources only: 2 searches.",
+      refs: [],
+      queries: ["Alder pipe line", "Birch gas line"],
+    }
+    const searched = turn({ kind: "search", offer: "s1" }, [
+      started,
+      notFound,
+      step,
+    ])
+    expect(shownOfSearch(searched)).toEqual([notFound])
+    expect(searchesIn([searched], false, []).get("s1")).toEqual({
+      state: "done",
+      statements: [notFound, step],
+    })
+  })
 })
 
 describe("found in review", () => {
@@ -140,5 +170,17 @@ describe("found in review", () => {
     expect(
       shownOfSearch(turn({ kind: "search", offer: "s1" }, [refusal]))
     ).toEqual([])
+  })
+})
+
+describe("the ways on pressed", () => {
+  it("are the offers of way presses, and nothing else", () => {
+    const taken = waysTakenIn([
+      turn({ kind: "way", offer: "w-1" }),
+      turn({ kind: "search", offer: "o-1" }),
+      turn(),
+      turn({ kind: "way" }),
+    ])
+    expect([...taken]).toEqual(["w-1"])
   })
 })

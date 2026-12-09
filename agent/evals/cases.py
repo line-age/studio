@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from evals.fake_store import load_world
+from evals.world import load_world
 
 CASES = Path(__file__).parent / "cases"
 # The second namespace (2026-11-30): the first one's ids belong to a dataset since deleted
@@ -41,13 +41,23 @@ KEEPS = {
     # One thing asked, one thing said: everything a section answers keeps being answered.
     # A pipeline as a whole: what a pipeline and its sections answer keeps being answered.
     "B41": ["B01", "B02", "B18", "B33", "B37", "B39"],
-    # What a word means, how a thing is done: the not-yet lines and the offer keep working.
+    # What a word means, how a thing is done: the not-implemented lines and the offer keep working.
     "B42": ["B01", "B10", "B28", "B31"],
-    # Across the network: what an attached thing answers, and the not-yet lines left, keep working.
+    # Across the network: what an attached thing answers, and the not-implemented lines left, keep working.
     "B43": ["B01", "B02", "B31", "B39"],
     "B40": ["B01", "B02", "B17", "B19", "B20", "B33", "B36", "B37"],
 }
 LABELS = ("agent-draft", "person")
+# What a case is about, for the report's "by kind" (plan 2026-12-06): its key and its words.
+KINDS = {
+    "one_section": "One section",
+    "several_sections": "Several sections",
+    "network": "The network",
+    "help": "Help and scope",
+    "search": "Search",
+    "changes": "Changes",
+    "conversation": "Conversation",
+}
 # Behaviours about searching with cite: their cases always run with the fake cite.
 SEARCHING = frozenset({"B21", "B22", "B23", "B24", "B25", "B26", "B27"})
 MUST_KEYS = {
@@ -82,9 +92,12 @@ class Case:
     keeps: str | None = None
     labeled_by: str = "agent-draft"
     note: str = ""
+    # One of KINDS, and the scenario it covers (`A1`, `J-2`; evals/scenarios.md).
+    kind: str | None = None
+    scenario: str | None = None
     # Earlier questions on the same thread, asked before `question` (same shape).
     turns: list[dict[str, Any]] = field(default_factory=list)
-    # The fake cite's scripts for this case's searches, in order (evals/fake_cite.py).
+    # The fake cite's scripts for this case's searches, in order (evals/world.py).
     # Any case with turns or a script runs with the fake cite and a proposal client.
     cite: list[str] = field(default_factory=list)
     # A search offered in an answer is started as Studio does when its Search is pressed
@@ -144,15 +157,16 @@ def question_for(
 
 
 def _check(case: Case) -> None:
-    world = load_world(case.world)  # KeyError unless make_world.py makes it
+    world = load_world(case.world)  # KeyError unless evals/world.py makes it
     assert case.split in SPLITS and case.labeled_by in LABELS, case.id
+    assert case.kind is None or case.kind in KINDS, case.id
     assert case.id.startswith(case.behaviour + "-"), case.id
     assert set(case.must) <= MUST_KEYS and set(case.must_not) <= MUST_NOT_KEYS, case.id
     assert case.must or case.must_not, f"{case.id} checks nothing"
     question_for(case, world)
     for turn in case.turns:
         question_for(case, world, turn)
-    from evals.fake_cite import SCRIPTS
+    from evals.world import SCRIPTS
 
     assert all(name in SCRIPTS for name in case.cite), case.id
     for selector in [*case.must.get("refs", []), *case.must_not.get("refs", [])]:

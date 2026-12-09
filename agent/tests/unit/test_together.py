@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.answer.grounding import problems_of, reads_from
 from src.answer.render import render
 from src.answer.schemas import Draft
@@ -201,7 +201,7 @@ def test_a_name_is_said_once_not_as_the_name_of_itself(world):
     assert said["name"].startswith("1 of the 3 sections has a name: Mockville loop. ")
 
 
-# The score's own recompute (evals/score.py): every true sentence passes, a false one fails.
+# The score's own recompute (evals/judge.py): every true sentence passes, a false one fails.
 
 GROUPS = [
     ("s01", "s02"),
@@ -217,7 +217,7 @@ GROUPS = [
 
 
 def _scored(world, codes, text):
-    from evals.score import _worked_out_problems
+    from evals.judge import _worked_out_problems
 
     refs = [{"type": "feature", "id": world["codes"][c]} for c in codes]
     return _worked_out_problems("statement", text, refs, world)[0]

@@ -1,4 +1,4 @@
-import { useRef, type ReactElement } from "react"
+import { useRef, type KeyboardEvent, type ReactElement } from "react"
 
 import { Icon } from "@/components/icons/icon"
 import {
@@ -73,6 +73,26 @@ export interface EditTarget {
   onEditAll: () => void
 }
 
+/**
+ * Shift+F10 opens the menu on a focused row, as the menu key does. A Mac
+ * keyboard has no menu key, and the browser there does not turn Shift+F10
+ * into a context menu by itself, so without this a keyboard could not reach
+ * any change. The menu opens at the row's lower left.
+ */
+function openFromKeyboard(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== "F10" || !event.shiftKey) return
+  event.preventDefault()
+  const row = event.currentTarget.getBoundingClientRect()
+  event.currentTarget.dispatchEvent(
+    new MouseEvent("contextmenu", {
+      bubbles: true,
+      cancelable: true,
+      clientX: row.left,
+      clientY: row.bottom,
+    })
+  )
+}
+
 export function AddToAgentMenu({
   items = [],
   refs = [],
@@ -117,7 +137,7 @@ export function AddToAgentMenu({
         onOpenChange?.(open)
       }}
     >
-      <ContextMenuTrigger render={children} />
+      <ContextMenuTrigger render={children} onKeyDown={openFromKeyboard} />
       <ContextMenuContent finalFocus={() => !chosen.current}>
         {edit && (
           <ContextMenuGroup>

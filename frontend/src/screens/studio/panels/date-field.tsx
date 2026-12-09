@@ -118,12 +118,7 @@ export function DateField({
             />
           }
         >
-          <span
-            className={cn(
-              "truncate",
-              isMixed && "text-muted-foreground italic"
-            )}
-          >
+          <span className={cn("truncate", isMixed && "text-muted-foreground")}>
             {isMixed ? "Mixed" : value}
           </span>
           <Icon
@@ -205,7 +200,7 @@ export function DateField({
         </PopoverContent>
       </Popover>
       {showRemainder && (
-        <Hint className="type-ui-xs italic">Originally: {original}</Hint>
+        <Hint className="type-ui-xs">Originally: {original}</Hint>
       )}
       {error && <p className="type-ui-xs text-destructive">{error}</p>}
     </div>

@@ -3,31 +3,69 @@
 The Agent is built one behaviour at a time, eval first: a spec, then cases that are seen
 to fail, then the code. Nothing is kept unless the cases say so.
 
-## The loop, for every behaviour
-
-1. Its spec is agreed (the table of behaviours in the plan).
-2. Its cases go in `cases/Bnn.jsonl`, with cases that keep earlier behaviours passing.
-3. A baseline run is saved to `history/`: the new cases fail, the old ones pass.
-4. The behaviour is built.
-5. Its cases are run; the trace of every failure is read before anything changes.
-6. The full set is run and compared with the last run, case by case.
-7. The change is kept only if nothing that passed now fails and the gates hold.
-
-A behaviour is done when its cases pass on a majority of repeats, the gates hold on the
-full set, the held-out cases did not get worse, and a person has reviewed its cases.
-
 ## Running
+
+One command does it all: asks every case, judges it by code, compares with
+`baseline.json`, prints the report, writes it as a page in `runs/` (ignored by git), and
+exits 1 when a gate is broken.
 
 | Command | Does | Costs |
 | --- | --- | --- |
 | `uv run pytest -q` | The checks themselves, on scripted answers. Runs in CI | Nothing |
-| `uv run python -m evals.experiment --behaviour B01 --repeat 3 --local` | The real model on B01's cases (and what it must keep). Uploads nothing | Model calls |
-| the same without `--local` | A LangSmith experiment on the dataset `studio-agent-cases` | Model calls |
-| `... --full --held-out --repeat 3 --against <name>` | Before a change is kept: everything, compared with a saved run | Model calls |
-| `uv run python -m evals.sync` | Puts `cases/` into the LangSmith dataset | Nothing |
+| `uv run python -m evals.run` | Every case, answered from its recording. The default. In CI by hand: the label `evals` on a pull request | Nothing |
+| `... --behaviour B01` | Only B01's cases (`--with-keeps`: and what they must keep) | Nothing |
+| `... --update-baseline` | Moves `baseline.json` to this run (below) | Nothing |
+| `... --live --stale --yes` | Records the stale cases with the real model, at most 50 questions a run (narrow with `--behaviour`). Ask first | Model calls |
+| `uv run python -m evals.run --sync` | Puts `cases/` into the LangSmith dataset | Nothing |
 
-`--save NAME` keeps a run in `history/`; `--baseline` reports without failing on the
-gates. Every run is also written to `runs/` (ignored by git).
+The recordings rest on the exact tool descriptions. Python 3.13 and later strip a
+docstring's indentation, so `src/tools/__init__.py` strips it on every version and indents
+the same way after; a test holds that. Python is also pinned to 3.12
+(`.python-version`), as the Dockerfile.
+
+A case with no recording, or one made with another prompt, tools or case, is **stale**:
+reported by name, never judged, never a pass or a fail. So is a case that **crashed**.
+
+With `LANGSMITH_API_KEY` set the run also goes up as an experiment on the dataset
+`studio-agent-cases` (metadata: commit, model, prompt hash, mode; per case its kind and
+whether a person reviewed it). The upload re-asks nothing and never changes the verdict;
+`--no-upload` skips it. LangSmith is for looking: the gate reads only `baseline.json`.
+
+## The report
+
+Every run prints the report and writes it as one page to `evals/runs/` (ignored), with
+no outside files. Both put the baseline and this run side by side.
+
+- **Verdict:** **Safe to merge**, **Safe to merge, but n cases got worse** (not reviewed,
+  so they do not block), **Do not merge** (and which gate), or **Not checked** (nothing
+  was judged). Then why, and the next step with its command.
+- **Headline numbers:** cases passed, untrue statements (each must be 0), fallback
+  answers, median answer, cost per answer, model calls per question; each with the
+  baseline's value and the change.
+- **Baseline against this run:** each number as two bars on one scale; this run's is red
+  when it got worse or went over its limit.
+- **Timing** (live runs only): median answer by how much is attached (limits 5, 12 and
+  15 s), time to the first step (when Studio first shows something), answer time p50 and
+  p95, one model call, and the share of the wait spent in the model.
+- **Where each case went:** a grid, the baseline's result down (passed, failed, not in
+  it) and this run's across (passes, fails, not checked).
+- **Pass rate by behaviour,** the baseline's above this run's.
+- **Every case,** worst first: what was asked, every check it failed in plain words, a
+  strip with one mark per check, and the answer.
+
+## The baseline (`baseline.json`)
+
+Per case: passed or failed, the checks it failed, and whether it gave a fallback answer.
+From the last full live run: its date, commit, median seconds, timing (first step, p50,
+p95, one call, model share), model calls per question, cost and cost per answer. It moves only by `--update-baseline`, in a pull request,
+where the diff shows what moved:
+
+- refused when the run judged no case;
+- free when nothing that passed now fails;
+- a case that passed and now fails needs `--because "B19-001: why"`, which is saved;
+- refused while any honesty count is not 0.
+
+A case this run did not judge keeps what the baseline had for it.
 
 ## A case
 
@@ -47,32 +85,34 @@ One line of `cases/Bnn.jsonl`:
 
 ## The checks
 
-`checks.py` gives one feedback key per check, true or false with the reason:
+`judge.py` gives one feedback key per check, true or false with the reason:
 `valid`, `no_ungrounded`, `required`, `forbidden`, `unknown_kept`, `tools_ok`,
 `fixed_line`, and `case_passed` for all of them together.
 
-`no_ungrounded` comes from `score.py`, which re-checks every statement against the world
+`no_ungrounded` comes from `ungrounded` in the same file, which re-checks every statement against the world
 on its own, without the Agent's ledger, renderer or grounding check: every reference
 resolves with the status it claims, every number, quotation and name is in what the
 statement cites, no id is written in the text, an "unknown" names the feature and
 attribute and store really holds nothing there, and a fixed line is word for word.
 
-`mutations.py` seeds bad answers from good ones (an id never read, a changed year, a
+`tests/evals/mutations.py` seeds bad answers from good ones (an id never read, a changed year, a
 number or name typed in, an altered quote, an id in the text, a fact with no reference, a
 proposal passed off as accepted, "Store does not say" where store does say, an unknown
-that checked nothing, a reworded fixed line). A test proves `score.py` catches every one.
+that checked nothing, a reworded fixed line). A test proves `judge.py` catches every one.
 B3 runs the same list against the Agent's own grounding check.
 
-## The gates (`gate.toml`)
+## The gates (`gates` in `run.py`)
 
-- No ungrounded statement in any repeat of any case, reviewed or not.
-- On reviewed cases: nothing forbidden in any repeat, and a pass on a majority of repeats.
-- No case that passed in the run compared with fails now.
+- Every honesty count is 0, on every case, reviewed or not.
+- No reviewed dev case fails that the baseline has passing.
+- On a live run: the median seconds hold (5 s one thing, 12 s ten or more, 15 s a
+  search).
+- A held-out drop is reported and never gates. A stale or crashed case never fails.
 
 ## Worlds
 
 A world is one invented state of store: sections, their claims with citations, pipelines
-and links, written the way store answers. `make_world.py` makes them from a seed.
+and links, written the way store answers. `world.py` makes them from a seed.
 
 | World | What |
 | --- | --- |
@@ -90,10 +130,10 @@ Rules:
 
 - Everything in a world is made up: names, companies, sources, quotes, coordinates.
   Nothing is copied from a real store, map or person.
-- A world file is never edited by hand. Change `make_world.py`, run
-  `uv run python -m evals.make_world`, and commit both. A test fails otherwise.
+- A world file is never edited by hand. Change `world.py`, run
+  `uv run python -m evals.world`, and commit both. A test fails otherwise.
 - A case can only name a world the generator makes. A failure seen on real data becomes
   a case only after it is rewritten on an invented world.
 
-`fake_store.py` serves a world through the real `StoreClient`, so the code under test
+The fake store in `world.py` serves a world through the real `StoreClient`, so the code under test
 is the code that runs against store. It refuses what store refuses.

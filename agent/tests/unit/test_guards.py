@@ -8,11 +8,11 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.agent.secrets import REDACTED, redact
 from src.answer.render import FIXED_LINES
-from tests.support import ScriptedModel, scripted
+from tests.support import ScriptedModel, scripted, studio_message
 from tests.unit.test_graph import unknown_owner
 
 
@@ -95,9 +95,7 @@ def test_a_secret_never_reaches_the_model_or_the_thread(world):
     graph = build_graph(store=FakeStore(world).client(), model=model, cite=None, writer=None)
     words = f"My key is {secret}. Who owns this section?"
     question = {"words": words, "about": [{"kind": "section", "id": s01}]}
-    out = graph.invoke(
-        {"messages": [HumanMessage(words, id="q1", additional_kwargs={"question": question})]}
-    )
+    out = graph.invoke({"messages": [studio_message(words, question, id="q1")]})
     assert all(secret not in shown for shown in model.shown)
     [asked] = [m for m in out["messages"] if isinstance(m, HumanMessage)]
     assert asked.id == "q1"
@@ -112,7 +110,7 @@ def test_a_question_without_a_secret_is_kept_as_sent(world):
         store=FakeStore(world).client(), model=scripted(unknown_owner(s01)), cite=None, writer=None
     )
     question = {"words": "Who owns this section?", "about": [{"kind": "section", "id": s01}]}
-    sent = HumanMessage("Who owns this section?", id="q1", additional_kwargs={"question": question})
+    sent = studio_message("Who owns this section?", question, id="q1")
     out = graph.invoke({"messages": [sent]})
     [asked] = [m for m in out["messages"] if isinstance(m, HumanMessage)]
     assert asked.content == sent.content and asked.additional_kwargs == sent.additional_kwargs
@@ -138,13 +136,7 @@ def test_an_answer_cut_off_by_the_output_limit_is_said_and_not_tried_again(world
     model = CutOff(messages=iter([]))
     graph = build_graph(store=FakeStore(world).client(), model=model, cite=None, writer=None)
     question = {"words": "Who owns this section?", "about": [{"kind": "section", "id": s01}]}
-    out = graph.invoke(
-        {
-            "messages": [
-                HumanMessage(question["words"], id="q1", additional_kwargs={"question": question})
-            ]
-        }
-    )
+    out = graph.invoke({"messages": [studio_message(question["words"], question, id="q1")]})
     assert [s["text"] for s in out["answer"]["statements"]] == [FIXED_LINES["check_failed"]]
     assert any("cut off at the output limit" in line for b in out["blocked"] for line in b)
     assert model.calls == 1
@@ -157,9 +149,7 @@ def ask_about(world, model, codes, words="Who owns these?"):
     store = FakeStore(world)
     graph = build_graph(store=store.client(), model=model, cite=None, writer=None)
     question = {"words": words, "about": [{"kind": "section", "id": c} for c in codes]}
-    out = graph.invoke(
-        {"messages": [HumanMessage(words, id="q1", additional_kwargs={"question": question})]}
-    )
+    out = graph.invoke({"messages": [studio_message(words, question, id="q1")]})
     return out, store
 
 

@@ -4,7 +4,7 @@ Studio lists sections and pipelines only. A trace merged into a section and a li
 traced as gone are not on its list, so the service names them.
 """
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.answer.grounding import reads_from
 from src.answer.render import render, short_id
 from src.answer.schemas import Draft

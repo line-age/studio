@@ -74,7 +74,6 @@ export function MakePipelineModal({
             id="make-name"
             value={name}
             placeholder="Optional"
-            className="placeholder:italic"
             autoFocus
             aria-invalid={!!error}
             onChange={(event) => {
@@ -102,7 +101,7 @@ export function MakePipelineModal({
             </ul>
           </div>
           {leavingWords.length > 0 && (
-            <p className="pl-[7.5rem] type-ui-xs text-muted-foreground">
+            <p className="pl-27 type-ui-xs text-muted-foreground">
               {leavingWords.length <= 2
                 ? leavingWords.join(" ")
                 : `${listWords(leaving.map((s) => s.code))} are in other ${w.lines} and will leave them.`}

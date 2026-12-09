@@ -3,14 +3,32 @@ import type { Preview } from "@storybook/react-vite"
 import { TooltipProvider } from "../src/components/ui/tooltip"
 import "../src/index.css"
 
+/**
+ * How wide a story is drawn, set per component or story with
+ * `parameters: { width: "chat" }`. The names are the places a part lives on
+ * the screen: the left panel (the default), the right panel, the Agent chat at
+ * 440 and widened to 720, or as wide as the part itself.
+ */
+const WIDTHS = {
+  "panel-left": "w-panel-left",
+  "panel-right": "w-panel-right",
+  chat: "w-110",
+  "chat-wide": "w-180",
+  fit: "w-max",
+} as const
+
+export type StoryWidth = keyof typeof WIDTHS
+
 const preview: Preview = {
   // A docs page per component: its props and every story, beside Figma.
   tags: ["autodocs"],
-  // The app's one light theme, at the left panel's width unless a story says.
+  // The app's one light theme, at the width the story asks for.
   decorators: [
-    (Story) => (
+    (Story, { parameters }) => (
       <TooltipProvider>
-        <div className="w-panel-left bg-background p-3 text-foreground">
+        <div
+          className={`${WIDTHS[(parameters.width as StoryWidth) ?? "panel-left"]} bg-background p-3 text-foreground`}
+        >
           <Story />
         </div>
       </TooltipProvider>
@@ -21,6 +39,11 @@ const preview: Preview = {
     // Every story is also checked for accessibility (axe): a problem fails
     // the test, in `pnpm test`, in CI and in the MCP `test-run`.
     a11y: { test: "error" },
+    // The sidebar in the order of the Figma file: the theme, shadcn's
+    // controls, our parts, then each screen's own parts.
+    options: {
+      storySort: { order: ["Foundations", "UI", "Parts", "Sign in", "Studio"] },
+    },
   },
 }
 

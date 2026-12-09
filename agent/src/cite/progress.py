@@ -1,0 +1,25 @@
+"""Step lines for a person watching a run, on the run's custom stream.
+
+Called from tools, the initial search and the source adapter; outside a graph run (a
+script calling a step directly) it does nothing.
+"""
+
+from langgraph.config import get_stream_writer
+
+# The first two lines of every search, as a person reads them on the search card.
+# The web search runs inside a model call and its own lines come only when that call
+# returns, so the second line says the web search has begun: without it the corpus line
+# would read as the step still going on.
+CORPUS = "Our corpus of the journals: {}"
+WEB = "Searching the web, our sources only"
+
+
+def corpus_line(why_not: str | None) -> str:
+    return CORPUS.format(why_not or "searched")
+
+
+def progress(text: str) -> None:
+    try:
+        get_stream_writer()({"progress": text})
+    except RuntimeError:
+        pass  # not inside a graph run

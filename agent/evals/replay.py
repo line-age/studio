@@ -10,6 +10,7 @@ is reported, never run live on its own.
 import hashlib
 import json
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -49,11 +50,17 @@ class Recorder(BaseCallbackHandler):
 
     def __init__(self, budget: Budget) -> None:
         self.budget, self.calls = budget, []
+        # When each call started and ended (perf_counter), for the timing; not recorded.
+        self.times: list[tuple[float, float]] = []
+        self._started: dict[Any, float] = {}
 
     def on_chat_model_start(self, *args: Any, **kwargs: Any) -> None:
         self.budget.take()
+        self._started[kwargs.get("run_id")] = time.perf_counter()
 
     def on_llm_end(self, response: Any, **kwargs: Any) -> None:
+        end = time.perf_counter()
+        self.times.append((self._started.pop(kwargs.get("run_id"), end), end))
         message = response.generations[0][0].message
         content = message.content
         if isinstance(content, list):  # blocks: keep the text, which holds the draft

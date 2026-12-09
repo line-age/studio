@@ -62,6 +62,24 @@ def carried(messages: list[Any], current: HumanMessage) -> list[Any]:
     return []
 
 
+def earlier_questions(messages: list[Any], current: HumanMessage) -> list[Question]:
+    """The person's questions before this one, oldest first: never a button press, and
+    never an earlier question asked again (R16), which would be counted twice."""
+    out = []
+    for m in messages:
+        if m.id == current.id:
+            break
+        if not isinstance(m, HumanMessage) or m.additional_kwargs.get("again"):
+            continue
+        try:
+            question = question_of(m)
+        except ValueError:
+            continue
+        if question.action is None and question.words.strip():
+            out.append(question)
+    return out
+
+
 def people_words(messages: list[Any]) -> list[str]:
     """What the person wrote in this thread: their questions' words, never a reply's."""
     words = []

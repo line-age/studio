@@ -166,6 +166,7 @@ After a restart, confirm before saying it is ready: the page answers, and for a 
 | `src/data/store/`          | Reads the Lineage store; adapts it to the schema     |
 | `public/fixtures/`         | `sample.json` (invented). `local/` is git-ignored    |
 | `docs/fixtures.md`         | The fixture format                                   |
+| `docs/design-system.md`    | Where things go; how they look and read              |
 | `src/styles/tokens.css`    | Generated theme. Never edit                          |
 | `src/index.css`            | Tailwind entry, imports, base layer                  |
 | `tokens/figma-tokens.json` | What was read from Figma                             |
@@ -215,15 +216,15 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 
 **Design**
 
+- Where a thing goes (Figma page or section, code folder, doc) and how it looks and
+  reads (colour roles, type, space, motion, words) is `docs/design-system.md`. Read it
+  before drawing, building or placing any part; keep it true in the same change.
 - Figma is the reference. Read the `lineage-figma` skill before building from it.
 - Tokens only. No raw colour, radius, shadow or font size in components. If a value is
   missing, it is missing in Figma: say so; do not add a one-off.
 - Use `type-ui-*` for text, not a size class plus a weight class.
 - One light theme. There is no dark mode. Do not write `dark:` classes. The ones inside
   shadcn components are inert and stay untouched.
-- State colours always come with their word. Unknown is the orange word with a dotted
-  underline, never a grey value, blank or dash.
-- Nothing of Mapbox's: no icons, fonts or artwork.
 
 **shadcn**
 
@@ -611,14 +612,46 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 - The selection is a set of sections (`selection` in the Studio store) and may span
   pipelines. Derive pipelines from it with `groupSelection`; do not store a selected
   pipeline. Use `aria-label` on icon-only buttons.
-- The Agent's inbox (`panels/agent-inbox.tsx`, Figma `216:9658`), above the chat:
-  "n proposals waiting", folded until opened, then every proposal on a ProposalCard
-  (the Proposed badge, the tool that proposed it, now and proposed, why) with its
-  decision: a proposed pipeline "Confirm all n" (or "Confirm m" when some sections are
-  already in another pipeline, which the card says) and "Reject all"; a proposed end
-  Confirm and Reject; a candidate claim, cite's findings among them, Accept and Reject;
-  a proposed cut no button. Read from the network, no model; twenty at a time. The
-  claim detail still decides nothing: its proposal points to the Agent.
+- The Agent's inbox (`panels/agent-inbox.tsx`, items in `panels/agent-inbox-item.tsx`),
+  above the chat: "n proposals waiting", folded until opened, then each proposal on the
+  chat's card (Figma section 36, board C `663:30129`): a purple dot, the title, which
+  tool and how sure, what confirming writes, then Confirm and Reject. A proposed
+  pipeline "Confirm all n" (or "Confirm m" when some sections are already in another
+  pipeline, which the card says) and "Reject all"; a proposed end and a candidate claim
+  Confirm and Reject. A proposed cut is a line with Show on map: it is decided in Same
+  section. Past twenty, a line says how many more wait, with "Show n more". Read from
+  the network, no model; a decided proposal leaves the list at once. The claim detail
+  still decides nothing: its proposal points to the Agent.
+- What the Agent offers takes one of four shapes, by what the press does (Figma section
+  36, `663:29079`; requirements `2026-12-06-agent-action-shapes`): a **card**
+  (`components/decision-card.tsx`) writes or spends and waits for a person; a **line**
+  (`components/found-set.tsx`) changes the view, opens something or brings a card; a
+  **notice** (`panels/agent-notice.tsx`) offers nothing, and its one button tries again
+  or brings a card; **answer text** never carries a button. Button words: a card's
+  first Approve, Propose, Confirm or Search; its quiet second Decline (writes nothing),
+  Reject (records a decision) or Not now; a running search Stop; a line's the verb and
+  its object. A card may carry one quiet link that only changes the view. The controls
+  on every message (Copy the answer, Ask again) take no shape. A new action takes a
+  row here before it is built; if it fits no shape, the rule changes first, with the
+  owner.
+
+  | Action                                    | Shape       | Buttons                                               | Component           | Figma            |
+  | ----------------------------------------- | ----------- | ----------------------------------------------------- | ------------------- | ---------------- |
+  | A change: add, make, move, remove         | Card        | Approve · Decline                                     | `agent-change-card` | 28 A `532:23604` |
+  | Your typed edit                           | Card        | Approve · Decline                                     | `agent-change-card` | 28 A `532:23604` |
+  | A search, before it runs and running      | Card        | Search · Not now; Stop                                | `agent-search-card` | 29 A `543:24166` |
+  | A finding from cite                       | Card        | Propose · Decline                                     | `agent-finding`     | 29 B `544:24064` |
+  | A proposal from a tool, in the inbox      | Card        | Confirm · Reject (Confirm all n · Reject all)         | `agent-inbox-item`  | 36 C `663:30129` |
+  | A link inside a card                      | Card's link | Show on map · Open page · Change towns                | `DecisionCardLink`  | 28 A `532:23604` |
+  | A proposed cut, in the inbox              | Line        | Show on map                                           | `agent-inbox-item`  | 36 C `663:30129` |
+  | Select, filter, colour, move the map      | Line        | Select these n · Show them · Undo                     | `agent-found-set`   | 33 A `615:25832` |
+  | Open a thing: a fact's sources, a section | Line        | Open the sources · Show S-0016                        | `agent-found-set`   | 33 A `615:25832` |
+  | A way on; a pipeline lead                 | Line        | Search our sources for the owner · Add to Harlow main | `agent-way-on`      | 34 A `640:27698` |
+  | The Edit form filled in                   | Line        | Open the Edit window                                  | `agent-edit-offer`  | 36 B `663:29829` |
+  | More proposals waiting                    | Line        | Show n more                                           | `agent-inbox`       | 36 C `663:30129` |
+  | Cannot, failed, stopped, refused          | Notice      | Try again · Ask again, or one that brings a card      | `agent-notice`      | 28 C `533:23650` |
+  | Everything else the Agent says            | Answer text | none                                                  | `agent-statement`   | 28 C `533:23650` |
+
 - The Agent's cards (2026-11-23, Figma sections 28 and 29; plan `2026-11-23-001`). Every
   thing in the chat that waits on a press is one `components/decision-card.tsx` (a dot for
   whose it is: blue the person's, purple the Agent's or a tool's, grey closed; the title;
@@ -633,7 +666,15 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   once. Outcomes go through `panels/use-outcome-queue.ts`: held while the Agent works,
   sent one at a time, kept when refused. A search (`search_offer`) is
   `panels/agent-search-card.tsx`: only Search spends; Not now and Change towns (words in
-  the box) do not. What came of a card is sent back as the action `outcome` and read from
+  the box) do not. The card is the one place to watch a search (Figma section 32,
+  boards A to D): "What cite will be given" (then "was given": Looks for, Section,
+  Years, Towns, Not, Where, each with a note on where it came from, `yearsNote`),
+  "What cite is doing" (cite's latest three lines, "Show all" for every line; a new
+  line rises in, the running one pulses, `motion-safe` only and off in screenshots),
+  and once done "What cite did", folded: each step the search sent (kind
+  `search_step`, the web's searches one a line under its step). Those steps are never
+  shown under the card (`shownOfSearch`), and the Agent's steps above an answer say
+  only that the search's steps are on its card. What came of a card is sent back as the action `outcome` and read from
   the thread (`panels/agent-cards.ts`): the same for everyone and after a reload. A press
   is drawn on its card, never as a message. Fixed lines are `panels/agent-notice.tsx`. The
   header reads "Changes nothing until you approve"; the empty chat says what to ask and
@@ -642,9 +683,55 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   one, typing stops them. Stories for the cards run inside `test/studio-story.tsx`'s
   `inStudio` decorator on the invented test network; the grey block's colours are under
   AA on muted (a token question for the owner, marked `a11y: todo`).
+- The Agent sets the view (2026-12-06, Figma section 33, `615:25827`; plan
+  `2026-12-06-004`; phase 1: the selection and the map). An answer may carry a change
+  to the view (`view_change`, `data/agent/answer.ts`): never to the data. It is one
+  `components/found-set.tsx` (a line, a second line, up to three stock buttons;
+  current, past, undone), made by `panels/agent-found-set.tsx`. Told to ("select",
+  "also add", "of these, only", "drop", "zoom to"): made once, when its answer arrives
+  in this visit (`fresh` on the cards' context), never for an answer the thread
+  already held and never while a window is open (then it waits for a press). Asked:
+  "Select these n" under the answer, and nothing moves until it is pressed; pointing
+  at the button lights the lines (`pointedIds`). The Agent sends the set a rule found
+  across the network and the rule in its code's words; Studio selects only what the
+  screen shows (the switch and the filters), counts the rest and offers "Show them",
+  which clears only what hides them. Every count and sentence a person reads is made
+  in `screens/studio/view-change.ts` (pure), never taken from the Agent. The store
+  keeps the view before the change (`chatView`) for the answer's Undo, which puts
+  back the selection, the switch, the filters and the map; it is offered until the
+  person changes the selection, and does not survive a reload. A chat-made selection
+  shows its rule on the map's bar and is not attached to the next question. What was
+  made is recorded in the thread as the action `outcome` (`done`, `undone`) with the
+  line as its detail, so it reads the same after a reload, as past. With a question
+  Studio tells the Agent what the screen shows (`screens/studio/looking.ts`: how many
+  are selected and by which rule, the switch, the filters as their chips word them,
+  the search), in counts and words, never a section's id or a tracer's name.
+  Filtering from the chat (phase 2, R46 to R50): "filter" and "show only" set the
+  Filters panel and the switch and never the selection; "clear the filters" turns
+  every filter off and leaves the switch. The Agent sends each part of its rule as a
+  filter from a closed list (`settings`), or as none. Studio sets them only when every
+  part has a filter and those filters, alone, leave exactly the sections the rule
+  found (`filtersRefused` in `view-change.ts`): where they differ, nothing is set, the
+  line says so and the found set is offered to select. The person's own filters stay;
+  a filter paused on Pipelines moves the switch to All. The line names what was set
+  as the chips read and counts what shows; "Open filters" (`filtersOpen` in the
+  store), "Clear these" (only its own) and Undo follow. A selection the chat made
+  offers "Filter to these" under the same check (`panels/agent-filter-set.tsx`).
+  Looking from the chat (phase 3, R54 and R55; `panels/agent-look.tsx`): "what am I
+  looking at?" is said back as the Agent was told it; "why can't I see S-0142?" names
+  the switch and each filter that hides the section, as its chip reads, with "Show
+  it", which clears only those (Undo after); "open S-0142", "open the sources for its
+  owner", "open the pipeline", "open the filters" open what a click would, once, when
+  the answer arrives, and never while a window is open. A thing named in words is
+  found here by its code or its name (`lookedAt` in `view-change.ts`); nothing found
+  says so. Opening has no Undo, and never opens a window that edits.
+  The Agent finds sections by a fact's value as the row shows it now (phase 4): its
+  reading of "what holds now" is held equal to `src/data/facts.ts` by the cases in
+  `agent/contract/fact-cases.json` (`facts.cases.test.ts`); change both together.
 - Asking (`src/data/question.ts`): a question carries the words, each attached thing by
   kind and store id (or its section and attribute when the data has no id), the edition
-  in force and the network; `buildQuestion` makes it, and nothing else leaves the
+  in force and the network's key (`networkKey`: "gas", never its title, which the Agent
+  would read store by); `buildQuestion` makes it, and nothing else leaves the
   screen. On store's data the Agent service (`studio/agent`) answers it through this
   app's `/agent` path (`src/data/agent/`, `panels/agent-conversation.tsx`): one shared
   thread, kept by the service, shown again after a reload, with Stop, "Start fresh" (the
@@ -671,10 +758,18 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   like every card: the value as the title, the page's words, the source, How sure (cite's
   confidence from 0 to 1 and how many of its checks passed, then Passed and Missing), Goes
   to (an owner goes to the section's pipeline; "This section only" keeps it on the
-  section), why it is in doubt, Open page, Propose and Dismiss. A lead (below cite's
+  section), why it is in doubt, Open page, Propose and Decline. A lead (below cite's
   cut-off, or its reviewer not sure) is shown with its link and has no Propose. Propose sends the action `{kind: "propose", finding}` and is
-  the only way a finding reaches store (as a candidate); Dismiss is recorded in the thread
-  and writes nothing. While cite searches, the search card follows it (cite's steps, Stop);
+  the only way a finding reaches store (as a candidate); Decline is recorded in the thread
+  and writes nothing. An Unknown line and a lead naming a pipeline end with a way on
+  (`panels/agent-way-on.tsx`, Figma section 34): stock buttons in the Agent's words, not a
+  card. A pipeline lead is a block of its own, as board A draws it: "May be part of
+  <pipeline>. A lead, not a fact.", why in grey (`note`), then Add and Show; the Agent
+  words it, also when the model told the lead in its own sentence. Search and Add send the action `{kind: "way", offer}` and the Agent answers with
+  the search card or the change card, drawn under the line with no message of the
+  person's; Show selects the section, Set opens Edit on it. A pressed line keeps its
+  words and loses its buttons (`waysTakenIn`). The search card's Network row says what
+  cite is told the line carries (`line_type`). While cite searches, the search card follows it (cite's steps, Stop);
   after a proposal Studio reads store
   again (`reload` in `studio-data.tsx`). About several attached sections it is grouped under each; the rest
   are listed to open. A fixed line (a question back, a refusal, a failure) stands alone. On the sample nothing answers: a
@@ -688,7 +783,9 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   (remembered in the browser as `studio.tour-seen`) and a Help dialog. The Help button
   is a menu (the owner, 2026-11-13): "Take the tour", "Ask the Agent" (opens the Agent
   with the cursor in the message box) and "Help topics" (the dialog). Both read their
-  words from `help/steps.ts`; never write the same text twice. An area is found by its
+  words from `help/steps.ts`; never write the same text twice. What a word means (the
+  dialog's Words list) is `src/data/help-words.json`, the Agent's file, held equal by a
+  test: the Agent answers "what is a section" with the same meaning. Change both copies. An area is found by its
   `data-tour` name; a step that needs a panel open says so with `needs`. A feature that lands gets a step there and a `data-tour` name on
   its area; a step covers only what works. `help.test.tsx` fails when a step's area
   is gone, so run it after moving things. Tests run with the tour seen
@@ -766,4 +863,4 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 **Writing**
 
 - No em-dashes or en-dashes as separators. Use a colon, a semicolon or a new sentence.
-- Buttons say what happens, in sentence case: Accept, Reject, Find a source.
+- Buttons say what happens, in sentence case: Confirm, Reject, Find a source.

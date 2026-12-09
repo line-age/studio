@@ -5,14 +5,15 @@ import time
 import uuid
 from typing import Any
 
+from src.agent import flags
 from src.agent.config import CITE_STEPS
 from src.agent.deps import Deps
 from src.agent.question import people_words
 from src.agent.reply import STORE_FAILURES, finish, replace_reply
 from src.agent.state import AgentState
 from src.answer.render import FIXED_LINES
-from src.answer.schemas import Answer, Ref, SearchOffer, Statement
-from src.clients.cite_client import CiteBusy
+from src.answer.schemas import Answer, Ref, RuledOut, SearchOffer, Statement, YearsBasis
+from src.clients.cite_service import CiteBusy
 from src.clients.store_client import StoreError
 from src.flows import change_flow, cite_flow, cite_input
 from src.flows.cite_result import CiteResult
@@ -31,9 +32,12 @@ def _replace_request(state: AgentState, line: str) -> list[Statement]:
     ]
 
 
-def _cite_input(deps: Deps, ask: cite_input.CiteAsk) -> dict[str, Any] | str:
-    """cite's input for one search, read from store; or the line saying why there is
-    none (no printing shows it, store cannot be read, nothing to search by)."""
+def _cite_input(
+    deps: Deps, ask: cite_input.CiteAsk
+) -> tuple[dict[str, Any], cite_input.Reasons] | str:
+    """cite's input for one search, read from store, with the reasons the search card
+    says; or the line saying why there is none (no printing shows it, store cannot be
+    read, nothing to search by)."""
     store = deps.store
     try:
         feature = store.feature(ask.section_id)
@@ -57,13 +61,14 @@ def _cite_input(deps: Deps, ask: cite_input.CiteAsk) -> dict[str, Any] | str:
         except StoreError:
             editions = context.Editions([], complete=False)
         section = cite_input.build(ask, feature, merged, pipeline, editions)
+        why = cite_input.reasons(ask, feature, merged, editions)
     except cite_input.NoEdition:
         return cite_flow.CITE_LINES["no_edition"]
     except StoreError as error:
         return FIXED_LINES[STORE_FAILURES.get(error.kind, "store_unreachable")]
     if not section["places"] and not section["name"]:
         return cite_flow.CITE_LINES["nothing_to_search_by"]
-    return section
+    return section, why
 
 
 def ask_of(job: dict[str, Any]) -> cite_input.CiteAsk:
@@ -75,6 +80,77 @@ def ask_of(job: dict[str, Any]) -> cite_input.CiteAsk:
         ruled_out=[tuple(r) for r in job.get("ruled_out") or []],
         from_line=bool(job.get("from_line")),
     )
+
+
+def ask_for_places(
+    cite_state: dict[str, Any], verdict: cite_flow.AskForPlaces, refs: list[Ref]
+) -> Statement:
+    """A search card that waits for a town: nothing to search by yet. Recorded as the
+    pending search, so the person's next words can give the towns."""
+    cite_state["pending"] = {
+        "section_id": verdict.section_id,
+        "attributes": verdict.attributes,
+    }
+    return Statement(
+        kind="search_offer",
+        text=cite_flow.offer_line(verdict.attributes),
+        refs=refs,
+        search=SearchOffer(
+            id=str(uuid.uuid4()),
+            section_id=verdict.section_id,
+            attributes=verdict.attributes,
+            ready=False,
+        ),
+    )
+
+
+def offer_search(
+    deps: Deps,
+    cite_state: dict[str, Any],
+    verdict: cite_input.CiteAsk,
+    refs: list[Ref],
+    subject: str,
+    hints: list[Any],
+) -> Statement:
+    """The search card for an ask the guard let through, read from store, and recorded
+    in the thread for Search to start; or the line saying why there is none."""
+    given = _cite_input(deps, verdict)
+    if isinstance(given, str):
+        return Statement(kind="citation_request", text=given, refs=refs)
+    section, why = given
+    offer_id = str(uuid.uuid4())
+    window = section.get("search_window")
+    line = Statement(
+        kind="search_offer",
+        text=cite_flow.offer_line(verdict.attributes),
+        refs=refs,
+        search=SearchOffer(
+            id=offer_id,
+            section_id=verdict.section_id,
+            attributes=verdict.attributes,
+            years=[window["from"], window["to"]] if window else [],
+            places=section["places"],
+            from_line=verdict.from_line,
+            years_basis=YearsBasis.model_validate(why.years),
+            ruled_out=[RuledOut.model_validate(r) for r in why.ruled_out],
+            line_type=section.get("line_type"),
+        ),
+    )
+    cite_state["pending"] = None
+    cite_state["offers"] = {
+        **(cite_state.get("offers") or {}),
+        offer_id: {
+            "section_id": verdict.section_id,
+            "attributes": verdict.attributes,
+            "places": verdict.places,
+            "years": list(verdict.years) if verdict.years else None,
+            "ruled_out": [list(r) for r in verdict.ruled_out],
+            "subject": subject,
+            "from_line": verdict.from_line,
+            "hints": [h.model_dump() for h in hints],
+        },
+    }
+    return line
 
 
 def with_search(deps: Deps, state, draft, rendered, read, message, tools, seen, blocked, steps):
@@ -116,58 +192,12 @@ def with_search(deps: Deps, state, draft, rendered, read, message, tools, seen, 
     if isinstance(verdict, cite_flow.Refused):
         line = Statement(kind="citation_request", text=verdict.line, refs=refs)
     elif isinstance(verdict, cite_flow.AskForPlaces):
-        line = Statement(
-            kind="search_offer",
-            text=cite_flow.offer_line(verdict.attributes),
-            refs=refs,
-            search=SearchOffer(
-                id=str(uuid.uuid4()),
-                section_id=verdict.section_id,
-                attributes=verdict.attributes,
-                ready=False,
-            ),
-        )
-        cite_state["pending"] = {
-            "section_id": verdict.section_id,
-            "attributes": verdict.attributes,
-        }
+        line = ask_for_places(cite_state, verdict, refs)
     else:
         # Guard passed: offered as a card, never started from words (plan 2b). Only
         # the person's Search starts it: a search costs money and minutes.
         hints = [h for _, r in pairs if r.request for h in r.request.hints]
-        section = _cite_input(deps, verdict)
-        if isinstance(section, str):
-            line = Statement(kind="citation_request", text=section, refs=refs)
-        else:
-            offer_id = str(uuid.uuid4())
-            window = section.get("search_window")
-            line = Statement(
-                kind="search_offer",
-                text=cite_flow.offer_line(verdict.attributes),
-                refs=refs,
-                search=SearchOffer(
-                    id=offer_id,
-                    section_id=verdict.section_id,
-                    attributes=verdict.attributes,
-                    years=[window["from"], window["to"]] if window else [],
-                    places=section["places"],
-                    from_line=verdict.from_line,
-                ),
-            )
-            cite_state["pending"] = None
-            cite_state["offers"] = {
-                **(cite_state.get("offers") or {}),
-                offer_id: {
-                    "section_id": verdict.section_id,
-                    "attributes": verdict.attributes,
-                    "places": verdict.places,
-                    "years": list(verdict.years) if verdict.years else None,
-                    "ruled_out": [list(r) for r in verdict.ruled_out],
-                    "subject": subject,
-                    "from_line": verdict.from_line,
-                    "hints": [h.model_dump() for h in hints],
-                },
-            }
+        line = offer_search(deps, cite_state, verdict, refs, subject, hints)
     first = rendered.statements.index(pairs[0][1])
     # Nothing is searched yet (it waits for Search), so what the answer says is not
     # known stays: the person reads it above the search card.
@@ -177,16 +207,17 @@ def with_search(deps: Deps, state, draft, rendered, read, message, tools, seen, 
     return {**out, "cite": cite_state, "cite_job": job}
 
 
-def cite_start(deps: Deps, state: AgentState) -> dict:
+def start_cite_search(deps: Deps, state: AgentState) -> dict:
     job = dict(state["cite_job"] or {})
     ask = ask_of(job)
 
     def stop(line: str) -> dict:
         return replace_reply(state, _replace_request(state, line), cite_job=None)
 
-    section = _cite_input(deps, ask)
-    if isinstance(section, str):
-        return stop(section)
+    given = _cite_input(deps, ask)
+    if isinstance(given, str):
+        return stop(given)
+    section, _ = given
     try:
         run = deps.cite.start(section)
     except CiteBusy:
@@ -233,7 +264,7 @@ def cite_start(deps: Deps, state: AgentState) -> dict:
     return out
 
 
-def cite_wait(deps: Deps, state: AgentState) -> dict:
+def follow_cite_search(deps: Deps, state: AgentState) -> dict:
     """One pass: wait a little for news from the search, then show it. The graph
     loops here until the search ends; each pass tells cite someone is still there."""
     run = deps.cite.get(state["cite_job"]["run"])
@@ -258,12 +289,12 @@ def cite_wait(deps: Deps, state: AgentState) -> dict:
     return {"steps": [*others, *cited]}
 
 
-def searching(deps: Deps, state: AgentState) -> str:
+def still_searching(deps: Deps, state: AgentState) -> str:
     run = deps.cite.get(state["cite_job"]["run"])
-    return "cite_report" if run is None or run.done() else "cite_wait"
+    return "report_cite_search" if run is None or run.done() else "follow_cite_search"
 
 
-def cite_report(deps: Deps, state: AgentState) -> dict:
+def report_cite_search(deps: Deps, state: AgentState) -> dict:
     store = deps.store
     job = state["cite_job"]
     run = deps.cite.get(job["run"])
@@ -271,12 +302,14 @@ def cite_report(deps: Deps, state: AgentState) -> dict:
     findings = dict(cite_state.get("findings") or {})
     feature_ref = Ref(type="feature", id=job["section_id"], label=job["subject"])
     outcome = "nothing came back"
+    noted = flags.of_search(None, None, lost=True)
     if run is None:
         report = [Statement(kind="searched", text=cite_flow.CITE_LINES["lost"], refs=[feature_ref])]
     elif run.result() is None:
         report = [
-            Statement(kind="searched", text=cite_flow.CITE_LINES["failed"], refs=[feature_ref])
+            Statement(kind="searched", text=cite_flow.failed_line(run.error()), refs=[feature_ref])
         ]
+        noted = flags.of_search(None, run.error())
     else:
         try:
             result = CiteResult.model_validate(run.result())
@@ -286,6 +319,7 @@ def cite_report(deps: Deps, state: AgentState) -> dict:
             report = [
                 Statement(kind="searched", text=cite_flow.CITE_LINES["failed"], refs=[feature_ref])
             ]
+            noted = flags.of_search(None, "invalid_result")
         else:
             records = cite_flow.findings_of(result, job["section_id"], len(findings) + 1)
             try:
@@ -302,9 +336,16 @@ def cite_report(deps: Deps, state: AgentState) -> dict:
             outcome = f"found {', '.join(handles)}" if handles else "nothing found"
             if result.status != "ok":
                 outcome = "cite could not search it"
+            noted = flags.of_search(run.result(), None, found=len(records))
     runs = list(cite_state.get("runs") or [])
     if runs:
         runs[-1] = {**runs[-1], "outcome": outcome}
     cite_state |= {"runs": runs, "findings": findings}
     statements = Answer.model_validate(state["answer"]).statements
-    return replace_reply(state, [*statements, *report], cite=cite_state, cite_job=None)
+    return replace_reply(
+        state,
+        [*statements, *report],
+        cite=cite_state,
+        cite_job=None,
+        flags=[*(state.get("flags") or []), *noted],
+    )

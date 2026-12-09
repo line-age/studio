@@ -24,6 +24,8 @@ COPY --chown=agent:agent . .
 
 # Threads are kept in /app/.langgraph_api. Mount a named volume there to keep them across
 # containers, and remove that volume to delete them: on a real stack they hold store's data.
+# The flags (src/agent/flags.py) are kept on the same volume, and go with it.
+ENV AGENT_FLAGS_LOG=/app/.langgraph_api/flags.jsonl
 RUN mkdir -p /app/.langgraph_api
 
 EXPOSE 8000

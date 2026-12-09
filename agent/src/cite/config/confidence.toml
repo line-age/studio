@@ -1,0 +1,15 @@
+# How sure a finding is, from 0 to 1: the sum of the checks that passed. Code works it
+# out; the model has no say. At or above the cut-off a result is a finding and can be
+# proposed; below it, it is a lead.
+#
+# These are starting values (2026-11-24), not measured. Until they are tuned on sections
+# whose answers are known, the number counts checks; it is not a chance of being right.
+
+cutoff = 0.6
+
+[weights]
+quote_on_page = 0.40   # the quote is in the text Cite fetched, word for word
+company_near = 0.20    # the section's company or line name is in the passage
+town_near = 0.15       # a place of the section is in the passage
+date_fits = 0.10       # the document's date is inside the years searched
+second_source = 0.15   # another document says the same

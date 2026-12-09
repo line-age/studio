@@ -9,12 +9,17 @@ from src.tools.together import pipeline_sections, sections_together
 
 
 def _as_the_model_saw_them(tools: list) -> list:
-    """Each description with its lines indented as they were when the tools were closures
-    (four spaces more), so the model reads exactly what it read before the move. Kept until
-    a change to the descriptions gets its own eval run (agent/AGENTS.md: eval first)."""
+    """Each description with its lines indented eight spaces, as the model read them when
+    the tools were closures on Python 3.12, the same on every Python: 3.13 and later strip
+    a docstring's indentation, 3.12 keeps it, so the docstring's own margin goes first.
+    Kept until a change to the descriptions gets its own eval run (agent/AGENTS.md: eval
+    first); the recordings' keys rest on this text."""
     for t in tools:
         first, *rest = t.description.split("\n")
-        t.description = "\n".join([first, *("    " + line if line else line for line in rest)])
+        margin = min((len(line) - len(line.lstrip()) for line in rest if line.strip()), default=0)
+        t.description = "\n".join(
+            [first, *(" " * 8 + line[margin:] if line.strip() else "" for line in rest)]
+        )
     return tools
 
 

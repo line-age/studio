@@ -3,7 +3,6 @@ import { createContext, use, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons/icon"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import {
   HoverCard,
   HoverCardContent,
@@ -16,11 +15,13 @@ import {
 } from "@/components/ui/tooltip"
 import type { AgentAnswerRef, AgentStatement } from "@/data/agent/answer"
 
-import { useStudio } from "../studio-store"
+import { AgentFoundSet } from "./agent-found-set"
 import { AgentChangeCard } from "./agent-change-card"
+import { AgentEditOffer } from "./agent-edit-offer"
 import { AgentFindingCard } from "./agent-finding"
 import { AgentNotice, NOTICE_KINDS } from "./agent-notice"
 import { AgentSearchCard } from "./agent-search-card"
+import { AgentWayOn } from "./agent-way-on"
 
 /** Proposes a finding by its handle; null while nothing may be sent. */
 export const ProposeFinding = createContext<
@@ -69,13 +70,17 @@ const LABELLED = new RegExp(`^(${LABELS.join("|")}):\\s+(.*)$`)
  * A text with line breaks: a blank line starts a paragraph, lines starting
  * "- " are a bulleted list, and a line starting with one of LABELS is a
  * labelled line. `inline` turns a line's words into nodes (names as links).
+ * `prefix` (the kind, "Inferred") opens the first paragraph, as it opens a
+ * one-line statement.
  */
 function TextBlocks({
   text,
   inline = (line) => line,
+  prefix,
 }: {
   text: string
   inline?: (line: string) => ReactNode
+  prefix?: ReactNode
 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -85,10 +90,16 @@ function TextBlocks({
         const rest = lines.filter((l) => !l.startsWith("- "))
         const labelled = rest.filter((l) => LABELLED.test(l))
         const lead = rest.filter((l) => !LABELLED.test(l))
+        const opens = i === 0 ? prefix : null
         return (
           <div key={i} className="flex flex-col gap-1">
-            {lead.length > 0 && (
-              <p className="type-ui-sm">{inline(lead.join(" "))}</p>
+            {lead.length > 0 ? (
+              <p className="type-ui-sm">
+                {opens}
+                {inline(lead.join(" "))}
+              </p>
+            ) : (
+              opens && <p className="type-ui-sm">{opens}</p>
             )}
             {labelled.map((line) => {
               const [, label, words] = LABELLED.exec(line)!
@@ -104,8 +115,9 @@ function TextBlocks({
             })}
             {items.length > 0 && (
               <ul className="flex list-disc flex-col gap-0.5 pl-5 type-ui-sm">
-                {items.map((item) => (
-                  <li key={item}>{inline(item.slice(2))}</li>
+                {/* By place: a list may say the same words twice. */}
+                {items.map((item, j) => (
+                  <li key={j}>{inline(item.slice(2))}</li>
                 ))}
               </ul>
             )}
@@ -359,23 +371,35 @@ export function AgentStatementView({
   subject?: string
 }) {
   const propose = use(ProposeFinding)
-  const edit = useStudio((s) => s.edit)
-  // The form's fields are named as Studio shows them: "Diameter", "Owner".
-  const openEdit = (offer: NonNullable<AgentStatement["edit"]>) => {
-    const field =
-      offer.attribute.charAt(0).toUpperCase() + offer.attribute.slice(1)
-    const prefill = { [field]: offer.value }
-    edit(
-      offer.target === "pipeline"
-        ? { kind: "edit-pipeline", pipelineId: offer.feature_ids[0], prefill }
-        : { kind: "edit-sections", sectionIds: offer.feature_ids, prefill }
-    )
-  }
   // A card says it all: its title is the sentence (Figma sections 28, 29).
   if (statement.kind === "change_offer" && statement.change)
     return <AgentChangeCard title={statement.text} offer={statement.change} />
   if (statement.kind === "search_offer" && statement.search)
     return <AgentSearchCard title={statement.text} offer={statement.search} />
+  // The Edit form filled in: a line, since opening it writes nothing (Figma
+  // section 36, board B).
+  if (statement.kind === "edit_offer" && statement.edit)
+    return (
+      <AgentEditOffer
+        text={statement.text}
+        note={statement.note}
+        offer={statement.edit}
+      />
+    )
+  // A change to the view: Studio's own line and buttons (Figma section 33).
+  if (statement.kind === "view_change" && statement.view)
+    return <AgentFoundSet change={statement.view} />
+  // A lead with a way on is its own block: the line, why in grey, the buttons
+  // (Figma section 34, board A).
+  if (statement.kind === "lead" && statement.note && statement.way?.length)
+    return (
+      <AgentWayOn
+        line={statement.text}
+        note={statement.note}
+        ways={statement.way}
+        open={open}
+      />
+    )
   // A fixed line stands alone, as a notice (Figma 28 board C 5).
   if (NOTICE_KINDS.has(statement.kind))
     return <AgentNotice statement={statement} />
@@ -406,6 +430,9 @@ export function AgentStatementView({
         <TextBlocks
           text={statement.text}
           inline={(line) => withLinks(line, names, open, loaded).nodes}
+          prefix={
+            prefix && <KindPrefix kind={statement.kind} prefix={prefix} />
+          }
         />
       ) : (
         <p className="type-ui-sm">
@@ -413,12 +440,8 @@ export function AgentStatementView({
           {nodes}
         </p>
       )}
-      {statement.kind === "edit_offer" && statement.edit && (
-        <div className="flex">
-          <Button size="sm" onClick={() => openEdit(statement.edit!)}>
-            Open Edit
-          </Button>
-        </div>
+      {statement.way && statement.way.length > 0 && (
+        <AgentWayOn ways={statement.way} open={open} />
       )}
       {statement.finding && (
         <AgentFindingCard

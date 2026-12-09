@@ -3,7 +3,7 @@ the pack read out as a brief says only what the pack holds."""
 
 import json
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.agent.config import ROOT
 from src.answer.render import short_id
 from src.answer.schemas import SectionPack

@@ -221,7 +221,7 @@
       "search": null
     },
     {
-      "kind": "searched",
+      "kind": "search_step",
       "text": "Our corpus of the journals: not searched, not available yet.",
       "refs": [
         {
@@ -249,8 +249,8 @@
       "search": null
     },
     {
-      "kind": "searched",
-      "text": "Searched the web, our sources only: 2 searches (Sampleton pipe line; Sampleton gas line laid). Pages read: Example Archive (2). Years asked for: 1931 to 1932.",
+      "kind": "search_step",
+      "text": "Searched the web, our sources only: 2 searches. Pages read: Example Archive (2). Years asked for: 1931 to 1932.",
       "refs": [
         {
           "type": "feature",
@@ -274,7 +274,11 @@
       "pipeline": null,
       "edit": null,
       "change": null,
-      "search": null
+      "search": null,
+      "queries": [
+        "Sampleton pipe line",
+        "Sampleton gas line laid"
+      ]
     }
   ]
 }

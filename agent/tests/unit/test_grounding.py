@@ -5,13 +5,13 @@ import copy
 import pytest
 from pydantic import ValidationError
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.grounding import fact_problems, own_words_problems, problems_of, reads_from
 from src.answer.render import FIXED_LINES, render
 from src.answer.schemas import Draft
 from src.tools.handles import Handles
-from tests.support import bound_tools, scripted
+from tests.support import bound_tools, scripted, studio_message
 
 
 @pytest.fixture
@@ -141,12 +141,9 @@ def test_an_unknown_must_bring_the_proposal_it_read(world):
 
 
 def ask(world, model, question, store=None):
-    from langchain_core.messages import HumanMessage
 
     graph = build_graph(store=(store or FakeStore(world)).client(), model=model)
-    return graph.invoke(
-        {"messages": [HumanMessage("hi", id="q", additional_kwargs={"question": question})]}
-    )
+    return graph.invoke({"messages": [studio_message("hi", question, id="q")]})
 
 
 def test_a_question_studio_would_never_send_is_answered_with_the_fixed_line(world):

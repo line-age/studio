@@ -1,0 +1,94 @@
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import { expect } from "storybook/test"
+
+import type { AgentStep } from "@/data/agent/answer"
+
+import { AgentSteps } from "./agent-steps"
+
+/**
+ * What the Agent did for an answer (Figma section 13, the chain of thought):
+ * open while it works, folded once done. A search's own lines (up to 40, the
+ * Agent's CITE_STEPS) are on the search card; here they are one line that
+ * points there (Figma section 32, board A). Invented data.
+ */
+
+const reads: AgentStep[] = [
+  { text: "Read Alder to Birch", done: true },
+  { text: "Read what surrounds Alder to Birch", done: true },
+  { text: "Writing the answer", done: true },
+  { text: "Checking the answer", done: true },
+]
+
+/** Forty lines as a long search sends them, the last one still under way. */
+const searching: AgentStep[] = [
+  { text: "Search our sources for the owner", done: true },
+  ...Array.from({ length: 40 }, (_, i) => ({
+    text:
+      i % 3 === 0
+        ? `searching the web: Alder Birch pipe line ${1929 + (i % 4)} (${(i % 5) + 1} results)`
+        : i % 3 === 1
+          ? `reading Example Gazette ${1930 + (i % 3)}-0${(i % 9) + 1}-12: Vol 3${i % 4} Iss ${(i % 12) + 1}`
+          : `checking a quote on page ${40 + i}`,
+    done: i < 39,
+    by: "cite" as const,
+  })),
+]
+
+const meta = {
+  title: "Studio/Agent/Steps",
+  component: AgentSteps,
+  decorators: [
+    (Story) => (
+      <div className="w-104">
+        <Story />
+      </div>
+    ),
+  ],
+  args: { steps: reads, working: false },
+} satisfies Meta<typeof AgentSteps>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/** While it reads: open, the step under way last. */
+export const Reading: Story = {
+  args: {
+    steps: [reads[0], { text: "Writing the answer", done: false }],
+    working: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Reading the data")).toBeVisible()
+  },
+}
+
+/** Done: folded to a count of what was read; a click opens it. */
+export const Done: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Read 2 things/ }))
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(4)
+  },
+}
+
+/** A long search under way: one line for it, pointing to the search card. */
+export const Searching: Story = {
+  args: { steps: searching, working: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(2)
+    await expect(
+      canvas.getByText(/40 steps so far, on the search card/)
+    ).toBeVisible()
+  },
+}
+
+/** The search over: folded, saying it searched. */
+export const Searched: Story = {
+  args: {
+    steps: searching.map((step) => ({ ...step, done: true })),
+    working: false,
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: /Searched our sources/ })
+    ).toBeVisible()
+  },
+}

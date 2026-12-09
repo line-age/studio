@@ -1,7 +1,8 @@
 # AGENTS.md: the Studio Agent
 
 The service that answers Lineage Studio's chat. It reads `store`, searches our sources
-with `cite` when the person presses Search, and writes only one thing, on the person's
+with `cite` (its search subagent, `src/cite`, run in this process) when the person
+presses Search, and writes only one thing, on the person's
 button: a finding they pressed Propose on, as a candidate claim. A change the person asks
 for in words comes back as a card that Studio makes, as the person, on Approve
 (2026-11-23, plan `2026-11-23-001`). What
@@ -27,7 +28,10 @@ questions (B8). Behaviours are added one at a time, each with its eval first.
 - **This repo is public.** Prompts, fixtures, eval cases, saved reports and examples hold
   invented data only. Never a real section, company, map, sheet, person or host. A
   failure seen on real data becomes a case only after it is rewritten on an invented
-  world.
+  world. One exception, decided 2026-12-05: the search engine's recorded pages
+  (`tests/cite/fixtures/web/`) are short passages of public journal issues, cut to the
+  paragraphs its tests read, and its tests and eval cases (`evals/cite/`) quote them.
+  Nothing from store, the research group's files or a real run goes there.
 - **No citation, no claim.** The Agent says only what its tools returned in this run.
   Where store has nothing the answer is "Store does not say". Never fill a gap.
 - **Code checks, not the prompt.** Every answer passes the grounding check before it is
@@ -48,6 +52,15 @@ questions (B8). Behaviours are added one at a time, each with its eval first.
   pipeline token, so store keeps what it writes a candidate claim), called only by the
   `propose` node on the person's action, never by the model or from words. A person
   decides, in Studio's inbox (R12).
+- **One network per question** (plan 2026-12-06-003, phase 1). A question carries store's
+  key for the network on screen (`gas`, never a title); without one of store's networks
+  (`NETWORKS` in `schemas.py`) it gets the fixed line `network_unknown` and nothing is
+  read. Every read across the network is filtered by it (`tests/unit/test_one_network.py`
+  adds an oil twin of each section and checks none is read). cite searches a section only
+  as its network's entry in `src/flows/cite_networks.py` says (what the line carries, the
+  facts it may look for); a network with no entry gets `network_not_searched` and no card.
+  A new network is a new entry. Tests send questions through `studio_message`, in natural
+  gas unless they name a network.
 - **A change asked in words is a card, made by Studio** (`change_flow.py`). Code, never
   the model, reads the words: add to a pipeline, move, remove, make one (named or not),
   rename one, set a section's diameter or a pipeline's owner or operator. It checks them
@@ -61,6 +74,48 @@ questions (B8). Behaviours are added one at a time, each with its eval first.
   `outcome` and is recorded in the thread, with no model and no write. Deciding what a
   tool proposed stays in the inbox; words that sound like a change code cannot read get
   a fixed line, never a guess.
+- **The view, never the data** (`view_flow.py`; plan `2026-12-06-004`, phase 1). Code,
+  never the model, reads what the person told the Agent to do to the screen, from the
+  words that open the message: select, add, narrow, take away, move the map. The model
+  only picks the rule, by calling find_sections; the whole set that tool found (its
+  artifact's `found`: ids, the rule in words, each rule alone when together they find
+  nothing) becomes one `view_change` statement that Studio makes as a click would.
+  Told to: it is the whole answer, whatever the draft says. Asked: the checked answer
+  stays and gains the same set as an offer (`told` false). Words code cannot place are
+  a question, so nothing on the screen moves by a guess; told to select with no rule
+  found gets a fixed line. Moving the map (a state, a town, what is attached, the
+  selection) needs no model. Studio words every line and count a person reads: only it
+  knows what the screen shows. A question may carry `view` (how many are selected and
+  by which rule, the switch, the filters, the search), in counts and words; no section
+  is read from it. Nothing is written to store, and `tests/unit/test_view.py` says so.
+  Filtering (phase 2): "filter" and "show only" are read the same way and leave the
+  selection; the set goes with each part of its rule as a filter of Studio's from a
+  closed list (`Setting` in `schemas.py`, made beside each rule's test in
+  `network.parts`), or as none where Studio has no filter that says it (near a town,
+  in a pipeline, no longer shown). Studio sets them only where its own count agrees
+  with the found set. A select answer carries the same settings, for "Filter to
+  these". "Clear the filters" needs no model. A new rule in `parts` says its setting,
+  or None, in the same place.
+  Looking (phase 3, `Look`): what the screen shows is said back from `question.view`
+  in code's words; "why can't I see X" and "open X" (a section, a fact's sources, a
+  pipeline, the Filters panel) go to Studio with the attached thing's id or the
+  person's own words for it, which Studio finds by code or name. No model and no
+  store for any of them, so the prompt is not changed by this.
+- **Finding by any attribute** (`find_sections`'s `where`; plan `2026-12-06-004`,
+  phase 4). A rule names an attribute of the rules file that a section of the network
+  can hold (`network.attributes_for`: words, a list of words or a quantity; never
+  geometry), a comparison from the closed set for that kind of value (`BY_TYPE`,
+  `ANY_TYPE`) and a value checked as the Edit form checks one (`where_named`); a rule
+  the file refuses reads nothing from store and returns the line saying what is
+  allowed. The value compared is what the section's row holds now, read as Studio
+  reads it (`worked_out/facts.py`, a port of `frontend/src/data/facts.ts`; both are
+  tested on `contract/fact-cases.json`): its own accepted claims, or its pipeline's
+  for name, owner and operator; the latest claim, or every owner. A status only a map
+  supports is never that status. Text is matched whatever its capitals and no
+  further; when "is X" finds nothing, each value that contains X is offered with its
+  sections. Needs store's `include=summary` (asked for only then); a store without it
+  gets a fixed line, never an empty set. A fact added to the rules file is found by
+  with no other change. This changed a tool the model calls: eval before and after.
 - **A search waits for Search.** When the guard lets a citation request through, the
   answer is a `search_offer` card (section, years, towns, ready or not) and the thread
   keeps the request by id; nothing runs and nothing is spent. Only the action `search`
@@ -75,14 +130,18 @@ questions (B8). Behaviours are added one at a time, each with its eval first.
   against it in `ProposalClient.propose`, so a claim that breaks it is never sent.
   Studio's frontend reads the same file (`frontend/src/data/edit-rules.ts`, its own copy,
   held equal by a test); change both copies together.
-- **cite is a service, never imported.** It is reached over HTTP (`cite_client.py`,
-  `CITE_URL`); its code, prompts and fixtures stay out of this public repo. Code checks
-  every search request (`cite_flow.check_request`): places, years and turned-down values
-  come only from the person's words, store or an earlier finding. Code writes every
-  sentence about what cite found; the model can only name a finding by handle (F1).
-  cite's result is read through `cite_result.py` (schema 0.4): cite searches the web,
-  limited to its own list of sources, and its code gives each claim a confidence from
-  0 to 1 with the checks behind it. A claim cite marks a lead is shown and is never
+- **cite is the search subagent, started by code.** Its engine is `src/cite` (its own
+  README: graph, verifier, confidence, sources), run in this process by `LocalCite`
+  (`src/clients/cite_local.py`), one search at a time, behind `cite_service.py`. The
+  answering model never calls it and has no search or page-reading tool: only the
+  person's Search starts it. It runs untraced, whatever `AGENT_TRACING` says. Code
+  checks every search request (`cite_flow.check_request`): places, years and
+  turned-down values come only from the person's words, store or an earlier finding.
+  Code writes every sentence about what cite found; the model can only name a finding
+  by handle (F1). The result is read through `cite_result.py` (schema 0.4, checked
+  against `contract/cite-result.schema.json` by the engine's tests): cite searches the
+  web, limited to its own list of sources, and its code gives each claim a confidence
+  from 0 to 1 with the checks behind it. A claim cite marks a lead is shown and is never
   offered to Propose, and neither the model nor this service changes the number. Every
   report says what was searched (corpus, then the web); a search that could not run is
   said as that, never as "not found".
@@ -109,13 +168,66 @@ people and for agents working here.
   the model's current price per token, looked up at the time, never from memory. If the
   price is not known, say so and give the tokens.
 - **The default costs nothing.** `uv run pytest -q` and
-  `uv run python -m evals.experiment --full --held-out` call no model: the second answers
-  every case from its recording.
-- **A live eval run is fixed:** 48 cases, 50 questions, each once, no retries, stopped by
-  the code at 60 model calls. It runs only with `--live --yes`. After a prompt or tool
-  change, record only the stale cases: `--live --stale --yes`.
+  `uv run python -m evals.run` call no model: the second answers every case from its
+  recording.
+- **A live eval run is capped:** at most 50 questions, each once, no retries, stopped by
+  the code at 60 model calls. It runs only with `--live --yes`; without `--yes` it says
+  what it would ask and runs nothing. The whole set is larger (74 cases, 81 questions on
+  2026-12-06, to be cut to about 50), so a live run is narrowed with `--behaviour`. After
+  a prompt or tool change, record only the stale cases: `--live --stale --yes`.
 - **Never** more than one live run for one change, never a run repeated three times to
   be sure, never cite in a batch: one search per explicit request.
+- **The search's own evals and scripts are paid too**: `evals.cite.experiment`,
+  `evals.cite.run` and `src.cite.scripts.run` call the model (prices in
+  `evals/cite/README.md`). The same rule: ask first.
+
+## Changing the Agent: the eval loop
+
+Every change to the Agent (prompt, tools, graph, rendering, checks) goes through this,
+in the same pull request:
+
+1. **Run** `uv run python -m evals.run`. Free: every case is answered from its
+   recording. In CI it runs only by hand: add the label `evals` to the pull request
+   (remove and add it again after new commits).
+2. **Read** the report: the verdict, then the cases by name. Any honesty count above 0 is
+   fixed first. A case that passed on the baseline and fails now is read before anything
+   else; a few points of pass rate on about 50 cases is noise, a named case is not.
+3. **Stale cases** (a prompt, tool or case changed) are not judged. Re-record them only
+   on a yes for that run, with its cost stated (above): `--live --stale --yes`, at most
+   50 questions a run (narrow with `--behaviour`), then
+   commit `evals/recorded/`.
+4. **Update the baseline** in the same pull request when results moved:
+   `--update-baseline`, and commit `evals/baseline.json`. A case that passed and now
+   fails needs `--because "<case>: <why>"`. Never move the baseline to hide a
+   regression: fix the change, or say in the reason why the case was wrong.
+5. **In the pull request**, paste the verdict line and name every case that moved.
+
+`evals/README.md` has the commands, the flags and what the baseline file holds.
+
+### Running the evals
+
+Both ways below replay the recordings: free, no key, no model call. Neither needs asking.
+
+- **On your machine**, from `agent/`: `uv run python -m evals.run`. It prints the report,
+  writes the page to `evals/runs/<time>-<name>.html` (its path is the `Report:` line;
+  open it in a browser) and exits 1 when a gate is broken. Add `--no-upload` when
+  `LANGSMITH_API_KEY` is set and nothing should go up.
+- **In CI, on a pull request** (`.github/workflows/agent-evals.yml`): it never runs on
+  its own. Adding the label `evals` starts it, so the pull request's branch must
+  already hold that file:
+
+  ```sh
+  gh pr edit <n> --add-label evals                    # start it
+  gh pr edit <n> --remove-label evals && gh pr edit <n> --add-label evals   # again, after new commits
+  gh run list --workflow agent-evals.yml --limit 3    # find the run
+  gh run watch <run-id> && gh run view <run-id> --log # wait, then read the report
+  ```
+
+  In the browser: the pull request's Labels, tick `evals`; the report is the run's
+  Summary (Checks, "agent evals", Summary). Only the text report is kept there: the page
+  is not. Once the file is on `main`, the Actions tab also has "Run workflow" on any
+  branch.
+- **A live run** (`--live`) is paid: never in CI, and only on a yes (above).
 
 ## Layout
 
@@ -126,22 +238,25 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | --- | --- |
 | `graph.py` | Exposes the graph to the server (`langgraph.json`). Nothing else |
 | `serve.py` | Starts the service: decides tracing, then hands over to `langgraph dev` |
-| `src/agent/config.py` | Settings from the environment, the tracing switch, and every limit (tool and model calls per question, context per question, history shown, cite's polling) |
+| `src/agent/config.py` | Settings from the environment, the tracing switch, and every limit (tool and model calls per question, context per question, history shown, how often a search is polled) |
 | `src/agent/graph.py` | `build_graph`: the nodes and edges, wiring only. No serving code, no checkpointer |
 | `src/agent/deps.py` | What the nodes share, made once: store, the model and its loop, cite, the proposal writer, the reads `read` hands to `answer` |
 | `src/agent/loop.py` | The model loop (`create_agent`) with the tools, built once; a question passes its own context on each run |
 | `src/agent/state.py`, `question.py`, `prefetch.py`, `reply.py` | What a thread keeps; the question a message carries and what the thread says about it; store with the attached things fetched in parallel; the reply, `finish`, and the steps Studio shows |
-| `src/agent/nodes/` | One module per part of the graph: `ingress` (take the question in, route a button), `read` (say what is read), `answer` (read, draft, render, check, retry once), `change` (a change asked in words is code's card, no model), `cite` (the search card, then `cite_start`, `cite_wait`, `cite_report`), `actions` (`propose`, `search`, `outcome`, `fresh_start`) |
+| `src/agent/flags.py`, `flags_report.py` | What code noticed and could not handle, kept per turn; the count of them (see "Flags") |
+| `src/agent/nodes/` | One module per part of the graph: `take_question` (take the question in, route a button), `read` (say what is read), `answer` (read, draft, render, check, retry once), `change` (a change asked in words is code's card, no model), `cite` (the search card, then `start_cite_search`, `follow_cite_search`, `report_cite_search`), `actions` (`propose`, `search`, `outcome`, `fresh_start`), `note_flags` (every turn's last node) |
 | `src/middleware/` | What wraps the loop: the call limits and prompt caching |
 | `src/tools/` | The model's tools, each defined once: `read_feature` (`features.py`); `read_context`, `find_nearby` (`context.py`); `sections_together`, `pipeline_sections` (`together.py`); `find_sections`, `find_pipelines` (`network.py`). `TOOLS` lists them in the order the model sees them. A tool reads its question's `QuestionContext` (`question.py`: store, handles, what was read) through `ToolRuntime`; `run_tool` runs one outside the loop. Claims are shown by handle (C1, `handles.py`) |
-| `src/prompts/` | The system prompt and the retry prompt, reviewed like code |
+| `src/prompts/` | The system prompt and the retry prompt, reviewed like code; `rules.py`, the rules cite's search prompt states too (a map's year, sources that disagree, text read is data), written once |
 | `src/answer/` | `schemas.py` (the question, the draft the model writes, the answer Studio renders), `render.py` (the fixed lines, and the one place values become words), `prose.py` (an answer in the model's own words), `grounding.py` (the check every answer passes before it is shown) |
 | `src/worked_out/` | What code works out: `context.py` (printings, ends, links, drawn touching), `geometry.py` (the 50 m rule), `leads.py` (seven fixed rules), `pack.py` (the section pack, cite's brief), `together.py`, `network.py`, `states.py`, `places.py` |
 | `src/flows/` | `change_flow.py` (a change asked in words: what code reads, its checks, its card and lines), `cite_flow.py` (the search guard, "Cite so far", every sentence about a search), `cite_input.py` (a section as cite takes it in), `cite_result.py` (what is read of cite's result) |
-| `src/clients/` | `store_client.py` (store over HTTP, GET only, a listed set of fields), `store_writer.py` (the one write, `POST /bundles`), `cite_client.py` (one search at a time in a background thread), `value_rules.py` (what a value may be) |
-| `contract/` | The question, the answer and the section pack as JSON Schema, with examples (one invented pack is the golden cite brief); checked against the code. Also store's bundle (`store-bundle.schema.json`), vendored, and `composer-examples.json` (Studio keeps a copy) |
-| `evals/` | Cases, checks, gates, runs and reports (`evals/README.md`); `make_world.py` and `worlds/` (the invented store states), `fake_store.py`, `fake_cite.py` |
+| `src/clients/` | `store_client.py` (store over HTTP, GET only, a listed set of fields), `store_writer.py` (the one write, `POST /bundles`), `cite_service.py` (what the graph needs of a search: start, follow, stop; the idle rule), `cite_local.py` (the engine in a worker thread), `value_rules.py` (what a value may be) |
+| `src/cite/` | The search engine: one section in, checked citations out. Its README says how it works and its rules |
+| `contract/` | The question, the answer and the section pack as JSON Schema, with examples (one invented pack is the golden cite brief); checked against the code. Also store's bundle (`store-bundle.schema.json`), vendored, and `composer-examples.json` and `help-words.json` (what a word means; Studio keeps a copy of each) |
+| `evals/` | Cases, the judge, runs and reports (`evals/README.md`): `cases.py`, `judge.py` (grounding re-check and case checks), `run.py` (ask, read, gate, sync), `replay.py`, and `world.py` with `worlds/` (the invented store states, the fake store and the fake cite) |
 | `tests/unit/`, `tests/evals/` | Offline: no network, no key, no trace. `tests/support.py` has the scripted model and `bound_tools` (the tools bound to one question) |
+| `tests/cite/`, `evals/cite/` | The search engine's tests (offline, on recorded pages, with 15 golden results in `tests/cite/golden/`) and its evals, two layers of which are paid (`evals/cite/README.md`) |
 | `Dockerfile` | The service for a local stack |
 
 ## Commands
@@ -153,7 +268,10 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `uv run pytest -q` | Offline tests. Free; runs in CI |
 | `uv run pytest -q --cov=src --cov-branch` | The same, with line and branch coverage |
 | `uv run python serve.py` | Serve the graph locally on port 47190. Always start it this way |
-| `uv run python -m evals.make_world` | Rewrite `evals/worlds/small.json` after changing the generator |
+| `uv run python -m src.agent.flags_report` | Count the flags of the last 7 days. Free |
+| `uv run python -m evals.world` | Rewrite `evals/worlds/small.json` after changing the generator |
+| `uv run python -m src.cite.scripts.record <url>` | Record a page for the search's tests. Free: fetches text, calls no model |
+| `GOLDEN_WRITE=1 uv run pytest tests/cite/test_golden.py` | Rewrite the search's golden results, only on purpose |
 
 The port is fixed in the controlplane's `ports.md`.
 
@@ -177,6 +295,31 @@ Traces are addressed to an agent, not a project: `LANGSMITH_AGENT_ID` and
 `LANGSMITH_PROJECT`: with both, LangSmith traces nothing. Being a LangGraph service, it
 needs no tracing code of its own; the variables are enough. Read traces with the
 `langsmith` command (`langsmith traces list --limit 10`).
+
+## Flags: where the Agent struggles
+
+Code notes what it noticed in a turn and could not handle, so a person can see where
+the Agent struggles without reading every chat (2026-12-06). `src/agent/flags.py`;
+`note_flags` is every turn's last node.
+
+- **Kinds.** `blocked` (a draft the grounding check sent back, by which check),
+  `not_implemented` (by topic), `refusal`, `failure` (by the fixed line),
+  `search_refused` (by cite's line), `search_ended` (a search that found nothing or
+  could not run), `cite_attempt` (a claim cite dropped, by stage and the page's site).
+- **What a flag holds.** A kind, a fixed code, and the turn's ids: thread, question,
+  the attached things. Never the person's words, a draft, a quote or a value from
+  store. It never changes an answer, and no model writes one.
+- **Where it goes.** One JSON line each in `.flags/flags.jsonl` (`AGENT_FLAGS_LOG`
+  moves it; `off` keeps none), only from the served graph: tests and evals keep none.
+  When the run is traced, also its tags (`flag:not_implemented:tracer`) and metadata,
+  and `note_flags`'s output in the trace. On a real stack the file names sections:
+  ignored by git, never shared, like the threads.
+- **Reading them.** `uv run python -m src.agent.flags_report` counts the last 7 days,
+  most often first. Free. A person decides what to change; a flag seen on real data
+  becomes an eval case only once rewritten on an invented world.
+- **A new failure sentence** in grounding, render or prose needs a code in
+  `flags.BLOCKED_CODES`: `tests/unit/test_flags.py` fails until it has one, and
+  `blocked/other` in the report means one slipped through another way.
 
 ## Who can reach it
 
@@ -252,7 +395,9 @@ Measured with `@langchain/react` 1.2.14 `useStream` against `langgraph dev`
 - **Old checkpoints are pruned on a deployment.** `langgraph.json` sets
   `checkpointer.ttl` to `keep_latest` after a day (1,440 minutes), swept hourly: a thread
   keeps its latest state and loses the older checkpoints, which nothing here reads (a
-  search writes one per pass of `cite_wait`). Chats are never deleted. `langgraph dev`
+  search writes one per pass of `follow_cite_search`). Chats are never deleted. `langgraph dev`
   ignores it: its in-memory runtime does not sweep.
 - **Container.** `--host 0.0.0.0 --no-reload`, a named volume on `/app/.langgraph_api`,
-  the host port bound to `127.0.0.1`. Removing the volume deletes the threads.
+  the host port bound to `127.0.0.1`. The flags are kept on that volume too
+  (`AGENT_FLAGS_LOG` in the Dockerfile). Removing the volume deletes the threads and
+  the flags.

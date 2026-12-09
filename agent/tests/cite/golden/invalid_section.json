@@ -1,0 +1,32 @@
+{
+ "attempts": [],
+ "citations": [],
+ "claims": [],
+ "cost": null,
+ "cutoff": null,
+ "failure": null,
+ "limits": null,
+ "models": {
+  "agent": "scripted",
+  "judge": "fake",
+  "source": "fixtures"
+ },
+ "not_read": [],
+ "pages_read": [],
+ "reason": "a section needs place names, a line name or states",
+ "schema_version": "0.4",
+ "searched": [],
+ "section": {
+  "observations": [
+   {
+    "year": 1941
+   }
+  ],
+  "pipe_id": "P",
+  "section_id": "S"
+ },
+ "status": "invalid",
+ "terms": null,
+ "unknowns": [],
+ "web_searches": []
+}

@@ -10,6 +10,7 @@ from langchain_core.runnables import RunnableConfig
 from src.agent.config import (
     CONTEXT_FOR,
     HISTORY_ANSWER_CHARS,
+    HISTORY_QUESTION_CHARS,
     HISTORY_TURNS,
     MAX_ATTACHED,
     MAX_QUESTION_CHARS,
@@ -19,14 +20,26 @@ from src.agent.nodes.change import change_offer
 from src.agent.nodes.cite import with_search
 from src.agent.prefetch import Prefetched
 from src.agent.question import carried as carried_from
-from src.agent.question import last_message, question_of, to_read
+from src.agent.question import earlier_questions, last_message, question_of, to_read
 from src.agent.reply import STORE_FAILURES, Steps, finish
 from src.agent.state import AgentState
 from src.answer.grounding import problems_of, reads_from
-from src.answer.render import FIXED_LINES, Unfillable, failure, feature_name, render, say_once
-from src.answer.schemas import Answer, Draft, DraftRef, Question, Ref, Statement
+from src.answer.render import (
+    ASKED_LIST,
+    FIXED_LINES,
+    Unfillable,
+    earlier_handle,
+    failure,
+    feature_name,
+    render,
+    say_once,
+    which_earlier,
+)
+from src.answer.schemas import NETWORKS, Answer, Draft, DraftRef, Question, Ref, Statement
+from src.answer.tracer import name_tracers
+from src.clients import model_errors
 from src.clients.store_client import StoreError
-from src.flows import change_flow, cite_flow
+from src.flows import change_flow, cite_flow, view_flow, ways_on
 from src.prompts.retry import RETRY
 from src.tools import BY_NAME
 from src.tools.question import QuestionContext, run_tool
@@ -83,7 +96,7 @@ def _history(messages: list[Any], current: HumanMessage) -> str:
             except ValueError:
                 continue
             attached = f" (attached: {len(question.about)})" if question.about else ""
-            lines.append(f"Person{attached}: {question.words[:300]}")
+            lines.append(f"Person{attached}: {question.words[:HISTORY_QUESTION_CHARS]}")
         elif isinstance(m, AIMessage) and isinstance(m.content, str) and m.content:
             lines.append(f"You: {m.content[:HISTORY_ANSWER_CHARS]}")
     lines = lines[-2 * HISTORY_TURNS :]
@@ -94,6 +107,52 @@ def _history(messages: list[Any], current: HumanMessage) -> str:
         '("it", "try again", "and the other one"). It is never a source: say only what '
         "was read for this message.\n" + "\n".join(lines)
     )
+
+
+def _earlier(earlier: list[Question]) -> str:
+    """The person's latest earlier questions by handle, for asked_before and asked_again
+    (R16). Their words, never a source."""
+    if not earlier:
+        return ""
+    first = max(1, len(earlier) - ASKED_LIST + 1)
+    lines = [
+        f"{earlier_handle(n)}: {earlier[n - 1].words[:HISTORY_QUESTION_CHARS]}"
+        for n in range(first, len(earlier) + 1)
+    ]
+    return (
+        "\n\nThe person's earlier questions in this chat, oldest first, by handle. Only "
+        "for asked_before and asked_again:\n" + "\n".join(lines)
+    )
+
+
+def _ask_again(
+    deps: Deps,
+    state: AgentState,
+    config: RunnableConfig,
+    message: HumanMessage,
+    earlier: Question,
+    line: Statement,
+    tools: list[str],
+    seen: int,
+    blocked: list[list[str]],
+    steps: Steps,
+) -> dict:
+    """An earlier question asked again (R16): its attached things read now and answered
+    as that question was, under code's line saying so. The earlier question is put to
+    `answer` as if it were new; it is never kept in the thread."""
+    again = HumanMessage(
+        earlier.words,
+        id=f"{message.id}-again",
+        additional_kwargs={"question": earlier.model_dump(mode="json"), "again": True},
+    )
+    out = answer(deps, {**state, "messages": [*state["messages"], again]}, config)
+    said = Answer.model_validate(out["answer"])
+    said.statements.insert(0, line)
+    steps.items += out["steps"]
+    return {
+        **out,
+        **finish(said, message, tools + out["tools"], seen, blocked + out["blocked"], steps),
+    }
 
 
 def _read_attached(
@@ -182,11 +241,21 @@ def _point_unknowns_at_the_attached_thing(draft: Draft, question: Question, read
             statement.refs.append(DraftRef(key=key, type="feature", id=attached[0]))
 
 
+# What a model's failure is said as (src/clients/model_errors.py).
+_MODEL_LINES = {
+    "no_access": "model_no_access",
+    "timed_out": "model_timed_out",
+    "busy": "model_busy",
+}
+
+
 def _passes(error: Exception) -> bool:
     """A model error worth one more try: the connection dropped or timed out, or the
     model was rate-limited, overloaded or failed on its side."""
     import anthropic
 
+    if not model_errors.worth_retrying(error):
+        return False  # no access is no access the second time
     if isinstance(error, anthropic.APITimeoutError):
         return False  # the client already waited and retried; once more would double it
     if isinstance(error, anthropic.APIConnectionError):
@@ -200,6 +269,23 @@ def _cut_off(error: Exception) -> bool:
     """The model stopped at its output limit, so its draft is not whole."""
     message = getattr(error, "ai_message", None)
     return getattr(message, "response_metadata", {}).get("stop_reason") == "max_tokens"
+
+
+def _zoom(deps: Deps, question: Question, place: str, message: HumanMessage, seen: int) -> dict:
+    """Move the map where the person said. No model; store is read only for a town
+    whose name is in several states."""
+    from src.worked_out import network
+
+    def sections():
+        return network.sections_of(deps.store.sections(network=question.network).rows)
+
+    try:
+        statement = view_flow.zoom(question, place, sections)
+    except StoreError as error:
+        return finish(
+            failure(STORE_FAILURES.get(error.kind, "store_unreachable")), message, [], seen
+        )
+    return finish(Answer(statements=[statement]), message, [], seen)
 
 
 def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
@@ -221,6 +307,10 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
     if len(question.words) > MAX_QUESTION_CHARS:
         blocked = [[f"the question is longer than {MAX_QUESTION_CHARS} characters"]]
         return finish(failure("check_failed"), message, [], seen, blocked)
+    if question.network not in NETWORKS:
+        # One network for everything: no read across all of them (plan 003, phase 1).
+        blocked = [[f"the question names no network store has: {question.network!r}"[:300]]]
+        return finish(failure("network_unknown"), message, [], seen, blocked)
     request = change_flow.read_request(question.words)
     if request is not None:
         # A change asked for in words: code's card, made by Studio on Approve (D1, D4).
@@ -229,7 +319,19 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
         # Deciding what a tool proposed is a person's, in the inbox (R12).
         line = Statement(kind="refusal", text=change_flow.LINES["person_decides"])
         return finish(Answer(statements=[line]), message, [], seen)
-    if change_flow.sounds_like_a_change(question.words):
+    # What the person told the Agent to do to the view, read before a change to the
+    # data is refused: "add the sections in no pipeline" selects, and changes nothing.
+    intent = view_flow.read_intent(question.words)
+    if intent is not None and intent.kind == "zoom":
+        return _zoom(deps, question, intent.place, message, seen)
+    if intent is not None and intent.kind == "look":
+        return finish(Answer(statements=[view_flow.look(question, intent)]), message, [], seen)
+    if intent is not None and intent.kind == "clear":
+        return finish(Answer(statements=[view_flow.clear()]), message, [], seen)
+    if intent is None and (
+        change_flow.sounds_like_a_change(question.words)
+        or view_flow.changes_the_data(question.words)
+    ):
         # A change code could not read: a fixed line, never a wrong card (R9).
         line = Statement(kind="refusal", text=change_flow.LINES["cannot_read"])
         return finish(Answer(statements=[line]), message, [], seen)
@@ -237,6 +339,12 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
         # A go-ahead is a button, never words (plan D6).
         line = Statement(kind="refusal", text=cite_flow.CITE_LINES["propose_words"])
         return finish(Answer(statements=[line]), message, [], seen)
+    # An earlier question asked again lists none: it is answered as it was asked.
+    earlier = (
+        []
+        if message.additional_kwargs.get("again")
+        else earlier_questions(state["messages"], message)
+    )
     if len(question.about) > MAX_ATTACHED:
         # Nothing is read: a change asked in words has its own limit, checked above.
         blocked = [[f"{len(question.about)} things attached, over {MAX_ATTACHED}"]]
@@ -286,8 +394,10 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
     shown = {"id": steering, "name": names.get(steering, "a section")} if steering else None
     prompt = (
         _prompt(question, shown, carried=bool(carried))
+        + view_flow.note_for(question, intent)
         + (cite_flow.so_far(cite_state, names) if cite is not None else "")
         + _history(state["messages"], message)
+        + _earlier(earlier)
     )
     messages: list[Any] = [HumanMessage(prompt), *first_reads]
     retried = False
@@ -318,14 +428,24 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
                 blocked.append(["the answer was cut off at the output limit (max_tokens)"])
                 return finish(failure("check_failed"), message, tools, seen, blocked, steps=steps)
             blocked.append([f"the run failed: {type(error).__name__}: {str(error)[:300]}"])
-            return finish(failure("model_failed"), message, tools, seen, blocked, steps=steps)
+            line = _MODEL_LINES.get(model_errors.kind_of(error), "model_failed")
+            return finish(failure(line), message, tools, seen, blocked, steps=steps)
         run = result["messages"][len(messages) :]
         tools += [c["name"] for m in run if isinstance(m, AIMessage) for c in m.tool_calls]
-        artifacts += [m.artifact for m in run if isinstance(m, ToolMessage) and m.artifact]
+        run_artifacts = [m.artifact for m in run if isinstance(m, ToolMessage) and m.artifact]
+        artifacts += run_artifacts
 
         if _all_gone(question, artifacts):
             answer_ = Answer(statements=[Statement(kind="failure", text=FIXED_LINES["not_found"])])
             return finish(answer_, message, tools, seen, steps=steps)
+
+        found = view_flow.latest_found(artifacts)
+        if intent is not None and found is not None:
+            # Told to, and a rule found the set: the change is the whole answer, and
+            # Studio words it. The model's sentence about the set is not needed.
+            steps.reads(run_artifacts, set())
+            change = view_flow.change_of(found, intent)
+            return finish(Answer(statements=[change]), message, tools, seen, blocked, steps)
 
         steps.start("Checking the answer")
         draft = result.get("structured_response")
@@ -333,6 +453,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
         read.findings = cite_state.get("findings") or {}
         read.asked_about = to_read(question, steering)
         read.words = question.words
+        read.earlier = [q.words for q in earlier]
         if isinstance(draft, Draft):
             for statement in draft.statements:
                 for ref in statement.refs:
@@ -350,6 +471,15 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
             except Exception as error:  # noqa: BLE001 - a bug here must not show an answer
                 problems = [f"the answer could not be checked: {type(error).__name__}"]
         if not problems:
+            if rendered.statements and rendered.statements[0].kind == "asked_again":
+                [statement] = draft.statements  # checked: it is the whole answer
+                again = earlier[which_earlier(statement.value, read.earlier)]
+                line = rendered.statements[0]
+                return _ask_again(
+                    deps, state, config, message, again, line, tools, seen, blocked, steps
+                )
+            # Checked: now, and only now, a tracer's name goes in (never to the model).
+            rendered = name_tracers(rendered, deps.store)
             if carried and any(st.refs for st in rendered.statements):
                 # The answer rests on what was carried: say which things.
                 rendered.carried = [
@@ -363,7 +493,28 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
                 return with_search(
                     deps, state, draft, rendered, read, message, tools, seen, blocked, steps
                 )
-            return finish(say_once(rendered), message, tools, seen, blocked, steps=steps)
+            rendered = say_once(rendered)
+            # What can be done next, as buttons; nothing spends until one is pressed.
+            rendered, ways = ways_on.add_ways(rendered, read)
+            if intent is not None:
+                # Told to select, and no rule found a set: nothing is selected (R5).
+                rendered.statements.append(
+                    Statement(
+                        kind="refusal",
+                        text=view_flow.LINES[
+                            "no_rule_filter" if intent.kind == "filter" else "no_rule"
+                        ],
+                    )
+                )
+            elif found is not None and (
+                change := view_flow.change_of(found, None, to_read(question))
+            ):
+                # Asked: the same set as a button. Nothing moves until it is pressed.
+                rendered.statements.append(change)
+            out = finish(rendered, message, tools, seen, blocked, steps=steps)
+            if ways:
+                out["cite"] = {**cite_state, "ways": {**(cite_state.get("ways") or {}), **ways}}
+            return out
         blocked.append(
             [
                 *problems,

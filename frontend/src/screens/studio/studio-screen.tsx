@@ -47,7 +47,7 @@ import { ShowPanels } from "./panel-toggle"
 import { AgentPanel } from "./panels/agent-panel"
 import { PipelinesPanel, SEARCH_INPUT_ID } from "./panels/pipelines-panel"
 import { PropertiesPanel } from "./panels/properties-panel"
-import { wordsOf } from "@/data/network-words"
+import { networkKey, wordsOf } from "@/data/network-words"
 import { requiredFor } from "@/data/status"
 import { SidePanel } from "./side-panel"
 import {
@@ -356,7 +356,7 @@ function Frame({
             ? {
                 // The network on screen says which it is: a fixture of one's
                 // own may be any network, whatever the screen asked for.
-                current: shown ? (shown.network ?? "gas") : networks.current,
+                current: shown ? networkKey(shown) : networks.current,
                 offered: networks.offered,
                 onPick: (key) => networks.switchTo(key, shown),
                 disabled: busy || changing,

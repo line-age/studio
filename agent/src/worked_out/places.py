@@ -27,6 +27,60 @@ END_M = 15_000.0
 ALONG_M = 5_000.0
 # At most this many towns for one search: enough to match on, few enough to read.
 MAX_TOWNS = 4
+# The gazetteer's state codes, and each state's name as a person says it.
+STATE_NAMES = {
+    "AL": "Alabama",
+    "AK": "Alaska",
+    "AZ": "Arizona",
+    "AR": "Arkansas",
+    "CA": "California",
+    "CO": "Colorado",
+    "CT": "Connecticut",
+    "DE": "Delaware",
+    "DC": "District of Columbia",
+    "FL": "Florida",
+    "GA": "Georgia",
+    "HI": "Hawaii",
+    "ID": "Idaho",
+    "IL": "Illinois",
+    "IN": "Indiana",
+    "IA": "Iowa",
+    "KS": "Kansas",
+    "KY": "Kentucky",
+    "LA": "Louisiana",
+    "ME": "Maine",
+    "MD": "Maryland",
+    "MA": "Massachusetts",
+    "MI": "Michigan",
+    "MN": "Minnesota",
+    "MS": "Mississippi",
+    "MO": "Missouri",
+    "MT": "Montana",
+    "NE": "Nebraska",
+    "NV": "Nevada",
+    "NH": "New Hampshire",
+    "NJ": "New Jersey",
+    "NM": "New Mexico",
+    "NY": "New York",
+    "NC": "North Carolina",
+    "ND": "North Dakota",
+    "OH": "Ohio",
+    "OK": "Oklahoma",
+    "OR": "Oregon",
+    "PA": "Pennsylvania",
+    "RI": "Rhode Island",
+    "SC": "South Carolina",
+    "SD": "South Dakota",
+    "TN": "Tennessee",
+    "TX": "Texas",
+    "UT": "Utah",
+    "VT": "Vermont",
+    "VA": "Virginia",
+    "WA": "Washington",
+    "WV": "West Virginia",
+    "WI": "Wisconsin",
+    "WY": "Wyoming",
+}
 
 
 @dataclass(frozen=True)
@@ -52,7 +106,7 @@ def all_places() -> tuple[Place, ...]:
         )
 
 
-def _ends(lines: list[list[geometry.Point]]) -> tuple[geometry.Point, geometry.Point]:
+def line_ends(lines: list[list[geometry.Point]]) -> tuple[geometry.Point, geometry.Point]:
     """The line's two ends: of all its pieces' ends, the two farthest apart."""
     ends = geometry.ends_of(lines)
     return max(
@@ -81,7 +135,7 @@ def places_along(
     west, south, east, north = geometry.bbox_around(lines, END_M)
     near = [p for p in places if west <= p.lon <= east and south <= p.lat <= north]
     gap = {p: geometry.to_line(p.point, lines) for p in near}
-    start, end = _ends(lines)
+    start, end = line_ends(lines)
 
     def weight(place: Place, metres: float) -> float:
         # A larger town a little further off is likelier to be in the journals than a
@@ -102,3 +156,37 @@ def places_along(
     chosen += passed[: max(0, MAX_TOWNS - len(chosen))]
     chosen.sort(key=lambda p: geometry.metres(p.point, start))
     return chosen
+
+
+@functools.cache
+def _by_name() -> dict[str, tuple[Place, ...]]:
+    found: dict[str, list[Place]] = {}
+    for place in all_places():
+        found.setdefault(place.name.casefold(), []).append(place)
+    return {name: tuple(group) for name, group in found.items()}
+
+
+def named(name: str, state: str | None = None) -> tuple[Place, ...]:
+    """The towns of that name, in the state given (its name or its code) if one is."""
+    group = _by_name().get(name.strip().casefold(), ())
+    if state is None:
+        return group
+    wanted = state.strip().casefold()
+    return tuple(
+        p for p in group if wanted in (p.state.casefold(), STATE_NAMES[p.state].casefold())
+    )
+
+
+def nearest_named(
+    name: str, lines: list[list[geometry.Point]], within_m: float = 500_000.0
+) -> Place | None:
+    """The town of that name nearest the line, if one is within `within_m`. A longer
+    name ("Emporia Kansas") is tried word by word from its end."""
+    words = name.split()
+    while words and lines:
+        group = _by_name().get(" ".join(words).casefold())
+        if group:
+            best = min(group, key=lambda p: geometry.to_line(p.point, lines))
+            return best if geometry.to_line(best.point, lines) <= within_m else None
+        words = words[:-1]
+    return None

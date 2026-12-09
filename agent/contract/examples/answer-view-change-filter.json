@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "view_change",
+      "text": "Found 3 sections in Oklahoma and in no pipeline, for Studio to set its filters to.",
+      "refs": [],
+      "attribute": null,
+      "request": null,
+      "rule": null,
+      "finding": null,
+      "pipeline": null,
+      "edit": null,
+      "change": null,
+      "search": null,
+      "view": {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "told": true,
+        "select": null,
+        "section_ids": [
+          "00000000-0000-4000-8000-000000000001",
+          "00000000-0000-4000-8000-000000000002",
+          "00000000-0000-4000-8000-000000000003"
+        ],
+        "rule": "in Oklahoma and in no pipeline",
+        "cut_short": false,
+        "parts": [],
+        "fit": null,
+        "filter": "set",
+        "settings": [
+          {
+            "words": "in Oklahoma",
+            "filter": "state",
+            "value": "Oklahoma",
+            "low": null,
+            "high": null
+          },
+          {
+            "words": "in no pipeline",
+            "filter": "pipeline",
+            "value": "none",
+            "low": null,
+            "high": null
+          }
+        ],
+        "look": null
+      },
+      "queries": []
+    }
+  ],
+  "carried": []
+}

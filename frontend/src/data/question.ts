@@ -1,6 +1,7 @@
 import { pipelineLabel, sectionLabel } from "./derive"
 import { claimsWith, ownDetail, type DetailLookup } from "./detail"
 import { proposedEndsFor } from "./evidence"
+import { networkKey } from "./network-words"
 import type { AgentRef, Network, Section } from "./schema"
 
 export type { AgentRef }
@@ -100,7 +101,7 @@ export interface QuestionAction {
    * dismissed), recorded in the thread; fresh_start: clear the messages, keep
    * findings.
    */
-  kind: "propose" | "search" | "outcome" | "fresh_start"
+  kind: "propose" | "search" | "outcome" | "fresh_start" | "way"
   /** For propose: the finding's handle in the conversation (F1). */
   finding?: string
   /**
@@ -108,7 +109,10 @@ export interface QuestionAction {
    * left out; or the pipeline that section is confirmed part of, for an owner.
    */
   target?: string
-  /** For search and outcome: the offer's id, or for outcome a finding's handle. */
+  /**
+   * For search and outcome: the offer's id, or for outcome a finding's handle.
+   * For way: the way on's id; the Agent answers with the card that acts.
+   */
   offer?: string
   /** For outcome: what came of it. */
   state?: OutcomeState
@@ -118,14 +122,33 @@ export interface QuestionAction {
 
 /** What came of a card (studio/agent/src/answer/schemas.py, OutcomeState). */
 export type OutcomeState =
-  "done" | "declined" | "failed" | "out_of_date" | "dismissed"
+  "done" | "declined" | "failed" | "out_of_date" | "dismissed" | "undone"
+
+/**
+ * What the screen shows when a question is asked, as counts and words, never
+ * ids (studio/agent/src/answer/schemas.py, Looking): the Agent can say it and
+ * knows what "these" means; it reads no section from it.
+ */
+export interface Looking {
+  /** How many sections are selected. */
+  selected: number
+  /** The rule that selected them, when the chat did. */
+  selected_by?: string
+  scope: "all" | "pipelines" | "unplaced"
+  /** Each filter in force, as its chip words it. */
+  filters: string[]
+  /** What is typed in the search box. */
+  query?: string
+}
 
 /** Everything a question carries. Nothing else is sent. */
 export interface Question {
   words: string
   about: QuestionItem[]
+  /** Store's key for the network on screen ("gas"), never its title: the Agent reads only it. */
   network: string
   action?: QuestionAction
+  view?: Looking
 }
 
 function sectionItems(
@@ -228,7 +251,7 @@ export function buildQuestion({
       ...sections.flatMap((s) => sectionItems(s, network)),
       ...refs.map((ref) => refItem(ref, network, details)),
     ],
-    network: network.name,
+    network: networkKey(network),
   }
 }
 

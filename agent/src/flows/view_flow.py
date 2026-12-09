@@ -1,0 +1,450 @@
+"""A change to the view asked for in words: what the screen shows, never the data.
+
+Code, never the model, reads what the person told the Agent to do (select, add, narrow,
+take away, filter, clear the filters, move the map). The model only picks the rule, by calling find_sections; the
+set that tool found becomes a `view_change` for Studio to make as a click would. A
+question is never a command: it gets the same set as a button under its answer. Words
+code cannot place default to a question, so nothing on the screen moves by a guess.
+Studio words the line the person reads, with its own counts: only it knows which
+sections the screen shows.
+"""
+
+import re
+from dataclasses import dataclass
+from typing import Any, Literal
+from uuid import uuid4
+
+from src.answer.schemas import (
+    Fit,
+    FoundPart,
+    Look,
+    Question,
+    Setting,
+    Statement,
+    ViewChange,
+)
+from src.worked_out import network, places, states
+
+Kind = Literal["replace", "add", "narrow", "drop", "filter", "clear", "zoom", "look"]
+What = Literal["view", "why_hidden", "section", "sources", "pipeline", "filters"]
+
+
+@dataclass(frozen=True)
+class Intent:
+    """What the person told the Agent to do to the view. `place` for zoom; for look,
+    `what` to look at, `place` the person's words for the thing, `attribute` the fact
+    whose sources are opened."""
+
+    kind: Kind
+    place: str = ""
+    what: What | None = None
+    attribute: str = ""
+
+
+LINES = {
+    # Told to select, and no rule found a set (R5).
+    "no_rule": (
+        "Nothing was selected. I can select sections only by a rule I can check: where "
+        "they are, the map that first shows them, a pipeline or none, a fact not known "
+        "yet, a proposal waiting, a diameter, an end, a length, near a town."
+    ),
+    # Told to filter, and no rule found a set.
+    "no_rule_filter": (
+        "No filter was set. I can filter only by a rule I can check and Studio has a "
+        "filter for: a state, the map that first shows them, no pipeline, a fact not "
+        "known yet, a proposal waiting, a diameter, a proposed end, a length."
+    ),
+    # Told to open "this", and nothing is attached.
+    "no_thing": (
+        "Nothing is attached, so I cannot tell which one. Attach a section, or name it by its code."
+    ),
+    "no_view": "Studio did not tell me what the screen shows with this question.",
+    "no_place": (
+        "I can move the map to a US state by its full name, to a town, or to what is "
+        "attached. I could not place that."
+    ),
+}
+
+_POLITE = r"(?:(?:please|now|then|and|ok(?:ay)?|so)[,\s]+|(?:can|could|would|will)\s+you\s+(?:please\s+)?)*"
+_OF_THE_SELECTION = (
+    r"(?:of|from|among|in)\s+(?:these|those|them|the\s+selection|the\s+selected(?:\s+ones)?)"
+)
+_VERBS: tuple[tuple[Kind, re.Pattern[str]], ...] = (
+    (
+        "narrow",
+        re.compile(
+            rf"^{_POLITE}(?:{_OF_THE_SELECTION}\b|narrow\b|keep\s+only\b|only\s+keep\b|"
+            rf"(?:select|highlight)\s+only\b.*\b{_OF_THE_SELECTION}\b)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "drop",
+        re.compile(
+            rf"^{_POLITE}(?:drop|deselect|unselect|untick|exclude|leave\s+out|take\s+away|"
+            r"take\s+out|remove)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "add",
+        re.compile(
+            rf"^{_POLITE}(?:also\s+(?:add|select|highlight|include)\b|add\b|include\b|"
+            r"(?:select|highlight)\b.*\b(?:too|as\s+well)[.!]*$)",
+            re.IGNORECASE,
+        ),
+    ),
+    ("replace", re.compile(rf"^{_POLITE}(?:select|highlight|tick|pick\s+out)\b", re.IGNORECASE)),
+)
+# Adding or taking away that changes the data, never the selection: a section to or
+# from a pipeline by any name ("to a new pipeline", "in Example Gas", "from Example
+# Gas"), or a fact or a note of a section ("add a note to S-0142", "remove the owner").
+_SELECTION = r"(?:the\s+|my\s+)?(?:selection|selected(?:\s+ones)?|these|those|them)\b"
+_SECTION_CODES = r"S-\d+(?:\s*(?:,|and|&)\s*S-\d+)*"
+# "Include those in Ohio" and "add these in no pipeline" still select; "include S-0142
+# in Texas Eastern" names a pipeline.
+_A_RULE = (
+    r"(?:no\s+(?:pipe)?line\b|"
+    + "|".join(re.escape(n) for n in sorted(places.STATE_NAMES.values(), key=len, reverse=True))
+    + r")[.!?,\s]*(?:$|(?:and|or|too|as\s+well|please)\b)"
+)
+_DATA_CHANGE = re.compile(
+    r"\b(?:to|into|onto)\s+(?:[\w'.&-]+\s+){0,4}(?:pipe)?line\b|\bto\s+it\b|"
+    rf"^{_POLITE}(?:also\s+)?(?:add|include|put)\s+(?:these|those|them|this|it|{_SECTION_CODES})"
+    rf"\s+(?:to|into|in)\s+(?!{_SELECTION}|{_A_RULE})|"
+    rf"^{_POLITE}(?:drop|remove|take\s+out|take\s+away|exclude)\b.*\bfrom\s+(?!{_SELECTION})|"
+    rf"^{_POLITE}(?:also\s+)?(?:add|include|drop|remove|take\s+(?:out|away))\s+"
+    r"(?:a|an|the|its|their|this\s+section's)\s+"
+    r"(?:note|owner|operator|name|diameter|source|citation|claim|value|status|date|year)s?\b",
+    re.IGNORECASE,
+)
+
+
+def changes_the_data(words: str) -> bool:
+    """Words that add or take away in the data, not in the selection: code reads no
+    selection change in them, and a change it cannot read gets a fixed line."""
+    return bool(_DATA_CHANGE.search(" ".join(words.split())))
+
+
+# Only every filter at once is cleared here: "remove the filter on state" is not this.
+# "Filter" and "show only" set the Filters panel and leave the selection (R46). "Show
+# me" stays a question: it gets a button.
+_FILTER = re.compile(rf"^{_POLITE}(?:filter\b|show\s+only\b|only\s+show\b)", re.IGNORECASE)
+_CLEAR = re.compile(
+    rf"^{_POLITE}(?:clear|reset|remove|drop|turn\s+off|take\s+off)\s+(?:all\s+)?"
+    r"(?:(?:of\s+)?(?:the|my|these|those)\s+)?(?:all\s+)?filters?[.!?\s]*$",
+    re.IGNORECASE,
+)
+# Looking, never changing (R54, R55): what the screen shows, why a section is not on it,
+# and opening a thing to read. "Show me X" stays a question.
+_VIEW = re.compile(
+    r"^(?:what\s+am\s+i\s+looking\s+at|what\s+do\s+i\s+see|"
+    r"what(?:'s|\s+is)\s+(?:shown\s+)?on\s+(?:the|my)\s+screen|"
+    r"(?:which|what)\s+filters?\s+(?:are|is)\s+(?:on|set|in\s+force|active)|"
+    r"what(?:'s|\s+is)\s+the\s+(?:switch|view)\s+(?:on|set\s+to)|"
+    r"how\s+many\s+(?:sections\s+)?(?:are|have\s+i)\s+selected)[?.!\s]*$",
+    re.IGNORECASE,
+)
+_WHY_HIDDEN = re.compile(
+    r"^why\s+(?:can(?:'t|not|\s+not)\s+i|don't\s+i|do\s+i\s+not|am\s+i\s+not)\s+"
+    r"(?:see(?:ing)?|find(?:ing)?)\s+(?P<thing>.+?)[?.!\s]*$|"
+    r"^why\s+is\s+(?P<other>.+?)\s+(?:hidden|missing|not\s+(?:shown|visible|drawn|listed|"
+    r"on\s+(?:the\s+)?(?:map|screen|list)))[?.!\s]*$",
+    re.IGNORECASE,
+)
+_OPEN_FILTERS = re.compile(
+    rf"^{_POLITE}(?:open|show)\s+(?:the\s+|my\s+)?filters?(?:\s+panel)?[.!\s]*$", re.IGNORECASE
+)
+_SOURCES = re.compile(
+    rf"^{_POLITE}(?:open|show(?:\s+me)?)\s+(?:the\s+)?sources?\s+(?:for|of|behind)\s+"
+    r"(?P<fact>.+?)[.!?\s]*$",
+    re.IGNORECASE,
+)
+# "its owner", "the owner of S-0142", "S-0142's owner", "the owner".
+_FACT_OF = re.compile(
+    r"^(?:(?:the|its|this\s+section's|their)\s+)?(?P<attribute>.+?)\s+(?:of|for|on)\s+(?P<thing>.+)$",
+    re.IGNORECASE,
+)
+_THINGS_FACT = re.compile(r"^(?P<thing>.+?)(?:'s|’s)\s+(?P<attribute>.+)$", re.IGNORECASE)
+_OPEN = re.compile(rf"^{_POLITE}open\s+(?:up\s+)?(?P<thing>.+?)[.!?\s]*$", re.IGNORECASE)
+_A_PIPELINE = re.compile(r"^(?:the\s+|this\s+|that\s+|its\s+)?(?:pipe)?line\b\s*", re.IGNORECASE)
+_A_SECTION = re.compile(r"^(?:the\s+|this\s+|that\s+)?section\b\s*", re.IGNORECASE)
+_ZOOM = re.compile(
+    rf"^{_POLITE}(?:zoom|pan|fly|go|jump|move(?:\s+the\s+map)?|take\s+me|centre(?:\s+the\s+map)?|"
+    r"center(?:\s+the\s+map)?|fit(?:\s+the\s+map)?)\s+(?:in\s+|out\s+)?(?:to|on|onto|into|over)\s+"
+    r"(?P<place>.+?)[.!\s]*$",
+    re.IGNORECASE,
+)
+_HERE = re.compile(
+    r"^(?:this|it|that|these|those|them|here)(?:\s+(?:one|section|sections|pipeline|line))?$",
+    re.IGNORECASE,
+)
+_SELECTION = re.compile(
+    r"^(?:the\s+|my\s+)?(?:selection|selected(?:\s+(?:ones|sections))?)$", re.IGNORECASE
+)
+_PLACE_LEAD = re.compile(r"^(?:the\s+)?(?:state\s+of\s+|town\s+of\s+|city\s+of\s+)?", re.IGNORECASE)
+# A town is a point: the map shows this far around it, in degrees.
+_TOWN_MARGIN = 0.25
+
+
+def read_intent(words: str) -> Intent | None:
+    """What the person told the Agent to do to the view, or None: a question, or
+    anything code cannot place. Only the words that open the message count, so "how do
+    I select several sections?" stays a question."""
+    said = " ".join(words.split())
+    look = _read_look(said)
+    if look is not None:
+        return look
+    zoom = _ZOOM.match(said)
+    if zoom:
+        return Intent("zoom", zoom.group("place").strip().strip("\"'"))
+    if _CLEAR.match(said):
+        return Intent("clear")
+    if _FILTER.match(said):
+        return Intent("filter")
+    for kind, pattern in _VERBS:
+        if pattern.search(said):
+            if kind in ("add", "drop") and changes_the_data(said):
+                return None
+            if kind == "drop" and re.search(r"\bfilters?\b", said, re.IGNORECASE):
+                # "Remove the filter on state" is about the Filters panel: the model's.
+                return None
+            return Intent(kind)
+    return None
+
+
+def _thing(words: str) -> str:
+    """The person's words for a thing, bare: no quotes, "" for "this" and "it"."""
+    bare = words.strip().strip("\"'“”")
+    return "" if _HERE.match(bare) else bare
+
+
+def _read_look(said: str) -> Intent | None:
+    """Something to look at: the view said back, why a section is hidden, a thing
+    opened. None for anything else."""
+    if _VIEW.match(said):
+        return Intent("look", what="view")
+    why = _WHY_HIDDEN.match(said)
+    if why:
+        thing = why.group("thing") or why.group("other")
+        if re.search(r"\b(?:of|for|in|on|with|near)\b", thing, re.IGNORECASE):
+            # "Why can't I see the owner of this?" asks about a fact, not the screen.
+            return None
+        return Intent("look", _thing(_A_SECTION.sub("", thing, count=1)), "why_hidden")
+    if _OPEN_FILTERS.match(said):
+        return Intent("look", what="filters")
+    sources = _SOURCES.match(said)
+    if sources:
+        fact = sources.group("fact")
+        of = _THINGS_FACT.match(fact) or _FACT_OF.match(fact)
+        if of:
+            thing = _thing(_A_SECTION.sub("", of.group("thing"), count=1))
+            return Intent("look", thing, "sources", of.group("attribute").strip().lower())
+        attribute = re.sub(r"^(?:the|its)\s+", "", fact, flags=re.IGNORECASE)
+        return Intent("look", "", "sources", attribute.strip().lower())
+    opened = _OPEN.match(said)
+    if opened:
+        thing = opened.group("thing")
+        if _A_PIPELINE.match(thing):
+            return Intent("look", _thing(_A_PIPELINE.sub("", thing, count=1)), "pipeline")
+        return Intent("look", _thing(_A_SECTION.sub("", thing, count=1)), "section")
+    return None
+
+
+def look(question: Question, intent: Intent) -> Statement:
+    """Something to look at, for Studio to show: no model, no store. The thing is the
+    one the person named, for Studio to find by code or name, or the attached one."""
+    what = intent.what or "view"
+    if what == "view":
+        said = _the_view(question)
+        return _looked(Look(what="view", said=said), said)
+    if what == "filters":
+        return _looked(Look(what="filters"), "Opened the Filters panel.")
+    section = next((i.id for i in question.about if i.kind == "section" and i.id), None)
+    pipeline = next((i.id for i in question.about if i.kind == "pipeline" and i.id), None)
+    named = intent.place or None
+    if named is None and section is None and (what != "pipeline" or pipeline is None):
+        return Statement(kind="refusal", text=LINES["no_thing"])
+    seen = Look(
+        what=what,
+        section_id=None if named else section,
+        pipeline_id=None if named or what != "pipeline" else pipeline,
+        named=named,
+        attribute=intent.attribute or None,
+    )
+    thing = f'"{named}"' if named else "what is attached"
+    text = {
+        "why_hidden": f"Asked Studio why {thing} is not on the screen.",
+        "section": f"Told Studio to open {thing}.",
+        "pipeline": f"Told Studio to open the pipeline of {thing}.",
+        "sources": f"Told Studio to open the sources for the {intent.attribute} of {thing}.",
+    }[what]
+    return _looked(seen, text)
+
+
+def _looked(seen: Look, text: str) -> Statement:
+    view = ViewChange(id=str(uuid4()), told=True, look=seen)
+    return Statement(kind="view_change", text=text, view=view)
+
+
+SWITCH = {"all": "All", "pipelines": "Pipelines", "unplaced": "Unplaced"}
+
+
+def _the_view(question: Question) -> str:
+    """What the screen showed with this question, from what Studio told: its own
+    words and counts, said back."""
+    view = question.view
+    if view is None:
+        return LINES["no_view"]
+    out = []
+    if view.scope:
+        out.append(f"The switch is on {SWITCH[view.scope]}.")
+    out.append(
+        "Filters on: " + "; ".join(view.filters) + "." if view.filters else "No filters are on."
+    )
+    if view.query:
+        out.append(f'The search box holds "{view.query}".')
+    if view.selected:
+        n = view.selected
+        by = f", by the rule: {view.selected_by}" if view.selected_by else ""
+        out.append(f"{n} section{' is' if n == 1 else 's are'} selected{by}.")
+    else:
+        out.append("Nothing is selected.")
+    return " ".join(out)
+
+
+def note_for(question: Question, intent: Intent | None) -> str:
+    """What the model is told about the selection, so "these" has a meaning and a
+    command is answered by finding the set. Counts and code's own words only."""
+    view = question.view
+    lines = []
+    if view is not None and view.selected:
+        by = f", selected by the rule: {view.selected_by}" if view.selected_by else ""
+        lines.append(
+            f'On the screen, {view.selected} sections are selected{by}. "These" and '
+            '"of these" mean them. You cannot read them; Studio holds them.'
+        )
+    if intent is not None:
+        does = (
+            "filter the screen to some sections"
+            if intent.kind == "filter"
+            else "change which sections are selected"
+        )
+        made = "sets the filters" if intent.kind == "filter" else "makes the selection"
+        lines.append(
+            f"The person is telling you to {does}. Call "
+            "find_sections once, with the rule their words give"
+            + (
+                " (only the new rule: Studio takes it to the selection)"
+                if intent.kind in ("add", "narrow", "drop")
+                else ""
+            )
+            + f", then answer with its result as usual. Code {made} from what "
+            "the tool found; never say you cannot."
+        )
+    return ("\n\n" + "\n".join(lines)) if lines else ""
+
+
+def latest_found(artifacts: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The set the last find_sections of this turn found, or None."""
+    return next((a["found"] for a in reversed(artifacts) if a.get("found")), None)
+
+
+def change_of(
+    found: dict[str, Any], intent: Intent | None, attached: list[str] | None = None
+) -> Statement | None:
+    """The view change for a found set. Told to: for Studio to make at once. Asked: a
+    button, and only for a set worth selecting: one that holds something beyond what is
+    attached. A search the model ran on its way to an answer, which found nothing or only
+    the attached thing, offers nothing, and each rule alone is offered only when told to
+    (seen live, 2026-12-06: "which pipeline might this belong to?" gained "In a pipeline:
+    select 9")."""
+    ids, parts = found["ids"], found.get("parts") or []
+    if intent is None:
+        parts = []
+        if not set(ids) - set(attached or []):
+            return None
+    filtering = intent is not None and intent.kind == "filter"
+    view = ViewChange(
+        id=str(uuid4()),
+        told=intent is not None,
+        select=None if filtering else (intent.kind if intent is not None else "replace"),
+        section_ids=ids,
+        rule=found["rule"],
+        cut_short=bool(found.get("cut")),
+        parts=[FoundPart(words=p["words"], section_ids=p["ids"]) for p in parts],
+        filter="set" if filtering else None,
+        settings=[_setting(p) for p in found.get("settings") or []],
+    )
+    return Statement(kind="view_change", text=_said(view), view=view)
+
+
+def _setting(part: dict[str, Any]) -> Setting:
+    """One part of the rule for Studio: its words, and its filter when it has one."""
+    setting = part["setting"]
+    if setting is None:
+        return Setting(words=part["words"])
+    return Setting(
+        words=part["words"],
+        filter=setting.filter,
+        value=setting.value,
+        low=setting.low,
+        high=setting.high,
+    )
+
+
+def clear() -> Statement:
+    """Every filter off, for Studio to do. No model, no store."""
+    view = ViewChange(id=str(uuid4()), told=True, filter="clear")
+    return Statement(kind="view_change", text="Told Studio to clear the filters.", view=view)
+
+
+def _said(view: ViewChange) -> str:
+    """The change as the chat's history keeps it. Studio shows its own line."""
+    n = len(view.section_ids)
+    found = f"Found {n} section{'' if n == 1 else 's'} {view.rule}"
+    if view.filter == "set":
+        return f"{found}, for Studio to set its filters to."
+    if not view.told:
+        return f"{found}, offered to select."
+    does = {
+        "replace": "to select",
+        "add": "to add to the selection",
+        "narrow": "to narrow the selection to",
+        "drop": "to take out of the selection",
+    }[view.select or "replace"]
+    return f"{found}, for Studio {does}."
+
+
+def zoom(question: Question, place: str, sections: Any) -> Statement:
+    """Move the map: to what is attached, the selection, a state or a town. `sections`
+    gives the network's drawn sections when a town's name is in several states (the one
+    near the network is meant). No model."""
+    if _HERE.match(place):
+        ids = list(dict.fromkeys(i.id for i in question.about if i.kind == "section" and i.id))
+        pipeline = next((i.id for i in question.about if i.kind == "pipeline" and i.id), None)
+        if ids or pipeline:
+            return _moved(Fit(section_ids=ids, pipeline_id=None if ids else pipeline))
+        return _moved(Fit(selection=True))
+    if _SELECTION.match(place):
+        return _moved(Fit(selection=True))
+    name = _PLACE_LEAD.sub("", place, count=1).strip()
+    spelled = network.state_named(name)
+    if spelled:
+        state = next(s for s in states.all_states() if s.name == spelled)
+        return _moved(Fit(place=spelled, bounds=state.bounds))
+    town = network.town_named(name, sections()) if name else None
+    if isinstance(town, places.Place):
+        lon, lat = town.point
+        bounds = (lon - _TOWN_MARGIN, lat - _TOWN_MARGIN, lon + _TOWN_MARGIN, lat + _TOWN_MARGIN)
+        return _moved(Fit(place=f"{town.name}, {places.STATE_NAMES[town.state]}", bounds=bounds))
+    if isinstance(town, str) and town.startswith("There are towns called"):
+        # In several states: say which, as find_sections does.
+        return Statement(kind="clarify", text=town.split(" Ask which")[0] + " Which one?")
+    return Statement(kind="refusal", text=LINES["no_place"])
+
+
+def _moved(fit: Fit) -> Statement:
+    view = ViewChange(id=str(uuid4()), told=True, fit=fit)
+    where = fit.place or ("the selection" if fit.selection else "what is attached")
+    return Statement(kind="view_change", text=f"Moved the map to {where}.", view=view)

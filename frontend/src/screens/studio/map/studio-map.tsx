@@ -3,6 +3,7 @@ import "mapbox-gl/dist/mapbox-gl.css"
 import type { ExpressionSpecification } from "mapbox-gl"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import MapGL, {
   AttributionControl,
   Layer,
@@ -29,7 +30,12 @@ import { useCriteria, useSelectionGroups, useStudioData } from "../studio-data"
 import { useCamera, useStudio } from "../studio-store"
 import { linesInLoop, type Point } from "./lasso"
 import { readMapColors } from "./map-colors"
-import { addKeyName, holdsAddKey, mapClick } from "./click-selection"
+import {
+  addKeyName,
+  holdsAddKey,
+  mapClick,
+  mapRightClick,
+} from "./click-selection"
 import { FollowMapToggle } from "./follow-map-toggle"
 import { LINE_WEIGHT } from "@/components/line-key"
 import { MapPickLabel } from "./map-pick-label"
@@ -88,6 +94,8 @@ export function StudioMap({ token }: { token: string }) {
   const [menuOpen, setMenuOpen] = useState(false)
   /** The section whose row the pointer is on, in the right panel. */
   const pointedId = useStudio((s) => s.pointedSectionId)
+  // Sections a button in the chat would select, lit before it is pressed.
+  const pointedIds = useStudio((s) => s.pointedIds)
   const [failed, setFailed] = useState(false)
 
   const layers = useStudio((s) => s.layers)
@@ -265,7 +273,12 @@ export function StudioMap({ token }: { token: string }) {
         [west, south],
         [east, north],
       ],
-      { ...FIT_OPTIONS, duration: reducedMotion() ? 0 : 500 },
+      {
+        ...FIT_OPTIONS,
+        // Back to where the map was: the same bounds, not a wider look at them.
+        ...(fit.exact && { padding: 0, maxZoom: 22 }),
+        duration: reducedMotion() ? 0 : 500,
+      },
       // Read back in report(): a quiet move does not change the list.
       { quiet: !fit.follow }
     )
@@ -537,7 +550,35 @@ export function StudioMap({ token }: { token: string }) {
           <div
             className="absolute inset-0"
             onContextMenu={(event) => {
-              if (event.ctrlKey) event.stopPropagation()
+              if (event.ctrlKey) {
+                event.stopPropagation()
+                return
+              }
+              if (draft || tool === "lasso") return
+              const action = mapRightClick({
+                onSection: hoveredId !== null,
+                selected: hoveredId !== null && selected.has(hoveredId),
+              })
+              if (action !== "select-then-menu" || hoveredId === null) return
+              // The menu offers what is selected as it opens, so the line
+              // pointed at is selected first and the menu opened again on it.
+              event.preventDefault()
+              event.stopPropagation()
+              const { clientX, clientY } = event
+              const target = event.currentTarget
+              flushSync(() => {
+                dismissAgentBar()
+                selectSection(hoveredId)
+              })
+              offerAgent()
+              target.dispatchEvent(
+                new MouseEvent("contextmenu", {
+                  bubbles: true,
+                  cancelable: true,
+                  clientX,
+                  clientY,
+                })
+              )
             }}
           >
             <MapGL
@@ -615,7 +656,11 @@ export function StudioMap({ token }: { token: string }) {
                 <Layer
                   id="sections-pointed"
                   type="line"
-                  filter={["==", ["get", "id"], pointedId ?? ""]}
+                  filter={[
+                    "in",
+                    ["get", "id"],
+                    ["literal", [...(pointedIds ?? []), pointedId ?? ""]],
+                  ]}
                   layout={{
                     "line-cap": "round",
                     "line-join": "round",

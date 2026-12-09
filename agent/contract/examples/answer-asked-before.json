@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "asked_before",
+      "text": "Earlier in this chat you asked, oldest first:\n- “Who owns this section?”\n- “How long is it?”",
+      "refs": []
+    }
+  ]
+}

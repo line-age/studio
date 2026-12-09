@@ -181,7 +181,7 @@ export function SectionsModal({
                 id="sections-matches"
                 role="listbox"
                 aria-label="Sections found"
-                className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-md border bg-popover p-1 shadow-md"
+                className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-md border bg-popover p-1 shadow-popover"
               >
                 {matches.map((s) => {
                   const inThis = s.pipelineId === pipeline.id

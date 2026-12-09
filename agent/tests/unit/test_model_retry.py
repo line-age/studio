@@ -5,12 +5,11 @@ is not retried."""
 import anthropic
 import httpx
 import pytest
-from langchain_core.messages import HumanMessage
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.render import FIXED_LINES
-from tests.support import ScriptedModel, scripted
+from tests.support import ScriptedModel, scripted, studio_message
 
 
 def _request():
@@ -51,7 +50,7 @@ def _ask(model):
     s01 = world["codes"]["s01"]
     graph = build_graph(store=FakeStore(world).client(), model=model)
     question = {"words": "Who owns it?", "about": [{"kind": "section", "id": s01}]}
-    message = HumanMessage("Who owns it?", id="q1", additional_kwargs={"question": question})
+    message = studio_message("Who owns it?", question, id="q1")
     return graph.invoke({"messages": [message]})["answer"]["statements"], s01
 
 
@@ -84,12 +83,9 @@ def test_twice_is_the_fixed_line():
     assert statements[0]["text"] == FIXED_LINES["model_failed"]
 
 
-# A timeout is not tried again here: the client already waited and retried it.
-@pytest.mark.parametrize(
-    "error",
-    [_status(400), ValueError("bad output"), anthropic.APITimeoutError(request=_request())],
-    ids=str,
-)
+# A timeout is not tried again here either (the client already waited and retried it);
+# it has its own line (tests/unit/test_failure_lines.py).
+@pytest.mark.parametrize("error", [_status(400), ValueError("bad output")], ids=str)
 def test_an_error_that_will_not_pass_is_not_retried(error):
     s01 = load_world("small")["codes"]["s01"]
     model = failing([error], [("read_feature", {"feature_id": s01})], _unknown_owner(s01))

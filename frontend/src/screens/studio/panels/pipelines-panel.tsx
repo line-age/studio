@@ -52,7 +52,10 @@ export function PipelinesPanel() {
   // Without the table the panel only resizes: nothing here widens or folds it.
   const panelWidth = TABLE_SHOWN ? width : null
   /** The filters open in place of the list, in this same panel. */
-  const [mode, setMode] = useState<"list" | "filters">("list")
+  const filtersOpen = useStudio((s) => s.filtersOpen)
+  const setFiltersOpen = useStudio((s) => s.setFiltersOpen)
+  // The panel going away closes them: it opens on the list again.
+  useEffect(() => () => setFiltersOpen(false), [setFiltersOpen])
   /** The table was folded to open the filters: unfold it on the way back. */
   const folded = useRef(false)
   const openFilters = () => {
@@ -61,10 +64,10 @@ export function PipelinesPanel() {
       folded.current = true
       panelWidth.toggleWide()
     }
-    setMode("filters")
+    setFiltersOpen(true)
   }
   const closeFilters = () => {
-    setMode("list")
+    setFiltersOpen(false)
     if (folded.current) {
       folded.current = false
       panelWidth?.toggleWide()
@@ -129,7 +132,7 @@ export function PipelinesPanel() {
     }
   }
 
-  if (mode === "filters") {
+  if (filtersOpen) {
     return <FiltersPanel onBack={closeFilters} />
   }
 

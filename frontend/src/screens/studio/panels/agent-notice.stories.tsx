@@ -81,3 +81,19 @@ export const SearchFailed: Story = {
     },
   },
 }
+
+/** Something the Agent will do one day but not yet: the line, nothing to press. */
+export const NotImplemented: Story = {
+  name: "Not implemented",
+  args: {
+    statement: {
+      kind: "not_implemented",
+      text: "I cannot find sections by an owner's name yet. Attach the sections you mean, or use the list's Company filter.",
+      refs: [],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/by an owner's name yet/)).toBeVisible()
+    await expect(canvas.queryByRole("button")).toBeNull()
+  },
+}

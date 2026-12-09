@@ -1,0 +1,107 @@
+# Search and verification vocabulary (versioned with the code).
+# Era vocabulary matters: 1930s OGJ writes "pipe line", rarely "pipeline".
+
+
+[line_types."crude oil"]
+aliases = ["crude oil", "crude", "oil"]
+words = ["crude", "crude oil", "crude-oil", "oil line", "oil pipe line", "oil trunk line"]
+
+[line_types."natural gas"]
+aliases = ["natural gas", "gas"]
+words = ["natural gas", "gas line", "gas pipe line"]
+
+[line_types."manufactured gas"]
+aliases = ["manufactured gas", "town gas", "coal gas"]
+words = ["manufactured gas", "gas works", "gas-works"]
+
+[line_types."refined products"]
+aliases = ["refined products", "products", "gasoline", "refined"]
+words = ["products line", "gasoline line", "refined products", "products pipe line"]
+
+[line_types.other]
+aliases = ["other"]
+words = []
+
+# Period forms used in trade press: every continental state and D.C.
+[states]
+AL = ["Alabama", "Ala."]
+AZ = ["Arizona", "Ariz."]
+CA = ["California", "Calif.", "Cal."]
+CO = ["Colorado", "Colo."]
+CT = ["Connecticut", "Conn."]
+DE = ["Delaware", "Del."]
+DC = ["District of Columbia", "D. C."]
+FL = ["Florida", "Fla."]
+GA = ["Georgia", "Ga."]
+ID = ["Idaho"]
+IA = ["Iowa"]
+ME = ["Maine"]
+MD = ["Maryland", "Md."]
+MA = ["Massachusetts", "Mass."]
+MN = ["Minnesota", "Minn."]
+MT = ["Montana", "Mont."]
+NE = ["Nebraska", "Neb.", "Nebr."]
+NV = ["Nevada", "Nev."]
+NH = ["New Hampshire", "N. H."]
+NJ = ["New Jersey", "N. J."]
+NM = ["New Mexico", "N. M.", "N. Mex."]
+NC = ["North Carolina", "N. C."]
+ND = ["North Dakota", "N. D.", "N. Dak."]
+OR = ["Oregon", "Ore.", "Oreg."]
+RI = ["Rhode Island", "R. I."]
+SC = ["South Carolina", "S. C."]
+SD = ["South Dakota", "S. D.", "S. Dak."]
+TN = ["Tennessee", "Tenn."]
+UT = ["Utah"]
+VT = ["Vermont", "Vt."]
+VA = ["Virginia", "Va."]
+WA = ["Washington", "Wash."]
+WI = ["Wisconsin", "Wis."]
+WY = ["Wyoming", "Wyo."]
+IL = ["Illinois", "Ill."]
+IN = ["Indiana", "Ind."]
+OH = ["Ohio"]
+LA = ["Louisiana", "La."]
+TX = ["Texas", "Tex."]
+OK = ["Oklahoma", "Okla."]
+KS = ["Kansas", "Kan.", "Kans."]
+MO = ["Missouri", "Mo."]
+KY = ["Kentucky", "Ky."]
+PA = ["Pennsylvania", "Pa.", "Penn."]
+MI = ["Michigan", "Mich."]
+AR = ["Arkansas", "Ark."]
+MS = ["Mississippi", "Miss."]
+WV = ["West Virginia", "W. Va."]
+NY = ["New York", "N. Y."]
+
+# Place variants by rule: any of these prefixes is rewritten to the others.
+[place_rules]
+saint = ["St.", "Saint", "St"]
+fort = ["Ft.", "Fort", "Ft"]
+mount = ["Mt.", "Mount", "Mt"]
+
+# Company-name suffix variants (names are hints only).
+[name_rules]
+company = ["Co.", "Company", "Corp.", "Corporation", "Inc."]
+pipe_line = ["Pipe Line", "Pipeline", "Pipe-Line"]
+
+# Date sense from the passage's words, checked in this order.
+[date_sense]
+laying = ["is laying", "are laying", "laying", "is building", "under construction", "is constructing", "stringing", "will lay", "work started", "started laying"]
+completed = ["completed", "has completed", "finished", "was finished"]
+in_operation = ["in operation", "placed in operation", "put in operation", "put into operation", "began operating", "in service", "put in service"]
+
+[number_words]
+two = 2
+three = 3
+four = 4
+five = 5
+six = 6
+eight = 8
+ten = 10
+twelve = 12
+fourteen = 14
+sixteen = 16
+eighteen = 18
+twenty = 20
+twentyfour = 24

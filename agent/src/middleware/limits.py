@@ -1,6 +1,10 @@
 """What wraps the model loop of one question: its limits and prompt caching."""
 
-from langchain.agents.middleware import ModelCallLimitMiddleware, ToolCallLimitMiddleware
+from langchain.agents.middleware import (
+    ModelCallLimitMiddleware,
+    ToolCallLimitMiddleware,
+    wrap_model_call,
+)
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 
 from src.agent.config import MODEL_CALLS, TOOL_CALLS
@@ -17,5 +21,27 @@ def loop_middleware() -> list:
         # limit the loop ends, and the question gets the fixed "could not answer" line.
         ModelCallLimitMiddleware(run_limit=MODEL_CALLS, exit_behavior="end"),
         ToolCallLimitMiddleware(run_limit=TOOL_CALLS, exit_behavior="continue"),
+        answer_at_the_tool_limit,
         AnthropicPromptCachingMiddleware(unsupported_model_behavior="ignore"),
     ]
+
+
+# Anthropic's way to say no tool may be called this turn.
+NO_TOOLS = {"type": "none"}
+
+
+@wrap_model_call
+def answer_at_the_tool_limit(request, handler):
+    """Past the tool limit the model may call no tool, so its next call is the answer.
+    Live (2026-12-06), told "Do not make additional tool calls", Sonnet asked for more
+    until the model limit ended the loop with no draft, on every question that read past
+    the limit: the first of the two tries was always lost. The tools stay declared: the
+    API refuses a request whose messages hold tool calls and that declares no tools.
+    `tool_choice` goes in the model settings, since the draft's structured output binds
+    the tools with those and not with the request's own `tool_choice`."""
+    used = (request.state.get("run_tool_call_count") or {}).get("__all__", 0)
+    if used >= TOOL_CALLS:
+        request = request.override(
+            model_settings={**request.model_settings, "tool_choice": NO_TOOLS}
+        )
+    return handler(request)

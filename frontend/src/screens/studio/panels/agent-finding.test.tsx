@@ -13,7 +13,7 @@ import { AgentStatementView, ProposeFinding } from "./agent-statement"
  * What cite found, as one card (Figma section 29, board B), from the
  * service's own invented example: the value as the title, the page's words,
  * the source, how sure it is and why, where it goes, why it is in doubt,
- * Propose and Dismiss. A lead is shown and never proposed.
+ * Propose and Decline. A lead is shown and never proposed.
  */
 
 const EXAMPLES = import.meta.glob(
@@ -140,11 +140,11 @@ describe("a finding", () => {
         </ProposeFinding>
       </AgentCards>
     )
-    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }))
+    await userEvent.click(screen.getByRole("button", { name: "Decline" }))
     expect(report).toHaveBeenCalledWith("F1", "dismissed")
   })
 
-  it("reads Dismissed for everyone once the thread holds it", async () => {
+  it("reads Declined for everyone once the thread holds it", async () => {
     await renderInStudio(
       <AgentCards value={cards({ outcome: () => ({ state: "dismissed" }) })}>
         <ProposeFinding value={vi.fn()}>
@@ -152,7 +152,7 @@ describe("a finding", () => {
         </ProposeFinding>
       </AgentCards>
     )
-    expect(within(card()).getByRole("status")).toHaveTextContent("Dismissed")
+    expect(within(card()).getByRole("status")).toHaveTextContent("Declined")
     expect(screen.queryByRole("button", { name: "Propose" })).toBeNull()
   })
 })
@@ -245,6 +245,6 @@ describe("a lead", () => {
       lead.finding!.url
     )
     expect(it.queryByRole("button", { name: "Propose" })).toBeNull()
-    expect(it.getByRole("button", { name: "Dismiss" })).toBeVisible()
+    expect(it.getByRole("button", { name: "Decline" })).toBeVisible()
   })
 })

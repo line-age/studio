@@ -48,7 +48,7 @@ export const agentStep = z.object({
 export type AgentStep = z.infer<typeof agentStep>
 
 /** The fixed rules a lead is found by (studio/agent/src/answer/schemas.py, LeadRule). */
-const leadRule = z.enum([
+export const leadRule = z.enum([
   "neighbour_source",
   "neighbour_owner",
   "pipeline_claims",
@@ -56,6 +56,7 @@ const leadRule = z.enum([
   "proposed_link",
   "rejected_value",
   "conflict",
+  "pipeline_candidate",
 ])
 
 /**
@@ -133,6 +134,24 @@ export const changeOffer = z.object({
 })
 export type ChangeOffer = z.infer<typeof changeOffer>
 
+/**
+ * What can be done next about a line, as a button under it (Figma section
+ * 34; studio/agent/src/answer/schemas.py, WayOn). A press spends and writes
+ * nothing. search and add: the Agent answers with the search card or the
+ * change card. show: Studio selects the section. set: Studio opens Edit.
+ */
+export const wayOn = z.object({
+  id: z.string(),
+  kind: z.enum(["search", "add", "show", "set"]),
+  /** The button's words, the Agent's: "Search our sources for the owner". */
+  label: z.string(),
+  section_id: z.string(),
+  attribute: z.string().nullable().optional(),
+  /** For add: the pipeline the section would go in. */
+  pipeline_id: z.string().nullable().optional(),
+})
+export type WayOn = z.infer<typeof wayOn>
+
 /** A search offered before it runs (studio/agent/src/answer/schemas.py, SearchOffer). */
 export const searchOffer = z.object({
   id: z.string(),
@@ -145,52 +164,194 @@ export const searchOffer = z.object({
   from_line: z.boolean().default(false),
   /** False: nothing to search by yet; Search stays off. */
   ready: z.boolean().default(true),
+  /**
+   * Why these years: the person's (`asked`, before a cut), between the last
+   * map without the line and the first with it (`maps`), or no earlier map to
+   * count back from (`open`). None in an offer saved before 2026-12-06.
+   */
+  years_basis: z
+    .object({
+      kind: z.enum(["asked", "maps", "open"]),
+      first: z.number(),
+      without: z.number().nullable().optional(),
+      asked: z.array(z.number()).default([]),
+    })
+    .nullable()
+    .optional(),
+  /** What cite is told is not the answer, and who said so. */
+  ruled_out: z
+    .array(
+      z.object({
+        attribute: z.string(),
+        value: z.string(),
+        by: z.enum(["rejected", "asked"]),
+      })
+    )
+    .default([]),
   /** The most the search may do: web searches of our sources, pages read. */
   web_searches: z.number().default(6),
   pages: z.number().default(6),
+  /**
+   * What cite is told the line carries ("natural gas"), from its network's
+   * entry. None in an offer saved before 2026-12-06.
+   */
+  line_type: z.string().nullable().optional(),
 })
 export type SearchOffer = z.infer<typeof searchOffer>
 
+/**
+ * A change to the view (studio/agent/src/answer/schemas.py, ViewChange): what
+ * the screen shows, never the data. The sections are the set a rule found
+ * across the network; Studio selects the ones the screen shows and words the
+ * line itself, with its own counts.
+ */
+/** One part of a rule as a filter of the Filters panel or the switch, or none. */
+const viewSetting = z.object({
+  /** The part in the Agent's code's words. */
+  words: z.string(),
+  /** Which filter says the same; none when Studio has no such filter. */
+  filter: z
+    .enum([
+      "state",
+      "first_shown",
+      "pipeline", // words: a key
+      "lacking",
+      "proposal_waiting",
+      "diameter", // words: a key
+      "proposed_end",
+      "length",
+      "company",
+    ])
+    .nullable()
+    .optional(),
+  value: z.string().nullable().optional(),
+  low: z.number().nullable().optional(),
+  high: z.number().nullable().optional(),
+})
+export type ViewSetting = z.infer<typeof viewSetting>
+
+export const viewChange = z.object({
+  id: z.string(),
+  /** True: the person told the Agent to, so it is made on arrival. */
+  told: z.boolean(),
+  /** What the found set does to the selection; none when only the map moves. */
+  select: z.enum(["replace", "add", "narrow", "drop"]).nullable().optional(),
+  section_ids: z.array(z.string()).default([]),
+  /** The rule in the Agent's code's words. */
+  rule: z.string().default(""),
+  /** The Agent's list was cut off: the set may be incomplete. */
+  cut_short: z.boolean().default(false),
+  /** Nothing found by several rules together: each rule alone. */
+  parts: z
+    .array(z.object({ words: z.string(), section_ids: z.array(z.string()) }))
+    .default([]),
+  /**
+   * set: told to filter, and `settings` are what to set; the selection is
+   * left alone. clear: every filter off. None, with settings: "Filter to
+   * these" on a select answer.
+   */
+  filter: z.enum(["set", "clear"]).nullable().optional(),
+  /** Each part of the rule, in order, as a filter or as none. */
+  settings: z.array(viewSetting).default([]),
+  /**
+   * Something to look at, never to change: the view said back, why a section
+   * is not on the screen, or a thing opened to read. The thing is the attached
+   * one by id, or the person's words for it, found here by code or by name.
+   */
+  look: z
+    .object({
+      what: z.enum([
+        "view",
+        "why_hidden",
+        "section",
+        "sources",
+        "pipeline", // words: a key
+        "filters",
+      ]),
+      section_id: z.string().nullable().optional(),
+      pipeline_id: z.string().nullable().optional(),
+      named: z.string().nullable().optional(),
+      /** sources: the fact, in the person's word. */
+      attribute: z.string().nullable().optional(),
+      /** view: what the screen showed with the question. */
+      said: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+  /** Where the map goes: a place's bounds, sections, a group, the selection. */
+  fit: z
+    .object({
+      place: z.string().nullable().optional(),
+      bounds: z
+        .tuple([z.number(), z.number(), z.number(), z.number()])
+        .nullable()
+        .optional(),
+      section_ids: z.array(z.string()).default([]),
+      pipeline_id: z.string().nullable().optional(),
+      selection: z.boolean().default(false),
+    })
+    .nullable()
+    .optional(),
+})
+export type ViewChange = z.infer<typeof viewChange>
+
+// A chat saved before 2026-12-06 calls a not_implemented statement "not_yet".
+const LEGACY_KINDS: Record<string, string> = { not_yet: "not_implemented" }
+
 export const agentStatement = z.object({
-  kind: z.enum([
-    // The answer in the Agent's own words; every value in it was read.
-    "answer",
-    "fact",
-    "unknown",
-    "set",
-    "reading",
-    "help",
-    "clarify",
-    "refusal",
-    "greeting",
-    "failure",
-    "citation_request",
-    // Worked out by code from what store holds, never a claim.
-    "worked_out",
-    // Somewhere to look, found by code by a fixed rule: "Not in store".
-    "lead",
-    // What cite found in the journals, not in store; with the passage.
-    "finding",
-    // What cite searched for and did not find.
-    "searched",
-    // A search waits for the towns along the line.
-    "ask_places",
-    // A finding the person proposed, now a candidate claim in store; or a
-    // pipeline the person proposed, now a line with proposed memberships.
-    "proposed",
-    // The attached sections could be proposed as one pipeline, on a button.
-    "pipeline_offer",
-    // The Edit form filled in from the person's words; a button opens it.
-    "edit_offer",
-    // Something the Agent cannot do yet: one fixed line for its topic.
-    "not_yet",
-    // A change asked for in words, read by code: a card Studio makes on Approve.
-    "change_offer",
-    // A search offered before it runs: only Search starts it.
-    "search_offer",
-    // What came of a card, as the person's action reported it.
-    "changed",
-  ]),
+  kind: z.preprocess(
+    (kind) => (typeof kind === "string" && LEGACY_KINDS[kind]) || kind,
+    z.enum([
+      // The answer in the Agent's own words; every value in it was read.
+      "answer",
+      "fact",
+      "unknown",
+      "set",
+      "reading",
+      "help",
+      "clarify",
+      "refusal",
+      "greeting",
+      "failure",
+      "citation_request",
+      // Worked out by code from what store holds, never a claim.
+      "worked_out",
+      // Somewhere to look, found by code by a fixed rule: "Not in store".
+      "lead",
+      // What cite found in the journals, not in store; with the passage.
+      "finding",
+      // What cite searched for and did not find.
+      "searched",
+      // One step of a search (corpus, the web, pages refused, values turned
+      // down): shown inside the search card, folded, never as a notice.
+      "search_step",
+      // A search waits for the towns along the line.
+      "ask_places",
+      // A finding the person proposed, now a candidate claim in store; or a
+      // pipeline the person proposed, now a line with proposed memberships.
+      "proposed",
+      // The attached sections could be proposed as one pipeline, on a button.
+      "pipeline_offer",
+      // The Edit form filled in from the person's words; a button opens it.
+      "edit_offer",
+      // Something the Agent cannot do yet: one fixed line for its topic.
+      "not_implemented",
+      // A change asked for in words, read by code: a card Studio makes on Approve.
+      "change_offer",
+      // A search offered before it runs: only Search starts it.
+      "search_offer",
+      // What came of a card, as the person's action reported it.
+      "changed",
+      // Who traced one section: code's sentence, the name read from store.
+      "traced",
+      // What the person asked earlier in this chat, listed by code in their words.
+      "asked_before",
+      // An earlier question asked again: code's line, then its answer read now.
+      "asked_again",
+      // A change to the view (the selection, where the map is): never the data.
+      "view_change",
+    ])
+  ),
   text: z.string(),
   refs: z.array(agentAnswerRef).default([]),
   attribute: z.string().nullable().optional(),
@@ -239,11 +400,20 @@ export const agentStatement = z.object({
   change: changeOffer.nullable().optional(),
   /** For a search offer: the search, for Studio to start on Search. */
   search: searchOffer.nullable().optional(),
+  /** For a view change: the change, for Studio to make as a click would. */
+  view: viewChange.nullable().optional(),
+  // A web step's searches, as they were sent.
+  queries: z.array(z.string()).optional(),
+  /** For an unknown or a lead: what can be done next, as buttons under it. */
+  way: z.array(wayOn).optional(),
+  /** A lead with a way on: its second line, in grey (Figma section 34). */
+  note: z.string().nullable().optional(),
 })
 
 export const agentAnswer = z.object({
-  // 2 added what cite finds; 1 is what a thread saved before it still holds.
-  version: z.union([z.literal(1), z.literal(2)]),
+  // 2 added what cite finds, 3 a change to the view; a thread keeps the
+  // version each answer was saved with.
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   checked: z.boolean(),
   statements: z.array(agentStatement),
   /**

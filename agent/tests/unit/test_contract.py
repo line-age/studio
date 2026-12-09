@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.agent.config import ROOT
 from src.answer.render import FIXED_LINES, Read, Unfillable, period_words, render, value_words
 from src.answer.schemas import Answer, Draft, Question, SectionPack
@@ -41,7 +41,7 @@ def test_every_example_is_valid(path):
 def test_a_fixed_line_in_an_example_is_the_line_code_writes():
     for path in (CONTRACT / "examples").glob("answer-*.json"):
         for statement in Answer.model_validate_json(path.read_text()).statements:
-            if statement.kind in ("refusal", "failure", "greeting", "not_yet", "help"):
+            if statement.kind in ("refusal", "failure", "greeting", "not_implemented", "help"):
                 assert statement.text in FIXED_LINES.values()
                 assert statement.refs == []
 
@@ -193,18 +193,20 @@ def test_a_background_refusal_is_its_own_fixed_line(s02):
     assert answer.statements[0].text == FIXED_LINES["background"]
 
 
-@pytest.mark.parametrize("topic", ["network", "recall", "tracer", "help"])
-def test_a_not_yet_statement_is_its_topics_line_whatever_the_model_wrote(s02, topic):
-    answer = render(draft("It is about 40 miles long.", [], kind="not_yet", topic=topic), s02)
-    assert answer.statements[0].kind == "not_yet"
-    assert answer.statements[0].text == FIXED_LINES[f"not_yet_{topic}"]
+@pytest.mark.parametrize("topic", ["network", "tracer", "help"])
+def test_a_not_implemented_statement_is_its_topics_line_whatever_the_model_wrote(s02, topic):
+    answer = render(
+        draft("It is about 40 miles long.", [], kind="not_implemented", topic=topic), s02
+    )
+    assert answer.statements[0].kind == "not_implemented"
+    assert answer.statements[0].text == FIXED_LINES[f"not_implemented_{topic}"]
     assert answer.statements[0].refs == []
 
 
 @pytest.mark.parametrize("topic", [None, "background"])
-def test_a_not_yet_statement_without_one_of_its_topics_cannot_be_written(s02, topic):
+def test_a_not_implemented_statement_without_one_of_its_topics_cannot_be_written(s02, topic):
     with pytest.raises(Unfillable, match="topics"):
-        render(draft("", [], kind="not_yet", topic=topic), s02)
+        render(draft("", [], kind="not_implemented", topic=topic), s02)
 
 
 def test_what_the_agent_can_do_is_codes_text_whatever_the_model_wrote(s02):

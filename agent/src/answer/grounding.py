@@ -100,7 +100,10 @@ ATTRIBUTE_WORDS = {
     "diameter": re.compile(r"\bdiameter\b", re.IGNORECASE),
     "name": re.compile(r"\b(called|named|name)\b", re.IGNORECASE),
 }
-FIXED = ("refusal", "failure", "greeting", "clarify", "not_yet", "help")
+FIXED = ("refusal", "failure", "greeting", "clarify", "not_implemented", "help")
+# What the person asked earlier (R16): code's text, from the thread, never from store.
+# Each is the whole answer; an earlier question asked again is answered after the check.
+ASKED = ("asked_before", "asked_again")
 
 
 # Words that turn a clue into a claim: two traced lines meeting do not prove the pipes
@@ -132,6 +135,8 @@ def own_words_problems(draft: Draft) -> list[str]:
             "lead",
             "finding",
             "edit_offer",
+            "traced",
+            *ASKED,
         ) or (writes_itself(statement)):
             continue  # code writes the whole sentence
         if statement.kind == "worked_out" and not statement.text.strip():
@@ -251,9 +256,17 @@ def answer_problems(answer: Answer, read: Read) -> list[str]:
             f"a {fixed[0].kind} statement must be the whole answer; leave it out or answer "
             "with it alone"
         )
+    asked = [s for s in answer.statements if s.kind in ASKED]
+    if asked and len(answer.statements) > 1:
+        problems.append(
+            f"an {asked[0].kind} statement must be the whole answer; code answers an "
+            "earlier question asked again"
+        )
     cited = {r.id for s in answer.statements for r in s.refs if r.type == "claim"}
     for n, statement in enumerate(answer.statements, 1):
         kind, refs = statement.kind, statement.refs
+        if kind in ASKED:
+            continue  # code wrote it from the thread, with no refs
         if kind in FIXED:
             if statement.text not in FIXED_LINES.values() or refs:
                 problems.append(f"statement {n}: a fixed line was changed")

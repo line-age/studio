@@ -101,25 +101,48 @@ export function DecisionCardRows({ children }: { children: ReactNode }) {
 export function DecisionCardRow({
   label,
   code = false,
+  note,
   children,
 }: {
   label: string
   /** Sections and pipelines: mono, in the link colour (Figma). */
   code?: boolean
+  /** Where the value came from, in grey under it (Figma section 32, board C). */
+  note?: ReactNode
   children: ReactNode
 }) {
   return (
     <div className="flex items-start gap-3">
       <dt className="w-16 shrink-0 text-muted-foreground">{label}</dt>
-      <dd
-        className={cn(
-          "min-w-0 flex-1",
-          code ? "type-ui-mono-xs text-link" : "text-foreground"
-        )}
-      >
-        {children}
+      <dd className="flex min-w-0 flex-1 flex-col">
+        <span
+          className={code ? "type-ui-mono-xs text-link" : "text-foreground"}
+        >
+          {children}
+        </span>
+        {note && <span className="text-muted-foreground">{note}</span>}
       </dd>
     </div>
+  )
+}
+
+/**
+ * A part of the card under its own small heading: "What cite was given",
+ * "What cite is doing" (Figma section 32, board C).
+ */
+export function DecisionCardPart({
+  title,
+  children,
+}: {
+  /** The part's heading, in grey. */
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-1.5">
+      <h4 className="type-ui-xs text-muted-foreground">{title}</h4>
+      {children}
+    </section>
   )
 }
 
@@ -136,24 +159,42 @@ export function DecisionCardDoubt({ children }: { children: ReactNode }) {
 export function DecisionCardProgress({
   steps,
   label,
+  first = 0,
 }: {
   /** What it has done so far, in plain words; the last is the one going on. */
   steps: readonly string[]
   /** What the bar is, for a screen reader: "Searching our sources". */
   label: string
+  /**
+   * Where `steps` starts in the whole run, when only the latest are shown: a
+   * line keeps its place as new ones come, so only a new line moves in.
+   */
+  first?: number
 }) {
   return (
     <div className="flex flex-col gap-1.5">
       <ol className="flex flex-col gap-1.5 type-ui-xs text-muted-foreground">
-        {steps.map((step, i) => (
-          <li key={`${i}:${step}`} className="flex items-center gap-1.5">
-            <Icon
-              name={i === steps.length - 1 ? "history" : "check"}
-              className="size-3.5 shrink-0"
-            />
-            {step}
-          </li>
-        ))}
+        {steps.map((step, i) => {
+          const running = i === steps.length - 1
+          return (
+            // Figma section 32, board D: a new line rises in (200 ms, ease
+            // out, 4 px; a plain fade for reduced motion); the one going on
+            // breathes.
+            <li
+              key={`${first + i}:${step}`}
+              className="flex animate-in items-center gap-1.5 duration-200 ease-out fade-in motion-safe:slide-in-from-bottom-1"
+            >
+              <Icon
+                name={running ? "history" : "check"}
+                className={cn(
+                  "size-3.5 shrink-0",
+                  running && "motion-safe:animate-pulse"
+                )}
+              />
+              {step}
+            </li>
+          )
+        })}
       </ol>
       <div
         role="progressbar"
@@ -161,7 +202,7 @@ export function DecisionCardProgress({
         aria-busy
         className="h-0.75 w-full overflow-hidden rounded-full bg-muted"
       >
-        <div className="h-full w-3/5 rounded-full bg-primary" />
+        <div className="h-full w-3/5 rounded-full bg-primary motion-safe:animate-pulse" />
       </div>
     </div>
   )
@@ -250,11 +291,14 @@ export function DecisionCardActions({
 export function DecisionCardLink({
   onClick,
   href,
+  expanded,
   children,
 }: {
   onClick?: () => void
   /** An address: the link opens it in a new tab. */
   href?: string
+  /** For a button that opens and closes something: whether it is open. */
+  expanded?: boolean
   children: ReactNode
 }) {
   const className =
@@ -267,7 +311,12 @@ export function DecisionCardLink({
       </a>
     )
   return (
-    <button type="button" onClick={onClick} className={className}>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={expanded}
+      className={className}
+    >
       {children}
     </button>
   )

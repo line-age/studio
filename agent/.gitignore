@@ -6,6 +6,8 @@
 # Threads kept by `langgraph dev`. On a real stack they hold store's data.
 .langgraph_api/
 .data/
+# Flags the served Agent noted (src/agent/flags.py). On a real stack they name sections.
+.flags/
 
 .venv/
 __pycache__/
@@ -15,5 +17,5 @@ __pycache__/
 .coverage
 .ruff_cache/
 
-# Eval runs that were not saved on purpose to evals/history/.
+# Every local eval run, as its numbers and as a report page (evals/run.py).
 evals/runs/

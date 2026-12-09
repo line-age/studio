@@ -47,8 +47,19 @@ describe("a question for the Agent", () => {
         // A proposed end is a link in store.
         { kind: "link", id: "pe-1", on: { sectionId: "s-6" } },
       ],
-      network: "Test network",
+      // Store's key, never the title: the Agent reads store by it.
+      network: "gas",
     })
+  })
+
+  it("carries the network's key, whichever network is on screen", () => {
+    const question = buildQuestion({
+      words: "Which lines have no owner?",
+      sections: [],
+      refs: [],
+      network: { ...network, name: "Electric network", network: "electric" },
+    })
+    expect(question.network).toBe("electric")
   })
 
   it("says where a thing is when the data gives it no id", () => {

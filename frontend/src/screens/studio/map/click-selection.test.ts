@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import { addKeyName, holdsAddKey, mapClick } from "./click-selection"
+import {
+  addKeyName,
+  holdsAddKey,
+  mapClick,
+  mapRightClick,
+} from "./click-selection"
 
 describe("mapClick", () => {
   it("selects one section on a plain click, whatever is selected", () => {
@@ -45,5 +50,23 @@ describe("the add key", () => {
     expect(addKeyName(false)).toBe("Ctrl")
     expect(holdsAddKey({ metaKey: false, ctrlKey: true }, false)).toBe(true)
     expect(holdsAddKey({ metaKey: true, ctrlKey: false }, false)).toBe(false)
+  })
+})
+
+describe("mapRightClick", () => {
+  // As everywhere else, a right click acts on what it lands on: a line not
+  // yet selected is selected first, so its menu has something to offer.
+  it("selects a line that is not selected, then opens its menu", () => {
+    expect(mapRightClick({ onSection: true, selected: false })).toBe(
+      "select-then-menu"
+    )
+  })
+
+  it("keeps the selection when the line is already in it", () => {
+    expect(mapRightClick({ onSection: true, selected: true })).toBe("menu")
+  })
+
+  it("keeps the selection on empty map", () => {
+    expect(mapRightClick({ onSection: false, selected: false })).toBe("menu")
   })
 })

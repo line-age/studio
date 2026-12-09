@@ -1,0 +1,42 @@
+# The sources Cite may search and read. Nothing else is searched or fetched.
+# route: how a page's text is fetched. "internet_archive" reads an item's plain text
+# file; "html" reads the page itself.
+#
+# Checked 2026-11-24 by fetching one address of each (no model): Internet Archive
+# returns text. The Library of Congress, CourtListener, Justia and the Portal to Texas
+# History refused a program; govinfo and Ohio Memory returned a page that needs a
+# browser; USGS returned a PDF. They stay listed so a search may still point at them;
+# a page that cannot be read is reported as not read, never as a finding.
+
+[[sources]]
+domain = "archive.org"
+name = "Internet Archive"
+route = "internet_archive"
+
+[[sources]]
+domain = "loc.gov"
+name = "Library of Congress"
+
+[[sources]]
+domain = "courtlistener.com"
+name = "CourtListener"
+
+[[sources]]
+domain = "law.justia.com"
+name = "Justia"
+
+[[sources]]
+domain = "govinfo.gov"
+name = "govinfo"
+
+[[sources]]
+domain = "texashistory.unt.edu"
+name = "The Portal to Texas History"
+
+[[sources]]
+domain = "ohiomemory.org"
+name = "Ohio Memory"
+
+[[sources]]
+domain = "pubs.usgs.gov"
+name = "USGS Publications"

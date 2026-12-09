@@ -226,8 +226,18 @@ describe("asking the Agent", () => {
           on: { sectionId: "s-2", attribute: "Build date" },
         },
       ],
-      network: "Test network",
+      network: "gas",
     })
+  })
+
+  it("says nothing about what was asked about when nothing was attached", async () => {
+    const user = await open()
+    await user.click(screen.getByRole("button", { name: /Agent/ }))
+    await user.type(message(), "What is a section?")
+    await user.click(within(agent()).getByRole("button", { name: "Send" }))
+    const log = within(agent()).getByRole("log")
+    expect(log).toHaveTextContent("What is a section?")
+    expect(log).not.toHaveTextContent(/Asked about/)
   })
 
   it("asks about a proposal from under it, and decides nothing", async () => {

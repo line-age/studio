@@ -6,8 +6,8 @@ import re
 
 import pytest
 
-from evals.fake_store import FakeStore, load_world
-from evals.score import _worked_out_problems
+from evals.judge import _worked_out_problems
+from evals.world import FakeStore, load_world
 from src.answer.grounding import problems_of, reads_from
 from src.answer.render import render
 from src.answer.schemas import Draft
@@ -35,6 +35,13 @@ RULES = [
     {"longer_than_km": 76},
     {"shorter_than_km": 50},
     {"diameter": "20 in", "state": "Oklahoma", "longer_than_km": 10},
+    {"first_shown_from": 1930, "first_shown_to": 1935},
+    {"first_shown_from": 1932},
+    {"first_shown_to": 1932},
+    {"first_shown_from": 1939, "first_shown_to": 1950},
+    {"near": "Moffat, Colorado"},
+    {"near": "Westcliffe", "within_km": 20},
+    {"near": "Imboden, AR", "lacking": "owner"},
 ]
 PIPELINE_RULES = [
     {},
@@ -183,3 +190,63 @@ def test_a_wrong_count_by_diameter_end_or_length_is_caught():
         text, artifact = find(world, **rules)
         wrong = re.sub(r": (\d+) of the", lambda m: f": {int(m.group(1)) + 1} of the", text)
         assert _worked_out_problems("statement", wrong, _refs(artifact), world)[0] != [], text
+
+
+def test_a_span_of_years_counts_both_ends_and_may_be_open_at_either():
+    world = load_world("small")
+    assert find(world, first_shown_from=1932, first_shown_to=1938)[0].startswith(
+        "Sections first shown on a map of 1932 to 1938: 17 of the 20"
+    )
+    assert find(world, first_shown_from=1932)[0].startswith(
+        "Sections first shown on a map of 1932 or later: 17 of the 20"
+    )
+    assert find(world, first_shown_to=1931)[0].startswith(
+        "Sections first shown on a map of 1931 or earlier: 2 of the 20"
+    )
+
+
+def test_near_a_town_is_5_km_of_the_drawn_line_unless_a_distance_is_given():
+    world = load_world("small")
+    near, _ = find(world, near="Moffat")
+    assert near.startswith("Sections within 5 km of Moffat, Colorado as drawn: ")
+    wider, _ = find(world, near="Moffat", within_km=50)
+    assert wider.startswith("Sections within 50 km of Moffat, Colorado as drawn: ")
+    count = lambda text: int(re.search(r": (\d+) of the", text).group(1))
+    assert count(wider) >= count(near) > 0
+
+
+def test_a_town_in_several_states_is_the_one_near_the_network_or_the_person_is_asked():
+    world = load_world("small")
+    # Walters is in Minnesota and Oklahoma; only Oklahoma's is near a section.
+    text, _ = find(world, near="Walters", within_km=20)
+    assert "of Walters, Oklahoma as drawn" in text
+    # Temple is in Georgia, Oklahoma and Texas; far enough out, two are near.
+    asked, artifact = find(world, near="Temple", within_km=2_000)
+    assert artifact == {}
+    assert asked.startswith("There are towns called Temple in ")
+    assert "Ask which" in asked
+
+
+def test_the_state_given_picks_the_town_and_a_town_that_is_none_is_said():
+    world = load_world("small")
+    assert "Temple, Texas as drawn" in find(world, near="Temple, TX")[0]
+    assert "Temple, Georgia as drawn" in find(world, near="Temple, georgia")[0]
+    assert find(world, near="Exampleton") == (
+        "There is no town called Exampleton in the list of US towns.",
+        {},
+    )
+    assert find(world, near="Moffat, Texas")[0] == (
+        "There is no town called Moffat in Texas in the list of US towns."
+    )
+
+
+def test_two_towns_of_one_name_in_one_state_are_told_apart_by_the_network():
+    from src.worked_out.network import town_named
+
+    # Two towns called Windsor in Illinois: naming the state cannot tell them apart.
+    world = load_world("small")
+    assert "of Windsor, Illinois as drawn" in find(world, near="Windsor, Illinois")[0]
+    assert town_named("Windsor, IL", []) == (
+        "There are 2 towns called Windsor in Illinois, and I cannot tell which is meant. "
+        "Name another town near it."
+    )

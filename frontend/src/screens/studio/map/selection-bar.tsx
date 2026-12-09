@@ -6,7 +6,7 @@ import { useAskAgent, useSelectionAttachments } from "../add-to-agent"
 import { useHelp } from "../help/help-store"
 import { HELP_STEPS } from "../help/steps"
 import { useSelectionGroups } from "../studio-data"
-import { useStudio } from "../studio-store"
+import { useStudio, type StudioState } from "../studio-store"
 import { useWords } from "../words-context"
 
 /**
@@ -25,20 +25,33 @@ export function AgentBar() {
   return shown ? <AgentBarShown /> : null
 }
 
+/**
+ * The rule that made the selection, while it is the one the chat made: once
+ * the person changes the selection the bar is back to the plain count.
+ */
+export const chatRule = (
+  s: Pick<StudioState, "chatView" | "selection">
+): string => (s.chatView?.selection === s.selection ? s.chatView.rule : "")
+
+/** The bar's words: what is selected, and the rule that selected it. */
+export const barLabel = (size: string, rule: string): string =>
+  rule ? `${size} · ${rule}` : size
+
 function AgentBarShown() {
   const w = useWords()
   const dismiss = useStudio((s) => s.dismissAgentBar)
   const groups = useSelectionGroups()
   const selection = useSelectionAttachments()
   const askAgent = useAskAgent()
+  const rule = useStudio(chatRule)
+  const size =
+    // One section goes by its name.
+    groups.length === 1 && groups[0].sections.length === 1
+      ? sectionLabel(groups[0].sections[0])
+      : selectionSize(groups, w)
   return (
     <SelectionBar
-      label={
-        // One section goes by its name.
-        groups.length === 1 && groups[0].sections.length === 1
-          ? sectionLabel(groups[0].sections[0])
-          : selectionSize(groups, w)
-      }
+      label={barLabel(size, rule)}
       onAsk={() => {
         askAgent(selection)
         dismiss()

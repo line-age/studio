@@ -3,7 +3,7 @@ the tools returned in what it says. On the invented world."""
 
 import pytest
 
-from evals.fake_store import FakeStore, load_world
+from evals.world import FakeStore, load_world
 from src.answer.grounding import problems_of, reads_from
 from src.answer.render import render
 from src.answer.schemas import Draft
@@ -64,6 +64,22 @@ def test_a_pipeline_is_told_in_one_paragraph(world):
         ("It has a diameter of 24 in.", "the number 24 is in nothing that was read"),
         ("It was built in 1932.", "'built' goes beyond what was read"),
         ("It is connected to another line.", "'connected' goes beyond what was read"),
+        # A denial in an earlier clause, or too far back, takes nothing back.
+        (
+            "It is not in a pipeline. It is connected to another line.",
+            "'connected' goes beyond what was read",
+        ),
+        (
+            "No source names its operator, but it was built in 1932.",
+            "'built' goes beyond what was read",
+        ),
+        (
+            (
+                "Nothing says who owns it, though the line drawn west of here is plainly "
+                "joined to it."
+            ),
+            "'joined' goes beyond what was read",
+        ),
         ("The store holds an owner.", "'store' is a word of the system"),
         ("It is about 76 km long.", 'a length is "as drawn"'),
         ("It has seven sections.", "'seven' (7) is in nothing that was read"),
@@ -74,6 +90,22 @@ def test_a_pipeline_is_told_in_one_paragraph(world):
 def test_what_was_not_read_or_goes_beyond_it_is_blocked(world, text, why):
     _, problems = said(world, text, "s02")
     assert any(why in p for p in problems), problems
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Lines drawn touching do not prove the pipes joined.",
+        "No source says when it was built.",
+        "Nothing read says it is connected to another line.",
+        "It cannot be told from the map whether it was laid in one go.",
+        "A person decides: drawn lines touching don't prove they joined.",
+    ],
+)
+def test_a_refused_word_the_sentence_denies_passes(world, text):
+    # What the check asks for ("drawn touching do not prove pipes joined") is not refused.
+    _, problems = said(world, text, "s02")
+    assert not any("goes beyond what was read" in p for p in problems), problems
 
 
 def test_a_value_only_proposed_must_be_said_as_proposed(world):

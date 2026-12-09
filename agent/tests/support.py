@@ -30,6 +30,7 @@ import json
 
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
+from pydantic import PrivateAttr
 
 
 class ScriptedModel(GenericFakeChatModel):
@@ -58,6 +59,25 @@ def scripted(*steps) -> ScriptedModel:
             ]
             messages.append(AIMessage(content="", tool_calls=calls))
     return ScriptedModel(messages=iter(messages))
+
+
+class Recording(ScriptedModel):
+    """A scripted model that keeps every prompt it was sent, as one string per call."""
+
+    _sent: list[str] = PrivateAttr(default_factory=list)
+
+    @property
+    def sent(self) -> list[str]:
+        return self._sent
+
+    def _generate(self, messages, *args, **kwargs):
+        self._sent.append(" ".join(str(m.content) for m in messages))
+        return super()._generate(messages, *args, **kwargs)
+
+
+def recording(*steps) -> Recording:
+    """`scripted`, keeping what was sent."""
+    return Recording(messages=scripted(*steps).messages)
 
 
 # The tools as one question's loop runs them: each bound to one context.
@@ -89,3 +109,16 @@ def bound_tools(store, handles=None, network=None) -> list:
 
     context = QuestionContext(store, handles if handles is not None else Handles(), network)
     return [_Bound(t, context) for t in TOOLS]
+
+
+# A question as Studio sends it: on a message, with the network's key.
+
+
+def studio_message(words, question, *, id, **more):
+    """The message Studio sends for `question`. A test that names no network asks in
+    natural gas, as Studio on the local store does; one that names one (None too) keeps
+    it, to test what is refused."""
+    from langchain_core.messages import HumanMessage
+
+    question = {"network": "gas", **question}
+    return HumanMessage(words, id=id, additional_kwargs={"question": question, **more})

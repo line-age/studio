@@ -1,0 +1,68 @@
+{
+  "about": "The words a reviewer meets in Studio and what each means, written once. Studio's Help dialog lists them; the Agent answers \"what is a ...\" with the same meaning. Studio keeps a copy (frontend/src/data/help-words.json), held equal by a test. A slot in braces is the network's word: {Line}, {line}, {whole}, {size.word}, {size.attribute}. meaning_without_size is used by a network with no size fact. topic is the Agent's help topic, where it has one.",
+  "words": [
+    {
+      "topic": "section",
+      "term": "Section",
+      "meaning": "A continuous stretch of line built and put in use at one time. Claims are made about sections: each line you can select on the map is one."
+    },
+    {
+      "topic": "pipeline",
+      "term": "{Line}",
+      "meaning": "{whole}, made of one or more sections. Its name, owner and operator are claims on the {line}, each for a period, not on its sections. A section is in a {line} once a person has confirmed it."
+    },
+    {
+      "topic": "claim",
+      "term": "Claim",
+      "meaning": "One statement about one attribute of one section, such as its owner or its {size.word}.",
+      "meaning_without_size": "One statement about one attribute of one section, such as its owner."
+    },
+    {
+      "topic": "citation",
+      "term": "Citation",
+      "meaning": "The pointer to the source that supports a claim: the publication, issue and page, or the map."
+    },
+    {
+      "topic": "edition",
+      "term": "Edition",
+      "meaning": "One year's printing of the source map. A section is first seen on the earliest edition that shows it. That year says the line was there by then, not when it was built."
+    },
+    {
+      "topic": "proposal",
+      "term": "Proposal",
+      "meaning": "A value a tool or the Agent suggests for a claim. It counts for nothing until a person decides."
+    },
+    {
+      "topic": "lead",
+      "term": "Lead",
+      "meaning": "Somewhere to look next, found by a fixed rule from what is recorded. It is never a claim and is never saved."
+    },
+    {
+      "term": "Finding",
+      "meaning": "What a search of our sources found for a claim: the page's own words. It is saved only when you press Propose, and then as a proposal."
+    },
+    {
+      "term": "Unknown",
+      "meaning": "No source has been found for this yet. It is never filled in by guessing."
+    },
+    {
+      "term": "Not started",
+      "meaning": "Neither {size.attribute} nor Build date is cited.",
+      "meaning_without_size": "Build date is not cited."
+    },
+    {
+      "term": "In progress",
+      "meaning": "One of {size.attribute} and Build date is cited.",
+      "meaning_without_size": "Never: one claim is cited or it is not."
+    },
+    {
+      "term": "Sufficient",
+      "meaning": "{size.attribute} and Build date are both cited.",
+      "meaning_without_size": "Build date is cited."
+    },
+    {
+      "term": "Done",
+      "meaning": "Sufficient, and the section is in a {line}."
+    }
+  ]
+}

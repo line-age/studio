@@ -116,7 +116,6 @@ export function EditPipelineModal({
                 id={id}
                 value={current(attribute)}
                 placeholder="Unknown"
-                className="placeholder:italic"
                 autoFocus={index === 0}
                 aria-invalid={!!error}
                 aria-describedby={error ? `${id}-error` : undefined}
@@ -135,7 +134,6 @@ export function EditPipelineModal({
               id="edit-pipeline-note"
               value={note}
               placeholder="Why this changed (optional)"
-              className="placeholder:italic"
               onChange={(event) => {
                 key.current = actionKey()
                 setNote(event.target.value)

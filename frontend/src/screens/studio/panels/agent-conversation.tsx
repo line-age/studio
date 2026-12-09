@@ -33,6 +33,7 @@ import {
   useSharedThread,
   type AgentTurn,
 } from "@/data/agent/use-agent"
+import { networkKey } from "@/data/network-words"
 import type { Question } from "@/data/question"
 
 import { useRevealSection, useStudioData } from "../studio-data"
@@ -50,6 +51,8 @@ import {
   outcomesIn,
   searchesIn,
   shownOfSearch,
+  waysTakenIn,
+  WaysTaken,
   type AgentCardsValue,
 } from "./agent-cards"
 import { AgentStatementView, ProposeFinding } from "./agent-statement"
@@ -141,17 +144,21 @@ function AnswerBody({
   const statements = turn.answer.statements
   // A fixed line (a question back, a refusal, a failure, something it cannot
   // do yet, what it can do) is the whole answer. So is an answer the Agent
-  // wrote in its own words: it reads as written, never cut up by section.
+  // wrote in its own words: it reads as written, never cut up by section. So
+  // is one about the chat itself: the earlier questions, or one asked again
+  // (its line, then its answer).
   const fixed = statements.some((s) =>
     [
       "clarify",
       "refusal",
       "failure",
       "greeting",
-      "not_yet",
+      "not_implemented",
       "help",
       "answer",
       "edit_offer",
+      "asked_before",
+      "asked_again",
     ].includes(s.kind)
   )
   const from = carried.length > 0 && (
@@ -335,6 +342,24 @@ function Turn({
     return pipeline ? pipelineLabel(pipeline) : name(id)
   }
   const action = turn.question.action?.kind
+  // A way on pressed (Figma section 34): the card it brought follows the line,
+  // with no message of the person's above it.
+  if (action === "way") {
+    if (!turn.answer) return null
+    return (
+      <div
+        className="flex flex-col gap-3"
+        role="article"
+        aria-label="The Agent's answer"
+      >
+        <AnswerBody
+          turn={{ ...turn, answer: turn.answer }}
+          name={name}
+          open={open}
+        />
+      </div>
+    )
+  }
   // A press is drawn on its card, not as a message (plan 2026-11-23-001, D2).
   // A search's own findings follow the card that started it.
   if (action === "search") {
@@ -434,7 +459,7 @@ function Conversation({
         void agent.ask({
           words: `Propose ${handle}`,
           about: [],
-          network: network.name,
+          network: networkKey(network),
           action: {
             kind: "propose",
             finding: handle,
@@ -448,7 +473,19 @@ function Conversation({
     return pipeline ? { id: pipeline.id, name: pipelineLabel(pipeline) } : null
   }
   const askAgent = useStudio((s) => s.askAgent)
-  const report = useOutcomeQueue(agent, network.name)
+  // The turn answered while this visit watched: a change to the view in it
+  // is made without a press. A turn the thread already held on load never is.
+  const sawWorking = useRef(false)
+  const [arrived, setArrived] = useState<string | null>(null)
+  useEffect(() => {
+    if (agent.working) {
+      sawWorking.current = true
+    } else if (sawWorking.current) {
+      sawWorking.current = false
+      setArrived(last?.id ?? null)
+    }
+  }, [agent.working, last?.id])
+  const report = useOutcomeQueue(agent, networkKey(network))
   const cards: AgentCardsValue = {
     outcome: (id) => outcomesIn(agent.turns).get(id),
     search: (id) =>
@@ -464,7 +501,7 @@ function Conversation({
                 {
                   words: "Search",
                   about: [],
-                  network: network.name,
+                  network: networkKey(network),
                   action: { kind: "search", offer: id },
                 },
                 () => {
@@ -481,6 +518,12 @@ function Conversation({
       ? null
       : (question: Question) => void agent.ask(question),
     draft: (words: string) => askAgent([], { words }),
+    fresh: (viewId: string) =>
+      arrived !== null &&
+      (
+        agent.turns.find((turn) => turn.id === arrived)?.answer?.statements ??
+        []
+      ).some((statement) => statement.view?.id === viewId),
   }
   // Keep the newest turn in view as it is asked and answered.
   useEffect(() => {
@@ -556,15 +599,17 @@ function Conversation({
           <ProposeFinding value={propose}>
             <PipelineOfSection value={pipelineOf}>
               <ProposeOutcomes value={outcomesOf(agent.turns, agent.working)}>
-                {agent.turns.map((turn, i) => (
-                  <Turn
-                    key={turn.id}
-                    turn={turn}
-                    working={agent.working}
-                    last={i === agent.turns.length - 1}
-                    liveSteps={agent.liveSteps}
-                  />
-                ))}
+                <WaysTaken value={waysTakenIn(agent.turns)}>
+                  {agent.turns.map((turn, i) => (
+                    <Turn
+                      key={turn.id}
+                      turn={turn}
+                      working={agent.working}
+                      last={i === agent.turns.length - 1}
+                      liveSteps={agent.liveSteps}
+                    />
+                  ))}
+                </WaysTaken>
               </ProposeOutcomes>
             </PipelineOfSection>
           </ProposeFinding>

@@ -201,6 +201,25 @@ _LACKS = re.compile(
 )
 
 
+# A word that denies what follows it in the same clause: "do not prove the pipes joined"
+# and "no source says when it was built" say what the refused words would claim is not
+# known, which is what the check asks for.
+_DENIES = re.compile(r"\b(not|never|no|nothing|nor|cannot)\b|n't\b", re.IGNORECASE)
+_DENIAL_REACH = 8  # words between the denial and the refused word, within one clause
+
+
+def _overclaims(text: str) -> list[str]:
+    """The refused words the text says as facts: not those a denial before them, in the
+    same clause, takes back."""
+    said = []
+    for match in _NEVER.finditer(text):
+        clause = re.split(r"[.;:!?]|, (?:but|and|so)\b", text[: match.start()])[-1]
+        words = clause.split()[-(_DENIAL_REACH + 1) :]
+        if not _DENIES.search(" ".join(words)):
+            said.append(match.group())
+    return said
+
+
 def _numbers(text: str) -> set[str]:
     return {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
 
@@ -251,7 +270,7 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
     where = f"statement {n}"
     held = material(read)
     found: list[str] = []
-    for word in dict.fromkeys(w.lower() for w in _NEVER.findall(text)):
+    for word in dict.fromkeys(w.lower() for w in _overclaims(text)):
         found.append(
             f"{where}: {word!r} goes beyond what was read: lines drawn touching do not "
             'prove pipes joined, and a map year is never a build date; say "shown '

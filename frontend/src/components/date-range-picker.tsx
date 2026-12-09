@@ -90,7 +90,7 @@ export function DateRangePicker({
         <span className="type-ui-sm text-muted-foreground">to</span>
         <RangeEnd value={to} placeholder="To" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto p-1">
+      <PopoverContent align="start" className="w-auto p-1" aria-label={label}>
         <Calendar
           mode="range"
           weekStartsOn={1}

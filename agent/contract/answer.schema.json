@@ -403,6 +403,101 @@
       "title": "FindingFlag",
       "type": "object"
     },
+    "Fit": {
+      "additionalProperties": false,
+      "description": "Where the map goes. One of: a place's bounds (west, south, east, north), these\nsections, this pipeline, or the selection as it is.",
+      "properties": {
+        "place": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Place"
+        },
+        "bounds": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bounds"
+        },
+        "section_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Section Ids",
+          "type": "array"
+        },
+        "pipeline_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipeline Id"
+        },
+        "selection": {
+          "default": false,
+          "title": "Selection",
+          "type": "boolean"
+        }
+      },
+      "title": "Fit",
+      "type": "object"
+    },
+    "FoundPart": {
+      "additionalProperties": false,
+      "description": "One part of a rule, taken alone: its words and the sections it finds.",
+      "properties": {
+        "words": {
+          "title": "Words",
+          "type": "string"
+        },
+        "section_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Section Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "words",
+        "section_ids"
+      ],
+      "title": "FoundPart",
+      "type": "object"
+    },
     "Hint": {
       "additionalProperties": false,
       "description": "A lead handed to cite with a citation request: where to look, not what is true.",
@@ -415,7 +510,8 @@
             "edition_window",
             "proposed_link",
             "rejected_value",
-            "conflict"
+            "conflict",
+            "pipeline_candidate"
           ],
           "title": "Rule",
           "type": "string"
@@ -442,6 +538,89 @@
         "text"
       ],
       "title": "Hint",
+      "type": "object"
+    },
+    "Look": {
+      "additionalProperties": false,
+      "description": "Something to look at, never to change: what the screen shows said back, why a\nsection is not on it, or a thing opened (a section, a fact's sources, a pipeline,\nthe Filters panel). Never a window that edits. The thing is the attached one, by\nid, or the person's own words for it, which Studio finds by code or by name.",
+      "properties": {
+        "what": {
+          "enum": [
+            "view",
+            "why_hidden",
+            "section",
+            "sources",
+            "pipeline",
+            "filters"
+          ],
+          "title": "What",
+          "type": "string"
+        },
+        "section_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Section Id"
+        },
+        "pipeline_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipeline Id"
+        },
+        "named": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Named"
+        },
+        "attribute": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attribute"
+        },
+        "said": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Said"
+        }
+      },
+      "required": [
+        "what"
+      ],
+      "title": "Look",
       "type": "object"
     },
     "PipelineOffer": {
@@ -629,6 +808,51 @@
       "title": "Ref",
       "type": "object"
     },
+    "RuledOut": {
+      "additionalProperties": false,
+      "description": "A value cite is told is not the answer, and who said so.",
+      "properties": {
+        "attribute": {
+          "enum": [
+            "name",
+            "owner",
+            "operator",
+            "status",
+            "route",
+            "location",
+            "diameter",
+            "voltage",
+            "gauge",
+            "lanes",
+            "station_kind",
+            "serves",
+            "flow_direction",
+            "commodity"
+          ],
+          "title": "Attribute",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "by": {
+          "enum": [
+            "rejected",
+            "asked"
+          ],
+          "title": "By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attribute",
+        "value",
+        "by"
+      ],
+      "title": "RuledOut",
+      "type": "object"
+    },
     "SearchOffer": {
       "additionalProperties": false,
       "description": "A search the guard let through, read out before it runs. Studio sends its id back\nin the action search; the request itself stays in the thread, so nothing Studio sends\ncan change what is searched.",
@@ -672,6 +896,24 @@
           "title": "Ready",
           "type": "boolean"
         },
+        "years_basis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/YearsBasis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ruled_out": {
+          "items": {
+            "$ref": "#/$defs/RuledOut"
+          },
+          "title": "Ruled Out",
+          "type": "array"
+        },
         "web_searches": {
           "default": 6,
           "title": "Web Searches",
@@ -681,6 +923,18 @@
           "default": 6,
           "title": "Pages",
           "type": "integer"
+        },
+        "line_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Type"
         }
       },
       "required": [
@@ -689,6 +943,80 @@
         "attributes"
       ],
       "title": "SearchOffer",
+      "type": "object"
+    },
+    "Setting": {
+      "additionalProperties": false,
+      "description": "One part of a rule as a setting of Studio's Filters panel or its switch. The\nclosed list of what the chat may set there. `filter` None: Studio has no filter that\nsays this. Studio sets one only where its own count agrees with the found set.",
+      "properties": {
+        "words": {
+          "title": "Words",
+          "type": "string"
+        },
+        "filter": {
+          "anyOf": [
+            {
+              "enum": [
+                "state",
+                "first_shown",
+                "pipeline",
+                "lacking",
+                "proposal_waiting",
+                "diameter",
+                "proposed_end",
+                "length",
+                "company"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Filter"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Low"
+        },
+        "high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "High"
+        }
+      },
+      "required": [
+        "words"
+      ],
+      "title": "Setting",
       "type": "object"
     },
     "Statement": {
@@ -711,14 +1039,19 @@
             "lead",
             "finding",
             "searched",
+            "search_step",
             "ask_places",
             "proposed",
             "pipeline_offer",
             "edit_offer",
-            "not_yet",
+            "not_implemented",
             "change_offer",
             "search_offer",
-            "changed"
+            "changed",
+            "traced",
+            "asked_before",
+            "asked_again",
+            "view_change"
           ],
           "title": "Kind",
           "type": "string"
@@ -767,7 +1100,8 @@
                 "edition_window",
                 "proposed_link",
                 "rejected_value",
-                "conflict"
+                "conflict",
+                "pipeline_candidate"
               ],
               "type": "string"
             },
@@ -832,6 +1166,43 @@
             }
           ],
           "default": null
+        },
+        "view": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewChange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "queries": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Queries",
+          "type": "array"
+        },
+        "way": {
+          "items": {
+            "$ref": "#/$defs/WayOn"
+          },
+          "title": "Way",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
         }
       },
       "required": [
@@ -840,13 +1211,224 @@
       ],
       "title": "Statement",
       "type": "object"
+    },
+    "ViewChange": {
+      "additionalProperties": false,
+      "description": "A change to the view, for Studio to make as a click would. Nothing in store\nchanges. The sections are the set a rule found across the network; Studio selects\nthe ones the screen shows and words the line with its own counts.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "told": {
+          "title": "Told",
+          "type": "boolean"
+        },
+        "select": {
+          "anyOf": [
+            {
+              "enum": [
+                "replace",
+                "add",
+                "narrow",
+                "drop"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Select"
+        },
+        "section_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Section Ids",
+          "type": "array"
+        },
+        "rule": {
+          "default": "",
+          "title": "Rule",
+          "type": "string"
+        },
+        "cut_short": {
+          "default": false,
+          "title": "Cut Short",
+          "type": "boolean"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/FoundPart"
+          },
+          "title": "Parts",
+          "type": "array"
+        },
+        "fit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "filter": {
+          "anyOf": [
+            {
+              "enum": [
+                "set",
+                "clear"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Filter"
+        },
+        "settings": {
+          "items": {
+            "$ref": "#/$defs/Setting"
+          },
+          "title": "Settings",
+          "type": "array"
+        },
+        "look": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Look"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "told"
+      ],
+      "title": "ViewChange",
+      "type": "object"
+    },
+    "WayOn": {
+      "additionalProperties": false,
+      "description": "What can be done next about a line of an answer, as a button under it (Figma\nsection 34). A press spends and writes nothing. search and add: the Agent answers\nwith the search card or the change card, whose own button acts. show: Studio selects\nthe section and moves the map to it. set: Studio opens its edit window on the\nattribute, where a person sets it by hand with a source.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "search",
+            "add",
+            "show",
+            "set"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "section_id": {
+          "title": "Section Id",
+          "type": "string"
+        },
+        "attribute": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attribute"
+        },
+        "pipeline_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipeline Id"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "section_id"
+      ],
+      "title": "WayOn",
+      "type": "object"
+    },
+    "YearsBasis": {
+      "additionalProperties": false,
+      "description": "Why a search reads the years it does, for the card to say.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "asked",
+            "maps",
+            "open"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "first": {
+          "title": "First",
+          "type": "integer"
+        },
+        "without": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Without"
+        },
+        "asked": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Asked",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "first"
+      ],
+      "title": "YearsBasis",
+      "type": "object"
     }
   },
   "additionalProperties": false,
   "description": "Only an answer that passed the grounding check is `checked`, and Studio shows no\nother.",
   "properties": {
     "version": {
-      "default": 2,
+      "default": 3,
       "title": "Version",
       "type": "integer"
     },

@@ -1,0 +1,517 @@
+import {
+  ATTRIBUTE_LABEL,
+  type ViewChange,
+  type ViewSetting,
+} from "@/data/agent/answer"
+import {
+  geometryBounds,
+  inScope,
+  plural,
+  PROPOSED_ENDS,
+  sectionMatches,
+  unionBounds,
+  type Bounds,
+  type SectionCriteria,
+} from "@/data/derive"
+import type { Edition, Network, Section } from "@/data/schema"
+
+import {
+  ALL_OFF,
+  filterCriteria,
+  FILTERS,
+  inForce,
+  type Filter,
+  type FilterState,
+  type FilterWords,
+} from "./filters"
+
+/*
+ * A change to the view the Agent sent (Figma section 33; plan 2026-12-06-004):
+ * what it does to the selection, what hides part of the found set, and the
+ * words the chat says. Pure: the screen's state comes in, the next selection
+ * and the sentence go out. The Agent found the set across the network; only
+ * Studio knows what the screen shows, so the counts a person reads are made
+ * here (R7, R30) and never taken from the Agent.
+ */
+
+export type SelectMode = "replace" | "add" | "narrow" | "drop"
+
+/** What a found set does to the selection. */
+export interface Planned {
+  /** The selection after it; null when the selection is kept as it is. */
+  next: string[] | null
+  /** Sections selected, added, kept or taken away. */
+  took: number
+  /** How many are selected after it. */
+  total: number
+  /** Found, in the network, and not on the screen now. */
+  hidden: string[]
+  /** How many of the found are not in the data Studio loaded: outside the area
+   * loaded, or gone since the Agent read them. */
+  gone: number
+  /** Add only: found, on the screen, and selected already. */
+  already: number
+}
+
+/**
+ * The selection after a found set is taken to it. Replace and add take only
+ * what the screen shows (`shows`); narrow and take away work on the selection
+ * as it is, shown or not (R11). A change that would do nothing keeps the
+ * selection (R9, R14).
+ */
+export function planSelect(
+  mode: SelectMode,
+  found: readonly string[],
+  selection: ReadonlySet<string>,
+  exists: (id: string) => boolean,
+  shows: (id: string) => boolean
+): Planned {
+  const known = found.filter(exists)
+  const gone = found.length - known.length
+  const kept = (took: number, hidden: string[] = [], already = 0): Planned => ({
+    next: null,
+    took,
+    total: selection.size,
+    hidden,
+    gone,
+    already,
+  })
+  if (mode === "narrow" || mode === "drop") {
+    const inFound = new Set(known)
+    const next = [...selection].filter(
+      (id) => inFound.has(id) === (mode === "narrow")
+    )
+    const took = mode === "narrow" ? next.length : selection.size - next.length
+    // Narrowing to nothing, or taking nothing away, changes nothing.
+    if (took === 0) return kept(0)
+    if (mode === "narrow" && next.length === selection.size) return kept(took)
+    return { next, took, total: next.length, hidden: [], gone, already: 0 }
+  }
+  const visible = known.filter(shows)
+  const hidden = known.filter((id) => !shows(id))
+  if (mode === "add") {
+    const added = visible.filter((id) => !selection.has(id))
+    const already = visible.length - added.length
+    if (added.length === 0) return kept(0, hidden, already)
+    const next = [...selection, ...added]
+    return {
+      next,
+      took: added.length,
+      total: next.length,
+      hidden,
+      gone,
+      already,
+    }
+  }
+  if (visible.length === 0) return kept(0, hidden)
+  // Replacing the selection with itself changes nothing: said as already selected,
+  // with nothing to undo.
+  if (
+    visible.length === selection.size &&
+    visible.every((id) => selection.has(id))
+  )
+    return kept(0, hidden, visible.length)
+  return {
+    next: visible,
+    took: visible.length,
+    total: visible.length,
+    hidden,
+    gone,
+    already: 0,
+  }
+}
+
+/** What hides sections: the switch, and each filter that alone would. */
+export interface Hiding {
+  scope: boolean
+  filters: Filter[]
+}
+
+/**
+ * Which of the switch and the filters hide these sections. A filter hides one
+ * when, alone, it leaves that section out: so "Show them" clears only what is
+ * in the way (R8), never a filter the sections pass.
+ */
+export function hiding(
+  hidden: readonly Section[],
+  state: FilterState,
+  criteria: SectionCriteria,
+  inScope: (id: string) => boolean
+): Hiding {
+  const off = filterCriteria({ ...state, ...ALL_OFF })
+  return {
+    scope: hidden.some((section) => !inScope(section.id)),
+    filters: FILTERS.filter((filter) => {
+      if (!inForce(filter, state)) return false
+      const alone = { ...criteria, ...off, ...filter.criteria(state) }
+      return hidden.some((section) => !sectionMatches(section, alone))
+    }),
+  }
+}
+
+/** The state that takes away what hides them. */
+export function showing(by: Hiding): Partial<FilterState> {
+  return Object.assign(
+    {},
+    ...by.filters.map((filter) => filter.off),
+    by.scope ? { scope: "all" } : {}
+  )
+}
+
+function hiddenBy(by: Hiding): string {
+  const parts = [
+    ...(by.scope ? ["the switch"] : []),
+    ...(by.filters.length > 0 ? ["your filters"] : []),
+  ]
+  return parts.join(" and ") || "what the screen shows"
+}
+
+/** What the chat says for a change: one line, and a second when needed. */
+export interface Said {
+  line: string
+  note?: string
+}
+
+const CUT = "The list was cut off, so the set may be incomplete."
+
+const notes = (...parts: (string | false | undefined)[]) => {
+  const said = parts.filter(Boolean).join(" ")
+  return said ? { note: said } : {}
+}
+
+/**
+ * The sentence for a selection the chat made (R3, R8 to R10, R14, R30). The
+ * count said first is what happened on the screen; what is hidden comes after
+ * it. `rule` is the Agent's code's words for the rule.
+ */
+export function saySelect(
+  mode: SelectMode,
+  rule: string,
+  planned: Planned,
+  by: Hiding,
+  cutShort = false
+): Said {
+  const { took, total, hidden, gone, already } = planned
+  const are = (n: number) => (n === 1 ? "is" : "are")
+  const more =
+    hidden.length > 0 &&
+    `${hidden.length} more ${are(hidden.length)} hidden by ${hiddenBy(by)}.`
+  const lost =
+    gone > 0 &&
+    `${plural(gone, "section")} found ${are(gone)} not in the data loaded here.`
+  const rest = notes(more, lost, cutShort && CUT)
+  if (planned.next !== null)
+    return {
+      line: {
+        replace: `Selected ${plural(took, "section")}: ${rule}.`,
+        add: `Added ${took}: ${rule}. ${total} selected.`,
+        narrow: `Kept ${took}: ${rule}. ${total} selected.`,
+        drop: `Took away ${took}: ${rule}. ${total} selected.`,
+      }[mode],
+      ...rest,
+    }
+  if (mode === "narrow" || mode === "drop") {
+    if (total === 0) return { line: "Nothing is selected to work on." }
+    return {
+      line:
+        mode === "narrow" && took > 0
+          ? `All ${plural(total, "selected section")} already match: ${rule}.`
+          : `Nothing selected matches: ${rule}. The selection is kept.`,
+      ...rest,
+    }
+  }
+  if (already > 0)
+    return {
+      line: `Already selected, all ${already}: ${rule}.`,
+      ...rest,
+    }
+  if (hidden.length > 0)
+    return {
+      line: `Nothing ${mode === "add" ? "added" : "selected"}: ${rule}. ${
+        hidden.length === 1
+          ? "The 1 found is"
+          : `All ${hidden.length} found are`
+      } hidden by ${hiddenBy(by)}.`,
+      ...notes(lost, cutShort && CUT),
+    }
+  return {
+    line: `No sections found: ${rule}. The selection is kept.`,
+    ...notes(lost, cutShort && CUT),
+  }
+}
+
+/** Where a view change sends the map, as bounds; null when it has nowhere. */
+export function fitBounds(
+  fit: NonNullable<ViewChange["fit"]>,
+  sectionById: ReadonlyMap<string, Section>,
+  selection: ReadonlySet<string>,
+  sectionsOf: (pipelineId: string) => readonly string[]
+): Bounds | null {
+  if (fit.bounds) return fit.bounds
+  const ids = fit.selection
+    ? [...selection]
+    : fit.pipeline_id
+      ? sectionsOf(fit.pipeline_id)
+      : fit.section_ids
+  return boundsOf(ids, sectionById)
+}
+
+/** The box round these sections; null for none of them. */
+export function boundsOf(
+  ids: readonly string[],
+  sectionById: ReadonlyMap<string, Section>
+): Bounds | null {
+  return unionBounds(
+    ids.flatMap((id) => {
+      const section = sectionById.get(id)
+      return section ? [geometryBounds(section.geometry)] : []
+    })
+  )
+}
+
+/*
+ * Filtering from the chat (R46 to R50): the Agent sends each part of its rule
+ * as the filter it takes to say the same. Studio sets one only when every
+ * part has a filter and its own filters, alone, leave exactly the sections
+ * the rule found: a filter that means something else is never set in the
+ * rule's name (R47).
+ */
+
+/** A rule as settings of the Filters panel and the switch. */
+export interface FilterPlan {
+  /** What to set, when every part has a filter. */
+  set: Partial<FilterState>
+  /** The parts no filter says, in the Agent's code's words. */
+  none: string[]
+}
+
+/** Each part of a rule as the state its filter takes. */
+export function planFilters(
+  settings: readonly ViewSetting[],
+  editions: readonly Edition[]
+): FilterPlan {
+  const set: Partial<FilterState> = {}
+  const none: string[] = []
+  for (const { words, filter, value, low, high } of settings) {
+    if (filter === "state" && value) set.states = [value]
+    else if (filter === "pipeline" && value === "none") set.scope = "unplaced"
+    else if (filter === "proposal_waiting") set.needsDecisionOnly = true
+    else if (filter === "diameter" && value) set.diameters = [value]
+    else if (filter === "company" && value) set.companies = [value]
+    else if (filter === "proposed_end") set.proposedEnd = [...PROPOSED_ENDS]
+    else if (filter === "lacking" && value && ATTRIBUTE_LABEL[value])
+      set.unknownIn = [ATTRIBUTE_LABEL[value]]
+    else if (filter === "length") {
+      if (low != null) set.lengthFrom = low
+      if (high != null) set.lengthTo = high
+    } else if (filter === "first_shown") {
+      const ids = editions
+        .filter(
+          (edition) =>
+            (low == null || edition.year >= low) &&
+            (high == null || edition.year <= high)
+        )
+        .map((edition) => edition.id)
+      // No edition of those years: the filter has nothing to tick.
+      if (ids.length > 0) set.firstSeenEditions = ids
+      else none.push(words)
+    } else none.push(words)
+  }
+  return { set, none }
+}
+
+/** The filters a plan sets, as entries of the filters' table. */
+const filtersOf = (set: Partial<FilterState>) =>
+  FILTERS.filter((filter) => Object.keys(filter.off).some((key) => key in set))
+
+/**
+ * The plan as it lands on this screen: on Pipelines the filters about a
+ * section on its own are paused, so setting one moves the switch to All.
+ */
+export function landing(
+  set: Partial<FilterState>,
+  state: FilterState
+): Partial<FilterState> {
+  const paused =
+    set.scope === undefined &&
+    state.scope === "pipelines" &&
+    filtersOf(set).some((filter) => filter.aboutSection)
+  return paused ? { ...set, scope: "all" } : set
+}
+
+/** The sections a state of the filters and the switch leaves. */
+export function leaves(
+  state: FilterState,
+  sections: readonly Section[],
+  criteria: SectionCriteria,
+  /** What the switch shows; `inScope` when not given. */
+  inSwitch: (section: Section) => boolean = (section) =>
+    inScope(section, state.scope)
+): Section[] {
+  const asked = { ...criteria, ...filterCriteria(state) }
+  return sections.filter(
+    (section) => inSwitch(section) && sectionMatches(section, asked)
+  )
+}
+
+/** The sections the plan's filters leave with nothing else set. */
+export function leavesAlone(
+  set: Partial<FilterState>,
+  state: FilterState,
+  sections: readonly Section[],
+  criteria: SectionCriteria
+): Section[] {
+  return leaves(
+    { ...state, ...ALL_OFF, scope: "all", ...set },
+    sections,
+    criteria
+  )
+}
+
+/**
+ * Why the filters are not set for this rule, or null when they may be. The
+ * found set is the check: where Studio's filters leave other sections than
+ * the rule found, they do not mean the same, and none is set.
+ */
+export function filtersRefused(
+  change: Pick<ViewChange, "settings" | "section_ids" | "cut_short">,
+  plan: FilterPlan,
+  alone: readonly Section[],
+  exists: (id: string) => boolean
+): string | null {
+  if (change.settings.length === 0)
+    return "No filter was set: the rule names nothing to filter by."
+  if (plan.none.length > 0)
+    return `No filter was set. There is no filter for: ${plan.none.join("; ")}.`
+  // A list cut off cannot be checked against, so nothing is set (R47).
+  if (change.cut_short)
+    return "No filter was set: the list of what the rule found was cut short, so the filters could not be checked against it."
+  const found = new Set(change.section_ids.filter(exists))
+  const same =
+    found.size === alone.length && alone.every((s) => found.has(s.id))
+  return same
+    ? null
+    : `No filter was set: the filters would show ${plural(alone.length, "section")}, and the rule finds ${found.size}. They do not mean the same here.`
+}
+
+const SCOPE_WORD = { all: "All", pipelines: "Pipelines", unplaced: "Unplaced" } // words: the switch's own labels
+
+/** What a plan sets, each as its chip reads, the switch first. */
+export function namesOf(
+  set: Partial<FilterState>,
+  state: FilterState,
+  words: FilterWords
+): string[] {
+  const after = { ...state, ...set }
+  return [
+    ...(set.scope ? [`the switch on ${SCOPE_WORD[set.scope]}`] : []),
+    ...filtersOf(set).map((filter) => filter.chip(after, words).label),
+  ]
+}
+
+/** Whether the screen still holds everything the plan set. */
+export function holds(set: Partial<FilterState>, state: FilterState): boolean {
+  const keys = Object.keys(set) as (keyof FilterState)[]
+  return (
+    keys.length > 0 &&
+    keys.every((key) => JSON.stringify(set[key]) === JSON.stringify(state[key]))
+  )
+}
+
+/** The state that takes away only what the plan set (R48). */
+export function clearing(set: Partial<FilterState>): Partial<FilterState> {
+  return Object.assign(
+    {},
+    ...filtersOf(set).map((filter) => filter.off),
+    set.scope ? { scope: "all" } : {}
+  )
+}
+
+const show = (n: number) =>
+  `${plural(n, "section")} ${n === 1 ? "shows" : "show"}.`
+
+/** The sentence for filters the chat set (R48). */
+export function sayFilters(
+  names: readonly string[],
+  shown: number,
+  alone: number,
+  cutShort = false
+): Said {
+  return {
+    line: `Filters set: ${names.join(", ")}. ${show(shown)}`,
+    ...notes(
+      shown < alone &&
+        `Your other filters narrow it: ${alone} match these alone.`,
+      cutShort && CUT
+    ),
+  }
+}
+
+/** The sentence for the chat's own filters taken away again. */
+export const sayCleared = (names: readonly string[], shown: number): Said => ({
+  line: `Cleared: ${names.join(", ")}. ${show(shown)}`,
+})
+
+/** The sentence for every filter cleared from the chat. */
+export const sayAllCleared = (any: boolean, shown: number): Said => ({
+  line: any ? `Filters cleared. ${show(shown)}` : "No filters were set.",
+})
+
+/*
+ * Looking from the chat (R54, R55): a thing the person named is found here,
+ * by its code or its name, and what hides a section is said in the screen's
+ * own words.
+ */
+
+type Look = NonNullable<ViewChange["look"]>
+type Group = Network["pipelines"][number]
+
+const key = (words: string) =>
+  words
+    .trim()
+    .replace(/^the\s+/i, "")
+    .toLocaleLowerCase()
+
+const called = (thing: { code: string; name: string | null }, wanted: string) =>
+  key(thing.code) === wanted ||
+  (thing.name !== null && key(thing.name) === wanted)
+
+/**
+ * The section and the group a look is about: the attached one by id, or the
+ * one whose code or name is the person's words. A section's group comes with
+ * it, so "open the pipeline" of an attached section finds one.
+ */
+export function lookedAt(
+  look: Look,
+  network: Pick<Network, "sections" | "pipelines">
+): { section: Section | null; group: Group | null } {
+  const wanted = look.named ? key(look.named) : null
+  const section =
+    network.sections.find((s) =>
+      wanted ? called(s, wanted) : s.id === look.section_id
+    ) ?? null
+  const groupId = look.pipeline_id ?? section?.pipelineId
+  const group =
+    network.pipelines.find((p) =>
+      wanted && !section ? called(p, wanted) : p.id === groupId
+    ) ?? null
+  return { section, group }
+}
+
+/** Why a section is not on the screen, or that it is. */
+export function sayHidden(
+  name: string,
+  by: Hiding,
+  state: FilterState,
+  words: FilterWords
+): string {
+  const parts = [
+    ...(by.scope ? [`the switch on ${SCOPE_WORD[state.scope]}`] : []),
+    ...by.filters.map(
+      (filter) => `the filter ${filter.chip(state, words).label}`
+    ),
+  ]
+  return parts.length === 0
+    ? `${name} is on the screen.`
+    : `${name} is hidden by ${parts.join(" and ")}.`
+}

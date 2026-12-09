@@ -37,3 +37,6 @@ visual/**/*-darwin.png
 visual/**/*-win32.png
 .vitest-attachments/
 .vitest/
+
+# Screenshots are approved on Linux only (pnpm test:visual:update).
+visual/**/*-darwin.png

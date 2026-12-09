@@ -7,13 +7,17 @@ off as the whole when it may not be.
 """
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from src.answer.render import feature_name
 from src.answer.schemas import WorkedOut
-from src.worked_out import geometry, states
+from src.clients.value_rules import RULES, RuleError, read_typed
+from src.worked_out import facts, geometry, places, states
 
 LACKABLE = ("name", "owner", "operator", "diameter")
+# Near a town, unless the person says how far: this many km of the drawn line.
+NEAR_KM = 5.0
 # How many matching sections are named in the sentence; the rest are counted.
 NAMED = 10
 
@@ -34,6 +38,15 @@ class Found:
             d.strip() for p in props for d in str(p.get("diameter") or "").split(";") if d.strip()
         }
         self.end = next((p["end_status"] for p in props if p.get("end_status")), None)
+        # Per attribute, its accepted claims and how many candidates wait: only where
+        # store's list was asked for its summary, and serves it.
+        self.summarised = any("accepted" in p for p in props)
+        self.accepted: dict[str, list[dict[str, Any]]] = next(
+            (p["accepted"] for p in props if p.get("accepted")), {}
+        )
+        self.candidates: dict[str, int] = next(
+            (p["candidates"] for p in props if p.get("candidates")), {}
+        )
         self.lines = [line for r in rows for line in geometry.lines_of(r.get("geometry"))]
 
     @property
@@ -62,49 +75,431 @@ def state_named(words: str) -> str | None:
     return next((s.name for s in states.all_states() if s.name.lower() == wanted), None)
 
 
+@dataclass(frozen=True)
+class Rules:
+    """What find_sections was asked for: each rule given narrows the sections, all
+    together. `state` and `diameter` are as store spells them (`state_named`,
+    `diameter_named`)."""
+
+    lacking: str | None = None
+    first_shown: int | None = None
+    state: str | None = None
+    in_pipeline: bool | None = None
+    proposal_waiting: bool | None = None
+    diameter: str | None = None
+    end: str | None = None
+    longer_than_km: float | None = None
+    shorter_than_km: float | None = None
+    # A span of years of the map that first shows them, either end open.
+    first_shown_from: int | None = None
+    first_shown_to: int | None = None
+    # Near a town: its drawn line within `within_km` of it (`town_named`).
+    near: places.Place | None = None
+    within_km: float = NEAR_KM
+    # Any attribute of the rules file, compared (`where_named`).
+    where: tuple["Where", ...] = ()
+    # Each pipeline's accepted claims by attribute, for a fact a section reads from its
+    # pipeline when it has none of its own.
+    lines: dict[str, dict[str, list[dict[str, Any]]]] | None = None
+
+
+Test = Callable[["Found"], bool]
+
+
+@dataclass(frozen=True)
+class Setting:
+    """A rule as a setting of Studio's Filters panel or its switch: which filter, and
+    its value or its span. Studio checks it means the same there before it sets it."""
+
+    filter: str
+    value: str | None = None
+    low: float | None = None
+    high: float | None = None
+
+
+@dataclass(frozen=True)
+class Part:
+    """One rule given: its words, its test of one section, and the filter that says
+    the same on the screen; None when Studio has no such filter."""
+
+    words: str
+    test: Test
+    setting: Setting | None = None
+
+
+def parts(rules: Rules, lacking_ids: set[str] | None = None) -> list[Part]:
+    """Each rule given, in the order they are said: its words and its test of one
+    section. `lacking_ids` are the sections store lists as lacking `rules.lacking`."""
+    out: list[Part] = []
+
+    def add(words: str, test: Test, setting: Setting | None = None) -> None:
+        out.append(Part(words, test, setting))
+
+    if rules.lacking:
+        lacking = lacking_ids or set()
+        add(
+            f"with no known {rules.lacking}",
+            lambda s: s.id in lacking,
+            Setting("lacking", value=rules.lacking),
+        )
+    if rules.first_shown is not None:
+        add(
+            f"first shown on the {rules.first_shown} map",
+            lambda s: s.first == rules.first_shown,
+            Setting("first_shown", low=rules.first_shown, high=rules.first_shown),
+        )
+    if rules.state:
+        add(
+            f"in {rules.state}",
+            lambda s: rules.state in states.states_of(s.lines),
+            Setting("state", value=rules.state),
+        )
+    if rules.in_pipeline is not None:
+        add(
+            "in a pipeline" if rules.in_pipeline else "in no pipeline",
+            lambda s: bool(s.line_id) == rules.in_pipeline,
+            # The switch has Unplaced. Its Pipelines side lists pipelines, proposed
+            # ones too, and pauses the filters about a section: not the same rule.
+            None if rules.in_pipeline else Setting("pipeline", value="none"),
+        )
+    if rules.proposal_waiting:
+        add(
+            "with a proposal waiting for a decision",
+            lambda s: s.waiting,
+            Setting("proposal_waiting"),
+        )
+    if rules.diameter:
+        add(
+            f"with a diameter of {rules.diameter}",
+            lambda s: rules.diameter in s.diameters,
+            Setting("diameter", value=rules.diameter),
+        )
+    if rules.end:
+        add(
+            END_WORDS[rules.end],
+            lambda s: s.end == END_STATUS[rules.end],
+            Setting("proposed_end") if rules.end == "proposed" else None,
+        )
+    if rules.longer_than_km is not None:
+        add(
+            f"longer than {rules.longer_than_km:g} km as drawn",
+            lambda s: bool(s.lines) and s.km > rules.longer_than_km,
+            Setting("length", low=rules.longer_than_km),
+        )
+    if rules.shorter_than_km is not None:
+        add(
+            f"shorter than {rules.shorter_than_km:g} km as drawn",
+            lambda s: bool(s.lines) and s.km < rules.shorter_than_km,
+            Setting("length", high=rules.shorter_than_km),
+        )
+    if rules.first_shown_from is not None or rules.first_shown_to is not None:
+        low, high = rules.first_shown_from, rules.first_shown_to
+        if low is not None and high is not None:
+            words = f"first shown on a map of {low} to {high}"
+        elif low is not None:
+            words = f"first shown on a map of {low} or later"
+        else:
+            words = f"first shown on a map of {high} or earlier"
+        add(
+            words,
+            lambda s: (
+                s.first is not None
+                and (low is None or s.first >= low)
+                and (high is None or s.first <= high)
+            ),
+            Setting("first_shown", low=low, high=high),
+        )
+    if rules.near is not None:
+        town = rules.near
+        near = f"within {rules.within_km:g} km of {town.name}, {places.STATE_NAMES[town.state]} as drawn"
+        add(
+            near,
+            lambda s: (
+                bool(s.lines) and geometry.to_line(town.point, s.lines) <= rules.within_km * 1_000
+            ),
+        )
+    for rule in rules.where:
+        add(rule.words, _where_test(rule, rules.lines or {}), rule.setting)
+    return out
+
+
+# What a rule on an attribute may compare, by the kind of its value (R39).
+BY_TYPE = {
+    "text": ("is", "is_not", "contains"),
+    "enum": ("is", "is_not"),
+    "quantity": ("is", "at_least", "at_most", "between"),
+}
+ANY_TYPE = ("unknown", "known", "proposal_waiting", "disagree")
+
+
+def _a(word: str) -> str:
+    return f"{'an' if word[:1] in 'aeiou' else 'a'} {word}"
+
+
+@dataclass(frozen=True)
+class Where:
+    """One rule on an attribute, checked: the attribute's key, the comparison, and the
+    value as the rules file reads it (a quantity as number and unit)."""
+
+    attribute: str
+    comparison: str
+    text: str | None = None
+    num: float | None = None
+    num_to: float | None = None
+    unit: str | None = None
+
+    @property
+    def words(self) -> str:
+        key = self.attribute
+        amount = f"{self.num:g} {self.unit}".strip() if self.num is not None else ""
+        return {
+            "is": f"whose {key} is {self.text or amount}",
+            "is_not": f"whose {key} is not {self.text}",
+            "contains": f'whose {key} contains "{self.text}"',
+            "at_least": f"with {_a(key)} of at least {amount}",
+            "at_most": f"with {_a(key)} of at most {amount}",
+            "between": f"with {_a(key)} of {self.num:g} to {self.num_to:g} {self.unit}".strip()
+            if self.num is not None and self.num_to is not None
+            else "",
+            "unknown": f"whose {key} is Unknown",
+            "known": f"with a known {key}",
+            "proposal_waiting": f"with {_a(key)} proposed and not decided",
+            "disagree": f"whose sources disagree about its {key}",
+        }[self.comparison]
+
+    @property
+    def setting(self) -> Setting | None:
+        """The filter of Studio's that says the same, where it has one."""
+        if self.comparison == "unknown":
+            return Setting("lacking", value=self.attribute)
+        if self.comparison == "is" and self.attribute == "owner":
+            return Setting("company", value=self.text)
+        if self.comparison == "is" and self.num is not None:
+            return Setting("diameter", value=f"{self.num:g} {self.unit}".strip())
+        return None
+
+
+def attributes_for(network_key: str | None) -> list[str]:
+    """The attributes a section of this network can be found by: those of the rules
+    file with words, a list of words or a quantity for a value. Geometry is left out,
+    and a list with no words in it yet."""
+    return [
+        key
+        for key, rule in RULES.items()
+        if "section" in rule["feature_kinds"]
+        and rule["value_type"] in BY_TYPE
+        and (rule["value_type"] != "enum" or rule["enum_values"])
+        and (rule["networks"] is None or network_key is None or network_key in rule["networks"])
+    ]
+
+
+def where_named(
+    attribute: str,
+    comparison: str,
+    value: str | None,
+    value_to: str | None,
+    network_key: str | None,
+) -> Where | str:
+    """One rule on an attribute as the model gave it, checked against the rules file as
+    the Edit form checks a value (R41, R43); or the line saying what is allowed."""
+    allowed = attributes_for(network_key)
+    key = attribute.strip().lower()
+    if key not in allowed:
+        return f"{attribute} is not something sections are found by. It is one of: {', '.join(allowed)}."
+    kind = RULES[key]["value_type"]
+    compare = (*BY_TYPE[kind], *ANY_TYPE)
+    if comparison not in compare:
+        return f"{key} is compared by one of: {', '.join(compare)}."
+    if comparison in ANY_TYPE:
+        return Where(key, comparison)
+    text = (value or "").strip()
+    if not text:
+        return f"Give the value {key} is compared with."
+    if kind == "text":
+        return Where(key, comparison, text=text)
+    if kind == "enum":
+        words = RULES[key]["enum_values"]
+        spelled = text.lower().replace(" ", "_")
+        if spelled not in words:
+            return f"{key} is one of: {', '.join(words)}."
+        return Where(key, comparison, text=spelled)
+    try:
+        low = read_typed(key, text)
+        high = read_typed(key, value_to.strip()) if comparison == "between" and value_to else None
+    except RuleError as error:
+        return str(error)
+    if comparison == "between":
+        if high is None:
+            return "Give both ends of the span."
+        if high.get("value_unit") != low.get("value_unit") or high["value_num"] < low["value_num"]:
+            return "Give both ends in the same unit, the smaller first."
+        return Where(
+            key, comparison, None, low["value_num"], high["value_num"], low.get("value_unit")
+        )
+    return Where(key, comparison, num=low["value_num"], unit=low.get("value_unit"))
+
+
+def accepted_by_key(feature: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """A pipeline's accepted claims by attribute, newest first, as a section reads them."""
+    out: dict[str, list[dict[str, Any]]] = {}
+    claims = [c for c in feature.get("claims") or [] if c.get("status") == "accepted"]
+    for claim in sorted(claims, key=lambda c: c.get("created_at") or "", reverse=True):
+        out.setdefault(claim["attribute_key"], []).append(claim)
+    return out
+
+
+def _same(a: str, b: str) -> bool:
+    """Text is matched without regard to capitals and outer spaces, and no further (R42)."""
+    return a.strip().casefold() == b.strip().casefold()
+
+
+def claims_of(
+    section: "Found", key: str, lines: dict[str, dict[str, list[dict[str, Any]]]]
+) -> list[facts.Stated]:
+    """The claims behind a section's row for `key`: its own, or its pipeline's."""
+    line = lines.get(section.line_id or "", {}).get(key)
+    return facts.of_section(key, section.accepted.get(key) or [], line)
+
+
+def _where_test(rule: Where, lines: dict[str, dict[str, list[dict[str, Any]]]]) -> Test:
+    key, how = rule.attribute, rule.comparison
+
+    def now(section: "Found") -> list[facts.Stated]:
+        # A status a map alone supports says the line was drawn, not what state it was in.
+        return [s for s in facts.holding(key, claims_of(section, key, lines)) if not s.map_only]
+
+    def amounts(section: "Found") -> list[float]:
+        return [s.num for s in now(section) if s.num is not None and s.unit == rule.unit]
+
+    tests: dict[str, Test] = {
+        "unknown": lambda s: not claims_of(s, key, lines),
+        "known": lambda s: bool(claims_of(s, key, lines)),
+        "proposal_waiting": lambda s: s.candidates.get(key, 0) > 0,
+        "disagree": lambda s: facts.disagree(key, claims_of(s, key, lines)),
+        "contains": lambda s: any(
+            (rule.text or "").casefold() in v.value.casefold() for v in now(s)
+        ),
+        "is_not": lambda s: (
+            bool(now(s)) and not any(_same(v.value, rule.text or "") for v in now(s))
+        ),
+        "at_least": lambda s: any(n >= (rule.num or 0) for n in amounts(s)),
+        "at_most": lambda s: any(n <= (rule.num or 0) for n in amounts(s)),
+        "between": lambda s: any((rule.num or 0) <= n <= (rule.num_to or 0) for n in amounts(s)),
+        "is": (
+            (lambda s: any(n == rule.num for n in amounts(s)))
+            if rule.num is not None
+            else (lambda s: any(_same(v.value, rule.text or "") for v in now(s)))
+        ),
+    }
+    return tests[how]
+
+
+def spellings(
+    sections: list["Found"], rules: Rules, lacking_ids: set[str] | None
+) -> list[dict[str, Any]]:
+    """Nothing is X, and other values contain X: each such value with the sections it
+    finds under the other rules (R42). Two spellings are never taken for one."""
+    given = parts(rules, lacking_ids)
+    lines = rules.lines or {}
+    out: list[dict[str, Any]] = []
+    for index, rule in enumerate(rules.where):
+        if (
+            rule.comparison != "is"
+            or rule.text is None
+            or RULES[rule.attribute]["value_type"] != "text"
+        ):
+            continue
+        mine = len(given) - len(rules.where) + index
+        others = [p for i, p in enumerate(given) if i != mine]
+        if any(given[mine].test(s) for s in sections):
+            continue
+        by_value: dict[str, list[str]] = {}
+        for s in sections:
+            if not all(p.test(s) for p in others):
+                continue
+            for v in facts.holding(rule.attribute, claims_of(s, rule.attribute, lines)):
+                if rule.text.casefold() in v.value.casefold():
+                    by_value.setdefault(v.value, []).append(s.id)
+        out += [
+            {"words": f"whose {rule.attribute} is {value}", "ids": ids}
+            for value, ids in sorted(by_value.items(), key=lambda item: (-len(item[1]), item[0]))
+        ]
+    return out
+
+
 def find(
-    sections: list[Found],
-    lacking_ids: set[str] | None,
-    lacking: str | None,
-    first_shown: int | None,
-    state: str | None,
-    in_pipeline: bool | None,
-    proposal_waiting: bool | None,
-    diameter: str | None = None,
-    end: str | None = None,
-    longer_than_km: float | None = None,
-    shorter_than_km: float | None = None,
+    sections: list[Found], rules: Rules, lacking_ids: set[str] | None = None
 ) -> tuple[list[Found], list[str]]:
     """The sections every given rule holds for, and the rules in words."""
-    found, words = sections, []
-    if lacking:
-        found = [s for s in found if s.id in (lacking_ids or set())]
-        words.append(f"with no known {lacking}")
-    if first_shown is not None:
-        found = [s for s in found if s.first == first_shown]
-        words.append(f"first shown on the {first_shown} map")
-    if state:
-        found = [s for s in found if state in states.states_of(s.lines)]
-        words.append(f"in {state}")
-    if in_pipeline is not None:
-        found = [s for s in found if bool(s.line_id) == in_pipeline]
-        words.append("in a pipeline" if in_pipeline else "in no pipeline")
-    if proposal_waiting:
-        found = [s for s in found if s.waiting]
-        words.append("with a proposal waiting for a decision")
-    if diameter:
-        found = [s for s in found if diameter in s.diameters]
-        words.append(f"with a diameter of {diameter}")
-    if end:
-        found = [s for s in found if s.end == END_STATUS[end]]
-        words.append(END_WORDS[end])
-    if longer_than_km is not None:
-        found = [s for s in found if s.lines and s.km > longer_than_km]
-        words.append(f"longer than {longer_than_km:g} km as drawn")
-    if shorter_than_km is not None:
-        found = [s for s in found if s.lines and s.km < shorter_than_km]
-        words.append(f"shorter than {shorter_than_km:g} km as drawn")
-    return found, words
+    given = parts(rules, lacking_ids)
+    found = [s for s in sections if all(part.test(s) for part in given)]
+    return found, [part.words for part in given]
+
+
+# The rule said when none was given: every section there is.
+EVERY = "in the network"
+
+
+def found_set(
+    sections: list[Found],
+    found: list[Found],
+    rules: Rules,
+    lacking_ids: set[str] | None,
+    cut: bool,
+) -> dict[str, Any]:
+    """The whole found set by id, with its rule in words: what the screen may select.
+    Nothing found by several rules together: each rule alone too, so the person sees
+    which one emptied it."""
+    given = parts(rules, lacking_ids)
+    alone = (
+        [{"words": p.words, "ids": [s.id for s in sections if p.test(s)]} for p in given]
+        if not found and len(given) > 1
+        else []
+    )
+    return {
+        "ids": [s.id for s in found],
+        "rule": " and ".join(p.words for p in given) or EVERY,
+        "parts": alone + ([] if found else spellings(sections, rules, lacking_ids)),
+        "cut": cut,
+        # Each rule as the filter that says the same on the screen, or none.
+        "settings": [{"words": p.words, "setting": p.setting} for p in given],
+    }
+
+
+def town_named(
+    words: str, sections: list[Found], within_km: float | None = None
+) -> places.Place | str:
+    """The town a person named ("Moffat", "Moffat, Colorado", "Moffat, CO"), or why
+    there is none. A name in several states is the one near the network, when only one
+    is; otherwise the person is asked which."""
+    within_km = NEAR_KM if within_km is None else within_km
+    name, _, state = (part.strip() for part in words.partition(","))
+    group = places.named(name, state or None)
+    if not group:
+        where = f" in {state}" if state else ""
+        return f"There is no town called {name}{where} in the list of US towns."
+    if len(group) == 1:
+        return group[0]
+    lines = [line for s in sections for line in s.lines]
+    near = [p for p in group if lines and geometry.to_line(p.point, lines) <= within_km * 1_000]
+    if len(near) == 1:
+        return near[0]
+    candidates = near or group
+    states_ = sorted({places.STATE_NAMES[p.state] for p in candidates})
+    if len(states_) == 1:
+        # Two towns of one name in one state: naming the state again cannot tell them
+        # apart. The one nearest the network, when there is a network to measure from.
+        if lines:
+            return min(candidates, key=lambda p: geometry.to_line(p.point, lines))
+        return (
+            f"There are {len(candidates)} towns called {name} in {states_[0]}, and I cannot "
+            "tell which is meant. Name another town near it."
+        )
+    listed = ", ".join(states_[:-1]) + " and " + states_[-1]
+    return (
+        f"There are towns called {name} in {listed}. Ask which, then give it as "
+        f'"{name}, {states_[0]}".'
+    )
 
 
 # An end as a person asks for it, as store marks it, and as it is said.

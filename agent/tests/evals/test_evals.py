@@ -2,15 +2,13 @@ import json
 
 import pytest
 
-from evals import report as reports
 from evals.cases import CASES, Case, load, question_for
-from evals.checks import check
-from evals.fake_store import FakeStore, load_world
-from evals.mutations import MUTATIONS, seeded
-from evals.score import ungrounded
-from evals.sync import _example
+from evals.judge import check, ungrounded
+from evals.run import _example
+from evals.world import FakeStore, load_world
 from src.answer.render import FIXED_LINES, Read, render, short_id
 from src.answer.schemas import Draft
+from tests.evals.mutations import MUTATIONS, seeded
 
 
 @pytest.fixture(scope="module")
@@ -203,96 +201,8 @@ def test_the_not_found_line_is_a_fixed_line():
     assert "not_found" in FIXED_LINES
 
 
-# The report
-
-
-def run(**cases):
-    def repeat(ok, grounded=True, forbidden=True):
-        return {
-            "feedback": {
-                "case_passed": {"score": ok},
-                "no_ungrounded": {"score": grounded},
-                "forbidden": {"score": forbidden},
-                "required": {"score": ok},
-            }
-        }
-
-    return {
-        "meta": {"name": "t", "model": "m", "commit": "c", "repeat": 3},
-        "cases": {
-            cid: {
-                "behaviour": "B01",
-                "split": "dev",
-                "labeled_by": label,
-                "repeats": [repeat(*r) for r in reps],
-            }
-            for cid, (label, reps) in cases.items()
-        },
-    }
-
-
-def timed(attached, seconds):
-    report = run(a=("agent-draft", [(True,)] * len(seconds)))
-    case = report["cases"]["a"]
-    case["attached"] = attached
-    for r, s in zip(case["repeats"], seconds, strict=True):
-        r["seconds"] = s
-    return report
-
-
-def test_speed_is_the_median_of_repeats_by_how_much_is_attached():
-    assert reports.speed(timed(1, [3.0, 9.0, 4.0])) == {"one": 4.0}
-    assert reports.speed(timed(10, [11.0, 12.5, 30.0])) == {"ten": 12.5}
-    assert reports.speed(run(a=("agent-draft", [(True,)]))) == {}
-
-
-def test_a_slow_answer_breaks_the_speed_gate():
-    assert reports.gates(timed(1, [4.0, 5.0, 6.0]), None) == []
-    assert any("one section" in g for g in reports.gates(timed(1, [5.5, 6.0, 4.0]), None))
-    assert any("10 sections" in g for g in reports.gates(timed(10, [13.0, 13.0, 1.0]), None))
-
-
-def test_a_crashed_repeat_is_never_fast():
-    report = timed(1, [1.0, 1.0, 1.0])
-    report["cases"]["a"]["repeats"][2]["seconds"] = None
-    assert any("not timed" in g for g in reports.gates(report, None))
-
-
-def test_a_case_passes_on_a_majority_of_repeats():
-    report = run(
-        a=("person", [(True,), (True,), (False,)]), b=("person", [(True,), (False,), (False,)])
-    )
-    assert [r["passed"] for r in reports.summary(report)] == [True, False]
-
-
-def test_a_regression_is_seen_case_by_case_even_when_more_cases_pass():
-    before = run(a=("person", [(True,)]), b=("person", [(False,)]), c=("person", [(False,)]))
-    now = run(a=("person", [(False,)]), b=("person", [(True,)]), c=("person", [(True,)]))
-    diff = reports.compare(now, before)
-    assert diff["regressed"] == ["a"] and diff["fixed"] == ["b", "c"]
-    assert any("passed before, fails now" in g for g in reports.gates(now, before))
-
-
-def test_one_ungrounded_repeat_breaks_the_gate_even_on_a_draft_case():
-    report = run(a=("agent-draft", [(True,), (True,), (True, False)]))
-    assert any("ungrounded" in g for g in reports.gates(report, None))
-
-
-def test_a_failing_draft_case_does_not_gate_and_a_reviewed_one_does():
-    assert reports.gates(run(a=("agent-draft", [(False,)])), None) == []
-    assert reports.gates(run(a=("person", [(False,)])), None)
-    assert reports.gates(run(a=("person", [(True, True, False), (True,), (True,)])), None)
-
-
-def test_the_saved_baseline_shows_every_new_case_failing():
-    baseline = reports.load(reports.HERE / "history" / "baseline-B01-B02.json")
-    rows = reports.summary(baseline)
-    assert rows and not any(r["passed"] for r in rows)
-    assert "Gates hold." in reports.text(baseline)
-
-
 def test_a_claim_on_a_merged_trace_may_name_the_section_it_counts_for(world):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
     from src.answer.render import feature_name
 
     s13, d13 = world["codes"]["s13"], world["codes"]["d13"]
@@ -350,7 +260,7 @@ def test_the_context_shapes_are_drawn_as_their_cases_need(world):
 
 
 def test_a_citation_request_rests_on_the_feature_it_asks_about(world):
-    from evals.score import ungrounded
+    from evals.judge import ungrounded
 
     s14 = world["codes"]["s14"]
     answer = {
@@ -395,8 +305,8 @@ def test_the_review_table_says_when_an_attached_thing_is_not_in_store():
 
 
 def test_a_search_may_name_the_towns_near_its_line_and_no_others():
-    from evals.fake_store import load_world
-    from evals.score import _towns_near
+    from evals.judge import _towns_near
+    from evals.world import load_world
 
     world = load_world("small")
     towns = _towns_near(world, {world["codes"]["s01"]})

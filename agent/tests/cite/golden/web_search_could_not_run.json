@@ -1,0 +1,184 @@
+{
+ "attempts": [],
+ "citations": [],
+ "claims": [],
+ "cost": {
+  "input_tokens": 0,
+  "model_calls": 0,
+  "output_tokens": 0,
+  "seconds": 0,
+  "usd": null,
+  "web_searches": 1
+ },
+ "cutoff": null,
+ "failure": null,
+ "limits": {
+  "model_calls": {
+   "allowed": 10,
+   "used": 1
+  },
+  "pages_read": {
+   "allowed": 6,
+   "used": 0
+  },
+  "web_searches": {
+   "allowed": 6,
+   "used": 1
+  }
+ },
+ "models": {
+  "agent": "scripted",
+  "judge": "fake",
+  "source": "fixtures"
+ },
+ "not_read": [],
+ "pages_read": [],
+ "reason": "the web search could not run (unavailable)",
+ "schema_version": "0.4",
+ "searched": [
+  {
+   "errors": [],
+   "pages_read": 0,
+   "queries": [],
+   "ran": false,
+   "sources": [],
+   "step": "corpus",
+   "why_not": "not available yet",
+   "years": null
+  },
+  {
+   "errors": [
+    "unavailable"
+   ],
+   "pages_read": 0,
+   "queries": [],
+   "ran": false,
+   "sources": [
+    {
+     "domain": "archive.org",
+     "name": "Internet Archive",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "loc.gov",
+     "name": "Library of Congress",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "courtlistener.com",
+     "name": "CourtListener",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "law.justia.com",
+     "name": "Justia",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "govinfo.gov",
+     "name": "govinfo",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "texashistory.unt.edu",
+     "name": "The Portal to Texas History",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "ohiomemory.org",
+     "name": "Ohio Memory",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    },
+    {
+     "domain": "pubs.usgs.gov",
+     "name": "USGS Publications",
+     "not_read": 0,
+     "pages_read": 0,
+     "results": 0
+    }
+   ],
+   "step": "web",
+   "why_not": "the search failed",
+   "years": null
+  }
+ ],
+ "section": {
+  "attributes": [
+   "YearConstructed",
+   "Ownership",
+   "Size",
+   "LineType"
+  ],
+  "line": [],
+  "line_type": "crude oil",
+  "name": "Illinois Pipe Line",
+  "observations": [
+   {
+    "source": "sample (fictional IDs; public OGJ passage)",
+    "year": 1941
+   }
+  ],
+  "pipe_id": "P001",
+  "place_facts": [],
+  "places": [
+   "Sandoval",
+   "Patoka"
+  ],
+  "places_given": [],
+  "ruled_out": [],
+  "search_window": null,
+  "section_id": "P001-S1",
+  "states": [
+   "IL"
+  ]
+ },
+ "status": "failed",
+ "terms": {
+  "flags": [],
+  "line_type": "crude oil",
+  "map_year": 1941,
+  "names": [
+   "Illinois Pipe Line",
+   "Illinois Pipeline",
+   "Illinois Pipe-Line"
+  ],
+  "places": {
+   "Patoka": [
+    "Patoka"
+   ],
+   "Sandoval": [
+    "Sandoval"
+   ]
+  },
+  "states": {
+   "IL": [
+    "Illinois",
+    "Ill."
+   ]
+  },
+  "window": null
+ },
+ "unknowns": [],
+ "web_searches": [
+  {
+   "error": "unavailable",
+   "id": "srvtoolu_0_15",
+   "query": "Sandoval Patoka",
+   "results": []
+  }
+ ]
+}

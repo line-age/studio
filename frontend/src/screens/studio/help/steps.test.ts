@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 
+import frontendCopy from "@/data/help-words.json"
+
 import { HELP_STEPS, HELP_WORDS } from "./steps"
+
+const AGENT_COPY = import.meta.glob(
+  "../../../../../agent/contract/help-words.json",
+  { eager: true, import: "default" }
+)
 
 const texts = [
   ...HELP_STEPS.flatMap((step) => [step.title, step.body]),
@@ -25,5 +32,21 @@ describe("the words of Help", () => {
   it("has one id per step", () => {
     const ids = HELP_STEPS.map((step) => step.id)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it("means what the Agent says a word means: one file, two copies", () => {
+    const agentCopy = Object.values(AGENT_COPY)[0]
+    expect(agentCopy).toBeDefined()
+    expect(frontendCopy).toEqual(agentCopy)
+  })
+
+  it("fills a word's slots with the network's words", () => {
+    const meaning = (term: string) =>
+      HELP_WORDS.find((word) => word.term === term)?.meaning
+    expect(meaning("Pipeline")).toMatch(
+      /^One named system of pipe as a whole, made/
+    )
+    expect(meaning("Claim")).toMatch(/such as its owner or its diameter\.$/)
+    expect(texts.join(" ")).not.toMatch(/[{}]/)
   })
 })
