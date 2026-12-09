@@ -1,0 +1,138 @@
+---
+title: "Studio: close the gaps against the seven design principles"
+type: fix
+status: active
+date: 2026-12-06
+origin: docs/plans/2026-12-06-005-feat-studio-storybook-every-component-plan.md (phase 3 review, findings by principle)
+---
+
+# Studio: close the gaps against the seven design principles
+
+Goal: every principle in `studio/frontend/docs/design-system.md` ("Principles") held by a
+pattern or a check, not by care. Fix the instance, then the system that let it happen.
+Branch `feat/better-answers` (shared with another session: commit only own files; test
+in a worktree when its work is mid-way). IDs are plan 005's findings.
+
+Rules for every step: failing test or measuring story first; `Refactor:` commits apart;
+screenshots re-approved in Docker and looked at; guide updated in the same commit when a
+rule changes; the plan 005 "By principle" list struck through as items land.
+
+## Phase 1: fixes that need no decision (code)
+
+| # | Principle | Fix | Test |
+| --- | --- | --- | --- |
+| 1.1 | Accessibility, Proximity | Pipeline row chevron a real disclosure: button, `aria-expanded`, ArrowRight/Left (B6) | RTL: keyboard opens and closes it |
+| 1.2 | Hierarchy | Code beside "Unknown name" in list rows, mono, as the right panel heading (B8) | RTL: two Unknown rows tell apart by name |
+| 1.3 | Visibility | Map fit pads by side panels' widths; refit when right panel opens (B5) | Unit on the padding sum; browser check 1728 and 1280 |
+| 1.4 | Consistency | Selection bar for every selection, a link's `?p=` too (B20) | RTL: open with `?p=`, bar shows |
+| 1.5 | Progressive disclosure | Unknown row with nothing proposed: open fact window ("No source yet", Edit, Ask) or no hover (B19). Default: open the window | RTL: click opens it |
+| 1.6 | Recognition | Source pill shows its kind; "Open source" when a URL (B21) | Story states |
+| 1.7 | Consistency | Edit pipeline footer words and dot/Reset as Edit sections (B15); Make pipeline rows code and name (B16) | Stories |
+| 1.8 | Copy | "3 matches", "No matches" (B22); placeholders "Find an edition…" pattern (B24); status values worded via `evidence.ts` (B30); period apart from name (B38) | RTL text |
+| 1.9 | Noise | "Originally" only once changed (B26); one "Mixed" (B27); no badge on Ask button (B29) | Stories |
+| 1.10 | Accessibility | Region names = headings (B31); sort button name (B32); tool palette after top-right controls in DOM (B37) | RTL roles, tab order test |
+| 1.11 | Alignment | FoundSet gap and note style per Figma (A18); ModalFooter summary `type-ui-xs`, wraps (A16); map labels clear of controls (B33); tour hint under the bar (B34) | Screenshots |
+
+## Phase 2: patterns, so the next screen gets it right (code, then Figma)
+
+| # | Principle | Pattern | Where |
+| --- | --- | --- | --- |
+| 2.1 | Consistency | `EmptyState` part: one sentence per kind (no matches, nothing here yet, not offered), words from one file | `src/components/empty-state.tsx`, stories; replaces 3 wordings |
+| 2.2 | Consistency | Window action rule: verb plus count when it acts on more than one ("Save", "Update 4 sections"), in `EditModalFooter` | `edit-modal.tsx`; guide "Words" |
+| 2.3 | Consistency | Search field placeholder: "Find a <thing>…" from the network's words | `network-words.ts`, guide |
+| 2.4 | Progressive disclosure | `Disclosure` row behaviour (chevron, keys, `aria-expanded`) shared by pipeline row and tree item | `src/components/`, stories with play |
+| 2.5 | Feedback | "Nothing opens" rule: a row with hover must open something; enforced in `AttributeRow`/`TreeItem` props (no hover without `onOpen`) | Type-level, story |
+| 2.6 | Accessibility | `MenuTrigger` (right click, menu key, Shift+F10, optional visible "More" button) as one part; map and rows use it | From `add-to-agent.tsx` |
+
+## Phase 3: checks, so it cannot drift back
+
+| # | Principle | Check |
+| --- | --- | --- |
+| 3.1 | Consistency | Guard test: empty-state sentences only from `EmptyState`'s words file |
+| 3.2 | Accessibility | Guard: every `Button size="icon*"` has `aria-label` (scan, like the design-rules guard) |
+| 3.3 | Accessibility | Story at 200% zoom (viewport 864x500) of the Studio screen; axe reflow rules on |
+| 3.4 | Alignment | Stories that measure edges for each window type (field rule, footer, header), as Invalid does |
+| 3.5 | Consistency | Figma sync check script (read only): names, variants vs props, story links (plan 005 phase 4) |
+| 3.6 | Motion | Guard: `duration-*` only 100, 150, 200 (or motion tokens after 4.3) |
+
+## Phase 4: owner decisions, then code and Figma
+
+| # | Principle | Decision | Then |
+| --- | --- | --- | --- |
+| 4.1 | Contrast, Accessibility | Darken `ring` and `border`/`input`/`selected` to 3:1 in Figma | `tokens:build`, every screenshot re-approved |
+| 4.2 | Hierarchy | "4/6 done" back in list rows (B7) | Row and Figma `ListRow` |
+| 4.3 | Consistency | Motion as Figma variables and tokens | `tokens.css`, guard 3.6 reads them |
+| 4.4 | User control | Deciding proposals while the inbox is off (B3); untick keeps pipeline open (B4) | Per decision |
+| 4.5 | Accessibility | 200% zoom layout: one side panel at a time below a width (B11) | Layout, story 3.3 |
+| 4.6 | Consistency | Basemap state lines not dashed (B12); removal mark in Pick (B13) | Map style, Figma |
+| 4.7 | Proximity | One place for a pipeline's facts and a section's (B6 placement) | Panels |
+| 4.8 | Error prevention | Geometry out of Edit (B14); Make pipeline hidden for one whole pipeline (B17); edition row menu (B18); proposed pipelines in Move (B28); zero filter choices (B36); store in the Agent's words (B39); "pipeline's" mark (B40); status bar (B41) | Per decision |
+| 4.9 | Hierarchy | Rail active look: blue tint or grey chip (A9); TreeItem trailing (A3); "More" button (A4) | Part, Figma |
+
+## Phase 5: Figma (plan 005 phase 4, after the named version)
+
+Library promotions, A1 to A33, F1 to F7; frames bound to the scale; the seven principles
+on the Cover page with the status legend.
+
+## Order
+
+1.1 to 1.4 (high value, keyboard and orientation), then 2.6 and 2.4 (they absorb 1.1),
+then the rest of phase 1, phase 2, phase 3. Phase 4 asked as one list to the owner now;
+each answer becomes its own step. Phase 5 when Figma can be written.
+
+## Done when
+
+Every row of the guide's "Principles" table has an empty "Open" column or only owner
+items; checks 3.1 to 3.6 in `pnpm check`; `pnpm check`, visual and e2e green.
+
+## Decisions (2026-12-07)
+
+- 1.5: open the fact window. 2.6: keyboard only (no visible "More"; stays 4.9/A4).
+- Commit on `feat/better-answers`, own files only. (2026-12-09: moved to its own branch, `feature/design-principles`; `feat/better-answers` goes to `main` first, then this branch is rebased onto `main`.) This session: phases 1 to 3; 3.3 as
+  `a11y todo` until 4.5; phase 4 goes to the owner as one list.
+
+## Unresolved questions (answered above)
+
+1. 1.5 default: open the fact window for an Unknown row, or remove its hover?
+2. 2.6 visible "More" button on rows: wanted (Figma has it), or keyboard only?
+3. Phase 4 list: ask the owner all at once, or only 4.1 to 4.4 first?
+4. 3.3 zoom story: block `pnpm check` on it before 4.5 is decided, or `todo` until then?
+5. Split this into its own PR, or keep it in `feat/better-answers`?
+
+## Progress (branch `feature/design-principles`, off `feat/better-answers` at `1bd014f`)
+
+- [x] 1.1 + 2.4 Disclosure part; left list is a tree (owner 2026-12-07: "make the list a tree"); `1bd014f` refactor, `a3522ce` change
+- [x] 1.2 code beside Unknown name, `259fa36`
+- [x] 1.3 not reproduced: Calder Valley fits with 96 px each side at 1728 and 1280 (sample, measured from zoom and bounds); panels sit beside the map box, refit on panel open exists. No change.
+- [x] 1.4 bar for every selection (store rule `agentBarShown`), `240987a`
+- [x] 1.5 Unknown with nothing proposed opens its window ("No source yet", Ask), `244937b`
+- [x] 1.6 source pill names its kind, "Open source" with a URL, `768cb67`
+- [x] 1.7 Edit pipeline: dot, Reset, footer names the change; Make pipeline rows code and name; `49f3193` refactor, `c133ed6` change
+- [x] 1.8 match counts and "Find a <thing>…" through one function (also most of 2.3), `1d1752a`; status in words (`statusWords` in `evidence.ts`, display only), `cd98ad0`; period apart from the value, `d99cef5`
+- [x] 1.9 Originally only once changed `393f416`; Mixed once `d5af12f`; one plain "Ask the Agent about this" `a93f91a`
+- [x] 1.10 panels named Network, Agent, Selection `e29fdeb`; sort button name `c7b2e81`; Tab reaches the top-right controls before the tools `4b6413c`
+- [ ] 1.11 not started. A18 FoundSet: skip, the redesign of Figma sections 33 and 36 builds it. B34 tour hint: wait for the redesign. A16, B33: do.
+
+### Where we stopped (2026-12-09)
+
+- Figma: the visible changes of 1.1 to 1.10 were built ahead of Figma. They are now drawn as
+  before and after in Studio page section "38. Design principles: what plan 008 changed on the
+  screen, before and after" (`682:29458`; boards A to F: Edit pipeline, Make pipeline, Unknown
+  with nothing proposed, Ask without badge, rows, Edit sections). Waiting for the owner's
+  review: which boards to change, or which code to take out. Not drawn (nothing visible):
+  landmarks, sort label, tab order, the tree chevron.
+- Tests: Studio screen tests 1,015 passed, typecheck clean (2026-12-09). Not run: full
+  `pnpm check`, visual (Docker was down; every changed screenshot still needs approving),
+  e2e.
+- Plan 005's "By principle" list and the guide's Principles table are not yet struck through
+  for 1.1 to 1.10.
+
+### Next, in this order (agreed 2026-12-09: this plan before more redesign)
+
+1. Owner reviews section 38; change boards or code to match.
+2. Send the phase 4 questions to the owner now, as one list: 4.1, 4.2, 4.5, 4.6 shape the
+   redesign.
+3. 1.11 (A16, B33 only).
+4. Phase 2 (2.1, 2.2, 2.5; document 2.6), each part drawn in Figma first.
+5. Phase 3 checks.
+6. Then the redesign (Figma sections 33, 35, 36, 37) on these parts.
