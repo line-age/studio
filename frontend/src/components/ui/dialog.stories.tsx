@@ -86,7 +86,12 @@ export const ClosedByEscape: Story = {
   play: async ({ canvas, userEvent }) => {
     const trigger = canvas.getByRole("button", { name: "Clear chat" })
     await userEvent.click(trigger)
-    await screen.findByRole("dialog")
+    const dialog = await screen.findByRole("dialog")
+    // The dialog takes the focus a moment after it shows; Escape before that
+    // can land outside it.
+    await waitFor(() =>
+      expect(dialog.contains(document.activeElement)).toBe(true)
+    )
     await userEvent.keyboard("{Escape}")
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
