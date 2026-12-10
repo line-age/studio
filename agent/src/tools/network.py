@@ -94,13 +94,14 @@ def find_sections(
         return 'Give the diameter in inches, as "31 in".', {}
     if end is not None and end not in network.END_STATUS:
         return "end is proposed or no_longer_shown.", {}
-    checked = [
+    named = [
         network.where_named(w.attribute, w.comparison, w.value, w.value_to, network_key)
         for w in where or []
     ]
-    refused = next((w for w in checked if isinstance(w, str)), None)
+    refused = next((w for w in named if isinstance(w, str)), None)
     if refused:
         return refused, {}
+    checked = [w for w in named if not isinstance(w, str)]
     listing = store.sections(network=network_key, summary=bool(checked))
     sections = network.sections_of(listing.rows)
     if checked and sections and not any(s.summarised for s in sections):

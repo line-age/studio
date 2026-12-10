@@ -12,7 +12,7 @@ from src.agent.reply import STORE_FAILURES, finish, replace_reply
 from src.agent.state import AgentState
 from src.answer.render import FIXED_LINES
 from src.answer.schemas import Answer, Ref, RuledOut, SearchOffer, Statement, YearsBasis
-from src.clients.cite_service import CiteBusy
+from src.clients.cite_service import CiteBusy, CiteService
 from src.clients.store_client import StoreError
 from src.config import CITE_STEPS
 from src.flows import change_flow, cite_flow, cite_input
@@ -207,6 +207,22 @@ def with_search(deps: Deps, state, draft, rendered, read, message, tools, seen, 
     return {**out, "cite": cite_state, "cite_job": job}
 
 
+def _service(deps: Deps) -> CiteService:
+    """The search service. Only a Search press reaches the search nodes, and it is
+    refused when there is no service, so a missing one here is a bug."""
+    if deps.cite is None:
+        raise ValueError("a search node was reached with no search service")
+    return deps.cite
+
+
+def _job(state: AgentState) -> dict[str, Any]:
+    """The search a search node follows: set by start_cite_search before the others run."""
+    job = state["cite_job"]
+    if job is None:
+        raise ValueError("a search node was reached with no search")
+    return job
+
+
 def start_cite_search(deps: Deps, state: AgentState) -> dict:
     job = dict(state["cite_job"] or {})
     ask = ask_of(job)
@@ -219,7 +235,7 @@ def start_cite_search(deps: Deps, state: AgentState) -> dict:
         return stop(given)
     section, _ = given
     try:
-        run = deps.cite.start(section)
+        run = _service(deps).start(section)
     except CiteBusy:
         return stop(cite_flow.CITE_LINES["busy"])
     window = section.get("search_window")
@@ -267,7 +283,7 @@ def start_cite_search(deps: Deps, state: AgentState) -> dict:
 def follow_cite_search(deps: Deps, state: AgentState) -> dict:
     """One pass: wait a little for news from the search, then show it. The graph
     loops here until the search ends; each pass tells cite someone is still there."""
-    run = deps.cite.get(state["cite_job"]["run"])
+    run = _service(deps).get(_job(state)["run"])
     if run is None:
         return {}
     run.touch()
@@ -290,14 +306,14 @@ def follow_cite_search(deps: Deps, state: AgentState) -> dict:
 
 
 def still_searching(deps: Deps, state: AgentState) -> str:
-    run = deps.cite.get(state["cite_job"]["run"])
+    run = _service(deps).get(_job(state)["run"])
     return "report_cite_search" if run is None or run.done() else "follow_cite_search"
 
 
 def report_cite_search(deps: Deps, state: AgentState) -> dict:
     store = deps.store
-    job = state["cite_job"]
-    run = deps.cite.get(job["run"])
+    job = _job(state)
+    run = _service(deps).get(job["run"])
     cite_state = dict(state.get("cite") or {})
     findings = dict(cite_state.get("findings") or {})
     feature_ref = Ref(type="feature", id=job["section_id"], label=job["subject"])

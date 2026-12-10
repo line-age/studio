@@ -29,9 +29,10 @@ def change_offer(
     def say(statement: Statement, steps=None) -> dict:
         return finish(Answer(statements=[statement]), message, [], seen, steps=steps)
 
-    attached = [i for i in question.about if i.id]
-    section_ids = list(dict.fromkeys(i.id for i in attached if i.kind == "section"))
-    pipeline_ids = list(dict.fromkeys(i.id for i in attached if i.kind == "pipeline"))
+    section_ids = list(dict.fromkeys(i.id for i in question.about if i.id and i.kind == "section"))
+    pipeline_ids = list(
+        dict.fromkeys(i.id for i in question.about if i.id and i.kind == "pipeline")
+    )
     if len(section_ids) > change_flow.MAX_SECTIONS:
         return say(Statement(kind="refusal", text=change_flow.LINES["too_many"]))
     reader = taken if taken is not None else Prefetched(store, [*section_ids, *pipeline_ids])

@@ -174,23 +174,23 @@ def parts(rules: Rules, lacking_ids: set[str] | None = None) -> list[Part]:
             lambda s: rules.diameter in s.diameters,
             Setting("diameter", value=rules.diameter),
         )
-    if rules.end:
+    if end := rules.end:
         add(
-            END_WORDS[rules.end],
-            lambda s: s.end == END_STATUS[rules.end],
-            Setting("proposed_end") if rules.end == "proposed" else None,
+            END_WORDS[end],
+            lambda s: s.end == END_STATUS[end],
+            Setting("proposed_end") if end == "proposed" else None,
         )
-    if rules.longer_than_km is not None:
+    if (longer := rules.longer_than_km) is not None:
         add(
-            f"longer than {rules.longer_than_km:g} km as drawn",
-            lambda s: bool(s.lines) and s.km > rules.longer_than_km,
-            Setting("length", low=rules.longer_than_km),
+            f"longer than {longer:g} km as drawn",
+            lambda s: bool(s.lines) and s.km > longer,
+            Setting("length", low=longer),
         )
-    if rules.shorter_than_km is not None:
+    if (shorter := rules.shorter_than_km) is not None:
         add(
-            f"shorter than {rules.shorter_than_km:g} km as drawn",
-            lambda s: bool(s.lines) and s.km < rules.shorter_than_km,
-            Setting("length", high=rules.shorter_than_km),
+            f"shorter than {shorter:g} km as drawn",
+            lambda s: bool(s.lines) and s.km < shorter,
+            Setting("length", high=shorter),
         )
     if rules.first_shown_from is not None or rules.first_shown_to is not None:
         low, high = rules.first_shown_from, rules.first_shown_to

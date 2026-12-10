@@ -5,7 +5,7 @@ from typing import Any
 
 from langchain_core.messages import HumanMessage
 
-from src.answer.schemas import Question
+from src.answer.schemas import Action, Question
 
 
 def _canonical(feature_id: str | None) -> str | None:
@@ -29,6 +29,16 @@ def question_of(message: HumanMessage) -> Question:
 def last_message(state: Any) -> HumanMessage | None:
     """The person's latest message in the thread."""
     return next((m for m in reversed(state["messages"]) if isinstance(m, HumanMessage)), None)
+
+
+def pressed(state: Any) -> tuple[HumanMessage, Action]:
+    """The person's latest message and the button it carries. Only the nodes
+    route_question sends a press to call this, so a missing one is a bug."""
+    message = last_message(state)
+    action = question_of(message).action if message else None
+    if message is None or action is None:
+        raise ValueError("a button's node was reached without a button pressed")
+    return message, action
 
 
 def to_read(question: Question, steering: str | None = None) -> list[str]:

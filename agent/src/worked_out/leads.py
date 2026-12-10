@@ -116,8 +116,9 @@ def _same_years(a: dict[str, Any], b: dict[str, Any]) -> bool:
     (a0, a1), (b0, b1) = _years(a), _years(b)
     if not any((a0, a1)) or not any((b0, b1)):
         return False
-    lo_a, hi_a = a0 or a1, a1 or 9999
-    lo_b, hi_b = b0 or b1, b1 or 9999
+    # Each has a year (checked above), so the 0 is never used.
+    lo_a, hi_a = a0 or a1 or 0, a1 or 9999
+    lo_b, hi_b = b0 or b1 or 0, b1 or 9999
     return lo_a <= hi_b and lo_b <= hi_a
 
 
@@ -321,7 +322,7 @@ def find_leads(
             backing.setdefault(item["value"], set()).update(item["sources"])
 
     def rank(item: dict[str, Any]) -> tuple[int, int]:
-        count = len(backing.get(item.get("value"), ())) if item.get("value") else 1
+        count = len(backing.get(value, ())) if (value := item.get("value")) else 1
         return -count, RULE_ORDER.index(item["rule"])
 
     return [

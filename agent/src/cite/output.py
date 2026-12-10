@@ -4,6 +4,7 @@ import html
 import json
 import time
 from pathlib import Path
+from typing import Any
 
 from langchain_core.messages import AIMessage
 
@@ -16,6 +17,7 @@ from src.cite.schemas import (
     Limits,
     RunResult,
     SearchStep,
+    Section,
     SectionState,
     SourceSearched,
     Unknown,
@@ -27,8 +29,10 @@ from src.cite.settings import PRICES, WEB_SEARCH_USD
 
 def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
     status = state.get("status", "running")
-    section = state.get("section")
-    section = section.model_dump(mode="json") if hasattr(section, "model_dump") else section
+    given = state.get("section")  # raw JSON in, a `Section` once prepare has run
+    section: dict[str, Any] = (
+        given.model_dump(mode="json") if isinstance(given, Section) else dict(given or {})
+    )
     searches = websearch.searches(state.get("messages", []), ctx.source.source_for)
     steps = searched(state, searches, ctx)
     if status != "running":
@@ -36,13 +40,16 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
             status=status,
             reason=state.get("reason", ""),
             failure=state.get("failure"),
-            section=section or {},
+            section=section,
             terms=state.get("terms"),
             searched=steps if state.get("terms") else [],
             web_searches=searches,
             models=ctx.models,
         )
-    asked = state["section"].attributes
+    terms = state.get("terms")
+    if not isinstance(given, Section) or terms is None:
+        raise ValueError("a search that ran has its section and its terms")
+    asked = given.attributes
     attributes = state.get("attributes", {})
     unknowns = {u.attribute: u for u in state.get("unknowns", [])}
     attempts = state.get("attempts", [])
@@ -56,7 +63,7 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
             status="failed",
             reason=f"the web search could not run ({', '.join(sorted(set(failed)))})",
             section=section,
-            terms=state["terms"],
+            terms=terms,
             searched=steps,
             web_searches=searches,
             limits=limits(state, searches),
@@ -82,7 +89,7 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
     return RunResult(
         status="ok",
         section=section,
-        terms=state["terms"],
+        terms=terms,
         citations=citations,
         claims=claims,
         unknowns=[unknowns[a] for a in ATTRIBUTES if a in unknowns],

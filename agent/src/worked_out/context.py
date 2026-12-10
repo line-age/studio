@@ -13,9 +13,9 @@ import re
 import threading
 import time
 import weakref
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+from typing import Any, Literal
 
 from src.answer.render import dates_a_build, feature_name, is_traced_as_gone, value_words
 from src.answer.schemas import WorkedOut
@@ -242,9 +242,12 @@ def pipeline_words(line: dict[str, Any]) -> str:
     return name if name.startswith("pipeline ") else f"the pipeline {name}"
 
 
+LinkWhat = Literal["pipeline", "same_pipe", "split", "overlap", "parallel", "link"]
+
+
 def _link_clause(
     link: dict[str, Any], me: str, other: dict[str, Any], mine: bool
-) -> tuple[str, str]:
+) -> tuple[str, LinkWhat]:
     """What a link says, as a clause, and what kind of fact that is. `mine` is True when
     the section is the link's `from` end."""
     them = feature_name(other)
@@ -336,7 +339,7 @@ def gap_facts(
     feature: dict[str, Any],
     merged: list[dict[str, Any]],
     handle: Callable[[], str],
-    pipelines: list[dict[str, Any]] = (),
+    pipelines: Sequence[dict[str, Any]] = (),
 ) -> list[WorkedOut]:
     """What is not known yet, each said once: when the section was built (a map year is
     never one), and which of its name, owner, operator and diameter no source gives. A
@@ -558,6 +561,7 @@ def find_nearby(store: Any, feature: dict[str, Any]) -> Nearby:
     skip = _same_pipe(feature) | {feature["id"]}
     theirs: dict[str, list[list[geometry.Point]]] = {}
     cut = False
+    gaps: list[tuple[float, str]] = []
     for radius in NEARBY_RADII_M:
         try:
             listing = store.sections(

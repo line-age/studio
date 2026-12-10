@@ -14,7 +14,7 @@ from src.config import CONTEXT_FOR
 from src.tools.handles import Handles
 from src.tools.question import QuestionContext
 from src.tools.views import not_found, own_claims, with_merged
-from src.worked_out import context, leads, pack
+from src.worked_out import context, geometry, leads, pack
 
 
 def confirmed_lines(feature: dict[str, Any], ends: dict[str, Any]) -> list[dict[str, Any]]:
@@ -90,7 +90,9 @@ def _context_of(store: Any, handles: Handles, section_id: str) -> tuple[str, dic
         near_job = pool.submit(context.find_neighbours, store, feature)
         ends, editions, near = ends_job.result(), editions_job.result(), near_job.result()
     touching = context.read_many(store, [sid for sid, _, _ in near.found], known=ends)
-    found = [(touching[sid], meets) for sid, meets, _ in near.found if sid in touching]
+    found: list[tuple[dict[str, Any], geometry.Meets]] = [
+        (touching[sid], meets) for sid, meets, _ in near.found if sid in touching
+    ]
     unmeasured = near.unmeasured or (
         "some of them could not be read just now" if len(found) < len(near.found) else None
     )

@@ -1,9 +1,12 @@
 """Section in, search terms out. Pure code, no model."""
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
-from src.cite.schemas import ATTRIBUTES, ClaimIn, SearchTerms, Section, Vocab
+from src.cite.schemas import ATTRIBUTES, ClaimIn, LineType, SearchTerms, Section, Vocab
 from src.cite.verifier import Rejected, canonical_line_type, normalize, normalize_value
+
+# load_section has put the vocabulary's own name in place of the words given.
+_LINE_TYPE: TypeAdapter[LineType | None] = TypeAdapter(LineType | None)
 
 
 class InvalidSection(Exception):
@@ -70,7 +73,7 @@ def search_terms(section: Section, vocab: Vocab) -> SearchTerms:
     if section.search_window:
         window = (section.search_window.from_year, section.search_window.to_year)
     return SearchTerms(
-        line_type=section.line_type,
+        line_type=_LINE_TYPE.validate_python(section.line_type),
         map_year=section.observations[0].year,
         places={p: variants(p, vocab.place_rules) for p in section.places},
         states={code: vocab.states[code] for code in section.states},

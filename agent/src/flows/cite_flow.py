@@ -175,7 +175,7 @@ def check_request(
     # Searched only as its network's entry says; a network with none is not searched.
     feature = read.features.get(sections[0])
     network = cite_network(feature.get("network") if feature else None)
-    if network is None:
+    if feature is None or network is None:
         return Refused(CITE_LINES["network_not_searched"])
     attributes = list(dict.fromkeys(d.attribute for d in drafts if d.attribute))
     # Asked about what cite cannot look for: never searched as something else instead.
@@ -231,7 +231,8 @@ def check_request(
             v = _fold(value)
             if v not in said and v not in found_values | store_values:
                 return Refused(CITE_LINES["not_given"].format(what=f"The value {value}"))
-            ruled.append((d.attribute, value.strip()))
+            if d.attribute is not None:  # a value turned down is for one fact
+                ruled.append((d.attribute, value.strip()))
     if earlier:
         kept = [tuple(r) for r in earlier[-1].get("ruled_out") or []]
         ruled = list(dict.fromkeys([*kept, *ruled]))

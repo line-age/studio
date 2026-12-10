@@ -366,7 +366,7 @@ def offer(
         rest = [s for s in sections if not confirmed_pipeline(s)]
         if not placed:
             return _refusal(LINES["none_placed"])
-        froms = list(dict.fromkeys(confirmed_pipeline(s) for s in placed))
+        froms = list(dict.fromkeys(p for s in placed if (p := confirmed_pipeline(s))))
         names = pipeline_names(froms)
         where = names.get(froms[0], "its pipeline") if len(froms) == 1 else "their pipelines"
         note = None

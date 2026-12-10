@@ -37,7 +37,7 @@ class QuestionContext:
 
 def runtime_for(
     context: QuestionContext, config: RunnableConfig, tool_call_id: str | None
-) -> ToolRuntime:
+) -> ToolRuntime[QuestionContext, Any]:
     """The runtime the loop gives a tool, for a call made outside it."""
     return ToolRuntime(
         state={},

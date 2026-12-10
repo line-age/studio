@@ -167,6 +167,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
             attempts.append(_attempt(url, quote, c, "ruled_out", reason))
             replies.append(f"Rejected {c.attribute}={c.value}: {reason}")
             continue
+        failure = "the reviewer gave no verdict"
         try:
             verdict, used = review(
                 ctx.judge,
