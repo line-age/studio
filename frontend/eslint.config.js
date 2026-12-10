@@ -63,4 +63,32 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // Stories (frontend/AGENTS.md, "Two kinds of test"): every step of a play
+    // function is awaited, and setup goes in beforeEach, never afterEach. Type
+    // information is read for these files only, which keeps lint quick.
+    files: ["src/**/*.stories.tsx"],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      "@typescript-eslint/no-floating-promises": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Property[key.name='afterEach']",
+          message:
+            "A story sets up in beforeEach (returning its cleanup), never afterEach.",
+        },
+        {
+          selector: "CallExpression[callee.name='afterEach']",
+          message:
+            "A story sets up in beforeEach (returning its cleanup), never afterEach.",
+        },
+      ],
+    },
+  },
 ])
