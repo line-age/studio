@@ -91,10 +91,25 @@ export const ELECTRIC_WORDS: NetworkWords = {
   },
 }
 
-const WORDS: Partial<Record<string, NetworkWords>> = {
+type NetworkKey = (typeof NETWORK_KEYS)[number]
+
+/**
+ * The words of each of store's networks; null where Studio has none yet, so
+ * the network goes by its key (below). A key added to NETWORK_KEYS fails the
+ * type check here until it says which.
+ */
+const KNOWN_WORDS: Record<NetworkKey, NetworkWords | null> = {
   gas: GAS_WORDS,
   electric: ELECTRIC_WORDS,
+  oil: null,
+  refined: null,
+  road: null,
+  water: null,
 }
+/** Words in use: the known ones, then each other network the first time it is asked for. */
+const WORDS: Partial<Record<string, NetworkWords>> = {}
+for (const [key, words] of Object.entries(KNOWN_WORDS))
+  if (words) WORDS[key] = words
 
 /**
  * Which of store's networks this is. One that does not say is natural gas

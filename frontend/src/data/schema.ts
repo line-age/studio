@@ -47,6 +47,10 @@ export const citationRoles = [
   "confirms",
 ] as const
 
+/** Whether a role read from outside is one Studio has words for. */
+export const isCitationRole = (role: unknown): role is CitationRole =>
+  citationRoles.some((known) => known === role)
+
 const citation = z.object({
   /** The citation's id where the data has one. */
   id: z.string().min(1).optional(),

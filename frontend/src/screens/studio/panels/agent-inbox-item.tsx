@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactElement } from "react"
 import { toast } from "sonner"
 
 import {
@@ -54,10 +54,10 @@ const plural = (n: number, one: string, many: string) =>
 
 /**
  * One proposal: a Card when it can be decided here (Figma section 36, board C
- * `663:30129`), a Line when it can only be looked at (a cut, decided in Same
- * section).
+ * `663:30129`), a Line when it can only be looked at (a cut, which nothing
+ * decides yet).
  */
-export function InboxItem({ item }: { item: Item }) {
+export function InboxItem({ item }: { item: Item }): ReactElement {
   switch (item.kind) {
     case "pipeline":
       return <PipelineCard decision={item.decision} />
