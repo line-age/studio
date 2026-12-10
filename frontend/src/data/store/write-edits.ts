@@ -190,9 +190,16 @@ export async function saveEditsToStore(
             valid: year,
           }
         }
+        // persistableEdits keeps only the facts store has a key for.
+        const key = attributeStoreKey(edit.attribute)
+        if (key === null) {
+          throw new Error(
+            `${edit.attribute}: store keeps no such fact. Nothing was changed.`
+          )
+        }
         return {
           feature: edit.sectionId,
-          key: attributeStoreKey(edit.attribute)!,
+          key,
           label: edit.attribute,
           value: edit.value,
         }

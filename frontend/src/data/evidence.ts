@@ -281,20 +281,18 @@ interface SourceGroup {
  * has one, else its own name, keeps the same source from splitting in two.
  */
 export function groupBySource(citations: readonly Citation[]): SourceGroup[] {
-  const order: string[] = []
   const bySource = new Map<string, Citation[]>()
   for (const citation of citations) {
     const key = citation.sourceId ?? citation.source
-    if (!bySource.has(key)) {
-      order.push(key)
-      bySource.set(key, [])
-    }
-    bySource.get(key)!.push(citation)
+    const group = bySource.get(key)
+    if (group) group.push(citation)
+    else bySource.set(key, [citation])
   }
-  return order.map((key) => {
-    const group = bySource.get(key)!
-    return { key, source: group[0].source, citations: group }
-  })
+  return [...bySource].map(([key, group]) => ({
+    key,
+    source: group[0].source,
+    citations: group,
+  }))
 }
 
 /** "2 passages" once a source is cited more than once; nothing for one. */

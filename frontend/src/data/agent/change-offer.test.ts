@@ -160,6 +160,15 @@ describe("whether the card is still true", () => {
     )
   })
 
+  it("refuses an add, move or rename that names no pipeline", () => {
+    for (const kind of ["add", "move", "rename"] as const) {
+      const card = offer({ kind, section_ids: ["s-4"], pipeline_id: null })
+      expect(staleness(card, testNetwork())).toBe("The card names no pipeline.")
+    }
+    const removal = offer({ kind: "remove", section_ids: ["s-1"] })
+    expect(staleness(removal, testNetwork())).toBeNull()
+  })
+
   it("is out of date when a section or the pipeline is gone", () => {
     expect(
       staleness(

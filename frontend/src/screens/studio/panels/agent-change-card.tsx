@@ -18,6 +18,7 @@ import {
   byYou,
   doneWords,
   labelOf,
+  pipelineOf,
   staleness,
   writeFor,
 } from "@/data/agent/change-offer"
@@ -213,7 +214,7 @@ export function AgentChangeCard({
                         }
                       : {
                           kind: "edit-pipeline",
-                          pipelineId: offer.pipeline_id!,
+                          pipelineId: pipelineOf(offer),
                           prefill,
                         }
                   )

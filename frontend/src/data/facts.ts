@@ -221,16 +221,13 @@ function differsFromPipeline(
   if (allowsSeveral(key)) {
     return own.some((o) => !pipeline.some((p) => same(o.value, p.value)))
   }
-  return !same(shownValue(key, own)!, shownValue(key, pipeline)!)
+  const mine = shownValue(key, own)
+  const theirs = shownValue(key, pipeline)
+  return mine !== null && theirs !== null && !same(mine, theirs)
 }
 
 /** The sentence the warning icon says when a section's value is not its pipeline's. */
-function differsWords(
-  key: string,
-  pipeline: readonly Stated[],
-  w: NetworkWords = GAS_WORDS
-): string {
-  const has = shownValue(key, pipeline)!
+function differsWords(has: string, w: NetworkWords = GAS_WORDS): string {
   return `Differs from the ${w.line}, which has ${has}${has.endsWith(".") ? "" : "."} One of the two may be wrong.`
 }
 
@@ -257,12 +254,13 @@ export function factRow(
 ): FactRow {
   const shown = own.length > 0 ? own : (pipeline ?? [])
   const pair = contradiction(key, shown)
+  const theirs = pipeline !== null ? shownValue(key, pipeline) : null
   const differs =
     own.length > 0 &&
     pipeline !== null &&
     differsFromPipeline(key, own, pipeline)
   const notice = [
-    differs ? differsWords(key, pipeline!, w) : null,
+    differs && theirs !== null ? differsWords(theirs, w) : null,
     pair ? disagreeWords(pair) : null,
   ]
     .filter(Boolean)

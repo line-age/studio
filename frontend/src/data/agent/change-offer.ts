@@ -20,6 +20,24 @@ type OfferWrite =
       edits: readonly SectionEdit[]
     }
 
+/**
+ * The pipeline `offer` acts on. An add, a move and a rename name one, and so
+ * does an edit of no sections; `staleness` refuses a card that does not
+ * before anything is written, so a missing one here is a bug.
+ */
+export function pipelineOf(offer: ChangeOffer): string {
+  if (!offer.pipeline_id)
+    throw new Error(`A ${offer.kind} offer names no pipeline.`) // words: a bug report, never shown
+  return offer.pipeline_id
+}
+
+function needsPipeline(offer: ChangeOffer): boolean {
+  if (offer.kind === "edit") return offer.section_ids.length === 0
+  return (
+    offer.kind === "add" || offer.kind === "move" || offer.kind === "rename"
+  )
+}
+
 /** The write for `offer`, through the paths the menu and the modals use. */
 export function writeFor(offer: ChangeOffer): OfferWrite {
   const sectionIds = offer.section_ids
@@ -31,7 +49,7 @@ export function writeFor(offer: ChangeOffer): OfferWrite {
         change: {
           kind: "place",
           sectionIds,
-          target: { kind: "pipeline", pipelineId: offer.pipeline_id! },
+          target: { kind: "pipeline", pipelineId: pipelineOf(offer) },
         },
       }
     case "remove":
@@ -55,7 +73,7 @@ export function writeFor(offer: ChangeOffer): OfferWrite {
         kind: "change",
         change: {
           kind: "edit-pipeline",
-          pipelineId: offer.pipeline_id!,
+          pipelineId: pipelineOf(offer),
           edits: [{ attribute: "Name", value: offer.name ?? "" }],
           note: "",
         },
@@ -73,7 +91,7 @@ export function writeFor(offer: ChangeOffer): OfferWrite {
         kind: "change",
         change: {
           kind: "edit-pipeline",
-          pipelineId: offer.pipeline_id!,
+          pipelineId: pipelineOf(offer),
           edits: [{ attribute, value }],
           note: "",
         },
@@ -109,6 +127,8 @@ export function staleness(offer: ChangeOffer, network: Network): string | null {
       ? `${name} was moved to ${pipelineLabel(now)} after this was offered.`
       : `${name} was taken out of its ${w.line} after this was offered.`
   }
+  if (needsPipeline(offer) && !offer.pipeline_id)
+    return `The card names no ${w.line}.`
   if (offer.pipeline_id && !pipelines.has(offer.pipeline_id))
     return `The ${w.line} on the card is no longer there.`
   return null

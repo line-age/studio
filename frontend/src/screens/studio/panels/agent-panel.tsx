@@ -177,8 +177,9 @@ function ThreadEntry({ item }: { item: ThreadItem }) {
   const target = item.proposal
     ? sectionById.get(item.proposal.sectionId)
     : undefined
+  const proposal = item.proposal
   const proposals =
-    target?.values.find((c) => c.attribute === item.proposal?.attribute)
+    target?.values.find((c) => c.attribute === proposal?.attribute)
       ?.proposals ?? 0
 
   return (
@@ -193,9 +194,9 @@ function ThreadEntry({ item }: { item: ThreadItem }) {
           {note.text}
         </Note>
       ))}
-      {target && item.proposal && proposals > 0 && (
+      {target && proposal && proposals > 0 && (
         <ProposalLink
-          onClick={() => selectAttribute(target.id, item.proposal!.attribute)}
+          onClick={() => selectAttribute(target.id, proposal.attribute)}
         >
           {plural(proposals, "proposal")} in the property panel
         </ProposalLink>

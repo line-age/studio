@@ -169,20 +169,16 @@ export function applyChange(
     case "place": {
       const { target } = change
       const ids = new Set(change.sectionIds)
-      const to =
-        target.kind === "pipeline"
-          ? target.pipelineId
-          : target.kind === "new"
-            ? newPipelineId(key)
-            : null
+      const made = target.kind === "new" ? newPipelineId(key) : null
+      const to = target.kind === "pipeline" ? target.pipelineId : made
       const name = target.kind === "new" ? target.name?.trim() : undefined
       const pipelines =
-        target.kind === "new"
+        made !== null
           ? [
               ...network.pipelines,
               {
-                id: to!,
-                code: shortId(to!),
+                id: made,
+                code: shortId(made),
                 name: name || null,
                 claims: name ? [personClaim("Name", name, "")] : [],
               },

@@ -305,7 +305,10 @@ function wordRow(
   w: NetworkWords = GAS_WORDS
 ) {
   const words = wordsFor(key)
-  const said = shown.map((c) => ({ value: words(c)!, valid: c.valid }))
+  const said = shown.flatMap((c) => {
+    const value = words(c)
+    return value === null ? [] : [{ value, valid: c.valid }]
+  })
   return {
     ...factRow(key, said, pipeline, w),
     only: shown.length === 1 ? shown[0] : undefined,
@@ -744,7 +747,7 @@ export function toDetail(
   const shown = (route?.citations ?? []).filter(
     (c) => c.role === "map_shows" && sheetYear(c) !== null
   )
-  const shownYears = shown.map((c) => sheetYear(c)!)
+  const shownYears = shown.flatMap((c) => sheetYear(c) ?? [])
   // A line traced as gone that a person matched to the section: the map
   // that leaves it out.
   const gone = inScope.filter(
@@ -823,7 +826,7 @@ export function toDetail(
           status.map((c) => [statedFromClaim(c, Boolean(c.inherited_from)), c])
         )
         const read = buildDateFrom([...statedOf.keys()])
-        const from = (read?.from ?? []).map((s) => statedOf.get(s)!)
+        const from = (read?.from ?? []).flatMap((s) => statedOf.get(s) ?? [])
         return {
           attribute,
           value: read?.value ?? null,
@@ -833,7 +836,7 @@ export function toDetail(
           entries: from.map((c) =>
             entryOf(
               c,
-              STATUS_WORDS[c.value_text ?? ""] ?? c.value_text!,
+              STATUS_WORDS[c.value_text ?? ""] ?? c.value_text ?? "",
               "accepted",
               inScope
             )
@@ -862,12 +865,13 @@ export function toDetail(
         fromLine,
         w
       )
-      // No value of its own: the pipeline's claims, each its card.
-      const lineClaims = fromPipeline
-        ? pipeline!.claims.filter(
-            (c) => c.attribute === attribute && c.value !== null
-          )
-        : []
+      // No value of its own: the pipeline's claims that have a value, each its card.
+      const line = fromPipeline ? pipeline : null
+      const lineClaims = (line?.claims ?? []).flatMap((c) =>
+        c.attribute === attribute && c.value !== null
+          ? [{ ...c, value: c.value }]
+          : []
+      )
       const words = wordsFor(key)
       const candidates = feature.claims.filter(
         (c) =>
@@ -894,27 +898,39 @@ export function toDetail(
             ? []
             : fromPipeline
               ? lineClaims.flatMap((c) => c.citations)
-              : behind.flatMap((s) => cite(statedOf.get(s)!)),
+              : behind.flatMap((s) => {
+                  const claim = statedOf.get(s)
+                  return claim ? cite(claim) : []
+                }),
         proposals: proposalsOf(feature.claims, key),
         ...(notice ? { notice } : {}),
         ...(fromPipeline ? { fromPipeline } : {}),
         entries: [
-          ...behind.map((s) =>
-            entryOf(statedOf.get(s)!, words(s)!, "accepted", inScope)
-          ),
-          ...lineClaims.map((c): ClaimEntry => ({
-            ...(c.id ? { id: c.id } : {}),
-            value: c.value!,
-            state: "accepted",
-            ...(c.valid ? { valid: c.valid } : {}),
-            ...(c.madeAt ? { madeAt: c.madeAt } : {}),
-            fromPipeline: pipeline!.id,
-            replaced: [],
-            citations: c.citations,
-          })),
-          ...newest(candidates).map((c) =>
-            entryOf(c, valueOf(statedFromClaim(c))!, "proposed", inScope)
-          ),
+          ...behind.flatMap((s) => {
+            const claim = statedOf.get(s)
+            const said = words(s)
+            return claim && said !== null
+              ? [entryOf(claim, said, "accepted", inScope)]
+              : []
+          }),
+          ...(line
+            ? lineClaims.map((c): ClaimEntry => ({
+                ...(c.id ? { id: c.id } : {}),
+                value: c.value,
+                state: "accepted",
+                ...(c.valid ? { valid: c.valid } : {}),
+                ...(c.madeAt ? { madeAt: c.madeAt } : {}),
+                fromPipeline: line.id,
+                replaced: [],
+                citations: c.citations,
+              }))
+            : []),
+          ...newest(candidates).flatMap((c) => {
+            const proposed = valueOf(statedFromClaim(c))
+            return proposed === null
+              ? []
+              : [entryOf(c, proposed, "proposed", inScope)]
+          }),
         ],
         ...(uncited > 0 ? { uncited } : {}),
       }

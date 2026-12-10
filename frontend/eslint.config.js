@@ -41,4 +41,13 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // In the app, a value that may be missing is checked, not asserted present.
+    // A test asserting on what it just set up may use `!`.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.{ts,tsx}", "src/**/*.stories.tsx", "src/test/**"],
+    rules: {
+      "@typescript-eslint/no-non-null-assertion": "error",
+    },
+  },
 ])

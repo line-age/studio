@@ -40,7 +40,7 @@ const HELD = "Not made: a window is open. Close it, then press the button."
 const cap = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
 
 export function AgentFoundSet({ change }: { change: ViewChange }) {
-  if (change.look) return <AgentLook change={change} />
+  if (change.look) return <AgentLook change={change} look={change.look} />
   return change.filter ? (
     <AgentFilters change={change} />
   ) : (
@@ -234,8 +234,9 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
             ]
           : []
       })
-  const actions: FoundSetAction[] = change.fit
-    ? [{ label: "Move the map", onPress: () => move(change.fit!) }]
+  const fit = change.fit
+  const actions: FoundSetAction[] = fit
+    ? [{ label: "Move the map", onPress: () => move(fit) }]
     : [
         ...(visible.length > 0
           ? [
