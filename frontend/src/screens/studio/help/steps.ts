@@ -109,7 +109,7 @@ export function helpSteps(w: NetworkWords): readonly HelpStep[] {
 /** The steps as natural gas words them: for their ids and how many there are. */
 export const HELP_STEPS = helpSteps(GAS_WORDS)
 
-export interface HelpWord {
+interface HelpWord {
   term: string
   meaning: string
 }

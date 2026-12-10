@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react"
 import { create } from "zustand"
 
-import { ownDetail, type DetailLookup } from "./detail"
+import { type DetailLookup } from "./detail"
 import type { Section, SectionDetail } from "./schema"
 
 /*
@@ -36,7 +36,7 @@ export type DetailReader = (
   signal: AbortSignal
 ) => Promise<DetailAnswer>
 
-export type DetailEntry =
+type DetailEntry =
   | { status: "loading"; generation: number; detail?: SectionDetail }
   | { status: "ready"; generation: number; detail: SectionDetail }
   | {
@@ -60,7 +60,7 @@ export const useDetails = create<DetailState>(() => ({
 const BATCH = 200
 const AT_ONCE = 4
 /** A read that has not answered in this long fails and can be tried again. */
-export const READ_TIMEOUT_MS = 20_000
+const READ_TIMEOUT_MS = 20_000
 
 /** One reader and everything it has under way. */
 interface Lane {
@@ -223,7 +223,7 @@ async function read(at: Lane, ids: string[]) {
   })
 }
 
-export { ownDetail, type DetailLookup }
+export { type DetailLookup }
 
 /**
  * Details from these entries: on store's data what was read, an older one
@@ -291,7 +291,7 @@ export function ensureDetails(
   })
 }
 
-export interface DetailView {
+interface DetailView {
   /** "loading" only when there is nothing to show yet. */
   status: "ready" | "loading" | "failed"
   detail: SectionDetail | null

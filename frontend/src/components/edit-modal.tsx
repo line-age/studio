@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils"
  */
 
 /** 480 wide for fields, 560 for a list of sections. */
-export type EditModalSize = "fields" | "list"
+type EditModalSize = "fields" | "list"
 
 /** The modal: a form, so Enter in a field is the action. */
 export function EditModal({

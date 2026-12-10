@@ -9,7 +9,7 @@ import { useStudio } from "../studio-store"
 type EditOffer = NonNullable<AgentStatement["edit"]>
 
 /** The form's fields are named as Studio shows them: "Diameter", "Owner". */
-export function fieldOf(attribute: string): string {
+function fieldOf(attribute: string): string {
   return attribute.charAt(0).toUpperCase() + attribute.slice(1)
 }
 
@@ -21,7 +21,7 @@ const same = (a: string | null | undefined, b: string) =>
  * that value as its own, or the pipeline holds it now. Read from the loaded data, so
  * it holds after a reload with nothing kept in the thread.
  */
-export function offerSaved(network: Network, offer: EditOffer): boolean {
+function offerSaved(network: Network, offer: EditOffer): boolean {
   const field = fieldOf(offer.attribute)
   if (offer.target === "pipeline") {
     const pipeline = network.pipelines.find(

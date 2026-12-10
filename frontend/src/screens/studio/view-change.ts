@@ -37,7 +37,7 @@ import {
 export type SelectMode = "replace" | "add" | "narrow" | "drop"
 
 /** What a found set does to the selection. */
-export interface Planned {
+interface Planned {
   /** The selection after it; null when the selection is kept as it is. */
   next: string[] | null
   /** Sections selected, added, kept or taken away. */
@@ -278,7 +278,7 @@ export function boundsOf(
  */
 
 /** A rule as settings of the Filters panel and the switch. */
-export interface FilterPlan {
+interface FilterPlan {
   /** What to set, when every part has a filter. */
   set: Partial<FilterState>
   /** The parts no filter says, in the Agent's code's words. */

@@ -36,7 +36,7 @@ import { InboxItem, type Item } from "./agent-inbox-item"
 const PAGE = 20
 
 /** The sections with something waiting on them: an end, a cut, a candidate. */
-export function waitingSections(network: Network): Section[] {
+function waitingSections(network: Network): Section[] {
   return network.sections.filter(
     (s) => s.proposedEnds.length > 0 || s.values.some((v) => v.proposals > 0)
   )

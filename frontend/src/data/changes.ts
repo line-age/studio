@@ -412,7 +412,7 @@ export function inverseOf(
 }
 
 /** A write needs ids from store; the sample has none for some things. */
-export class MissingIdError extends Error {
+class MissingIdError extends Error {
   constructor(what: string) {
     super(`This ${what} has no id in store, so it cannot be changed here.`)
     this.name = "MissingIdError"
@@ -420,7 +420,7 @@ export class MissingIdError extends Error {
 }
 
 /** What a change wrote that its Undo needs: the ids of the claims it made. */
-export interface Made {
+interface Made {
   claimIds: string[]
 }
 

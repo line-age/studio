@@ -2,7 +2,7 @@
  * The map draws on a canvas, which cannot read CSS variables by itself. This
  * reads the map tokens once so the map style never holds a raw colour.
  */
-export interface MapColors {
+interface MapColors {
   line: string
   ghost: string
   proposed: string

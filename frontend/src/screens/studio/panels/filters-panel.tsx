@@ -62,9 +62,9 @@ const THIS_YEAR = new Date().getFullYear()
  */
 const capital = (text: string) =>
   text.charAt(0).toLocaleUpperCase() + text.slice(1)
-export const fromTyped = (typed: string, unit: string): string[] =>
+const fromTyped = (typed: string, unit: string): string[] =>
   [...typed.matchAll(/\d+(?:\.\d+)?/g)].map((m) => `${Number(m[0])} ${unit}`)
-export const typedOf = (sizes: readonly string[], unit: string): string =>
+const typedOf = (sizes: readonly string[], unit: string): string =>
   sizes
     .map((d) => (d.endsWith(unit) ? d.slice(0, -unit.length).trim() : d))
     .join(", ")

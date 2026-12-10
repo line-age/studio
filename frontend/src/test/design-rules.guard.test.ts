@@ -1,5 +1,7 @@
 import { expect, it } from "vitest"
 
+import { readSource, sourceFiles } from "./source-files"
+
 /*
  * The design guide's rules a machine can check (docs/design-system.md, "How
  * things look"): colour only through tokens, shadows only the four shadow
@@ -7,11 +9,9 @@ import { expect, it } from "vitest"
  * A class that breaks one fails here, with its file and line.
  */
 
-const sources = import.meta.glob(["../**/*.{ts,tsx}", "!**/*.test.{ts,tsx}"], {
-  query: "?raw",
-  import: "default",
-  eager: true,
-}) as Record<string, string>
+const sources = sourceFiles().filter(
+  (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file)
+)
 
 const RULES = [
   {
@@ -45,17 +45,18 @@ const ALLOWED: Record<string, string> = {
 
 function breaches() {
   const found: string[] = []
-  for (const [path, source] of Object.entries(sources)) {
-    const file = path.replace(/^\.\.\//, "")
+  for (const file of sources) {
     if (file.startsWith("test/") || file.startsWith("styles/")) continue
-    source.split("\n").forEach((line, index) => {
-      for (const { rule, pattern } of RULES) {
-        const hit = line.match(pattern)
-        if (!hit) continue
-        if (ALLOWED[`${file}: ${hit[0]}`]) continue
-        found.push(`${file}:${index + 1} ${rule}: ${hit[0]}`)
-      }
-    })
+    readSource(file)
+      .split("\n")
+      .forEach((line, index) => {
+        for (const { rule, pattern } of RULES) {
+          const hit = line.match(pattern)
+          if (!hit) continue
+          if (ALLOWED[`${file}: ${hit[0]}`]) continue
+          found.push(`${file}:${index + 1} ${rule}: ${hit[0]}`)
+        }
+      })
   }
   return found
 }

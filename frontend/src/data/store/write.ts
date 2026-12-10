@@ -19,7 +19,7 @@ const BASE = "/store"
 export const SYSTEM = "studio"
 
 /** A section as a change needs it: its id and its confirmed membership. */
-export interface Placed {
+interface Placed {
   id: string
   /** The pipeline it is confirmed in, if any. */
   pipelineId: string | null
@@ -166,7 +166,7 @@ export function decideMembershipsBundle(
   return { reviews: linkIds.map((link) => ({ link, verdict })) }
 }
 
-export type WriteErrorKind =
+type WriteErrorKind =
   "unreachable" | "refused" | "decided" | "placed" | "invalid"
 
 /** What every failed save says first (Figma `471:17432`). */
@@ -263,7 +263,7 @@ export function postBundle(bundle: Bundle): Promise<unknown> {
 }
 
 /** A person's own value in place of a claim's: store's correction. */
-export interface Replacement {
+interface Replacement {
   value_text?: string
   value_num?: number
   value_unit?: string | null

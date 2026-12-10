@@ -5,7 +5,7 @@ import { createContext, use } from "react"
  * more columns as its panel is made wider, and one button widens it into a
  * table and back.
  */
-export interface PanelWidth {
+interface PanelWidth {
   width: number
   /** The panel's own width, which is also the narrowest it goes. */
   min: number

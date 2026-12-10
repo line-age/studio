@@ -19,9 +19,9 @@ import { studioFetch } from "../session"
 const BASE = "/store"
 
 /** Most rows store returns for one list. */
-export const LIST_LIMIT = 10000
+const LIST_LIMIT = 10000
 
-export type StoreErrorKind = "unreachable" | "refused" | "unreadable"
+type StoreErrorKind = "unreachable" | "refused" | "unreadable"
 
 const messages: Record<StoreErrorKind, string> = {
   unreachable: "Couldn't load. The connection dropped.",
@@ -178,7 +178,6 @@ export type StoreSectionRow = RowFeature["properties"] & {
 export type StoreAccepted = z.infer<typeof accepted>
 export type StoreCitation = z.infer<typeof citation>
 export type StoreClaim = z.infer<typeof claim>
-export type StoreReview = z.infer<typeof review>
 export type StoreFeature = z.infer<typeof feature>
 
 async function get<T>(
@@ -288,7 +287,7 @@ export async function fetchLinks(
 }
 
 /** Most features store gives in one answer. */
-export const FEATURES_AT_ONCE = 200
+const FEATURES_AT_ONCE = 200
 
 /**
  * Features by id, in requests of up to 200, keeping the order of `ids`. An id

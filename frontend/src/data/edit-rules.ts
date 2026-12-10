@@ -26,7 +26,7 @@ const ruleSchema = z.object({
 })
 
 /** One attribute as store's registry has it. */
-export type AttributeRule = z.infer<typeof ruleSchema>
+type AttributeRule = z.infer<typeof ruleSchema>
 
 const RULES: ReadonlyMap<string, AttributeRule> = new Map(
   z
@@ -41,7 +41,7 @@ export function ruleFor(key: string): AttributeRule | undefined {
 }
 
 /** A value as a claim carries it in a bundle. */
-export type StoreValue =
+type StoreValue =
   { value_text: string } | { value_num: number; value_unit: string | null }
 
 /**

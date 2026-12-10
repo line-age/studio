@@ -6,7 +6,7 @@ import { StudioDataProvider } from "@/screens/studio/studio-data"
 import { testNetwork } from "./network"
 
 /** How the store answers a save in a story of an editing modal. */
-export type StoreAnswer = "slow" | "lost"
+type StoreAnswer = "slow" | "lost"
 
 /**
  * Holds an editing modal's story in Studio's data, on the invented test

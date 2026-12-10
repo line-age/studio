@@ -36,7 +36,7 @@ export function searchPast(
 }
 
 /** One filter in force, as a chip. */
-export interface Chip {
+interface Chip {
   /** What the chip says: "Texas", "50 km or longer". */
   label: string
   /** What the filter does, in a sentence, on hover. */

@@ -18,8 +18,6 @@ export const NETWORK_KEYS = [
   "water",
 ] as const
 
-export type NetworkKey = (typeof NETWORK_KEYS)[number]
-
 export interface NetworkWords {
   /** The network as the top bar names it: "Natural gas". */
   name: string

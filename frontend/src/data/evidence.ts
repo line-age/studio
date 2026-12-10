@@ -22,7 +22,7 @@ import type {
  */
 export const PIPELINE_ROW = "Pipeline" // words: a key
 export const LAST_SEEN_ATTRIBUTE = "Last seen"
-export const GEOMETRY_ATTRIBUTE = "Geometry"
+const GEOMETRY_ATTRIBUTE = "Geometry"
 
 export const MONTHS = [
   "January",
@@ -270,7 +270,7 @@ function citationKey(citation: Citation): string {
 }
 
 /** One source, with every citation of the open claim that names it. */
-export interface SourceGroup {
+interface SourceGroup {
   key: string
   source: string
   citations: Citation[]
@@ -303,7 +303,7 @@ export function passagesWords(count: number): string | undefined {
 }
 
 /** How a citation's source is shown: a reachable page, or not. Scan follows later. */
-export type ViewerKind = "web" | "unavailable"
+type ViewerKind = "web" | "unavailable"
 
 /**
  * web once there is somewhere to send a reader (a url, an archived copy) or a

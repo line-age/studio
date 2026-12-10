@@ -18,17 +18,15 @@ import {
 
 import { useStudioData, useUpdateNetwork } from "../studio-data"
 
-export type { SectionEdit }
-
 /** A value an edit replaced: the old one is kept, tied to the new. */
-export interface Replaced {
+interface Replaced {
   attribute: string
   from: string
   to: string
 }
 
 /** What a save did: an Undo when it only added, and what it replaced. */
-export interface SaveResult {
+interface SaveResult {
   undo?: () => Promise<void>
   replaced: Replaced[]
 }

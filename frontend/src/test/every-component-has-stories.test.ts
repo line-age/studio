@@ -1,5 +1,7 @@
 import { expect, it } from "vitest"
 
+import { sourceFiles } from "./source-files"
+
 /*
  * Every part in src/components/ (ours, shadcn's and the icons) has stories
  * beside it: the page a person looks at beside Figma's library, with its
@@ -7,18 +9,21 @@ import { expect, it } from "vitest"
  * comes with its tests"). A part added without them fails here.
  */
 
-const parts = Object.keys(
-  import.meta.glob([
-    "../components/**/*.tsx",
-    "!**/*.stories.tsx",
-    "!**/*.test.tsx",
-  ])
-).map((path) => path.replace("../components/", ""))
+const files = sourceFiles("components").map((file) =>
+  file.replace("components/", "")
+)
+
+const parts = files.filter(
+  (file) =>
+    file.endsWith(".tsx") &&
+    !file.endsWith(".stories.tsx") &&
+    !file.endsWith(".test.tsx")
+)
 
 const storied = new Set(
-  Object.keys(import.meta.glob("../components/**/*.stories.tsx")).map((path) =>
-    path.replace("../components/", "").replace(".stories.tsx", ".tsx")
-  )
+  files
+    .filter((file) => file.endsWith(".stories.tsx"))
+    .map((file) => file.replace(".stories.tsx", ".tsx"))
 )
 
 it("gives every part in src/components stories", () => {

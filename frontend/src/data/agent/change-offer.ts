@@ -12,7 +12,7 @@ import { ATTRIBUTE_LABEL, type ChangeOffer } from "./answer"
  */
 
 /** What Approve writes: one of Studio's changes, or a typed value on sections. */
-export type OfferWrite =
+type OfferWrite =
   | { kind: "change"; change: Change }
   | {
       kind: "section-edits"

@@ -32,7 +32,7 @@ function isNotFound(statement: AgentStatement): boolean {
 }
 
 /** The line split at its first sentence: what happened, then what it means. */
-export function splitLine(text: string): [string, string | null] {
+function splitLine(text: string): [string, string | null] {
   const match = /^(.+?[.?!])\s+(.+)$/s.exec(text)
   return match ? [match[1], match[2]] : [text, null]
 }

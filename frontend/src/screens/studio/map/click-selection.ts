@@ -19,7 +19,7 @@ export const holdsAddKey = (
   mac = onMac()
 ) => (mac ? event.metaKey : event.ctrlKey)
 
-export type MapClick = "select-one" | "toggle" | "step-back" | "nothing"
+type MapClick = "select-one" | "toggle" | "step-back" | "nothing"
 
 export function mapClick(click: {
   /** The click landed on a section. */
@@ -36,7 +36,7 @@ export function mapClick(click: {
   return click.addKey && !click.empty ? "toggle" : "select-one"
 }
 
-export type MapRightClick = "select-then-menu" | "menu"
+type MapRightClick = "select-then-menu" | "menu"
 
 /**
  * What a right click on the map does. On a line not in the selection it

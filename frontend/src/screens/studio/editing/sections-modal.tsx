@@ -39,10 +39,7 @@ import { useWords } from "../words-context"
 const MATCHES = 8
 
 /** "Will add 2 sections and remove 1". */
-export function sectionsSummary(
-  add: number,
-  remove: number
-): string | undefined {
+function sectionsSummary(add: number, remove: number): string | undefined {
   const parts = [
     add > 0 ? `add ${plural(add, "section")}` : null,
     remove > 0

@@ -25,7 +25,7 @@ import {
  * who may read which thread is the gate's to enforce.
  */
 
-export const SHARED_THREAD_ID = "5d1f0c1e-7a57-4c0d-9e61-a6e17d10a9e7"
+const SHARED_THREAD_ID = "5d1f0c1e-7a57-4c0d-9e61-a6e17d10a9e7"
 const ASSISTANT = "agent"
 
 /** FNV-1a, 32 bits, from a seed: four of them make a thread id. */
@@ -49,7 +49,7 @@ export function threadIdFor(login: string): string {
 }
 
 /** The thread of whoever is signed in; the shared one when nobody is. */
-export function useThreadId(): string {
+function useThreadId(): string {
   const session = useSession()
   return session?.kind === "signed-in"
     ? threadIdFor(session.login)

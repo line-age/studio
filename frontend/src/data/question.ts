@@ -78,7 +78,7 @@ export function refWords(
 }
 
 /** Sections attached by the pipeline or group they were picked from. */
-export interface SectionsAttached {
+interface SectionsAttached {
   pipelineId: string
   sectionIds: readonly string[] | "all"
 }

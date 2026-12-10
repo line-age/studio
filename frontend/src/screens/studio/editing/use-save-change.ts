@@ -10,7 +10,7 @@ import { useStudioData } from "../studio-data"
 import { useWords } from "../words-context"
 
 /** Why a save failed, as a modal's alert says it (Figma `471:17432`). */
-export function failureOf(
+function failureOf(
   error: unknown,
   w: NetworkWords = GAS_WORDS
 ): EditModalFailure {

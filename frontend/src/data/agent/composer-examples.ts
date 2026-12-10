@@ -10,7 +10,7 @@ import examples from "./composer-examples.json"
  * read as a change and each "ask" is not; a test here keeps the two one.
  */
 
-export type AttachedKind = "none" | "section" | "sections" | "pipeline"
+type AttachedKind = "none" | "section" | "sections" | "pipeline"
 
 /** What is attached, as the examples are chosen by it. */
 export function attachedKind(
