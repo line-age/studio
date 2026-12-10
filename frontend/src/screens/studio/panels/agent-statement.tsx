@@ -15,6 +15,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import type { AgentAnswerRef, AgentStatement } from "@/data/agent/answer"
+import { isCitationRole } from "@/data/schema"
 
 import { AgentFoundSet } from "./agent-found-set"
 import { AgentChangeCard } from "./agent-change-card"
@@ -201,6 +202,8 @@ const STATE_BADGE: Record<
 /** What the source does for the claim, in Studio's words ("Shown on", "States"). */
 function roleLine(claim: AgentAnswerRef): string | null {
   const year = claim.as_of?.match(/^\d{4}/)?.[0]
+  // No role, or one Studio has no words for yet: no line.
+  if (!isCitationRole(claim.role)) return null
   switch (claim.role) {
     case "map_shows":
       return year ? `Shown on this map, as of ${year}` : "Shown on this map"
@@ -211,7 +214,7 @@ function roleLine(claim: AgentAnswerRef): string | null {
     case "confirms":
       return "Confirms it"
     default:
-      return null
+      return assertNever(claim.role)
   }
 }
 

@@ -111,11 +111,7 @@ export function statusCounts(
  * sufficient data and none is in a pipeline. Anything mixed is In progress.
  */
 export function groupStatus(counts: StatusCounts): SectionStatus {
-  const total =
-    counts["not-started"] +
-    counts["in-progress"] +
-    counts.sufficient +
-    counts.done
+  const total = STATUSES.reduce((sum, status) => sum + counts[status], 0)
   if (total === 0 || counts["not-started"] === total) return "not-started"
   if (counts.done === total) return "done"
   if (counts.sufficient === total) return "sufficient"

@@ -1,3 +1,5 @@
+import { assertNever } from "@/lib/assert-never"
+
 import { claimsWith, ownDetail, type DetailLookup } from "./detail"
 import {
   withClaims,
@@ -406,8 +408,14 @@ export function inverseOf(
       return [...back([...change.add, ...change.remove])]
     case "edit-pipeline":
       return rejected
-    default:
+    // A decision is not undone this way (see above).
+    case "reject-claims":
+    case "decide-pipeline":
+    case "decide-end":
+    case "decide-claim":
       return []
+    default:
+      return assertNever(change)
   }
 }
 
