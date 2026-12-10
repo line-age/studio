@@ -21,7 +21,7 @@ SITES_SHOWN = 5
 
 def read(path: Path, since: datetime) -> list[dict[str, Any]]:
     """The log's flags from `since` on; a line that is not a flag is skipped."""
-    out = []
+    out: list[dict[str, Any]] = []
     if not path.exists():
         return out
     for line in path.read_text(encoding="utf-8").splitlines():

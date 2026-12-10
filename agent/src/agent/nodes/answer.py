@@ -4,7 +4,7 @@ once. A change asked in words is code's card, with no model."""
 import re
 from typing import Any
 
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolCall, ToolMessage
 from langchain_core.runnables import RunnableConfig
 
 from src.agent.deps import Deps
@@ -19,6 +19,7 @@ from src.answer.grounding import problems_of, reads_from
 from src.answer.render import (
     ASKED_LIST,
     FIXED_LINES,
+    Read,
     Unfillable,
     earlier_handle,
     failure,
@@ -30,7 +31,7 @@ from src.answer.render import (
 from src.answer.schemas import NETWORKS, Answer, Draft, DraftRef, Question, Ref, Statement
 from src.answer.tracer import name_tracers
 from src.clients import model_errors
-from src.clients.store_client import StoreError
+from src.clients.store_client import StoreError, object_in
 from src.config import (
     CONTEXT_FOR,
     HISTORY_ANSWER_CHARS,
@@ -136,7 +137,7 @@ def _ask_again(
     seen: int,
     blocked: list[list[str]],
     steps: Steps,
-) -> dict:
+) -> dict[str, Any]:
     """An earlier question asked again (R16): its attached things read now and answered
     as that question was, under code's line saying so. The earlier question is put to
     `answer` as if it were new; it is never kept in the thread."""
@@ -182,41 +183,31 @@ def _read_attached(
             )
         )
     )
-    calls = [
-        {
-            "name": "read_feature",
-            "args": {"feature_id": fid},
-            "id": f"read_{n}",
-            "type": "tool_call",
-        }
+    calls: list[ToolCall] = [
+        ToolCall(name="read_feature", args={"feature_id": fid}, id=f"read_{n}", type="tool_call")
         for n, fid in enumerate(ids)
     ] + [
-        {
-            "name": "read_context",
-            "args": {"section_id": fid},
-            "id": f"context_{n}",
-            "type": "tool_call",
-        }
+        ToolCall(name="read_context", args={"section_id": fid}, id=f"context_{n}", type="tool_call")
         for n, fid in enumerate(sections[:CONTEXT_FOR])
     ]
     if len(sections) > 1:
         # Several sections: what they share and where they differ, worked out once.
         calls.append(
-            {
-                "name": "sections_together",
-                "args": {"section_ids": sections},
-                "id": "together_0",
-                "type": "tool_call",
-            }
+            ToolCall(
+                name="sections_together",
+                args={"section_ids": sections},
+                id="together_0",
+                type="tool_call",
+            )
         )
     # An attached pipeline: its sections, counted and taken together, worked out once.
     calls += [
-        {
-            "name": "pipeline_sections",
-            "args": {"pipeline_id": i.id},
-            "id": f"members_{n}",
-            "type": "tool_call",
-        }
+        ToolCall(
+            name="pipeline_sections",
+            args={"pipeline_id": i.id},
+            id=f"members_{n}",
+            type="tool_call",
+        )
         for n, i in enumerate(question.about)
         if i.kind == "pipeline" and i.id
     ]
@@ -232,7 +223,7 @@ def _all_gone(question: Question, artifacts: list[dict[str, Any]]) -> bool:
     return bool(attached) and set(attached) <= gone
 
 
-def _point_unknowns_at_the_attached_thing(draft: Draft, question: Question, read) -> None:
+def _point_unknowns_at_the_attached_thing(draft: Draft, question: Question, read: Read) -> None:
     """An unknown is about the one thing attached. When the model left out which, code
     names it: the attached section or pipeline, if it was read. The check still decides
     whether store really holds nothing there."""
@@ -276,7 +267,9 @@ def _cut_off(error: Exception) -> bool:
     return getattr(message, "response_metadata", {}).get("stop_reason") == "max_tokens"
 
 
-def _zoom(deps: Deps, question: Question, place: str, message: HumanMessage, seen: int) -> dict:
+def _zoom(
+    deps: Deps, question: Question, place: str, message: HumanMessage, seen: int
+) -> dict[str, Any]:
     """Move the map where the person said. No model; store is read only for a town
     whose name is in several states."""
     from src.worked_out import network
@@ -293,10 +286,10 @@ def _zoom(deps: Deps, question: Question, place: str, message: HumanMessage, see
     return finish(Answer(statements=[statement]), message, [], seen)
 
 
-def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
+def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     store, cite = deps.store, deps.cite
     seen = len(state["messages"])
-    cite_state = state.get("cite") or {}
+    cite_state = object_in(state, "cite")
     steering = cite_flow.latest_section(cite_state) if cite is not None else None
     message = last_message(state)
     # What `read` fetched for this question, if this process ran it: taken at once,
@@ -456,7 +449,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
         steps.start("Checking the answer")
         draft = result.get("structured_response")
         read = reads_from(artifacts)
-        read.findings = cite_state.get("findings") or {}
+        read.findings = object_in(cite_state, "findings")
         read.asked_about = to_read(question, steering)
         read.words = question.words
         read.earlier = [q.words for q in earlier]
@@ -520,7 +513,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
                 rendered.statements.append(change)
             out = finish(rendered, message, tools, seen, blocked, steps=steps)
             if ways:
-                out["cite"] = {**cite_state, "ways": {**(cite_state.get("ways") or {}), **ways}}
+                out["cite"] = {**cite_state, "ways": {**object_in(cite_state, "ways"), **ways}}
             return out
         blocked.append(
             [

@@ -21,12 +21,12 @@ def change_offer(
     message: HumanMessage,
     taken: Prefetched | None,
     seen: int,
-) -> dict:
+) -> dict[str, Any]:
     """The card for a change asked for in words, or its fixed line. Reads what is
     attached and, for a pipeline named in the words, store's pipelines. No model."""
     store = deps.store
 
-    def say(statement: Statement, steps=None) -> dict:
+    def say(statement: Statement, steps: Steps | None = None) -> dict[str, Any]:
         return finish(Answer(statements=[statement]), message, [], seen, steps=steps)
 
     section_ids = list(dict.fromkeys(i.id for i in question.about if i.id and i.kind == "section"))
@@ -45,7 +45,7 @@ def change_offer(
         return say(failure(STORE_FAILURES.get(error.kind, "store_unreachable")).statements[0])
 
     def names(ids: list[str]) -> dict[str, str]:
-        out = {}
+        out: dict[str, str] = {}
         for fid in dict.fromkeys(ids):
             try:
                 out[fid] = feature_name(store.feature(fid))

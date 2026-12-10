@@ -12,7 +12,7 @@ from src.clients.store_client import StoreError
 from src.config import MAX_ATTACHED, MAX_QUESTION_CHARS
 
 
-def read(deps: Deps, state: AgentState) -> dict:
+def read(deps: Deps, state: AgentState) -> dict[str, Any]:
     """Say what is being read before the model starts: the attached features and
     their pipelines, read in parallel (fast), then what comes next. Studio shows
     these while the answer is worked on; `answer` reads again for itself, so

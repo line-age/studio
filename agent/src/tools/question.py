@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from langchain.tools import ToolRuntime
-from langchain_core.messages import ToolMessage
+from langchain_core.messages import ToolCall, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
 
@@ -50,7 +50,7 @@ def runtime_for(
 
 
 def run_tool(
-    tool: BaseTool, call: dict[str, Any], context: QuestionContext, config: RunnableConfig
+    tool: BaseTool, call: ToolCall, context: QuestionContext, config: RunnableConfig
 ) -> ToolMessage:
     """Run one tool call outside the loop, as the loop would, with the question's
     context: for reading what is attached before the model starts."""

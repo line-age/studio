@@ -1,9 +1,16 @@
 """The model loop: built once, when the graph is; each question passes its own context."""
 
+# pyright: reportUnknownMemberType=false, reportUnknownVariableType=false
+# pyright: reportMissingTypeStubs=false
+# (The edge with LangGraph: its own signatures carry Unknown, as CachePolicy[Unknown] and
+# BaseCheckpointSaver[Unknown], so every add_node, compile and create_agent reads as
+# partly unknown. What this file passes in and gets back is typed.)
+
 from typing import Any
 
 from langchain.agents import create_agent
 from langchain.agents.structured_output import ProviderStrategy
+from langgraph.graph.state import CompiledStateGraph
 
 from src.answer.schemas import Draft
 from src.middleware.limits import loop_middleware
@@ -12,7 +19,7 @@ from src.tools import TOOLS
 from src.tools.question import QuestionContext
 
 
-def build_loop(model: Any):
+def build_loop(model: Any) -> CompiledStateGraph[Any, QuestionContext, Any, Any]:
     return create_agent(
         model,
         tools=TOOLS,

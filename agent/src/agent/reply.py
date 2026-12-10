@@ -8,6 +8,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from src.agent.question import last_message
 from src.answer.render import as_text, feature_name
 from src.answer.schemas import Answer, Statement
+from src.clients.store_client import objects_in
 
 STORE_FAILURES = {"unreachable": "store_unreachable", "refused": "store_refused"}
 
@@ -89,7 +90,7 @@ def finish(
     seen: int,
     blocked: list[list[str]] | None = None,
     steps: Steps | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """The end of a turn: the checked answer, on its own message and in the state."""
     answer.checked = True
     return {
@@ -116,12 +117,12 @@ def finish(
     }
 
 
-def replace_reply(state: Any, statements: list[Statement], **more) -> dict:
+def replace_reply(state: Any, statements: list[Statement], **more: Any) -> dict[str, Any]:
     """The question's answer, with these statements, replacing the reply it already
     has (one message per question, by id)."""
     question = last_message(state)
     answer_ = Answer(checked=True, statements=statements)
-    steps = [{**item, "done": True} for item in state.get("steps") or []]
+    steps = [{**item, "done": True} for item in objects_in(state, "steps")]
     return {
         "messages": [
             AIMessage(
