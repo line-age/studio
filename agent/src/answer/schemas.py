@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.agent.config import CITE_PAGE_READS, CITE_WEB_SEARCHES
+from src.config import CITE_PAGE_READS, CITE_WEB_SEARCHES
 
 CONTRACT_VERSION = 3
 

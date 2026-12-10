@@ -7,10 +7,10 @@ import json
 import pytest
 
 from evals.world import FakeStore, load_world
-from src.agent.config import ROOT
 from src.agent.graph import build_graph
 from src.answer.schemas import Answer
 from src.clients import value_rules
+from src.config import ROOT
 from src.tools.network import NO_SUMMARY, WhereArg
 from src.worked_out import facts, network
 from tests.support import bound_tools, scripted, studio_message

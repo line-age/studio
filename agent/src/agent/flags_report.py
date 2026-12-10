@@ -14,7 +14,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from src.agent.config import load
+from src.config import load
 
 SITES_SHOWN = 5
 

@@ -1,7 +1,7 @@
 # cite: the search engine
 
 How one section becomes checked citations. The Agent runs it in its own process when a
-person presses Search (`src/clients/cite_local.py`); nothing else calls it. Read this
+person presses Search (`src/cite/local.py`); nothing else calls it. Read this
 before changing its nodes, tools, verifier, confidence or web source.
 
 It was a service of its own until 2026-12-05; it moved here unchanged, so its code
@@ -231,7 +231,7 @@ static `result.html`.
 
 ## How the Agent runs it
 
-`LocalCite` (`src/clients/cite_local.py`) starts one search at a time in a worker
+`LocalCite` (`src/cite/local.py`) starts one search at a time in a worker
 thread: `graph.stream({"section": ...}, stream_mode=["custom", "values"])`. Progress
 lines become the search's steps; the last state's `result` is what `report_cite_search`
 reads (`src/flows/cite_result.py`, against `contract/cite-result.schema.json`). The

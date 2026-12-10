@@ -7,13 +7,13 @@ from typing import Any
 
 from langchain.chat_models import init_chat_model
 
-from src.agent.config import CITE_POLL_SECONDS, load
 from src.agent.loop import build_loop
 from src.agent.prefetch import Prefetched
+from src.cite.local import LocalCite
 from src.clients import store_writer
-from src.clients.cite_local import LocalCite
 from src.clients.cite_service import CiteService
 from src.clients.store_client import StoreClient
+from src.config import CITE_POLL_SECONDS, load
 
 UNSET: Any = object()
 

@@ -2,7 +2,6 @@
 
 from typing import Any
 
-from src.agent.config import MAX_ATTACHED, MAX_QUESTION_CHARS
 from src.agent.deps import Deps
 from src.agent.prefetch import Prefetched
 from src.agent.question import last_message, question_of, to_read
@@ -10,6 +9,7 @@ from src.agent.reply import read_words
 from src.agent.state import AgentState
 from src.answer.render import feature_name
 from src.clients.store_client import StoreError
+from src.config import MAX_ATTACHED, MAX_QUESTION_CHARS
 
 
 def read(deps: Deps, state: AgentState) -> dict:

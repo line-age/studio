@@ -6,7 +6,6 @@ import uuid
 from typing import Any
 
 from src.agent import flags
-from src.agent.config import CITE_STEPS
 from src.agent.deps import Deps
 from src.agent.question import people_words
 from src.agent.reply import STORE_FAILURES, finish, replace_reply
@@ -15,6 +14,7 @@ from src.answer.render import FIXED_LINES
 from src.answer.schemas import Answer, Ref, RuledOut, SearchOffer, Statement, YearsBasis
 from src.clients.cite_service import CiteBusy
 from src.clients.store_client import StoreError
+from src.config import CITE_STEPS
 from src.flows import change_flow, cite_flow, cite_input
 from src.flows.cite_result import CiteResult
 from src.tools.views import with_merged

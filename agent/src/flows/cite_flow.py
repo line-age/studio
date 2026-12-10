@@ -12,13 +12,19 @@
   code writes ("Cite so far"), never through old messages.
 """
 
-import calendar
 import datetime as dt
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from src.answer.finding import (
+    IN_STORE_WORDS,
+    day_of,
+    finding_sentence,
+    finding_statement,
+    reference,
+)
 from src.answer.render import Read, one_full_stop, value_words
 from src.answer.schemas import (
     DraftStatement,
@@ -34,11 +40,6 @@ from src.flows.cite_result import CiteClaim, CiteResult, CiteSearchStep
 from src.worked_out.context import route_lines
 from src.worked_out.places import towns_along
 
-# Agreed words (plan D13). Evals match them exactly.
-FOUND = "Found, not in store"
-IN_DOUBT = "Found, in doubt"
-# Below cite's cut-off, or its reviewer was not sure: shown with its source, never proposed.
-LEAD = "A lead, not a finding"
 # Each check behind the confidence, as a person reads it.
 CHECK_WORDS = {
     "quote_on_page": "The quote is on the page, word for word",
@@ -47,9 +48,6 @@ CHECK_WORDS = {
     "date_fits": "The date fits the years searched",
     "second_source": "A second source says the same",
 }
-# Found again: store already holds it (as accepted, a candidate or rejected).
-FOUND_IN_STORE = "Found, already in store as {status}"
-IN_STORE_WORDS = {"accepted": "accepted", "candidate": "a candidate", "rejected": "rejected"}
 CITE_LINES = {
     "ask_places": (
         "Which towns does it run between or through? I search the journals by place names. "
@@ -265,11 +263,6 @@ def _span(years: list[int] | None) -> tuple[int, int]:
 # The words -------------------------------------------------------------------------------
 
 
-def _day(iso: str) -> str:
-    day = dt.date.fromisoformat(iso[:10])
-    return f"{day.day} {calendar.month_name[day.month]} {day.year}"
-
-
 def _years(window: tuple[int, int] | list[int] | None) -> str:
     if not window:
         return "the years nearest the first map that shows it"
@@ -326,32 +319,11 @@ DATE_WORDS = {
 }
 
 
-def reference(f: Finding) -> str:
-    """Where it was found: the document, its date when it has one and is not already in
-    the title, and the source."""
-    dated = f", {_day(f.date)}" if f.date and f.date not in f.title else ""
-    return f"{f.title}{dated} ({f.source})"
-
-
-def finding_sentence(f: Finding, subject: str) -> str:
-    if f.in_store:
-        lead = FOUND_IN_STORE.format(status=IN_STORE_WORDS[f.in_store])
-    elif f.lead:
-        lead = LEAD
-    else:
-        lead = IN_DOUBT if f.flags else FOUND
-    if f.attribute == "built":
-        said = f"{subject}, {f.date_words}"
-    else:
-        said = f"{f.value} as the {f.attribute} of {subject}, {f.date_words}"
-    return one_full_stop(f"{lead}: {said}. {reference(f)}. Confidence {f.confidence:.2f}.")
-
-
 def _date_words(claim: CiteClaim, printed: dt.date | None) -> str:
     if claim.attribute == "YearConstructed":
         year = claim.normalized.get("year") or claim.value
         return DATE_WORDS[claim.date_sense].format(year=year)
-    return f"as of {_day(printed.isoformat())}" if printed else "in an undated document"
+    return f"as of {day_of(printed.isoformat())}" if printed else "in an undated document"
 
 
 def _not_proposable(claim: CiteClaim, printed: dt.date | None, cutoff: float | None) -> str | None:
@@ -468,28 +440,6 @@ def held_in_store(record: dict[str, Any], features: list[dict[str, Any]]) -> dic
                 if cited_text and any(b.startswith(year) for b in bounds):
                     return claim
     return None
-
-
-def finding_statement(
-    record: dict[str, Any], read: Read | None, names: dict[str, str]
-) -> Statement:
-    """A finding as shown: code's sentence, the passage, and the section it is about."""
-    finding = Finding.model_validate(record["finding"])
-    subject = names.get(finding.section_id) or "the section"
-    return Statement(
-        kind="finding",
-        text=finding_sentence(finding, subject),
-        refs=[
-            Ref(
-                type="feature",
-                id=finding.section_id,
-                label=subject,
-                source=reference(finding),
-            )
-        ],
-        attribute={"built": "status"}.get(finding.attribute, finding.attribute),
-        finding=finding,
-    )
 
 
 def report(

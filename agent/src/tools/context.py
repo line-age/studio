@@ -8,9 +8,9 @@ from typing import Any
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 
-from src.agent.config import CONTEXT_FOR
 from src.answer.render import feature_name, is_traced_as_gone
 from src.clients.store_client import StoreError
+from src.config import CONTEXT_FOR
 from src.tools.handles import Handles
 from src.tools.question import QuestionContext
 from src.tools.views import not_found, own_claims, with_merged

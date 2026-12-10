@@ -95,7 +95,7 @@ agent/
 │   ├── answer/              # schemas, render, prose, grounding
 │   ├── worked_out/          # context, geometry, leads, pack, together, network, states, places
 │   ├── flows/               # change_flow, cite_flow, cite_input, cite_result
-│   ├── clients/             # store_client, store_writer, cite_service, cite_local, value_rules
+│   ├── clients/             # store_client, store_writer, cite_service, value_rules
 │   └── cite/                # the search engine, run in this process (its README)
 ├── contract/                # JSON Schemas shared with Studio, store and cite
 ├── data/                    # US places and states

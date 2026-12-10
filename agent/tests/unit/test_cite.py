@@ -10,6 +10,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from evals import world as fake_cite
 from evals.world import FakeCite, FakeStore, load_world
 from src.agent.graph import build_graph
+from src.answer import finding as finding_words
 from src.answer.schemas import Answer, Ref
 from src.flows import cite_flow
 from src.flows.cite_flow import CITE_LINES
@@ -123,7 +124,7 @@ def test_ask_and_find_shows_the_finding_in_codes_words(world):
     assert answer.checked and kinds(out)[:2] == ["citation_request", "finding"]
     assert answer.statements[0].text.startswith("Searching our sources on the web for the owner of")
     finding = answer.statements[1]
-    assert finding.text.startswith(f"{cite_flow.FOUND}: Example Pipe Line Co. as the owner")
+    assert finding.text.startswith(f"{finding_words.FOUND}: Example Pipe Line Co. as the owner")
     assert finding.finding.handle == "F1" and finding.finding.places_given == [
         "Sampleton",
         "Exampleville",
@@ -254,7 +255,7 @@ def test_sources_that_disagree_are_shown_side_by_side_and_doubt_has_its_reasons(
     out = chat.ask("Find the diameter, through Sampleton.", [s01])
     statements = Answer.model_validate(out["answer"]).statements
     found = [s for s in statements if s.kind == "finding"]
-    assert [f.text.split(":")[0] for f in found] == [cite_flow.FOUND, cite_flow.LEAD]
+    assert [f.text.split(":")[0] for f in found] == [finding_words.FOUND, finding_words.LEAD]
     assert [f.flag for f in found[1].finding.flags] == ["judge_unclear"]
     # The reviewer was not sure: a lead, never proposed, whatever it scores.
     assert found[1].finding.lead and not found[1].finding.proposable
@@ -298,7 +299,7 @@ def test_a_build_date_found_as_by_is_shown_and_cannot_be_proposed(world):
     out = chat.ask("When was it built? Through Sampleton.", [s01])
     finding = next(s for s in out["answer"]["statements"] if s["kind"] == "finding")
     assert (
-        finding["text"].startswith(f"{cite_flow.FOUND}: section ")
+        finding["text"].startswith(f"{finding_words.FOUND}: section ")
         and "built by 1929" in finding["text"]
     )
     assert finding["finding"]["proposable"] is False
@@ -649,7 +650,7 @@ def test_a_lead_is_shown_with_its_source_and_is_never_proposed(world):
     out = chat.ask("Find the owner, through Sampleton.", [s01])
     finding = next(s for s in out["answer"]["statements"] if s["kind"] == "finding")
     f = finding["finding"]
-    assert finding["text"].startswith(f"{cite_flow.LEAD}: Other Gas Co. as the owner of")
+    assert finding["text"].startswith(f"{finding_words.LEAD}: Other Gas Co. as the owner of")
     assert "in an undated document" in finding["text"]
     assert finding["text"].endswith("Confidence 0.40.")
     assert (f["lead"], f["proposable"], f["date"]) == (True, False, None)

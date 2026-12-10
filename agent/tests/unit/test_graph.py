@@ -6,16 +6,16 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langgraph.checkpoint.memory import InMemorySaver
 
 from evals.world import FakeStore, load_world
-from src.agent.config import (
+from src.agent.graph import build_graph
+from src.answer.render import FIXED_LINES
+from src.answer.schemas import Answer
+from src.config import (
     RETIRED_TRACING,
     TRACING_VARIABLES,
     TracingNotAllowed,
     refuse_undecided_tracing,
     tracing_environment,
 )
-from src.agent.graph import build_graph
-from src.answer.render import FIXED_LINES
-from src.answer.schemas import Answer
 from tests.support import scripted, studio_message
 
 
@@ -317,7 +317,7 @@ def test_the_agents_address_wins_over_a_project_left_in_the_shell(tmp_path, monk
 def test_the_example_env_addresses_traces_to_the_agent_and_leaves_tracing_off():
     from dotenv import dotenv_values
 
-    from src.agent.config import ROOT
+    from src.config import ROOT
 
     example = dotenv_values(ROOT / ".env.example")
     assert example["AGENT_TRACING"] == "false"
@@ -555,7 +555,7 @@ def test_a_model_that_keeps_calling_tools_is_stopped_after_a_few_calls(world):
     """A loop with no limit once made hundreds of model calls for one question."""
     from langchain_core.messages import AIMessage
 
-    from src.agent import config as agent_module
+    from src import config as agent_module
     from tests.support import ScriptedModel
 
     made = []
@@ -584,7 +584,7 @@ def test_a_model_that_keeps_calling_tools_is_stopped_after_a_few_calls(world):
 def test_past_the_tool_limit_the_model_answers_from_what_it_has(world):
     """A real question died after twelve tool calls with nothing written: the limit ended
     the loop. Now a call past the limit is refused and the next draft is the answer."""
-    from src.agent import config as agent_module
+    from src import config as agent_module
 
     s01 = world["codes"]["s01"]
     again = [("find_sections", {})]
@@ -665,7 +665,7 @@ def test_past_the_tool_limit_the_model_may_call_no_tool_so_it_answers(world):
     from langchain_core.outputs import ChatGeneration, ChatResult
     from pydantic import PrivateAttr
 
-    from src.agent import config as agent_module
+    from src import config as agent_module
     from src.middleware.limits import NO_TOOLS
     from tests.support import ScriptedModel
 

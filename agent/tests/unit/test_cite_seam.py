@@ -11,7 +11,7 @@ import time
 import pytest
 
 from evals.world import FakeCite
-from src.clients.cite_local import LocalCite
+from src.cite.local import LocalCite
 from src.clients.cite_service import IDLE_SECONDS, MAX_SECONDS, CiteBusy
 from src.clients.cite_service import Run as _Run
 from tests.cite import support as cite_support

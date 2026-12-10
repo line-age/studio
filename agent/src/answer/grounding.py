@@ -321,7 +321,7 @@ def answer_problems(answer: Answer, read: Read) -> list[str]:
 
 def finding_problems(n: int, statement: Any, read: Read) -> list[str]:
     """A finding shown again is exactly the one cite found: same passage, same sentence."""
-    from src.flows.cite_flow import finding_statement
+    from src.answer.finding import finding_statement
 
     record = read.findings.get(statement.finding.handle) if statement.finding else None
     if record is None:

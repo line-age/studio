@@ -7,14 +7,6 @@ from typing import Any
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 
-from src.agent.config import (
-    CONTEXT_FOR,
-    HISTORY_ANSWER_CHARS,
-    HISTORY_QUESTION_CHARS,
-    HISTORY_TURNS,
-    MAX_ATTACHED,
-    MAX_QUESTION_CHARS,
-)
 from src.agent.deps import Deps
 from src.agent.nodes.change import change_offer
 from src.agent.nodes.cite import with_search
@@ -39,6 +31,14 @@ from src.answer.schemas import NETWORKS, Answer, Draft, DraftRef, Question, Ref,
 from src.answer.tracer import name_tracers
 from src.clients import model_errors
 from src.clients.store_client import StoreError
+from src.config import (
+    CONTEXT_FOR,
+    HISTORY_ANSWER_CHARS,
+    HISTORY_QUESTION_CHARS,
+    HISTORY_TURNS,
+    MAX_ATTACHED,
+    MAX_QUESTION_CHARS,
+)
 from src.flows import change_flow, cite_flow, view_flow, ways_on
 from src.prompts.retry import RETRY
 from src.tools import BY_NAME

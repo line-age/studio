@@ -18,8 +18,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from src.agent.config import CITE_WINDOW_YEARS
 from src.answer.render import Unfillable, value_words
+from src.config import CITE_WINDOW_YEARS
 from src.flows.cite_networks import cite_network
 from src.worked_out import geometry, places
 from src.worked_out.context import Editions, first_shown, route_lines

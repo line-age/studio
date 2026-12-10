@@ -12,7 +12,7 @@ import json
 import re
 from typing import Any
 
-from src.agent.config import ROOT
+from src.config import ROOT
 
 CONTRACT = json.loads((ROOT / "contract" / "attribute-rules.json").read_text())
 RULES: dict[str, dict[str, Any]] = {a["key"]: a for a in CONTRACT["attributes"]}

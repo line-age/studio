@@ -364,7 +364,7 @@ def test_an_offer_for_a_section_not_attached_fails_the_case(world):
 def test_every_example_the_message_box_offers_is_read_as_it_means():
     import json
 
-    from src.agent.config import ROOT
+    from src.config import ROOT
 
     examples = json.loads((ROOT / "contract" / "composer-examples.json").read_text())
     for attached in ("none", "section", "sections", "pipeline"):

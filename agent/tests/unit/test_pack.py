@@ -4,9 +4,9 @@ the pack read out as a brief says only what the pack holds."""
 import json
 
 from evals.world import FakeStore, load_world
-from src.agent.config import ROOT
 from src.answer.render import short_id
 from src.answer.schemas import SectionPack
+from src.config import ROOT
 from src.worked_out.pack import brief
 from tests.support import bound_tools
 

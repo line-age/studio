@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 # The service's folder (agent/), where .env, contract/ and data/ live.
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 
 MAX_QUESTION_CHARS = 4000
 
@@ -132,7 +132,7 @@ def load() -> Settings:
     )
 
 
-FLAGS_LOG = Path(__file__).resolve().parents[2] / ".flags" / "flags.jsonl"
+FLAGS_LOG = Path(__file__).resolve().parents[1] / ".flags" / "flags.jsonl"
 
 
 def _flags_log(value: str) -> Path | None:

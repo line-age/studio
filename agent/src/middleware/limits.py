@@ -7,7 +7,7 @@ from langchain.agents.middleware import (
 )
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 
-from src.agent.config import MODEL_CALLS, TOOL_CALLS
+from src.config import MODEL_CALLS, TOOL_CALLS
 
 
 def loop_middleware() -> list:
