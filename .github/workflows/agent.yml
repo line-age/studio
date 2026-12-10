@@ -1,17 +1,19 @@
 name: agent
 
+# No path filter: the Agent's tests read files in frontend/ (the network words),
+# and a required check has to report on every pull request. Job names are unique
+# across workflows, since branch protection requires checks by name.
 on:
   push:
     branches: [main]
-    paths: ["agent/**", ".github/workflows/agent.yml"]
   pull_request:
-    paths: ["agent/**", ".github/workflows/agent.yml"]
 
 permissions:
   contents: read
 
 jobs:
   check:
+    name: agent-check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -31,3 +33,14 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest -q
+
+  image:
+    name: agent-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # The image the Agent service runs from; nothing is pushed.
+      - run: docker build --tag lineage-studio-agent:ci agent
