@@ -6,16 +6,24 @@ the people who asserted the section's accepted route). The name is shown to the 
 and kept in the thread; the model's view of earlier turns (`as_text`) never holds it.
 """
 
+from typing import Protocol
+
 from src.answer.render import TRACER_SLOT
 from src.answer.schemas import Answer
-from src.clients.store_client import StoreClient, StoreError
+from src.clients.store_client import StoreError
+
+
+class Tracers(Protocol):
+    """What this reads of store: StoreClient.tracers, or a test's stand-in."""
+
+    def tracers(self, feature_id: str) -> list[str]: ...
 
 
 def _names(people: list[str]) -> str:
     return people[0] if len(people) == 1 else ", ".join(people[:-1]) + " and " + people[-1]
 
 
-def name_tracers(answer: Answer, store: StoreClient) -> Answer:
+def name_tracers(answer: Answer, store: Tracers) -> Answer:
     """`answer` with each `traced` statement's slot filled, or saying why it cannot be."""
     for statement in answer.statements:
         if statement.kind != "traced" or TRACER_SLOT not in statement.text:

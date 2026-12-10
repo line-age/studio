@@ -183,7 +183,8 @@ def test_a_rule_on_a_value_joins_the_other_rules(world):
     ],
 )
 def test_a_rule_the_rules_file_refuses_finds_nothing_and_says_what_is_allowed(args, line):
-    said = network.where_named(*args, "gas")
+    attribute, comparison, value, value_to = args
+    said = network.where_named(attribute, comparison, value, value_to, "gas")
 
     assert isinstance(said, str) and said.startswith(line)
 

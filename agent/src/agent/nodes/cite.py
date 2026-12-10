@@ -23,7 +23,7 @@ from src.worked_out import context
 
 def _replace_request(state: AgentState, line: str) -> list[Statement]:
     """The answer so far, its "Searching..." line replaced by `line`."""
-    statements = Answer.model_validate(state["answer"]).statements
+    statements = Answer.model_validate(state.get("answer")).statements
     return [
         Statement(kind="citation_request", text=line, refs=st.refs)
         if st.kind == "citation_request" and st.request is not None
@@ -217,14 +217,14 @@ def _service(deps: Deps) -> CiteService:
 
 def _job(state: AgentState) -> dict[str, Any]:
     """The search a search node follows: set by start_cite_search before the others run."""
-    job = state["cite_job"]
+    job = state.get("cite_job")
     if job is None:
         raise ValueError("a search node was reached with no search")
     return job
 
 
 def start_cite_search(deps: Deps, state: AgentState) -> dict:
-    job = dict(state["cite_job"] or {})
+    job = dict(state.get("cite_job") or {})
     ask = ask_of(job)
 
     def stop(line: str) -> dict:
@@ -266,7 +266,7 @@ def start_cite_search(deps: Deps, state: AgentState) -> dict:
         st.model_copy(update={"text": cite_flow.looking_line(asked, job["subject"])})
         if st.kind == "citation_request" and st.request is not None
         else st
-        for st in Answer.model_validate(state["answer"]).statements
+        for st in Answer.model_validate(state.get("answer")).statements
     ]
     if job.get("offer") in (cite_state.get("offers") or {}):
         offers = dict(cite_state["offers"])
@@ -357,7 +357,7 @@ def report_cite_search(deps: Deps, state: AgentState) -> dict:
     if runs:
         runs[-1] = {**runs[-1], "outcome": outcome}
     cite_state |= {"runs": runs, "findings": findings}
-    statements = Answer.model_validate(state["answer"]).statements
+    statements = Answer.model_validate(state.get("answer")).statements
     return replace_reply(
         state,
         [*statements, *report],

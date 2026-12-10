@@ -3,6 +3,7 @@ import socket
 
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 
 from evals.world import FakeStore, load_world
@@ -205,7 +206,7 @@ def test_a_stopped_run_does_not_leave_the_last_answer_against_the_new_question(w
     model = scripted([("read_feature", {"feature_id": s01})], unknown_owner(s01))
     graph = build_graph(store=FakeStore(world).client(), model=model)
     graph.checkpointer = InMemorySaver()
-    thread = {"configurable": {"thread_id": "t"}}
+    thread: RunnableConfig = {"configurable": {"thread_id": "t"}}
     ask(world, None, "Who owns this section?", [s01], graph=graph, config=thread, msg_id="q1")
     graph.invoke(
         {"messages": [HumanMessage("second", id="q2")]}, thread, interrupt_after=["take_question"]
@@ -612,7 +613,7 @@ def test_questions_asked_at_once_each_keep_their_own_reads(world):
 
         def _generate(self, messages, stop=None, run_manager=None, **kwargs):
             read = next(m for m in messages if isinstance(m, ToolMessage))
-            handle = next(c["id"] for c in json.loads(read.content)["claims"] if stated(c))
+            handle = next(c["id"] for c in json.loads(str(read.content))["claims"] if stated(c))
             draft = {
                 "statements": [
                     {

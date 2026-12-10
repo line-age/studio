@@ -37,7 +37,7 @@ def handler_for(store: FakeStore) -> type[BaseHTTPRequestHandler]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     parser.add_argument("--world", default="small")
     parser.add_argument("--port", type=int, default=47191)
     args = parser.parse_args()

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import pytest
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 
 from evals.world import FakeCite, FakeStore, load_world
@@ -64,7 +65,7 @@ class Chat:
         if action:
             question["action"] = action
         message = studio_message(words, question, id=f"q{self.n}")
-        config = {"configurable": {"thread_id": "t1"}, "recursion_limit": 200}
+        config: RunnableConfig = {"configurable": {"thread_id": "t1"}, "recursion_limit": 200}
         return self.graph.invoke({"messages": [message]}, config)
 
 
@@ -229,7 +230,9 @@ def _messages(path: Path) -> list[str]:
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             return node.value
         if isinstance(node, ast.JoinedStr):
-            return "".join(v.value if isinstance(v, ast.Constant) else "{}" for v in node.values)
+            return "".join(
+                str(v.value) if isinstance(v, ast.Constant) else "{}" for v in node.values
+            )
         return None
 
     out = []

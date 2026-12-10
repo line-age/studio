@@ -4,12 +4,13 @@ model. On the small world every route is asserted by its tracer, "Jordan Sample"
 import copy
 
 import pytest
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.render import Read, Unfillable, as_text, render_statement
-from src.answer.schemas import Answer, DraftStatement, Statement
+from src.answer.schemas import Answer, DraftRef, DraftStatement, Ref, Statement
 from src.answer.tracer import name_tracers
 from src.clients.store_client import StoreError
 from tests.support import recording, studio_message
@@ -50,7 +51,7 @@ def world():
 def chat(world, model):
     graph = build_graph(store=FakeStore(world).client(), model=model)
     graph.checkpointer = InMemorySaver()
-    config = {"configurable": {"thread_id": "t"}}
+    config: RunnableConfig = {"configurable": {"thread_id": "t"}}
 
     def ask(words, about, n):
         question = {"words": words, "about": [{"kind": "section", "id": i} for i in about]}
@@ -117,7 +118,7 @@ def test_a_store_that_cannot_be_read_for_the_name_says_so():
     statement = Statement(
         kind="traced",
         text="Section 11111111 was traced by {tracer}.",
-        refs=[{"type": "feature", "id": "11111111-1111-4111-8111-111111111111"}],
+        refs=[Ref(type="feature", id="11111111-1111-4111-8111-111111111111")],
     )
     [said] = name_tracers(Answer(statements=[statement]), Gone()).statements
     assert said.text == "Who traced Section 11111111 could not be read from store just now."
@@ -129,7 +130,7 @@ def test_who_traced_names_one_section_read_in_this_run_and_nothing_else(world):
     read.features = {s01: {"id": s01, "kind": "section"}, "p": {"id": "p", "kind": "line"}}
 
     def draft(*ids):
-        refs = [{"key": f"k{i}", "type": "feature", "id": fid} for i, fid in enumerate(ids)]
+        refs = [DraftRef(key=f"k{i}", type="feature", id=fid) for i, fid in enumerate(ids)]
         return DraftStatement(kind="traced", text="", refs=refs)
 
     assert render_statement(draft(s01), read).text.endswith("was traced by {tracer}.")
@@ -142,6 +143,6 @@ def test_the_copy_of_an_answer_never_holds_the_name():
     statement = Statement(
         kind="traced",
         text=f"Section 11111111 was traced by {NAME}.",
-        refs=[{"type": "feature", "id": "1", "label": "section 11111111"}],
+        refs=[Ref(type="feature", id="1", label="section 11111111")],
     )
     assert as_text(Answer(statements=[statement])) == "Said who traced section 11111111."

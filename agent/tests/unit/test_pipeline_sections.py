@@ -119,7 +119,9 @@ def test_two_sections_also_get_their_length_in_all():
     world = load_world("small")
     store = FakeStore(world).client()
     pair = [together.Section(store.feature(world["codes"][c]), []) for c in ("s12", "s16")]
-    text, _ = together.total_length(pair)
+    total = together.total_length(pair)
+    assert total is not None
+    text, _ = total
     assert text == "Together the 2 sections are about 122 km (76 miles) long as drawn."
     refs = [{"type": "feature", "id": s.id} for s in pair]
     assert _worked_out_problems("statement", text, refs, world)[0] == []

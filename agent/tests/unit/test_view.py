@@ -334,6 +334,7 @@ def test_zoom_to_a_state_gives_its_bounds_and_needs_no_model(world):
     assert statement.kind == "view_change" and statement.view.told
     assert statement.view.select is None and statement.view.section_ids == []
     assert fit.place == "Oklahoma" and statement.text == "Moved the map to Oklahoma."
+    assert fit.bounds is not None
     west, south, east, north = fit.bounds
     assert -104 < west < east < -94 and 33 < south < north < 38
     assert out["tools"] == [] and store.requests == []
@@ -344,6 +345,7 @@ def test_zoom_to_a_town_gives_a_box_around_it(world):
 
     fit = answer.statements[0].view.fit
     assert fit.place == "Moffat, Colorado"
+    assert fit.bounds is not None
     west, south, east, north = fit.bounds
     assert east - west == pytest.approx(0.5) and north - south == pytest.approx(0.5)
 

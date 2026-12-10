@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from langchain_core.messages import HumanMessage
+from langchain_core.runnables import RunnableConfig
 
 from evals import replay
 from evals.cases import KINDS, SPLITS, Case, load, question_for
@@ -99,7 +100,7 @@ def run_case(case: Case, budget: "replay.Budget | None" = None) -> dict[str, Any
             graph.checkpointer = InMemorySaver()
         else:
             graph = build_graph(store=store.client(), model=model, cite=None, writer=None)
-        config = {"configurable": {"thread_id": "case"}}
+        config: RunnableConfig = {"configurable": {"thread_id": "case"}}
         if recorder is not None:
             config["callbacks"] = [recorder]
         for n, turn in enumerate(case.turns, 1):
@@ -324,7 +325,10 @@ def why_failed(case: dict[str, Any]) -> list[str]:
             if key != "case_passed" and not value["score"]
         ]
         if bad:
-            return [f"{CHECK_WORDS.get(k, k)}: {c}" if c else CHECK_WORDS.get(k, k) for k, c in bad]
+            return [
+                f"{CHECK_WORDS.get(k) or k}: {c}" if c else CHECK_WORDS.get(k) or str(k)
+                for k, c in bad
+            ]
     return []
 
 
@@ -462,7 +466,9 @@ def read(result: dict[str, Any], baseline: dict[str, Any] | None) -> dict[str, A
 
     split = {s: count([c for c in ids if cases[c]["split"] == s]) for s in SPLITS}
     kinds = [k for k in KINDS if any(cases[c]["kind"] == k for c in ids)]
-    by_kind = {k: count([c for c in ids if cases[c]["kind"] == k]) for k in kinds}
+    by_kind: dict[str | None, tuple[int, int]] = {
+        k: count([c for c in ids if cases[c]["kind"] == k]) for k in kinds
+    }
     if any(cases[c]["kind"] is None for c in ids):
         by_kind[None] = count([c for c in ids if cases[c]["kind"] is None])
 
@@ -1724,7 +1730,7 @@ def upload(result: dict[str, Any], cases: list[Case], client) -> str | None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     parser.add_argument("--behaviour", action="append", help="B01; only these behaviours")
     parser.add_argument(
         "--with-keeps", action="store_true", help="also the behaviours these must keep"

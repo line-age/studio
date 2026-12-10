@@ -246,7 +246,7 @@ class DraftStatement(_Strict):
         ]
         | None
     ) = Field(
-        None,
+        default=None,
         description=(
             "For not_implemented: what cannot be done yet (network, tracer, help). "
             " For refusal: unrelated (the default) or background. For help: "
@@ -256,7 +256,7 @@ class DraftStatement(_Strict):
         ),
     )
     attribute: AttributeKey | None = Field(
-        None,
+        default=None,
         description=(
             "For kind unknown: the store attribute key that was checked. For "
             "citation_request: the one to search for (owner, diameter, or status for when "
@@ -282,10 +282,10 @@ class DraftStatement(_Strict):
         default_factory=list, description="Values the person turned down, as written."
     )
     without_places: bool = Field(
-        False, description="True only when the person said to search without towns."
+        default=False, description="True only when the person said to search without towns."
     )
     value: str | None = Field(
-        None,
+        default=None,
         description=(
             "For edit_offer: the value the person asked to set, copied from their words "
             "exactly as written. Never a value from your memory, a source or a finding. "

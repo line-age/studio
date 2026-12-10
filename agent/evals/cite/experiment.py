@@ -18,6 +18,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from langchain_core.runnables import RunnableConfig
 from rich.console import Console
 from rich.table import Table
 from tqdm import tqdm
@@ -89,7 +90,7 @@ def failed(error: Exception, seconds: float) -> dict:
 
 
 def invoke(ctx, section: dict, run_name: str) -> dict:
-    config = {"recursion_limit": 200, "run_name": run_name}
+    config: RunnableConfig = {"recursion_limit": 200, "run_name": run_name}
     return graph.invoke({"section": section}, context=ctx, config=config)["result"]
 
 
@@ -254,7 +255,7 @@ def _mean(values: list[float], money: bool = False, digits: int = 2) -> str:
 def main() -> int:
     from evals.cite.run import load_cases
 
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--case")
     parser.add_argument("--local", action="store_true", help="run in-process, no LangSmith")

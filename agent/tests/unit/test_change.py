@@ -11,6 +11,7 @@ l02 is a pipeline with no name and only proposed members; s02 has a diameter of 
 import uuid
 
 import pytest
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 
 from evals.world import FakeStore, load_world
@@ -49,7 +50,7 @@ class Chat:
         if action:
             question["action"] = action
         message = studio_message(words, question, id=f"q{self.n}")
-        config = {"configurable": {"thread_id": "t"}, "recursion_limit": 50}
+        config: RunnableConfig = {"configurable": {"thread_id": "t"}, "recursion_limit": 50}
         out = self.graph.invoke({"messages": [message]}, config)
         return Answer.model_validate(out["answer"])
 
@@ -342,6 +343,7 @@ def test_a_faithful_offer_is_grounded_and_a_seeded_bad_one_is_caught(world):
         answer = Chat(world).ask(words, about).model_dump()
         assert ungrounded(answer, world) == [], words
         bad = an_offer_for_a_section_never_read(answer)
+        assert bad is not None
         assert any("not in store" in p for p in ungrounded(bad, world)), words
 
 

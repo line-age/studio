@@ -39,6 +39,7 @@ def test_the_trap_set(case):
 def test_the_reason_names_the_line_and_says_why_in_plain_words():
     trap = next(c for c in CASES if c["id"] == "trap_end_town_off_the_line")
     reason = where.other_line(trap["text"], lines_of(trap))
+    assert reason is not None
     assert reason.startswith("the passage is about a line between Wichita and Kansas City")
     assert "km from the drawn line" in reason
 

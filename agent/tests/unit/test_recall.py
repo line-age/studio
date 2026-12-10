@@ -3,6 +3,7 @@ now. Code writes both; the model only picks the kind and, for one asked again, i
 handle (Q1). On the small world every route is asserted by "Jordan Sample"."""
 
 import pytest
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 
 from evals.world import FakeStore, load_world
@@ -38,7 +39,7 @@ def world():
 def chat(world, model):
     graph = build_graph(store=FakeStore(world).client(), model=model)
     graph.checkpointer = InMemorySaver()
-    config = {"configurable": {"thread_id": "t"}}
+    config: RunnableConfig = {"configurable": {"thread_id": "t"}}
     count = iter(range(1, 100))
 
     def ask(words, about=(), action=None):

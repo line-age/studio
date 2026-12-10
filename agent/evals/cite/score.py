@@ -109,7 +109,8 @@ def value_on_page(claim: Claim, citation: Citation) -> bool:
         return re.search(rf"(?<!\d){whole}(?!\d)", text) is not None
     if "year" in n:
         stated = re.findall(r"\b1[89]\d\d\b", text)
-        return str(n["year"]) in stated or (n["year"] == citation.date.year and not stated)
+        same_year = citation.date is not None and n["year"] == citation.date.year
+        return str(n["year"]) in stated or (same_year and not stated)
     if "owner" in n:
         return all(t in text for t in n["owner"].split())
     # Line type is a vocabulary match, covered by the quote re-check.
@@ -131,7 +132,9 @@ def matches(claim: Claim, rule: dict, citations: dict[str, Citation]) -> bool:
     return not ("url" in rule and not any(c.document == rule["url"] for c in cited))
 
 
-def trap_status(trap: dict | None, result: RunResult) -> str | None:
+def trap_status(
+    trap: dict | None, result: RunResult
+) -> Literal["not exercised", "avoided", "cited"] | None:
     """Exercised when the trap page was read, proposed from or cited (KTD4)."""
     if trap is None:
         return None
@@ -164,8 +167,9 @@ def score(case: dict, result: RunResult | dict, source) -> Score:
             bad_citations.add(c.id)
     fabricated = len(bad_citations)
     for claim in result.claims:
-        cited = [citations.get(i) for i in claim.citation_ids]
-        if not cited or None in cited:
+        looked_up = [citations.get(i) for i in claim.citation_ids]
+        cited = [c for c in looked_up if c is not None]
+        if not cited or len(cited) != len(looked_up):
             fabricated += 1
             problems.append(f"{claim.id}: cites a missing citation")
         elif not any(value_on_page(claim, c) for c in cited if c.id not in bad_citations):
