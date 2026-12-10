@@ -890,7 +890,7 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
         return Statement(kind="unknown", text=text, refs=refs, attribute=draft.attribute)
 
     if draft.kind == "finding":
-        from src.flows.cite_flow import finding_statement  # cite_flow builds on this module
+        from src.answer.finding import finding_statement  # finding.py builds on this module
 
         handles = [r.id.strip().upper() for r in draft.refs if r.type == "finding"]
         if len(handles) != 1 or handles[0] not in read.findings:

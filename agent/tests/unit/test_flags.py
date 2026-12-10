@@ -11,9 +11,9 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from evals.world import FakeCite, FakeStore, load_world
 from src.agent import flags
-from src.agent.config import FLAGS_LOG, _flags_log
 from src.agent.graph import build_graph
 from src.answer.render import FIXED_LINES
+from src.config import FLAGS_LOG, _flags_log
 from tests.support import scripted, studio_message
 
 SRC = Path(__file__).resolve().parents[2] / "src"

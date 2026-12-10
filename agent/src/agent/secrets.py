@@ -5,7 +5,7 @@ patterns are `contract/secret-patterns.json`, which Studio applies too before it
 import json
 import re
 
-from src.agent.config import ROOT
+from src.config import ROOT
 
 _CONTRACT = json.loads((ROOT / "contract" / "secret-patterns.json").read_text())
 

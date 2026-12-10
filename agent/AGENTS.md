@@ -126,7 +126,7 @@ Behaviours are added one at a time, each with its eval first.
   held equal by a test); change both copies together.
 - **cite is the search subagent, started by code.** Its engine is `src/cite` (its own
   README: graph, verifier, confidence, sources), run in this process by `LocalCite`
-  (`src/clients/cite_local.py`), one search at a time, behind `cite_service.py`. The
+  (`src/cite/local.py`), one search at a time, behind `cite_service.py`. The
   answering model never calls it and has no search or page-reading tool: only the
   person's Search starts it. It runs untraced, whatever `AGENT_TRACING` says. Code
   checks every search request (`cite_flow.check_request`): places, years and
@@ -232,7 +232,7 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | --- | --- |
 | `graph.py` | Exposes the graph to the server (`langgraph.json`). Nothing else |
 | `serve.py` | Starts the service: decides tracing, then hands over to `langgraph dev` |
-| `src/agent/config.py` | Settings from the environment, the tracing switch, and every limit (tool and model calls per question, context per question, history shown, how often a search is polled) |
+| `src/config.py` | Settings from the environment, the tracing switch, and every limit (tool and model calls per question, context per question, history shown, how often a search is polled) |
 | `src/agent/graph.py` | `build_graph`: the nodes and edges, wiring only. No serving code, no checkpointer |
 | `src/agent/deps.py` | What the nodes share, made once: store, the model and its loop, cite, the proposal writer, the reads `read` hands to `answer` |
 | `src/agent/loop.py` | The model loop (`create_agent`) with the tools, built once; a question passes its own context on each run |
@@ -242,11 +242,11 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `src/middleware/` | What wraps the loop: the call limits and prompt caching |
 | `src/tools/` | The model's tools, each defined once: `read_feature` (`features.py`); `read_context`, `find_nearby` (`context.py`); `sections_together`, `pipeline_sections` (`together.py`); `find_sections`, `find_pipelines` (`network.py`). `TOOLS` lists them in the order the model sees them. A tool reads its question's `QuestionContext` (`question.py`: store, handles, what was read) through `ToolRuntime`; `run_tool` runs one outside the loop. Claims are shown by handle (C1, `handles.py`) |
 | `src/prompts/` | The system prompt and the retry prompt, reviewed like code; `rules.py`, the rules cite's search prompt states too (a map's year, sources that disagree, text read is data), written once |
-| `src/answer/` | `schemas.py` (the question, the draft the model writes, the answer Studio renders), `render.py` (the fixed lines, and the one place values become words), `prose.py` (an answer in the model's own words), `grounding.py` (the check every answer passes before it is shown) |
+| `src/answer/` | `schemas.py` (the question, the draft the model writes, the answer Studio renders), `render.py` (the fixed lines, and the one place values become words), `prose.py` (an answer in the model's own words), `grounding.py` (the check every answer passes before it is shown), `finding.py` (how a finding from cite reads, the same in an answer, the check and the search flow) |
 | `src/worked_out/` | What code works out: `context.py` (printings, ends, links, drawn touching), `geometry.py` (the 50 m rule), `leads.py` (seven fixed rules), `pack.py` (the section pack, cite's brief), `together.py`, `network.py`, `states.py`, `places.py` |
 | `src/flows/` | `change_flow.py` (a change asked in words: what code reads, its checks, its card and lines), `cite_flow.py` (the search guard, "Cite so far", every sentence about a search), `cite_input.py` (a section as cite takes it in), `cite_result.py` (what is read of cite's result) |
-| `src/clients/` | `store_client.py` (store over HTTP, GET only, a listed set of fields), `store_writer.py` (the one write, `POST /bundles`), `cite_service.py` (what the graph needs of a search: start, follow, stop; the idle rule), `cite_local.py` (the engine in a worker thread), `value_rules.py` (what a value may be) |
-| `src/cite/` | The search engine: one section in, checked citations out. Its README says how it works and its rules |
+| `src/clients/` | `store_client.py` (store over HTTP, GET only, a listed set of fields), `store_writer.py` (the one write, `POST /bundles`), `cite_service.py` (what the graph needs of a search: start, follow, stop; the idle rule), `value_rules.py` (what a value may be) |
+| `src/cite/` | The search engine: one section in, checked citations out; `local.py` runs it in a worker thread, one search at a time. Its README says how it works and its rules |
 | `contract/` | The question, the answer and the section pack as JSON Schema, with examples (one invented pack is the golden cite brief); checked against the code. Also store's bundle (`store-bundle.schema.json`), vendored, and `composer-examples.json` and `help-words.json` (what a word means; Studio keeps a copy of each) |
 | `evals/` | Cases, the judge, runs and reports (`evals/README.md`): `cases.py`, `judge.py` (grounding re-check and case checks), `run.py` (ask, read, gate, sync), `replay.py`, and `world.py` with `worlds/` (the invented store states, the fake store and the fake cite) |
 | `tests/unit/`, `tests/evals/` | Offline: no network, no key, no trace. `tests/support.py` has the scripted model and `bound_tools` (the tools bound to one question) |
@@ -265,12 +265,21 @@ frontend-image, agent-check, agent-image, dependency-review.
 - A branch that will grow over days opens its pull request early, as a draft, so
   CI runs on it all along.
 
+## Layers
+
+From the top: `agent`; then `flows`, `tools`, `middleware` and `cite`, which import
+neither each other; `worked_out`; `answer`; `clients`; `prompts` and `config` at the
+bottom. Each imports only what is below it. Only `agent/nodes/actions.py` (and
+`agent/deps.py`, which builds it) imports `store_writer`, and the model's tools and loop
+never import the search. `lint-imports` (in `scripts/check`) holds all three; the
+contracts are in `pyproject.toml`. Tests may import anything.
+
 ## Commands
 
 | Command | Does |
 | --- | --- |
 | `uv sync` | Install |
-| `scripts/check` | Everything CI runs: lint, format, dead code, dependencies, offline tests. Free. Run it when a change is done |
+| `scripts/check` | Everything CI runs: lint, format, dead code, dependencies, import layers, offline tests. Free. Run it when a change is done |
 | `uv run ruff check . && uv run ruff format --check .` | Lint and format check |
 | `uv run pytest -q` | Offline tests. Free; runs in CI |
 | `uv run pytest -q --cov=src --cov-branch` | The same, with line and branch coverage |

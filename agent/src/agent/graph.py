@@ -29,13 +29,13 @@ from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 
-from src.agent.config import CITE_POLL_SECONDS
 from src.agent.deps import UNSET, make_deps
 from src.agent.nodes import actions, answer, note_flags, read, take_question
 from src.agent.nodes import cite as searching
 from src.agent.state import AgentState
 from src.clients.cite_service import CiteService
 from src.clients.store_client import StoreClient
+from src.config import CITE_POLL_SECONDS
 
 
 def build_graph(

@@ -14,7 +14,7 @@ import json
 import math
 from dataclasses import dataclass
 
-from src.agent.config import ROOT
+from src.config import ROOT
 from src.worked_out import geometry
 
 DATA = ROOT / "data" / "us-states.json"

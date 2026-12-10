@@ -20,11 +20,12 @@ from pydantic import ValidationError
 
 from evals.cases import Case, claim_id
 from evals.world import scope
+from src.answer.finding import FOUND, IN_DOUBT, IN_STORE_WORDS, LEAD
 from src.answer.render import FIXED_LINES, feature_name
 from src.answer.schemas import Answer
 from src.clients import value_rules
 from src.flows import change_flow
-from src.flows.cite_flow import CITE_LINES, FOUND, IN_DOUBT, IN_STORE_WORDS, LEAD
+from src.flows.cite_flow import CITE_LINES
 from src.worked_out import geometry, places
 from src.worked_out.places import END_M, all_places
 from src.worked_out.states import all_states, states_of

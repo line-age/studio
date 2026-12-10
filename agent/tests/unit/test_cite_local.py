@@ -9,7 +9,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from evals.world import load_world
 from src.agent.graph import build_graph
-from src.clients.cite_local import LocalCite
+from src.cite.local import LocalCite
 from tests.cite import support as cite
 from tests.support import scripted as scripted_agent
 from tests.unit.test_cite import Chat, offered, request
@@ -110,7 +110,7 @@ def test_a_search_nobody_follows_stops_before_the_engines_next_model_call():
 def test_the_engine_is_never_traced_even_when_the_agent_is(monkeypatch):
     from langsmith.utils import tracing_is_enabled
 
-    from src.agent.config import tracing_environment
+    from src.config import tracing_environment
 
     # As serve.py starts the service with AGENT_TRACING=true.
     for name, value in tracing_environment({"AGENT_TRACING": "true"}).items():

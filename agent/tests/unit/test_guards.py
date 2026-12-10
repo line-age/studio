@@ -62,7 +62,7 @@ def test_ordinary_words_ids_and_codes_are_left_alone(words):
 
 
 def test_the_shared_examples_are_redacted_as_studio_redacts_them():
-    from src.agent.config import ROOT
+    from src.config import ROOT
 
     shared = json.loads((ROOT / "contract" / "secret-patterns.json").read_text())
     for example in shared["redacted"]:
@@ -154,7 +154,7 @@ def ask_about(world, model, codes, words="Who owns these?"):
 
 
 def test_more_than_two_hundred_attached_is_a_fixed_line_with_nothing_read(world):
-    from src.agent.config import MAX_ATTACHED
+    from src.config import MAX_ATTACHED
 
     class Never(ScriptedModel):
         def _generate(self, *args, **kwargs):
@@ -168,7 +168,7 @@ def test_more_than_two_hundred_attached_is_a_fixed_line_with_nothing_read(world)
 
 
 def test_a_change_on_too_many_sections_keeps_its_own_line(world):
-    from src.agent.config import MAX_ATTACHED
+    from src.config import MAX_ATTACHED
     from src.flows import change_flow
 
     codes = [f"00000000-0000-4000-8000-{n:012d}" for n in range(MAX_ATTACHED + 1)]
@@ -177,7 +177,7 @@ def test_a_change_on_too_many_sections_keeps_its_own_line(world):
 
 
 def test_past_the_first_features_the_model_sees_claims_without_their_citations(world):
-    from src.agent.config import FULL_VIEWS
+    from src.config import FULL_VIEWS
 
     sections = [fid for code, fid in sorted(world["codes"].items()) if code.startswith("s")]
     assert len(sections) > FULL_VIEWS + 1
@@ -193,7 +193,7 @@ def test_past_the_first_features_the_model_sees_claims_without_their_citations(w
 
 
 def test_a_claim_shown_without_its_citations_is_still_stated_with_its_source(world):
-    from src.agent.config import FULL_VIEWS
+    from src.config import FULL_VIEWS
 
     sections = [fid for code, fid in sorted(world["codes"].items()) if code.startswith("s")]
     late = next(

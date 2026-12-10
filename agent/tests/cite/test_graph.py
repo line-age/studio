@@ -6,10 +6,10 @@ import time
 import jsonschema
 from langchain_core.runnables import RunnableLambda
 
-from src.agent.config import ROOT
 from src.cite.graph import MODEL_CALLS, graph
 from src.cite.schemas import JudgeVerdict
 from src.cite.stop import stoppable
+from src.config import ROOT
 from tests.cite.support import (
     DEC_14,
     DEC_14_QUOTE,

@@ -6,8 +6,8 @@ from typing import Any
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 
-from src.agent.config import FULL_VIEWS
 from src.clients.store_client import StoreError
+from src.config import FULL_VIEWS
 from src.tools.question import QuestionContext
 from src.tools.views import feature_view, not_found, with_merged
 

@@ -255,7 +255,7 @@ def test_nothing_but_a_get_can_leave_the_client(small):
 
 
 def test_the_proposal_token_is_not_in_a_repr_and_never_on_a_read(small):
-    from src.agent.config import Settings
+    from src.config import Settings
 
     settings = Settings(model="m", store_url="http://store", cite_store_token=CITE_TOKEN)
     assert CITE_TOKEN not in repr(settings)
@@ -319,7 +319,7 @@ def test_with_no_token_no_header_is_sent():
 
 
 def test_the_token_is_never_in_what_the_settings_print(monkeypatch):
-    from src.agent import config as settings
+    from src import config as settings
 
     monkeypatch.setenv("STORE_TOKEN", "lgt_invented")
     loaded = settings.load()
