@@ -42,11 +42,11 @@ class Found:
         # Per attribute, its accepted claims and how many candidates wait: only where
         # store's list was asked for its summary, and serves it.
         self.summarised = any("accepted" in p for p in props)
-        self.accepted: dict[str, list[dict[str, Any]]] = next(
-            (p["accepted"] for p in props if p.get("accepted")), {}
+        self.accepted: dict[str, list[dict[str, Any]]] = (
+            next((p["accepted"] for p in props if p.get("accepted")), None) or {}
         )
-        self.candidates: dict[str, int] = next(
-            (p["candidates"] for p in props if p.get("candidates")), {}
+        self.candidates: dict[str, int] = (
+            next((p["candidates"] for p in props if p.get("candidates")), None) or {}
         )
         self.lines = [line for r in rows for line in geometry.lines_of(r.get("geometry"))]
 
@@ -548,7 +548,8 @@ def pipelines_fact(
     """Pipelines that match a rule, counted and named; with no rule, how many there are.
     Only pipelines some section is linked to, or proposed for, can be found."""
     total = len(pipelines)
-    found, words = pipelines, []
+    found = pipelines
+    words: list[str] = []
     if lacking:
         found = [p for p in found if p.lacks(lacking)]
         words.append(f"with no known {lacking}")

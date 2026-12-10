@@ -18,14 +18,14 @@ from src.answer.schemas import WorkedOut
 from src.clients.store_client import objects_in
 from src.worked_out import geometry, places, states
 from src.worked_out.context import (
-    _MEETS,
-    _MILE_M,
-    _about,
-    _and,
-    _distance_words,
+    MEETS_WORDS,
+    MILE_M,
     distance_m,
+    distance_words,
     first_shown,
+    joined,
     pipeline_words,
+    rounded,
     route_lines,
 )
 
@@ -74,12 +74,12 @@ class Section:
 
 
 def _names(sections: list[Section]) -> str:
-    return _and([s.name for s in sections])
+    return joined([s.name for s in sections])
 
 
 def _length_words(lines: list[list[geometry.Point]]) -> tuple[float, str]:
     metres = geometry.length_m(lines)
-    return metres, f"about {_about(metres, 1_000)} km ({_about(metres, _MILE_M)} miles)"
+    return metres, f"about {rounded(metres, 1_000)} km ({rounded(metres, MILE_M)} miles)"
 
 
 def _name(sections: list[Section]) -> tuple[str, list[str]]:
@@ -92,7 +92,7 @@ def _name(sections: list[Section]) -> tuple[str, list[str]]:
     if not known:
         whom = "either section" if n == 2 else f"any of the {n} sections"
         return f"No source names {whom}.", rests
-    said = _and([name for _, v in known for name in v])
+    said = joined([name for _, v in known for name in v])
     if not unknown:
         both = "Both sections have" if n == 2 else f"All {n} sections have"
         return f"{both} a name: {said}.", rests
@@ -125,21 +125,21 @@ def _attribute(sections: list[Section], key: str) -> tuple[str, list[str]]:
         if unknown:
             (s, v), other = known[0], unknown[0]
             return (
-                f"The {attribute} is known only for {s.name}: {_and(list(v))}. No source "
+                f"The {attribute} is known only for {s.name}: {joined(list(v))}. No source "
                 f"gives it for {other.name}."
             ), rests
         if len(groups) == 1:
             return (
-                f"{a.name} and {b.name} have the same {attribute}: {_and(list(held[0][1]))}.",
+                f"{a.name} and {b.name} have the same {attribute}: {joined(list(held[0][1]))}.",
                 rests,
             )
         return (
-            f"The {attribute} differs: {_and(list(held[0][1]))} for {a.name}, "
-            f"{_and(list(held[1][1]))} for {b.name}."
+            f"The {attribute} differs: {joined(list(held[0][1]))} for {a.name}, "
+            f"{joined(list(held[1][1]))} for {b.name}."
         ), rests
     if len(groups) == 1 and not unknown:
-        return f"All {n} sections have the same {attribute}: {_and(list(known[0][1]))}.", rests
-    parts = "; ".join(f"{_and(list(v))} for {_names(who)}" for v, who in groups.items())
+        return f"All {n} sections have the same {attribute}: {joined(list(known[0][1]))}.", rests
+    parts = "; ".join(f"{joined(list(v))} for {_names(who)}" for v, who in groups.items())
     if not unknown:
         return (
             f"All {n} sections have a known {attribute}, and it differs among them: {parts}."
@@ -249,15 +249,15 @@ def _pipeline(sections: list[Section], lines: dict[str, dict[str, Any]]) -> tupl
             if n == 2
             else f"All {n} sections are"
         )
-        text = f"{both} in {_and(list(inside[0][1]))}."
+        text = f"{both} in {joined(list(inside[0][1]))}."
     elif n == 2 and not outside:
         (a, pa), (b, pb) = inside
-        text = f"{a.name} is in {_and(list(pa))} and {b.name} is in {_and(list(pb))}: not the same pipeline."
+        text = f"{a.name} is in {joined(list(pa))} and {b.name} is in {joined(list(pb))}: not the same pipeline."
     elif n == 2:
         (s, p), other = inside[0], outside[0]
-        text = f"{s.name} is in {_and(list(p))}; {other.name} is not in a pipeline."
+        text = f"{s.name} is in {joined(list(p))}; {other.name} is not in a pipeline."
     else:
-        parts = "; ".join(f"{_names(who)} in {_and(list(p))}" for p, who in groups.items())
+        parts = "; ".join(f"{_names(who)} in {joined(list(p))}" for p, who in groups.items())
         text = f"{len(inside)} of the {n} sections are in a pipeline: {parts}."
         if outside:
             text += f" Not in a pipeline: {_names(outside)}."
@@ -266,7 +266,7 @@ def _pipeline(sections: list[Section], lines: dict[str, dict[str, Any]]) -> tupl
         if proposed:
             text += (
                 f" It is proposed, and not yet decided, that {s.name} is part of "
-                f"{_and(list(proposed))}."
+                f"{joined(list(proposed))}."
             )
     rests = [
         link["id"]
@@ -283,10 +283,10 @@ def _touching(a: Section, b: Section) -> tuple[str, list[str]] | None:
     meets = geometry.touching(a.lines, b.lines)
     if meets:
         return (
-            _MEETS[meets[0]].format(me=a.name, other=b.name)
+            MEETS_WORDS[meets[0]].format(me=a.name, other=b.name)
             + " Lines drawn touching do not prove the pipes joined."
         ), []
-    gap = _distance_words(distance_m(a.lines, b.lines))
+    gap = distance_words(distance_m(a.lines, b.lines))
     return f"{a.name} and {b.name} are not drawn touching: {a.name} is {gap} {b.name}.", []
 
 
@@ -300,15 +300,15 @@ def _states(sections: list[Section]) -> tuple[str, list[str]] | None:
     if all(sorted(c) == every for _, c in crossed):
         whom = f"{sections[0].name} and {sections[1].name} both" if n == 2 else f"All {n} sections"
         verb = "lie in" if len(every) == 1 else "run through"
-        return f"{whom} {verb} {_and(every)}.", []
+        return f"{whom} {verb} {joined(every)}.", []
     if n == 2:
         (a, ca), (b, cb) = crossed
         shared = sorted(set(ca) & set(cb))
-        text = f"{a.name} lies in {_and(ca)} and {b.name} in {_and(cb)}."
-        return text + (f" Both run through {_and(shared)}." if shared else ""), []
+        text = f"{a.name} lies in {joined(ca)} and {b.name} in {joined(cb)}."
+        return text + (f" Both run through {joined(shared)}." if shared else ""), []
     counts = [f"{sum(state in c for _, c in crossed)} in {state}" for state in every]
     return (
-        f"Of the {n} sections, {counts[0].replace(' in ', ' lie in ', 1)}, {_and(counts[1:])}.",
+        f"Of the {n} sections, {counts[0].replace(' in ', ' lie in ', 1)}, {joined(counts[1:])}.",
         [],
     )
 
@@ -325,7 +325,7 @@ def _towns(sections: list[Section]) -> tuple[str, list[str]] | None:
         if len(sections) == 2
         else f"the {len(sections)} sections"
     )
-    return f"Today's towns along {whom}, as drawn: {_and(towns)}.", []
+    return f"Today's towns along {whom}, as drawn: {joined(towns)}.", []
 
 
 def members_fact(
@@ -347,7 +347,7 @@ def members_fact(
     if waiting:
         text += (
             " It is proposed, and not yet decided, that "
-            f"{_and([feature_name(f) for f in waiting])} "
+            f"{joined([feature_name(f) for f in waiting])} "
             f"{'is' if len(waiting) == 1 else 'are'} part of it."
         )
     links = [

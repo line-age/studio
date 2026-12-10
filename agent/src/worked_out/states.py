@@ -33,7 +33,7 @@ class State:
 
 @functools.cache
 def all_states() -> tuple[State, ...]:
-    out = []
+    out: list[State] = []
     for s in json.loads(DATA.read_text())["states"]:
         outer = [p for polygon in s["polygons"] for p in polygon[0]]
         bounds = (
