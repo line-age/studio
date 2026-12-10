@@ -111,7 +111,8 @@ Lineage parts, with no shadcn equivalent. Build them from the controls above and
 | TourCard | `201:601` | TourHighlight | `201:602` |
 
 Not in code (deleted 2026-12-06, nothing used them): SwitchRow, SearchResult, LegendItem,
-MapLabel, Citation. Their Figma components wait to be retired in the Figma cleanup; build
+MapLabel, Citation; and ProposalCard (deleted in a4de500: the inbox decides on the chat's
+card). Never built: MapHandle, TourHighlight. Their Figma components wait to be retired in the Figma cleanup; build
 again from Figma if a screen needs one.
 
 Naming in code: the React component keeps the Figma name (`PipelineRow`); the file is
@@ -146,8 +147,8 @@ Mapbox's. Read them there; this skill does not repeat them.
 As of 2026-11-12 the Studio screen (`24:3`) and its three state panels are built in
 `src/screens/studio/`, read-only, on fixture data. Lineage parts are in
 `src/components/`, icons in `src/components/icons/icon.tsx` (path data copied from the
-Icons page). Not built, because nothing on the screen uses it: MapHandle. Citation was
-deleted (see above); ProposalCard is built and used by the Agent's inbox.
+Icons page). Not built, because nothing on the screen uses them: MapHandle, TourHighlight. Citation
+and ProposalCard were deleted (see above).
 
 Help is drawn in section "9. Help" (`202:6267`) of the Studio page: the tour on the
 Sections list (`202:6268`) and on the map (`202:6377`), and the Help dialog on one area
@@ -203,8 +204,8 @@ Where code knowingly differs from the Figma frame:
   proposals are waiting. The numbered note badge is gone.
 - The list and the Agent each keep their own width. Both side panels can be dragged wider
   (`ResizeHandle`); the width is kept in the browser.
-- Right click on a pipeline row, a section row or the map offers "Add to the Agent
-  chat": the item appears as an Attachment in the chat input. The menu is stock shadcn
+- Right click on a pipeline row, a section row or the map offers Ask (after Edit and the
+  changes the item allows): the item goes to the Agent chat as an Attachment. The menu is stock shadcn
   Context Menu.
 - The edition label at the bottom left of the map is removed (the Filters panel and the
   list badges say the edition).
@@ -251,9 +252,10 @@ Where code knowingly differs from the Figma frame:
 - Section status and navigation are designed: Studio page, section 7 (`153:4044`). List
   with status counts `153:3446`, the same with no pipelines `153:3712`, filters on
   `156:4511`, filters open in place `156:4607`, compact rows `168:5347`, Settings dialog
-  `154:3780`; screens `154:3907`, `154:4044`, `156:4723` (filter button and layers
+  `154:3780` (Settings is gone from the app); screens `154:3907`, `154:4044`, `156:4723` (filter button and layers
   menu) and `168:5659` (the list widened into a table). The Editions and Filters panels
-  are gone from the app; the Edition select is at the top of the list.
+  are gone from the app, and there is no edition select: the list and the map show the
+  whole network.
 - Built without a drawing, to be added to Figma: the table button in the list header,
   the "List follows the map" button on the map, the `layers`, `in-view` and
   `arrow-left` icons, the Sufficient badge (outline), the bar that splits a row by
@@ -272,9 +274,10 @@ source pills are Badge `secondary` with the source icon; sections are links in t
 
 ## Not designed yet
 
-The claim detail area is designed as a first draft and not built: Studio page frames
-`112:566` (Unknown claim, proposal waiting) and `112:786` (cited claim). It docks at the
-bottom of the right panel when a claim row is selected.
+The claim detail area was drawn as a first draft, docked at the bottom of the right panel
+(Studio page frames `112:566`, Unknown claim with a proposal waiting, and `112:786`, cited
+claim). It is built instead as the fact window (`src/screens/studio/citation-dialog/`),
+which does not dock.
 
 Section "11. Reading store" (`223:9257`, drawn 2026-11-13, not reviewed by the owner)
 replaces parts of section 10 for the read-only plan. Built: the two lists and rail, the
@@ -302,8 +305,9 @@ a cut proposed `211:8327`; Last seen cited to two maps `213:8036`; screens `213:
 "Proposed"), `ClaimSummaryRow` (`208:5465`), and properties `Show name` and `Show Unknown
 name` on PipelineRow, `Show proposed` on TreeItem, `Show quote` on Citation.
 Making a pipeline is a right-click menu item or a request to the Agent, never a button in
-the right panel. Proposals are decided in the Agent on a ProposalCard (`216:9591`,
-`216:9658`); the right panel shows what is proposed and a ProposalLink to the Agent.
+the right panel. Proposals are decided in the Agent's inbox, on the chat's card (the ProposalCard frames
+`216:9591` and `216:9658` are not built; the inbox is switched off); the right panel shows
+what is proposed and a ProposalLink to the Agent.
 
 In code ahead of Figma, as stock shadcn parts with stories but no Figma component yet
 (phase 4 of plan 2026-12-06-005): Tooltip, Popover, Hover Card, Dropdown Menu, Context

@@ -35,7 +35,7 @@ async function openMenu() {
   return user
 }
 
-describe("Add to the Agent chat", () => {
+describe("Ask, in the right-click menu", () => {
   it("opens no menu when there is nothing to add", async () => {
     const user = userEvent.setup()
     await act(async () => renderMenu([]))
