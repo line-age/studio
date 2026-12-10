@@ -21,6 +21,7 @@ dependencies = [
 dev = [
     "deadcode>=2.7.0",
     "deptry>=0.25.1",
+    "import-linter>=2.17",
     "jsonschema>=4.26.0",
     "langgraph-cli[inmem]>=0.4",
     "pytest>=8.3",
@@ -77,3 +78,32 @@ ignore-names = [
 # The eval experiment script (evals/cite/experiment.py) is dev tooling, never in the
 # image, so its progress bars stay dev dependencies.
 DEP004 = ["rich", "tqdm"]
+
+# Import boundaries (scripts/check). Each contract's name says what it keeps.
+[tool.importlinter]
+root_package = "src"
+
+[[tool.importlinter.contracts]]
+name = "Each layer imports only the layers below it (a | b: siblings, which import neither each other)"
+type = "layers"
+containers = ["src"]
+layers = [
+    "agent",
+    "flows | tools | middleware | cite",
+    "worked_out",
+    "answer",
+    "clients",
+    "prompts | config",
+]
+
+[[tool.importlinter.contracts]]
+name = "Only the actions node writes to store (and deps, which builds the writer)"
+type = "protected"
+protected_modules = ["src.clients.store_writer"]
+allowed_importers = ["src.agent.nodes.actions", "src.agent.deps"]
+
+[[tool.importlinter.contracts]]
+name = "The model's tools and loop never reach the search: it runs only when a person presses Search"
+type = "forbidden"
+source_modules = ["src.tools", "src.agent.loop"]
+forbidden_modules = ["src.cite", "src.clients.cite_service"]
