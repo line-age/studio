@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
+from pydantic import TypeAdapter, ValidationError
 
 # store's attribute registry. `/missing` accepts anything, so the check is ours.
 ATTRIBUTE_KEYS = frozenset(
@@ -137,6 +138,20 @@ class Listing:
     limit: int
 
 
+_OBJECTS: TypeAdapter[list[dict[str, Any]]] = TypeAdapter(list[dict[str, Any]])
+
+
+def _objects(value: Any) -> list[dict[str, Any]]:
+    """A list of JSON objects as store sent it, checked once here so the code that reads
+    it is typed; none at all is an empty list."""
+    if value is None:
+        return []
+    try:
+        return _OBJECTS.validate_python(value)
+    except ValidationError as exc:
+        raise StoreError("error", "store answered in a shape this client does not know") from exc
+
+
 def _keep(row: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
     return {key: row[key] for key in keys if key in row}
 
@@ -153,25 +168,26 @@ def _claim(row: dict[str, Any]) -> dict[str, Any]:
     # A tool keeps its name. A person is only "person".
     if row.get("asserted_by_kind") == "pipeline" and "asserted_by_name" in row:
         out["asserted_by_name"] = row["asserted_by_name"]
-    out["citations"] = [_citation(c) for c in row.get("citations") or []]
-    out["reviews"] = [_keep(r, _REVIEW) for r in row.get("reviews") or []]
+    out["citations"] = [_citation(c) for c in _objects(row.get("citations"))]
+    out["reviews"] = [_keep(r, _REVIEW) for r in _objects(row.get("reviews"))]
     return out
 
 
 def _feature(row: dict[str, Any]) -> dict[str, Any]:
     out = _keep(row, _FEATURE)
-    out["claims"] = [_claim(c) for c in row.get("claims") or []]
-    out["links"] = [_keep(link, _LINK) for link in row.get("links") or []]
+    out["claims"] = [_claim(c) for c in _objects(row.get("claims"))]
+    out["links"] = [_keep(link, _LINK) for link in _objects(row.get("links"))]
     return out
 
 
 def _section(row: dict[str, Any]) -> dict[str, Any]:
+    properties: dict[str, Any] = row.get("properties") or {}
     return {
         "type": "Feature",
         "id": row.get("id"),
         "geometry": row.get("geometry"),
-        "properties": _keep(row.get("properties") or {}, _SECTION)
-        | {k: v for k, v in (row.get("properties") or {}).items() if k in _SUMMARY},
+        "properties": _keep(properties, _SECTION)
+        | {k: v for k, v in properties.items() if k in _SUMMARY},
     }
 
 
@@ -265,7 +281,7 @@ class StoreClient:
         return list(
             dict.fromkeys(
                 claim["asserted_by_name"]
-                for claim in row.get("claims") or []
+                for claim in _objects(row.get("claims"))
                 if claim.get("attribute_key") == "route"
                 and claim.get("status") == "accepted"
                 and claim.get("asserted_by_kind") == "person"
@@ -293,9 +309,7 @@ class StoreClient:
             "at": at.isoformat() if at else None,
             "limit": limit,
         }
-        rows = self._get("/sections", params, dict).get("features")
-        if not isinstance(rows, list):
-            raise StoreError("error", "store answered in a shape this client does not know")
+        rows = _objects(self._get("/sections", params, dict).get("features"))
         return Listing([_section(r) for r in rows], cut=len(rows) >= limit, limit=limit)
 
     def missing(

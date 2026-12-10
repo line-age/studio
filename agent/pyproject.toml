@@ -38,6 +38,8 @@ dev = [
 # plan, step 5). No baseline file: what is checked has no errors.
 include = ["src", "evals", "tests", "serve.py", "graph.py"]
 typeCheckingMode = "standard"
+# Strict, package by package (smallest first); the rest join as they are made clean.
+strict = ["src/middleware", "src/clients"]
 pythonVersion = "3.12"
 # In a test, reading a field the test expects to be there fails at that line when it is
 # None, which is the check; an assert before each would say it twice. Each test folder

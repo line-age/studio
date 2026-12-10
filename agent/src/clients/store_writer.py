@@ -13,9 +13,12 @@ import hashlib
 from typing import Any
 
 import httpx
+from pydantic import TypeAdapter, ValidationError
 
 from src.clients import value_rules
 from src.clients.store_client import StoreError, check_store_url
+
+_BODY: TypeAdapter[dict[str, Any]] = TypeAdapter(dict[str, Any])
 
 
 def _only_bundles(request: httpx.Request) -> None:
@@ -57,8 +60,13 @@ class ProposalClient:
             raise StoreError("refused", str(response.status_code))
         if response.status_code not in (200, 201):
             raise StoreError("error", f"{response.status_code}: {response.text[:300]}")
-        body = response.json()
-        if not isinstance(body, dict) or not isinstance(body.get("ids"), dict):
+        try:
+            body = _BODY.validate_python(response.json())
+        except ValidationError as exc:
+            raise StoreError(
+                "error", "store answered in a shape this client does not know"
+            ) from exc
+        if not isinstance(body.get("ids"), dict):
             raise StoreError("error", "store answered in a shape this client does not know")
         return body
 
