@@ -1,7 +1,13 @@
 """What wraps the model loop of one question: its limits and prompt caching."""
 
+from collections.abc import Callable
+from typing import Any
+
 from langchain.agents.middleware import (
+    AgentMiddleware,
     ModelCallLimitMiddleware,
+    ModelRequest,
+    ModelResponse,
     ToolCallLimitMiddleware,
     wrap_model_call,
 )
@@ -10,7 +16,7 @@ from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 from src.config import MODEL_CALLS, TOOL_CALLS
 
 
-def loop_middleware() -> list:
+def loop_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
     """The system prompt and the tools are the same for every question, and each call of
     a loop repeats the one before: cached, they are read at a tenth of the price. A model
     that is not Anthropic's (a test's fake) runs uncached."""
@@ -31,7 +37,9 @@ NO_TOOLS = {"type": "none"}
 
 
 @wrap_model_call
-def answer_at_the_tool_limit(request, handler):
+def answer_at_the_tool_limit(
+    request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
+) -> ModelResponse:
     """Past the tool limit the model may call no tool, so its next call is the answer.
     Live (2026-12-06), told "Do not make additional tool calls", Sonnet asked for more
     until the model limit ended the loop with no draft, on every question that read past
@@ -39,7 +47,8 @@ def answer_at_the_tool_limit(request, handler):
     API refuses a request whose messages hold tool calls and that declares no tools.
     `tool_choice` goes in the model settings, since the draft's structured output binds
     the tools with those and not with the request's own `tool_choice`."""
-    used = (request.state.get("run_tool_call_count") or {}).get("__all__", 0)
+    counts: dict[str, int] = request.state.get("run_tool_call_count") or {}
+    used = counts.get("__all__", 0)
     if used >= TOOL_CALLS:
         request = request.override(
             model_settings={**request.model_settings, "tool_choice": NO_TOOLS}
