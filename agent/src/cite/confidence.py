@@ -76,7 +76,7 @@ def settle(claims: list[Claim], documents: dict[str, str], config: Confidence) -
     document that says the same; two documents that say different things are both kept
     and both marked.
     """
-    settled = []
+    settled: list[Claim] = []
     for claim in claims:
         mine = {documents.get(i) for i in claim.citation_ids}
         others = [

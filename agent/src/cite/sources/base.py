@@ -58,7 +58,8 @@ class Doc(BaseModel):
 
 def words_of(text: str) -> list[Word]:
     """Plain text to words: a blank line starts a new paragraph."""
-    words, paragraph = [], 0
+    words: list[Word] = []
+    paragraph = 0
     for block in text.replace("\r\n", "\n").split("\n\n"):
         tokens = block.split()
         if not tokens:

@@ -15,7 +15,7 @@ saved with each checkpoint, so it may hold only what can be pickled (an event ca
 
 import threading
 import uuid
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Generator
 from contextlib import contextmanager
 from typing import Any
 
@@ -43,7 +43,9 @@ def check() -> None:
 
 
 @contextmanager
-def stop_token(event: threading.Event | None = None) -> Iterator[tuple[str, threading.Event]]:
+def stop_token(
+    event: threading.Event | None = None,
+) -> Generator[tuple[str, threading.Event]]:
     """A stop token and its event, registered while the block runs; set when it ends,
     so worker threads still finishing a step stop before their next model call."""
     token, event = str(uuid.uuid4()), event or threading.Event()
@@ -68,11 +70,11 @@ def with_token(config: RunnableConfig | None, token: str) -> RunnableConfig:
 
 
 async def stoppable(
-    astream: Callable[..., AsyncIterator],
+    astream: Callable[..., AsyncIterator[Any]],
     input: Any,
     config: RunnableConfig | None = None,
-    **kwargs,
-) -> AsyncIterator:
+    **kwargs: Any,
+) -> AsyncIterator[Any]:
     """Run `astream(input, config, **kwargs)` with a stop token in its config; a
     cancelled or abandoned stream sets its event."""
     with stop_token() as (token, _):

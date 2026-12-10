@@ -1,9 +1,13 @@
 """Data shapes: input section, search terms, citations, claims, state and runtime context."""
 
+# pyright: reportMissingTypeStubs=false
+# (langgraph ships py.typed, but its namespace is shared by several distributions, so
+# strict mode reports langgraph.graph as having no stubs. Its own annotations still check.)
+
 import hashlib
 from dataclasses import dataclass
 from datetime import date
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Protocol
 
 from langchain.agents import AgentState
 from langchain_core.messages import AnyMessage
@@ -19,6 +23,7 @@ ATTRIBUTES: tuple[Attribute, ...] = ("YearConstructed", "Ownership", "Size", "Li
 DateSense = Literal["by", "laying", "completed", "in_operation"]
 LineType = Literal["crude oil", "natural gas", "manufactured gas", "refined products", "other"]
 PlaceFoundIn = Literal["quote", "paragraph", "headline"]
+AttemptStage = Literal["source", "verifier", "ruled_out", "judge"]
 CheckName = Literal["quote_on_page", "company_near", "town_near", "date_fits", "second_source"]
 
 
@@ -155,7 +160,7 @@ class Attempt(BaseModel):
     url: str
     quote: str
     claim: ClaimIn | None  # None when the whole quote was rejected
-    stage: Literal["source", "verifier", "ruled_out", "judge"]
+    stage: AttemptStage
     reason: str
 
 
@@ -277,7 +282,12 @@ def short_id(key: str) -> str:
     return hashlib.sha1(key.encode()).hexdigest()[:12]
 
 
-def merge_by_id(left: list | None, right: list | None) -> list:
+class _HasId(Protocol):
+    @property
+    def id(self) -> str: ...
+
+
+def merge_by_id[T: _HasId](left: list[T] | None, right: list[T] | None) -> list[T]:
     """List reducer that is safe when a subgraph returns the whole list back.
 
     The agent subgraph hands its full list fields to the parent; plain `operator.add`
@@ -288,7 +298,7 @@ def merge_by_id(left: list | None, right: list | None) -> list:
     return left + [item for item in right or [] if item.id not in seen]
 
 
-def merge_dict(left: dict | None, right: dict | None) -> dict:
+def merge_dict(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict[str, Any]:
     return {**(left or {}), **(right or {})}
 
 
@@ -355,7 +365,7 @@ class CiteContext:
     """Trusted runtime dependencies, built once by models.cite_session()."""
 
     agent_model: Any  # BaseChatModel; tests pass GenericFakeChatModel
-    judge: Runnable  # returns JudgeVerdict
+    judge: Runnable[Any, Any]  # returns JudgeVerdict
     source: Any  # sources.web.WebSource
     vocab: Vocab
     confidence: Confidence

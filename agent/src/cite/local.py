@@ -8,6 +8,10 @@ The engine is never traced, whatever AGENT_TRACING says: as a service of its own
 always ran with tracing off, and a search reads what store holds about a section.
 """
 
+# pyright: reportUnknownMemberType=false, reportUnknownVariableType=false
+# (The edge with LangGraph and LangSmith: their stream and tracing_context carry Unknown
+# in their own signatures. What is read from them is checked by as_object.)
+
 import json
 import logging
 import threading
@@ -22,6 +26,7 @@ from src.cite.graph import graph as cite_graph
 from src.cite.schemas import CiteContext
 from src.clients.cite_service import IDLE_SECONDS, CiteBusy, Run, watch
 from src.clients.model_errors import kind_of
+from src.clients.store_client import as_object
 
 log = logging.getLogger(__name__)
 
@@ -88,12 +93,13 @@ class LocalCite:
                 ):
                     if run.cancelled:
                         break
-                    if not isinstance(chunk, dict):
+                    data = as_object(chunk)
+                    if data is None:
                         continue
                     if mode == "custom":
-                        if chunk.get("progress"):
-                            run.add_line(str(chunk["progress"]))
-                    elif isinstance(found := chunk.get("result"), dict):
+                        if data.get("progress"):
+                            run.add_line(str(data["progress"]))
+                    elif (found := as_object(data.get("result"))) is not None:
                         result = found
             if result is not None:
                 # What the search cost, as the engine counts it: kept in the log, so a

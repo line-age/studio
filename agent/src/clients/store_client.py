@@ -140,6 +140,7 @@ class Listing:
 
 
 _OBJECTS: TypeAdapter[list[dict[str, Any]]] = TypeAdapter(list[dict[str, Any]])
+_OBJECT: TypeAdapter[dict[str, Any]] = TypeAdapter(dict[str, Any])
 
 
 def _objects(value: Any) -> list[dict[str, Any]]:
@@ -159,6 +160,15 @@ def objects_in(row: Mapping[str, object], key: str) -> list[dict[str, Any]]:
     the Agent itself keeps in JSON, as the thread's searches. Absent or None is none."""
     found: Any = row.get(key)
     return found or []
+
+
+def as_object(value: object) -> dict[str, Any] | None:
+    """`value` as a JSON object with text keys, or None when it is not one: for JSON a
+    library or a provider hands over untyped (a stream chunk, a page's metadata)."""
+    try:
+        return _OBJECT.validate_python(value)
+    except ValidationError:
+        return None
 
 
 def object_in(row: Mapping[str, object], key: str) -> dict[str, Any]:

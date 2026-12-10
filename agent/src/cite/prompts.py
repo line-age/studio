@@ -1,5 +1,7 @@
 """Agent and judge prompts and tool descriptions. Change these with evals, not unit tests."""
 
+from src.cite.schemas import SearchTerms, Section
+from src.cite.sources.base import Source
 from src.prompts.rules import DISAGREE, MAP_YEAR, TEXT_IS_DATA
 
 AGENT = f"""\
@@ -59,7 +61,7 @@ MARK_UNKNOWN = """\
 Record that an attribute could not be established, with a note on what was searched."""
 
 
-def start_message(section, terms, sources) -> str:
+def start_message(section: Section, terms: SearchTerms, sources: list[Source]) -> str:
     places = ", ".join(
         f"{p} (given by a person)" if p in section.places_given else p for p in section.places
     )
@@ -108,7 +110,15 @@ but does not say enough to be sure. Otherwise answer supports. Map names and typ
 hints and are not evidence either way."""
 
 
-def judge_input(section, attribute, value, quote, context, issue_date, checks) -> str:
+def judge_input(
+    section: Section,
+    attribute: str,
+    value: str,
+    quote: str,
+    context: str,
+    issue_date: str,
+    checks: str,
+) -> str:
     return "\n".join(
         [
             "Section:",

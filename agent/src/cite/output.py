@@ -11,6 +11,7 @@ from langchain_core.messages import AIMessage
 from src.cite import agent_limits, confidence, websearch
 from src.cite.schemas import (
     ATTRIBUTES,
+    Attempt,
     Citation,
     CiteContext,
     Cost,
@@ -25,6 +26,7 @@ from src.cite.schemas import (
     WebSearch,
 )
 from src.cite.settings import PRICES, WEB_SEARCH_USD
+from src.clients.store_client import objects_in
 
 
 def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
@@ -150,7 +152,7 @@ def limits(state: SectionState, searches: list[WebSearch]) -> Limits:
     )
 
 
-def unknown_note(attribute, web: SearchStep, attempts) -> str:
+def unknown_note(attribute: str, web: SearchStep, attempts: list[Attempt]) -> str:
     if not web.ran:
         return f"No verified passage; {web.why_not}."
     read = [s for s in web.sources if s.pages_read]
@@ -200,7 +202,7 @@ def cost(state: SectionState, ctx: CiteContext, web_searches: int = 0) -> Cost:
     )
 
 
-def write_run(result: RunResult | dict, directory: Path) -> Path:
+def write_run(result: RunResult | dict[str, Any], directory: Path) -> Path:
     result = RunResult.model_validate(result)
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "result.json").write_text(result.model_dump_json(indent=2))
@@ -213,7 +215,8 @@ def render_html(r: RunResult) -> str:
     s = r.section
     title = f"{s.get('pipe_id', '?')} / {s.get('section_id', '?')}"
     places = ", ".join(s.get("places", [])) or "no places"
-    map_year = (s.get("observations") or [{}])[0].get("year", "?")
+    observations = objects_in(s, "observations")
+    map_year = observations[0].get("year", "?") if observations else "?"
     reason = f": {e(r.reason)}" if r.reason else ""
     parts = [
         f"<h1>Cite run: {e(title)}</h1>",
