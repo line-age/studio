@@ -9,13 +9,23 @@ agent model comes from the runtime context (like every other dependency), so the
 compiled graph is built once at import with no model client or key.
 """
 
+# pyright: reportUnknownMemberType=false, reportUnknownVariableType=false
+# pyright: reportMissingTypeStubs=false
+# (The edge with LangGraph: its own signatures carry Unknown, as CachePolicy[Unknown], so
+# every add_node, compile and create_agent reads as partly unknown; and its namespace,
+# shared by several distributions, reads as having no stubs. What this file passes in
+# and gets back is typed.)
+
 import time
+from collections.abc import Callable
 from typing import Any, cast
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import (
     AgentMiddleware,
     ModelCallLimitMiddleware,
+    ModelRequest,
+    ModelResponse,
     ModelRetryMiddleware,
     ToolCallLimitMiddleware,
     ToolRetryMiddleware,
@@ -23,7 +33,8 @@ from langchain.agents.middleware import (
 )
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import AnyMessage, HumanMessage
+from langchain_core.outputs import ChatResult
 from langgraph.config import get_config
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
@@ -39,12 +50,13 @@ from src.cite.sources.base import SourceUnavailable
 from src.cite.terms import InvalidSection, load_section, search_terms
 from src.cite.tools import TOOLS
 from src.clients.model_errors import kind_of
+from src.clients.store_client import as_object
 
 # A paused provider turn is taken up again at most this many times in one model call.
 PAUSES = 3
 
 
-def prepare(state: SectionState, runtime: Runtime[CiteContext]) -> dict:
+def prepare(state: SectionState, runtime: Runtime[CiteContext]) -> dict[str, Any]:
     ctx = runtime.context
     started = time.time()
     try:
@@ -71,7 +83,7 @@ def prepare(state: SectionState, runtime: Runtime[CiteContext]) -> dict:
     }
 
 
-def finish(state: SectionState, runtime: Runtime[CiteContext]) -> dict:
+def finish(state: SectionState, runtime: Runtime[CiteContext]) -> dict[str, Any]:
     return {"result": build_result(state, runtime.context).model_dump(mode="json")}
 
 
@@ -105,15 +117,19 @@ class _ContextModel(BaseChatModel):
     def _llm_type(self) -> str:
         return "cite-context-model"
 
-    def _generate(self, *args, **kwargs):
+    def _generate(self, *args: Any, **kwargs: Any) -> ChatResult:
         raise RuntimeError("the agent model comes from CiteContext.agent_model")
 
-    def bind_tools(self, tools, **kwargs):
+    # Never called with a model: binding returns this stand-in, not a binding.
+    def bind_tools(self, tools: Any, **kwargs: Any) -> "_ContextModel":  # pyright: ignore[reportIncompatibleMethodOverride]
         return self
 
 
 @wrap_model_call
-def context_model(request, handler):
+def context_model(
+    request: ModelRequest[CiteContext],
+    handler: Callable[[ModelRequest[CiteContext]], ModelResponse[Any]],
+) -> ModelResponse[Any]:
     """The run's model, with what is left of the web searches.
 
     The search tool is offered with the searches still allowed, and withdrawn when
@@ -122,21 +138,25 @@ def context_model(request, handler):
     """
     stop.check()  # a cancelled run makes no further model call
     left = WEB_SEARCHES - websearch.used(request.messages)
-    tools = []
+    tools: list[Any] = []
     for t in request.tools:
-        if websearch.is_tool(t):
+        search = as_object(t) if websearch.is_tool(t) else None
+        if search is not None:
             if left <= 0:
                 continue
-            t = {**t, "max_uses": left}
+            t = {**search, "max_uses": left}
         tools.append(t)
     request = request.override(model=request.runtime.context.agent_model, tools=tools)
     response = handler(request)
     messages = list(response.result)
     for _ in range(PAUSES):
         last = messages[-1]
-        if (last.response_metadata or {}).get("stop_reason") != "pause_turn":
+        if last.response_metadata.get("stop_reason") != "pause_turn":
             break
-        more = handler(request.override(messages=[*request.messages, *messages]))
+        # A response's messages are typed BaseMessage and a request's AnyMessage: the
+        # same messages, which LangChain's two types cannot say.
+        so_far = cast("list[AnyMessage]", [*request.messages, *messages])
+        more = handler(request.override(messages=so_far))
         messages += list(more.result)
     for search in websearch.searches(messages):
         progress(

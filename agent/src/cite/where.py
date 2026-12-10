@@ -41,7 +41,7 @@ Line = list[list[geometry.Point]]
 
 def named_ends(text: str) -> list[tuple[str, str]]:
     """The pairs of ends a passage names, in order, as written."""
-    out = []
+    out: list[tuple[str, str]] = []
     for m in _PAIRS.finditer(" ".join(text.split())):
         a, b = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
         out.append((_clean(a), _clean(b)))
@@ -69,7 +69,7 @@ def other_line(text: str, lines: Line) -> str | None:
     names no ends this code can place)."""
     if not lines:
         return None
-    pairs = []
+    pairs: list[tuple[str, str, places.Place, places.Place]] = []
     for a, b in named_ends(text):
         pa, pb = _place(a, lines), _place(b, lines)
         if pa and pb and pa != pb:

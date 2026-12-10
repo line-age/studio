@@ -5,13 +5,14 @@ not searched and why.
 """
 
 from src.cite.schemas import SearchTerms, Section
+from src.cite.sources.base import Doc
 
 
 class CorpusNotAvailable(Exception):
     """Corpus search cannot be used; the message is shown to the person as it is."""
 
 
-def search(section: Section, terms: SearchTerms) -> list:
+def search(section: Section, terms: SearchTerms) -> list[Doc]:
     # TODO(corpus): when the corpus team ships search, implement here. Ask it for
     # passages about the section (name, places, years), return them as documents the
     # agent reads before the web step, and record the step as ran. Until then nothing

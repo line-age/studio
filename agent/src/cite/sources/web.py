@@ -15,9 +15,11 @@ import re
 from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote, urlsplit
 
 import httpx
+from pydantic import TypeAdapter, ValidationError
 
 from src.cite.sources.base import (
     Doc,
@@ -27,6 +29,10 @@ from src.cite.sources.base import (
     SourceUnavailable,
     words_of,
 )
+from src.clients.store_client import as_object, object_in
+
+# A catalogue record's title: text, or a list of texts.
+_TITLE: TypeAdapter[str | list[str] | None] = TypeAdapter(str | list[str] | None)
 
 MAX_BYTES = 6_000_000
 TIMEOUT = 30.0
@@ -107,7 +113,7 @@ class WebSource:
         query = f"?{parts.query}" if parts.query else ""
         return f"{host_of(url)}{parts.path.rstrip('/')}{query}"
 
-    def _fetch(self, source: Source, url: str) -> dict:
+    def _fetch(self, source: Source, url: str) -> dict[str, Any]:
         if source.route == "internet_archive":
             return self._internet_archive(_ia_item(url))
         return self._html(url)
@@ -137,14 +143,16 @@ class WebSource:
             raise NotReadable(f"{host_of(url)}: the page is too large to read")
         return response
 
-    def _internet_archive(self, item: str) -> dict:
+    def _internet_archive(self, item: str) -> dict[str, Any]:
         """An item's plain text file and its catalogue record: text only, no images."""
-        meta = self._request(f"https://archive.org/metadata/{item}/metadata").json()
-        meta = meta.get("result") or {}
+        answer = as_object(self._request(f"https://archive.org/metadata/{item}/metadata").json())
+        meta = object_in(answer or {}, "result")
         text = self._request(f"https://archive.org/download/{item}/{item}_djvu.txt").text
-        title = meta.get("title")
-        if isinstance(title, list):
-            title = title[0] if title else None
+        try:  # one title, or several: the first
+            given = _TITLE.validate_python(meta.get("title"))
+        except ValidationError:
+            given = None
+        title = given[0] if isinstance(given, list) and given else given or None
         found = _DATE.search(str(meta.get("date") or "")) or _DATE.search(item)
         year = _YEAR.search(str(meta.get("date") or meta.get("year") or item))
         return {
@@ -155,7 +163,7 @@ class WebSource:
             "text": text,
         }
 
-    def _html(self, url: str) -> dict:
+    def _html(self, url: str) -> dict[str, Any]:
         response = self._request(url)
         kind = response.headers.get("content-type", "").split(";")[0].strip()
         if kind == "text/plain":
@@ -202,7 +210,7 @@ class _Page(HTMLParser):
         self._skip = 0
         self._in_title = False
 
-    def handle_starttag(self, tag, attrs):
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in _SKIP:
             self._skip += 1
         elif tag == "title":
@@ -210,7 +218,7 @@ class _Page(HTMLParser):
         elif tag in _BLOCK:
             self._parts.append("\n\n")
 
-    def handle_endtag(self, tag):
+    def handle_endtag(self, tag: str) -> None:
         if tag in _SKIP:
             self._skip = max(0, self._skip - 1)
         elif tag == "title":
@@ -218,7 +226,7 @@ class _Page(HTMLParser):
         elif tag in _BLOCK:
             self._parts.append("\n\n")
 
-    def handle_data(self, data):
+    def handle_data(self, data: str) -> None:
         if self._in_title:
             self.title += data
         elif not self._skip:

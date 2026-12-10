@@ -4,6 +4,8 @@ The model finds addresses with its web search (websearch.py). These tools are th
 code owns: fetching a page's text, and checking a quote against it.
 """
 
+from typing import Any
+
 from langchain.tools import ToolRuntime, tool
 from langchain_core.messages import ToolMessage
 from langgraph.types import Command
@@ -14,6 +16,7 @@ from src.cite.judge import review
 from src.cite.progress import progress
 from src.cite.schemas import (
     Attempt,
+    AttemptStage,
     Attribute,
     Citation,
     CiteAgentState,
@@ -22,6 +25,8 @@ from src.cite.schemas import (
     ClaimIn,
     NotRead,
     PageRead,
+    SearchTerms,
+    Section,
     Unknown,
     Usage,
     short_id,
@@ -38,7 +43,7 @@ PASSAGE_WORDS = 1800
 PASSAGES = 8
 
 
-def _reply(runtime: Runtime, text: str, **update) -> Command:
+def _reply(runtime: Runtime, text: str, **update: Any) -> Command[Any]:
     return Command(
         update={
             **update,
@@ -56,7 +61,7 @@ class PageArgs(BaseModel):
 
 
 @tool("read_page", description=prompts.READ_PAGE, args_schema=PageArgs)
-def read_page(url: str, runtime: Runtime, find: list[str] | None = None) -> Command:
+def read_page(url: str, runtime: Runtime, find: list[str] | None = None) -> Command[Any]:
     source = runtime.context.source
     try:
         doc = source.get(url)
@@ -88,7 +93,7 @@ def passages(doc: Doc, find: list[str]) -> str:
             f"{header}\nA long document ({len(paragraphs)} paragraphs). Call read_page "
             "again with `find`: the towns or the company to look for."
         )
-    scored = []
+    scored: list[tuple[int, int]] = []
     for p, ws in paragraphs.items():
         text = verifier.normalize(" ".join(ws))
         hits = sum(w in text for w in wanted)
@@ -117,7 +122,7 @@ class ProposeArgs(BaseModel):
 
 
 @tool("propose_claim", description=prompts.PROPOSE_CLAIM, args_schema=ProposeArgs)
-def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime) -> Command:
+def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime) -> Command[Any]:
     claims = [ClaimIn.model_validate(c) for c in claims]
     ctx, state = runtime.context, runtime.state
     asked = state["section"].attributes
@@ -159,7 +164,8 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
         checked, doc, terms, ctx.confidence.weights, section.place_facts
     )
     elsewhere = where.other_line(checked.context or quote, section.line)
-    accepted, usage = [], []
+    accepted: list[Claim] = []
+    usage: list[Usage] = []
     for n, check in enumerate(checked.accepted):
         c = check.claim
         if _ruled_out(state["section"], c.attribute, check.normalized):
@@ -224,7 +230,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
     for attempt in attempts:
         if attempt.claim:
             progress(f"rejected {attempt.claim.attribute} {attempt.claim.value}")
-    update = {"attempts": attempts, "usage": usage}
+    update: dict[str, Any] = {"attempts": attempts, "usage": usage}
     if accepted:
         update |= {
             "citations": [citation],
@@ -241,7 +247,7 @@ class UnknownArgs(BaseModel):
 
 
 @tool("mark_unknown", description=prompts.MARK_UNKNOWN, args_schema=UnknownArgs)
-def mark_unknown(attribute: Attribute, note: str, runtime: Runtime) -> Command:
+def mark_unknown(attribute: Attribute, note: str, runtime: Runtime) -> Command[Any]:
     if runtime.state.get("attributes", {}).get(attribute) == "found":
         return _reply(runtime, f"{attribute} already has a verified claim; not marked unknown.")
     return _reply(
@@ -255,7 +261,7 @@ def mark_unknown(attribute: Attribute, note: str, runtime: Runtime) -> Command:
 TOOLS = [read_page, propose_claim, mark_unknown]
 
 
-def flag_reasons(terms) -> dict[str, str]:
+def flag_reasons(terms: SearchTerms) -> dict[str, str]:
     """A reason for each section flag, written by code for the reviewer."""
     if "low_confidence_no_places" in terms.flags:
         return {
@@ -265,7 +271,7 @@ def flag_reasons(terms) -> dict[str, str]:
     return {}
 
 
-def _ruled_out(section, attribute: str, normalized: dict) -> bool:
+def _ruled_out(section: Section, attribute: str, normalized: dict[str, Any]) -> bool:
     return any(
         r.attribute == attribute and verifier.same_value(r.normalized, normalized)
         for r in section.ruled_out
@@ -277,7 +283,9 @@ def _attempt_id(url: str, quote: str, claim: ClaimIn | None) -> str:
     return short_id(f"{url}|{verifier.normalize(quote)}|{what}")
 
 
-def _attempt(url, quote, claim, stage, reason) -> Attempt:
+def _attempt(
+    url: str, quote: str, claim: ClaimIn | None, stage: AttemptStage, reason: str
+) -> Attempt:
     return Attempt(
         id=_attempt_id(url, quote, claim),
         url=url,
@@ -306,5 +314,5 @@ def _citation(doc: Doc, quote: str, checked: verifier.Verification) -> Citation:
     )
 
 
-def _value_key(normalized: dict) -> str:
+def _value_key(normalized: dict[str, Any]) -> str:
     return ",".join(f"{v}" for k, v in sorted(normalized.items()) if k != "basis")

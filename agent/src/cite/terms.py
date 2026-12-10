@@ -1,8 +1,10 @@
 """Section in, search terms out. Pure code, no model."""
 
+from typing import Any
+
 from pydantic import TypeAdapter, ValidationError
 
-from src.cite.schemas import ATTRIBUTES, ClaimIn, LineType, SearchTerms, Section, Vocab
+from src.cite.schemas import ATTRIBUTES, ClaimIn, LineType, RuledOut, SearchTerms, Section, Vocab
 from src.cite.verifier import Rejected, canonical_line_type, normalize, normalize_value
 
 # load_section has put the vocabulary's own name in place of the words given.
@@ -13,7 +15,7 @@ class InvalidSection(Exception):
     """The section cannot be searched; the message says why."""
 
 
-def load_section(raw, vocab: Vocab) -> Section:
+def load_section(raw: Any, vocab: Vocab) -> Section:
     """Validate and normalize one section."""
     if isinstance(raw, Section):
         raw = raw.model_dump()
@@ -35,7 +37,7 @@ def load_section(raw, vocab: Vocab) -> Section:
         raise InvalidSection(f"places_given not in places: {', '.join(stray)}")
     if not section.attributes:
         raise InvalidSection("attributes: ask for at least one")
-    ruled_out = []
+    ruled_out: list[RuledOut] = []
     for n, r in enumerate(section.ruled_out):
         try:
             value = normalize_value(ClaimIn(attribute=r.attribute, value=r.value), vocab)

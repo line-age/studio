@@ -7,6 +7,10 @@ model's own web search still runs. A paid run: ask before starting one. Results 
 .data/runs/{run id}/.
 """
 
+# pyright: reportUnknownMemberType=false
+# (The edge with LangGraph and LangSmith: their stream and tracing_context carry Unknown
+# in their own signatures. What is read from them is checked by as_object.)
+
 import argparse
 import json
 import uuid
@@ -18,6 +22,7 @@ from src.cite.graph import graph
 from src.cite.models import cite_session
 from src.cite.output import write_run
 from src.cite.settings import RUNS
+from src.clients.store_client import as_object
 
 
 def main() -> None:
@@ -25,7 +30,7 @@ def main() -> None:
     parser.add_argument("input", help="JSON file: {'section': {...}} or the section itself")
     parser.add_argument("--offline", action="store_true", help="recorded documents only")
     args = parser.parse_args()
-    raw = json.loads(Path(args.input).read_text())
+    raw: Any = json.loads(Path(args.input).read_text())
     section = raw.get("section", raw)
     run_id = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
     with cite_session(offline=args.offline) as ctx:
@@ -36,11 +41,12 @@ def main() -> None:
             stream_mode=["custom", "values"],
             config={"recursion_limit": 200, "run_name": "cite-agent"},
         ):
-            if not isinstance(chunk, dict):
+            data = as_object(chunk)
+            if data is None:
                 continue
             if mode == "custom":
-                print("·", chunk.get("progress", chunk))
-            elif isinstance(found := chunk.get("result"), dict):
+                print("·", data.get("progress", data))
+            elif (found := as_object(data.get("result"))) is not None:
                 result = found
     if result is None:
         raise SystemExit("cite ended without a result")

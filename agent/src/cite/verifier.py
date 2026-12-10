@@ -12,6 +12,7 @@
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
+from typing import Any
 
 from rapidfuzz import fuzz, process
 
@@ -70,7 +71,8 @@ class Text:
     _index: dict[str, list[int]] | None = None
 
     def __post_init__(self):
-        text, ids = "", []
+        text = ""
+        ids: list[int] = []
         for i, word in enumerate(self.words):
             text += word.translate(_CHARS)
             ids.append(i)
@@ -80,8 +82,9 @@ class Text:
             if unit:
                 self.units.append(unit)
                 self.unit_words.append(ids)
-            text, ids = "", []
-        parts = []
+            text = ""
+            ids = []
+        parts: list[str] = []
         for u, unit in enumerate(self.units):
             if parts:
                 parts.append(" ")
@@ -122,7 +125,7 @@ class Text:
             ):
                 if word != first:
                     starts.extend(self.index[word])
-        found = []
+        found: list[int] = []
         for s in sorted(starts):
             if s + len(tokens) > len(self.units):
                 continue
@@ -166,7 +169,7 @@ class Match:
 @dataclass
 class ClaimCheck:
     claim: ClaimIn
-    normalized: dict
+    normalized: dict[str, Any]
     flags: list[str]
 
 
@@ -265,7 +268,7 @@ def _page_ref(page: Doc) -> str:
 
 
 def diameters(span: Text, vocab: Vocab) -> set[float]:
-    found = set()
+    found: set[float] = set()
     pattern = r"(?<![\d.])(\d{1,2})(?:\s(\d)/(\d)|([¼½¾]))?\s?(?:inch(?:es)?\b|in\.|\")"
     for m in re.finditer(pattern, span.norm):
         found.add(_inches(m))
@@ -275,7 +278,7 @@ def diameters(span: Text, vocab: Vocab) -> set[float]:
     return found
 
 
-def _inches(m: re.Match) -> float:
+def _inches(m: re.Match[str]) -> float:
     value = float(m.group(1))
     if m.group(2):
         value += int(m.group(2)) / int(m.group(3))
@@ -309,7 +312,7 @@ def owner_tokens(name: str) -> list[str]:
     return [b for b in Text(split_words(name)).bare if b and b not in _OWNER_NOISE]
 
 
-def normalize_value(claim: ClaimIn, vocab: Vocab) -> dict:
+def normalize_value(claim: ClaimIn, vocab: Vocab) -> dict[str, Any]:
     """The value as compared across passages, without looking at any page.
 
     Raises Rejected when the value cannot be read at all. `check_value` adds what the
@@ -335,7 +338,7 @@ def normalize_value(claim: ClaimIn, vocab: Vocab) -> dict:
     raise Rejected(f"unsupported attribute {claim.attribute}")
 
 
-def same_value(a: dict, b: dict) -> bool:
+def same_value(a: dict[str, Any], b: dict[str, Any]) -> bool:
     """Equal normalized values; how a year was found ("basis") does not count."""
     return {k: v for k, v in a.items() if k != "basis"} == {
         k: v for k, v in b.items() if k != "basis"
@@ -349,7 +352,7 @@ def check_value(
     sense: DateSense,
     map_year: int,
     vocab: Vocab,
-) -> dict:
+) -> dict[str, Any]:
     """Return the normalized value, or raise Rejected if the page text doesn't state it."""
     value = normalize_value(claim, vocab)
     if claim.attribute == "Size":
@@ -379,7 +382,7 @@ def check_value(
     if claim.attribute == "Ownership":
         span_words = set(span.bare)
         for token in value["owner"].split():
-            best = process.extractOne(token, span_words, scorer=fuzz.ratio)
+            best = process.extractOne(token, span_words, scorer=fuzz.ratio) if span_words else None
             if best is None or best[1] < 85:
                 raise Rejected(f"owner '{claim.value}' is not named in the quote")
         return value
@@ -484,7 +487,8 @@ def check(
             where, places = name, found
             break
     flags = [] if where else ["location_unconfirmed"]
-    accepted, rejected = [], []
+    accepted: list[ClaimCheck] = []
+    rejected: list[tuple[ClaimIn, str]] = []
     for claim in claims:
         try:
             normalized = check_value(claim, match.span, page.year, sense, terms.map_year, vocab)
