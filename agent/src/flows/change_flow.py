@@ -270,7 +270,7 @@ def _moves(sections: list[dict[str, Any]], names: dict[str, str], to: str | None
         now = confirmed_pipeline(s)
         if now and now != to:
             leaving.setdefault(now, []).append(feature_name(s))
-    lines = []
+    lines: list[str] = []
     for pipeline_id, moving in leaving.items():
         where = names.get(pipeline_id, f"pipeline {short_id(pipeline_id)}")
         if len(moving) == 1:
@@ -485,7 +485,7 @@ def _edit(
         value_rules.read_typed(key, value)
     except value_rules.RuleError as error:
         return _refusal(f"Diameter {value}: {error} Nothing was offered.")
-    replaced = []
+    replaced: list[str] = []
     for s in sections:
         for claim in _accepted(s, key):
             words = value_words(claim)

@@ -235,7 +235,8 @@ def check_request(
             if d.attribute is not None:  # a value turned down is for one fact
                 ruled.append((d.attribute, value.strip()))
     if earlier:
-        kept = [tuple(r) for r in earlier[-1].get("ruled_out") or []]
+        pairs: Any = earlier[-1].get("ruled_out")  # [attribute, value] pairs, as kept
+        kept: list[tuple[str, str]] = [(a, v) for a, v in pairs or ()]
         ruled = list(dict.fromkeys([*kept, *ruled]))
     without = any(d.without_places for d in drafts) or bool(_WITHOUT_TOWNS.search(words[-1]))
     from_line = bool(
@@ -349,7 +350,7 @@ def findings_of(result: CiteResult, section_id: str, next_handle: int) -> list[d
     Finding and what Propose needs besides (normalized value, date sense)."""
     citations = {c.id: c for c in result.citations}
     given = set(result.section.places_given if result.section else [])
-    out = []
+    out: list[dict[str, Any]] = []
     for claim in result.claims:
         if claim.attribute not in FROM_CITE:
             continue  # LineType is never asked for (store refuses commodity)
@@ -523,7 +524,7 @@ def report(
 def search_steps(result: CiteResult, feature: Ref) -> list[Statement]:
     """One statement a step, in code's words: whether it ran, and what it covered. The web
     step carries its searches as a list, for Studio to show one a line."""
-    out = []
+    out: list[Statement] = []
     for step in result.searched:
         if step.step == "corpus":
             out.append(Statement(kind="search_step", text=_corpus_line(step), refs=[feature]))
@@ -583,7 +584,7 @@ def so_far(cite: dict[str, Any], names: dict[str, str]) -> str:
     if not cite or not (cite.get("runs") or cite.get("pending")):
         return ""
     lines = ["", "Cite so far (earlier searches in this chat; code wrote these lines):"]
-    for run in cite.get("runs") or []:
+    for run in objects_in(cite, "runs"):
         subject = names.get(run["section_id"]) or run.get("subject") or "a section"
         what = ", ".join(_what(a) for a in run["attributes"])
         places = ", ".join(run.get("places") or []) or "no towns"
@@ -595,7 +596,8 @@ def so_far(cite: dict[str, Any], names: dict[str, str]) -> str:
             lines.append(
                 "  ruled out: " + "; ".join(f"{_what(a)} {v}" for a, v in run["ruled_out"])
             )
-    for handle, record in (cite.get("findings") or {}).items():
+    findings: dict[str, dict[str, Any]] = cite.get("findings") or {}
+    for handle, record in findings.items():
         f = Finding.model_validate(record["finding"])
         subject = names.get(f.section_id) or "the section"
         flag = f" (in doubt: {'; '.join(x.reason for x in f.flags)})" if f.flags else ""
@@ -613,5 +615,5 @@ def latest_section(cite: dict[str, Any]) -> str | None:
     """The section a steering message with nothing attached is about (plan D9)."""
     if cite.get("pending"):
         return cite["pending"]["section_id"]
-    runs = cite.get("runs") or []
+    runs = objects_in(cite, "runs")
     return runs[-1]["section_id"] if runs else None
