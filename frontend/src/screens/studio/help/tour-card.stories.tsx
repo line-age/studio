@@ -74,10 +74,14 @@ export const MovingOn: Story = {
 /** Skip ends the tour. */
 export const Skipping: Story = {
   play: async ({ canvas, userEvent, args }) => {
+    // The card gives Next the focus a frame after it shows. Wait for that
+    // first, or it can land after the click and take the focus back from Skip.
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Next" })).toHaveFocus()
+    )
     const skip = canvas.getByRole("button", { name: "Skip" })
     await userEvent.click(skip)
     await expect(args.onSkip).toHaveBeenCalledOnce()
-    // Focus reaches Skip just after the click; the screenshot waits for it.
     await waitFor(() => expect(skip).toHaveFocus())
   },
 }
