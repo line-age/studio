@@ -108,7 +108,7 @@ Neither writes on its own. Everything that waits on a person is a card in the ch
 | **A finding**   | Cite found something                   | **Propose**: saved to store as a candidate |
 
 Approve reads the data again first: a card whose sections moved since is out of date and
-writes nothing. Not now on a search and Dismiss on a finding write and spend nothing.
+writes nothing. Not now on a search and Decline on a finding write and spend nothing.
 
 A candidate counts only once a person accepts it.
 

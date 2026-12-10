@@ -20,9 +20,9 @@ area and the words in a Help dialog; lets a person ask the Agent about a section
 claim, a source or a proposal with questions that only read, keeps a sent question in
 the thread, and shows an answer's statements with what each rests on; makes pipelines,
 edits them and their sections and removes sections from them, each in a modal opened from the
-right-click menu (2026-11-22, Figma section 20), and decides what tools
-proposed (pipelines, ends, candidate claims) in the Agent's inbox, as the person using
-it (2026-11-15, plan 005). The repo `README.md` one level
+right-click menu (2026-11-22, Figma section 20). The Agent's inbox, where a person
+decides what tools proposed (pipelines, ends, candidate claims; 2026-11-15, plan 005),
+is built and tested but switched off (`panels/inbox-shown.ts`; the owner, 2026-11-22). The repo `README.md` one level
 up shows it with screenshots; keep those current when the screen changes visibly.
 
 The workspace `AGENTS.md` two levels up holds the project-wide rules and the full Figma
@@ -363,9 +363,10 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   Last seen; a proposed `overlaps` link is a proposed cut, shown on Geometry
   (`section.proposedEnds`, Figma `211:8081` and `211:8327`). Each says what is proposed,
   by which tool and the score, and counts toward "Needs your decision". While that
-  claim is open the map draws the line traced as gone, dashed. A proposed end is
-  decided in the Agent's inbox; a proposed cut has no button anywhere (store would take a
-  confirm with its default cut). Last seen stays Unknown until a person confirms the link in store; then it is
+  claim is open the map draws the line traced as gone, dashed. A proposed end would be
+  decided in the Agent's inbox, which is switched off, so for now neither a proposed end
+  nor a proposed cut has a button anywhere (store would take a confirm of a cut with its
+  default cut). Last seen stays Unknown until a person confirms the link in store; then it is
   cited to both maps (Figma `213:8036`).
 - Pointing at a section on the map shows its hover card beside the pointer
   (`screens/studio/peek/`, Figma section 27, `524:23541`; the owner, 2026-11-23). On
@@ -623,13 +624,13 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   pipelines. Derive pipelines from it with `groupSelection`; do not store a selected
   pipeline. Use `aria-label` on icon-only buttons.
 - The Agent's inbox (`panels/agent-inbox.tsx`, items in `panels/agent-inbox-item.tsx`),
-  above the chat: "n proposals waiting", folded until opened, then each proposal on the
+  switched off (`INBOX_SHOWN` in `panels/inbox-shown.ts`; tests that decide a proposal
+  turn it on). When shown, above the chat: "n proposals waiting", folded until opened, then each proposal on the
   chat's card (Figma section 36, board C `663:30129`): a purple dot, the title, which
   tool and how sure, what confirming writes, then Confirm and Reject. A proposed
   pipeline "Confirm all n" (or "Confirm m" when some sections are already in another
   pipeline, which the card says) and "Reject all"; a proposed end and a candidate claim
-  Confirm and Reject. A proposed cut is a line with Show on map: it is decided in Same
-  section. Past twenty, a line says how many more wait, with "Show n more". Read from
+  Confirm and Reject. A proposed cut is a line with Show on map. Past twenty, a line says how many more wait, with "Show n more". Read from
   the network, no model; a decided proposal leaves the list at once. The claim detail
   still decides nothing: its proposal points to the Agent.
 - What the Agent offers takes one of four shapes, by what the press does (Figma section
@@ -645,22 +646,22 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   row here before it is built; if it fits no shape, the rule changes first, with the
   owner.
 
-  | Action                                    | Shape       | Buttons                                               | Component           | Figma            |
-  | ----------------------------------------- | ----------- | ----------------------------------------------------- | ------------------- | ---------------- |
-  | A change: add, make, move, remove         | Card        | Approve · Decline                                     | `agent-change-card` | 28 A `532:23604` |
-  | Your typed edit                           | Card        | Approve · Decline                                     | `agent-change-card` | 28 A `532:23604` |
-  | A search, before it runs and running      | Card        | Search · Not now; Stop                                | `agent-search-card` | 29 A `543:24166` |
-  | A finding from cite                       | Card        | Propose · Decline                                     | `agent-finding`     | 29 B `544:24064` |
-  | A proposal from a tool, in the inbox      | Card        | Confirm · Reject (Confirm all n · Reject all)         | `agent-inbox-item`  | 36 C `663:30129` |
-  | A link inside a card                      | Card's link | Show on map · Open page · Change towns                | `DecisionCardLink`  | 28 A `532:23604` |
-  | A proposed cut, in the inbox              | Line        | Show on map                                           | `agent-inbox-item`  | 36 C `663:30129` |
-  | Select, filter, colour, move the map      | Line        | Select these n · Show them · Undo                     | `agent-found-set`   | 33 A `615:25832` |
-  | Open a thing: a fact's sources, a section | Line        | Open the sources · Show S-0016                        | `agent-found-set`   | 33 A `615:25832` |
-  | A way on; a pipeline lead                 | Line        | Search our sources for the owner · Add to Harlow main | `agent-way-on`      | 34 A `640:27698` |
-  | The Edit form filled in                   | Line        | Open the Edit window                                  | `agent-edit-offer`  | 36 B `663:29829` |
-  | More proposals waiting                    | Line        | Show n more                                           | `agent-inbox`       | 36 C `663:30129` |
-  | Cannot, failed, stopped, refused          | Notice      | Try again · Ask again, or one that brings a card      | `agent-notice`      | 28 C `533:23650` |
-  | Everything else the Agent says            | Answer text | none                                                  | `agent-statement`   | 28 C `533:23650` |
+  | Action                                     | Shape       | Buttons                                               | Component           | Figma            |
+  | ------------------------------------------ | ----------- | ----------------------------------------------------- | ------------------- | ---------------- |
+  | A change: add, make, move, remove          | Card        | Approve · Decline                                     | `agent-change-card` | 28 A `532:23604` |
+  | Your typed edit                            | Card        | Approve · Decline                                     | `agent-change-card` | 28 A `532:23604` |
+  | A search, before it runs and running       | Card        | Search · Not now; Stop                                | `agent-search-card` | 29 A `543:24166` |
+  | A finding from cite                        | Card        | Propose · Decline                                     | `agent-finding`     | 29 B `544:24064` |
+  | A proposal from a tool, in the inbox (off) | Card        | Confirm · Reject (Confirm all n · Reject all)         | `agent-inbox-item`  | 36 C `663:30129` |
+  | A link inside a card                       | Card's link | Show on map · Open page · Change towns                | `DecisionCardLink`  | 28 A `532:23604` |
+  | A proposed cut, in the inbox (off)         | Line        | Show on map                                           | `agent-inbox-item`  | 36 C `663:30129` |
+  | Select, filter, colour, move the map       | Line        | Select these n · Show them · Undo                     | `agent-found-set`   | 33 A `615:25832` |
+  | Open a thing: a fact's sources, a section  | Line        | Open the sources · Show S-0016                        | `agent-found-set`   | 33 A `615:25832` |
+  | A way on; a pipeline lead                  | Line        | Search our sources for the owner · Add to Harlow main | `agent-way-on`      | 34 A `640:27698` |
+  | The Edit form filled in                    | Line        | Open the Edit window                                  | `agent-edit-offer`  | 36 B `663:29829` |
+  | More proposals waiting (inbox, off)        | Line        | Show n more                                           | `agent-inbox`       | 36 C `663:30129` |
+  | Cannot, failed, stopped, refused           | Notice      | Try again · Ask again, or one that brings a card      | `agent-notice`      | 28 C `533:23650` |
+  | Everything else the Agent says             | Answer text | none                                                  | `agent-statement`   | 28 C `533:23650` |
 
 - The Agent's cards (2026-11-23, Figma sections 28 and 29; plan `2026-11-23-001`). Every
   thing in the chat that waits on a press is one `components/decision-card.tsx` (a dot for
