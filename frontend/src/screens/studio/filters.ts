@@ -52,9 +52,32 @@ export interface FilterWords {
   size?: SizeFact | null
 }
 
+/**
+ * Every filter's key, in the order its chip is listed. A filter added here
+ * must be in FILTERS below (filters.guard.test.ts) and have a row in
+ * filters-behaviour.test.tsx, which checks its chip, its group, its Clear and
+ * its words in a link.
+ */
+export const FILTER_KEYS = [
+  "status",
+  "needs-decision",
+  "unknown-in",
+  "companies",
+  "built",
+  "added",
+  "changed",
+  "first-shown-by",
+  "traced-by",
+  "states",
+  "length",
+  "proposed-end",
+  "diameters",
+] as const
+export type FilterKey = (typeof FILTER_KEYS)[number]
+
 export interface Filter {
   /** A name to tell filters apart by; never shown. */
-  key: string
+  key: FilterKey
   /**
    * About a section on its own (which edition first shows it, who traced it,
    * where it runs, how long it is, what end is proposed for it): offered on
