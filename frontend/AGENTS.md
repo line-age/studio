@@ -59,7 +59,7 @@ The workspace `AGENTS.md` two levels up says how, in three sections; they hold h
   (act as a person: `userEvent`, find by role and name, check what shows; never
   state, hooks or class names). Stories with a play function for a component's
   states (`*.stories.tsx` beside it; `storybook/test`'s `expect`, `fn`, `screen` for
-  a popup; every step awaited; setup in `beforeEach`, never `afterEach`). Nothing
+  a popup; every step awaited and setup in `beforeEach`, both checked by lint). Nothing
   checked twice.
 - **A new component comes with its tests, in the same change.** One with states a
   person can see (anything in `src/components/`, and a panel part that takes props:
