@@ -1,4 +1,4 @@
-import type { AgentAttachment } from "@/screens/studio/studio-store"
+import type { AgentAttachment } from "../question"
 
 import examples from "./composer-examples.json"
 
