@@ -265,7 +265,8 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 - Counts and statuses are derived in `src/data/derive.ts`, never stored or hard-coded.
   They read a section's `values` (one per claim row: the value and how many proposals
   wait), which is what store's list gives and what the sample's claims are reduced to
-  by `claimValues`. Never `claims` for a count or a filter.
+  by `claimValues`. Never `claims` for a count or a filter: they take a `ListedSection`,
+  which has none, so the compiler refuses it.
 - On store's data a section's claims, citations and proposed ends in full are its
   detail (`src/data/detail-store.ts`; plan `2026-11-21-001-feat-studio-store-light-loading`). Opening Studio reads the
   sections' rows, the links of the network and its lines: a handful of requests, none
