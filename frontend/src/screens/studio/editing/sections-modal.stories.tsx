@@ -119,14 +119,10 @@ export const Saving: Story = {
   play: async ({ userEvent }) => {
     await dialog()
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+    // The action keeps the focus while it saves, so focus stays in the window.
     await waitFor(() =>
-      expect(screen.getByRole("dialog")).toHaveTextContent("Saving")
+      expect(screen.getByRole("button", { name: "Saving" })).toHaveFocus()
     )
-    // Today the disabled button lets go of focus a moment later and focus
-    // leaves the window for the page; the screenshot waits for that, or it
-    // catches a ring on its way out. Focus should stay in the window while
-    // saving: when it does, this line and the screenshot change with it.
-    await waitFor(() => expect(document.activeElement).toBe(document.body))
   },
 }
 
