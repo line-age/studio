@@ -12,7 +12,7 @@ from src.agent.state import AgentState
 from src.answer.render import FIXED_LINES, feature_name
 from src.answer.schemas import Answer, CitationRequest, Ref, Statement, StatementKind
 from src.clients import store_writer
-from src.clients.store_client import StoreError
+from src.clients.store_client import StoreError, objects_in
 from src.flows import change_flow, cite_flow, cite_input
 from src.flows.cite_networks import cite_network
 from src.tools.views import with_merged
@@ -71,7 +71,7 @@ def propose(deps: Deps, state: AgentState) -> dict:
             and link["status"] == "confirmed"
             and link["from_feature_id"] == feature["id"]
             and link["to_feature_id"] == target
-            for link in feature.get("links") or []
+            for link in objects_in(feature, "links")
         )
         if not in_it or record["store_key"] != "owner":
             return say("refusal", cite_flow.CITE_LINES["not_its_pipeline"])

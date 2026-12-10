@@ -19,7 +19,7 @@ from typing import Any, Literal
 
 from src.answer.render import dates_a_build, feature_name, is_traced_as_gone, value_words
 from src.answer.schemas import WorkedOut
-from src.clients.store_client import MAX_LIMIT, StoreError
+from src.clients.store_client import MAX_LIMIT, StoreError, objects_in
 from src.worked_out import geometry, places, states
 
 # The list of printings is the network's, not a question's: kept a while, not per run.
@@ -70,7 +70,7 @@ def edition_years(store: Any, network: str | None) -> Editions:
 
 def map_year(claim: dict[str, Any], role: str) -> int | None:
     """The year of the printing a claim is cited to in this role, if any."""
-    for citation in claim.get("citations") or []:
+    for citation in objects_in(claim, "citations"):
         if citation.get("role") != role:
             continue
         found = _YEAR.match(str(citation.get("as_of_edtf") or citation.get("published_edtf") or ""))
@@ -84,7 +84,7 @@ def first_shown(feature: dict[str, Any]) -> tuple[int, dict[str, Any]] | None:
     claim. Only status: a route is traced off some map, and that is not a date."""
     shown = [
         (year, claim)
-        for claim in feature.get("claims") or []
+        for claim in objects_in(feature, "claims")
         if claim["attribute_key"] == "status"
         and claim["status"] == "accepted"
         and (year := map_year(claim, "map_shows"))
@@ -97,7 +97,7 @@ def removal_links(feature: dict[str, Any]) -> list[dict[str, Any]]:
     not rejected. Whether the other end is a line traced as gone is read, not assumed."""
     return [
         link
-        for link in feature.get("links") or []
+        for link in objects_in(feature, "links")
         if link["relation"] in ("same_as", "overlaps")
         and link.get("to_feature_id") == feature["id"]
         and link["status"] != "rejected"
@@ -149,7 +149,7 @@ def edition_facts(
         year = next(
             (
                 y
-                for c in gone.get("claims") or []
+                for c in objects_in(gone, "claims")
                 if c["status"] != "rejected" and (y := map_year(c, "map_omits"))
             ),
             None,
@@ -231,7 +231,7 @@ def read_ends(
         link["to_feature_id"]
         if link["from_feature_id"] == feature["id"]
         else link["from_feature_id"]
-        for link in feature.get("links") or []
+        for link in objects_in(feature, "links")
     ]
     return read_many(store, [i for i in ids if i != feature["id"]], known)
 
@@ -282,9 +282,9 @@ def link_facts(
         link["relation"] == "part_of"
         and link["status"] == "confirmed"
         and link["from_feature_id"] == feature["id"]
-        for link in feature.get("links") or []
+        for link in objects_in(feature, "links")
     )
-    for link in feature.get("links") or []:
+    for link in objects_in(feature, "links"):
         if link["status"] == "rejected":
             continue
         mine = link["from_feature_id"] == feature["id"]
@@ -319,7 +319,7 @@ def search_gaps(
     """What cite could look for that no source gives yet, in cite's order: the owner
     (the section's, its merged traces' or its pipeline's), the diameter, and when it was
     built (status; a map year is never one). For a search asked with no attribute named."""
-    claims = [c for f in (feature, *merged) for c in f.get("claims") or []]
+    claims = [c for f in (feature, *merged) for c in objects_in(f, "claims")]
     on_pipeline = (pipeline or {}).get("claims") or []
 
     def accepted(key: str, among: list[dict[str, Any]]) -> bool:
@@ -346,11 +346,11 @@ def gap_facts(
     section with no name, owner or operator of its own reads its pipeline's, as Studio's
     rows do, so one its pipeline has is known."""
     name = feature_name(feature)
-    claims = [c for f in (feature, *merged) for c in f.get("claims") or []]
+    claims = [c for f in (feature, *merged) for c in objects_in(f, "claims")]
     of_pipeline = [
         c
         for line in pipelines
-        for c in line.get("claims") or []
+        for c in objects_in(line, "claims")
         if c["attribute_key"] in PIPELINE_ATTRIBUTES
     ]
     facts: list[WorkedOut] = []
@@ -394,7 +394,7 @@ def no_pipeline_fact(feature: dict[str, Any], handle: Callable[[], str]) -> list
         link["relation"] == "part_of"
         and link["status"] != "rejected"
         and link["from_feature_id"] == feature["id"]
-        for link in feature.get("links") or []
+        for link in objects_in(feature, "links")
     )
     if placed or feature.get("kind") == "line":
         return []
@@ -416,7 +416,7 @@ def route_lines(feature: dict[str, Any]) -> list[list[tuple[float, float]]]:
     """The section's traced line: its accepted route claims."""
     return [
         line
-        for claim in feature.get("claims") or []
+        for claim in objects_in(feature, "claims")
         if claim["attribute_key"] == "route" and claim["status"] == "accepted"
         for line in geometry.lines_of(claim.get("value_geom"))
     ]
@@ -427,7 +427,7 @@ def _same_pipe(feature: dict[str, Any]) -> set[str]:
     links, never as neighbours. A rejected link says they are different pipes."""
     return {
         end
-        for link in feature.get("links") or []
+        for link in objects_in(feature, "links")
         if link["relation"] in ("same_as", "split_into", "overlaps")
         and link["status"] != "rejected"
         for end in (link["from_feature_id"], link["to_feature_id"])
@@ -589,7 +589,7 @@ def find_nearby(store: Any, feature: dict[str, Any]) -> Nearby:
 def _accepted(feature: dict[str, Any], attribute: str) -> list[dict[str, Any]]:
     return [
         c
-        for c in feature.get("claims") or []
+        for c in objects_in(feature, "claims")
         if c["attribute_key"] == attribute and c["status"] == "accepted"
     ]
 

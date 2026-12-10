@@ -13,7 +13,7 @@ from src.agent.state import AgentState
 from src.answer.render import FIXED_LINES
 from src.answer.schemas import Answer, Ref, RuledOut, SearchOffer, Statement, YearsBasis
 from src.clients.cite_service import CiteBusy, CiteService
-from src.clients.store_client import StoreError
+from src.clients.store_client import StoreError, objects_in
 from src.config import CITE_STEPS
 from src.flows import change_flow, cite_flow, cite_input
 from src.flows.cite_result import CiteResult
@@ -45,7 +45,7 @@ def _cite_input(
         line_id = next(
             (
                 link["to_feature_id"]
-                for link in feature.get("links") or []
+                for link in objects_in(feature, "links")
                 if link["relation"] == "part_of"
                 and link["status"] == "confirmed"
                 and link["from_feature_id"] == feature["id"]

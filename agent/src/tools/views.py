@@ -3,7 +3,7 @@ section's own."""
 
 from typing import Any
 
-from src.clients.store_client import StoreClient, StoreError
+from src.clients.store_client import StoreClient, StoreError, objects_in
 from src.tools.handles import Handles
 
 # What the model is shown of a claim. The ids are what it cites; everything else is what
@@ -37,16 +37,18 @@ def claim_view(claim: dict[str, Any], handles: Handles, citations: bool = True) 
                 for k in ("role", "source_title", "source_kind", "locator", "quote")
                 if c.get(k)
             }
-            for c in claim.get("citations") or []
+            for c in objects_in(claim, "citations")
         ]
-    view["reviews"] = [r["verdict"] for r in claim.get("reviews") or []]
+    view["reviews"] = [r["verdict"] for r in objects_in(claim, "reviews")]
     return view
 
 
 def own_claims(feature: dict[str, Any], handles: Handles) -> list[dict[str, Any]]:
     """A feature's claims as the model sees them, leaving out its traced route."""
     return [
-        claim_view(c, handles) for c in feature.get("claims") or [] if c["attribute_key"] != "route"
+        claim_view(c, handles)
+        for c in objects_in(feature, "claims")
+        if c["attribute_key"] != "route"
     ]
 
 

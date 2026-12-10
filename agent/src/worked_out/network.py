@@ -12,6 +12,7 @@ from typing import Any
 
 from src.answer.render import feature_name
 from src.answer.schemas import WorkedOut
+from src.clients.store_client import objects_in
 from src.clients.value_rules import RULES, RuleError, read_typed
 from src.worked_out import facts, geometry, places, states
 
@@ -342,7 +343,7 @@ def where_named(
 def accepted_by_key(feature: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     """A pipeline's accepted claims by attribute, newest first, as a section reads them."""
     out: dict[str, list[dict[str, Any]]] = {}
-    claims = [c for c in feature.get("claims") or [] if c.get("status") == "accepted"]
+    claims = [c for c in objects_in(feature, "claims") if c.get("status") == "accepted"]
     for claim in sorted(claims, key=lambda c: c.get("created_at") or "", reverse=True):
         out.setdefault(claim["attribute_key"], []).append(claim)
     return out
@@ -530,7 +531,7 @@ class Pipeline:
     def lacks(self, attribute: str) -> bool:
         return not any(
             c["attribute_key"] == attribute and c["status"] == "accepted"
-            for c in self.feature.get("claims") or []
+            for c in objects_in(self.feature, "claims")
         )
 
 

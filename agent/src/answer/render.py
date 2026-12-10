@@ -24,6 +24,7 @@ from src.answer.schemas import (
     Statement,
 )
 from src.clients import value_rules
+from src.clients.store_client import objects_in
 
 # Agreed by the owner. Evals match them exactly; changing one is a deliberate edit
 # with an eval run before and after.
@@ -421,9 +422,9 @@ def status_words(claim: dict[str, Any]) -> str:
 
 def _citation(claim: dict[str, Any]) -> dict[str, Any] | None:
     """The citation that says it: a text that states it, or a map that shows it."""
-    citations = claim.get("citations") or []
+    citations = objects_in(claim, "citations")
     order = {"states": 0, "map_shows": 1}
-    ranked = sorted(citations, key=lambda c: order.get(c.get("role"), 2))
+    ranked = sorted(citations, key=lambda c: order.get(str(c.get("role")), 2))
     return ranked[0] if ranked else None
 
 
@@ -469,7 +470,7 @@ def is_traced_as_gone(feature: dict[str, Any]) -> bool:
         claim["attribute_key"] == "status"
         and claim.get("value_text") == "decommissioned"
         and claim["status"] != "rejected"
-        for claim in feature.get("claims") or []
+        for claim in objects_in(feature, "claims")
     )
 
 
@@ -603,7 +604,7 @@ class Read:
             cid
             for cid in self.accepted(feature_id, attribute)
             if attribute != "status"
-            or any(c.get("role") == "states" for c in self.claims[cid].get("citations") or [])
+            or any(c.get("role") == "states" for c in objects_in(self.claims[cid], "citations"))
         ]
 
     def accepted(self, feature_id: str, attribute: str) -> list[str]:
@@ -618,9 +619,9 @@ class Read:
 
     def feature(self, feature: dict[str, Any]) -> None:
         self.features[feature["id"]] = feature
-        for claim in feature.get("claims") or []:
+        for claim in objects_in(feature, "claims"):
             self.claims[claim["id"]] = {**claim, "feature_id": feature["id"]}
-        for link in feature.get("links") or []:
+        for link in objects_in(feature, "links"):
             self.links[link["id"]] = link
 
 
@@ -639,7 +640,7 @@ def source_of(claim: dict[str, Any]) -> str | None:
 def shown_on_a_map_only(claim: dict[str, Any]) -> bool:
     """A status store holds only because a map shows the line: it says the line was
     drawn by then, not that it was in operation (Studio words it "Shown by ...")."""
-    roles = {c.get("role") for c in claim.get("citations") or []}
+    roles = {c.get("role") for c in objects_in(claim, "citations")}
     return claim.get("attribute_key") == "status" and roles == {"map_shows"}
 
 
@@ -652,7 +653,7 @@ def dates_a_build(claim: dict[str, Any]) -> bool:
     Any other status word says nothing about building, and a map only says a line was
     drawn. Studio's list knows only whether a status has a map's date, so a status cited
     to a map and a text counts as a map's here too."""
-    cites = claim.get("citations") or []
+    cites = objects_in(claim, "citations")
     return (
         claim.get("attribute_key") == "status"
         and claim.get("status") == "accepted"

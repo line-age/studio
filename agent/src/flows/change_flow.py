@@ -21,6 +21,7 @@ from typing import Any, Literal, assert_never
 from src.answer.render import feature_name, short_id, value_words
 from src.answer.schemas import ChangeBasis, ChangeOffer, Statement
 from src.clients import value_rules
+from src.clients.store_client import objects_in
 
 # More than this in one change is a selection gone wrong.
 MAX_SECTIONS = 200
@@ -226,7 +227,7 @@ def sounds_like_a_change(words: str) -> bool:
 
 def confirmed_pipeline(section: dict[str, Any]) -> str | None:
     """The pipeline the section is confirmed part of, if any."""
-    for link in section.get("links") or []:
+    for link in objects_in(section, "links"):
         if (
             link.get("relation") == "part_of"
             and link.get("status") == "confirmed"
@@ -288,7 +289,7 @@ def _join(*notes: str | None) -> str | None:
 def _accepted(feature: dict[str, Any], key: str) -> list[dict[str, Any]]:
     return [
         c
-        for c in feature.get("claims") or []
+        for c in objects_in(feature, "claims")
         if c.get("attribute_key") == key and c.get("status") == "accepted"
     ]
 

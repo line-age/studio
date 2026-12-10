@@ -34,6 +34,7 @@ from src.answer.schemas import (
     Ref,
     Statement,
 )
+from src.clients.store_client import objects_in
 from src.flows.cite_input import FROM_CITE, TO_CITE, WORDS, CiteAsk, years_in
 from src.flows.cite_networks import cite_network
 from src.flows.cite_result import CiteClaim, CiteResult, CiteSearchStep
@@ -421,7 +422,7 @@ def held_in_store(record: dict[str, Any], features: list[dict[str, Any]]) -> dic
     candidate (proposed already) or rejected (ruled out). None if store holds none."""
     f, key = record["finding"], record["store_key"]
     for feature in features:
-        for claim in feature.get("claims") or []:
+        for claim in objects_in(feature, "claims"):
             if claim["attribute_key"] != key:
                 continue
             if key == "owner" and _owner_words(str(claim.get("value_text") or "")) == _owner_words(
@@ -437,7 +438,7 @@ def held_in_store(record: dict[str, Any], features: list[dict[str, Any]]) -> dic
             if key == "status" and claim.get("value_text") in ("under_construction", "operational"):
                 year = str(record["normalized"].get("year"))
                 bounds = [claim.get(b) or "" for b in ("start_earliest", "start_latest")]
-                cited_text = any(c.get("role") == "states" for c in claim.get("citations") or [])
+                cited_text = any(c.get("role") == "states" for c in objects_in(claim, "citations"))
                 if cited_text and any(b.startswith(year) for b in bounds):
                     return claim
     return None

@@ -35,7 +35,7 @@ NO_SUMMARY = (
 
 @tool(response_format="content_and_artifact")
 def find_sections(
-    runtime: ToolRuntime[QuestionContext],
+    runtime: ToolRuntime[QuestionContext, Any],
     lacking: str | None = None,
     first_shown: int | None = None,
     state: str | None = None,
@@ -153,7 +153,7 @@ def find_sections(
 
 @tool(response_format="content_and_artifact")
 def find_pipelines(
-    runtime: ToolRuntime[QuestionContext],
+    runtime: ToolRuntime[QuestionContext, Any],
     lacking: str | None = None,
     proposed_only: bool | None = None,
 ) -> tuple[str, dict[str, Any]]:
