@@ -1,21 +1,25 @@
 name: frontend
 
-# The UI test pipeline (Storybook's UI Testing Handbook, "Automate"), as four
-# jobs side by side on every pull request that touches the frontend:
-#   check      tokens, types, lint, format, the unit and RTL tests, and every
-#              story's play function (interaction) and accessibility check
-#   storybook  Storybook builds on its own ("build in isolation"); the build is
-#              kept as an artifact to download and open
-#   visual     every story compared with its approved screenshot in visual/
-#   e2e        the user flows: the built app in a browser, on the sample
+# The UI test pipeline (Storybook's UI Testing Handbook, "Automate"), as five
+# jobs side by side on every pull request:
+#   frontend-check      tokens, types, lint, format, the unit and RTL tests, and
+#                       every story's play function and accessibility check
+#   frontend-storybook  Storybook builds on its own ("build in isolation"); the
+#                       build is kept as an artifact to download and open
+#   frontend-visual     every story compared with its approved screenshot
+#   frontend-e2e        the user flows: the built app in a browser, on the sample
+#   frontend-image      the Docker image Studio runs from, in store mode
 # All run on the invented sample only.
+#
+# No path filter: the frontend reads agent/contract and agent/data, so a change
+# outside frontend/ can break it, and a required check has to report on every
+# pull request or GitHub waits for it forever. Job names are unique across
+# workflows, since branch protection requires checks by name.
 
 on:
   push:
     branches: [main]
-    paths: ["frontend/**", ".github/workflows/frontend.yml"]
   pull_request:
-    paths: ["frontend/**", ".github/workflows/frontend.yml"]
 
 permissions:
   contents: read
@@ -26,6 +30,7 @@ defaults:
 
 jobs:
   check:
+    name: frontend-check
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -48,6 +53,7 @@ jobs:
       - run: pnpm build
 
   storybook:
+    name: frontend-storybook
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -71,6 +77,7 @@ jobs:
           retention-days: 7
 
   visual:
+    name: frontend-visual
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # The same image scripts/visual.sh makes the approved screenshots in, so
@@ -99,6 +106,7 @@ jobs:
           retention-days: 7
 
   e2e:
+    name: frontend-e2e
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -123,3 +131,18 @@ jobs:
           name: e2e-results
           path: frontend/e2e/.results
           retention-days: 7
+
+  image:
+    name: frontend-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # As compose.store.yaml builds it; nothing is pushed.
+      - run: >-
+          docker build
+          --build-arg VITE_DATA_SOURCE=store
+          --build-arg VITE_AUTH=local
+          --tag lineage-studio-frontend:ci .

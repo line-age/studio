@@ -119,8 +119,9 @@ export const Saving: Story = {
   play: async ({ userEvent }) => {
     await dialog()
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+    // The action keeps the focus while it saves, so focus stays in the window.
     await waitFor(() =>
-      expect(screen.getByRole("dialog")).toHaveTextContent("Saving")
+      expect(screen.getByRole("button", { name: "Saving" })).toHaveFocus()
     )
   },
 }

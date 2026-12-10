@@ -26,5 +26,8 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src"],
+  /* Tests and stories are type checked by tsconfig.test.json, which the image build
+     skips: some read files from ../agent/contract, outside the Docker build context. */
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.stories.tsx"]
 }
