@@ -65,7 +65,7 @@ def _pipeline_ways(section_id: str, rests_on: list[str], read: Read) -> list[Way
     features = [read.features[i] for i in rests_on if i in read.features]
     lines = [f for f in features if f.get("kind") == "line"]
     others = [f for f in features if f.get("kind") == "section" and f["id"] != section_id]
-    ways = []
+    ways: list[WayOn] = []
     if len(lines) == 1:
         line = lines[0]
         ways.append(_way("add", f"Add to {feature_name(line)}", section_id, pipeline_id=line["id"]))
@@ -87,7 +87,7 @@ def add_ways(answer: Answer, read: Read) -> tuple[Answer, dict[str, dict[str, An
     section_id = read.only_subject()
     if section_id is not None and read.features[section_id].get("kind") != "section":
         section_id = None
-    statements = []
+    statements: list[Statement] = []
     for statement in answer.statements:
         if statement.kind == "unknown":
             statement.way = _for_unknown(statement, read)

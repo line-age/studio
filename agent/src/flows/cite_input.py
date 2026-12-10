@@ -92,7 +92,7 @@ def default_window(first_year: int, editions: Editions) -> tuple[int, int] | Non
 
 
 def _rejected(features: list[dict[str, Any]], attributes: list[str]) -> list[tuple[str, str]]:
-    out = []
+    out: list[tuple[str, str]] = []
     for feature in features:
         for claim in objects_in(feature, "claims"):
             key = claim["attribute_key"]
@@ -193,7 +193,7 @@ def build(
 def place_facts(ask: CiteAsk, lines: list[list[geometry.Point]]) -> list[dict[str, Any]]:
     """Where each search town lies: its distance from the drawn line, and whether code
     found it at an end or passing (towns along the line), or the person gave it."""
-    out = []
+    out: list[dict[str, Any]] = []
     for name in ask.places:
         place = places.nearest_named(name, lines)
         metres = round(geometry.to_line(place.point, lines)) if place else None

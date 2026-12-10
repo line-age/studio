@@ -23,6 +23,7 @@ from src.answer.schemas import (
     Statement,
     ViewChange,
 )
+from src.clients.store_client import objects_in
 from src.worked_out import network, places, states
 
 Kind = Literal["replace", "add", "narrow", "drop", "filter", "clear", "zoom", "look"]
@@ -296,7 +297,7 @@ def _the_view(question: Question) -> str:
     view = question.view
     if view is None:
         return LINES["no_view"]
-    out = []
+    out: list[str] = []
     if view.scope:
         out.append(f"The switch is on {SWITCH[view.scope]}.")
     out.append(
@@ -317,7 +318,7 @@ def note_for(question: Question, intent: Intent | None) -> str:
     """What the model is told about the selection, so "these" has a meaning and a
     command is answered by finding the set. Counts and code's own words only."""
     view = question.view
-    lines = []
+    lines: list[str] = []
     if view is not None and view.selected:
         by = f", selected by the rule: {view.selected_by}" if view.selected_by else ""
         lines.append(
@@ -359,7 +360,8 @@ def change_of(
     the attached thing, offers nothing, and each rule alone is offered only when told to
     (seen live, 2026-12-06: "which pipeline might this belong to?" gained "In a pipeline:
     select 9")."""
-    ids, parts = found["ids"], found.get("parts") or []
+    ids: list[str] = found["ids"]
+    parts = objects_in(found, "parts")
     if intent is None:
         parts = []
         if not set(ids) - set(attached or []):
@@ -376,7 +378,7 @@ def change_of(
         cut_short=bool(found.get("cut")),
         parts=[FoundPart(words=p["words"], section_ids=p["ids"]) for p in parts],
         filter="set" if filtering else None,
-        settings=[_setting(p) for p in found.get("settings") or []],
+        settings=[_setting(p) for p in objects_in(found, "settings")],
     )
     return Statement(kind="view_change", text=_said(view), view=view)
 
