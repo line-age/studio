@@ -327,7 +327,7 @@ function Frame({
   onHome?: () => void
   /** The Agent has proposals the person has not decided on. */
   agentWaiting?: boolean
-  /** The attributes of the data. With them, Settings can open. */
+  /** The attributes of the data: once they are read, Help and the tour can open. */
   attributes?: readonly string[]
   left?: ReactNode
   right?: ReactNode
