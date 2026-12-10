@@ -1,0 +1,23 @@
+name: dependencies
+
+# On every pull request: which packages it adds, removes or upgrades, with their
+# licences and known vulnerabilities, as a comment on the pull request. A
+# vulnerable new dependency fails the check.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          comment-summary-in-pr: always
