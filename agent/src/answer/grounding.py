@@ -124,7 +124,7 @@ _INTERNAL = re.compile(
 
 def own_words_problems(draft: Draft) -> list[str]:
     """What the model wrote outside slots: no digit, quotation, id, name or number word."""
-    problems = []
+    problems: list[str] = []
     for n, statement in enumerate(draft.statements, 1):
         if statement.kind == "answer":
             continue  # written freely and checked whole, by prose.py
@@ -176,7 +176,7 @@ def _slots(text: str) -> list[tuple[str, str]]:
 def fact_problems(draft: Draft, read: Read) -> list[str]:
     """A fact says what its claims hold: a value through a slot, every claim it names
     used, its status said, and no other attribute named in its words."""
-    problems = []
+    problems: list[str] = []
     for n, statement in enumerate(draft.statements, 1):
         if statement.kind != "fact" or writes_itself(statement):
             continue
@@ -249,7 +249,7 @@ def _related(read: Read, feature_id: str, attribute: str) -> list[str]:
 
 def answer_problems(answer: Answer, read: Read) -> list[str]:
     """What the rendered answer says that this run's reads do not back."""
-    problems = []
+    problems: list[str] = []
     fixed = [s for s in answer.statements if s.kind in FIXED]
     if fixed and len(answer.statements) > 1:
         problems.append(
@@ -335,7 +335,7 @@ def finding_problems(n: int, statement: Any, read: Read) -> list[str]:
 
 def worked_out_problems(draft: Draft, answer: Answer, read: Read) -> list[str]:
     """A worked-out fact or a lead says exactly what its own handle holds, nothing else."""
-    problems = []
+    problems: list[str] = []
     for n, (wrote, shown) in enumerate(zip(draft.statements, answer.statements, strict=False), 1):
         if wrote.kind not in ("worked_out", "lead"):
             continue

@@ -212,7 +212,7 @@ _DENIAL_REACH = 8  # words between the denial and the refused word, within one c
 def _overclaims(text: str) -> list[str]:
     """The refused words the text says as facts: not those a denial before them, in the
     same clause, takes back."""
-    said = []
+    said: list[str] = []
     for match in _NEVER.finditer(text):
         clause = re.split(r"[.;:!?]|, (?:but|and|so)\b", text[: match.start()])[-1]
         words = clause.split()[-(_DENIAL_REACH + 1) :]
@@ -242,7 +242,8 @@ def material(read: Read) -> str:
             parts += [str(citation.get(k) or "") for k in ("locator", "quote", "source_title")]
     for item in (*read.worked.values(), *read.leads.values()):
         parts.append(item["text"])
-        parts += list((item.get("values") or {}).values())
+        values: dict[str, Any] = item.get("values") or {}
+        parts += [str(v) for v in values.values()]
     return "\n".join(parts)
 
 
@@ -253,9 +254,9 @@ def _value(claim: dict[str, Any]) -> str | None:
         return None
 
 
-def _claims_said(text: str, read: Read) -> list[dict[str, Any]]:
+def claims_said(text: str, read: Read) -> list[dict[str, Any]]:
     """The claims whose value the text states: what the answer rests on."""
-    said = []
+    said: list[dict[str, Any]] = []
     for claim in read.claims.values():
         if claim["attribute_key"] == "route":
             continue
@@ -318,13 +319,13 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
     if re.search(r"\b(km|miles)\b", text) and "drawn" not in text.lower():
         found.append(f'{where}: a length is "as drawn": it is measured on the map')
     # A value only proposed, or turned down, is said as that.
-    for claim in _claims_said(text, read):
+    for claim in claims_said(text, read):
         value = value_words(claim).rstrip(".")
         settled = any(
             c["status"] == "accepted"
             and c["attribute_key"] == claim["attribute_key"]
             and value_words(c).rstrip(".") == value
-            for c in _claims_said(text, read)
+            for c in claims_said(text, read)
         )
         if claim["status"] == "candidate" and not settled and "propos" not in text.lower():
             found.append(f"{where}: {value} is only proposed, and must be said as proposed")

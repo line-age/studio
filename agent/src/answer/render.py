@@ -17,6 +17,7 @@ from src.answer.schemas import (
     Answer,
     CitationRequest,
     Draft,
+    DraftRef,
     DraftStatement,
     EditOffer,
     Hint,
@@ -160,7 +161,7 @@ FIXED_LINES = {
     ),
     "not_implemented_help": "I cannot explain Studio or its words yet. Help is in the top bar.",
 }
-FIXED_LINES |= help_words.help_lines()
+FIXED_LINES.update(help_words.help_lines())
 UNKNOWN_OPENING = "No source says"
 # Where a tracer's name goes in a `traced` statement, put in after the answer is checked.
 TRACER_SLOT = "{tracer}"
@@ -262,7 +263,7 @@ KIND_PREFIX = {"worked_out": "Inferred: ", "lead": "Lead, not a fact: "}
 
 def as_text(answer: Answer) -> str:
     """The answer as plain text, each source after its statement: what a copy holds."""
-    out = []
+    out: list[str] = []
     for statement in answer.statements:
         sources = [
             src
@@ -796,7 +797,7 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
     if draft.kind == "clarify":
         return Statement(kind="clarify", text=FIXED_LINES["what_is_meant"])
 
-    keys = {}
+    keys: dict[str, DraftRef] = {}
     for ref in draft.refs:
         if ref.key in keys:
             raise Unfillable(f"the key {ref.key} is used for two things")
@@ -880,7 +881,7 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
         # The one attached thing is "it"; anything else (its pipeline) is named.
         named = name_things and about and about != read.only_subject()
         subject = feature_name(read.features[about]) if named and about else None
-        holders = {about, *read.scope.get(about, [])} if about else set()
+        holders: set[str] = {about, *read.scope.get(about, [])} if about else set()
         proposed = any(
             c["feature_id"] in holders
             and c["attribute_key"] == draft.attribute
@@ -970,7 +971,7 @@ def _answer(draft: DraftStatement, read: "Read") -> Statement:
     text = draft.text.strip()
     if not text:
         raise Unfillable("an answer needs its text")
-    refs = [_ref("claim", claim["id"], read) for claim in prose._claims_said(text, read)]
+    refs = [_ref("claim", claim["id"], read) for claim in prose.claims_said(text, read)]
     named = [
         fid
         for fid, feature in read.features.items()
@@ -1068,7 +1069,7 @@ def _written_worked_out(draft: DraftStatement, read: "Read") -> Statement:
             if field != "name" or ref.id not in read.features:
                 raise Unfillable(f"the slot {match.group(0)} is not a feature that was read")
             return feature_name(read.features[ref.id])
-        values = read.worked[worked[key]].get("values") or {}
+        values: dict[str, Any] = read.worked[worked[key]].get("values") or {}
         if field not in values:
             has = ", ".join(sorted(values)) or "no values: leave its text empty"
             raise Unfillable(f"{worked[key]} has no value {field!r}; it has {has}")
