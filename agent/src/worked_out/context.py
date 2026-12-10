@@ -19,7 +19,8 @@ from typing import Any, Literal
 
 from src.answer.render import dates_a_build, feature_name, is_traced_as_gone, value_words
 from src.answer.schemas import WorkedOut
-from src.clients.store_client import MAX_LIMIT, StoreError, objects_in
+from src.clients.store_client import MAX_LIMIT, StoreError, StoreReads, objects_in
+from src.json_types import Json
 from src.worked_out import geometry, places, states
 
 # The list of printings is the network's, not a question's: kept a while, not per run.
@@ -46,7 +47,7 @@ class Editions:
         self.years, self.complete = years, complete
 
 
-def edition_years(store: Any, network: str | None) -> Editions:
+def edition_years(store: StoreReads, network: str | None) -> Editions:
     key = getattr(store, "origin", store)
     with _editions_lock:
         lock = _editions_locks.setdefault(key, {}).setdefault(network, threading.Lock())
@@ -68,7 +69,7 @@ def edition_years(store: Any, network: str | None) -> Editions:
         return editions
 
 
-def map_year(claim: dict[str, Any], role: str) -> int | None:
+def map_year(claim: Json, role: str) -> int | None:
     """The year of the printing a claim is cited to in this role, if any."""
     for citation in objects_in(claim, "citations"):
         if citation.get("role") != role:
@@ -79,7 +80,7 @@ def map_year(claim: dict[str, Any], role: str) -> int | None:
     return None
 
 
-def first_shown(feature: dict[str, Any]) -> tuple[int, dict[str, Any]] | None:
+def first_shown(feature: Json) -> tuple[int, Json] | None:
     """The earliest printing an accepted status claim says shows the section, with that
     claim. Only status: a route is traced off some map, and that is not a date."""
     shown = [
@@ -92,7 +93,7 @@ def first_shown(feature: dict[str, Any]) -> tuple[int, dict[str, Any]] | None:
     return min(shown, key=lambda pair: pair[0]) if shown else None
 
 
-def removal_links(feature: dict[str, Any]) -> list[dict[str, Any]]:
+def removal_links(feature: Json) -> list[Json]:
     """Links that may end the section: a same_as or overlaps from another feature to it,
     not rejected. Whether the other end is a line traced as gone is read, not assumed."""
     return [
@@ -105,11 +106,11 @@ def removal_links(feature: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def edition_facts(
-    feature: dict[str, Any],
-    others: dict[str, dict[str, Any]],
+    feature: Json,
+    others: dict[str, Json],
     editions: Editions,
     handle: Callable[[], str],
-    merged: list[dict[str, Any]] | None = None,
+    merged: list[Json] | None = None,
 ) -> list[WorkedOut]:
     """When the maps first show the section (or a trace merged into it), and what store
     holds about its end."""
@@ -201,20 +202,20 @@ def edition_facts(
 
 
 def read_many(
-    store: Any, ids: list[str], known: dict[str, dict[str, Any]] | None = None
-) -> dict[str, dict[str, Any]]:
+    store: StoreReads, ids: list[str], known: dict[str, Json] | None = None
+) -> dict[str, Json]:
     """Several features at once, using any already `known`. One that cannot be read is
     left out; the caller says less rather than something false."""
     known = known or {}
     todo = [i for i in dict.fromkeys(ids) if i not in known]
 
-    def one(fid: str) -> dict[str, Any] | None:
+    def one(fid: str) -> Json | None:
         try:
             return store.feature(fid)
         except StoreError:
             return None
 
-    got: dict[str, dict[str, Any] | None] = {}
+    got: dict[str, Json | None] = {}
     if todo:
         with ThreadPoolExecutor(max_workers=min(8, len(todo))) as pool:
             got = dict(zip(todo, pool.map(one, todo), strict=True))
@@ -224,8 +225,8 @@ def read_many(
 
 
 def read_ends(
-    store: Any, feature: dict[str, Any], known: dict[str, dict[str, Any]] | None = None
-) -> dict[str, dict[str, Any]]:
+    store: StoreReads, feature: Json, known: dict[str, Json] | None = None
+) -> dict[str, Json]:
     """The features at the far end of every link the section is on."""
     ids = [
         link["to_feature_id"]
@@ -236,7 +237,7 @@ def read_ends(
     return read_many(store, [i for i in ids if i != feature["id"]], known)
 
 
-def pipeline_words(line: dict[str, Any]) -> str:
+def pipeline_words(line: Json) -> str:
     """A pipeline by its name: "the pipeline Example trunk line" or "pipeline 1a2b3c4d"."""
     name = feature_name(line)
     return name if name.startswith("pipeline ") else f"the pipeline {name}"
@@ -245,9 +246,7 @@ def pipeline_words(line: dict[str, Any]) -> str:
 LinkWhat = Literal["pipeline", "same_pipe", "split", "overlap", "parallel", "link"]
 
 
-def _link_clause(
-    link: dict[str, Any], me: str, other: dict[str, Any], mine: bool
-) -> tuple[str, LinkWhat]:
+def _link_clause(link: Json, me: str, other: Json, mine: bool) -> tuple[str, LinkWhat]:
     """What a link says, as a clause, and what kind of fact that is. `mine` is True when
     the section is the link's `from` end."""
     them = feature_name(other)
@@ -271,7 +270,7 @@ def _link_clause(
 
 
 def link_facts(
-    feature: dict[str, Any], others: dict[str, dict[str, Any]], handle: Callable[[], str]
+    feature: Json, others: dict[str, Json], handle: Callable[[], str]
 ) -> list[WorkedOut]:
     """What the links store holds say about the section: its pipeline, other traces of
     the same pipe, the section it was cut from, a pipe beside it. A line traced as gone
@@ -313,16 +312,14 @@ GAP_ATTRIBUTES = ("name", "owner", "operator", "diameter")
 PIPELINE_ATTRIBUTES = ("name", "owner", "operator")
 
 
-def search_gaps(
-    feature: dict[str, Any], merged: list[dict[str, Any]], pipeline: dict[str, Any] | None
-) -> list[str]:
+def search_gaps(feature: Json, merged: list[Json], pipeline: Json | None) -> list[str]:
     """What cite could look for that no source gives yet, in cite's order: the owner
     (the section's, its merged traces' or its pipeline's), the diameter, and when it was
     built (status; a map year is never one). For a search asked with no attribute named."""
     claims = [c for f in (feature, *merged) for c in objects_in(f, "claims")]
     on_pipeline = objects_in(pipeline, "claims") if pipeline else []
 
-    def accepted(key: str, among: list[dict[str, Any]]) -> bool:
+    def accepted(key: str, among: list[Json]) -> bool:
         return any(c["attribute_key"] == key and c["status"] == "accepted" for c in among)
 
     out: list[str] = []
@@ -336,10 +333,10 @@ def search_gaps(
 
 
 def gap_facts(
-    feature: dict[str, Any],
-    merged: list[dict[str, Any]],
+    feature: Json,
+    merged: list[Json],
     handle: Callable[[], str],
-    pipelines: Sequence[dict[str, Any]] = (),
+    pipelines: Sequence[Json] = (),
 ) -> list[WorkedOut]:
     """What is not known yet, each said once: when the section was built (a map year is
     never one), and which of its name, owner, operator and diameter no source gives. A
@@ -387,7 +384,7 @@ def gap_facts(
     return facts
 
 
-def no_pipeline_fact(feature: dict[str, Any], handle: Callable[[], str]) -> list[WorkedOut]:
+def no_pipeline_fact(feature: Json, handle: Callable[[], str]) -> list[WorkedOut]:
     """That a section is in no pipeline, when no link, confirmed or proposed, puts it in
     one. A proposed link is link_facts' to say: it already says "in no pipeline" there."""
     placed = any(
@@ -412,7 +409,7 @@ def no_pipeline_fact(feature: dict[str, Any], handle: Callable[[], str]) -> list
 NEIGHBOURS_MAX = 8
 
 
-def route_lines(feature: dict[str, Any]) -> list[list[tuple[float, float]]]:
+def route_lines(feature: Json) -> list[list[tuple[float, float]]]:
     """The section's traced line: its accepted route claims."""
     return [
         line
@@ -422,7 +419,7 @@ def route_lines(feature: dict[str, Any]) -> list[list[tuple[float, float]]]:
     ]
 
 
-def _same_pipe(feature: dict[str, Any]) -> set[str]:
+def _same_pipe(feature: Json) -> set[str]:
     """Features its links say are the same pipe or part of it, not rejected: said by the
     links, never as neighbours. A rejected link says they are different pipes."""
     return {
@@ -445,7 +442,7 @@ class Neighbours:
         self.found, self.unmeasured = found, unmeasured
 
 
-def find_neighbours(store: Any, feature: dict[str, Any]) -> Neighbours:
+def find_neighbours(store: StoreReads, feature: Json) -> Neighbours:
     mine = route_lines(feature)
     if not mine:
         return Neighbours([], "no accepted line is drawn for it")
@@ -480,8 +477,8 @@ MEETS_WORDS = {
 
 
 def neighbour_facts(
-    feature: dict[str, Any],
-    found: list[tuple[dict[str, Any], geometry.Meets]],
+    feature: Json,
+    found: list[tuple[Json, geometry.Meets]],
     unmeasured: str | None,
     handle: Callable[[], str],
 ) -> list[WorkedOut]:
@@ -554,7 +551,7 @@ class Nearby:
         self.found, self.unmeasured = found, unmeasured
 
 
-def find_nearby(store: Any, feature: dict[str, Any]) -> Nearby:
+def find_nearby(store: StoreReads, feature: Json) -> Nearby:
     mine = route_lines(feature)
     if not mine:
         return Nearby([], "no accepted line is drawn for it")
@@ -586,7 +583,7 @@ def find_nearby(store: Any, feature: dict[str, Any]) -> Nearby:
     return Nearby(found, "the list of sections around it was cut off" if cut else None)
 
 
-def _accepted(feature: dict[str, Any], attribute: str) -> list[dict[str, Any]]:
+def _accepted(feature: Json, attribute: str) -> list[Json]:
     return [
         c
         for c in objects_in(feature, "claims")
@@ -600,9 +597,7 @@ def distance_words(gap: float) -> str:
     return f"about {round(gap / 1_000):,} km from"
 
 
-def compare(
-    feature: dict[str, Any], other: dict[str, Any]
-) -> tuple[list[str], list[str], list[str]]:
+def compare(feature: Json, other: Json) -> tuple[list[str], list[str], list[str]]:
     """What two sections share and where they differ, on what both hold, in code's words,
     and the claims that rests on."""
     same: list[str] = []
@@ -634,8 +629,8 @@ def compare(
 
 
 def nearby_facts(
-    feature: dict[str, Any],
-    found: list[tuple[dict[str, Any], float]],
+    feature: Json,
+    found: list[tuple[Json, float]],
     unmeasured: str | None,
     handle: Callable[[], str],
 ) -> list[WorkedOut]:
@@ -714,7 +709,7 @@ def rounded(metres: float, unit: float) -> str:
     return f"{n:.0f}" if n >= 10 else f"{n:.1f}"
 
 
-def place_facts(feature: dict[str, Any], handle: Callable[[], str]) -> list[WorkedOut]:
+def place_facts(feature: Json, handle: Callable[[], str]) -> list[WorkedOut]:
     """Where the section's traced line lies and how long it is drawn: the states it runs
     through, today's towns along it (places.py) and its length. Worked out from the
     line, never claims: a town of today is not a place the pipe served. They rest on the

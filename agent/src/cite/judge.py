@@ -15,6 +15,7 @@ from langchain_core.runnables import Runnable
 from src.cite import prompts
 from src.cite.schemas import JudgeVerdict, Section
 from src.cite.verifier import ClaimCheck, Verification
+from src.json_types import Json
 
 
 def review(
@@ -50,7 +51,7 @@ def review(
     return verdict, usage.usage_metadata
 
 
-def checks_note(normalized: dict[str, Any], checked: Verification, map_year: int) -> str:
+def checks_note(normalized: Json, checked: Verification, map_year: int) -> str:
     where = checked.place_found_in or "nowhere (location unconfirmed)"
     note = f"date sense {checked.date_sense}; section places found in {where}"
     if "basis" in normalized:

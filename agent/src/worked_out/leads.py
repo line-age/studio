@@ -41,6 +41,7 @@ from src.answer.render import (
 )
 from src.answer.schemas import Lead
 from src.clients.store_client import objects_in
+from src.json_types import Json
 from src.worked_out.context import Editions, first_shown
 
 ASKED_FOR = ("owner", "operator", "name", "diameter")
@@ -60,7 +61,7 @@ RULE_ORDER = (
 _YEAR = re.compile(r"\d{4}")
 
 
-def _accepted(features: list[dict[str, Any]], attribute: str) -> list[dict[str, Any]]:
+def _accepted(features: list[Json], attribute: str) -> list[Json]:
     return [
         c
         for f in features
@@ -69,7 +70,7 @@ def _accepted(features: list[dict[str, Any]], attribute: str) -> list[dict[str, 
     ]
 
 
-def _cited_page(claim: dict[str, Any]) -> tuple[str, str] | None:
+def _cited_page(claim: Json) -> tuple[str, str] | None:
     """A text that states the claim, with where in it: (title, locator)."""
     for citation in objects_in(claim, "citations"):
         if (
@@ -81,7 +82,7 @@ def _cited_page(claim: dict[str, Any]) -> tuple[str, str] | None:
     return None
 
 
-def _source_key(claim: dict[str, Any]) -> str:
+def _source_key(claim: Json) -> str:
     """What makes two claims' backing the same: the same source and page."""
     for citation in objects_in(claim, "citations"):
         source = citation.get("source_id") or citation.get("source_title")
@@ -90,11 +91,11 @@ def _source_key(claim: dict[str, Any]) -> str:
     return f"claim|{claim['id']}"
 
 
-def _years(claim: dict[str, Any]) -> tuple[int | None, int | None]:
+def _years(claim: Json) -> tuple[int | None, int | None]:
     """The first and last year a claim may hold, from its bounds or its EDTF; None where
     the record does not say."""
 
-    def year(text: Any) -> int | None:
+    def year(text: object) -> int | None:
         found = _YEAR.search(str(text or ""))
         return int(found.group()) if found else None
 
@@ -111,7 +112,7 @@ def _years(claim: dict[str, Any]) -> tuple[int | None, int | None]:
     return start, end
 
 
-def _same_years(a: dict[str, Any], b: dict[str, Any]) -> bool:
+def _same_years(a: Json, b: Json) -> bool:
     """Do two claims hold for years known to overlap? Unknown ends are left open; with
     no year at all on either, it is not known, so not said."""
     (a0, a1), (b0, b1) = _years(a), _years(b)
@@ -124,14 +125,14 @@ def _same_years(a: dict[str, Any], b: dict[str, Any]) -> bool:
 
 
 def find_leads(
-    feature: dict[str, Any],
-    merged: list[dict[str, Any]],
-    neighbours: list[dict[str, Any]],
-    pipelines: list[dict[str, Any]],
-    twins: list[tuple[dict[str, Any], dict[str, Any]]],
+    feature: Json,
+    merged: list[Json],
+    neighbours: list[Json],
+    pipelines: list[Json],
+    twins: list[tuple[Json, Json]],
     editions: Editions,
     handle: Callable[[], str],
-    their_lines: dict[str, dict[str, Any]] | None = None,
+    their_lines: dict[str, Json] | None = None,
 ) -> list[Lead]:
     """Every lead the rules find for a section, best backed first.
 
@@ -148,7 +149,7 @@ def find_leads(
         for c in objects_in(f, "claims")
         if c["status"] == "rejected" and c["attribute_key"] in ASKED_FOR and _has_words(c)
     }
-    found: list[dict[str, Any]] = []
+    found: list[Json] = []
 
     claims_by_id = {
         c["id"]: c
@@ -169,12 +170,12 @@ def find_leads(
             }
         )
 
-    def offered(claim: dict[str, Any]) -> tuple[str, str] | None:
+    def offered(claim: Json) -> tuple[str, str] | None:
         """The (attribute, value) a claim would offer here, unless it was ruled out."""
         value = (claim["attribute_key"], value_words(claim))
         return None if value in ruled_out else value
 
-    def each(claims: list[dict[str, Any]]):
+    def each(claims: list[Json]):
         for claim in claims:
             try:
                 yield claim, offered(claim), period_words(claim)
@@ -308,7 +309,7 @@ def find_leads(
         )
 
     # One lead per thing said: two neighbours citing the same page are one place to look.
-    unique: dict[tuple[Any, ...], dict[str, Any]] = {}
+    unique: dict[tuple[Any, ...], Json] = {}
     for item in found:
         key = (item["rule"], item.get("page") or item.get("value") or item["text"])
         if key in unique and "value" in item:
@@ -322,7 +323,7 @@ def find_leads(
         if item.get("value"):
             backing.setdefault(item["value"], set()).update(item["sources"])
 
-    def rank(item: dict[str, Any]) -> tuple[int, int]:
+    def rank(item: Json) -> tuple[int, int]:
         count = len(backing.get(value, ())) if (value := item.get("value")) else 1
         return -count, RULE_ORDER.index(item["rule"])
 
@@ -340,7 +341,7 @@ def find_leads(
     ]
 
 
-def confirmed_in(feature: dict[str, Any]) -> list[dict[str, Any]]:
+def confirmed_in(feature: Json) -> list[Json]:
     """The section's confirmed part_of links: the pipelines it is in."""
     return [
         link
@@ -352,11 +353,11 @@ def confirmed_in(feature: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _pipeline_candidates(
-    feature: dict[str, Any],
-    own: list[dict[str, Any]],
-    neighbours: list[dict[str, Any]],
-    twins: list[tuple[dict[str, Any], dict[str, Any]]],
-    lines: dict[str, dict[str, Any]],
+    feature: Json,
+    own: list[Json],
+    neighbours: list[Json],
+    twins: list[tuple[Json, Json]],
+    lines: dict[str, Json],
 ) -> dict[str, tuple[str, list[str], set[str]]]:
     """Rule 8: line id -> (the lead's words, what it rests on, its reasons)."""
     mine = [
@@ -419,7 +420,7 @@ def _pipeline_candidates(
     }
 
 
-def _has_words(claim: dict[str, Any]) -> bool:
+def _has_words(claim: Json) -> bool:
     try:
         value_words(claim)
         return True

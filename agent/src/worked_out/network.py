@@ -8,12 +8,12 @@ off as the whole when it may not be.
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
 
 from src.answer.render import feature_name
 from src.answer.schemas import WorkedOut
 from src.clients.store_client import objects_in
 from src.clients.value_rules import RULES, RuleError, read_typed
+from src.json_types import Json
 from src.worked_out import facts, geometry, places, states
 
 LACKABLE = ("name", "owner", "operator", "diameter")
@@ -26,7 +26,7 @@ NAMED = 10
 class Found:
     """One drawn section, from the rows store lists for it."""
 
-    def __init__(self, section_id: str, rows: list[dict[str, Any]]) -> None:
+    def __init__(self, section_id: str, rows: list[Json]) -> None:
         props = [r["properties"] for r in rows]
         self.id = section_id
         self.label = next((p["label"] for p in props if p.get("label")), None)
@@ -42,7 +42,7 @@ class Found:
         # Per attribute, its accepted claims and how many candidates wait: only where
         # store's list was asked for its summary, and serves it.
         self.summarised = any("accepted" in p for p in props)
-        self.accepted: dict[str, list[dict[str, Any]]] = (
+        self.accepted: dict[str, list[Json]] = (
             next((p["accepted"] for p in props if p.get("accepted")), None) or {}
         )
         self.candidates: dict[str, int] = (
@@ -58,13 +58,13 @@ class Found:
     def km(self) -> float:
         return geometry.length_m(self.lines) / 1_000
 
-    def stub(self) -> dict[str, Any]:
+    def stub(self) -> Json:
         """Enough of the section for an answer to name it and link to it."""
         return {"id": self.id, "kind": "section", "label": self.label, "claims": [], "links": []}
 
 
-def sections_of(rows: list[dict[str, Any]]) -> list[Found]:
-    by_id: dict[str, list[dict[str, Any]]] = {}
+def sections_of(rows: list[Json]) -> list[Found]:
+    by_id: dict[str, list[Json]] = {}
     for row in rows:
         by_id.setdefault(row["properties"]["section_id"], []).append(row)
     return sorted((Found(sid, group) for sid, group in by_id.items()), key=lambda f: f.name)
@@ -101,7 +101,7 @@ class Rules:
     where: tuple["Where", ...] = ()
     # Each pipeline's accepted claims by attribute, for a fact a section reads from its
     # pipeline when it has none of its own.
-    lines: dict[str, dict[str, list[dict[str, Any]]]] | None = None
+    lines: dict[str, dict[str, list[Json]]] | None = None
 
 
 Test = Callable[["Found"], bool]
@@ -340,9 +340,9 @@ def where_named(
     return Where(key, comparison, num=low["value_num"], unit=low.get("value_unit"))
 
 
-def accepted_by_key(feature: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+def accepted_by_key(feature: Json) -> dict[str, list[Json]]:
     """A pipeline's accepted claims by attribute, newest first, as a section reads them."""
-    out: dict[str, list[dict[str, Any]]] = {}
+    out: dict[str, list[Json]] = {}
     claims = [c for c in objects_in(feature, "claims") if c.get("status") == "accepted"]
     for claim in sorted(claims, key=lambda c: c.get("created_at") or "", reverse=True):
         out.setdefault(claim["attribute_key"], []).append(claim)
@@ -355,14 +355,14 @@ def _same(a: str, b: str) -> bool:
 
 
 def claims_of(
-    section: "Found", key: str, lines: dict[str, dict[str, list[dict[str, Any]]]]
+    section: "Found", key: str, lines: dict[str, dict[str, list[Json]]]
 ) -> list[facts.Stated]:
     """The claims behind a section's row for `key`: its own, or its pipeline's."""
     line = lines.get(section.line_id or "", {}).get(key)
     return facts.of_section(key, section.accepted.get(key) or [], line)
 
 
-def _where_test(rule: Where, lines: dict[str, dict[str, list[dict[str, Any]]]]) -> Test:
+def _where_test(rule: Where, lines: dict[str, dict[str, list[Json]]]) -> Test:
     key, how = rule.attribute, rule.comparison
 
     def now(section: "Found") -> list[facts.Stated]:
@@ -395,14 +395,12 @@ def _where_test(rule: Where, lines: dict[str, dict[str, list[dict[str, Any]]]]) 
     return tests[how]
 
 
-def spellings(
-    sections: list["Found"], rules: Rules, lacking_ids: set[str] | None
-) -> list[dict[str, Any]]:
+def spellings(sections: list["Found"], rules: Rules, lacking_ids: set[str] | None) -> list[Json]:
     """Nothing is X, and other values contain X: each such value with the sections it
     finds under the other rules (R42). Two spellings are never taken for one."""
     given = parts(rules, lacking_ids)
     lines = rules.lines or {}
-    out: list[dict[str, Any]] = []
+    out: list[Json] = []
     for index, rule in enumerate(rules.where):
         if (
             rule.comparison != "is"
@@ -447,7 +445,7 @@ def found_set(
     rules: Rules,
     lacking_ids: set[str] | None,
     cut: bool,
-) -> dict[str, Any]:
+) -> Json:
     """The whole found set by id, with its rule in words: what the screen may select.
     Nothing found by several rules together: each rule alone too, so the person sees
     which one emptied it."""
@@ -522,7 +520,7 @@ def diameter_named(words: str) -> str | None:
 class Pipeline:
     """One pipeline, with how its sections are linked to it."""
 
-    def __init__(self, feature: dict[str, Any], confirmed: int, proposed: int) -> None:
+    def __init__(self, feature: Json, confirmed: int, proposed: int) -> None:
         self.feature, self.id = feature, feature["id"]
         self.confirmed, self.proposed = confirmed, proposed
         name = feature_name(feature)

@@ -7,7 +7,9 @@ sample result and fail only on the live run that first produces it. This walks b
 schemas and fails on such a value instead.
 """
 
-from typing import Any
+from typing import Any, Literal
+
+from pydantic import BaseModel
 
 from src.cite.schemas import RESULT_SCHEMA_VERSION, RunResult
 from src.flows.cite_result import CiteResult
@@ -31,7 +33,7 @@ def _values(schema: dict[str, Any], defs: dict[str, Any], path: str = "") -> dic
     return found
 
 
-def _lists(model: Any, mode: str) -> dict[str, set]:
+def _lists(model: type[BaseModel], mode: Literal["validation", "serialization"]) -> dict[str, set]:
     schema = model.model_json_schema(mode=mode)
     return _values(schema, schema.get("$defs", {}))
 

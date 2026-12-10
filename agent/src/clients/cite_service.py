@@ -11,7 +11,9 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
-from typing import Any, Protocol
+from typing import Protocol
+
+from src.json_types import Json
 
 IDLE_SECONDS = 15.0
 # A search that has not finished after this long is cancelled and reported as failed.
@@ -28,13 +30,13 @@ class CiteRun(Protocol):
     def touch(self) -> None: ...
     def take_lines(self) -> list[str]: ...
     def done(self) -> bool: ...
-    def result(self) -> dict[str, Any] | None: ...
+    def result(self) -> Json | None: ...
     def error(self) -> str | None: ...
     def cancel(self) -> None: ...
 
 
 class CiteService(Protocol):
-    def start(self, section: dict[str, Any]) -> CiteRun: ...
+    def start(self, section: Json) -> CiteRun: ...
     def get(self, run_id: str) -> CiteRun | None: ...
 
 
@@ -46,7 +48,7 @@ class Run:
         self._release = release
         self._lock = threading.Lock()
         self._lines: list[str] = []
-        self._result: dict[str, Any] | None = None
+        self._result: Json | None = None
         self._error: str | None = None
         self._done = threading.Event()
         # Set by `cancel`; the engine reads it as its stop event.
@@ -73,7 +75,7 @@ class Run:
     def done(self) -> bool:
         return self._done.is_set()
 
-    def result(self) -> dict[str, Any] | None:
+    def result(self) -> Json | None:
         return self._result
 
     def error(self) -> str | None:
@@ -86,7 +88,7 @@ class Run:
     def cancelled(self) -> bool:
         return self.stop_event.is_set()
 
-    def finish(self, result: dict[str, Any] | None, error: str | None) -> None:
+    def finish(self, result: Json | None, error: str | None) -> None:
         if not self._done.is_set():
             self._result, self._error = result, error
             self._done.set()

@@ -11,11 +11,11 @@ values that differ are both given, never one picked; "drawn touching", never "co
 
 import re
 from collections.abc import Callable
-from typing import Any
 
 from src.answer.render import feature_name, one_full_stop, value_words
 from src.answer.schemas import WorkedOut
 from src.clients.store_client import objects_in
+from src.json_types import Json
 from src.worked_out import geometry, places, states
 from src.worked_out.context import (
     MEETS_WORDS,
@@ -35,12 +35,12 @@ ATTRIBUTES = ("name", "owner", "operator", "diameter")
 class Section:
     """One section with the traces merged into it, whose claims count as its own."""
 
-    def __init__(self, feature: dict[str, Any], merged: list[dict[str, Any]]) -> None:
+    def __init__(self, feature: Json, merged: list[Json]) -> None:
         self.feature, self.own = feature, [feature, *merged]
         self.id, self.name = feature["id"], feature_name(feature)
         self.lines = route_lines(feature)
 
-    def accepted(self, attribute: str) -> list[dict[str, Any]]:
+    def accepted(self, attribute: str) -> list[Json]:
         return [
             c
             for f in self.own
@@ -59,7 +59,7 @@ class Section:
     def values(self, attribute: str) -> tuple[str, ...]:
         return tuple(sorted({value_words(c) for c in self.accepted(attribute)}))
 
-    def first_map(self) -> tuple[int, dict[str, Any]] | None:
+    def first_map(self) -> tuple[int, Json] | None:
         shown = [s for f in self.own if (s := first_shown(f))]
         return min(shown, key=lambda pair: pair[0]) if shown else None
 
@@ -226,7 +226,7 @@ def total_length(sections: list[Section]) -> tuple[str, list[str]] | None:
     return f"Together the 2 sections are {total} long as drawn.", []
 
 
-def _pipeline(sections: list[Section], lines: dict[str, dict[str, Any]]) -> tuple[str, list[str]]:
+def _pipeline(sections: list[Section], lines: dict[str, Json]) -> tuple[str, list[str]]:
     def named(ids: list[str]) -> tuple[str, ...]:
         return tuple(sorted(pipeline_words(lines[i]) for i in ids if i in lines))
 
@@ -329,9 +329,9 @@ def _towns(sections: list[Section]) -> tuple[str, list[str]] | None:
 
 
 def members_fact(
-    line: dict[str, Any],
+    line: Json,
     members: list[Section],
-    waiting: list[dict[str, Any]],
+    waiting: list[Json],
     handle: Callable[[], str],
 ) -> WorkedOut:
     """Which sections a pipeline has, counted and named; and any proposed for it, said
@@ -412,7 +412,7 @@ def says(text: str) -> str:
 
 def together_facts(
     sections: list[Section],
-    lines: dict[str, dict[str, Any]],
+    lines: dict[str, Json],
     handle: Callable[[], str],
 ) -> list[tuple[str, WorkedOut]]:
     """One sentence per topic about the sections taken together, each with what it is

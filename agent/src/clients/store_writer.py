@@ -17,8 +17,9 @@ from pydantic import TypeAdapter, ValidationError
 
 from src.clients import value_rules
 from src.clients.store_client import StoreError, check_store_url
+from src.json_types import Json
 
-_BODY: TypeAdapter[dict[str, Any]] = TypeAdapter(dict[str, Any])
+_BODY: TypeAdapter[Json] = TypeAdapter(Json)
 
 
 def _only_bundles(request: httpx.Request) -> None:
@@ -45,7 +46,7 @@ class ProposalClient:
             event_hooks={"request": [_only_bundles]},
         )
 
-    def propose(self, bundle: dict[str, Any]) -> dict[str, Any]:
+    def propose(self, bundle: Json) -> Json:
         """Send one bundle. Returns store's `ids` (ref to UUID) and `created`. A claim
         store's rules refuse (value_rules) is never sent."""
         try:
@@ -82,7 +83,7 @@ STATUS_OF_SENSE = {
 }
 
 
-def bundle(record: dict[str, Any], feature: str | None = None) -> dict[str, Any]:
+def bundle(record: Json, feature: str | None = None) -> Json:
     """A finding as store's bundle (plan S8): the document as source, the quote as
     citation with the document's own words, and one candidate claim, on `feature` (its section unless
     given). External keys under the system `cite`, so sending it again changes nothing."""
@@ -107,7 +108,7 @@ def bundle(record: dict[str, Any], feature: str | None = None) -> dict[str, Any]
             "key": f"citation/{issue}/{_key(f['quote'])}",
         },
     }
-    claim: dict[str, Any] = {
+    claim: Json = {
         "ref": "claim",
         "feature": on,
         "citations": [{"citation": "page", "role": "states"}],

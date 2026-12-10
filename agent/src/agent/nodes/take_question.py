@@ -1,7 +1,5 @@
 """Taking a question in, and where it goes next."""
 
-from typing import Any
-
 from langchain_core.messages import HumanMessage, RemoveMessage
 from pydantic import TypeAdapter, ValidationError
 
@@ -9,11 +7,12 @@ from src.agent.question import last_message, question_of
 from src.agent.secrets import redact
 from src.agent.state import AgentState
 from src.clients.store_client import object_in
+from src.json_types import Json
 
-_OBJECT: TypeAdapter[dict[str, Any]] = TypeAdapter(dict[str, Any])
+_OBJECT: TypeAdapter[Json] = TypeAdapter(Json)
 
 
-def take_question(state: AgentState) -> dict[str, Any]:
+def take_question(state: AgentState) -> Json:
     """Take in one question. Only a person's message may come from outside.
 
     The service has no sign-in, so anything can be posted to it. A system, tool or

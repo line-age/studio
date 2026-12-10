@@ -23,6 +23,7 @@ from src.cite.models import cite_session
 from src.cite.output import write_run
 from src.cite.settings import RUNS
 from src.clients.store_client import as_object
+from src.json_types import Json
 
 
 def main() -> None:
@@ -34,7 +35,7 @@ def main() -> None:
     section = raw.get("section", raw)
     run_id = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
     with cite_session(offline=args.offline) as ctx:
-        result: dict[str, Any] | None = None
+        result: Json | None = None
         for mode, chunk in graph.stream(
             {"section": section},
             context=ctx,

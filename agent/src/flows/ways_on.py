@@ -14,6 +14,7 @@ from src.answer.render import Read, as_it, feature_name, short_id
 from src.answer.schemas import Answer, Ref, Statement, WayOn
 from src.flows.cite_flow import offer_line
 from src.flows.cite_networks import cite_network
+from src.json_types import Json
 
 
 def _subject(statement: Statement, read: Read) -> str | None:
@@ -80,10 +81,10 @@ def _way(
     return WayOn(id=str(uuid.uuid4()), kind=kind, label=label, section_id=section_id, **more)
 
 
-def add_ways(answer: Answer, read: Read) -> tuple[Answer, dict[str, dict[str, Any]]]:
+def add_ways(answer: Answer, read: Read) -> tuple[Answer, dict[str, Json]]:
     """The answer with its ways on, and what the thread keeps of the ones the Agent
     answers (search, add), by id, so a press can only do what was offered."""
-    kept: dict[str, dict[str, Any]] = {}
+    kept: dict[str, Json] = {}
     section_id = read.only_subject()
     if section_id is not None and read.features[section_id].get("kind") != "section":
         section_id = None

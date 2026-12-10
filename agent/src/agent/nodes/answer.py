@@ -41,6 +41,7 @@ from src.config import (
     MAX_QUESTION_CHARS,
 )
 from src.flows import change_flow, cite_flow, view_flow, ways_on
+from src.json_types import Json
 from src.prompts.retry import RETRY
 from src.tools import BY_NAME
 from src.tools.question import QuestionContext, run_tool
@@ -50,9 +51,7 @@ _PROPOSE_WORDS = re.compile(
 )
 
 
-def _prompt(
-    question: Question, steering: dict[str, Any] | None = None, carried: bool = False
-) -> str:
+def _prompt(question: Question, steering: Json | None = None, carried: bool = False) -> str:
     lines = [question.words, ""]
     if question.about:
         lines.append(
@@ -137,7 +136,7 @@ def _ask_again(
     seen: int,
     blocked: list[list[str]],
     steps: Steps,
-) -> dict[str, Any]:
+) -> Json:
     """An earlier question asked again (R16): its attached things read now and answered
     as that question was, under code's line saying so. The earlier question is put to
     `answer` as if it were new; it is never kept in the thread."""
@@ -159,7 +158,7 @@ def _ask_again(
 def _read_attached(
     question: Question,
     context: QuestionContext,
-    config: Any,
+    config: RunnableConfig,
     pipelines: list[str] | None = None,
     steering: str | None = None,
 ) -> list[Any]:
@@ -215,7 +214,7 @@ def _read_attached(
     return [AIMessage(content="", tool_calls=calls), *results]
 
 
-def _all_gone(question: Question, artifacts: list[dict[str, Any]]) -> bool:
+def _all_gone(question: Question, artifacts: list[Json]) -> bool:
     """Every attached section or pipeline is one store no longer has. A claim or citation
     has no read of its own: it is found on its section."""
     attached = [i.id for i in question.about if i.id and i.kind in ("section", "pipeline")]
@@ -267,9 +266,7 @@ def _cut_off(error: Exception) -> bool:
     return getattr(message, "response_metadata", {}).get("stop_reason") == "max_tokens"
 
 
-def _zoom(
-    deps: Deps, question: Question, place: str, message: HumanMessage, seen: int
-) -> dict[str, Any]:
+def _zoom(deps: Deps, question: Question, place: str, message: HumanMessage, seen: int) -> Json:
     """Move the map where the person said. No model; store is read only for a town
     whose name is in several states."""
     from src.worked_out import network
@@ -286,7 +283,7 @@ def _zoom(
     return finish(Answer(statements=[statement]), message, [], seen)
 
 
-def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict[str, Any]:
+def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
     store, cite = deps.store, deps.cite
     seen = len(state["messages"])
     cite_state = object_in(state, "cite")
@@ -356,7 +353,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict[str, A
         question = question.model_copy(update={"about": carried})
 
     tools: list[str] = []
-    artifacts: list[dict[str, Any]] = []
+    artifacts: list[Json] = []
     blocked: list[list[str]] = []
     steps = Steps()
     steps.start("Reading the data")

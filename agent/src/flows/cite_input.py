@@ -16,12 +16,13 @@ request. Nothing here comes from the model.
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Literal
 
 from src.answer.render import Unfillable, value_words
 from src.clients.store_client import objects_in
 from src.config import CITE_WINDOW_YEARS
 from src.flows.cite_networks import cite_network
+from src.json_types import Json
 from src.worked_out import geometry, places
 from src.worked_out.context import Editions, first_shown, route_lines
 
@@ -56,7 +57,7 @@ class CiteAsk:
     from_line: bool = False
 
 
-def _name_hint(features: list[dict[str, Any]]) -> str | None:
+def _name_hint(features: list[Json]) -> str | None:
     for attribute in ("name", "owner", "operator"):
         for feature in features:
             for claim in objects_in(feature, "claims"):
@@ -91,7 +92,7 @@ def default_window(first_year: int, editions: Editions) -> tuple[int, int] | Non
     return max(earlier[-1], first_year - CITE_WINDOW_YEARS + 1), first_year
 
 
-def _rejected(features: list[dict[str, Any]], attributes: list[str]) -> list[tuple[str, str]]:
+def _rejected(features: list[Json], attributes: list[str]) -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
     for feature in features:
         for claim in objects_in(feature, "claims"):
@@ -105,7 +106,7 @@ def _rejected(features: list[dict[str, Any]], attributes: list[str]) -> list[tup
     return out
 
 
-def _first_shown(own: list[dict[str, Any]]) -> tuple[int, dict[str, Any]]:
+def _first_shown(own: list[Json]) -> tuple[int, Json]:
     """The first printing store shows the section on, and the claim that says so.
     Raises NoEdition."""
     shown = [s for f in own if (s := first_shown(f))]
@@ -122,20 +123,18 @@ class Reasons:
     # kind "asked": the person's years (`asked`, before any cut); "maps": between the
     # last printing without the section (`without`) and the first with it; "open": no
     # earlier printing to search back to. `first` is always the first printing with it.
-    years: dict[str, Any]
+    years: Json
     # Each value cite is told is not the answer, and who said so: "rejected" (store's
     # rejected claim) or "asked" (the person turned it down).
     ruled_out: list[dict[str, str]]
 
 
-def reasons(
-    ask: CiteAsk, feature: dict[str, Any], merged: list[dict[str, Any]], editions: Editions
-) -> Reasons:
+def reasons(ask: CiteAsk, feature: Json, merged: list[Json], editions: Editions) -> Reasons:
     """The reasons behind `build`'s input, from the same reads. Raises NoEdition."""
     own = [feature, *merged]
     year, _ = _first_shown(own)
     if ask.years:
-        years: dict[str, Any] = {"kind": "asked", "first": year, "asked": list(ask.years)}
+        years: Json = {"kind": "asked", "first": year, "asked": list(ask.years)}
     elif default_window(year, editions):
         without = max(y for y in editions.years if y < year)
         years = {"kind": "maps", "first": year, "without": without}
@@ -152,11 +151,11 @@ def reasons(
 
 def build(
     ask: CiteAsk,
-    feature: dict[str, Any],
-    merged: list[dict[str, Any]],
-    pipeline: dict[str, Any] | None,
+    feature: Json,
+    merged: list[Json],
+    pipeline: Json | None,
     editions: Editions,
-) -> dict[str, Any]:
+) -> Json:
     """cite's input for one search. Raises NoEdition."""
     own = [feature, *merged]
     year, claim = _first_shown(own)
@@ -167,7 +166,7 @@ def build(
     window = cut_window(*ask.years, year) if ask.years else default_window(year, editions)
     ruled = list(dict.fromkeys([*_rejected(own, ask.attributes), *ask.ruled_out]))
     entry = cite_network(feature.get("network"))
-    section: dict[str, Any] = {
+    section: Json = {
         "pipe_id": pipeline["id"] if pipeline else feature["id"],
         "section_id": feature["id"],
         "line_type": entry.line_type if entry else None,
@@ -190,10 +189,10 @@ def build(
     return section
 
 
-def place_facts(ask: CiteAsk, lines: list[list[geometry.Point]]) -> list[dict[str, Any]]:
+def place_facts(ask: CiteAsk, lines: list[list[geometry.Point]]) -> list[Json]:
     """Where each search town lies: its distance from the drawn line, and whether code
     found it at an end or passing (towns along the line), or the person gave it."""
-    out: list[dict[str, Any]] = []
+    out: list[Json] = []
     for name in ask.places:
         place = places.nearest_named(name, lines)
         metres = round(geometry.to_line(place.point, lines)) if place else None

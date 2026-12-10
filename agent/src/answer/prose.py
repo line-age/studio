@@ -11,10 +11,10 @@ telling, and this check is what keeps the telling true.
 """
 
 import re
-from typing import Any
 
 from src.answer.render import Read, feature_name, period_words, source_of, value_words
 from src.clients.store_client import objects_in
+from src.json_types import Json
 
 # Words that open a sentence or are ordinary capitalised words: never a name to check.
 # Capitalised wherever they stand, and never a name to check.
@@ -242,21 +242,21 @@ def material(read: Read) -> str:
             parts += [str(citation.get(k) or "") for k in ("locator", "quote", "source_title")]
     for item in (*read.worked.values(), *read.leads.values()):
         parts.append(item["text"])
-        values: dict[str, Any] = item.get("values") or {}
+        values: Json = item.get("values") or {}
         parts += [str(v) for v in values.values()]
     return "\n".join(parts)
 
 
-def _value(claim: dict[str, Any]) -> str | None:
+def _value(claim: Json) -> str | None:
     try:
         return value_words(claim)
     except Exception:  # noqa: BLE001 - a claim with no value in words states none
         return None
 
 
-def claims_said(text: str, read: Read) -> list[dict[str, Any]]:
+def claims_said(text: str, read: Read) -> list[Json]:
     """The claims whose value the text states: what the answer rests on."""
-    said: list[dict[str, Any]] = []
+    said: list[Json] = []
     for claim in read.claims.values():
         if claim["attribute_key"] == "route":
             continue

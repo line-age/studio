@@ -1,9 +1,8 @@
 """What the model is shown of a feature and its claims, and the traces store counts as a
 section's own."""
 
-from typing import Any
-
-from src.clients.store_client import StoreClient, StoreError, objects_in
+from src.clients.store_client import StoreError, StoreReads, objects_in
+from src.json_types import Json
 from src.tools.handles import Handles
 
 # What the model is shown of a claim. The ids are what it cites; everything else is what
@@ -25,7 +24,7 @@ _CLAIM_FIELDS = (
 )
 
 
-def claim_view(claim: dict[str, Any], handles: Handles, citations: bool = True) -> dict[str, Any]:
+def claim_view(claim: Json, handles: Handles, citations: bool = True) -> Json:
     view = {k: claim[k] for k in _CLAIM_FIELDS if claim.get(k) is not None}
     view["id"] = handles.of(claim["id"])
     if claim.get("value_geom"):
@@ -43,7 +42,7 @@ def claim_view(claim: dict[str, Any], handles: Handles, citations: bool = True) 
     return view
 
 
-def own_claims(feature: dict[str, Any], handles: Handles) -> list[dict[str, Any]]:
+def own_claims(feature: Json, handles: Handles) -> list[Json]:
     """A feature's claims as the model sees them, leaving out its traced route."""
     return [
         claim_view(c, handles)
@@ -53,11 +52,11 @@ def own_claims(feature: dict[str, Any], handles: Handles) -> list[dict[str, Any]
 
 
 def feature_view(
-    feature: dict[str, Any],
-    merged: list[dict[str, Any]],
+    feature: Json,
+    merged: list[Json],
     handles: Handles,
     citations: bool = True,
-) -> dict[str, Any]:
+) -> Json:
     """A feature as the model sees it; without `citations`, its claims' sources are left
     out (code still shows them with the answer)."""
     view = {
@@ -87,7 +86,7 @@ def feature_view(
     return view
 
 
-def _merged_into(feature: dict[str, Any]) -> list[str]:
+def _merged_into(feature: Json) -> list[str]:
     """Features whose claims store counts as this section's own: a trace merged into it
     (confirmed same_as to it) or the section it was split from (confirmed split_into)."""
     return [
@@ -99,12 +98,10 @@ def _merged_into(feature: dict[str, Any]) -> list[str]:
     ]
 
 
-def with_merged(
-    store: StoreClient, feature: dict[str, Any]
-) -> tuple[list[dict[str, Any]], list[str]]:
+def with_merged(store: StoreReads, feature: Json) -> tuple[list[Json], list[str]]:
     """Traces merged into a section, and traces merged into those, as store counts them;
     and the ids of any that could not be read."""
-    merged: list[dict[str, Any]] = []
+    merged: list[Json] = []
     missing: list[str] = []
     visited = {feature["id"]}
     queue = _merged_into(feature)
@@ -125,6 +122,6 @@ def with_merged(
     return merged, missing
 
 
-def not_found(feature_id: str) -> tuple[str, dict[str, Any]]:
+def not_found(feature_id: str) -> tuple[str, Json]:
     """What a tool says of an id store does not have."""
     return f"Store has no feature with the id {feature_id}.", {"not_found": feature_id}

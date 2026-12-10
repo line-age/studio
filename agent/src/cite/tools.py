@@ -33,6 +33,7 @@ from src.cite.schemas import (
 )
 from src.cite.sources.base import Doc, NotReadable
 from src.cite.sources.web import link_to_quote
+from src.json_types import Json
 
 Runtime = ToolRuntime[CiteContext, CiteAgentState]
 
@@ -230,7 +231,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
     for attempt in attempts:
         if attempt.claim:
             progress(f"rejected {attempt.claim.attribute} {attempt.claim.value}")
-    update: dict[str, Any] = {"attempts": attempts, "usage": usage}
+    update: Json = {"attempts": attempts, "usage": usage}
     if accepted:
         update |= {
             "citations": [citation],
@@ -271,7 +272,7 @@ def flag_reasons(terms: SearchTerms) -> dict[str, str]:
     return {}
 
 
-def _ruled_out(section: Section, attribute: str, normalized: dict[str, Any]) -> bool:
+def _ruled_out(section: Section, attribute: str, normalized: Json) -> bool:
     return any(
         r.attribute == attribute and verifier.same_value(r.normalized, normalized)
         for r in section.ruled_out
@@ -314,5 +315,5 @@ def _citation(doc: Doc, quote: str, checked: verifier.Verification) -> Citation:
     )
 
 
-def _value_key(normalized: dict[str, Any]) -> str:
+def _value_key(normalized: Json) -> str:
     return ",".join(f"{v}" for k, v in sorted(normalized.items()) if k != "basis")

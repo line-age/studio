@@ -17,10 +17,12 @@ import re
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol
 
 import httpx
 from pydantic import TypeAdapter, ValidationError
+
+from src.json_types import Json
 
 # store's attribute registry. `/missing` accepts anything, so the check is ours.
 ATTRIBUTE_KEYS = frozenset(
@@ -133,17 +135,17 @@ class StoreError(Exception):
 
 @dataclass(frozen=True)
 class Listing:
-    rows: list[dict[str, Any]]
+    rows: list[Json]
     # True when store returned as many rows as the limit: there may be more.
     cut: bool
     limit: int
 
 
-_OBJECTS: TypeAdapter[list[dict[str, Any]]] = TypeAdapter(list[dict[str, Any]])
-_OBJECT: TypeAdapter[dict[str, Any]] = TypeAdapter(dict[str, Any])
+_OBJECTS: TypeAdapter[list[Json]] = TypeAdapter(list[Json])
+_OBJECT: TypeAdapter[Json] = TypeAdapter(Json)
 
 
-def _objects(value: Any) -> list[dict[str, Any]]:
+def _objects(value: object) -> list[Json]:
     """A list of JSON objects as store sent it, checked once here so the code that reads
     it is typed; none at all is an empty list."""
     if value is None:
@@ -154,7 +156,32 @@ def _objects(value: Any) -> list[dict[str, Any]]:
         raise StoreError("error", "store answered in a shape this client does not know") from exc
 
 
-def objects_in(row: Mapping[str, object], key: str) -> list[dict[str, Any]]:
+class StoreReads(Protocol):
+    """What the tools and the worked-out facts read from store: StoreClient, or the
+    Agent's Prefetched in front of one."""
+
+    def feature(self, feature_id: str) -> Json: ...
+
+    def sections(
+        self,
+        *,
+        network: str | None = None,
+        bbox: tuple[float, float, float, float] | None = None,
+        at: dt.date | None = None,
+        limit: int = ...,
+        summary: bool = False,
+    ) -> "Listing": ...
+
+    def missing(
+        self, attribute: str, *, network: str | None = None, limit: int = ...
+    ) -> "Listing": ...
+
+    def links(
+        self, *, status: str | None = None, relation: str | None = None, limit: int = ...
+    ) -> "Listing": ...
+
+
+def objects_in(row: Mapping[str, object], key: str) -> list[Json]:
     """The objects `row` holds under `key`: a feature's claims or links, a claim's
     citations or reviews (checked as lists of objects when read, `_objects`), or a list
     the Agent itself keeps in JSON, as the thread's searches. Absent or None is none."""
@@ -162,7 +189,7 @@ def objects_in(row: Mapping[str, object], key: str) -> list[dict[str, Any]]:
     return found or []
 
 
-def as_object(value: object) -> dict[str, Any] | None:
+def as_object(value: object) -> Json | None:
     """`value` as a JSON object with text keys, or None when it is not one: for JSON a
     library or a provider hands over untyped (a stream chunk, a page's metadata)."""
     try:
@@ -171,25 +198,25 @@ def as_object(value: object) -> dict[str, Any] | None:
         return None
 
 
-def object_in(row: Mapping[str, object], key: str) -> dict[str, Any]:
+def object_in(row: Mapping[str, object], key: str) -> Json:
     """The object `row` holds under `key`, as `objects_in` reads a list: what the thread
     keeps (its searches' state, an offer's fields) or store sent. Absent or None is {}."""
     found: Any = row.get(key)
     return found or {}
 
 
-def _keep(row: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
+def _keep(row: Json, keys: tuple[str, ...]) -> Json:
     return {key: row[key] for key in keys if key in row}
 
 
-def _citation(row: dict[str, Any]) -> dict[str, Any]:
+def _citation(row: Json) -> Json:
     out = _keep(row, _CITATION)
     if isinstance(out.get("locator"), str):
         out["locator"] = _TRACE_LOCATOR.sub("traced", out["locator"])
     return out
 
 
-def _claim(row: dict[str, Any]) -> dict[str, Any]:
+def _claim(row: Json) -> Json:
     out = _keep(row, _CLAIM)
     # A tool keeps its name. A person is only "person".
     if row.get("asserted_by_kind") == "pipeline" and "asserted_by_name" in row:
@@ -199,15 +226,15 @@ def _claim(row: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _feature(row: dict[str, Any]) -> dict[str, Any]:
+def _feature(row: Json) -> Json:
     out = _keep(row, _FEATURE)
     out["claims"] = [_claim(c) for c in _objects(row.get("claims"))]
     out["links"] = [_keep(link, _LINK) for link in _objects(row.get("links"))]
     return out
 
 
-def _section(row: dict[str, Any]) -> dict[str, Any]:
-    properties: dict[str, Any] = row.get("properties") or {}
+def _section(row: Json) -> Json:
+    properties: Json = row.get("properties") or {}
     return {
         "type": "Feature",
         "id": row.get("id"),
@@ -259,7 +286,7 @@ class StoreClient:
     def close(self) -> None:
         self._http.close()
 
-    def _get(self, path: str, params: dict[str, Any] | None, shape: type) -> Any:
+    def _get(self, path: str, params: Json | None) -> object:
         params = {k: v for k, v in (params or {}).items() if v is not None}
         try:
             response = self._http.get(path, params=params)
@@ -278,22 +305,32 @@ class StoreClient:
             body = response.json()
         except ValueError as exc:
             raise StoreError("error", "store did not answer with JSON") from exc
-        if not isinstance(body, shape):
-            raise StoreError("error", "store answered in a shape this client does not know")
         return body
+
+    def _get_object(self, path: str, params: Json | None) -> Json:
+        found = as_object(self._get(path, params))
+        if found is None:
+            raise StoreError("error", "store answered in a shape this client does not know")
+        return found
+
+    def _get_list(self, path: str, params: Json | None) -> list[Json]:
+        body = self._get(path, params)
+        if body is None:
+            raise StoreError("error", "store answered in a shape this client does not know")
+        return _objects(body)
 
     def _limit(self, limit: int) -> int:
         if not 1 <= limit <= MAX_LIMIT:
             raise StoreError("bad_request", f"limit must be 1 to {MAX_LIMIT}")
         return limit
 
-    def feature(self, feature_id: str) -> dict[str, Any]:
+    def feature(self, feature_id: str) -> Json:
         """Everything store holds about one feature, without people's names."""
         try:
             feature_id = str(uuid.UUID(str(feature_id)))
         except ValueError as exc:
             raise StoreError("bad_request", "a feature id is a UUID") from exc
-        return _feature(self._get(f"/features/{feature_id}", None, dict))
+        return _feature(self._get_object(f"/features/{feature_id}", None))
 
     def tracers(self, feature_id: str) -> list[str]:
         """Who traced a section: the people who asserted its accepted route. The one read
@@ -303,7 +340,7 @@ class StoreClient:
             feature_id = str(uuid.UUID(str(feature_id)))
         except ValueError as exc:
             raise StoreError("bad_request", "a feature id is a UUID") from exc
-        row = self._get(f"/features/{feature_id}", None, dict)
+        row = self._get_object(f"/features/{feature_id}", None)
         return list(
             dict.fromkeys(
                 claim["asserted_by_name"]
@@ -335,7 +372,7 @@ class StoreClient:
             "at": at.isoformat() if at else None,
             "limit": limit,
         }
-        rows = _objects(self._get("/sections", params, dict).get("features"))
+        rows = _objects(self._get_object("/sections", params).get("features"))
         return Listing([_section(r) for r in rows], cut=len(rows) >= limit, limit=limit)
 
     def missing(
@@ -350,7 +387,7 @@ class StoreClient:
             raise StoreError("bad_request", f"unknown attribute key {attribute!r}")
         limit = self._limit(limit)
         params = {"attribute": attribute, "network": network, "limit": limit}
-        rows = self._get("/missing", params, list)
+        rows = self._get_list("/missing", params)
         return Listing([_keep(r, _MISSING) for r in rows], cut=len(rows) >= limit, limit=limit)
 
     def links(
@@ -359,7 +396,7 @@ class StoreClient:
         if status is not None and status not in LINK_STATUSES:
             raise StoreError("bad_request", f"unknown link status {status!r}")
         limit = self._limit(limit)
-        rows = self._get("/links", {"status": status, "relation": relation, "limit": limit}, list)
+        rows = self._get_list("/links", {"status": status, "relation": relation, "limit": limit})
         return Listing([_keep(r, _LINK) for r in rows], cut=len(rows) >= limit, limit=limit)
 
 

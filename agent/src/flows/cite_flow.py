@@ -38,6 +38,7 @@ from src.clients.store_client import objects_in
 from src.flows.cite_input import FROM_CITE, TO_CITE, WORDS, CiteAsk, years_in
 from src.flows.cite_networks import cite_network
 from src.flows.cite_result import CiteClaim, CiteResult, CiteSearchStep
+from src.json_types import Json
 from src.worked_out.context import route_lines
 from src.worked_out.places import towns_along
 
@@ -159,10 +160,10 @@ def check_request(
     resolved: list[Statement],
     read: Read,
     words: list[str],
-    findings: dict[str, dict[str, Any]],
-    runs: list[dict[str, Any]] | None = None,
+    findings: dict[str, Json],
+    runs: list[Json] | None = None,
     gaps: Callable[[str], list[str]] | None = None,
-    pending: dict[str, Any] | None = None,
+    pending: Json | None = None,
 ) -> CiteAsk | Refused | AskForPlaces:
     """The model's citation_request statements, checked by code. `words` are the
     person's own messages in this thread, `findings` what cite found earlier, `runs` the
@@ -345,12 +346,12 @@ def _not_proposable(claim: CiteClaim, printed: dt.date | None, cutoff: float | N
     return None
 
 
-def findings_of(result: CiteResult, section_id: str, next_handle: int) -> list[dict[str, Any]]:
+def findings_of(result: CiteResult, section_id: str, next_handle: int) -> list[Json]:
     """Each claim cite verified, as a finding record kept in the thread: the contract's
     Finding and what Propose needs besides (normalized value, date sense)."""
     citations = {c.id: c for c in result.citations}
     given = set(result.section.places_given if result.section else [])
-    out: list[dict[str, Any]] = []
+    out: list[Json] = []
     for claim in result.claims:
         if claim.attribute not in FROM_CITE:
             continue  # LineType is never asked for (store refuses commodity)
@@ -397,7 +398,7 @@ def findings_of(result: CiteResult, section_id: str, next_handle: int) -> list[d
     return out
 
 
-def mark_held(records: list[dict[str, Any]], features: list[dict[str, Any]]) -> None:
+def mark_held(records: list[Json], features: list[Json]) -> None:
     """A finding store already holds says so, and is not offered to Propose."""
     for record in records:
         held = held_in_store(record, features)
@@ -408,7 +409,7 @@ def mark_held(records: list[dict[str, Any]], features: list[dict[str, Any]]) -> 
             f["not_proposable"] = f"store already holds it ({IN_STORE_WORDS[held['status']]})"
 
 
-def reference_of(record: dict[str, Any]) -> str:
+def reference_of(record: Json) -> str:
     return reference(Finding.model_validate(record["finding"]))
 
 
@@ -418,7 +419,7 @@ def _owner_words(text: str) -> str:
     return " ".join(w for w in words if w not in noise)
 
 
-def held_in_store(record: dict[str, Any], features: list[dict[str, Any]]) -> dict[str, Any] | None:
+def held_in_store(record: Json, features: list[Json]) -> Json | None:
     """A claim store already holds for this value, of any status: accepted (known),
     candidate (proposed already) or rejected (ruled out). None if store holds none."""
     f, key = record["finding"], record["store_key"]
@@ -447,7 +448,7 @@ def held_in_store(record: dict[str, Any], features: list[dict[str, Any]]) -> dic
 
 def report(
     result: CiteResult,
-    records: list[dict[str, Any]],
+    records: list[Json],
     ask_attributes: list[str],
     section_id: str,
     subject: str,
@@ -578,7 +579,7 @@ def _web_line(step: CiteSearchStep) -> str:
 # What the model is told -------------------------------------------------------------------
 
 
-def so_far(cite: dict[str, Any], names: dict[str, str]) -> str:
+def so_far(cite: Json, names: dict[str, str]) -> str:
     """The "Cite so far" block: what earlier searches in this chat found, in code's words.
     The model may name a finding by its handle; it never sees the passages to retell."""
     if not cite or not (cite.get("runs") or cite.get("pending")):
@@ -596,7 +597,7 @@ def so_far(cite: dict[str, Any], names: dict[str, str]) -> str:
             lines.append(
                 "  ruled out: " + "; ".join(f"{_what(a)} {v}" for a, v in run["ruled_out"])
             )
-    findings: dict[str, dict[str, Any]] = cite.get("findings") or {}
+    findings: dict[str, Json] = cite.get("findings") or {}
     for handle, record in findings.items():
         f = Finding.model_validate(record["finding"])
         subject = names.get(f.section_id) or "the section"
@@ -611,7 +612,7 @@ def so_far(cite: dict[str, Any], names: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
-def latest_section(cite: dict[str, Any]) -> str | None:
+def latest_section(cite: Json) -> str | None:
     """The section a steering message with nothing attached is about (plan D9)."""
     if cite.get("pending"):
         return cite["pending"]["section_id"]

@@ -6,18 +6,19 @@ cite's input: ids, line type (the network), name, states, place names, observati
 States and places are worked out from the traced line (states.py, places.py).
 """
 
-from typing import Any
+from collections.abc import Callable
 
 from src.answer.render import feature_name, period_words, short_id, source_line, value_words
 from src.answer.schemas import Lead, Neighbour, PackClaim, PackLink, SectionPack, WorkedOut
 from src.clients.store_client import objects_in
+from src.json_types import Json
 from src.worked_out import geometry, places, states
 from src.worked_out.context import route_lines
 
 _NO_WORDS = ("route",)
 
 
-def pack_claims(feature: dict[str, Any], handle_of: Any) -> list[PackClaim]:
+def pack_claims(feature: Json, handle_of: Callable[[str], str]) -> list[PackClaim]:
     """A feature's claims as code words them, with the handles the model saw."""
     out: list[PackClaim] = []
     for claim in objects_in(feature, "claims"):
@@ -39,14 +40,14 @@ def pack_claims(feature: dict[str, Any], handle_of: Any) -> list[PackClaim]:
 
 
 def build_pack(
-    feature: dict[str, Any],
-    merged: list[dict[str, Any]],
-    ends: dict[str, dict[str, Any]],
-    lines: list[dict[str, Any]],
-    found: list[tuple[dict[str, Any], geometry.Meets, float]],
+    feature: Json,
+    merged: list[Json],
+    ends: dict[str, Json],
+    lines: list[Json],
+    found: list[tuple[Json, geometry.Meets, float]],
     worked: list[WorkedOut],
     leads: list[Lead],
-    handle_of: Any,
+    handle_of: Callable[[str], str],
 ) -> SectionPack:
     route = route_lines(feature)
     endpoints = [route[0][0], route[-1][-1]] if route else []

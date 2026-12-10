@@ -10,21 +10,19 @@ claim that breaks the rules is caught before it leaves, in the words store uses.
 
 import json
 import re
-from typing import Any
 
 from src.config import ROOT
+from src.json_types import Json
 
 CONTRACT = json.loads((ROOT / "contract" / "attribute-rules.json").read_text())
-RULES: dict[str, dict[str, Any]] = {a["key"]: a for a in CONTRACT["attributes"]}
+RULES: dict[str, Json] = {a["key"]: a for a in CONTRACT["attributes"]}
 
 
 class RuleError(ValueError):
     """A claim store's rules do not allow, said as store says it."""
 
 
-def check_claim(
-    claim: dict[str, Any], *, kind: str | None = None, network: str | None = None
-) -> None:
+def check_claim(claim: Json, *, kind: str | None = None, network: str | None = None) -> None:
     """Raise RuleError when `claim` breaks store's rules for its attribute. `kind` and
     `network` are the feature's, checked when given."""
     key = str(claim.get("attribute"))
@@ -57,7 +55,7 @@ def check_claim(
             raise RuleError(f"{key} must be more than {rule['min_value']:g}")
 
 
-def check_bundle(bundle: dict[str, Any]) -> None:
+def check_bundle(bundle: Json) -> None:
     """Check every claim in a bundle; the first that breaks a rule raises."""
     for claim in bundle.get("claims", []):
         check_claim(claim)
@@ -66,7 +64,7 @@ def check_bundle(bundle: dict[str, Any]) -> None:
 _NUMBER_AND_UNIT = re.compile(r"^(-?\d+(?:\.\d+)?)\s*(.*)$")
 
 
-def read_typed(key: str, text: str) -> dict[str, Any]:
+def read_typed(key: str, text: str) -> Json:
     """Typed text as a claim's value, read as Studio's Edit window reads it
     (`frontend/src/data/edit-rules.ts`, `readTyped`), with the same words for a mistake.
     Raises RuleError with them."""

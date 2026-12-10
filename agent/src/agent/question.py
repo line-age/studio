@@ -5,6 +5,7 @@ from typing import Any
 
 from langchain_core.messages import HumanMessage
 
+from src.agent.state import AgentState
 from src.answer.schemas import Action, Question
 
 
@@ -26,12 +27,12 @@ def question_of(message: HumanMessage) -> Question:
     return question
 
 
-def last_message(state: Any) -> HumanMessage | None:
+def last_message(state: AgentState) -> HumanMessage | None:
     """The person's latest message in the thread."""
     return next((m for m in reversed(state["messages"]) if isinstance(m, HumanMessage)), None)
 
 
-def pressed(state: Any) -> tuple[HumanMessage, Action]:
+def pressed(state: AgentState) -> tuple[HumanMessage, Action]:
     """The person's latest message and the button it carries. Only the nodes
     route_question sends a press to call this, so a missing one is a bug."""
     message = last_message(state)

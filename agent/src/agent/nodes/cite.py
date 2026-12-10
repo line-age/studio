@@ -6,6 +6,7 @@ import uuid
 from typing import Any
 
 from langchain_core.messages import HumanMessage
+from pydantic import TypeAdapter
 
 from src.agent import flags
 from src.agent.deps import Deps
@@ -19,13 +20,16 @@ from src.clients.store_client import StoreError, object_in, objects_in
 from src.config import CITE_STEPS
 from src.flows import change_flow, cite_flow, cite_input
 from src.flows.cite_result import CiteResult
+from src.json_types import Json
 from src.tools.views import with_merged
 from src.worked_out import context
 
+_PAIRS: TypeAdapter[list[tuple[str, str]]] = TypeAdapter(list[tuple[str, str]])
 
-def _pairs(value: Any) -> list[tuple[str, str]]:
+
+def _pairs(value: object) -> list[tuple[str, str]]:
     """Ruled-out values as the thread keeps them: [attribute, value] lists in JSON."""
-    return [(a, v) for a, v in value or ()]
+    return _PAIRS.validate_python(value or [])
 
 
 def _replace_request(state: AgentState, line: str) -> list[Statement]:
@@ -39,9 +43,7 @@ def _replace_request(state: AgentState, line: str) -> list[Statement]:
     ]
 
 
-def _cite_input(
-    deps: Deps, ask: cite_input.CiteAsk
-) -> tuple[dict[str, Any], cite_input.Reasons] | str:
+def _cite_input(deps: Deps, ask: cite_input.CiteAsk) -> tuple[Json, cite_input.Reasons] | str:
     """cite's input for one search, read from store, with the reasons the search card
     says; or the line saying why there is none (no printing shows it, store cannot be
     read, nothing to search by)."""
@@ -78,7 +80,7 @@ def _cite_input(
     return section, why
 
 
-def ask_of(job: dict[str, Any]) -> cite_input.CiteAsk:
+def ask_of(job: Json) -> cite_input.CiteAsk:
     return cite_input.CiteAsk(
         section_id=job["section_id"],
         attributes=job["attributes"],
@@ -89,9 +91,7 @@ def ask_of(job: dict[str, Any]) -> cite_input.CiteAsk:
     )
 
 
-def ask_for_places(
-    cite_state: dict[str, Any], verdict: cite_flow.AskForPlaces, refs: list[Ref]
-) -> Statement:
+def ask_for_places(cite_state: Json, verdict: cite_flow.AskForPlaces, refs: list[Ref]) -> Statement:
     """A search card that waits for a town: nothing to search by yet. Recorded as the
     pending search, so the person's next words can give the towns."""
     cite_state["pending"] = {
@@ -113,7 +113,7 @@ def ask_for_places(
 
 def offer_search(
     deps: Deps,
-    cite_state: dict[str, Any],
+    cite_state: Json,
     verdict: cite_input.CiteAsk,
     refs: list[Ref],
     subject: str,
@@ -171,7 +171,7 @@ def with_search(
     seen: int,
     blocked: list[list[str]],
     steps: Steps,
-) -> dict[str, Any]:
+) -> Json:
     """The checked answer asks for a search: the guard decides (plan D8), and the
     request's statement becomes code's line for what happens next."""
     store = deps.store
@@ -233,7 +233,7 @@ def _service(deps: Deps) -> CiteService:
     return deps.cite
 
 
-def _job(state: AgentState) -> dict[str, Any]:
+def _job(state: AgentState) -> Json:
     """The search a search node follows: set by start_cite_search before the others run."""
     job = state.get("cite_job")
     if job is None:
@@ -241,11 +241,11 @@ def _job(state: AgentState) -> dict[str, Any]:
     return job
 
 
-def start_cite_search(deps: Deps, state: AgentState) -> dict[str, Any]:
+def start_cite_search(deps: Deps, state: AgentState) -> Json:
     job = dict(object_in(state, "cite_job"))
     ask = ask_of(job)
 
-    def stop(line: str) -> dict[str, Any]:
+    def stop(line: str) -> Json:
         return replace_reply(state, _replace_request(state, line), cite_job=None)
 
     given = _cite_input(deps, ask)
@@ -298,7 +298,7 @@ def start_cite_search(deps: Deps, state: AgentState) -> dict[str, Any]:
     return out
 
 
-def follow_cite_search(deps: Deps, state: AgentState) -> dict[str, Any]:
+def follow_cite_search(deps: Deps, state: AgentState) -> Json:
     """One pass: wait a little for news from the search, then show it. The graph
     loops here until the search ends; each pass tells cite someone is still there."""
     run = _service(deps).get(_job(state)["run"])
@@ -328,7 +328,7 @@ def still_searching(deps: Deps, state: AgentState) -> str:
     return "report_cite_search" if run is None or run.done() else "follow_cite_search"
 
 
-def report_cite_search(deps: Deps, state: AgentState) -> dict[str, Any]:
+def report_cite_search(deps: Deps, state: AgentState) -> Json:
     store = deps.store
     job = _job(state)
     run = _service(deps).get(job["run"])

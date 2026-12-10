@@ -34,11 +34,11 @@ the trace, and a router that is a lambda or a `partial` has no name ("Unnamed").
 
 from functools import partial
 from pathlib import Path
-from typing import Any
 
+from langchain_core.language_models import BaseChatModel
 from langgraph.graph import END, START, StateGraph
 
-from src.agent.deps import UNSET, make_deps
+from src.agent.deps import UNSET, Writer, make_deps
 from src.agent.nodes import actions, answer, note_flags, read, take_question
 from src.agent.nodes import cite as searching
 from src.agent.state import AgentState
@@ -49,10 +49,10 @@ from src.config import CITE_POLL_SECONDS
 
 def build_graph(
     store: StoreClient | None = None,
-    model: Any = None,
+    model: BaseChatModel | None = None,
     *,
     cite: CiteService | None = UNSET,
-    writer: Any = UNSET,
+    writer: Writer = UNSET,
     cite_poll: float = CITE_POLL_SECONDS,
     flags_log: Path | None = None,
 ):

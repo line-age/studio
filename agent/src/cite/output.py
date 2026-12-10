@@ -4,7 +4,6 @@ import html
 import json
 import time
 from pathlib import Path
-from typing import Any
 
 from langchain_core.messages import AIMessage
 
@@ -27,12 +26,13 @@ from src.cite.schemas import (
 )
 from src.cite.settings import PRICES, WEB_SEARCH_USD
 from src.clients.store_client import objects_in
+from src.json_types import Json
 
 
 def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
     status = state.get("status", "running")
     given = state.get("section")  # raw JSON in, a `Section` once prepare has run
-    section: dict[str, Any] = (
+    section: Json = (
         given.model_dump(mode="json") if isinstance(given, Section) else dict(given or {})
     )
     searches = websearch.searches(state.get("messages", []), ctx.source.source_for)
@@ -202,7 +202,7 @@ def cost(state: SectionState, ctx: CiteContext, web_searches: int = 0) -> Cost:
     )
 
 
-def write_run(result: RunResult | dict[str, Any], directory: Path) -> Path:
+def write_run(result: RunResult | Json, directory: Path) -> Path:
     result = RunResult.model_validate(result)
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "result.json").write_text(result.model_dump_json(indent=2))

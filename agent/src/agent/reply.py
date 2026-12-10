@@ -6,9 +6,11 @@ from typing import Any
 from langchain_core.messages import AIMessage, HumanMessage
 
 from src.agent.question import last_message
+from src.agent.state import AgentState
 from src.answer.render import as_text, feature_name
 from src.answer.schemas import Answer, Statement
 from src.clients.store_client import objects_in
+from src.json_types import Json
 
 STORE_FAILURES = {"unreachable": "store_unreachable", "refused": "store_refused"}
 
@@ -35,7 +37,7 @@ class Steps:
     is true."""
 
     def __init__(self) -> None:
-        self.items: list[dict[str, Any]] = []
+        self.items: list[Json] = []
 
     def start(self, text: str) -> None:
         """A step under way; it is done when the next one starts."""
@@ -45,12 +47,12 @@ class Steps:
     def add_done(self, text: str) -> None:
         self.items.append({"text": text, "done": True})
 
-    def finish_all(self) -> list[dict[str, Any]]:
+    def finish_all(self) -> list[Json]:
         for item in self.items:
             item["done"] = True
         return self.items
 
-    def reads(self, artifacts: list[dict[str, Any]], attached: set[str]) -> None:
+    def reads(self, artifacts: list[Json], attached: set[str]) -> None:
         """One step per thing read, or one for all of them when there are many."""
         features = [
             a["features"][0] for a in artifacts if a.get("features") and "context_of" not in a
@@ -90,7 +92,7 @@ def finish(
     seen: int,
     blocked: list[list[str]] | None = None,
     steps: Steps | None = None,
-) -> dict[str, Any]:
+) -> Json:
     """The end of a turn: the checked answer, on its own message and in the state."""
     answer.checked = True
     return {
@@ -117,7 +119,7 @@ def finish(
     }
 
 
-def replace_reply(state: Any, statements: list[Statement], **more: Any) -> dict[str, Any]:
+def replace_reply(state: AgentState, statements: list[Statement], **more: Any) -> Json:
     """The question's answer, with these statements, replacing the reply it already
     has (one message per question, by id)."""
     question = last_message(state)
