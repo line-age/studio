@@ -28,6 +28,9 @@ jobs:
           show-openssf-scorecard: false
       - name: List the dependency changes
         if: ${{ !cancelled() && steps.review.outputs.dependency-changes != '' }}
+        # The review above is the check; this comment only reports it. GitHub's
+        # API failing to take the comment (2026-12-10, #57) must not fail it.
+        continue-on-error: true
         env:
           CHANGES: ${{ steps.review.outputs.dependency-changes }}
           GH_TOKEN: ${{ github.token }}
