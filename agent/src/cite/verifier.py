@@ -15,7 +15,7 @@ from functools import lru_cache
 
 from rapidfuzz import fuzz, process
 
-from src.cite.schemas import ClaimIn, DateSense, SearchTerms, Vocab
+from src.cite.schemas import ClaimIn, DateSense, PlaceFoundIn, SearchTerms, Vocab
 from src.cite.sources.base import Doc
 
 _CHARS = str.maketrans(
@@ -177,7 +177,7 @@ class Verification:
     rejected: list[tuple[ClaimIn, str]]
     date_sense: DateSense
     places_matched: list[str]
-    place_found_in: str | None
+    place_found_in: PlaceFoundIn | None
     name_found: bool  # the section's name is in the quote, its paragraph or headline
     context: str  # headline + paragraph(s) around the quote, for the judge
 
@@ -471,12 +471,14 @@ def check(
     head_ids = _headline(page, min(paragraphs))
     # A state alone confirms the location only for a section without place names.
     confirming = set(terms.places) or set(terms.states)
-    where, places = None, find_places(match.span, terms)
-    for name, text in (
+    where: PlaceFoundIn | None = None
+    places = find_places(match.span, terms)
+    looked_in: tuple[tuple[PlaceFoundIn, Text], ...] = (
         ("quote", match.span),
         ("paragraph", Text([page.words[i].text for i in para_ids])),
         ("headline", Text([page.words[i].text for i in head_ids])),
-    ):
+    )
+    for name, text in looked_in:
         found = find_places(text, terms)
         if confirming & set(found):
             where, places = name, found

@@ -9,4 +9,5 @@ uv run ruff format --check .
 uv run deadcode src evals tests serve.py graph.py
 uv run deptry .
 uv run lint-imports
+uv run basedpyright
 uv run pytest -q

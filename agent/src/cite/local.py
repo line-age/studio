@@ -88,11 +88,13 @@ class LocalCite:
                 ):
                     if run.cancelled:
                         break
+                    if not isinstance(chunk, dict):
+                        continue
                     if mode == "custom":
-                        if isinstance(chunk, dict) and chunk.get("progress"):
+                        if chunk.get("progress"):
                             run.add_line(str(chunk["progress"]))
-                    elif isinstance(chunk.get("result"), dict):
-                        result = chunk["result"]
+                    elif isinstance(found := chunk.get("result"), dict):
+                        result = found
             if result is not None:
                 # What the search cost, as the engine counts it: kept in the log, so a
                 # run's price is known and not guessed.

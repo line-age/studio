@@ -16,7 +16,7 @@ request. Nothing here comes from the model.
 
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from src.answer.render import Unfillable, value_words
 from src.config import CITE_WINDOW_YEARS
@@ -29,7 +29,11 @@ from src.worked_out.context import Editions, first_shown, route_lines
 TO_CITE = {"owner": "Ownership", "diameter": "Size", "status": "YearConstructed"}
 FROM_CITE = {cite: store for store, cite in TO_CITE.items()}
 # The finding's word for each, as Studio shows it.
-WORDS = {"owner": "owner", "diameter": "diameter", "status": "built"}
+WORDS: dict[str, Literal["owner", "diameter", "built"]] = {
+    "owner": "owner",
+    "diameter": "diameter",
+    "status": "built",
+}
 _YEAR = re.compile(r"\d{4}")
 
 

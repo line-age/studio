@@ -19,6 +19,7 @@ from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import contextmanager
 from typing import Any
 
+from langchain_core.runnables import RunnableConfig
 from langgraph.config import get_config
 
 KEY = "cite_stop"
@@ -59,17 +60,17 @@ def stop_token(event: threading.Event | None = None) -> Iterator[tuple[str, thre
                 del _events[old]
 
 
-def with_token(config: dict | None, token: str) -> dict:
+def with_token(config: RunnableConfig | None, token: str) -> RunnableConfig:
     """`config` with the stop token in its `configurable`."""
-    config = dict(config or {})
-    config["configurable"] = {**(config.get("configurable") or {}), KEY: token}
-    return config
+    out = RunnableConfig(**(config or {}))
+    out["configurable"] = {**(out.get("configurable") or {}), KEY: token}
+    return out
 
 
 async def stoppable(
     astream: Callable[..., AsyncIterator],
     input: Any,
-    config: dict | None = None,
+    config: RunnableConfig | None = None,
     **kwargs,
 ) -> AsyncIterator:
     """Run `astream(input, config, **kwargs)` with a stop token in its config; a

@@ -6,11 +6,11 @@ from langgraph.graph.message import REMOVE_ALL_MESSAGES
 
 from src.agent.deps import Deps
 from src.agent.nodes.cite import ask_for_places, ask_of, offer_search
-from src.agent.question import last_message, question_of
+from src.agent.question import pressed
 from src.agent.reply import CARD_GONE, STORE_FAILURES, finish
 from src.agent.state import AgentState
 from src.answer.render import FIXED_LINES, feature_name
-from src.answer.schemas import Answer, CitationRequest, Ref, Statement
+from src.answer.schemas import Answer, CitationRequest, Ref, Statement, StatementKind
 from src.clients import store_writer
 from src.clients.store_client import StoreError
 from src.flows import change_flow, cite_flow, cite_input
@@ -39,13 +39,12 @@ def propose(deps: Deps, state: AgentState) -> dict:
     """The person pressed Propose on a finding: write it to store as a candidate claim.
     No model; code finds the finding, reads the section again and sends the bundle."""
     store, writer = deps.store, deps.writer
-    message = last_message(state)
+    message, action = pressed(state)
     seen = len(state["messages"])
-    question = question_of(message)
-    handle = (question.action.finding or "").strip().upper()
+    handle = (action.finding or "").strip().upper()
     record = ((state.get("cite") or {}).get("findings") or {}).get(handle)
 
-    def say(kind: str, text: str, refs: list[Ref] | None = None) -> dict:
+    def say(kind: StatementKind, text: str, refs: list[Ref] | None = None) -> dict:
         answer_ = Answer(statements=[Statement(kind=kind, text=text, refs=refs or [])])
         return finish(answer_, message, [], seen)
 
@@ -65,7 +64,7 @@ def propose(deps: Deps, state: AgentState) -> dict:
         return say("failure", FIXED_LINES[STORE_FAILURES.get(error.kind, "store_unreachable")])
     # Where it goes: its section, or the pipeline that section is confirmed part of.
     # An owner belongs to the pipeline; a diameter or a build date to the section.
-    target = (question.action.target or "").strip() or feature["id"]
+    target = (action.target or "").strip() or feature["id"]
     if target != feature["id"]:
         in_it = any(
             link["relation"] == "part_of"
@@ -121,9 +120,8 @@ def outcome(state: AgentState) -> dict:
     """The person's press on a card, reported by Studio once it is done: recorded in
     the thread so every reader sees the card's state. No model, nothing written; a
     change was already made by Studio, as the person."""
-    message = last_message(state)
+    message, action = pressed(state)
     seen = len(state["messages"])
-    action = question_of(message).action
     known = _cards_in(state)
     if action.state is None or (action.offer or "") not in known:
         line = Statement(kind="refusal", text=CARD_GONE)
@@ -135,9 +133,9 @@ def outcome(state: AgentState) -> dict:
 def search(deps: Deps, state: AgentState) -> dict:
     """The person pressed Search on a search offer: start the search it offered, as
     the thread keeps it (Studio sends only its id). No model."""
-    message = last_message(state)
+    message, action = pressed(state)
     seen = len(state["messages"])
-    offer_id = question_of(message).action.offer or ""
+    offer_id = action.offer or ""
     cite_state = dict(state.get("cite") or {})
     offers = dict(cite_state.get("offers") or {})
     job = offers.get(offer_id)
@@ -192,10 +190,10 @@ def way(deps: Deps, state: AgentState) -> dict:
     card that acts, as the thread keeps the way (Studio sends only its id). Search
     brings the search card, never a search; Add brings the change card. No model,
     nothing spent or written."""
-    message = last_message(state)
+    message, action = pressed(state)
     seen = len(state["messages"])
     cite_state = dict(state.get("cite") or {})
-    kept = (cite_state.get("ways") or {}).get(question_of(message).action.offer or "")
+    kept = (cite_state.get("ways") or {}).get(action.offer or "")
 
     def say(statement: Statement) -> dict:
         return {**finish(Answer(statements=[statement]), message, [], seen), "cite": cite_state}

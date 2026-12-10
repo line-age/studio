@@ -19,6 +19,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "basedpyright>=1.40.2",
     "deadcode>=2.7.0",
     "deptry>=0.25.1",
     "import-linter>=2.17",
@@ -30,6 +31,13 @@ dev = [
     "ruff>=0.11",
     "tqdm>=4.70.1",
 ]
+
+[tool.basedpyright]
+# Standard checking on the app's code; tests and evals, and strict mode, come next
+# (the checks plan, step 5). No baseline file: what is checked has no errors.
+include = ["src", "serve.py", "graph.py"]
+typeCheckingMode = "standard"
+pythonVersion = "3.12"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

@@ -56,7 +56,7 @@ def report(entries: list[dict[str, Any]], since: datetime, until: datetime) -> s
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--days", type=int, default=7)
     parser.add_argument("--log", type=Path, default=None, help="default: AGENT_FLAGS_LOG")
     args = parser.parse_args(argv)

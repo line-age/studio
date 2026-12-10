@@ -27,7 +27,7 @@ def check_claim(
 ) -> None:
     """Raise RuleError when `claim` breaks store's rules for its attribute. `kind` and
     `network` are the feature's, checked when given."""
-    key = claim.get("attribute")
+    key = str(claim.get("attribute"))
     rule = RULES.get(key)
     if rule is None:
         raise RuleError(f"{key} is not an attribute store knows")

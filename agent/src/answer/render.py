@@ -504,7 +504,7 @@ def ref_label(feature_id: str, read: "Read") -> str:
 
 
 def _link_label(link: dict[str, Any], read: "Read") -> str:
-    relation = link["relation"]
+    relation: str = link["relation"]
     ends = (link.get("from_feature_id"), link.get("to_feature_id"))
     gone = any(e in read.features and is_traced_as_gone(read.features[e]) for e in ends)
     if gone and relation in LINK_WORDS_GONE:
@@ -628,7 +628,7 @@ def source_of(claim: dict[str, Any]) -> str | None:
     """A claim's source as people read it: its title and where in it."""
     citation = _citation(claim)
     title = citation.get("source_title") if citation else None
-    if not title:
+    if not citation or not title:
         return None
     # A map reading's locator is where it was traced, not a place in the map: left out.
     if citation.get("role") in ("map_shows", "map_omits"):
@@ -878,7 +878,7 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
         about = next((r.id for r in refs if r.type == "feature"), None)
         # The one attached thing is "it"; anything else (its pipeline) is named.
         named = name_things and about and about != read.only_subject()
-        subject = feature_name(read.features[about]) if named else None
+        subject = feature_name(read.features[about]) if named and about else None
         holders = {about, *read.scope.get(about, [])} if about else set()
         proposed = any(
             c["feature_id"] in holders
@@ -994,7 +994,7 @@ def _edit_offer(draft: DraftStatement, read: "Read") -> Statement:
     statement is not made: never one the model recalled, read or was handed by a finding."""
     refs = [_ref(ref.type, ref.id, read) for ref in draft.refs if ref.type == "feature"]
     features = [read.features[r.id] for r in refs]
-    kinds = {f.get("kind") for f in features}
+    kinds = {str(f.get("kind")) for f in features}
     if not features or len(kinds) != 1 or kinds - set(EDITABLE):
         raise Unfillable("an edit is for attached sections, or for one attached pipeline")
     kind = kinds.pop()

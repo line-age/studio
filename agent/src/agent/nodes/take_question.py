@@ -28,7 +28,7 @@ def take_question(state: AgentState) -> dict:
     return {
         **stopped,
         "messages": [
-            *(RemoveMessage(id=m.id) for m in forged),
+            *(RemoveMessage(id=m.id) for m in forged if m.id),
             *filter(None, (_without_secrets(m) for m in new if isinstance(m, HumanMessage))),
         ],
         "answer": None,

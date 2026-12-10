@@ -8,7 +8,7 @@ show and set are Studio's own (select the section; open its edit window).
 
 import re
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from src.answer.render import Read, as_it, feature_name, short_id
 from src.answer.schemas import Answer, Ref, Statement, WayOn
@@ -74,7 +74,9 @@ def _pipeline_ways(section_id: str, rests_on: list[str], read: Read) -> list[Way
     return ways
 
 
-def _way(kind: str, label: str, section_id: str, **more: Any) -> WayOn:
+def _way(
+    kind: Literal["search", "add", "show", "set"], label: str, section_id: str, **more: Any
+) -> WayOn:
     return WayOn(id=str(uuid.uuid4()), kind=kind, label=label, section_id=section_id, **more)
 
 
@@ -131,6 +133,8 @@ def _from_leads_told_in_words(answer: Answer, read: Read, section_id: str) -> No
         for n, statement in enumerate(answer.statements):
             if statement.kind in _TOLD_IN and any(name in statement.text for name in names):
                 block = _lead_block(section_id, item["text"], item["rests_on"], read)
+                if block is None:
+                    break
                 answer.statements.insert(n + 1, block)
                 offered.add(lines[0]["id"])
                 break

@@ -10,7 +10,7 @@ answers are known, it is not a measured chance of being right.
 """
 
 from src.cite import where as where_
-from src.cite.schemas import Check, Claim, Confidence, PlaceFact, SearchTerms
+from src.cite.schemas import Check, CheckName, Claim, Confidence, PlaceFact, SearchTerms
 from src.cite.sources.base import Doc
 from src.cite.verifier import Verification, same_value
 
@@ -65,7 +65,7 @@ def passage_checks(
     ]
 
 
-def _check(name: str, passed: bool, weights: dict[str, float], note: str) -> Check:
+def _check(name: CheckName, passed: bool, weights: dict[str, float], note: str) -> Check:
     return Check(name=name, passed=passed, adds=weights[name] if passed else 0.0, note=note)
 
 

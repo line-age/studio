@@ -10,9 +10,11 @@ compiled graph is built once at import with no model client or key.
 """
 
 import time
+from typing import Any, cast
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import (
+    AgentMiddleware,
     ModelCallLimitMiddleware,
     ModelRetryMiddleware,
     ToolCallLimitMiddleware,
@@ -22,7 +24,7 @@ from langchain.agents.middleware import (
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
-from langchain_core.runnables import RunnableConfig
+from langgraph.config import get_config
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 
@@ -73,10 +75,15 @@ def finish(state: SectionState, runtime: Runtime[CiteContext]) -> dict:
     return {"result": build_result(state, runtime.context).model_dump(mode="json")}
 
 
-def agent(state: SectionState, config: RunnableConfig, runtime: Runtime[CiteContext]) -> dict:
+def agent(state: SectionState, runtime: Runtime[CiteContext]) -> dict[str, Any]:
     """Run the agent; if the model (or a tool) keeps failing, end the section `failed`."""
     try:
-        return cite_agent.invoke(state, config, context=runtime.context)
+        # This run's config, stop token and all: what LangGraph would hand a node that
+        # asks for it, read here because its node types have no form with both.
+        # The agent reads the section's state as is: CiteAgentState shares its keys
+        # (schemas.py), which LangChain's input type cannot say.
+        agent_input = cast(Any, state)
+        return cite_agent.invoke(agent_input, get_config(), context=runtime.context)
     except stop.Stopped:
         raise  # cancelled: the caller is gone, so there is no result to write
     except Exception as e:  # noqa: BLE001 -- one failing section must end with a reason, not crash the batch
@@ -141,30 +148,32 @@ def context_model(request, handler):
     return response
 
 
+# Each middleware names its own state and context, which create_agent's types cannot
+# hold in one list; the agent's own state and context are given below.
+_MIDDLEWARE: list[AgentMiddleware[Any, Any, Any]] = [
+    context_model,
+    ModelCallLimitMiddleware(run_limit=MODEL_CALLS, exit_behavior="end"),
+    ToolCallLimitMiddleware(run_limit=TOOL_CALLS, exit_behavior="end"),
+    ToolCallLimitMiddleware(tool_name="read_page", run_limit=PAGE_READS, exit_behavior="continue"),
+    ToolRetryMiddleware(
+        tools=["read_page", "propose_claim"],
+        retry_on=(SourceUnavailable,),
+        on_failure="continue",
+    ),
+    ModelRetryMiddleware(max_retries=2, on_failure="error"),
+    # Every call of a search sends the prompt, the tools and all pages read so far
+    # again: cached, that repeated part is read at a tenth of the price. A model that
+    # is not Anthropic's (a test's fake, OpenAI) runs uncached.
+    AnthropicPromptCachingMiddleware(unsupported_model_behavior="ignore"),
+]
+
 cite_agent = create_agent(
     _ContextModel(),
     [websearch.tool([s.domain for s in load_sources()], WEB_SEARCHES), *TOOLS],
     system_prompt=prompts.AGENT,
     state_schema=CiteAgentState,
     context_schema=CiteContext,
-    middleware=[
-        context_model,
-        ModelCallLimitMiddleware(run_limit=MODEL_CALLS, exit_behavior="end"),
-        ToolCallLimitMiddleware(run_limit=TOOL_CALLS, exit_behavior="end"),
-        ToolCallLimitMiddleware(
-            tool_name="read_page", run_limit=PAGE_READS, exit_behavior="continue"
-        ),
-        ToolRetryMiddleware(
-            tools=["read_page", "propose_claim"],
-            retry_on=(SourceUnavailable,),
-            on_failure="continue",
-        ),
-        ModelRetryMiddleware(max_retries=2, on_failure="error"),
-        # Every call of a search sends the prompt, the tools and all pages read so far
-        # again: cached, that repeated part is read at a tenth of the price. A model that
-        # is not Anthropic's (a test's fake, OpenAI) runs uncached.
-        AnthropicPromptCachingMiddleware(unsupported_model_behavior="ignore"),
-    ],
+    middleware=_MIDDLEWARE,
     name="agent",
 )
 

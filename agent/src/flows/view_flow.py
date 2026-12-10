@@ -99,7 +99,7 @@ _VERBS: tuple[tuple[Kind, re.Pattern[str]], ...] = (
 # Adding or taking away that changes the data, never the selection: a section to or
 # from a pipeline by any name ("to a new pipeline", "in Example Gas", "from Example
 # Gas"), or a fact or a note of a section ("add a note to S-0142", "remove the owner").
-_SELECTION = r"(?:the\s+|my\s+)?(?:selection|selected(?:\s+ones)?|these|those|them)\b"
+_SELECTION_WORDS = r"(?:the\s+|my\s+)?(?:selection|selected(?:\s+ones)?|these|those|them)\b"
 _SECTION_CODES = r"S-\d+(?:\s*(?:,|and|&)\s*S-\d+)*"
 # "Include those in Ohio" and "add these in no pipeline" still select; "include S-0142
 # in Texas Eastern" names a pipeline.
@@ -111,8 +111,8 @@ _A_RULE = (
 _DATA_CHANGE = re.compile(
     r"\b(?:to|into|onto)\s+(?:[\w'.&-]+\s+){0,4}(?:pipe)?line\b|\bto\s+it\b|"
     rf"^{_POLITE}(?:also\s+)?(?:add|include|put)\s+(?:these|those|them|this|it|{_SECTION_CODES})"
-    rf"\s+(?:to|into|in)\s+(?!{_SELECTION}|{_A_RULE})|"
-    rf"^{_POLITE}(?:drop|remove|take\s+out|take\s+away|exclude)\b.*\bfrom\s+(?!{_SELECTION})|"
+    rf"\s+(?:to|into|in)\s+(?!{_SELECTION_WORDS}|{_A_RULE})|"
+    rf"^{_POLITE}(?:drop|remove|take\s+out|take\s+away|exclude)\b.*\bfrom\s+(?!{_SELECTION_WORDS})|"
     rf"^{_POLITE}(?:also\s+)?(?:add|include|drop|remove|take\s+(?:out|away))\s+"
     r"(?:a|an|the|its|their|this\s+section's)\s+"
     r"(?:note|owner|operator|name|diameter|source|citation|claim|value|status|date|year)s?\b",
@@ -364,11 +364,13 @@ def change_of(
         parts = []
         if not set(ids) - set(attached or []):
             return None
-    filtering = intent is not None and intent.kind == "filter"
+    kind = intent.kind if intent is not None else "replace"
+    filtering = kind == "filter"
     view = ViewChange(
         id=str(uuid4()),
         told=intent is not None,
-        select=None if filtering else (intent.kind if intent is not None else "replace"),
+        # A filter, and any kind that is not a selection, selects nothing.
+        select=kind if kind in ("replace", "add", "narrow", "drop") else None,
         section_ids=ids,
         rule=found["rule"],
         cut_short=bool(found.get("cut")),

@@ -171,10 +171,15 @@ def _read_attached(
         return []
     sections = list(
         dict.fromkeys(
-            i.id if i.kind == "section" else i.on.sectionId
+            section
             for i in question.about
-            if (i.kind == "section" and i.id)
-            or (i.kind in ("claim", "citation") and i.on and i.on.sectionId)
+            if (
+                section := i.id
+                if i.kind == "section"
+                else i.on.sectionId
+                if i.kind in ("claim", "citation") and i.on
+                else None
+            )
         )
     )
     calls = [
@@ -445,7 +450,8 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
             # Studio words it. The model's sentence about the set is not needed.
             steps.reads(run_artifacts, set())
             change = view_flow.change_of(found, intent)
-            return finish(Answer(statements=[change]), message, tools, seen, blocked, steps)
+            if change is not None:  # never None when told to
+                return finish(Answer(statements=[change]), message, tools, seen, blocked, steps)
 
         steps.start("Checking the answer")
         draft = result.get("structured_response")
@@ -460,6 +466,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
                     if ref.type == "claim":
                         ref.id = context.handles.resolve(ref.id)
             _point_unknowns_at_the_attached_thing(draft, question, read)
+        rendered: Answer | None = None
         if not isinstance(draft, Draft):
             problems = ["no answer in the required shape"]
         else:
@@ -470,7 +477,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> dict:
                 problems = [str(error)]
             except Exception as error:  # noqa: BLE001 - a bug here must not show an answer
                 problems = [f"the answer could not be checked: {type(error).__name__}"]
-        if not problems:
+        if rendered is not None and not problems:
             if rendered.statements and rendered.statements[0].kind == "asked_again":
                 [statement] = draft.statements  # checked: it is the whole answer
                 again = earlier[which_earlier(statement.value, read.earlier)]
