@@ -272,6 +272,14 @@ export function ownersBySection(
  * pipeline. Grouped by edition: the sections first seen in one edition, in a
  * pipeline or not.
  */
+/**
+ * A section as store's list gives it: everything but its claims, which are its
+ * detail (read when it is opened) and absent on store's data. Counts, filters
+ * and the list read this, so none of them can read `claims` (frontend/AGENTS.md:
+ * "Never `claims` for a count or a filter").
+ */
+export type ListedSection = Omit<Section, "claims">
+
 export interface PipelineSummary {
   id: string
   /** null for a group of sections by first seen. */
@@ -288,7 +296,7 @@ export interface PipelineSummary {
   unassigned: boolean
   /** For sections in no pipeline: the edition that first shows them. */
   firstSeen: Edition | null
-  sections: Section[]
+  sections: ListedSection[]
   stats: Stats
   /** One word for the group; "done" only when every section is done. */
   status: SectionStatus
@@ -386,7 +394,7 @@ export function groupsLabel(
     : plural(groups.length, w.line)
 }
 
-export function sectionStats(section: Section): Stats {
+export function sectionStats(section: ListedSection): Stats {
   let cited = 0
   let proposals = 0
   for (const claim of section.values) {
@@ -398,7 +406,7 @@ export function sectionStats(section: Section): Stats {
   return { total, cited, unknown: total - cited, proposals }
 }
 
-function sumStats(sections: Section[]): Stats {
+function sumStats(sections: ListedSection[]): Stats {
   const sum: Stats = { total: 0, cited: 0, unknown: 0, proposals: 0 }
   for (const section of sections) {
     const s = sectionStats(section)
@@ -693,7 +701,7 @@ export const PROPOSED_END_LABEL: Record<ProposedEndKind, string> = {
 }
 
 /** The id of the person who traced a section, as its only value; none when not said. */
-export function tracerOf(section: Section): readonly string[] {
+export function tracerOf(section: ListedSection): readonly string[] {
   return section.tracedBy ? [section.tracedBy.id] : []
 }
 
@@ -713,7 +721,7 @@ export const isProposedEndKind = (value: unknown): value is ProposedEndKind =>
   PROPOSED_ENDS.some((kind) => kind === value)
 
 /** The kinds of proposed end waiting on a section, each once. */
-export function proposedEndKinds(section: Section): ProposedEndKind[] {
+export function proposedEndKinds(section: ListedSection): ProposedEndKind[] {
   return PROPOSED_ENDS.filter((kind) =>
     section.proposedEnds.some((end) => end.kind === kind)
   )
@@ -794,7 +802,7 @@ const valueOf = (section: Section, attribute: string) =>
  * are Unknown.
  */
 export function companiesOf(
-  section: Section,
+  section: ListedSection,
   owners: SectionCriteria["owners"]
 ): readonly string[] {
   const row = section.values.find((v) => v.attribute === COMPANY_ATTRIBUTE)
@@ -808,7 +816,7 @@ export function companiesOf(
 
 /** The id of the first edition that shows the section; null when none is known. */
 export function firstSeenEditionId(
-  section: Section,
+  section: ListedSection,
   editionYears: SectionCriteria["editionYears"]
 ): string | null {
   // In the order the network lists its editions, as `firstEdition` does, so
@@ -861,12 +869,12 @@ export function lengthKm(section: Pick<Section, "geometry">): number {
 }
 
 /** A section's build date as its row reads; null when Unknown. */
-function buildDateOf(section: Section): string | null {
+function buildDateOf(section: ListedSection): string | null {
   return valueOf(section, BUILD_DATE_ATTRIBUTE)
 }
 
 /** The latest year a section's build date covers; null when Unknown. */
-export function buildYear(section: Section): number | null {
+export function buildYear(section: ListedSection): number | null {
   return buildSpanOf(buildDateOf(section))?.to ?? null
 }
 
@@ -893,7 +901,7 @@ export function hasCriteria(criteria: SectionCriteria): boolean {
 
 /** One section against every part of the criteria at once. */
 export function sectionMatches(
-  section: Section,
+  section: ListedSection,
   criteria: SectionCriteria
 ): boolean {
   const { unknownIn, companies, builtFrom, builtTo, addedFrom, addedTo } =
@@ -1089,7 +1097,7 @@ export function matchesUnknownIn(
 }
 
 /** The attributes a section has Unknown, each once: what "Unknown in" counts. */
-export function unknownAttributesOf(section: Section): readonly string[] {
+export function unknownAttributesOf(section: ListedSection): readonly string[] {
   return [
     ...new Set(
       section.values.flatMap((c) => (c.value === null ? c.attribute : []))
