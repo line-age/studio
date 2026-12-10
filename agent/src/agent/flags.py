@@ -28,6 +28,7 @@ from src.answer.render import FIXED_LINES
 from src.answer.schemas import Answer
 from src.clients.store_client import objects_in
 from src.flows.cite_flow import CITE_LINES
+from src.json_types import Json
 
 log = logging.getLogger(__name__)
 
@@ -130,25 +131,25 @@ def blocked_code(problem: str) -> str:
     return "other"
 
 
-def flag(kind: str, code: str, **detail: Any) -> dict[str, Any]:
+def flag(kind: str, code: str, **detail: Any) -> Json:
     return {"kind": kind, "code": code, **detail}
 
 
-def of_blocked(blocked: list[list[str]]) -> list[dict[str, Any]]:
+def of_blocked(blocked: list[list[str]]) -> list[Json]:
     """One flag per check that failed, per draft sent back. The draft itself (the
     "draft: " line the state keeps for traces) is never part of a flag."""
-    out: list[dict[str, Any]] = []
+    out: list[Json] = []
     for attempt, problems in enumerate(blocked, 1):
         codes = dict.fromkeys(blocked_code(p) for p in problems if not p.startswith("draft: "))
         out += [flag("blocked", code, attempt=attempt) for code in codes]
     return out
 
 
-def of_answer(answer: dict[str, Any] | None) -> list[dict[str, Any]]:
+def of_answer(answer: Json | None) -> list[Json]:
     """Flags for what the answer says the Agent could not do."""
     if not answer:
         return []
-    out: list[dict[str, Any]] = []
+    out: list[Json] = []
     for statement in Answer.model_validate(answer).statements:
         if statement.kind in _FLAGGED_KINDS:
             key = _LINE_CODES.get(statement.text, "other")
@@ -161,8 +162,8 @@ def of_answer(answer: dict[str, Any] | None) -> list[dict[str, Any]]:
 
 
 def of_search(
-    result: dict[str, Any] | None, error: str | None, *, lost: bool = False, found: int = 0
-) -> list[dict[str, Any]]:
+    result: Json | None, error: str | None, *, lost: bool = False, found: int = 0
+) -> list[Json]:
     """Flags for a search that has ended: how it ended when nothing was found, and
     every claim cite tried and dropped, by stage and the site of its page."""
     if lost:
@@ -187,7 +188,7 @@ def of_search(
     return out
 
 
-def tag_run(flags: list[dict[str, Any]]) -> None:
+def tag_run(flags: list[Json]) -> None:
     """Put the flags on the run LangSmith is tracing, if one is: as tags to filter by
     (flag:not_implemented:tracer) and as metadata. Nothing when tracing is off."""
     from langsmith.run_helpers import get_current_run_tree
@@ -199,7 +200,7 @@ def tag_run(flags: list[dict[str, Any]]) -> None:
     run.add_metadata({"flags": flags})
 
 
-def write(path: Path | None, flags: list[dict[str, Any]], **ids: Any) -> None:
+def write(path: Path | None, flags: list[Json], **ids: Any) -> None:
     """Append each flag to the log, one JSON line each, with the time and the turn's
     ids. A log that cannot be written never stops an answer."""
     if path is None or not flags:

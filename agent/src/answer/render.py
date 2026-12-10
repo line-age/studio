@@ -9,7 +9,6 @@ import calendar
 import datetime as dt
 import re
 from decimal import Decimal
-from typing import Any
 
 from src.answer import help_words
 from src.answer.schemas import (
@@ -26,6 +25,7 @@ from src.answer.schemas import (
 )
 from src.clients import value_rules
 from src.clients.store_client import objects_in
+from src.json_types import Json
 
 # Agreed by the owner. Evals match them exactly; changing one is a deliberate edit
 # with an eval run before and after.
@@ -187,7 +187,7 @@ UNKNOWN_WORDS = {
 }
 
 
-def short_id(feature_id: Any) -> str:
+def short_id(feature_id: object) -> str:
     """A feature's short name: 8 hex digits hashed from its whole id (FNV-1a, 32 bits,
     then murmur3's finaliser).
 
@@ -208,7 +208,7 @@ def short_id(feature_id: Any) -> str:
     return f"{h:08x}"
 
 
-def feature_name(feature: dict[str, Any]) -> str:
+def feature_name(feature: Json) -> str:
     """A feature as Studio names it: its label, or its kind and short code."""
     if feature.get("label"):
         return str(feature["label"])
@@ -354,7 +354,7 @@ def edtf_words(text: str | None) -> str | None:
     return f"in {point}" if point else None
 
 
-def period_words(claim: dict[str, Any]) -> str:
+def period_words(claim: Json) -> str:
     """When a claim holds, as the source gives it. A map only proves "by" its date.
 
     Worked from the claim's bounds; where store has none, from the period as the source
@@ -398,7 +398,7 @@ def _number(value: float) -> str:
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
-def value_words(claim: dict[str, Any]) -> str:
+def value_words(claim: Json) -> str:
     if claim.get("value_num") is not None:
         number = _number(claim["value_num"])
         return f"{number} {claim['value_unit']}" if claim.get("value_unit") else number
@@ -416,12 +416,12 @@ STATUS_WORDS = {
 }
 
 
-def status_words(claim: dict[str, Any]) -> str:
+def status_words(claim: Json) -> str:
     status, kind = claim["status"], claim.get("asserted_by_kind")
     return STATUS_WORDS.get((status, kind)) or STATUS_WORDS[(status, None)]
 
 
-def _citation(claim: dict[str, Any]) -> dict[str, Any] | None:
+def _citation(claim: Json) -> Json | None:
     """The citation that says it: a text that states it, or a map that shows it."""
     citations = objects_in(claim, "citations")
     order = {"states": 0, "map_shows": 1}
@@ -429,7 +429,7 @@ def _citation(claim: dict[str, Any]) -> dict[str, Any] | None:
     return ranked[0] if ranked else None
 
 
-def _slot(claim: dict[str, Any], field: str) -> str:
+def _slot(claim: Json, field: str) -> str:
     if field == "value":
         return value_words(claim)
     if field == "period":
@@ -465,7 +465,7 @@ LINK_WORDS = {
 LINK_WORDS_GONE = {"same_as": "End, no longer shown", "overlaps": "Cut, no longer shown"}
 
 
-def is_traced_as_gone(feature: dict[str, Any]) -> bool:
+def is_traced_as_gone(feature: Json) -> bool:
     """Store's removal: a section whose status is decommissioned, cited to a map that omits it."""
     return any(
         claim["attribute_key"] == "status"
@@ -505,7 +505,7 @@ def ref_label(feature_id: str, read: "Read") -> str:
     return feature_name(feature)
 
 
-def _link_label(link: dict[str, Any], read: "Read") -> str:
+def _link_label(link: Json, read: "Read") -> str:
     relation: str = link["relation"]
     ends = (link.get("from_feature_id"), link.get("to_feature_id"))
     gone = any(e in read.features and is_traced_as_gone(read.features[e]) for e in ends)
@@ -558,21 +558,21 @@ class Read:
     """What was read from store in this run: the only thing a slot may be filled from."""
 
     def __init__(self) -> None:
-        self.features: dict[str, dict[str, Any]] = {}
-        self.claims: dict[str, dict[str, Any]] = {}
-        self.links: dict[str, dict[str, Any]] = {}
+        self.features: dict[str, Json] = {}
+        self.claims: dict[str, Json] = {}
+        self.links: dict[str, Json] = {}
         # Features whose claims store counts as another's (a merged trace): section -> them.
         self.scope: dict[str, list[str]] = {}
         # Features read only as what surrounds a section: a claim of theirs always says
         # whose it is, never reads as the section's.
         self.context_only: set[str] = set()
         # What code worked out about a section (context.py), by handle: W1 -> WorkedOut.
-        self.worked: dict[str, dict[str, Any]] = {}
+        self.worked: dict[str, Json] = {}
         # Leads code found (leads.py), by handle: L1 -> Lead. Never a claim.
-        self.leads: dict[str, dict[str, Any]] = {}
+        self.leads: dict[str, Json] = {}
         # What cite found earlier in this thread, by handle: F1 -> its record. Not read
         # from store in this run: carried verbatim by code, so it may be shown again.
-        self.findings: dict[str, dict[str, Any]] = {}
+        self.findings: dict[str, Json] = {}
         # The features the question is about (attached, or carried from the last one).
         # None when nobody said: then everything read in its own right counts.
         self.asked_about: list[str] | None = None
@@ -618,7 +618,7 @@ class Read:
             and claim["status"] == "accepted"
         ]
 
-    def feature(self, feature: dict[str, Any]) -> None:
+    def feature(self, feature: Json) -> None:
         self.features[feature["id"]] = feature
         for claim in objects_in(feature, "claims"):
             self.claims[claim["id"]] = {**claim, "feature_id": feature["id"]}
@@ -626,7 +626,7 @@ class Read:
             self.links[link["id"]] = link
 
 
-def source_of(claim: dict[str, Any]) -> str | None:
+def source_of(claim: Json) -> str | None:
     """A claim's source as people read it: its title and where in it."""
     citation = _citation(claim)
     title = citation.get("source_title") if citation else None
@@ -638,7 +638,7 @@ def source_of(claim: dict[str, Any]) -> str | None:
     return f"{title}, {citation['locator']}" if citation.get("locator") else str(title)
 
 
-def shown_on_a_map_only(claim: dict[str, Any]) -> bool:
+def shown_on_a_map_only(claim: Json) -> bool:
     """A status store holds only because a map shows the line: it says the line was
     drawn by then, not that it was in operation (Studio words it "Shown by ...")."""
     roles = {c.get("role") for c in objects_in(claim, "citations")}
@@ -648,7 +648,7 @@ def shown_on_a_map_only(claim: dict[str, Any]) -> bool:
 BUILD_STATUSES = ("under_construction", "operational")
 
 
-def dates_a_build(claim: dict[str, Any]) -> bool:
+def dates_a_build(claim: Json) -> bool:
     """An accepted status Studio reads a build date from (its Build date row): under
     construction or in operation, with a period, cited, and not cited to a map at all.
     Any other status word says nothing about building, and a map only says a line was
@@ -667,7 +667,7 @@ def dates_a_build(claim: dict[str, Any]) -> bool:
     )
 
 
-def source_line(claims: list[dict[str, Any]]) -> str:
+def source_line(claims: list[Json]) -> str:
     """What the claims of one sentence rest on, in code's words: each one's source, or
     that store holds none. With several, each source is tied to its value."""
     if len(claims) == 1:
@@ -698,7 +698,7 @@ def holder(feature_id: str, read: Read) -> str:
     return into[0] if len(into) == 1 else feature_id
 
 
-def claim_line(claim: dict[str, Any], read: Read, name_things: bool) -> str:
+def claim_line(claim: Json, read: Read, name_things: bool) -> str:
     """One claim in code's words: its value, when it holds, its status and its source."""
     what = claim["attribute_key"].replace("_", " ")
     value, period = value_words(claim), period_words(claim)
@@ -1069,7 +1069,7 @@ def _written_worked_out(draft: DraftStatement, read: "Read") -> Statement:
             if field != "name" or ref.id not in read.features:
                 raise Unfillable(f"the slot {match.group(0)} is not a feature that was read")
             return feature_name(read.features[ref.id])
-        values: dict[str, Any] = read.worked[worked[key]].get("values") or {}
+        values: Json = read.worked[worked[key]].get("values") or {}
         if field not in values:
             has = ", ".join(sorted(values)) or "no values: leave its text empty"
             raise Unfillable(f"{worked[key]} has no value {field!r}; it has {has}")

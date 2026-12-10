@@ -13,6 +13,8 @@ import itertools
 import math
 from typing import Any, Literal
 
+from src.json_types import Json
+
 TOUCH_METRES = 50.0
 _M_PER_DEG_LAT = 110_574.0
 
@@ -20,7 +22,7 @@ Point = tuple[float, float]
 Meets = Literal["end_to_end", "end_to_middle", "middle_to_end"]
 
 
-def lines_of(geometry: dict[str, Any] | None) -> list[list[Point]]:
+def lines_of(geometry: Json | None) -> list[list[Point]]:
     """The polylines of a LineString or MultiLineString, as (lon, lat) points."""
     if not geometry:
         return []
@@ -85,7 +87,9 @@ def touching(mine: list[list[Point]], theirs: list[list[Point]]) -> tuple[Meets,
     return meets, round(gap, 1)
 
 
-def bbox_around(lines: list[list[Point]], metres_out: float = TOUCH_METRES) -> tuple[float, ...]:
+def bbox_around(
+    lines: list[list[Point]], metres_out: float = TOUCH_METRES
+) -> tuple[float, float, float, float]:
     """The lines' bounds, widened by `metres_out` on every side, in degrees."""
     xs = [p[0] for line in lines for p in line]
     ys = [p[1] for line in lines for p in line]

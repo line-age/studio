@@ -1,7 +1,5 @@
 """Section in, search terms out. Pure code, no model."""
 
-from typing import Any
-
 from pydantic import TypeAdapter, ValidationError
 
 from src.cite.schemas import ATTRIBUTES, ClaimIn, LineType, RuledOut, SearchTerms, Section, Vocab
@@ -15,7 +13,7 @@ class InvalidSection(Exception):
     """The section cannot be searched; the message says why."""
 
 
-def load_section(raw: Any, vocab: Vocab) -> Section:
+def load_section(raw: object, vocab: Vocab) -> Section:
     """Validate and normalize one section."""
     if isinstance(raw, Section):
         raw = raw.model_dump()

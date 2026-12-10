@@ -12,16 +12,16 @@ import json
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
 
 from src.config import load
+from src.json_types import Json
 
 SITES_SHOWN = 5
 
 
-def read(path: Path, since: datetime) -> list[dict[str, Any]]:
+def read(path: Path, since: datetime) -> list[Json]:
     """The log's flags from `since` on; a line that is not a flag is skipped."""
-    out: list[dict[str, Any]] = []
+    out: list[Json] = []
     if not path.exists():
         return out
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -35,7 +35,7 @@ def read(path: Path, since: datetime) -> list[dict[str, Any]]:
     return out
 
 
-def report(entries: list[dict[str, Any]], since: datetime, until: datetime) -> str:
+def report(entries: list[Json], since: datetime, until: datetime) -> str:
     questions = {(e.get("thread"), e.get("question")) for e in entries}
     lines = [
         f"Flags, {since:%Y-%m-%d} to {until:%Y-%m-%d}: {len(entries)} in {len(questions)} turns",

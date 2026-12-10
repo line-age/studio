@@ -5,8 +5,6 @@ No model."""
 # (langgraph ships py.typed, but its namespace is shared by several distributions, so
 # strict mode reports langgraph.graph as having no stubs. Its own annotations still check.)
 
-from typing import Any
-
 from langchain_core.messages import AIMessage, RemoveMessage
 from langgraph.graph.message import REMOVE_ALL_MESSAGES
 
@@ -21,6 +19,7 @@ from src.clients import store_writer
 from src.clients.store_client import StoreError, object_in, objects_in
 from src.flows import change_flow, cite_flow, cite_input
 from src.flows.cite_networks import cite_network
+from src.json_types import Json
 from src.tools.views import with_merged
 from src.worked_out.context import route_lines
 from src.worked_out.places import towns_along
@@ -41,7 +40,7 @@ def _cards_in(state: AgentState) -> set[str]:
     return ids
 
 
-def propose(deps: Deps, state: AgentState) -> dict[str, Any]:
+def propose(deps: Deps, state: AgentState) -> Json:
     """The person pressed Propose on a finding: write it to store as a candidate claim.
     No model; code finds the finding, reads the section again and sends the bundle."""
     store, writer = deps.store, deps.writer
@@ -50,7 +49,7 @@ def propose(deps: Deps, state: AgentState) -> dict[str, Any]:
     handle = (action.finding or "").strip().upper()
     record = object_in(object_in(state, "cite"), "findings").get(handle)
 
-    def say(kind: StatementKind, text: str, refs: list[Ref] | None = None) -> dict[str, Any]:
+    def say(kind: StatementKind, text: str, refs: list[Ref] | None = None) -> Json:
         answer_ = Answer(statements=[Statement(kind=kind, text=text, refs=refs or [])])
         return finish(answer_, message, [], seen)
 
@@ -122,7 +121,7 @@ def propose(deps: Deps, state: AgentState) -> dict[str, Any]:
     return say("proposed", text, refs)
 
 
-def outcome(state: AgentState) -> dict[str, Any]:
+def outcome(state: AgentState) -> Json:
     """The person's press on a card, reported by Studio once it is done: recorded in
     the thread so every reader sees the card's state. No model, nothing written; a
     change was already made by Studio, as the person."""
@@ -136,7 +135,7 @@ def outcome(state: AgentState) -> dict[str, Any]:
     return finish(Answer(statements=[line]), message, [], seen)
 
 
-def search(deps: Deps, state: AgentState) -> dict[str, Any]:
+def search(deps: Deps, state: AgentState) -> Json:
     """The person pressed Search on a search offer: start the search it offered, as
     the thread keeps it (Studio sends only its id). No model."""
     message, action = pressed(state)
@@ -146,7 +145,7 @@ def search(deps: Deps, state: AgentState) -> dict[str, Any]:
     offers = dict(object_in(cite_state, "offers"))
     job = offers.get(offer_id)
 
-    def say(text: str) -> dict[str, Any]:
+    def say(text: str) -> Json:
         return finish(Answer(statements=[Statement(kind="refusal", text=text)]), message, [], seen)
 
     if job is None:
@@ -175,7 +174,7 @@ def search(deps: Deps, state: AgentState) -> dict[str, Any]:
     return {**out, "cite_job": {**job, "offer": offer_id}}
 
 
-def fresh_start(state: AgentState) -> dict[str, Any]:
+def fresh_start(state: AgentState) -> Json:
     """The person pressed Start fresh: every message goes, what cite found stays (its
     findings by handle, earlier searches, a request waiting for towns), so Propose and
     steering still work. No model, nothing written to store."""
@@ -191,7 +190,7 @@ def fresh_start(state: AgentState) -> dict[str, Any]:
     }
 
 
-def way(deps: Deps, state: AgentState) -> dict[str, Any]:
+def way(deps: Deps, state: AgentState) -> Json:
     """The person pressed a way on under an answer (Figma section 34): answer with the
     card that acts, as the thread keeps the way (Studio sends only its id). Search
     brings the search card, never a search; Add brings the change card. No model,
@@ -201,7 +200,7 @@ def way(deps: Deps, state: AgentState) -> dict[str, Any]:
     cite_state = dict(object_in(state, "cite"))
     kept = object_in(cite_state, "ways").get(action.offer or "")
 
-    def say(statement: Statement) -> dict[str, Any]:
+    def say(statement: Statement) -> Json:
         return {**finish(Answer(statements=[statement]), message, [], seen), "cite": cite_state}
 
     if kept is None:

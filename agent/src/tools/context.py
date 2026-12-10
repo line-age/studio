@@ -9,15 +9,16 @@ from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 
 from src.answer.render import feature_name, is_traced_as_gone
-from src.clients.store_client import StoreError, objects_in
+from src.clients.store_client import StoreError, StoreReads, objects_in
 from src.config import CONTEXT_FOR
+from src.json_types import Json
 from src.tools.handles import Handles
 from src.tools.question import QuestionContext
 from src.tools.views import not_found, own_claims, with_merged
 from src.worked_out import context, geometry, leads, pack
 
 
-def confirmed_lines(feature: dict[str, Any], ends: dict[str, Any]) -> list[dict[str, Any]]:
+def confirmed_lines(feature: Json, ends: Json) -> list[Json]:
     """The pipelines a person confirmed the section part of, as read."""
     return [
         ends[link["to_feature_id"]]
@@ -29,9 +30,7 @@ def confirmed_lines(feature: dict[str, Any], ends: dict[str, Any]) -> list[dict[
 
 
 @tool(response_format="content_and_artifact")
-def read_context(
-    section_id: str, runtime: ToolRuntime[QuestionContext, Any]
-) -> tuple[str, dict[str, Any]]:
+def read_context(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) -> tuple[str, Json]:
     """What code works out about one section from store, beyond its own claims: which
     map printing first shows it, what store holds about its end, what its links say
     (its pipeline, with the pipeline's own claims, other traces of the same pipe, a
@@ -63,7 +62,7 @@ def read_context(
     return content, artifact
 
 
-def _context_of(store: Any, handles: Handles, section_id: str) -> tuple[str, dict[str, Any]]:
+def _context_of(store: StoreReads, handles: Handles, section_id: str) -> tuple[str, Json]:
     try:
         feature = store.feature(section_id)
     except StoreError as error:
@@ -90,7 +89,7 @@ def _context_of(store: Any, handles: Handles, section_id: str) -> tuple[str, dic
         near_job = pool.submit(context.find_neighbours, store, feature)
         ends, editions, near = ends_job.result(), editions_job.result(), near_job.result()
     touching = context.read_many(store, [sid for sid, _, _ in near.found], known=ends)
-    found: list[tuple[dict[str, Any], geometry.Meets]] = [
+    found: list[tuple[Json, geometry.Meets]] = [
         (touching[sid], meets) for sid, meets, _ in near.found if sid in touching
     ]
     unmeasured = near.unmeasured or (
@@ -104,7 +103,7 @@ def _context_of(store: Any, handles: Handles, section_id: str) -> tuple[str, dic
         + context.place_facts(feature, handles.worked)
         + context.gap_facts(feature, merged, handles.worked, confirmed_lines(feature, ends))
     )
-    view: dict[str, Any] = {
+    view: Json = {
         "section": feature_name(feature),
         "worked_out": [
             {"handle": w.handle, "text": w.text} | ({"values": w.values} if w.values else {})
@@ -198,9 +197,7 @@ def _context_of(store: Any, handles: Handles, section_id: str) -> tuple[str, dic
 
 
 @tool(response_format="content_and_artifact")
-def find_nearby(
-    section_id: str, runtime: ToolRuntime[QuestionContext, Any]
-) -> tuple[str, dict[str, Any]]:
+def find_nearby(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) -> tuple[str, Json]:
     """The sections in store nearest one section, however far away, nearest first, each with how far it is and what it shares with the section or
     differs in (owner, operator, diameter, the first printing that shows it), and its
     own claims. Use it when asked which other sections are near, nearby, close, in the
@@ -230,7 +227,7 @@ def find_nearby(
         "some of them could not be read just now" if len(read) < len(near.found) else None
     )
     worked = context.nearby_facts(feature, found, unmeasured, handles.worked)
-    view: dict[str, Any] = {
+    view: Json = {
         "section": feature_name(feature),
         "worked_out": [{"handle": w.handle, "text": w.text} for w in worked],
         "nearby": [

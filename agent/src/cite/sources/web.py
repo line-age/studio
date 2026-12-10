@@ -15,7 +15,6 @@ import re
 from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
 from urllib.parse import quote, urlsplit
 
 import httpx
@@ -30,6 +29,7 @@ from src.cite.sources.base import (
     words_of,
 )
 from src.clients.store_client import as_object, object_in
+from src.json_types import Json
 
 # A catalogue record's title: text, or a list of texts.
 _TITLE: TypeAdapter[str | list[str] | None] = TypeAdapter(str | list[str] | None)
@@ -113,7 +113,7 @@ class WebSource:
         query = f"?{parts.query}" if parts.query else ""
         return f"{host_of(url)}{parts.path.rstrip('/')}{query}"
 
-    def _fetch(self, source: Source, url: str) -> dict[str, Any]:
+    def _fetch(self, source: Source, url: str) -> Json:
         if source.route == "internet_archive":
             return self._internet_archive(_ia_item(url))
         return self._html(url)
@@ -143,7 +143,7 @@ class WebSource:
             raise NotReadable(f"{host_of(url)}: the page is too large to read")
         return response
 
-    def _internet_archive(self, item: str) -> dict[str, Any]:
+    def _internet_archive(self, item: str) -> Json:
         """An item's plain text file and its catalogue record: text only, no images."""
         answer = as_object(self._request(f"https://archive.org/metadata/{item}/metadata").json())
         meta = object_in(answer or {}, "result")
@@ -163,7 +163,7 @@ class WebSource:
             "text": text,
         }
 
-    def _html(self, url: str) -> dict[str, Any]:
+    def _html(self, url: str) -> Json:
         response = self._request(url)
         kind = response.headers.get("content-type", "").split(";")[0].strip()
         if kind == "text/plain":

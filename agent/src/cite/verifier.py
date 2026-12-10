@@ -12,12 +12,12 @@
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import Any
 
 from rapidfuzz import fuzz, process
 
 from src.cite.schemas import ClaimIn, DateSense, PlaceFoundIn, SearchTerms, Vocab
 from src.cite.sources.base import Doc
+from src.json_types import Json
 
 _CHARS = str.maketrans(
     {
@@ -169,7 +169,7 @@ class Match:
 @dataclass
 class ClaimCheck:
     claim: ClaimIn
-    normalized: dict[str, Any]
+    normalized: Json
     flags: list[str]
 
 
@@ -312,7 +312,7 @@ def owner_tokens(name: str) -> list[str]:
     return [b for b in Text(split_words(name)).bare if b and b not in _OWNER_NOISE]
 
 
-def normalize_value(claim: ClaimIn, vocab: Vocab) -> dict[str, Any]:
+def normalize_value(claim: ClaimIn, vocab: Vocab) -> Json:
     """The value as compared across passages, without looking at any page.
 
     Raises Rejected when the value cannot be read at all. `check_value` adds what the
@@ -338,7 +338,7 @@ def normalize_value(claim: ClaimIn, vocab: Vocab) -> dict[str, Any]:
     raise Rejected(f"unsupported attribute {claim.attribute}")
 
 
-def same_value(a: dict[str, Any], b: dict[str, Any]) -> bool:
+def same_value(a: Json, b: Json) -> bool:
     """Equal normalized values; how a year was found ("basis") does not count."""
     return {k: v for k, v in a.items() if k != "basis"} == {
         k: v for k, v in b.items() if k != "basis"
@@ -352,7 +352,7 @@ def check_value(
     sense: DateSense,
     map_year: int,
     vocab: Vocab,
-) -> dict[str, Any]:
+) -> Json:
     """Return the normalized value, or raise Rejected if the page text doesn't state it."""
     value = normalize_value(claim, vocab)
     if claim.attribute == "Size":

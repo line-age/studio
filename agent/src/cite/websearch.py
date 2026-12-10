@@ -7,7 +7,6 @@ reports a search that failed as failed.
 """
 
 from collections.abc import Callable, Sequence
-from typing import Any
 
 from langchain_core.messages import AIMessage, BaseMessage
 from pydantic import TypeAdapter, ValidationError
@@ -15,14 +14,15 @@ from pydantic import TypeAdapter, ValidationError
 from src.cite.schemas import WebResult, WebSearch
 from src.cite.sources.base import Source
 from src.clients.store_client import as_object, object_in, objects_in
+from src.json_types import Json
 
 # A message's content blocks as the provider sends them: text, or an object per block.
-_BLOCKS: TypeAdapter[list[dict[str, Any] | str]] = TypeAdapter(list[dict[str, Any] | str])
+_BLOCKS: TypeAdapter[list[Json | str]] = TypeAdapter(list[Json | str])
 
 TOOL = "web_search"
 
 
-def tool(domains: list[str], max_uses: int) -> dict[str, Any]:
+def tool(domains: list[str], max_uses: int) -> Json:
     """The provider's search tool: these domains only, at most `max_uses` searches in
     one model call. The plain version is used so every search and its results stand in
     the message, where code can read them."""
@@ -34,12 +34,12 @@ def tool(domains: list[str], max_uses: int) -> dict[str, Any]:
     }
 
 
-def is_tool(t: Any) -> bool:
+def is_tool(t: object) -> bool:
     found = as_object(t)
     return found is not None and found.get("name") == TOOL
 
 
-def _blocks(message: AIMessage) -> list[dict[str, Any]]:
+def _blocks(message: AIMessage) -> list[Json]:
     """The message's content blocks that are objects; a plain-text message has none."""
     try:
         blocks = _BLOCKS.validate_python(message.content)

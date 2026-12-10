@@ -12,7 +12,6 @@ the evals for background and memory (B5) are for.
 """
 
 import re
-from typing import Any
 
 from src.answer.render import (
     FIXED_LINES,
@@ -23,7 +22,8 @@ from src.answer.render import (
     render_statement,
     writes_itself,
 )
-from src.answer.schemas import Answer, Draft
+from src.answer.schemas import Answer, Draft, Statement
+from src.json_types import Json
 
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 _QUOTE = re.compile(r"[\"“”‘’]|''")
@@ -319,7 +319,7 @@ def answer_problems(answer: Answer, read: Read) -> list[str]:
     return problems
 
 
-def finding_problems(n: int, statement: Any, read: Read) -> list[str]:
+def finding_problems(n: int, statement: Statement, read: Read) -> list[str]:
     """A finding shown again is exactly the one cite found: same passage, same sentence."""
     from src.answer.finding import finding_statement
 
@@ -391,7 +391,7 @@ def problems_of(draft: Draft, answer: Answer, read: Read) -> list[str]:
     )
 
 
-def reads_from(artifacts: list[dict[str, Any]]) -> Read:
+def reads_from(artifacts: list[Json]) -> Read:
     read = Read()
     for artifact in artifacts:
         for feature in artifact.get("features", []):

@@ -10,6 +10,7 @@ from typing import Any
 
 from langchain.agents import create_agent
 from langchain.agents.structured_output import ProviderStrategy
+from langchain_core.language_models import BaseChatModel
 from langgraph.graph.state import CompiledStateGraph
 
 from src.answer.schemas import Draft
@@ -19,7 +20,7 @@ from src.tools import TOOLS
 from src.tools.question import QuestionContext
 
 
-def build_loop(model: Any) -> CompiledStateGraph[Any, QuestionContext, Any, Any]:
+def build_loop(model: BaseChatModel) -> CompiledStateGraph[Any, QuestionContext, Any, Any]:
     return create_agent(
         model,
         tools=TOOLS,

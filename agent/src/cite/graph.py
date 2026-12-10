@@ -51,12 +51,13 @@ from src.cite.terms import InvalidSection, load_section, search_terms
 from src.cite.tools import TOOLS
 from src.clients.model_errors import kind_of
 from src.clients.store_client import as_object
+from src.json_types import Json
 
 # A paused provider turn is taken up again at most this many times in one model call.
 PAUSES = 3
 
 
-def prepare(state: SectionState, runtime: Runtime[CiteContext]) -> dict[str, Any]:
+def prepare(state: SectionState, runtime: Runtime[CiteContext]) -> Json:
     ctx = runtime.context
     started = time.time()
     try:
@@ -83,11 +84,11 @@ def prepare(state: SectionState, runtime: Runtime[CiteContext]) -> dict[str, Any
     }
 
 
-def finish(state: SectionState, runtime: Runtime[CiteContext]) -> dict[str, Any]:
+def finish(state: SectionState, runtime: Runtime[CiteContext]) -> Json:
     return {"result": build_result(state, runtime.context).model_dump(mode="json")}
 
 
-def agent(state: SectionState, runtime: Runtime[CiteContext]) -> dict[str, Any]:
+def agent(state: SectionState, runtime: Runtime[CiteContext]) -> Json:
     """Run the agent; if the model (or a tool) keeps failing, end the section `failed`."""
     try:
         # This run's config, stop token and all: what LangGraph would hand a node that
@@ -120,7 +121,7 @@ class _ContextModel(BaseChatModel):
     def _generate(self, *args: Any, **kwargs: Any) -> ChatResult:
         raise RuntimeError("the agent model comes from CiteContext.agent_model")
 
-    def bind_tools(self, tools: Any, **kwargs: Any) -> "_ContextModel":
+    def bind_tools(self, tools: object, **kwargs: Any) -> "_ContextModel":
         # Never called with a model: binding returns this stand-in.
         return self
 

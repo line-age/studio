@@ -7,6 +7,7 @@ from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
+from src.json_types import Json
 from src.tools.question import QuestionContext
 from src.worked_out import context, network
 
@@ -50,7 +51,7 @@ def find_sections(
     near: str | None = None,
     within_km: float | None = None,
     where: list[WhereArg] | None = None,
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, Json]:
     """Sections across the whole network that match a rule, counted by code, with
     the first ten named. Nothing needs to be attached. Rules, any of them together:
     `lacking`: a fact no source gives yet, one of name, owner, operator, diameter
@@ -156,7 +157,7 @@ def find_pipelines(
     runtime: ToolRuntime[QuestionContext, Any],
     lacking: str | None = None,
     proposed_only: bool | None = None,
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, Json]:
     """Pipelines across the whole network that match a rule, counted by code, with
     the first ten named. Nothing needs to be attached. Rules, either or both:
     `lacking`: a fact no source gives for the pipeline itself, one of name, owner,

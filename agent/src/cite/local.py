@@ -17,7 +17,6 @@ import logging
 import threading
 from collections.abc import Callable
 from contextlib import ExitStack
-from typing import Any
 
 from langsmith import tracing_context
 
@@ -27,6 +26,7 @@ from src.cite.schemas import CiteContext
 from src.clients.cite_service import IDLE_SECONDS, CiteBusy, Run, watch
 from src.clients.model_errors import kind_of
 from src.clients.store_client import as_object
+from src.json_types import Json
 
 log = logging.getLogger(__name__)
 
@@ -63,7 +63,7 @@ class LocalCite:
     def get(self, run_id: str) -> Run | None:
         return self._runs.get(run_id)
 
-    def start(self, section: dict[str, Any]) -> Run:
+    def start(self, section: Json) -> Run:
         if not self._busy.acquire(blocking=False):
             raise CiteBusy("a search is already running")
         run = Run(self._busy.release)
@@ -76,7 +76,7 @@ class LocalCite:
         ).start()
         return run
 
-    def _follow(self, run: Run, section: dict[str, Any], engine_stop: threading.Event) -> None:
+    def _follow(self, run: Run, section: Json, engine_stop: threading.Event) -> None:
         result, error = None, None
         try:
             if self._context is None:

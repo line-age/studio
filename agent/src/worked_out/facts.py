@@ -9,9 +9,9 @@ both together.
 import math
 import re
 from dataclasses import dataclass
-from typing import Any
 
 from src.clients.value_rules import RULES
+from src.json_types import Json
 
 _YEAR = re.compile(r"^(\d{4})(?:-\d{2}(?:-\d{2})?)?$")
 # What a section with none of its own reads from its pipeline (Studio's FROM_PIPELINE_KEYS).
@@ -106,7 +106,7 @@ def holding(key: str, claims: list[Stated]) -> list[Stated]:
     return ordered if several(key) else ordered[:1]
 
 
-def stated(key: str, claim: dict[str, Any]) -> Stated | None:
+def stated(key: str, claim: Json) -> Stated | None:
     """One accepted claim from store (a list row's or a feature's), or None when it has
     no value in words."""
     num, text = claim.get("value_num"), claim.get("value_text")
@@ -125,9 +125,7 @@ def stated(key: str, claim: dict[str, Any]) -> Stated | None:
     )
 
 
-def of_section(
-    key: str, accepted: list[dict[str, Any]], line: list[dict[str, Any]] | None = None
-) -> list[Stated]:
+def of_section(key: str, accepted: list[Json], line: list[Json] | None = None) -> list[Stated]:
     """The claims behind a section's row for `key`: its own first, then those it has
     through a confirmed link; with none, its pipeline's for a fact it reads from there."""
     own = [c for c in accepted if not c.get("inherited_from")]

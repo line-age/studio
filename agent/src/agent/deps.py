@@ -3,9 +3,10 @@ reads `read` hands to `answer`. Made once, when the graph is built."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from langchain.chat_models import init_chat_model
+from langchain_core.language_models import BaseChatModel
 
 from src.agent.loop import build_loop
 from src.agent.prefetch import Prefetched
@@ -14,8 +15,20 @@ from src.clients import store_writer
 from src.clients.cite_service import CiteService
 from src.clients.store_client import StoreClient
 from src.config import CITE_POLL_SECONDS, load
+from src.json_types import Json
 
 UNSET: Any = object()
+
+
+class Proposes(Protocol):
+    """The one way the Agent writes to store: store_writer.ProposalClient, or a test's
+    stand-in. Named here so the graph can say it without importing the writer, which
+    only deps and actions may."""
+
+    def propose(self, bundle: Json) -> Json: ...
+
+
+Writer = Proposes | None
 
 
 @dataclass
@@ -25,7 +38,7 @@ class Deps:
     # None: SEARCH=off, so the Agent offers a search and none can start.
     cite: CiteService | None
     # None: no proposal token, so Propose says the write failed.
-    writer: Any
+    writer: Writer
     cite_poll: float = CITE_POLL_SECONDS
     # The model loop, with the tools: built once; a question passes its own context.
     loop: Any = None
@@ -37,9 +50,9 @@ class Deps:
 
 def make_deps(
     store: StoreClient | None = None,
-    model: Any = None,
+    model: BaseChatModel | None = None,
     cite: CiteService | None = UNSET,
-    writer: Any = UNSET,
+    writer: Writer = UNSET,
     cite_poll: float = CITE_POLL_SECONDS,
     flags_log: Path | None = None,
 ) -> Deps:

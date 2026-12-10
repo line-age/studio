@@ -1,8 +1,6 @@
 """The last node of every turn: gather what code noticed and could not handle, write it
 to the flags log and onto the traced run. It changes nothing a person sees."""
 
-from typing import Any
-
 from langchain_core.runnables import RunnableConfig
 
 from src.agent import flags
@@ -10,6 +8,7 @@ from src.agent.deps import Deps
 from src.agent.question import last_message, question_of
 from src.agent.state import AgentState
 from src.clients.store_client import object_in
+from src.json_types import Json
 
 
 def _attached(state: AgentState) -> list[str]:
@@ -22,7 +21,7 @@ def _attached(state: AgentState) -> list[str]:
         return []
 
 
-def note_flags(deps: Deps, state: AgentState, config: RunnableConfig) -> dict[str, Any]:
+def note_flags(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
     found = [
         *(state.get("flags") or []),
         *flags.of_blocked(state.get("blocked") or []),

@@ -19,6 +19,8 @@ class QuestionContext:
     model is told it already has it. Claims are shown by handle."""
 
     # Store, or store with the attached features already fetched.
+    # A StoreReads (StoreClient, or Prefetched in front of one). Typed Any: pydantic reads
+    # this dataclass to build each tool's schema and cannot build one for a Protocol.
     store: Any
     handles: Handles = field(default_factory=Handles)
     # The network a question is asked about, for the tools that look across it.

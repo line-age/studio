@@ -1,7 +1,5 @@
 """Saying what is being read, before the model starts."""
 
-from typing import Any
-
 from src.agent.deps import Deps
 from src.agent.prefetch import Prefetched
 from src.agent.question import last_message, question_of, to_read
@@ -10,9 +8,10 @@ from src.agent.state import AgentState
 from src.answer.render import feature_name
 from src.clients.store_client import StoreError
 from src.config import MAX_ATTACHED, MAX_QUESTION_CHARS
+from src.json_types import Json
 
 
-def read(deps: Deps, state: AgentState) -> dict[str, Any]:
+def read(deps: Deps, state: AgentState) -> Json:
     """Say what is being read before the model starts: the attached features and
     their pipelines, read in parallel (fast), then what comes next. Studio shows
     these while the answer is worked on; `answer` reads again for itself, so
@@ -35,7 +34,7 @@ def read(deps: Deps, state: AgentState) -> dict[str, Any]:
         if len(deps.prefetched) > 32:  # runs that died between the nodes; never grows
             deps.prefetched.clear()
         deps.prefetched[message.id] = reader  # `answer` takes these reads over
-    steps: list[dict[str, Any]] = []
+    steps: list[Json] = []
     for fid in [*ids, *reader.pipelines]:
         try:
             feature = reader.feature(fid)

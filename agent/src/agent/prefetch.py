@@ -1,9 +1,11 @@
 """Store, with the attached features already fetched."""
 
+import datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from src.clients.store_client import StoreClient, StoreError, objects_in
+from src.clients.store_client import MAX_LIMIT, Listing, StoreClient, StoreError, objects_in
+from src.json_types import Json
 
 
 class Prefetched:
@@ -13,7 +15,7 @@ class Prefetched:
 
     def __init__(self, store: StoreClient, ids: list[str]) -> None:
         self._store = store
-        self._got: dict[str, dict[str, Any] | StoreError] = {}
+        self._got: dict[str, Json | StoreError] = {}
         self._fetch(ids)
         # The pipelines those sections are in: the model would read them next, for any
         # attribute a section does not hold. Read now, in the same parallel step.
@@ -44,13 +46,13 @@ class Prefetched:
         """The store underneath, which outlives a question (context.py caches by it)."""
         return self._store
 
-    def _try(self, fid: str) -> dict[str, Any] | StoreError:
+    def _try(self, fid: str) -> Json | StoreError:
         try:
             return self._store.feature(fid)
         except StoreError as error:
             return error
 
-    def feature(self, feature_id: str) -> dict[str, Any]:
+    def feature(self, feature_id: str) -> Json:
         got = self._got.get(feature_id)  # kept: read_context reads it again
         if got is None:
             return self._store.feature(feature_id)
@@ -58,5 +60,26 @@ class Prefetched:
             raise got
         return got
 
-    def __getattr__(self, name: str) -> Any:
+    def sections(
+        self,
+        *,
+        network: str | None = None,
+        bbox: tuple[float, float, float, float] | None = None,
+        at: dt.date | None = None,
+        limit: int = MAX_LIMIT,
+        summary: bool = False,
+    ) -> Listing:
+        return self._store.sections(network=network, bbox=bbox, at=at, limit=limit, summary=summary)
+
+    def missing(
+        self, attribute: str, *, network: str | None = None, limit: int = MAX_LIMIT
+    ) -> Listing:
+        return self._store.missing(attribute, network=network, limit=limit)
+
+    def links(
+        self, *, status: str | None = None, relation: str | None = None, limit: int = MAX_LIMIT
+    ) -> Listing:
+        return self._store.links(status=status, relation=relation, limit=limit)
+
+    def __getattr__(self, name: str) -> Any:  # noqa: ANN401 - anything else, as the store client has it
         return getattr(self._store, name)

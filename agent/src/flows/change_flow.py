@@ -22,6 +22,7 @@ from src.answer.render import feature_name, short_id, value_words
 from src.answer.schemas import ChangeBasis, ChangeOffer, Statement
 from src.clients import value_rules
 from src.clients.store_client import objects_in
+from src.json_types import Json
 
 # More than this in one change is a selection gone wrong.
 MAX_SECTIONS = 200
@@ -225,7 +226,7 @@ def sounds_like_a_change(words: str) -> bool:
 # The checks ------------------------------------------------------------------------------
 
 
-def confirmed_pipeline(section: dict[str, Any]) -> str | None:
+def confirmed_pipeline(section: Json) -> str | None:
     """The pipeline the section is confirmed part of, if any."""
     for link in objects_in(section, "links"):
         if (
@@ -237,7 +238,7 @@ def confirmed_pipeline(section: dict[str, Any]) -> str | None:
     return None
 
 
-def check_sections(sections: list[dict[str, Any]]) -> str | None:
+def check_sections(sections: list[Json]) -> str | None:
     """Why these cannot be changed together, or None."""
     if len(sections) > MAX_SECTIONS:
         return LINES["too_many"]
@@ -259,11 +260,11 @@ def _many(items: list[Any], one: str, word: str) -> str:
     return one if len(items) == 1 else f"{len(items)} {word}s"
 
 
-def _sections_words(sections: list[dict[str, Any]]) -> str:
+def _sections_words(sections: list[Json]) -> str:
     return _many(sections, feature_name(sections[0]) if sections else "", "section")
 
 
-def _moves(sections: list[dict[str, Any]], names: dict[str, str], to: str | None) -> str | None:
+def _moves(sections: list[Json], names: dict[str, str], to: str | None) -> str | None:
     """ "S-0152 is in Harlow main now. It moves." for sections that leave a pipeline."""
     leaving: dict[str, list[str]] = {}
     for s in sections:
@@ -286,7 +287,7 @@ def _join(*notes: str | None) -> str | None:
     return " ".join(n for n in notes if n) or None
 
 
-def _accepted(feature: dict[str, Any], key: str) -> list[dict[str, Any]]:
+def _accepted(feature: Json, key: str) -> list[Json]:
     return [
         c
         for c in objects_in(feature, "claims")
@@ -294,7 +295,7 @@ def _accepted(feature: dict[str, Any], key: str) -> list[dict[str, Any]]:
     ]
 
 
-def _basis(sections: list[dict[str, Any]]) -> list[ChangeBasis]:
+def _basis(sections: list[Json]) -> list[ChangeBasis]:
     return [ChangeBasis(section_id=s["id"], pipeline_id=confirmed_pipeline(s)) for s in sections]
 
 
@@ -310,9 +311,9 @@ def _offer(title: str, **fields: Any) -> Statement:
 
 def offer(
     request: Request,
-    sections: list[dict[str, Any]],
-    pipelines: list[dict[str, Any]],
-    find_pipeline: Callable[[str], list[dict[str, Any]]],
+    sections: list[Json],
+    pipelines: list[Json],
+    find_pipeline: Callable[[str], list[Json]],
     pipeline_names: Callable[[list[str]], dict[str, str]],
 ) -> Statement:
     """The card for `request` on the attached `sections` and `pipelines` (read from store),
@@ -425,9 +426,9 @@ def name_key(name: str) -> str:
 
 def _target(
     words: str,
-    pipelines: list[dict[str, Any]],
-    find_pipeline: Callable[[str], list[dict[str, Any]]],
-) -> dict[str, Any] | str:
+    pipelines: list[Json],
+    find_pipeline: Callable[[str], list[Json]],
+) -> Json | str:
     """The pipeline the words name: the attached one, or one store holds by that exact
     name or code. Or the line saying why there is none."""
     if _GENERIC.match(words):
@@ -446,9 +447,7 @@ def _target(
     return found[0]
 
 
-def _edit(
-    request: Request, sections: list[dict[str, Any]], pipelines: list[dict[str, Any]]
-) -> Statement:
+def _edit(request: Request, sections: list[Json], pipelines: list[Json]) -> Statement:
     key = request.attribute or ""
     value = request.value or ""
     if key in ("owner", "operator"):

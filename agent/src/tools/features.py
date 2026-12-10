@@ -8,14 +8,13 @@ from langchain_core.tools import tool
 
 from src.clients.store_client import StoreError
 from src.config import FULL_VIEWS
+from src.json_types import Json
 from src.tools.question import QuestionContext
 from src.tools.views import feature_view, not_found, with_merged
 
 
 @tool(response_format="content_and_artifact")
-def read_feature(
-    feature_id: str, runtime: ToolRuntime[QuestionContext, Any]
-) -> tuple[str, dict[str, Any]]:
+def read_feature(feature_id: str, runtime: ToolRuntime[QuestionContext, Any]) -> tuple[str, Json]:
     """Read everything store holds about one feature (a section or a pipeline) by its id:
     every claim with its status and citations, and every link. Claims of a trace merged
     into a section are listed under held_through_a_merged_trace and count as the

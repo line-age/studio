@@ -7,6 +7,7 @@ from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 
 from src.clients.store_client import StoreError, objects_in
+from src.json_types import Json
 from src.tools.question import QuestionContext
 from src.tools.views import not_found, with_merged
 from src.worked_out import context, together
@@ -15,7 +16,7 @@ from src.worked_out import context, together
 @tool(response_format="content_and_artifact")
 def sections_together(
     section_ids: list[str], runtime: ToolRuntime[QuestionContext, Any]
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, Json]:
     """Two or more sections taken together, worked out by code: for name, owner,
     operator and diameter whether they are the same, differ or are not known; which
     map first shows each and which is shown earlier; how long each is drawn and which
@@ -64,7 +65,7 @@ def sections_together(
 @tool(response_format="content_and_artifact")
 def pipeline_sections(
     pipeline_id: str, runtime: ToolRuntime[QuestionContext, Any]
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, Json]:
     """A pipeline's sections, worked out by code: how many it has and which, and,
     taking them together, what they share and where they differ (owner, operator,
     diameter, first map, the states they lie in), how long they are drawn in all,

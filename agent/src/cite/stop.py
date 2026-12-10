@@ -71,7 +71,7 @@ def with_token(config: RunnableConfig | None, token: str) -> RunnableConfig:
 
 async def stoppable(
     astream: Callable[..., AsyncIterator[Any]],
-    input: Any,
+    input: object,
     config: RunnableConfig | None = None,
     **kwargs: Any,
 ) -> AsyncIterator[Any]:

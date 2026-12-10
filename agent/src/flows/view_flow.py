@@ -10,8 +10,9 @@ sections the screen shows.
 """
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Literal
 from uuid import uuid4
 
 from src.answer.schemas import (
@@ -24,7 +25,9 @@ from src.answer.schemas import (
     ViewChange,
 )
 from src.clients.store_client import objects_in
+from src.json_types import Json
 from src.worked_out import network, places, states
+from src.worked_out.network import Found
 
 Kind = Literal["replace", "add", "narrow", "drop", "filter", "clear", "zoom", "look"]
 What = Literal["view", "why_hidden", "section", "sources", "pipeline", "filters"]
@@ -346,13 +349,13 @@ def note_for(question: Question, intent: Intent | None) -> str:
     return ("\n\n" + "\n".join(lines)) if lines else ""
 
 
-def latest_found(artifacts: list[dict[str, Any]]) -> dict[str, Any] | None:
+def latest_found(artifacts: list[Json]) -> Json | None:
     """The set the last find_sections of this turn found, or None."""
     return next((a["found"] for a in reversed(artifacts) if a.get("found")), None)
 
 
 def change_of(
-    found: dict[str, Any], intent: Intent | None, attached: list[str] | None = None
+    found: Json, intent: Intent | None, attached: list[str] | None = None
 ) -> Statement | None:
     """The view change for a found set. Told to: for Studio to make at once. Asked: a
     button, and only for a set worth selecting: one that holds something beyond what is
@@ -383,7 +386,7 @@ def change_of(
     return Statement(kind="view_change", text=_said(view), view=view)
 
 
-def _setting(part: dict[str, Any]) -> Setting:
+def _setting(part: Json) -> Setting:
     """One part of the rule for Studio: its words, and its filter when it has one."""
     setting = part["setting"]
     if setting is None:
@@ -420,7 +423,7 @@ def _said(view: ViewChange) -> str:
     return f"{found}, for Studio {does}."
 
 
-def zoom(question: Question, place: str, sections: Any) -> Statement:
+def zoom(question: Question, place: str, sections: Callable[[], list[Found]]) -> Statement:
     """Move the map: to what is attached, the selection, a state or a town. `sections`
     gives the network's drawn sections when a town's name is in several states (the one
     near the network is meant). No model."""

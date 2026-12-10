@@ -17,6 +17,7 @@ from typing import Any
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
+from langchain_core.outputs import ChatGeneration, LLMResult
 
 RECORDED = Path(__file__).parent / "recorded"
 # The set asks 50 questions. A question is one model call, two when its first draft is
@@ -58,10 +59,15 @@ class Recorder(BaseCallbackHandler):
         self.budget.take()
         self._started[kwargs.get("run_id")] = time.perf_counter()
 
-    def on_llm_end(self, response: Any, **kwargs: Any) -> None:
+    def on_llm_end(self, response: LLMResult, **kwargs: Any) -> None:
         end = time.perf_counter()
         self.times.append((self._started.pop(kwargs.get("run_id"), end), end))
-        message = response.generations[0][0].message
+        generation = response.generations[0][0]
+        if not isinstance(generation, ChatGeneration) or not isinstance(
+            generation.message, AIMessage
+        ):
+            raise TypeError("the recorder records a chat model's answers only")
+        message = generation.message
         content = message.content
         if isinstance(content, list):  # blocks: keep the text, which holds the draft
             content = "".join(b.get("text", "") for b in content if isinstance(b, dict))
@@ -83,7 +89,7 @@ class Recorder(BaseCallbackHandler):
 class Replayed(GenericFakeChatModel):
     """Answers each model call with the next recorded message; accepts tools and formats."""
 
-    def bind_tools(self, tools: Any, **kwargs: Any) -> "Replayed":
+    def bind_tools(self, tools: object, **kwargs: Any) -> "Replayed":
         return self
 
     # A fake model answers every call itself, so binding returns it, not a binding.
@@ -91,7 +97,7 @@ class Replayed(GenericFakeChatModel):
         return self
 
 
-def _schema(schema: Any) -> dict[str, Any]:
+def _schema(schema: Any) -> dict[str, Any]:  # noqa: ANN401 - a pydantic v1 or v2 class, or the dict
     """A tool's call schema as JSON Schema: LangChain gives a model class or the dict."""
     return schema if isinstance(schema, dict) else schema.model_json_schema()
 

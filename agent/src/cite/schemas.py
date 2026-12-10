@@ -16,6 +16,8 @@ from langgraph.graph import add_messages
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from typing_extensions import TypedDict
 
+from src.json_types import Json
+
 RESULT_SCHEMA_VERSION = "0.4"
 
 Attribute = Literal["YearConstructed", "Ownership", "Size", "LineType"]
@@ -57,7 +59,7 @@ class RuledOut(BaseModel):
 
     attribute: Attribute
     value: str = Field(min_length=1)
-    normalized: dict[str, Any] = {}  # filled by terms.load_section
+    normalized: Json = {}  # filled by terms.load_section
 
 
 class PlaceFact(BaseModel):
@@ -142,7 +144,7 @@ class Claim(BaseModel):
     id: str
     attribute: Attribute
     value: str
-    normalized: dict[str, Any]
+    normalized: Json
     date_sense: DateSense
     kind: Literal["finding", "lead"] = "lead"
     confidence: float = 0.0  # 0 to 1: the sum of the checks that passed
@@ -262,7 +264,7 @@ class RunResult(BaseModel):
     reason: str = ""
     # What failed, when the run failed on its model.
     failure: Literal["no_access", "timed_out", "busy", "other"] | None = None
-    section: dict[str, Any]
+    section: Json
     terms: SearchTerms | None = None
     citations: list[Citation] = []
     claims: list[Claim] = []
@@ -298,7 +300,7 @@ def merge_by_id[T: _HasId](left: list[T] | None, right: list[T] | None) -> list[
     return left + [item for item in right or [] if item.id not in seen]
 
 
-def merge_dict(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict[str, Any]:
+def merge_dict(left: Json | None, right: Json | None) -> Json:
     return {**(left or {}), **(right or {})}
 
 
@@ -319,7 +321,7 @@ class SectionState(TypedDict, total=False):
     reason: str
     failure: Literal["no_access", "timed_out", "busy", "other"]
     started: float
-    result: dict[str, Any]
+    result: Json
 
 
 class CiteAgentState(AgentState):

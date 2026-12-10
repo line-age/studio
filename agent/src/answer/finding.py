@@ -6,10 +6,10 @@ way the search flow does; the flow imports this, never the other way round.
 
 import calendar
 import datetime as dt
-from typing import Any
 
 from src.answer.render import Read, one_full_stop
 from src.answer.schemas import Finding, Ref, Statement
+from src.json_types import Json
 
 # Agreed words (plan D13). Evals match them exactly.
 FOUND = "Found, not in store"
@@ -47,9 +47,7 @@ def finding_sentence(f: Finding, subject: str) -> str:
     return one_full_stop(f"{lead}: {said}. {reference(f)}. Confidence {f.confidence:.2f}.")
 
 
-def finding_statement(
-    record: dict[str, Any], read: Read | None, names: dict[str, str]
-) -> Statement:
+def finding_statement(record: Json, read: Read | None, names: dict[str, str]) -> Statement:
     """A finding as shown: code's sentence, the passage, and the section it is about."""
     finding = Finding.model_validate(record["finding"])
     subject = names.get(finding.section_id) or "the section"

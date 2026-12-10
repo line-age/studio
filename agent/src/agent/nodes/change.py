@@ -1,7 +1,5 @@
 """A change asked for in words: code's card, or its fixed line. No model."""
 
-from typing import Any
-
 from langchain_core.messages import HumanMessage
 
 from src.agent.deps import Deps
@@ -11,22 +9,23 @@ from src.answer.render import failure, feature_name, short_id
 from src.answer.schemas import Answer, Question, Statement
 from src.clients.store_client import StoreError
 from src.flows import change_flow
+from src.json_types import Json
 from src.worked_out import context
 
 
 def change_offer(
     deps: Deps,
     question: Question,
-    request: Any,
+    request: change_flow.Request,
     message: HumanMessage,
     taken: Prefetched | None,
     seen: int,
-) -> dict[str, Any]:
+) -> Json:
     """The card for a change asked for in words, or its fixed line. Reads what is
     attached and, for a pipeline named in the words, store's pipelines. No model."""
     store = deps.store
 
-    def say(statement: Statement, steps: Steps | None = None) -> dict[str, Any]:
+    def say(statement: Statement, steps: Steps | None = None) -> Json:
         return finish(Answer(statements=[statement]), message, [], seen, steps=steps)
 
     section_ids = list(dict.fromkeys(i.id for i in question.about if i.id and i.kind == "section"))
@@ -53,7 +52,7 @@ def change_offer(
                 continue
         return out
 
-    def find(wanted: str) -> list[dict[str, Any]]:
+    def find(wanted: str) -> list[Json]:
         # Store has no search by name yet: the pipelines are the lines sections are
         # placed or proposed in. A list cut short, or a line that cannot be read,
         # is store's failure, never "no such pipeline".

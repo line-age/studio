@@ -15,7 +15,7 @@ __all__ = ["load_world"]
 BUNDLE_SCHEMA = json.loads((ROOT / "contract" / "store-bundle.schema.json").read_text())
 
 
-def _closed(schema: Any) -> Any:  # any JSON value, walked
+def _closed(schema: Any) -> Any:  # noqa: ANN401 - any JSON value, walked
     """Store's schema with every object closed, so a misspelt field fails here and not
     silently in store, which ignores unknown fields."""
     if isinstance(schema, dict):
