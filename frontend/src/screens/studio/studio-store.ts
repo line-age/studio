@@ -1,7 +1,12 @@
 import { create } from "zustand"
 
 import type { Bounds, ProposedEndKind, Scope } from "@/data/derive"
-import { refKey, type AgentRef, type Question } from "@/data/question"
+import {
+  refKey,
+  type AgentAttachment,
+  type AgentRef,
+  type Question,
+} from "@/data/question"
 import type { SectionStatus } from "@/data/status"
 
 import {
@@ -75,14 +80,7 @@ export interface FitRequest {
   follow: boolean
 }
 
-/**
- * Sections of one pipeline attached to the next question for the Agent:
- * some of them, or "all". One attachment per pipeline.
- */
-export interface AgentAttachment {
-  pipelineId: string
-  sectionIds: readonly string[] | "all"
-}
+export type { AgentAttachment }
 
 /**
  * A change to the view the Agent's chat made (Figma section 33): which

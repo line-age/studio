@@ -110,6 +110,15 @@ component that has stories:
 - If Storybook is not running, start it (`pnpm storybook`) or say the tools are
   missing; do not work around them.
 
+## Layers
+
+`src/data` (the network, its rules, the reads; shows nothing), `src/components` (parts
+that show things; may use data's words and types), `src/screens` (puts them together),
+`src/lib` (knows nothing of the rest), `src/test` (tests only). data imports no screen
+or component, components import no screen, the app imports no test code, and no two
+modules import each other at run time. `pnpm boundaries` checks it; the rules and what
+to do instead are in `.dependency-cruiser.cjs`. Tests and stories may cross layers.
+
 ## Done means green
 
 `main` takes a change only through a pull request whose checks all pass, with the

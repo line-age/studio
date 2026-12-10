@@ -77,8 +77,11 @@ export function refWords(
   }
 }
 
-/** Sections attached by the pipeline or group they were picked from. */
-interface SectionsAttached {
+/**
+ * Sections of one pipeline attached to the next question for the Agent:
+ * some of them, or "all". One attachment per pipeline.
+ */
+export interface AgentAttachment {
   pipelineId: string
   sectionIds: readonly string[] | "all"
 }
@@ -152,7 +155,7 @@ export interface Question {
 }
 
 function sectionItems(
-  attached: SectionsAttached,
+  attached: AgentAttachment,
   network: Network
 ): QuestionItem[] {
   const pipeline = network.pipelines.find((p) => p.id === attached.pipelineId)
@@ -240,7 +243,7 @@ export function buildQuestion({
   details = ownDetail,
 }: {
   words: string
-  sections: readonly SectionsAttached[]
+  sections: readonly AgentAttachment[]
   refs: readonly AgentRef[]
   network: Network
   details?: DetailLookup
