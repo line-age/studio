@@ -1,0 +1,9 @@
+#!/bin/sh
+# Everything the Agent's CI runs, in one command, from agent/: scripts/check
+# Offline: no key, no network, no model call. The evals are not part of it, the
+# free replay included: they run by hand or by the "evals" label.
+set -eu
+cd "$(dirname "$0")/.."
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest -q

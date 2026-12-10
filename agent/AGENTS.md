@@ -264,6 +264,7 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | Command | Does |
 | --- | --- |
 | `uv sync` | Install |
+| `scripts/check` | Everything CI runs: lint, format, offline tests. Free. Run it when a change is done |
 | `uv run ruff check . && uv run ruff format --check .` | Lint and format check |
 | `uv run pytest -q` | Offline tests. Free; runs in CI |
 | `uv run pytest -q --cov=src --cov-branch` | The same, with line and branch coverage |
