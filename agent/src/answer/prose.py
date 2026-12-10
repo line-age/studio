@@ -14,6 +14,7 @@ import re
 from typing import Any
 
 from src.answer.render import Read, feature_name, period_words, source_of, value_words
+from src.clients.store_client import objects_in
 
 # Words that open a sentence or are ordinary capitalised words: never a name to check.
 # Capitalised wherever they stand, and never a name to check.
@@ -237,7 +238,7 @@ def material(read: Read) -> str:
                 said = None
             if said:
                 parts.append(str(said))
-        for citation in claim.get("citations") or []:
+        for citation in objects_in(claim, "citations"):
             parts += [str(citation.get(k) or "") for k in ("locator", "quote", "source_title")]
     for item in (*read.worked.values(), *read.leads.values()):
         parts.append(item["text"])

@@ -152,6 +152,14 @@ def _objects(value: Any) -> list[dict[str, Any]]:
         raise StoreError("error", "store answered in a shape this client does not know") from exc
 
 
+def objects_in(row: dict[str, Any], key: str) -> list[dict[str, Any]]:
+    """The objects `row` holds under `key`: a feature's claims or links, a claim's
+    citations or reviews. Checked as lists of objects when read (`_objects`); absent or
+    None is none."""
+    found: Any = row.get(key)
+    return found or []
+
+
 def _keep(row: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
     return {key: row[key] for key in keys if key in row}
 

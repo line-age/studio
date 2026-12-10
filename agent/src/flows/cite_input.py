@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from src.answer.render import Unfillable, value_words
+from src.clients.store_client import objects_in
 from src.config import CITE_WINDOW_YEARS
 from src.flows.cite_networks import cite_network
 from src.worked_out import geometry, places
@@ -58,7 +59,7 @@ class CiteAsk:
 def _name_hint(features: list[dict[str, Any]]) -> str | None:
     for attribute in ("name", "owner", "operator"):
         for feature in features:
-            for claim in feature.get("claims") or []:
+            for claim in objects_in(feature, "claims"):
                 if (
                     claim["attribute_key"] == attribute
                     and claim["status"] == "accepted"
@@ -93,7 +94,7 @@ def default_window(first_year: int, editions: Editions) -> tuple[int, int] | Non
 def _rejected(features: list[dict[str, Any]], attributes: list[str]) -> list[tuple[str, str]]:
     out = []
     for feature in features:
-        for claim in feature.get("claims") or []:
+        for claim in objects_in(feature, "claims"):
             key = claim["attribute_key"]
             if claim["status"] != "rejected" or key not in attributes or key == "status":
                 continue  # a rejected status is a stage, not a year cite could rule out
@@ -160,7 +161,7 @@ def build(
     own = [feature, *merged]
     year, claim = _first_shown(own)
     source = next(
-        (c.get("source_title") for c in claim.get("citations") or [] if c.get("source_title")),
+        (c.get("source_title") for c in objects_in(claim, "citations") if c.get("source_title")),
         None,
     )
     window = cut_window(*ask.years, year) if ask.years else default_window(year, editions)

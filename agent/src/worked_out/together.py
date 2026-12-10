@@ -15,6 +15,7 @@ from typing import Any
 
 from src.answer.render import feature_name, one_full_stop, value_words
 from src.answer.schemas import WorkedOut
+from src.clients.store_client import objects_in
 from src.worked_out import geometry, places, states
 from src.worked_out.context import (
     _MEETS,
@@ -43,7 +44,7 @@ class Section:
         return [
             c
             for f in self.own
-            for c in f.get("claims") or []
+            for c in objects_in(f, "claims")
             if c["attribute_key"] == attribute and c["status"] == "accepted"
         ]
 
@@ -52,7 +53,7 @@ class Section:
         return not self.accepted(attribute) and any(
             c["attribute_key"] == attribute and c["status"] == "candidate"
             for f in self.own
-            for c in f.get("claims") or []
+            for c in objects_in(f, "claims")
         )
 
     def values(self, attribute: str) -> tuple[str, ...]:
@@ -65,7 +66,7 @@ class Section:
     def pipelines(self, status: str) -> list[str]:
         return [
             link["to_feature_id"]
-            for link in self.feature.get("links") or []
+            for link in objects_in(self.feature, "links")
             if link["relation"] == "part_of"
             and link["status"] == status
             and link["from_feature_id"] == self.id
@@ -270,7 +271,7 @@ def _pipeline(sections: list[Section], lines: dict[str, dict[str, Any]]) -> tupl
     rests = [
         link["id"]
         for s in sections
-        for link in s.feature.get("links") or []
+        for link in objects_in(s.feature, "links")
         if link["relation"] == "part_of" and link["status"] != "rejected"
     ]
     return text, rests
@@ -351,7 +352,7 @@ def members_fact(
         )
     links = [
         link["id"]
-        for link in line.get("links") or []
+        for link in objects_in(line, "links")
         if link["relation"] == "part_of" and link["status"] != "rejected"
     ]
     return WorkedOut(
@@ -385,7 +386,7 @@ def other_attributes(sections: list[Section]) -> list[str]:
         c["attribute_key"]
         for s in sections
         for f in s.own
-        for c in f.get("claims") or []
+        for c in objects_in(f, "claims")
         if c["status"] in ("accepted", "candidate")
     }
     return sorted(held - set(ATTRIBUTES) - NOT_SUMMARISED)

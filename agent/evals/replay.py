@@ -91,6 +91,11 @@ class Replayed(GenericFakeChatModel):
         return self
 
 
+def _schema(schema: Any) -> dict[str, Any]:
+    """A tool's call schema as JSON Schema: LangChain gives a model class or the dict."""
+    return schema if isinstance(schema, dict) else schema.model_json_schema()
+
+
 def key_of(case_json: str) -> str:
     """What a recording was made with: the prompt, the tools as the model sees them, and
     the case."""
@@ -102,7 +107,7 @@ def key_of(case_json: str) -> str:
         (
             t.name,
             t.description,
-            json.dumps(t.tool_call_schema.model_json_schema()["properties"], sort_keys=True),
+            json.dumps(_schema(t.tool_call_schema)["properties"], sort_keys=True),
         )
         for t in TOOLS
     ]

@@ -1,13 +1,18 @@
 """The tool descriptions the model reads, and the recordings' keys built on them, are the
 same on every Python: 3.12 keeps a docstring's indentation, 3.13 and later strip it."""
 
-from types import SimpleNamespace
+from dataclasses import dataclass
 
 from src.tools import TOOLS, _as_the_model_saw_them
 
 
+@dataclass
+class _Tool:
+    description: str
+
+
 def _described(doc: str) -> str:
-    return _as_the_model_saw_them([SimpleNamespace(description=doc)])[0].description
+    return _as_the_model_saw_them([_Tool(description=doc)])[0].description
 
 
 def test_a_description_reads_the_same_whether_its_docstring_kept_its_indentation_or_not():

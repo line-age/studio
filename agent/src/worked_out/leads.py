@@ -40,6 +40,7 @@ from src.answer.render import (
     value_words,
 )
 from src.answer.schemas import Lead
+from src.clients.store_client import objects_in
 from src.worked_out.context import Editions, first_shown
 
 ASKED_FOR = ("owner", "operator", "name", "diameter")
@@ -63,14 +64,14 @@ def _accepted(features: list[dict[str, Any]], attribute: str) -> list[dict[str, 
     return [
         c
         for f in features
-        for c in f.get("claims") or []
+        for c in objects_in(f, "claims")
         if c["attribute_key"] == attribute and c["status"] == "accepted"
     ]
 
 
 def _cited_page(claim: dict[str, Any]) -> tuple[str, str] | None:
     """A text that states the claim, with where in it: (title, locator)."""
-    for citation in claim.get("citations") or []:
+    for citation in objects_in(claim, "citations"):
         if (
             citation.get("role") == "states"
             and citation.get("source_title")
@@ -82,7 +83,7 @@ def _cited_page(claim: dict[str, Any]) -> tuple[str, str] | None:
 
 def _source_key(claim: dict[str, Any]) -> str:
     """What makes two claims' backing the same: the same source and page."""
-    for citation in claim.get("citations") or []:
+    for citation in objects_in(claim, "citations"):
         source = citation.get("source_id") or citation.get("source_title")
         if source:
             return f"{source}|{citation.get('locator') or ''}"
@@ -144,7 +145,7 @@ def find_leads(
     ruled_out = {
         (c["attribute_key"], value_words(c))
         for f in own
-        for c in f.get("claims") or []
+        for c in objects_in(f, "claims")
         if c["status"] == "rejected" and c["attribute_key"] in ASKED_FOR and _has_words(c)
     }
     found: list[dict[str, Any]] = []
@@ -152,7 +153,7 @@ def find_leads(
     claims_by_id = {
         c["id"]: c
         for f in (*own, *neighbours, *pipelines, *(t for _, t in twins))
-        for c in f.get("claims") or []
+        for c in objects_in(f, "claims")
     }
 
     def lead(rule: str, text: str, attribute: str | None, rests_on: list[str], **more):
@@ -265,7 +266,7 @@ def find_leads(
 
     # 6: values ruled out, so no one proposes them again.
     for f in own:
-        for claim in f.get("claims") or []:
+        for claim in objects_in(f, "claims"):
             if claim["status"] != "rejected" or claim["attribute_key"] not in ASKED_FOR:
                 continue
             if not _has_words(claim):
@@ -343,7 +344,7 @@ def confirmed_in(feature: dict[str, Any]) -> list[dict[str, Any]]:
     """The section's confirmed part_of links: the pipelines it is in."""
     return [
         link
-        for link in feature.get("links") or []
+        for link in objects_in(feature, "links")
         if link["relation"] == "part_of"
         and link["status"] == "confirmed"
         and link["from_feature_id"] == feature["id"]
@@ -360,7 +361,7 @@ def _pipeline_candidates(
     """Rule 8: line id -> (the lead's words, what it rests on, its reasons)."""
     mine = [
         link
-        for link in feature.get("links") or []
+        for link in objects_in(feature, "links")
         if link["relation"] == "part_of" and link["from_feature_id"] == feature["id"]
     ]
     # In one already, or proposed for one (link_facts says that): no candidates.

@@ -3,7 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from src.clients.store_client import StoreClient, StoreError
+from src.clients.store_client import StoreClient, StoreError, objects_in
 
 
 class Prefetched:
@@ -22,7 +22,7 @@ class Prefetched:
                 link["to_feature_id"]
                 for got in self._got.values()
                 if isinstance(got, dict) and got.get("kind") == "section"
-                for link in got.get("links") or []
+                for link in objects_in(got, "links")
                 if link["relation"] == "part_of"
                 and link["status"] == "confirmed"
                 and link["from_feature_id"] == got["id"]

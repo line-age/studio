@@ -6,7 +6,7 @@ from typing import Any
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 
-from src.clients.store_client import StoreError
+from src.clients.store_client import StoreError, objects_in
 from src.tools.question import QuestionContext
 from src.tools.views import not_found, with_merged
 from src.worked_out import context, together
@@ -14,7 +14,7 @@ from src.worked_out import context, together
 
 @tool(response_format="content_and_artifact")
 def sections_together(
-    section_ids: list[str], runtime: ToolRuntime[QuestionContext]
+    section_ids: list[str], runtime: ToolRuntime[QuestionContext, Any]
 ) -> tuple[str, dict[str, Any]]:
     """Two or more sections taken together, worked out by code: for name, owner,
     operator and diameter whether they are the same, differ or are not known; which
@@ -63,7 +63,7 @@ def sections_together(
 
 @tool(response_format="content_and_artifact")
 def pipeline_sections(
-    pipeline_id: str, runtime: ToolRuntime[QuestionContext]
+    pipeline_id: str, runtime: ToolRuntime[QuestionContext, Any]
 ) -> tuple[str, dict[str, Any]]:
     """A pipeline's sections, worked out by code: how many it has and which, and,
     taking them together, what they share and where they differ (owner, operator,
@@ -87,7 +87,7 @@ def pipeline_sections(
     def ends(status: str) -> list[str]:
         return [
             link["from_feature_id"]
-            for link in line.get("links") or []
+            for link in objects_in(line, "links")
             if link["relation"] == "part_of"
             and link["status"] == status
             and link["to_feature_id"] == line["id"]

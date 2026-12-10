@@ -2,13 +2,19 @@
 artifact, exactly what store returned: the artifact is what the grounding ledger is built
 from. What a question owns reaches them as the loop's context (`QuestionContext`)."""
 
+from typing import Protocol
+
 from src.tools.context import find_nearby, read_context
 from src.tools.features import read_feature
 from src.tools.network import find_pipelines, find_sections
 from src.tools.together import pipeline_sections, sections_together
 
 
-def _as_the_model_saw_them(tools: list) -> list:
+class _Described(Protocol):
+    description: str
+
+
+def _as_the_model_saw_them[T: _Described](tools: list[T]) -> list[T]:
     """Each description with its lines indented eight spaces, as the model read them when
     the tools were closures on Python 3.12, the same on every Python: 3.13 and later strip
     a docstring's indentation, 3.12 keeps it, so the docstring's own margin goes first.

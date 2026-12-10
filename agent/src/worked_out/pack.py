@@ -10,6 +10,7 @@ from typing import Any
 
 from src.answer.render import feature_name, period_words, short_id, source_line, value_words
 from src.answer.schemas import Lead, Neighbour, PackClaim, PackLink, SectionPack, WorkedOut
+from src.clients.store_client import objects_in
 from src.worked_out import geometry, places, states
 from src.worked_out.context import route_lines
 
@@ -19,7 +20,7 @@ _NO_WORDS = ("route",)
 def pack_claims(feature: dict[str, Any], handle_of: Any) -> list[PackClaim]:
     """A feature's claims as code words them, with the handles the model saw."""
     out = []
-    for claim in feature.get("claims") or []:
+    for claim in objects_in(feature, "claims"):
         if claim["attribute_key"] in _NO_WORDS:
             continue
         source = source_line([claim])
@@ -50,7 +51,7 @@ def build_pack(
     route = route_lines(feature)
     endpoints = [route[0][0], route[-1][-1]] if route else []
     links = []
-    for link in feature.get("links") or []:
+    for link in objects_in(feature, "links"):
         other_id = (
             link["to_feature_id"]
             if link["from_feature_id"] == feature["id"]

@@ -9,7 +9,7 @@ from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 
 from src.answer.render import feature_name, is_traced_as_gone
-from src.clients.store_client import StoreError
+from src.clients.store_client import StoreError, objects_in
 from src.config import CONTEXT_FOR
 from src.tools.handles import Handles
 from src.tools.question import QuestionContext
@@ -21,7 +21,7 @@ def confirmed_lines(feature: dict[str, Any], ends: dict[str, Any]) -> list[dict[
     """The pipelines a person confirmed the section part of, as read."""
     return [
         ends[link["to_feature_id"]]
-        for link in feature.get("links") or []
+        for link in objects_in(feature, "links")
         if link["relation"] == "part_of"
         and link["status"] == "confirmed"
         and link["to_feature_id"] in ends
@@ -30,7 +30,7 @@ def confirmed_lines(feature: dict[str, Any], ends: dict[str, Any]) -> list[dict[
 
 @tool(response_format="content_and_artifact")
 def read_context(
-    section_id: str, runtime: ToolRuntime[QuestionContext]
+    section_id: str, runtime: ToolRuntime[QuestionContext, Any]
 ) -> tuple[str, dict[str, Any]]:
     """What code works out about one section from store, beyond its own claims: which
     map printing first shows it, what store holds about its end, what its links say
@@ -126,7 +126,7 @@ def _context_of(store: Any, handles: Handles, section_id: str) -> tuple[str, dic
     # as gone, whose end is the editions' to say).
     twins = [
         (link, ends[other_id])
-        for link in feature.get("links") or []
+        for link in objects_in(feature, "links")
         if link["relation"] == "same_as"
         and link["status"] == "proposed"
         and (
@@ -199,7 +199,7 @@ def _context_of(store: Any, handles: Handles, section_id: str) -> tuple[str, dic
 
 @tool(response_format="content_and_artifact")
 def find_nearby(
-    section_id: str, runtime: ToolRuntime[QuestionContext]
+    section_id: str, runtime: ToolRuntime[QuestionContext, Any]
 ) -> tuple[str, dict[str, Any]]:
     """The sections in store nearest one section, however far away, nearest first, each with how far it is and what it shares with the section or
     differs in (owner, operator, diameter, the first printing that shows it), and its
