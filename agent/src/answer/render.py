@@ -927,9 +927,13 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
         text = claim_line(read.claims[claim_id], read, name_things)
         return Statement(kind="fact", text=text, refs=refs, attribute=draft.attribute)
 
+    if draft.kind != "fact":
+        # Every other kind returned above. A kind added to DraftStatement lands here
+        # until it is given its own branch, rather than being filled as a fact.
+        raise NotImplementedError(f"render_statement does not handle {draft.kind!r}")
     text = one_full_stop(SLOT.sub(fill, draft.text).strip())
     refs = [_ref(ref.type, ref.id, read) for ref in draft.refs]
-    return Statement(kind=draft.kind, text=text, refs=refs, attribute=draft.attribute)
+    return Statement(kind="fact", text=text, refs=refs, attribute=draft.attribute)
 
 
 # A caution that holds for every line it could follow is said once per answer.
