@@ -98,10 +98,10 @@ export function helpSteps(w: NetworkWords): readonly HelpStep[] {
       needs: "agent",
     },
     {
-      id: "settings",
+      id: "help",
       title: "Help",
       body: "That is all. Help runs this tour again any time.",
-      targets: ["settings"],
+      targets: ["help"],
     },
   ]
 }

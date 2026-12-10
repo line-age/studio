@@ -11,7 +11,7 @@ import type { Section } from "./schema"
  *  - Done: all are cited, and the section is in a pipeline.
  *
  * An attribute that was looked for and not found stays Unknown, so it counts
- * as not cited. Which attributes are required is a setting (the rule).
+ * as not cited. Which attributes are required is the network's rule (requiredFor).
  */
 
 export const STATUSES = [

@@ -17,7 +17,7 @@ import { useCamera, useStudio } from "./studio-store"
  * the network (`net`, when it is not the one the screen opens on), the
  * switch (All, Pipelines, Unplaced), the status, the filters, the search, whether the list follows
  * the map, where the map is, and the one section in focus. Not the layout:
- * panel widths, layer switches and Settings stay with each person.
+ * panel widths and layer switches stay with each person.
  *
  * Keys are short. A value that cannot be read is dropped, never thrown. So
  * is what an older link carried and the screen no longer has: the grouping

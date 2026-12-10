@@ -442,15 +442,15 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   (`ownersBySection`) and a section's own; search finds a value read from the
   pipeline as the pipeline's.
 - Status (Not started, In progress, Sufficient, Done) is computed in
-  `src/data/status.ts` from the claims and the rule in Settings, never stored. The rule
+  `src/data/status.ts` from the claims and the rule, never stored. The rule is the
+  network's own, not a setting (`requiredFor`: its size fact and when it was built), and
   never holds Owner, Name or Operator (the owner, 2026-11-13; kept by studio#21, R21).
-  A saved rule that names Owner loads without it. A proposal
-  waiting is a mark ("Needs your decision"), not a status. An attribute looked for and
+  A proposal waiting is a mark ("Needs your decision"), not a status. An attribute looked for and
   not found stays Unknown (the owner, 2026-11-13).
-- Settings (`settings.ts`) are kept in the browser: the required attributes and solid or
-  dotted per status. The map and its key read the line style from `map/line-style.ts`.
+- There is no Settings: nothing a person sets may change what others see
+  (`top-bar.tsx`). Every section is drawn solid.
 - The view is in the URL (`url-state.ts`): the switch, status, filters, search, list
-  follows map, map position, one section. Not layout, the map key's eyes or Settings.
+  follows map, map position, one section. Not layout or the map key's eyes.
   What an older link carried and the screen no longer has is read past, never an
   error: the grouping (`l`), the Pipeline filter (`pm`), the First seen range (`f`) and
   the edition in force (`e`). Such a link opens on All. Add a field there when adding
@@ -490,12 +490,10 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   the map" are map controls, not filters. There is no Filters or Editions panel in the
   rail.
 - The map key (`map/map-key.tsx`, Figma `239:10993`) replaces the layers popover and
-  the legend: Solid and Dotted (the statuses drawn so, from Settings), Heavy and Thin
-  (in a pipeline, in none; the two weights are `LINE_WEIGHT` in `map/line-style.ts`,
-  and colour is never used for this), Dashed (proposed
-  by a tool, with an eye), Faint (sections the filters leave out, with an eye, off
-  until asked for), Blue (selected), and a link that opens Settings
-  (`useSettingsOpen`). The two eyes are kept in this browser (`studio.map-key`). The
+  the legend: every section solid, Heavy and Thin (in a pipeline, in none; the two
+  weights are `LINE_WEIGHT` in `components/line-key.tsx`, and colour is never used for
+  this), Dashed (proposed by a tool, with an eye), Faint (sections the filters leave
+  out, with an eye, off until asked for) and Blue (selected). The two eyes are kept in this browser (`studio.map-key`). The
   map sorts sections by the filters one by one; a faint line cannot be clicked. What
   the switch leaves out is not faint: it is not drawn at all and cannot be clicked.
 - A section's states (State filter) come from its line and the Census outlines in

@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils"
 /**
  * How heavy a section's line is says whether it is in a pipeline: heavy when
  * a person confirmed it part of one, thin when it is in none. Colour is not
- * used for this, and solid and dotted keep saying status. The two weights,
- * in map pixels; change them here and the map and its key follow.
+ * used for this. The two weights, in map pixels; change them here and the map
+ * and its key follow.
  */
 export const LINE_WEIGHT = { placed: 3.5, unplaced: 1.5 } as const
 
@@ -12,10 +12,12 @@ export type LineKind =
   "solid" | "dotted" | "dashed" | "ghost" | "selected" | "heavy" | "thin"
 
 /**
- * A line drawn the way the map draws it. solid and dotted follow the status
- * of a section, as set in Settings. dashed: proposed path. ghost: a section
- * the filters leave out. heavy and thin: a solid line as heavy as the map
- * draws a section in a pipeline, and one in none (Figma `LineKey`, `80:422`).
+ * A line drawn the way the map draws it. solid: a section; every section is
+ * drawn solid. dotted: used by nothing on the map since Settings went (only
+ * by this part's own test and stories). dashed: proposed path. ghost: a
+ * section the filters leave out. heavy and thin: a solid line as heavy as the
+ * map draws a section in a pipeline, and one in none (Figma `LineKey`,
+ * `80:422`).
  */
 export function LineKey({
   kind,

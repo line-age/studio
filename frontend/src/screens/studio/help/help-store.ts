@@ -4,8 +4,8 @@ import { HELP_STEPS } from "./steps"
 
 /*
  * Help: the tour that walks the screen area by area, and the Help dialog.
- * Whether this browser has seen the tour is kept in the browser, like
- * Settings; the tour starts by itself only until then.
+ * Whether this browser has seen the tour is kept in the browser; the tour
+ * starts by itself only until then.
  */
 
 export const TOUR_SEEN_KEY = "studio.tour-seen"

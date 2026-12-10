@@ -204,7 +204,7 @@ export function TopBar({
       </div>
       <div className="flex shrink-0 items-center gap-0.5">
         {/* One area of the Help tour. */}
-        <div data-tour="settings" className="flex items-center gap-0.5">
+        <div data-tour="help" className="flex items-center gap-0.5">
           {help ? (
             <DropdownMenu>
               <DropdownMenuTrigger
