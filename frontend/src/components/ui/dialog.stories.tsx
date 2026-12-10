@@ -89,7 +89,9 @@ export const ClosedByEscape: Story = {
     const dialog = await screen.findByRole("dialog")
     // The dialog takes the focus a moment after it shows; Escape before that
     // can land outside it.
-    await waitFor(() => expect(dialog).toContainElement(document.activeElement))
+    await waitFor(() =>
+      expect(dialog.contains(document.activeElement)).toBe(true)
+    )
     await userEvent.keyboard("{Escape}")
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
