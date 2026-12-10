@@ -12,6 +12,7 @@ import { LeftPanelContext } from "./left-panel-context"
 import { PipelinesPanel } from "./panels/pipelines-panel"
 import { PropertiesPanel } from "./panels/properties-panel"
 import { StudioDataProvider } from "./studio-data"
+import { FILTER_KEYS, type FilterKey } from "./filters"
 import { useStudio } from "./studio-store"
 import { currentView, fromSearchParams, toSearchParams } from "./url-state"
 
@@ -103,6 +104,8 @@ async function renderPanels(data: Network = network()) {
 /** Every filter: how it is turned on, its chip, and what "off" looks like. */
 const FILTERS: {
   name: string
+  /** Which of filters.ts's filters the row turns on. */
+  filter: FilterKey
   on: (s: State) => void
   chip: string
   hint: RegExp
@@ -115,6 +118,7 @@ const FILTERS: {
 }[] = [
   {
     name: "status",
+    filter: "status",
     on: (s) => s.setStatus("not-started"),
     chip: "Not started",
     hint: /not started/,
@@ -125,6 +129,7 @@ const FILTERS: {
   },
   {
     name: "needs a decision",
+    filter: "needs-decision",
     on: (s) => s.setNeedsDecisionOnly(true),
     chip: "Needs your decision",
     hint: /proposal waiting/,
@@ -135,6 +140,7 @@ const FILTERS: {
   },
   {
     name: "changed since review",
+    filter: "changed",
     on: (s) => s.setChangedOnly(true),
     chip: "Changed since review",
     hint: /changed since a person last reviewed/,
@@ -145,6 +151,7 @@ const FILTERS: {
   },
   {
     name: "unknown in",
+    filter: "unknown-in",
     on: (s) => s.toggleUnknownIn("Diameter"),
     chip: "Unknown diameter",
     hint: /one of these claims is Unknown/,
@@ -155,6 +162,7 @@ const FILTERS: {
   },
   {
     name: "one company",
+    filter: "companies",
     on: (s) => s.setCompanies(["Alder Gas Co."]),
     chip: "Alder Gas Co.",
     hint: /owned by Alder Gas Co\./,
@@ -165,6 +173,7 @@ const FILTERS: {
   },
   {
     name: "two companies",
+    filter: "companies",
     on: (s) => s.setCompanies(["Alder Gas Co.", "Birch & Sons"]),
     chip: "2 companies",
     hint: /owned by Alder Gas Co\., Birch & Sons/,
@@ -175,6 +184,7 @@ const FILTERS: {
   },
   {
     name: "built between",
+    filter: "built",
     on: (s) => s.setBuilt(1925, 1940),
     chip: "Built 1925 to 1940",
     hint: /built in these years/,
@@ -185,6 +195,7 @@ const FILTERS: {
   },
   {
     name: "built from",
+    filter: "built",
     on: (s) => s.setBuilt(1930, null),
     chip: "Built 1930 or later",
     hint: /built in these years/,
@@ -195,6 +206,7 @@ const FILTERS: {
   },
   {
     name: "built to",
+    filter: "built",
     on: (s) => s.setBuilt(null, 1940),
     chip: "Built 1940 or earlier",
     hint: /built in these years/,
@@ -205,6 +217,7 @@ const FILTERS: {
   },
   {
     name: "added",
+    filter: "added",
     on: (s) => s.setAdded("2026-10-01", "2026-10-31"),
     chip: "Added: ",
     hint: /added to Lineage on these days/,
@@ -215,6 +228,7 @@ const FILTERS: {
   },
   {
     name: "diameter",
+    filter: "diameters",
     on: (s) => s.setDiameters(["6 in"]),
     chip: "Diameter 6 in",
     hint: /cited diameters/,
@@ -225,6 +239,7 @@ const FILTERS: {
   },
   {
     name: "first shown by one edition",
+    filter: "first-shown-by",
     on: (s) => s.setFirstSeenEditions(["ed-1931"]),
     chip: "First shown by the 1931 edition",
     hint: /first shown by the 1931 edition/,
@@ -235,6 +250,7 @@ const FILTERS: {
   },
   {
     name: "first shown by two editions",
+    filter: "first-shown-by",
     on: (s) => s.setFirstSeenEditions(["ed-1931", "ed-1937"]),
     chip: "First shown by 2 editions",
     hint: /the 1931 edition, the 1937 edition/,
@@ -245,6 +261,7 @@ const FILTERS: {
   },
   {
     name: "traced by one person",
+    filter: "traced-by",
     on: (s) => s.setTracers([ANN.id]),
     chip: "Traced by Ann Example",
     hint: /traced by Ann Example/,
@@ -255,6 +272,7 @@ const FILTERS: {
   },
   {
     name: "traced by two people",
+    filter: "traced-by",
     on: (s) => s.setTracers([ANN.id, BOB.id]),
     chip: "Traced by 2 people",
     hint: /Ann Example, Bob Example/,
@@ -265,6 +283,7 @@ const FILTERS: {
   },
   {
     name: "one state",
+    filter: "states",
     on: (s) => s.setStates(["Georgia"]),
     chip: "Georgia",
     hint: /run through Georgia/,
@@ -275,6 +294,7 @@ const FILTERS: {
   },
   {
     name: "two states",
+    filter: "states",
     on: (s) => s.setStates(["Georgia", "Alabama"]),
     chip: "2 states",
     hint: /run through Georgia, Alabama/,
@@ -285,6 +305,7 @@ const FILTERS: {
   },
   {
     name: "length between",
+    filter: "length",
     on: (s) => s.setLength(5, 500),
     chip: "5 to 500 km",
     hint: /measured along the route/,
@@ -295,6 +316,7 @@ const FILTERS: {
   },
   {
     name: "length from",
+    filter: "length",
     on: (s) => s.setLength(100, null),
     chip: "100 km or longer",
     hint: /measured along the route/,
@@ -305,6 +327,7 @@ const FILTERS: {
   },
   {
     name: "length to",
+    filter: "length",
     on: (s) => s.setLength(null, 50),
     chip: "50 km or shorter",
     hint: /measured along the route/,
@@ -315,6 +338,7 @@ const FILTERS: {
   },
   {
     name: "proposed end, part",
+    filter: "proposed-end",
     on: (s) => s.setProposedEnd(["cut"]),
     chip: "Proposed end: part of it",
     hint: /a tool proposes an end for/,
@@ -325,6 +349,7 @@ const FILTERS: {
   },
   {
     name: "proposed end, whole or part",
+    filter: "proposed-end",
     on: (s) => s.setProposedEnd(["end", "cut"]),
     chip: "Proposed end: the whole section or part of it",
     hint: /a tool proposes an end for/,
@@ -346,6 +371,11 @@ beforeEach(() => {
 })
 
 describe("filters: each filter's chip", () => {
+  it("has a row for every filter in filters.ts", () => {
+    const covered = new Set(FILTERS.map((row) => row.filter))
+    expect(FILTER_KEYS.filter((key) => !covered.has(key))).toEqual([])
+  })
+
   it.each(FILTERS)("$name: shown, counted, and taken off", async (filter) => {
     const user = userEvent.setup()
     await renderPanels()

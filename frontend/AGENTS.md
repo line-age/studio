@@ -486,7 +486,8 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   `screens/studio/filters.ts` (when it is on, what turns it off, its chip, what it
   asks of a section, whether it pauses on Pipelines); the store's "filters on" and
   "clear all", the chips and the criteria read it. Adding a filter: its fields and
-  setter in the store, its words in `url-state.ts`, an entry in `filters.ts`, its
+  setter in the store, its words in `url-state.ts`, its key in `FILTER_KEYS` and an
+  entry in `filters.ts` (tests fail until both, and a test row, exist), its
   control in `panels/filters-panel.tsx` (controls in `filter-controls.tsx`, options
   and "which groups show" in `filter-options.ts`), and a row in `FILTERS` in
   `filters-behaviour.test.tsx`. Traced by is a fifth of them
