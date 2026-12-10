@@ -48,7 +48,7 @@ export const agentStep = z.object({
 export type AgentStep = z.infer<typeof agentStep>
 
 /** The fixed rules a lead is found by (studio/agent/src/answer/schemas.py, LeadRule). */
-export const leadRule = z.enum([
+const leadRule = z.enum([
   "neighbour_source",
   "neighbour_owner",
   "pipeline_claims",
@@ -140,7 +140,7 @@ export type ChangeOffer = z.infer<typeof changeOffer>
  * nothing. search and add: the Agent answers with the search card or the
  * change card. show: Studio selects the section. set: Studio opens Edit.
  */
-export const wayOn = z.object({
+const wayOn = z.object({
   id: z.string(),
   kind: z.enum(["search", "add", "show", "set"]),
   /** The button's words, the Agent's: "Search our sources for the owner". */
