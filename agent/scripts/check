@@ -6,4 +6,6 @@ set -eu
 cd "$(dirname "$0")/.."
 uv run ruff check .
 uv run ruff format --check .
+uv run deadcode src evals tests serve.py graph.py
+uv run deptry .
 uv run pytest -q

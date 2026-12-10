@@ -9,10 +9,6 @@ from pathlib import Path
 # The service's folder (agent/), where .env, contract/ and data/ live.
 ROOT = Path(__file__).resolve().parents[2]
 
-# The one conversation every browser on a Studio opens, until Studio has sign-in.
-# A fixed UUID so a reload, a second browser and "Clear chat" all name the same thread.
-SHARED_THREAD_ID = "5d1f0c1e-7a57-4c0d-9e61-a6e17d10a9e7"
-
 MAX_QUESTION_CHARS = 4000
 
 # The most years one cite search reads (owner, 2026-11-14): about 104 weekly issues.

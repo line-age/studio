@@ -276,7 +276,7 @@ frontend-image, agent-check, agent-image, dependency-review.
 | Command | Does |
 | --- | --- |
 | `uv sync` | Install |
-| `scripts/check` | Everything CI runs: lint, format, offline tests. Free. Run it when a change is done |
+| `scripts/check` | Everything CI runs: lint, format, dead code, dependencies, offline tests. Free. Run it when a change is done |
 | `uv run ruff check . && uv run ruff format --check .` | Lint and format check |
 | `uv run pytest -q` | Offline tests. Free; runs in CI |
 | `uv run pytest -q --cov=src --cov-branch` | The same, with line and branch coverage |
@@ -374,8 +374,8 @@ Measured with `@langchain/react` 1.2.14 `useStream` against `langgraph dev`
   threadId })`. The proxy strips `/agent` and adds nothing: the service takes no token.
 - **One thread per person.** A signed-in person opens their own thread, whose id is a
   hash of their login (`threadIdFor` in `frontend/src/data/agent/use-agent.ts`); with
-  nobody signed in, Studio opens the shared one (`SHARED_THREAD_ID`, in Studio and in
-  `src/agent/config.py`). The service does not check whose a thread is yet (sign-in plan,
+  nobody signed in, Studio opens the shared one (`SHARED_THREAD_ID` in
+  `frontend/src/data/agent/use-agent.ts`). The service does not check whose a thread is yet (sign-in plan,
   step 4). Create it with `threads.create({ threadId, ifExists: "do_nothing" })`. Opening
   a thread that does not exist is a 404, so create before the hook mounts.
 - **Streaming.** Events arrive through the Vite proxy as they are sent, not in one piece.

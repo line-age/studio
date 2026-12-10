@@ -78,8 +78,6 @@ StatementKind = Literal[
 FIXED_KINDS: frozenset[str] = frozenset(
     {"refusal", "greeting", "failure", "not_implemented", "help", "changed"}
 )
-# Kinds that must rest on something read from store in this run.
-GROUNDED_KINDS: frozenset[str] = frozenset({"fact", "unknown", "set", "reading"})
 
 
 class _Strict(BaseModel):

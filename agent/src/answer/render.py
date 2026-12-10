@@ -168,7 +168,6 @@ TRACER_SLOT = "{tracer}"
 HELP_LINES = {k.split("_", 1)[1]: k for k in FIXED_LINES if k.startswith(("why_", "help_"))} | {
     "capabilities": "capabilities"
 }
-WHY_TOPICS = tuple(k.removeprefix("why_") for k in FIXED_LINES if k.startswith("why_"))
 NOT_IMPLEMENTED_TOPICS = tuple(
     k.removeprefix("not_implemented_") for k in FIXED_LINES if k.startswith("not_implemented_")
 )

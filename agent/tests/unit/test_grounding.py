@@ -283,12 +283,6 @@ def test_two_values_in_one_sentence_each_carry_their_own_source(world):
     ]
 
 
-def render_value(read, claim_id):
-    from src.answer.render import value_words
-
-    return value_words(read.claims[claim_id])
-
-
 def test_a_sentence_about_what_a_claim_rests_on_is_a_fact(world):
     read = read_of(world, "s02")
     ref = {"key": "c1", "type": "claim", "id": claim(world, "s02", "owner")}

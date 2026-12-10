@@ -29,8 +29,6 @@ from src.worked_out.context import (
 )
 
 ATTRIBUTES = ("name", "owner", "operator", "diameter")
-# What each sentence is about, as the model is shown it.
-TOPICS = (*ATTRIBUTES, "first_map", "length", "pipeline", "touching", "states", "towns")
 
 
 class Section:

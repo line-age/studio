@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "The Agent that answers Lineage Studio's chat: reads store, says only what it read"
 requires-python = ">=3.12"
 dependencies = [
-    "deepagents==0.7.38",
+    "anthropic>=2.8.0",
     "httpx>=0.28",
     "langchain>=1.5,<2.0",
     "langchain-anthropic>=1.0,<2.0",
@@ -14,10 +14,13 @@ dependencies = [
     "pydantic>=2.10",
     "python-dotenv>=1.0",
     "rapidfuzz>=3.14.7",
+    "typing-extensions>=4.16.0",
 ]
 
 [dependency-groups]
 dev = [
+    "deadcode>=2.7.0",
+    "deptry>=0.25.1",
     "jsonschema>=4.26.0",
     "langgraph-cli[inmem]>=0.4",
     "pytest>=8.3",
@@ -36,3 +39,41 @@ line-length = 100
 
 [tool.ruff.lint]
 extend-select = ["I", "B", "BLE", "UP"]
+
+# Dead code (scripts/check): what deadcode cannot see as used is kept here, each with why.
+[tool.deadcode]
+# Code the tests use counts as used, as it does for the frontend's knip.
+# Read by name, not called: a pydantic model's or TypedDict's fields (its data
+# shape) and LangGraph state fields; the methods and attributes a framework
+# calls or reads by name (HTMLParser's handle_*, a chat model's _generate,
+# _llm_type, bind and bind_tools, a callback handler's on_*, an HTTP handler's
+# do_GET and log_message, a server's request_queue_size).
+ignore-bodies-if-inherits-from = [
+    "BaseModel",
+    "TypedDict",
+    "MessagesState",
+    "HTMLParser",
+    "BaseChatModel",
+    "GenericFakeChatModel",
+    "BaseCallbackHandler",
+    "BaseHTTPRequestHandler",
+    "ThreadingHTTPServer",
+    "ScriptedModel",
+]
+# Named, where deadcode cannot see the reason: the eval Case's fields are read from
+# case files (a frozen dataclass, so the decorator is a call it does not match);
+# Watching (tests/cite/test_search_flow.py) is a chat model fake whose base class is
+# computed, so its bind_tools is the framework's to call.
+ignore-bodies-of = ["Case", "Watching"]
+# pytest runs these by name or on its own: autouse fixtures nothing names.
+ignore-if-decorated-with = ["pytest.fixture"]
+ignore-names = [
+    "_offline",  # autouse fixtures in tests/conftest.py and tests/cite/conftest.py
+    "request_queue_size",  # sets the standard library's ThreadingHTTPServer backlog
+]
+
+# Dependencies (scripts/check): what deptry cannot see is kept here, each with why.
+[tool.deptry.per_rule_ignores]
+# The eval experiment script (evals/cite/experiment.py) is dev tooling, never in the
+# image, so its progress bars stay dev dependencies.
+DEP004 = ["rich", "tqdm"]

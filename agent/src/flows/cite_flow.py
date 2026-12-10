@@ -19,7 +19,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from src.answer.render import Read, feature_name, one_full_stop, value_words
+from src.answer.render import Read, one_full_stop, value_words
 from src.answer.schemas import (
     DraftStatement,
     Finding,
@@ -663,7 +663,3 @@ def latest_section(cite: dict[str, Any]) -> str | None:
         return cite["pending"]["section_id"]
     runs = cite.get("runs") or []
     return runs[-1]["section_id"] if runs else None
-
-
-def subject_of(feature: dict[str, Any] | None) -> str:
-    return feature_name(feature) if feature else "the section"
