@@ -182,7 +182,7 @@ function Running({ index }: { index: number }) {
           ...(card.current?.querySelectorAll<HTMLElement>("button") ?? []),
         ]
         if (buttons.length === 0) return
-        const at = buttons.indexOf(document.activeElement as HTMLElement)
+        const at = buttons.findIndex((b) => b === document.activeElement)
         const to = event.shiftKey
           ? at <= 0
             ? buttons.length - 1

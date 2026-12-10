@@ -89,10 +89,12 @@ export function AgentChangeCard({
   const shown: Shown = local.state !== "waiting" ? local : (recorded ?? local)
   const detail = "detail" in shown ? shown.detail : undefined
   const isEdit = offer.kind === "edit"
-  const by: DecisionBy =
-    shown.state in OUTCOME
-      ? (OUTCOME[shown.state as OutcomeState].by ?? "you")
-      : "you"
+  // What came of it, once it is no longer waiting or saving.
+  const outcome =
+    shown.state === "waiting" || shown.state === "saving"
+      ? null
+      : OUTCOME[shown.state]
+  const by: DecisionBy = outcome?.by ?? "you"
 
   const report = async (state: OutcomeState, detail?: string) => {
     setLocal({ state, ...(detail ? { detail } : {}) })
@@ -142,8 +144,6 @@ export function AgentChangeCard({
       : pipelineLabel(pipeline)
     : null
   const busy = cards.report === null
-  const outcome =
-    shown.state in OUTCOME ? OUTCOME[shown.state as OutcomeState] : null
 
   return (
     <DecisionCard by={by} label={title}>

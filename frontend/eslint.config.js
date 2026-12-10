@@ -42,12 +42,25 @@ export default defineConfig([
     },
   },
   {
-    // In the app, a value that may be missing is checked, not asserted present.
+    // In the app, a value that may be missing is checked, not asserted present,
+    // and a type is narrowed or parsed, not asserted.
     // A test asserting on what it just set up may use `!`.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/**/*.test.{ts,tsx}", "src/**/*.stories.tsx", "src/test/**"],
+    // components/ui is shadcn's code, kept as shadcn writes it.
+    ignores: [
+      "src/**/*.test.{ts,tsx}",
+      "src/**/*.stories.tsx",
+      "src/test/**",
+      "src/components/ui/**",
+    ],
     rules: {
       "@typescript-eslint/no-non-null-assertion": "error",
+      // A cast is a claim the compiler cannot check: narrow, parse (zod) or
+      // keep one with its reason. `as const` is not a cast.
+      "@typescript-eslint/consistent-type-assertions": [
+        "error",
+        { assertionStyle: "never" },
+      ],
     },
   },
 ])

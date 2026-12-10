@@ -195,7 +195,7 @@ async function read(at: Lane, ids: string[]) {
     answer = await at.read(ids, signal)
   } catch (e) {
     error =
-      (e as { name?: unknown } | null)?.name === "TimeoutError"
+      e instanceof Error && e.name === "TimeoutError"
         ? "Store took too long to answer."
         : e instanceof Error
           ? e.message

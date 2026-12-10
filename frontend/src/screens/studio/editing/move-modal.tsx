@@ -157,7 +157,7 @@ export function MoveModal({
                 aria-labelledby="move-to"
                 value={choice}
                 onValueChange={(value) => {
-                  const next = value as string
+                  const next = String(value)
                   if (next !== choice) key.current = actionKey()
                   setChoice(next)
                   clearFailure()

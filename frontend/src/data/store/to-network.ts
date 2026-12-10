@@ -1,3 +1,5 @@
+import { z } from "zod"
+
 import {
   GAS_WORDS,
   SIZE_FACTS,
@@ -163,7 +165,7 @@ export function attributeStoreKey(attribute: string): string | null {
 }
 
 const isRole = (role: string): role is Role =>
-  (citationRoles as readonly string[]).includes(role)
+  citationRoles.some((known) => known === role)
 
 /** A map reading: the sheet shows the line or leaves it out. */
 const isMapReading = (c: StoreCitation) =>
@@ -333,27 +335,36 @@ const lastSeenWords = (years: readonly number[], gone: number | null) =>
     ? `${Math.max(...years)} edition, not on ${gone}`
     : null
 
+// A point is two ordinates or more (store may carry a third).
+const point = z.array(z.number()).min(2)
+const lineShape = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("LineString"), coordinates: z.array(point) }),
+  z.object({
+    type: z.literal("MultiLineString"),
+    coordinates: z.array(z.array(point)),
+  }),
+])
+
 /**
  * [x, y] pairs only: store may carry a third ordinate, the map does not.
  * `onePart`: a multi of one line is that line. Store's list sends every row
  * as a multi; the route it was made from is kept as it was traced.
  */
 function lineGeometry(geom: unknown, featureId: string, onePart = false) {
-  const g = geom as { type?: string; coordinates?: unknown } | null
-  const flat = (line: unknown) =>
-    (line as number[][]).map(([x, y]) => [x, y] as [number, number])
-  try {
-    if (g?.type === "LineString") {
-      return { type: "LineString" as const, coordinates: flat(g.coordinates) }
+  const g = lineShape.safeParse(geom)
+  const flat = (line: number[][]) =>
+    line.map(([x, y]): [number, number] => [x, y])
+  if (g.success && g.data.type === "LineString") {
+    return {
+      type: "LineString" as const,
+      coordinates: flat(g.data.coordinates),
     }
-    if (g?.type === "MultiLineString") {
-      const lines = (g.coordinates as unknown[]).map(flat)
-      return onePart && lines.length === 1
-        ? { type: "LineString" as const, coordinates: lines[0] }
-        : { type: "MultiLineString" as const, coordinates: lines }
-    }
-  } catch {
-    // Falls through to the error below.
+  }
+  if (g.success && g.data.type === "MultiLineString") {
+    const lines = g.data.coordinates.map(flat)
+    return onePart && lines.length === 1
+      ? { type: "LineString" as const, coordinates: lines[0] }
+      : { type: "MultiLineString" as const, coordinates: lines }
   }
   throw new StoreError(
     "unreadable",

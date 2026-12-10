@@ -175,6 +175,7 @@ export function StudioMap({ token }: { token: string }) {
       }
       // Not in Mapbox's public API; without it the map falls back to
       // drawing a frame late, which is only the flicker again.
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a private method, checked before it is called
       const drawNow = (map as unknown as { _render?: (now: number) => void })
         ._render
       if (typeof drawNow === "function") drawNow.call(map, performance.now())
@@ -248,15 +249,12 @@ export function StudioMap({ token }: { token: string }) {
       return { longitude: center[0], latitude: center[1], zoom }
     }
     const open = useStudio.getState().fit?.bounds ?? initialBounds
-    return open
-      ? {
-          bounds: [
-            [open[0], open[1]],
-            [open[2], open[3]],
-          ] as [[number, number], [number, number]],
-          fitBoundsOptions: { padding: 64, maxZoom: 11 },
-        }
-      : { longitude: 0, latitude: 0, zoom: 1 }
+    if (!open) return { longitude: 0, latitude: 0, zoom: 1 }
+    const bounds: [[number, number], [number, number]] = [
+      [open[0], open[1]],
+      [open[2], open[3]],
+    ]
+    return { bounds, fitBoundsOptions: { padding: 64, maxZoom: 11 } }
   })
 
   // A selection made in a list asks the map to show it.
@@ -454,7 +452,7 @@ export function StudioMap({ token }: { token: string }) {
   // While picking, what the person is working on stands out: the pipeline's
   // own sections and the ones added. The rest of the network is dimmed.
   const focusFilter = useMemo(
-    () => [
+    (): ExpressionSpecification => [
       "in",
       ["get", "id"],
       [
@@ -472,7 +470,7 @@ export function StudioMap({ token }: { token: string }) {
     [draft, network]
   )
   const lineOpacity: ExpressionSpecification | number = draft
-    ? ["case", focusFilter as ExpressionSpecification, 1, 0.35]
+    ? ["case", focusFilter, 1, 0.35]
     : 1
   const removedFilter = useMemo(
     () => ["in", ["get", "id"], ["literal", draft ? [...draft.remove] : []]],

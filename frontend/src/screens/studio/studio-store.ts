@@ -17,6 +17,7 @@ import {
   type FilterState,
 } from "./filters"
 import { openingNetwork } from "@/data/load-network"
+import { keysOf } from "@/lib/records"
 
 /*
  * What the person has chosen on the Studio screen. Data lives in the network
@@ -123,6 +124,10 @@ export interface ViewSaid {
 }
 
 /** The map tool in hand. Select clicks sections; Lasso draws a loop round them. */
+
+/** No pipeline selected as a whole: typed so a store field can hold one. */
+const NO_PIPELINE: string | null = null
+
 export type MapTool = "select" | "lasso"
 
 /** The citation pop-up's open claim. */
@@ -427,7 +432,7 @@ const selected = (ids: Iterable<string>) => {
     selection,
     selectedSectionId: selection.size === 1 ? [...selection][0] : null,
     // Any other way of selecting is not "this pipeline as a whole".
-    selectedPipelineId: null as string | null,
+    selectedPipelineId: NO_PIPELINE,
   }
 }
 
@@ -864,8 +869,6 @@ export function chatViewStands(
   const now = filterState(s)
   return (
     selection === s.selection &&
-    (Object.keys(filters) as (keyof FilterState)[]).every(
-      (key) => filters[key] === now[key]
-    )
+    keysOf(filters).every((key) => filters[key] === now[key])
   )
 }

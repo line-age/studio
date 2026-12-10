@@ -3,6 +3,7 @@ import { attributeStoreKey } from "./to-network"
 import {
   claimIdsOf,
   correctClaim,
+  idsOf,
   postBundle,
   SYSTEM,
   type Bundle,
@@ -248,11 +249,7 @@ export async function correctOnStore(
     sources,
     citations: [...citations, citation],
   })
-  const ids =
-    answer && typeof answer === "object" && "ids" in answer
-      ? (answer as { ids: Record<string, unknown> }).ids
-      : {}
-  const citationId = ids?.["citation-0"]
+  const citationId = idsOf(answer)["citation-0"]
   if (citationId == null) {
     throw new Error("Couldn't save. Nothing was changed.")
   }

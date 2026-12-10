@@ -34,7 +34,12 @@ function load(): State[] {
   if (cache) return cache
   type Topo = Parameters<typeof feature>[0]
   type Obj = Parameters<typeof feature>[1]
+  // A JSON import is typed by its values, not as the TopoJSON it is, and
+  // feature() answers a Feature or a collection by what the object holds:
+  // us-atlas's states object is a collection of named (multi)polygons.
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
   const topology = states as unknown as Topo & { objects: { states: Obj } }
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
   const collection = feature(
     topology,
     topology.objects.states
@@ -43,9 +48,9 @@ function load(): State[] {
     const g = f.geometry
     const polygons =
       g.type === "Polygon"
-        ? [g.coordinates as Ring[]]
+        ? [g.coordinates]
         : g.type === "MultiPolygon"
-          ? (g.coordinates as Ring[][])
+          ? g.coordinates
           : []
     if (polygons.length === 0 || !f.properties) return []
     let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity]
@@ -57,13 +62,8 @@ function load(): State[] {
         north = Math.max(north, lat)
       }
     }
-    return [
-      {
-        name: f.properties.name,
-        bounds: [west, south, east, north] as State["bounds"],
-        polygons,
-      },
-    ]
+    const bounds: State["bounds"] = [west, south, east, north]
+    return [{ name: f.properties.name, bounds, polygons }]
   })
   cache = loaded
   return loaded

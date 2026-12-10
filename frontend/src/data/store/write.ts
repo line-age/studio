@@ -13,7 +13,17 @@
  */
 
 import { GAS_WORDS, type NetworkWords } from "@/data/network-words"
+import { z } from "zod"
+
 import { studioFetch } from "../session"
+
+const bundleAnswer = z.object({ ids: z.record(z.string(), z.unknown()) })
+
+/** The ids a bundle's answer gives for its refs ("claim-0"…), or none. */
+export function idsOf(answer: unknown): Record<string, unknown> {
+  const read = bundleAnswer.safeParse(answer)
+  return read.success ? read.data.ids : {}
+}
 
 const BASE = "/store"
 export const SYSTEM = "studio"
@@ -140,17 +150,22 @@ export function placeBundle(
  * must not clash: each builder names its own.
  */
 export function mergeBundles(...parts: readonly Bundle[]): Bundle {
+  const all = <T>(rows: (part: Bundle) => readonly T[] | undefined): T[] =>
+    parts.flatMap((part) => rows(part) ?? [])
   const merged: Bundle = {}
-  for (const part of parts) {
-    for (const key of Object.keys(part) as (keyof Bundle)[]) {
-      const rows = part[key]
-      if (!rows || rows.length === 0) continue
-      ;(merged[key] as unknown[]) = [
-        ...((merged[key] as unknown[]) ?? []),
-        ...rows,
-      ]
-    }
-  }
+  // A kind of row no part has is left out, as store reads it.
+  const sources = all((p) => p.sources)
+  if (sources.length > 0) merged.sources = sources
+  const citations = all((p) => p.citations)
+  if (citations.length > 0) merged.citations = citations
+  const claims = all((p) => p.claims)
+  if (claims.length > 0) merged.claims = claims
+  const features = all((p) => p.features)
+  if (features.length > 0) merged.features = features
+  const reviews = all((p) => p.reviews)
+  if (reviews.length > 0) merged.reviews = reviews
+  const links = all((p) => p.links)
+  if (links.length > 0) merged.links = links
   return merged
 }
 
@@ -240,7 +255,7 @@ export async function post(path: string, body: unknown): Promise<unknown> {
   if (!response.ok) {
     const detail =
       json && typeof json === "object" && "detail" in json
-        ? String((json as { detail: unknown }).detail)
+        ? String(json.detail)
         : ""
     throw new WriteError(writeErrorKind(response.status, detail), detail)
   }
@@ -249,11 +264,7 @@ export async function post(path: string, body: unknown): Promise<unknown> {
 
 /** The claim ids a bundle's answer gives for its claim refs ("claim-0"…). */
 export function claimIdsOf(answer: unknown): string[] {
-  const ids =
-    answer && typeof answer === "object" && "ids" in answer
-      ? (answer as { ids: Record<string, unknown> }).ids
-      : {}
-  return Object.entries(ids ?? {})
+  return Object.entries(idsOf(answer))
     .filter(([ref]) => ref.startsWith("claim-"))
     .map(([, id]) => String(id))
 }
@@ -287,7 +298,7 @@ export async function correctClaim(
   })
   const id =
     answer && typeof answer === "object" && "replaced_by_claim_id" in answer
-      ? (answer as { replaced_by_claim_id: unknown }).replaced_by_claim_id
+      ? answer.replaced_by_claim_id
       : null
   return id == null ? null : String(id)
 }
