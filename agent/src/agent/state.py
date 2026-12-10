@@ -1,5 +1,9 @@
 """What the graph keeps in a thread."""
 
+# pyright: reportMissingTypeStubs=false
+# (langgraph ships py.typed, but its namespace is shared by several distributions, so
+# strict mode reports langgraph.graph as having no stubs. Its own annotations still check.)
+
 from typing import Any
 
 from langgraph.graph import MessagesState

@@ -13,7 +13,7 @@ class Prefetched:
 
     def __init__(self, store: StoreClient, ids: list[str]) -> None:
         self._store = store
-        self._got: dict[str, Any] = {}
+        self._got: dict[str, dict[str, Any] | StoreError] = {}
         self._fetch(ids)
         # The pipelines those sections are in: the model would read them next, for any
         # attribute a section does not hold. Read now, in the same parallel step.
@@ -44,7 +44,7 @@ class Prefetched:
         """The store underneath, which outlives a question (context.py caches by it)."""
         return self._store
 
-    def _try(self, fid: str) -> Any:
+    def _try(self, fid: str) -> dict[str, Any] | StoreError:
         try:
             return self._store.feature(fid)
         except StoreError as error:

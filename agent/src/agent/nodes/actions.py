@@ -1,6 +1,12 @@
 """The person's buttons: Propose, Search, what came of a card, Start fresh and a way on.
 No model."""
 
+# pyright: reportMissingTypeStubs=false
+# (langgraph ships py.typed, but its namespace is shared by several distributions, so
+# strict mode reports langgraph.graph as having no stubs. Its own annotations still check.)
+
+from typing import Any
+
 from langchain_core.messages import AIMessage, RemoveMessage
 from langgraph.graph.message import REMOVE_ALL_MESSAGES
 
@@ -12,7 +18,7 @@ from src.agent.state import AgentState
 from src.answer.render import FIXED_LINES, feature_name
 from src.answer.schemas import Answer, CitationRequest, Ref, Statement, StatementKind
 from src.clients import store_writer
-from src.clients.store_client import StoreError, objects_in
+from src.clients.store_client import StoreError, object_in, objects_in
 from src.flows import change_flow, cite_flow, cite_input
 from src.flows.cite_networks import cite_network
 from src.tools.views import with_merged
@@ -23,28 +29,28 @@ from src.worked_out.places import towns_along
 def _cards_in(state: AgentState) -> set[str]:
     """The ids of every card in this thread: change and search offers, changes to the
     view, and the handles of what cite found."""
-    ids = set(((state.get("cite") or {}).get("findings") or {}).keys())
+    ids = set(object_in(object_in(state, "cite"), "findings").keys())
     for m in state["messages"]:
         if not isinstance(m, AIMessage):
             continue
-        answer = (m.additional_kwargs or {}).get("answer") or {}
-        for st in answer.get("statements") or []:
+        answer = object_in(m.additional_kwargs, "answer")
+        for st in objects_in(answer, "statements"):
             for field in ("change", "search", "view"):
                 if st.get(field):
                     ids.add(st[field]["id"])
     return ids
 
 
-def propose(deps: Deps, state: AgentState) -> dict:
+def propose(deps: Deps, state: AgentState) -> dict[str, Any]:
     """The person pressed Propose on a finding: write it to store as a candidate claim.
     No model; code finds the finding, reads the section again and sends the bundle."""
     store, writer = deps.store, deps.writer
     message, action = pressed(state)
     seen = len(state["messages"])
     handle = (action.finding or "").strip().upper()
-    record = ((state.get("cite") or {}).get("findings") or {}).get(handle)
+    record = object_in(object_in(state, "cite"), "findings").get(handle)
 
-    def say(kind: StatementKind, text: str, refs: list[Ref] | None = None) -> dict:
+    def say(kind: StatementKind, text: str, refs: list[Ref] | None = None) -> dict[str, Any]:
         answer_ = Answer(statements=[Statement(kind=kind, text=text, refs=refs or [])])
         return finish(answer_, message, [], seen)
 
@@ -116,7 +122,7 @@ def propose(deps: Deps, state: AgentState) -> dict:
     return say("proposed", text, refs)
 
 
-def outcome(state: AgentState) -> dict:
+def outcome(state: AgentState) -> dict[str, Any]:
     """The person's press on a card, reported by Studio once it is done: recorded in
     the thread so every reader sees the card's state. No model, nothing written; a
     change was already made by Studio, as the person."""
@@ -130,17 +136,17 @@ def outcome(state: AgentState) -> dict:
     return finish(Answer(statements=[line]), message, [], seen)
 
 
-def search(deps: Deps, state: AgentState) -> dict:
+def search(deps: Deps, state: AgentState) -> dict[str, Any]:
     """The person pressed Search on a search offer: start the search it offered, as
     the thread keeps it (Studio sends only its id). No model."""
     message, action = pressed(state)
     seen = len(state["messages"])
     offer_id = action.offer or ""
-    cite_state = dict(state.get("cite") or {})
-    offers = dict(cite_state.get("offers") or {})
+    cite_state = dict(object_in(state, "cite"))
+    offers = dict(object_in(cite_state, "offers"))
     job = offers.get(offer_id)
 
-    def say(text: str) -> dict:
+    def say(text: str) -> dict[str, Any]:
         return finish(Answer(statements=[Statement(kind="refusal", text=text)]), message, [], seen)
 
     if job is None:
@@ -169,7 +175,7 @@ def search(deps: Deps, state: AgentState) -> dict:
     return {**out, "cite_job": {**job, "offer": offer_id}}
 
 
-def fresh_start(state: AgentState) -> dict:
+def fresh_start(state: AgentState) -> dict[str, Any]:
     """The person pressed Start fresh: every message goes, what cite found stays (its
     findings by handle, earlier searches, a request waiting for towns), so Propose and
     steering still work. No model, nothing written to store."""
@@ -185,17 +191,17 @@ def fresh_start(state: AgentState) -> dict:
     }
 
 
-def way(deps: Deps, state: AgentState) -> dict:
+def way(deps: Deps, state: AgentState) -> dict[str, Any]:
     """The person pressed a way on under an answer (Figma section 34): answer with the
     card that acts, as the thread keeps the way (Studio sends only its id). Search
     brings the search card, never a search; Add brings the change card. No model,
     nothing spent or written."""
     message, action = pressed(state)
     seen = len(state["messages"])
-    cite_state = dict(state.get("cite") or {})
-    kept = (cite_state.get("ways") or {}).get(action.offer or "")
+    cite_state = dict(object_in(state, "cite"))
+    kept = object_in(cite_state, "ways").get(action.offer or "")
 
-    def say(statement: Statement) -> dict:
+    def say(statement: Statement) -> dict[str, Any]:
         return {**finish(Answer(statements=[statement]), message, [], seen), "cite": cite_state}
 
     if kept is None:
@@ -232,7 +238,7 @@ def way(deps: Deps, state: AgentState) -> dict:
 
 
 def _names(deps: Deps, ids: list[str]) -> dict[str, str]:
-    out = {}
+    out: dict[str, str] = {}
     for fid in dict.fromkeys(ids):
         try:
             out[fid] = feature_name(deps.store.feature(fid))

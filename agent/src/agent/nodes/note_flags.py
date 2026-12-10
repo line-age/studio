@@ -9,6 +9,7 @@ from src.agent import flags
 from src.agent.deps import Deps
 from src.agent.question import last_message, question_of
 from src.agent.state import AgentState
+from src.clients.store_client import object_in
 
 
 def _attached(state: AgentState) -> list[str]:
@@ -32,7 +33,7 @@ def note_flags(deps: Deps, state: AgentState, config: RunnableConfig) -> dict[st
         flags.write(
             deps.flags_log,
             found,
-            thread=(config.get("configurable") or {}).get("thread_id"),
+            thread=object_in(config, "configurable").get("thread_id"),
             question=state.get("answers"),
             attached=_attached(state),
         )

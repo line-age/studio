@@ -5,20 +5,27 @@ import time
 import uuid
 from typing import Any
 
+from langchain_core.messages import HumanMessage
+
 from src.agent import flags
 from src.agent.deps import Deps
 from src.agent.question import people_words
-from src.agent.reply import STORE_FAILURES, finish, replace_reply
+from src.agent.reply import STORE_FAILURES, Steps, finish, replace_reply
 from src.agent.state import AgentState
-from src.answer.render import FIXED_LINES
-from src.answer.schemas import Answer, Ref, RuledOut, SearchOffer, Statement, YearsBasis
+from src.answer.render import FIXED_LINES, Read
+from src.answer.schemas import Answer, Draft, Ref, RuledOut, SearchOffer, Statement, YearsBasis
 from src.clients.cite_service import CiteBusy, CiteService
-from src.clients.store_client import StoreError, objects_in
+from src.clients.store_client import StoreError, object_in, objects_in
 from src.config import CITE_STEPS
 from src.flows import change_flow, cite_flow, cite_input
 from src.flows.cite_result import CiteResult
 from src.tools.views import with_merged
 from src.worked_out import context
+
+
+def _pairs(value: Any) -> list[tuple[str, str]]:
+    """Ruled-out values as the thread keeps them: [attribute, value] lists in JSON."""
+    return [(a, v) for a, v in value or ()]
 
 
 def _replace_request(state: AgentState, line: str) -> list[Statement]:
@@ -77,7 +84,7 @@ def ask_of(job: dict[str, Any]) -> cite_input.CiteAsk:
         attributes=job["attributes"],
         places=job["places"],
         years=tuple(job["years"]) if job.get("years") else None,
-        ruled_out=[tuple(r) for r in job.get("ruled_out") or []],
+        ruled_out=_pairs(job.get("ruled_out")),
         from_line=bool(job.get("from_line")),
     )
 
@@ -138,7 +145,7 @@ def offer_search(
     )
     cite_state["pending"] = None
     cite_state["offers"] = {
-        **(cite_state.get("offers") or {}),
+        **object_in(cite_state, "offers"),
         offer_id: {
             "section_id": verdict.section_id,
             "attributes": verdict.attributes,
@@ -153,11 +160,22 @@ def offer_search(
     return line
 
 
-def with_search(deps: Deps, state, draft, rendered, read, message, tools, seen, blocked, steps):
+def with_search(
+    deps: Deps,
+    state: AgentState,
+    draft: Draft,
+    rendered: Answer,
+    read: Read,
+    message: HumanMessage,
+    tools: list[str],
+    seen: int,
+    blocked: list[list[str]],
+    steps: Steps,
+) -> dict[str, Any]:
     """The checked answer asks for a search: the guard decides (plan D8), and the
     request's statement becomes code's line for what happens next."""
     store = deps.store
-    cite_state = dict(state.get("cite") or {})
+    cite_state = dict(object_in(state, "cite"))
     pairs = [
         (d, r)
         for d, r in zip(draft.statements, rendered.statements, strict=True)
@@ -181,7 +199,7 @@ def with_search(deps: Deps, state, draft, rendered, read, message, tools, seen, 
         [r for _, r in pairs],
         read,
         people_words(state["messages"]),
-        cite_state.get("findings") or {},
+        object_in(cite_state, "findings"),
         cite_state.get("runs") or [],
         gaps=gaps,
         pending=cite_state.get("pending"),
@@ -223,11 +241,11 @@ def _job(state: AgentState) -> dict[str, Any]:
     return job
 
 
-def start_cite_search(deps: Deps, state: AgentState) -> dict:
-    job = dict(state.get("cite_job") or {})
+def start_cite_search(deps: Deps, state: AgentState) -> dict[str, Any]:
+    job = dict(object_in(state, "cite_job"))
     ask = ask_of(job)
 
-    def stop(line: str) -> dict:
+    def stop(line: str) -> dict[str, Any]:
         return replace_reply(state, _replace_request(state, line), cite_job=None)
 
     given = _cite_input(deps, ask)
@@ -239,7 +257,7 @@ def start_cite_search(deps: Deps, state: AgentState) -> dict:
     except CiteBusy:
         return stop(cite_flow.CITE_LINES["busy"])
     window = section.get("search_window")
-    cite_state = dict(state.get("cite") or {})
+    cite_state = dict(object_in(state, "cite"))
     cite_state["runs"] = [
         *(cite_state.get("runs") or []),
         {
@@ -268,7 +286,7 @@ def start_cite_search(deps: Deps, state: AgentState) -> dict:
         else st
         for st in Answer.model_validate(state.get("answer")).statements
     ]
-    if job.get("offer") in (cite_state.get("offers") or {}):
+    if job.get("offer") in object_in(cite_state, "offers"):
         offers = dict(cite_state["offers"])
         offers[job["offer"]] = {**offers[job["offer"]], "ran": True}
         cite_state["offers"] = offers
@@ -280,7 +298,7 @@ def start_cite_search(deps: Deps, state: AgentState) -> dict:
     return out
 
 
-def follow_cite_search(deps: Deps, state: AgentState) -> dict:
+def follow_cite_search(deps: Deps, state: AgentState) -> dict[str, Any]:
     """One pass: wait a little for news from the search, then show it. The graph
     loops here until the search ends; each pass tells cite someone is still there."""
     run = _service(deps).get(_job(state)["run"])
@@ -310,12 +328,12 @@ def still_searching(deps: Deps, state: AgentState) -> str:
     return "report_cite_search" if run is None or run.done() else "follow_cite_search"
 
 
-def report_cite_search(deps: Deps, state: AgentState) -> dict:
+def report_cite_search(deps: Deps, state: AgentState) -> dict[str, Any]:
     store = deps.store
     job = _job(state)
     run = _service(deps).get(job["run"])
-    cite_state = dict(state.get("cite") or {})
-    findings = dict(cite_state.get("findings") or {})
+    cite_state = dict(object_in(state, "cite"))
+    findings = dict(object_in(cite_state, "findings"))
     feature_ref = Ref(type="feature", id=job["section_id"], label=job["subject"])
     outcome = "nothing came back"
     noted = flags.of_search(None, None, lost=True)

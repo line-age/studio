@@ -23,6 +23,15 @@ Every node and router has a name saying what it does: LangSmith shows each as a 
 the trace, and a router that is a lambda or a `partial` has no name ("Unnamed").
 """
 
+# pyright: reportUnknownMemberType=false, reportUnknownVariableType=false
+# (The edge with LangGraph: its own signatures carry Unknown, as CachePolicy[Unknown] and
+# BaseCheckpointSaver[Unknown], so every add_node, compile and create_agent reads as
+# partly unknown. What this file passes in and gets back is typed.)
+
+# pyright: reportMissingTypeStubs=false
+# (langgraph ships py.typed, but its namespace is shared by several distributions, so
+# strict mode reports langgraph.graph as having no stubs. Its own annotations still check.)
+
 from functools import partial
 from pathlib import Path
 from typing import Any

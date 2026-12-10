@@ -26,6 +26,7 @@ from urllib.parse import urlparse
 
 from src.answer.render import FIXED_LINES
 from src.answer.schemas import Answer
+from src.clients.store_client import objects_in
 from src.flows.cite_flow import CITE_LINES
 
 log = logging.getLogger(__name__)
@@ -136,7 +137,7 @@ def flag(kind: str, code: str, **detail: Any) -> dict[str, Any]:
 def of_blocked(blocked: list[list[str]]) -> list[dict[str, Any]]:
     """One flag per check that failed, per draft sent back. The draft itself (the
     "draft: " line the state keeps for traces) is never part of a flag."""
-    out = []
+    out: list[dict[str, Any]] = []
     for attempt, problems in enumerate(blocked, 1):
         codes = dict.fromkeys(blocked_code(p) for p in problems if not p.startswith("draft: "))
         out += [flag("blocked", code, attempt=attempt) for code in codes]
@@ -147,7 +148,7 @@ def of_answer(answer: dict[str, Any] | None) -> list[dict[str, Any]]:
     """Flags for what the answer says the Agent could not do."""
     if not answer:
         return []
-    out = []
+    out: list[dict[str, Any]] = []
     for statement in Answer.model_validate(answer).statements:
         if statement.kind in _FLAGGED_KINDS:
             key = _LINE_CODES.get(statement.text, "other")
@@ -177,8 +178,7 @@ def of_search(
             str(a.get("stage") or "other"),
             site=urlparse(str(a.get("url") or "")).hostname,
         )
-        for a in result.get("attempts") or []
-        if isinstance(a, dict)
+        for a in objects_in(result, "attempts")
     ]
     if result.get("status") != "ok":
         out.append(flag("search_ended", f"cite_{result.get('status')}"))

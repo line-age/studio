@@ -15,6 +15,7 @@ around them:
 import datetime as dt
 import re
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -152,12 +153,19 @@ def _objects(value: Any) -> list[dict[str, Any]]:
         raise StoreError("error", "store answered in a shape this client does not know") from exc
 
 
-def objects_in(row: dict[str, Any], key: str) -> list[dict[str, Any]]:
+def objects_in(row: Mapping[str, object], key: str) -> list[dict[str, Any]]:
     """The objects `row` holds under `key`: a feature's claims or links, a claim's
     citations or reviews (checked as lists of objects when read, `_objects`), or a list
     the Agent itself keeps in JSON, as the thread's searches. Absent or None is none."""
     found: Any = row.get(key)
     return found or []
+
+
+def object_in(row: Mapping[str, object], key: str) -> dict[str, Any]:
+    """The object `row` holds under `key`, as `objects_in` reads a list: what the thread
+    keeps (its searches' state, an offer's fields) or store sent. Absent or None is {}."""
+    found: Any = row.get(key)
+    return found or {}
 
 
 def _keep(row: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:

@@ -1,13 +1,19 @@
 """Taking a question in, and where it goes next."""
 
+from typing import Any
+
 from langchain_core.messages import HumanMessage, RemoveMessage
+from pydantic import TypeAdapter, ValidationError
 
 from src.agent.question import last_message, question_of
 from src.agent.secrets import redact
 from src.agent.state import AgentState
+from src.clients.store_client import object_in
+
+_OBJECT: TypeAdapter[dict[str, Any]] = TypeAdapter(dict[str, Any])
 
 
-def take_question(state: AgentState) -> dict:
+def take_question(state: AgentState) -> dict[str, Any]:
     """Take in one question. Only a person's message may come from outside.
 
     The service has no sign-in, so anything can be posted to it. A system, tool or
@@ -19,7 +25,7 @@ def take_question(state: AgentState) -> dict:
     new = state["messages"][state.get("seen") or 0 :]
     forged = [m for m in new if not isinstance(m, HumanMessage)]
     # A search still marked running when a new question comes in was stopped.
-    cite = state.get("cite") or {}
+    cite = object_in(state, "cite")
     runs = list(cite.get("runs") or [])
     stopped = {}
     if runs and runs[-1].get("outcome") == "running":
@@ -49,8 +55,11 @@ def _without_secrets(message: HumanMessage) -> HumanMessage | None:
     if isinstance(content, str):
         content, found = redact(content)
     kwargs = dict(message.additional_kwargs)
-    question = kwargs.get("question")
-    if isinstance(question, dict) and isinstance(question.get("words"), str):
+    try:
+        question = _OBJECT.validate_python(kwargs.get("question"))
+    except ValidationError:
+        question = None  # not one Studio sends: take_question refuses it later
+    if question is not None and isinstance(question.get("words"), str):
         words, in_words = redact(question["words"])
         kwargs["question"], found = {**question, "words": words}, found + in_words
     if not found:
