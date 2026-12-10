@@ -33,6 +33,9 @@ jobs:
     name: frontend-check
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The Playwright image has the browser and its system libraries: no apt step,
+    # which failed three times on 2026-12-10 when Ubuntu's mirror did not answer.
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -47,8 +50,6 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      # The stories run in a real browser.
-      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm check
       - run: pnpm build
 
@@ -109,6 +110,9 @@ jobs:
     name: frontend-e2e
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The Playwright image has the browser and its system libraries: no apt step,
+    # which failed three times on 2026-12-10 when Ubuntu's mirror did not answer.
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -122,7 +126,6 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       # A trace of each failed flow: open with `pnpm exec playwright show-trace`.
       - if: failure()
