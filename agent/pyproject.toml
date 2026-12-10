@@ -40,6 +40,9 @@ dev = [
 include = ["src", "evals", "tests", "serve.py", "graph.py"]
 typeCheckingMode = "standard"
 strict = ["src"]
+# An ignore names the rule it silences, and goes when nothing needs silencing.
+reportIgnoreCommentWithoutRule = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
 pythonVersion = "3.12"
 # In a test, reading a field the test expects to be there fails at that line when it is
 # None, which is the check; an assert before each would say it twice. Each test folder
@@ -59,7 +62,9 @@ testpaths = ["tests"]
 line-length = 100
 
 [tool.ruff.lint]
-extend-select = ["I", "B", "BLE", "UP"]
+# PGH003/PGH004: an ignore names its rule; RUF100: an ignore that silences nothing goes.
+# Each also says why (tests/unit/test_escape_hatches.py).
+extend-select = ["I", "B", "BLE", "UP", "PGH003", "PGH004", "RUF100"]
 
 # Dead code (scripts/check): what deadcode cannot see as used is kept here, each with why.
 [tool.deadcode]

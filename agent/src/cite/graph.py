@@ -120,8 +120,8 @@ class _ContextModel(BaseChatModel):
     def _generate(self, *args: Any, **kwargs: Any) -> ChatResult:
         raise RuntimeError("the agent model comes from CiteContext.agent_model")
 
-    # Never called with a model: binding returns this stand-in, not a binding.
-    def bind_tools(self, tools: Any, **kwargs: Any) -> "_ContextModel":  # pyright: ignore[reportIncompatibleMethodOverride]
+    def bind_tools(self, tools: Any, **kwargs: Any) -> "_ContextModel":
+        # Never called with a model: binding returns this stand-in.
         return self
 
 
