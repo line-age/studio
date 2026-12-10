@@ -36,7 +36,7 @@ import { HELP_BUTTON_ID } from "./help/help-store"
  */
 
 /** What the Help menu offers. */
-export interface HelpActions {
+interface HelpActions {
   /** Runs the tour from the start. */
   tour: () => void
   /** Opens the Agent with the cursor in the message box. */
@@ -51,7 +51,7 @@ export interface Crumb {
 }
 
 /** The network on screen and the ones a person can switch to. */
-export interface NetworkChoice {
+interface NetworkChoice {
   /** The network on screen, by store's key. */
   current: string
   /** Every network that has sections, by key. Empty: only the one on screen. */

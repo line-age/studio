@@ -33,7 +33,7 @@ export function dataSource(): DataSource {
   return import.meta.env.VITE_DATA_SOURCE === "store" ? "store" : "fixture"
 }
 
-export function fixtureUrl(): string {
+function fixtureUrl(): string {
   const fromEnv: unknown = import.meta.env.VITE_FIXTURE_URL
   return typeof fromEnv === "string" && fromEnv.length > 0
     ? fromEnv
@@ -52,7 +52,7 @@ export function storeNetwork(): string {
  * whole. Every section that crosses the area is loaded, so what is shown is
  * a real part of the network and not an arbitrary cut of the list.
  */
-export function storeArea(): string | null {
+function storeArea(): string | null {
   const fromEnv: unknown = import.meta.env.VITE_STORE_BBOX
   if (typeof fromEnv !== "string") return null
   const parts = fromEnv.split(",").map(Number)
@@ -248,7 +248,7 @@ function storeDetailReader(network: Network): DetailReader {
   }
 }
 
-export async function loadFixture(url = fixtureUrl()): Promise<Network> {
+async function loadFixture(url = fixtureUrl()): Promise<Network> {
   let response: Response
   try {
     response = await fetch(url)

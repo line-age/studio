@@ -19,7 +19,7 @@ import {
  * from that year (R8). First seen and Last seen have no claim slot yet.
  */
 
-export interface SectionEdit {
+interface SectionEdit {
   sectionId: string
   attribute: string
   value: string
@@ -79,7 +79,7 @@ export function typedError(
 const BUILD_DATE = "Build date"
 
 /** One claim a person types, on any feature: store's key and the text. */
-export interface FeatureEdit {
+interface FeatureEdit {
   /** The period it holds for, as EDTF; with it the value is store's word as given. */
   valid?: string
   /** A feature's id, or a ref to one made in the same bundle. */

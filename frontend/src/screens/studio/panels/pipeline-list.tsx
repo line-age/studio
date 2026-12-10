@@ -55,7 +55,7 @@ export function useOpenHit() {
   }
 }
 
-export interface ListSearch {
+interface ListSearch {
   hits: SearchHit[]
   /** How many more pipelines match beyond the filters. */
   outside: number

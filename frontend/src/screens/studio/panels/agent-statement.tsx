@@ -38,13 +38,13 @@ export const ProposeFinding = createContext<
  *    page; a click opens the claim. Its state is in the sentence's words.
  */
 
-export const KIND_PREFIX: Partial<Record<AgentStatement["kind"], string>> = {
+const KIND_PREFIX: Partial<Record<AgentStatement["kind"], string>> = {
   worked_out: "Inferred",
   lead: "Lead, not a fact",
 }
 
 /** What a prefix means, shown on hover or focus. */
-export const KIND_MEANS: Partial<Record<AgentStatement["kind"], string>> = {
+const KIND_MEANS: Partial<Record<AgentStatement["kind"], string>> = {
   worked_out:
     "Concluded from what store holds, such as which maps show the line. No source states this, so it is not a claim.",
 }

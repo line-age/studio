@@ -46,13 +46,13 @@ export function entriesOf(claim: Claim): ClaimEntry[] {
 }
 
 /** What a row's rules need of a claim: its value and its period as written. */
-export interface Stated {
+interface Stated {
   value: string
   valid?: string | null
 }
 
 /** A period in whole years; an open end is unbounded. */
-export interface Period {
+interface Period {
   start: number
   end: number
 }
@@ -212,7 +212,7 @@ const same = (a: string, b: string) =>
  * values that hold now differ. Compared as text, case and spaces ignored, so
  * a spelling variant counts as different.
  */
-export function differsFromPipeline(
+function differsFromPipeline(
   key: string,
   own: readonly Stated[],
   pipeline: readonly Stated[]
@@ -225,7 +225,7 @@ export function differsFromPipeline(
 }
 
 /** The sentence the warning icon says when a section's value is not its pipeline's. */
-export function differsWords(
+function differsWords(
   key: string,
   pipeline: readonly Stated[],
   w: NetworkWords = GAS_WORDS
@@ -235,7 +235,7 @@ export function differsWords(
 }
 
 /** A row's value, whose it is, and why it needs checking, if it does. */
-export interface FactRow {
+interface FactRow {
   value: string | null
   notice?: string
   /** No value of its own: read from the section's pipeline. */
@@ -275,7 +275,7 @@ export function factRow(
 }
 
 /** A status claim as Build date reads it: store's word, its period, and whether only maps cite it. */
-export interface StatusSaid extends Stated {
+interface StatusSaid extends Stated {
   /** Cited only to a map: it says a line was drawn, not when it was built. */
   mapOnly: boolean
 }

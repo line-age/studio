@@ -402,7 +402,7 @@ const proposalsOf = (claims: readonly StoreClaim[], key: string) =>
     })
 
 /** What store holds beside the sections' rows. */
-export interface StoreExtras {
+interface StoreExtras {
   /** same_as, overlaps and part_of links of the network, any status. */
   links?: readonly StoreLink[]
   /** The line features: the pipelines. */

@@ -33,13 +33,13 @@ export const page = (id: string, title = `Invented Gas Journal ${id}`) => ({
 })
 
 /** Who made a claim: a tool, or a person. */
-export const CITE = { asserted_by_name: "cite", asserted_by_kind: "agent" }
-export const PERSON = {
+const CITE = { asserted_by_name: "cite", asserted_by_kind: "agent" }
+const PERSON = {
   asserted_by_name: "Sample Person",
   asserted_by_kind: "person",
 }
 
-export const accepted = (on: string) => ({
+const accepted = (on: string) => ({
   verdict: "accept",
   reviewer_name: "Sample Person",
   created_at: `${on}T09:00:00Z`,

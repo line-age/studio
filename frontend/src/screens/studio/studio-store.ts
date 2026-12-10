@@ -9,7 +9,6 @@ import {
   FILTERS,
   filtersInForce,
   filterState,
-  sectionFiltersPaused,
   type FilterState,
 } from "./filters"
 import { openingNetwork } from "@/data/load-network"
@@ -439,7 +438,7 @@ const defaultLayers: Record<LayerId, boolean> = {
   faint: false,
 }
 
-export const LAYERS_KEY = "studio.map-key"
+const LAYERS_KEY = "studio.map-key"
 
 /** The two switches as this browser last left them. */
 function readLayers(): Record<LayerId, boolean> {
@@ -473,8 +472,6 @@ let nonce = 0
  * control and does not count.
  */
 export const filtersApplied = (s: StudioState) => filtersInForce(s).length > 0
-
-export { sectionFiltersPaused }
 
 /**
  * The list holds only what is in the map view right now: the person wants it,

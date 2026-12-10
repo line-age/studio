@@ -5,7 +5,7 @@
  * status as a bar, then one column per required attribute.
  */
 
-export interface ListColumns {
+interface ListColumns {
   /** Code, and how many sections. */
   detail: boolean
   /** The sections by status, as one thin bar. */
@@ -15,7 +15,7 @@ export interface ListColumns {
 }
 
 /** Room each extra column takes, in pixels, gaps included. */
-export const COLUMN = {
+const COLUMN = {
   code: 72,
   sections: 72,
   bar: 104,

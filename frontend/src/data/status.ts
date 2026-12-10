@@ -56,9 +56,6 @@ export const NOT_EDITABLE_ON_SECTION: readonly string[] = [
   "Operator",
 ]
 
-/** Attributes every section has by being a section. Never part of the rule. */
-export const ALWAYS_PRESENT: readonly string[] = ["First seen", "Geometry"]
-
 export type StatusCounts = Record<SectionStatus, number>
 
 const noCounts = (): StatusCounts => ({

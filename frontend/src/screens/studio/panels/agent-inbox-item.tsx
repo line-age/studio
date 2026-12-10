@@ -253,7 +253,7 @@ function ClaimCard({ item }: { item: Extract<Item, { kind: "claim" }> }) {
  * data, and a decision someone else made since is read again and said in a
  * toast. Any other failure comes back as `error`, and the buttons work again.
  */
-export function useDecision() {
+function useDecision() {
   const w = useWords()
   const { change, reload } = useStudioData()
   const [busy, setBusy] = useState(false)

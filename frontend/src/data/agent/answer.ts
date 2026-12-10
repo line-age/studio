@@ -436,11 +436,3 @@ export const ATTRIBUTE_LABEL: Record<string, string> = {
   status: "Status",
   route: "Geometry",
 }
-
-export const STATUS_WORD: Record<string, string> = {
-  accepted: "Cited",
-  candidate: "Proposed",
-  rejected: "Rejected",
-  proposed: "Proposed",
-  confirmed: "Confirmed",
-}

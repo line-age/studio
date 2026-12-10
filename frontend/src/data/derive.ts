@@ -33,7 +33,7 @@ import {
 /** [west, south, east, north] in degrees. */
 export type Bounds = [number, number, number, number]
 
-export const UNASSIGNED_ID = "unassigned"
+const UNASSIGNED_ID = "unassigned"
 
 export interface Stats {
   /** Claims in total. */
@@ -86,9 +86,7 @@ export function editableAttributes(sections: readonly Section[]): string[] {
  * "operational" from the year typed, so its row then reads "In service by
  * <year>". Any other edit is itself.
  */
-export function asStatusEdit(
-  edit: SectionEdit
-): SectionEdit & { valid?: string } {
+function asStatusEdit(edit: SectionEdit): SectionEdit & { valid?: string } {
   if (edit.attribute !== BUILD_DATE_ATTRIBUTE) return edit
   const year = edit.value?.match(/\d{4}/)?.[0]
   return year
@@ -222,7 +220,7 @@ export function inScope(section: Section, scope: Scope): boolean {
  * owner, operator. An attribute nobody has a claim for is one Unknown row; an
  * attribute that changed over the pipeline's life has one row per period.
  */
-export const PIPELINE_ATTRIBUTES = ["Name", "Owner", "Operator"] as const
+const PIPELINE_ATTRIBUTES = ["Name", "Owner", "Operator"] as const
 
 export function pipelineClaims(pipeline: Pipeline): Claim[] {
   return PIPELINE_ATTRIBUTES.flatMap((attribute) => {
@@ -400,7 +398,7 @@ export function sectionStats(section: Section): Stats {
   return { total, cited, unknown: total - cited, proposals }
 }
 
-export function sumStats(sections: Section[]): Stats {
+function sumStats(sections: Section[]): Stats {
   const sum: Stats = { total: 0, cited: 0, unknown: 0, proposals: 0 }
   for (const section of sections) {
     const s = sectionStats(section)
@@ -468,7 +466,7 @@ export function firstEdition(
  * leave of it. Everything counted from the sections is counted again. Only
  * for a group; a pipeline is a thing of its own and stays whole.
  */
-export function withSections(
+function withSections(
   summary: PipelineSummary,
   sections: Section[],
   rule: StatusRule
@@ -808,15 +806,6 @@ export function companiesOf(
     : [...ofPipeline, own]
 }
 
-/** The year of the first edition that shows the section; null when none is known. */
-export function firstSeenYear(
-  section: Section,
-  editionYears: SectionCriteria["editionYears"]
-): number | null {
-  const years = section.editionIds.flatMap((id) => editionYears?.get(id) ?? [])
-  return years.length > 0 ? Math.min(...years) : null
-}
-
 /** The id of the first edition that shows the section; null when none is known. */
 export function firstSeenEditionId(
   section: Section,
@@ -872,7 +861,7 @@ export function lengthKm(section: Pick<Section, "geometry">): number {
 }
 
 /** A section's build date as its row reads; null when Unknown. */
-export function buildDateOf(section: Section): string | null {
+function buildDateOf(section: Section): string | null {
   return valueOf(section, BUILD_DATE_ATTRIBUTE)
 }
 
@@ -1183,7 +1172,7 @@ export function attributeNames(summaries: PipelineSummary[]): string[] {
 }
 
 /** What the row of counts above the list shows, all in sections. */
-export interface FilterCounts {
+interface FilterCounts {
   all: number
   status: StatusCounts
   needsDecision: number
