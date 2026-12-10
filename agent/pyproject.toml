@@ -39,7 +39,7 @@ dev = [
 include = ["src", "evals", "tests", "serve.py", "graph.py"]
 typeCheckingMode = "standard"
 # Strict, package by package (smallest first); the rest join as they are made clean.
-strict = ["src/middleware", "src/clients", "src/tools", "src/worked_out"]
+strict = ["src/middleware", "src/clients", "src/tools", "src/worked_out", "src/answer"]
 pythonVersion = "3.12"
 # In a test, reading a field the test expects to be there fails at that line when it is
 # None, which is the check; an assert before each would say it twice. Each test folder
