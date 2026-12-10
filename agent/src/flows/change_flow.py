@@ -16,7 +16,7 @@ import re
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, assert_never
 
 from src.answer.render import feature_name, short_id, value_words
 from src.answer.schemas import ChangeBasis, ChangeOffer, Statement
@@ -382,6 +382,8 @@ def offer(
             basis=_basis(placed),
         )
 
+    if kind != "add" and kind != "move":
+        assert_never(kind)
     # add, move: into one pipeline, attached or named.
     target = _target(request.target or "", pipelines, find_pipeline)
     if isinstance(target, str):
