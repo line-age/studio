@@ -63,14 +63,17 @@ def test_a_proposal_waiting_is_said_beside_what_is_missing(world):
 
 @pytest.mark.parametrize("topic", ["towns", "map_year", "touching", "drawn_length", "unknown"])
 def test_a_why_question_gets_its_fixed_line_whatever_the_model_wrote(topic):
-    draft = DraftStatement(kind="help", topic=topic, text="Because I say so.")
+    draft = DraftStatement.model_validate(
+        {"kind": "help", "topic": topic, "text": "Because I say so."}
+    )
     assert render_statement(draft, Read()).text == FIXED_LINES[f"why_{topic}"]
 
 
 def test_help_with_a_topic_that_is_not_its_own_is_blocked():
     # Stopped where the draft is read, or where it is rendered: never shown.
-    with pytest.raises((Unfillable, ValueError)):
-        render_statement(DraftStatement(kind="help", topic="network"), Read())
+    draft = DraftStatement(kind="help", topic="network", text="Whatever the model wrote.")
+    with pytest.raises(Unfillable):
+        render_statement(draft, Read())
 
 
 def test_no_why_line_names_the_system():
@@ -105,7 +108,9 @@ def test_every_help_topic_has_its_line_and_none_names_the_system():
     from src.answer.render import HELP_LINES
 
     for topic, key in HELP_LINES.items():
-        draft = DraftStatement(kind="help", topic=topic, text="Whatever the model wrote.")
+        draft = DraftStatement.model_validate(
+            {"kind": "help", "topic": topic, "text": "Whatever the model wrote."}
+        )
         line = render_statement(draft, Read()).text
         assert line == FIXED_LINES[key]
         assert not re.search(r"\b(store|printing of store|candidate)\b", line.lower()), topic

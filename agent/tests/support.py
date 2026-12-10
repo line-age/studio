@@ -39,7 +39,8 @@ class ScriptedModel(GenericFakeChatModel):
     def bind_tools(self, tools, **kwargs):
         return self
 
-    def bind(self, **kwargs):
+    # A fake model answers every call itself, so binding returns it, not a binding.
+    def bind(self, **kwargs):  # pyright: ignore[reportIncompatibleMethodOverride]
         return self
 
 

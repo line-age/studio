@@ -8,7 +8,9 @@ files only on purpose: `GOLDEN_WRITE=1 uv run pytest tests/test_golden.py`.
 
 import json
 import os
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -54,7 +56,7 @@ def propose(url, quote, *claims):
     return ("propose_claim", {"url": url, "quote": quote, "claims": list(claims)})
 
 
-def _cases():
+def _cases() -> Iterator[tuple[str, Callable[[], Any], Callable[[], Any] | None, dict | None]]:
     yield (
         "three_claims_and_a_fabrication",
         lambda: scripted(
@@ -186,7 +188,7 @@ def _cases():
     )
 
 
-CASES = {name: rest for name, *rest in _cases()}
+CASES = {name: (model, judge, raw) for name, model, judge, raw in _cases()}
 
 
 def normalised(result: dict) -> str:

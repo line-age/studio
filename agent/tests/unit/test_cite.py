@@ -5,6 +5,7 @@ fake cite and the proposal client a fake that keeps what it was sent.
 """
 
 import pytest
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 
 from evals import world as fake_cite
@@ -67,7 +68,7 @@ class Chat:
         if action:
             question["action"] = action
         message = studio_message(words, question, id=f"q{self.n}")
-        config = {"configurable": {"thread_id": "t"}, "recursion_limit": 200}
+        config: RunnableConfig = {"configurable": {"thread_id": "t"}, "recursion_limit": 200}
         out = self.graph.invoke({"messages": [message]}, config)
         return press_search(self, out) if press else out
 
@@ -116,7 +117,7 @@ def kinds(out) -> list[str]:
 def test_ask_and_find_shows_the_finding_in_codes_words(world):
     s01 = world["codes"]["s01"]
     places = {"places": ["Sampleton", "Exampleville"]}
-    chat = Chat(world, request(s01, **places))
+    chat = Chat(world, request(s01, places=places["places"]))
 
     out = chat.ask("Find who owned this; it runs from Sampleton to Exampleville.", [s01])
 
@@ -260,7 +261,7 @@ def test_sources_that_disagree_are_shown_side_by_side_and_doubt_has_its_reasons(
     # The reviewer was not sure: a lead, never proposed, whatever it scores.
     assert found[1].finding.lead and not found[1].finding.proposable
     assert found[1].finding.confidence == 0.7 and found[0].finding.confidence == 0.85
-    assert "the reviewer was not sure" in found[1].finding.not_proposable
+    assert "the reviewer was not sure" in (found[1].finding.not_proposable or "")
     assert any(s.kind == "worked_out" and "disagree" in s.text for s in statements)
 
 
@@ -387,8 +388,9 @@ def test_two_owners_found_are_not_a_disagreement_and_no_name_ends_in_two_stops()
 
 def test_a_search_left_running_by_stop_is_recorded_as_stopped():
     from src.agent.nodes.take_question import take_question
+    from src.agent.state import AgentState
 
-    state = {
+    state: AgentState = {
         "messages": [],
         "seen": 0,
         "cite_job": None,  # Studio's Stop clears it

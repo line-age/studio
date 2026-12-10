@@ -4,6 +4,7 @@ import json
 import socket
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Literal
 from unittest.mock import patch
 
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
@@ -12,6 +13,8 @@ from langchain_core.runnables import RunnableLambda
 from langsmith import tracing_context
 
 from src.cite.schemas import Budget, CiteContext, JudgeVerdict
+
+Verdict = Literal["supports", "does_not_support", "unclear"]
 from src.cite.settings import FIXTURE_WEB, load_confidence, load_sources, load_vocab
 from src.cite.sources.web import WebSource
 
@@ -59,7 +62,9 @@ def section(**overrides) -> dict:
     return {**raw, **overrides}
 
 
-def judge_says(verdicts=None, default="supports"):
+def judge_says(
+    verdicts: dict[tuple[str, str], Verdict] | None = None, default: Verdict = "supports"
+):
     """A judge answering per (attribute, value): {("Size", "12-in."): "does_not_support"}."""
     verdicts = verdicts or {}
 

@@ -3,8 +3,9 @@ left never reads "try again", a slow or busy model says so, and a search that ca
 start never first says it is searching. Code-written lines; no model is called."""
 
 import anthropic
-import httpx
+import httpx2
 import pytest
+from langchain_core.runnables import RunnableConfig
 
 from evals.world import FakeCite, load_world
 from src.answer.render import FIXED_LINES
@@ -18,11 +19,11 @@ from tests.unit.test_model_retry import _ask, _unknown_owner, failing
 
 
 def _request():
-    return httpx.Request("POST", "https://model.invalid/v1/messages")
+    return httpx2.Request("POST", "https://model.invalid/v1/messages")
 
 
 def _status(cls, code, message="model said no"):
-    return cls(message, response=httpx.Response(code, request=_request()), body=None)
+    return cls(message, response=httpx2.Response(code, request=_request()), body=None)
 
 
 NO_ACCESS = [
@@ -152,7 +153,7 @@ def test_a_search_that_cannot_start_never_first_says_it_is_searching(world):
     chat.n += 1
     question = {"words": "Search", "about": [], "action": {"kind": "search", "offer": offer}}
     message = studio_message("Search", question, id=f"q{chat.n}")
-    config = {"configurable": {"thread_id": "t"}, "recursion_limit": 200}
+    config: RunnableConfig = {"configurable": {"thread_id": "t"}, "recursion_limit": 200}
     shown = [
         s["text"]
         for state in chat.graph.stream({"messages": [message]}, config, stream_mode="values")

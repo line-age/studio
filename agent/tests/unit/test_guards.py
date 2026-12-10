@@ -7,6 +7,7 @@ import json
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
+from pydantic import Field
 
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
@@ -83,8 +84,10 @@ def test_a_very_long_run_of_letters_is_handled_quickly():
 class Watching(ScriptedModel):
     """Keeps every message the model was shown."""
 
+    shown: list[str] = Field(default_factory=list)
+
     def _generate(self, messages, stop=None, run_manager=None, **kwargs):
-        self.__dict__.setdefault("shown", []).append("\n".join(str(m.content) for m in messages))
+        self.shown.append("\n".join(str(m.content) for m in messages))
         return super()._generate(messages, stop=stop, run_manager=run_manager, **kwargs)
 
 
@@ -122,8 +125,10 @@ def test_a_question_without_a_secret_is_kept_as_sent(world):
 class CutOff(ScriptedModel):
     """Answers with a draft cut off half way, as the API does at max_tokens."""
 
+    calls: int = 0
+
     def _generate(self, messages, stop=None, run_manager=None, **kwargs):
-        self.__dict__["calls"] = self.__dict__.get("calls", 0) + 1
+        self.calls += 1
         message = AIMessage(
             content='{"statements": [{"kind": "unknown", "text": "No source says',
             response_metadata={"stop_reason": "max_tokens"},
@@ -210,7 +215,7 @@ def test_a_claim_shown_without_its_citations_is_still_stated_with_its_source(wor
                 c["id"]
                 for m in messages
                 if m.type == "tool" and m.name == "read_feature"
-                for v in [json.loads(m.content)]
+                for v in [json.loads(str(m.content))]
                 if v["id"] == fid
                 for c in v["claims"]
                 if c.get("value_text") == claim["value_text"]

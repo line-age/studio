@@ -59,7 +59,7 @@ def usd(usage: dict[str, dict[str, int]]) -> float | None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--layer", choices=[*LAYERS, "all"], default="e2e")
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--case")

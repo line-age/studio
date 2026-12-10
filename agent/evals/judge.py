@@ -136,7 +136,7 @@ def _gone_on(world: dict[str, Any], fid: str) -> int | None:
     )
 
 
-def _route(world: dict[str, Any], fid: str) -> list[list[float]]:
+def _route(world: dict[str, Any], fid: str) -> list[list[list[float]]]:
     return [
         line
         for c in world["features"][fid]["claims"]
@@ -362,7 +362,7 @@ def _together_problems(
             if firsts[fid] != int(year):
                 wrong(f"{name[fid]} is first shown in {firsts[fid]}, not {year}")
         dated = {f: y for f, y in firsts.items() if y}
-        if len(dated) != n or named(earlier) != [min(dated, key=dated.get)]:
+        if len(dated) != n or named(earlier) != [min(dated, key=dated.__getitem__)]:
             wrong("the one said to be shown earlier is not")
         if len(set(dated.values())) < 2:
             wrong("both are first shown on the same map: neither is earlier")
@@ -400,12 +400,12 @@ def _together_problems(
             if not fits(km, length[fid], 1_000.0) or not fits(miles, length[fid], 1_609.344):
                 wrong(f"{name[fid]} is {length[fid] / 1000:.0f} km long, not {km}")
     longer = re.search(r", so (.+?) is longer\.", text)
-    if longer and named(longer.group(1)) != [max(length, key=length.get)]:
+    if longer and named(longer.group(1)) != [max(length, key=length.__getitem__)]:
         wrong("the one said to be longer is not")
     ends = re.search(r"The longest is (.+?), about .*?; the shortest is (.+?), about", text)
     if ends and (
-        named(ends.group(1)) != [max(length, key=length.get)]
-        or named(ends.group(2)) != [min(length, key=length.get)]
+        named(ends.group(1)) != [max(length, key=length.__getitem__)]
+        or named(ends.group(2)) != [min(length, key=length.__getitem__)]
     ):
         wrong("the longest or the shortest is not the one named")
 

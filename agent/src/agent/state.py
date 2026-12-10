@@ -5,7 +5,9 @@ from typing import Any
 from langgraph.graph import MessagesState
 
 
-class AgentState(MessagesState):
+class AgentState(MessagesState, total=False):
+    # Only `messages` is there from the start; each other key is set by the node that
+    # first needs it, so nodes read them with .get().
     # The checked answer to the question whose message id is `answers`, as Studio renders
     # it (schemas.Answer). None while a question is being worked on.
     answer: dict[str, Any] | None

@@ -7,7 +7,7 @@ import pytest
 from evals.world import load_world
 from src.agent.reply import CARD_GONE
 from src.answer.render import FIXED_LINES, feature_name, short_id
-from src.answer.schemas import Answer, Ref, Statement
+from src.answer.schemas import Answer, Ref, Statement, StatementKind
 from src.flows.cite_flow import CITE_LINES
 from src.flows.ways_on import add_ways
 from tests.unit.test_cite import Chat
@@ -250,7 +250,7 @@ def test_a_pipeline_lead_told_in_words_gets_its_block_with_add_and_show(world):
     assert chat.writer.bundles == []
 
 
-def told(world, text, kind="answer"):
+def told(world, text, kind: StatementKind = "answer"):
     return Statement(kind=kind, text=text, refs=[feature(world, "s15")])
 
 

@@ -86,7 +86,8 @@ class Replayed(GenericFakeChatModel):
     def bind_tools(self, tools: Any, **kwargs: Any) -> "Replayed":
         return self
 
-    def bind(self, **kwargs: Any) -> "Replayed":
+    # A fake model answers every call itself, so binding returns it, not a binding.
+    def bind(self, **kwargs: Any) -> "Replayed":  # pyright: ignore[reportIncompatibleMethodOverride]
         return self
 
 

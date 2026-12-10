@@ -155,7 +155,7 @@ class World:
         unit: str | None = None,
         geom: dict[str, Any] | None = None,
         edtf: str | None = None,
-        bounds: tuple[str | None, str | None, str | None, str | None] = (None,) * 4,
+        bounds: tuple[str | None, str | None, str | None, str | None] = (None, None, None, None),
         status: str = "accepted",
         by: dict[str, str] | None = None,
         locator: str | None = None,

@@ -3,8 +3,9 @@ model) is tried again once; then the fixed line. Any other error, a timeout amon
 is not retried."""
 
 import anthropic
-import httpx
+import httpx2
 import pytest
+from pydantic import Field
 
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
@@ -13,11 +14,11 @@ from tests.support import ScriptedModel, scripted, studio_message
 
 
 def _request():
-    return httpx.Request("POST", "https://model.invalid/v1/messages")
+    return httpx2.Request("POST", "https://model.invalid/v1/messages")
 
 
 def _status(code):
-    response = httpx.Response(code, request=_request())
+    response = httpx2.Response(code, request=_request())
     return anthropic.APIStatusError("model said no", response=response, body=None)
 
 
@@ -32,17 +33,16 @@ PASSING = [
 class Failing(ScriptedModel):
     """Raises the given errors on its first calls, then follows its script."""
 
+    errors: list[Exception] = Field(default_factory=list)
+
     def _generate(self, messages, stop=None, run_manager=None, **kwargs):
-        errors = self.__dict__.setdefault("_errors", [])
-        if errors:
-            raise errors.pop(0)
+        if self.errors:
+            raise self.errors.pop(0)
         return super()._generate(messages, stop=stop, run_manager=run_manager, **kwargs)
 
 
 def failing(errors, *steps):
-    model = Failing(messages=iter(scripted(*steps).messages))
-    model.__dict__["_errors"] = list(errors)
-    return model
+    return Failing(messages=iter(scripted(*steps).messages), errors=list(errors))
 
 
 def _ask(model):

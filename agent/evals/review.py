@@ -99,7 +99,7 @@ def table(cases: list[Case]) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("behaviours", nargs="+", help="B01 B02 ...")
     args = parser.parse_args()
     for behaviour in args.behaviours:
