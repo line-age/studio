@@ -59,6 +59,7 @@ import { AgentStatementView, ProposeFinding } from "./agent-statement"
 import { AgentSteps } from "./agent-steps"
 import { useOutcomeQueue } from "./use-outcome-queue"
 import { EmptyChat } from "./empty-chat"
+import { STATEMENT_KINDS } from "./statement-kinds"
 
 /*
  * The conversation with the Agent service, on store's data. Every answer shown
@@ -147,20 +148,7 @@ function AnswerBody({
   // wrote in its own words: it reads as written, never cut up by section. So
   // is one about the chat itself: the earlier questions, or one asked again
   // (its line, then its answer).
-  const fixed = statements.some((s) =>
-    [
-      "clarify",
-      "refusal",
-      "failure",
-      "greeting",
-      "not_implemented",
-      "help",
-      "answer",
-      "edit_offer",
-      "asked_before",
-      "asked_again",
-    ].includes(s.kind)
-  )
+  const fixed = statements.some((s) => STATEMENT_KINDS[s.kind].whole)
   const from = carried.length > 0 && (
     <p className="type-ui-xs text-muted-foreground">
       About{" "}

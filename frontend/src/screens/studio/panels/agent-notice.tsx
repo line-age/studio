@@ -15,14 +15,6 @@ import { AgentCards, CardQuestion } from "./agent-cards"
  * the person to finish; it never starts a paid run by itself.
  */
 
-/** The kinds drawn as a notice. */
-export const NOTICE_KINDS: ReadonlySet<AgentStatement["kind"]> = new Set([
-  "refusal",
-  "failure",
-  "not_implemented",
-  "searched",
-])
-
 /** "Searched, not found: ..." and "The search could not finish" are cite's. */
 function isNotFound(statement: AgentStatement): boolean {
   return (

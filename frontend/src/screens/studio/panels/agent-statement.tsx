@@ -3,6 +3,7 @@ import { createContext, use, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons/icon"
 import { Badge } from "@/components/ui/badge"
+import { assertNever } from "@/lib/assert-never"
 import {
   HoverCard,
   HoverCardContent,
@@ -19,9 +20,10 @@ import { AgentFoundSet } from "./agent-found-set"
 import { AgentChangeCard } from "./agent-change-card"
 import { AgentEditOffer } from "./agent-edit-offer"
 import { AgentFindingCard } from "./agent-finding"
-import { AgentNotice, NOTICE_KINDS } from "./agent-notice"
+import { AgentNotice } from "./agent-notice"
 import { AgentSearchCard } from "./agent-search-card"
 import { AgentWayOn } from "./agent-way-on"
+import { STATEMENT_KINDS } from "./statement-kinds"
 
 /** Proposes a finding by its handle; null while nothing may be sent. */
 export const ProposeFinding = createContext<
@@ -37,17 +39,6 @@ export const ProposeFinding = createContext<
  *  - what it rests on: a neutral pill with the source icon, the source and
  *    page; a click opens the claim. Its state is in the sentence's words.
  */
-
-const KIND_PREFIX: Partial<Record<AgentStatement["kind"], string>> = {
-  worked_out: "Inferred",
-  lead: "Lead, not a fact",
-}
-
-/** What a prefix means, shown on hover or focus. */
-const KIND_MEANS: Partial<Record<AgentStatement["kind"], string>> = {
-  worked_out:
-    "Concluded from what store holds, such as which maps show the line. No source states this, so it is not a claim.",
-}
 
 /**
  * The labels an answer may open a line with, so every answer has the same
@@ -335,7 +326,7 @@ function KindPrefix({
   kind: AgentStatement["kind"]
   prefix: string
 }) {
-  const means = KIND_MEANS[kind]
+  const means = STATEMENT_KINDS[kind].means
   const grey = "type-ui-sm-medium text-muted-foreground"
   if (!means) return <span className={grey}>{prefix} · </span>
   return (
@@ -371,39 +362,54 @@ export function AgentStatementView({
   subject?: string
 }) {
   const propose = use(ProposeFinding)
-  // A card says it all: its title is the sentence (Figma sections 28, 29).
-  if (statement.kind === "change_offer" && statement.change)
-    return <AgentChangeCard title={statement.text} offer={statement.change} />
-  if (statement.kind === "search_offer" && statement.search)
-    return <AgentSearchCard title={statement.text} offer={statement.search} />
-  // The Edit form filled in: a line, since opening it writes nothing (Figma
-  // section 36, board B).
-  if (statement.kind === "edit_offer" && statement.edit)
-    return (
-      <AgentEditOffer
-        text={statement.text}
-        note={statement.note}
-        offer={statement.edit}
-      />
-    )
-  // A change to the view: Studio's own line and buttons (Figma section 33).
-  if (statement.kind === "view_change" && statement.view)
-    return <AgentFoundSet change={statement.view} />
-  // A lead with a way on is its own block: the line, why in grey, the buttons
-  // (Figma section 34, board A).
-  if (statement.kind === "lead" && statement.note && statement.way?.length)
-    return (
-      <AgentWayOn
-        line={statement.text}
-        note={statement.note}
-        ways={statement.way}
-        open={open}
-      />
-    )
-  // A fixed line stands alone, as a notice (Figma 28 board C 5).
-  if (NOTICE_KINDS.has(statement.kind))
-    return <AgentNotice statement={statement} />
-  const prefix = KIND_PREFIX[statement.kind]
+  // How each kind is drawn is in STATEMENT_KINDS; a card or a line whose
+  // payload did not come is drawn as a sentence.
+  const kind = STATEMENT_KINDS[statement.kind]
+  switch (kind.drawn) {
+    case "change-card":
+      if (statement.change)
+        return (
+          <AgentChangeCard title={statement.text} offer={statement.change} />
+        )
+      break
+    case "search-card":
+      if (statement.search)
+        return (
+          <AgentSearchCard title={statement.text} offer={statement.search} />
+        )
+      break
+    case "edit-line":
+      if (statement.edit)
+        return (
+          <AgentEditOffer
+            text={statement.text}
+            note={statement.note}
+            offer={statement.edit}
+          />
+        )
+      break
+    case "view-line":
+      if (statement.view) return <AgentFoundSet change={statement.view} />
+      break
+    case "way-on":
+      if (statement.note && statement.way?.length)
+        return (
+          <AgentWayOn
+            line={statement.text}
+            note={statement.note}
+            ways={statement.way}
+            open={open}
+          />
+        )
+      break
+    case "notice":
+      return <AgentNotice statement={statement} />
+    case "sentence":
+      break
+    default:
+      assertNever(kind.drawn)
+  }
+  const prefix = kind.prefix
   // Only what Studio has loaded can be opened.
   const loaded = (id: string) => name(id) !== null
   const names = namesIn(statement.refs, name)
