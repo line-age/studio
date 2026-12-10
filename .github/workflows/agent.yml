@@ -30,9 +30,8 @@ jobs:
         with:
           version: "0.9.9"
       - run: uv sync --frozen
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run pytest -q
+      # The same command an agent runs before calling a change done.
+      - run: scripts/check
 
   image:
     name: agent-image
