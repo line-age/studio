@@ -80,7 +80,10 @@ function TextBlocks({
         const lines = block.split("\n")
         const items = lines.filter((l) => l.startsWith("- "))
         const rest = lines.filter((l) => !l.startsWith("- "))
-        const labelled = rest.filter((l) => LABELLED.test(l))
+        const labelled = rest.flatMap((line) => {
+          const found = LABELLED.exec(line)
+          return found ? [{ line, label: found[1], words: found[2] }] : []
+        })
         const lead = rest.filter((l) => !LABELLED.test(l))
         const opens = i === 0 ? prefix : null
         return (
@@ -93,8 +96,7 @@ function TextBlocks({
             ) : (
               opens && <p className="type-ui-sm">{opens}</p>
             )}
-            {labelled.map((line) => {
-              const [, label, words] = LABELLED.exec(line)!
+            {labelled.map(({ line, label, words }) => {
               return (
                 <p key={line} className="type-ui-sm">
                   <span className="font-medium text-muted-foreground">

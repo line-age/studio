@@ -83,8 +83,9 @@ export function useSaveSectionEdits(): (
         : null
     const replaced: Replaced[] = edits.flatMap((edit) => {
       const old = replacing(edit)
-      return old && old.value !== edit.value
-        ? [{ attribute: edit.attribute, from: old.value, to: edit.value! }]
+      const to = edit.value
+      return old && to !== null && old.value !== to
+        ? [{ attribute: edit.attribute, from: old.value, to }]
         : []
     })
     if (dataSource() === "store") {
@@ -98,17 +99,24 @@ export function useSaveSectionEdits(): (
       }
       const corrections = edits.flatMap((edit) => {
         const old = replacing(edit)
-        return old?.id && writableOnStore(edit.attribute)
-          ? [{ edit: edit as SectionEdit & { value: string }, id: old.id }]
+        const value = edit.value
+        return old?.id &&
+          only &&
+          value !== null &&
+          writableOnStore(edit.attribute)
+          ? [
+              {
+                edit,
+                attribute: edit.attribute,
+                value,
+                id: old.id,
+                sectionId: only.id,
+              },
+            ]
           : []
       })
-      for (const { edit, id } of corrections) {
-        await correctOnStore(
-          id,
-          { sectionId: only!.id, attribute: edit.attribute, value: edit.value },
-          note,
-          key
-        )
+      for (const { attribute, value, id, sectionId } of corrections) {
+        await correctOnStore(id, { sectionId, attribute, value }, note, key)
       }
       const corrected = new Set<SectionEdit>(corrections.map((c) => c.edit))
       const claimIds = await saveEditsToStore(
@@ -152,7 +160,8 @@ export function useSaveSectionEdits(): (
       ...(replaced.length === 0
         ? {
             undo: async () => {
-              if (previous) updateNetwork(() => previous!)
+              const before = previous
+              if (before) updateNetwork(() => before)
             },
           }
         : {}),

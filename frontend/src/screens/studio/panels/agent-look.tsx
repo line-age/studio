@@ -26,8 +26,14 @@ const HELD = "Not opened: a window is open. Close it, then press the button."
  * the Filters panel. Never a window that edits, and nothing opens while one
  * is open. A thing named in words is found here, by its code or its name.
  */
-export function AgentLook({ change }: { change: ViewChange }) {
-  const look = change.look!
+export function AgentLook({
+  change,
+  look,
+}: {
+  change: ViewChange
+  /** The change's look: shown here only when it has one. */
+  look: NonNullable<ViewChange["look"]>
+}) {
   const { made, recorded, fresh, undone, held, hold, done, undo } =
     useViewChange(change)
   const { network, shows } = useStudioData()

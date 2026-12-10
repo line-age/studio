@@ -69,7 +69,6 @@ export function MoveModal({
         pipelineLabel(p).toLowerCase().includes(words) ||
         p.code.toLowerCase().includes(words))
   )
-  const chosen = network.pipelines.find((p) => p.id === choice)
   const target: Target | null =
     choice === null
       ? null
@@ -87,8 +86,13 @@ export function MoveModal({
   const leaving = sections.filter(
     (s) => s.pipelineId !== null && s.pipelineId !== choice
   )
-  const from = (s: Section) =>
-    pipelineLabel(network.pipelines.find((p) => p.id === s.pipelineId)!)
+  // A pipeline's name by its id; one gone since the network was read is named
+  // by its kind, never a crash.
+  const nameOf = (id: string | null) => {
+    const found = network.pipelines.find((p) => p.id === id)
+    return found ? pipelineLabel(found) : `the ${w.line}`
+  }
+  const from = (s: Section) => nameOf(s.pipelineId)
   const leavingWords =
     choice === NONE || leaving.length === 0
       ? null
@@ -104,11 +108,9 @@ export function MoveModal({
       ? undefined
       : target.kind === "none"
         ? `Will take ${count} out of ${
-            allIn
-              ? pipelineLabel(network.pipelines.find((p) => p.id === allIn)!)
-              : `their ${w.lines}`
+            allIn ? nameOf(allIn) : `their ${w.lines}`
           }`
-        : `Will ${verb.toLowerCase()} ${count} to ${pipelineLabel(chosen!)}`
+        : `Will ${verb.toLowerCase()} ${count} to ${nameOf(choice)}`
   const action =
     target?.kind === "none"
       ? sections.length === 1
@@ -127,7 +129,7 @@ export function MoveModal({
           key.current,
           savedText(
             sections.length,
-            target.kind === "none" ? null : pipelineLabel(chosen!),
+            target.kind === "none" ? null : nameOf(choice),
             w
           )
         )

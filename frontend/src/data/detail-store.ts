@@ -172,8 +172,9 @@ function flush(at: Lane) {
 }
 
 function pump(at: Lane) {
-  while (at === lane && at.running < AT_ONCE && at.queue.length > 0) {
-    const batch = at.queue.shift()!
+  while (at === lane && at.running < AT_ONCE) {
+    const batch = at.queue.shift()
+    if (batch === undefined) break
     at.running += 1
     void read(at, batch).finally(() => {
       at.running -= 1

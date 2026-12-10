@@ -374,18 +374,20 @@ export function withDerivedRows<
     const said = own?.value
       ? [{ value: own.value, valid: own.valid ?? null }]
       : []
-    const lineClaims = (line?.claims ?? []).filter(
-      (c) => c.attribute === attribute && c.value !== null
+    // Only the pipeline's claims of this attribute that have a value.
+    const lineClaims = (line?.claims ?? []).flatMap((c) =>
+      c.attribute === attribute && c.value !== null
+        ? [{ ...c, value: c.value }]
+        : []
     )
     const row = factRow(
       FROM_PIPELINE_KEYS[attribute],
       said,
-      line
-        ? lineClaims.map((c) => ({ value: c.value!, valid: c.valid }))
-        : null,
+      line ? lineClaims.map((c) => ({ value: c.value, valid: c.valid })) : null,
       w
     )
-    if (row.fromPipeline) {
+    // A row from the pipeline: only when there is one (factRow had its claims).
+    if (row.fromPipeline && line) {
       return {
         attribute,
         value: row.value,
@@ -395,11 +397,11 @@ export function withDerivedRows<
         fromPipeline: true,
         entries: lineClaims.map((c) => ({
           ...(c.id ? { id: c.id } : {}),
-          value: c.value!,
+          value: c.value,
           state: "accepted" as const,
           ...(c.valid ? { valid: c.valid } : {}),
           ...(c.madeAt ? { madeAt: c.madeAt } : {}),
-          fromPipeline: line!.id,
+          fromPipeline: line.id,
           replaced: [],
           citations: c.citations,
         })),

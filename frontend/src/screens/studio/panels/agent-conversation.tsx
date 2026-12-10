@@ -352,7 +352,8 @@ function Turn({
   // A search's own findings follow the card that started it.
   if (action === "search") {
     const shown = shownOfSearch(turn)
-    if (shown.length === 0) return null
+    const answer = turn.answer
+    if (shown.length === 0 || !answer) return null
     return (
       <div
         className="flex flex-col gap-3"
@@ -360,7 +361,7 @@ function Turn({
         aria-label="What the search found"
       >
         <AnswerBody
-          turn={{ ...turn, answer: { ...turn.answer!, statements: shown } }}
+          turn={{ ...turn, answer: { ...answer, statements: shown } }}
           name={name}
           open={open}
         />
