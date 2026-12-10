@@ -156,7 +156,7 @@ def find_leads(
         for c in objects_in(f, "claims")
     }
 
-    def lead(rule: str, text: str, attribute: str | None, rests_on: list[str], **more):
+    def lead(rule: str, text: str, attribute: str | None, rests_on: list[str], **more: Any):
         cited = next((claims_by_id[i] for i in rests_on if i in claims_by_id), None)
         found.append(
             {

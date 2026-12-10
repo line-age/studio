@@ -19,7 +19,7 @@ _NO_WORDS = ("route",)
 
 def pack_claims(feature: dict[str, Any], handle_of: Any) -> list[PackClaim]:
     """A feature's claims as code words them, with the handles the model saw."""
-    out = []
+    out: list[PackClaim] = []
     for claim in objects_in(feature, "claims"):
         if claim["attribute_key"] in _NO_WORDS:
             continue
@@ -50,7 +50,7 @@ def build_pack(
 ) -> SectionPack:
     route = route_lines(feature)
     endpoints = [route[0][0], route[-1][-1]] if route else []
-    links = []
+    links: list[PackLink] = []
     for link in objects_in(feature, "links"):
         other_id = (
             link["to_feature_id"]

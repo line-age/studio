@@ -24,7 +24,9 @@ def lines_of(geometry: dict[str, Any] | None) -> list[list[Point]]:
     """The polylines of a LineString or MultiLineString, as (lon, lat) points."""
     if not geometry:
         return []
-    coords = geometry.get("coordinates") or []
+    coords: Any = geometry.get("coordinates")  # GeoJSON as store sends it
+    if not coords:
+        return []
     if geometry.get("type") == "LineString":
         coords = [coords]
     return [[(float(x), float(y)) for x, y, *_ in line] for line in coords if len(line) >= 2]

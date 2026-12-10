@@ -320,12 +320,12 @@ def search_gaps(
     (the section's, its merged traces' or its pipeline's), the diameter, and when it was
     built (status; a map year is never one). For a search asked with no attribute named."""
     claims = [c for f in (feature, *merged) for c in objects_in(f, "claims")]
-    on_pipeline = (pipeline or {}).get("claims") or []
+    on_pipeline = objects_in(pipeline, "claims") if pipeline else []
 
     def accepted(key: str, among: list[dict[str, Any]]) -> bool:
         return any(c["attribute_key"] == key and c["status"] == "accepted" for c in among)
 
-    out = []
+    out: list[str] = []
     if not accepted("owner", claims) and not accepted("owner", on_pipeline):
         out.append("owner")
     if not accepted("diameter", claims):
@@ -376,11 +376,11 @@ def gap_facts(
     lacking = [a for a in GAP_ATTRIBUTES if not has(a, "accepted") and not from_pipeline(a)]
     proposed = [a for a in lacking if has(a, "candidate")]
     if lacking:
-        text = f"Not known yet for {name}: " + _and([f"the {a}" for a in lacking]) + "."
+        text = f"Not known yet for {name}: " + joined([f"the {a}" for a in lacking]) + "."
         if proposed:
-            text += f" A value is proposed, and not decided yet, for {_and([f'the {a}' for a in proposed])}."
+            text += f" A value is proposed, and not decided yet, for {joined([f'the {a}' for a in proposed])}."
     else:
-        text = f"A source gives the {_and(list(GAP_ATTRIBUTES))} of {name}."
+        text = f"A source gives the {joined(list(GAP_ATTRIBUTES))} of {name}."
     if not dated:
         text += " A build date is not known either." if lacking else " A build date is not known."
     facts.append(WorkedOut(handle=handle(), what="missing", text=text, rests_on=[feature["id"]]))
@@ -472,7 +472,7 @@ def find_neighbours(store: Any, feature: dict[str, Any]) -> Neighbours:
     return Neighbours(found, "the list of sections around it was cut off" if listing.cut else None)
 
 
-_MEETS = {
+MEETS_WORDS = {
     "end_to_end": "{other} is drawn touching {me}: their ends meet.",
     "end_to_middle": "{me} is drawn touching {other}: its end meets the middle of {other}.",
     "middle_to_end": "{other} is drawn touching {me}: its end meets the middle of {me}.",
@@ -493,7 +493,7 @@ def neighbour_facts(
             handle=handle(),
             what="drawn_touching",
             text=(
-                _MEETS[meets].format(me=me, other=feature_name(other))
+                MEETS_WORDS[meets].format(me=me, other=feature_name(other))
                 + " Lines drawn touching do not prove the pipes joined."
             ),
             rests_on=[feature["id"], other["id"]],
@@ -594,7 +594,7 @@ def _accepted(feature: dict[str, Any], attribute: str) -> list[dict[str, Any]]:
     ]
 
 
-def _distance_words(gap: float) -> str:
+def distance_words(gap: float) -> str:
     if gap < 1_000:
         return "drawn within 1 km of"
     return f"about {round(gap / 1_000):,} km from"
@@ -605,7 +605,9 @@ def compare(
 ) -> tuple[list[str], list[str], list[str]]:
     """What two sections share and where they differ, on what both hold, in code's words,
     and the claims that rests on."""
-    same, differ, rests_on = [], [], []
+    same: list[str] = []
+    differ: list[str] = []
+    rests_on: list[str] = []
     for attribute in COMPARED:
         mine, theirs = _accepted(feature, attribute), _accepted(other, attribute)
         if not mine or not theirs:
@@ -647,7 +649,7 @@ def nearby_facts(
                 handle=handle(),
                 what="nearby",
                 text=(
-                    f"The nearest section is {_distance_words(found[0][1])} {me}, "
+                    f"The nearest section is {distance_words(found[0][1])} {me}, "
                     "so how alike they are says little."
                 ),
                 rests_on=[feature["id"], found[0][0]["id"]],
@@ -669,10 +671,10 @@ def nearby_facts(
     compared = [(other, gap, *compare(feature, other)) for other, gap in found]
     for other, gap, same, differ, rests_on in compared:
         # "Here" is the section asked about, "there" the other.
-        text = f"{feature_name(other)} is {_distance_words(gap)} {me}."
+        text = f"{feature_name(other)} is {distance_words(gap)} {me}."
         alike = [*same, *differ]
         if alike:
-            text += f" {_and(alike)[0].upper()}{_and(alike)[1:]}."
+            text += f" {joined(alike)[0].upper()}{joined(alike)[1:]}."
         elif holds:
             text += " Nothing is known for both that could be compared."
         facts.append(
@@ -704,10 +706,10 @@ def nearby_facts(
     return facts
 
 
-_MILE_M = 1_609.344
+MILE_M = 1_609.344
 
 
-def _about(metres: float, unit: float) -> str:
+def rounded(metres: float, unit: float) -> str:
     n = metres / unit
     return f"{n:.0f}" if n >= 10 else f"{n:.1f}"
 
@@ -725,14 +727,14 @@ def place_facts(feature: dict[str, Any], handle: Callable[[], str]) -> list[Work
     facts: list[WorkedOut] = []
     crossed = states.states_of(lines)
     if crossed:
-        where = f"lies in {crossed[0]}" if len(crossed) == 1 else f"runs through {_and(crossed)}"
+        where = f"lies in {crossed[0]}" if len(crossed) == 1 else f"runs through {joined(crossed)}"
         facts.append(
             WorkedOut(
                 handle=handle(),
                 what="place",
                 text=f"{name}'s drawn line {where}.",
                 rests_on=on,
-                values={"states": _and(crossed)},
+                values={"states": joined(crossed)},
             )
         )
     towns = places.towns_along(lines)
@@ -741,9 +743,9 @@ def place_facts(feature: dict[str, Any], handle: Callable[[], str]) -> list[Work
             WorkedOut(
                 handle=handle(),
                 what="place",
-                text=f"Along {name}'s drawn line, by today's towns: {_and(towns)}.",
+                text=f"Along {name}'s drawn line, by today's towns: {joined(towns)}.",
                 rests_on=on,
-                values={"towns": _and(towns)},
+                values={"towns": joined(towns)},
             )
         )
     else:
@@ -759,7 +761,7 @@ def place_facts(feature: dict[str, Any], handle: Callable[[], str]) -> list[Work
             )
         )
     metres = geometry.length_m(lines)
-    km, miles = f"{_about(metres, 1_000)} km", f"{_about(metres, _MILE_M)} miles"
+    km, miles = f"{rounded(metres, 1_000)} km", f"{rounded(metres, MILE_M)} miles"
     facts.append(
         WorkedOut(
             handle=handle(),
@@ -772,5 +774,5 @@ def place_facts(feature: dict[str, Any], handle: Callable[[], str]) -> list[Work
     return facts
 
 
-def _and(parts: list[str]) -> str:
+def joined(parts: list[str]) -> str:
     return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
