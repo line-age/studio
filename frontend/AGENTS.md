@@ -110,6 +110,18 @@ component that has stories:
 - If Storybook is not running, start it (`pnpm storybook`) or say the tools are
   missing; do not work around them.
 
+## Done means green
+
+`main` takes a change only through a pull request whose checks all pass, with the
+branch up to date with `main` (the ruleset on `main`; nobody bypasses it). The
+checks: frontend-check, frontend-storybook, frontend-visual, frontend-e2e,
+frontend-image, agent-check, agent-image, dependency-review.
+
+- When a change is done, run `pnpm check`. Fix what it names and run it again; after
+  three tries that still fail, stop and say what fails and why.
+- A branch that will grow over days opens its pull request early, as a draft, so
+  CI runs on it all along.
+
 ## Commands
 
 | Command                             | Does                                                               |

@@ -259,6 +259,18 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `tests/cite/`, `evals/cite/` | The search engine's tests (offline, on recorded pages, with 15 golden results in `tests/cite/golden/`) and its evals, two layers of which are paid (`evals/cite/README.md`) |
 | `Dockerfile` | The service for a local stack |
 
+## Done means green
+
+`main` takes a change only through a pull request whose checks all pass, with the
+branch up to date with `main` (the ruleset on `main`; nobody bypasses it). The
+checks: frontend-check, frontend-storybook, frontend-visual, frontend-e2e,
+frontend-image, agent-check, agent-image, dependency-review.
+
+- When a change is done, run `scripts/check`. Fix what it names and run it again; after
+  three tries that still fail, stop and say what fails and why.
+- A branch that will grow over days opens its pull request early, as a draft, so
+  CI runs on it all along.
+
 ## Commands
 
 | Command | Does |
