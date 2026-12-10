@@ -194,7 +194,16 @@ export function EditModalFooter({
         >
           Cancel
         </DialogClose>
-        <Button type="submit" disabled={saving || !ready}>
+        {/* While saving, the action keeps the focus it was pressed with: a
+            disabled button would drop it to the page. It is marked unavailable
+            and a press (or Enter in a field) does nothing. */}
+        <Button
+          type="submit"
+          disabled={!saving && !ready}
+          aria-disabled={saving || undefined}
+          className={saving ? "opacity-50" : undefined}
+          onClick={saving ? (event) => event.preventDefault() : undefined}
+        >
           {saving ? "Saving" : failure ? "Try again" : action}
         </Button>
       </DialogFooter>

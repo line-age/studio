@@ -113,9 +113,10 @@ export const Invalid: Story = {
 export const Saving: Story = {
   args: { children: <Form summary="Will update Name" saving /> },
   play: async () => {
+    // Unavailable, not disabled: it keeps the focus it was pressed with.
     await expect(
       await screen.findByRole("button", { name: "Saving" })
-    ).toBeDisabled()
+    ).toHaveAttribute("aria-disabled", "true")
     await expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
   },
 }
