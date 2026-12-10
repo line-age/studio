@@ -11,17 +11,11 @@ it does, takes in and gives out is in the controlplane's
 this file says how it is built and the rules for working on it. It wins over any file
 above it for anything inside `agent/`.
 
-State (2026-11-14): B1 (Store does not say), B2 (what store says about an attached
-thing) and section context are built: B17 (which printings show it, what ends it), B18
-(its links and its pipeline), B19 (what it is drawn touching) and B20 (leads found by
-fixed rules). 38 cases pass on three repeats, with the grounding check that blocks an
-answer store does not back. B21 to B27 (searching with cite, Propose) and B28 (proposing
-a pipeline, 2026-11-15: 25 of 25 with what it keeps, three repeats) follow; B28 retired on
-2026-11-23 for B44 (a change asked in words is a card, 14 cases, no model) and B45 (a
-search waits for Search, 2 cases, not yet recorded). The cases are
-drafts until a person reviews them. Built on
-LangChain's agent loop; Deep Agents (planning, files) comes in with whole-network
-questions (B8). Behaviours are added one at a time, each with its eval first.
+What is built and how each behaviour scores is in the eval report (`uv run python -m
+evals.run`) and in `evals/cases/`, one file per behaviour; a count kept here only goes
+stale. Built on LangChain's agent loop. Deep Agents (planning, files) is for
+whole-network questions (B8); its dependency was removed on 2026-12-10 until then.
+Behaviours are added one at a time, each with its eval first.
 
 ## Rules
 
