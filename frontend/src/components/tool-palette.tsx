@@ -46,7 +46,7 @@ export function ToolPalette({
       aria-label="Map tools"
       value={[value]}
       onValueChange={(next) => {
-        const tool = next[0] as MapTool | undefined
+        const tool = allTools.find((t) => t.value === next[0])?.value
         if (tool) onValueChange(tool)
       }}
       spacing={0.5}

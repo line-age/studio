@@ -18,7 +18,7 @@ export function moveRovingFocus(event: KeyboardEvent<HTMLElement>): boolean {
     event.currentTarget.querySelectorAll<HTMLElement>("[data-roving]")
   )
   if (items.length === 0) return false
-  const current = items.indexOf(document.activeElement as HTMLElement)
+  const current = items.findIndex((item) => item === document.activeElement)
   let next: number
   if (key === "Home") next = 0
   else if (key === "End") next = items.length - 1

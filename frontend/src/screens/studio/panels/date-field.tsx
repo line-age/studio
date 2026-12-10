@@ -33,7 +33,8 @@ import { cn } from "@/lib/utils"
  * (the owner asked for date pickers, 2026-11-15; see the brief).
  */
 
-type Precision = "day" | "month" | "year"
+const PRECISIONS = ["day", "month", "year"] as const
+type Precision = (typeof PRECISIONS)[number]
 
 /** Historical gas-line maps go back to the 1800s; nothing here is future. */
 const MIN_YEAR = 1850
@@ -131,7 +132,7 @@ export function DateField({
             aria-label="How precisely the date is known"
             value={[precision]}
             onValueChange={(next) => {
-              const p = next[0] as Precision | undefined
+              const p = PRECISIONS.find((known) => known === next[0])
               if (p) setPrecision(p)
             }}
             className="mb-2"

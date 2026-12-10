@@ -25,6 +25,7 @@ import {
 import { filterState, sectionFiltersPaused } from "../filters"
 import { useCriteria, useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
+import { recordOf } from "@/lib/records"
 
 /**
  * What the Filters panel offers: each group's options with their counts, and
@@ -67,9 +68,7 @@ export function useFilterOptions() {
       "unknownIn",
       "changedOnly",
     ] as const
-    return Object.fromEntries(
-      keys.map((key) => [key, passingWithout(summaries, criteria, key)])
-    ) as Record<(typeof keys)[number], number>
+    return recordOf(keys, (key) => passingWithout(summaries, criteria, key))
   }, [summaries, criteria])
   const among = (key: keyof typeof totals) => totals[key]
   const editionLabel = (id: string) =>
@@ -108,7 +107,7 @@ export function useFilterOptions() {
     )
     const count = new Map(found.map((o) => [o.name, o.count]))
     return PROPOSED_ENDS.map((kind) => ({
-      name: kind as string,
+      name: String(kind),
       count: count.get(kind) ?? 0,
     }))
   }, [summaries, criteria])

@@ -138,9 +138,9 @@ function AnswerBody({
   // What the answer is about: what was attached, or what was carried over.
   const attached =
     turn.question.about.length > 0
-      ? turn.question.about
-          .filter((i) => i.kind === "section" && i.id)
-          .map((i) => i.id as string)
+      ? turn.question.about.flatMap((i) =>
+          i.kind === "section" && i.id ? [i.id] : []
+        )
       : carried.map((ref) => ref.id)
   const statements = turn.answer.statements
   // A fixed line (a question back, a refusal, a failure, something it cannot
@@ -195,32 +195,35 @@ function AnswerBody({
   const openSection = (id: string) => open({ type: "feature", id })
   return (
     <>
-      {groups.map((group) => (
-        <section
-          key={group.id ?? "none"}
-          aria-label={group.id ? (name(group.id) ?? undefined) : undefined}
-          className="flex flex-col gap-2.5 border-t border-border-subtle pt-3"
-        >
-          {group.id && (
-            <button
-              type="button"
-              onClick={() => openSection(group.id as string)}
-              className="flex items-center gap-1 self-start rounded-sm type-ui-sm-medium text-primary outline-none hover:underline focus-visible:shadow-focus-ring"
-            >
-              <Icon name="line" className="size-3.5" />
-              {name(group.id) ?? shortId(group.id)}
-            </button>
-          )}
-          {group.items.map((statement, i) => (
-            <AgentStatementView
-              key={i}
-              statement={statement}
-              name={name}
-              open={open}
-            />
-          ))}
-        </section>
-      ))}
+      {groups.map((group) => {
+        const id = group.id
+        return (
+          <section
+            key={group.id ?? "none"}
+            aria-label={group.id ? (name(group.id) ?? undefined) : undefined}
+            className="flex flex-col gap-2.5 border-t border-border-subtle pt-3"
+          >
+            {group.id && (
+              <button
+                type="button"
+                onClick={() => id && openSection(id)}
+                className="flex items-center gap-1 self-start rounded-sm type-ui-sm-medium text-primary outline-none hover:underline focus-visible:shadow-focus-ring"
+              >
+                <Icon name="line" className="size-3.5" />
+                {name(group.id) ?? shortId(group.id)}
+              </button>
+            )}
+            {group.items.map((statement, i) => (
+              <AgentStatementView
+                key={i}
+                statement={statement}
+                name={name}
+                open={open}
+              />
+            ))}
+          </section>
+        )
+      })}
       {rest.length > 0 && (
         <section className="flex flex-col gap-2 border-t border-border-subtle pt-3">
           <p className="type-ui-sm">

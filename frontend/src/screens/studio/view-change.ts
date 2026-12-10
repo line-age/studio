@@ -24,6 +24,7 @@ import {
   type FilterState,
   type FilterWords,
 } from "./filters"
+import { keysOf } from "@/lib/records"
 
 /*
  * A change to the view the Agent sent (Figma section 33; plan 2026-12-06-004):
@@ -411,7 +412,7 @@ export function namesOf(
 
 /** Whether the screen still holds everything the plan set. */
 export function holds(set: Partial<FilterState>, state: FilterState): boolean {
-  const keys = Object.keys(set) as (keyof FilterState)[]
+  const keys = keysOf(set)
   return (
     keys.length > 0 &&
     keys.every((key) => JSON.stringify(set[key]) === JSON.stringify(state[key]))

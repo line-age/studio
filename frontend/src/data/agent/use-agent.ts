@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Client } from "@langchain/langgraph-sdk"
+import { z } from "zod"
 import { useStream } from "@langchain/react"
 
 import type { Question } from "../question"
@@ -67,20 +68,35 @@ export interface AgentTurn {
   steps: AgentStep[]
 }
 
-interface RawMessage {
-  id?: string
-  type?: string
-  content?: unknown
-  additional_kwargs?: Record<string, unknown>
-}
+const rawMessage = z.object({
+  id: z.string().optional(),
+  type: z.string().optional(),
+  content: z.unknown().optional(),
+  additional_kwargs: z.record(z.string(), z.unknown()).optional(),
+})
+type RawMessage = z.infer<typeof rawMessage>
+const serialised = z.object({ lc: z.unknown(), kwargs: rawMessage })
 
 /** A message from the thread's saved state: plain, or a serialised LangChain object. */
 export function savedMessage(raw: unknown): RawMessage {
-  if (raw && typeof raw === "object" && "lc" in raw && "kwargs" in raw) {
-    return (raw as { kwargs: RawMessage }).kwargs
-  }
-  return (raw ?? {}) as RawMessage
+  const wrapped = serialised.safeParse(raw)
+  if (wrapped.success) return wrapped.data.kwargs
+  const plain = rawMessage.safeParse(raw)
+  return plain.success ? plain.data : {}
 }
+
+const toolNames = z.array(z.string())
+const savedValues = z.object({ messages: z.array(z.unknown()).optional() })
+const streamValues = z.object({
+  steps: z.unknown().optional(),
+  answers: z.string().nullable().optional(),
+  answer: z.unknown().optional(),
+  cite_job: z.unknown().optional(),
+  cite: z
+    .object({ findings: z.record(z.string(), z.unknown()).optional() })
+    .nullable()
+    .optional(),
+})
 
 /** The one client for the Agent service, sending through studioFetch. */
 const client = new Client({
@@ -96,6 +112,9 @@ export function turnsFrom(messages: readonly RawMessage[]): AgentTurn[] {
     const extra = message.additional_kwargs ?? {}
     if (message.type === "human" && message.id) {
       if (byId.has(message.id)) continue
+      // The question Studio itself sent, kept by the Agent as sent (its schema
+      // is agent/contract/question.schema.json).
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- read back as written
       const question = (extra.question as Question | undefined) ?? {
         words: String(message.content ?? ""),
         about: [],
@@ -116,7 +135,8 @@ export function turnsFrom(messages: readonly RawMessage[]): AgentTurn[] {
       // Only an answer the service checked is ever shown.
       if (turn && parsed.success && parsed.data.checked) {
         turn.answer = parsed.data
-        turn.tools = Array.isArray(extra.tools) ? (extra.tools as string[]) : []
+        const tools = toolNames.safeParse(extra.tools)
+        turn.tools = tools.success ? tools.data : []
         const steps = agentStep.array().safeParse(extra.steps)
         turn.steps = steps.success ? steps.data : []
       }
@@ -179,8 +199,9 @@ export function useAgent() {
     client.threads
       .getState(threadId)
       .then((state) => {
-        const values = state.values as { messages?: unknown[] } | null
-        if (current) setSaved(values?.messages ?? [])
+        const values = savedValues.safeParse(state.values)
+        if (current)
+          setSaved(values.success ? (values.data.messages ?? []) : [])
       })
       .catch(() => undefined)
     return () => {
@@ -220,6 +241,9 @@ export function useAgent() {
     return (
       stream
         .submit(
+          // The SDK types a run's input by the graph's state, which this app does
+          // not import; the Agent reads only `messages`.
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
           {
             messages: [questionMessage(question, crypto.randomUUID())],
           } as never,
@@ -258,15 +282,8 @@ export function useAgent() {
   // answer (and its finished steps): only a cleared state is this run's.
   // While cite searches, the answer so far is already in the state: its steps
   // are this run's too, and its answer is shown before the run ends.
-  const values = stream.values as
-    | {
-        steps?: unknown
-        answers?: string | null
-        answer?: unknown
-        cite_job?: unknown
-        cite?: { findings?: Record<string, unknown> } | null
-      }
-    | undefined
+  const read = streamValues.safeParse(stream.values)
+  const values = read.success ? read.data : undefined
   const searching = working && values?.cite_job != null
   const nowDoing = agentStep
     .array()
