@@ -27,6 +27,8 @@ The rules (origin R7):
 A claim that cannot be put into words gives no lead; it never fails the rest.
 """
 
+import itertools
+import math
 import re
 from collections.abc import Callable
 from typing import Any
@@ -116,12 +118,11 @@ def _same_years(a: Json, b: Json) -> bool:
     """Do two claims hold for years known to overlap? Unknown ends are left open; with
     no year at all on either, it is not known, so not said."""
     (a0, a1), (b0, b1) = _years(a), _years(b)
-    if not any((a0, a1)) or not any((b0, b1)):
+    lo_a, lo_b = a0 or a1, b0 or b1
+    # A claim with no year at all: whether it overlaps is not known, so not said.
+    if lo_a is None or lo_b is None:
         return False
-    # Each has a year (checked above), so the 0 is never used.
-    lo_a, hi_a = a0 or a1 or 0, a1 or 9999
-    lo_b, hi_b = b0 or b1 or 0, b1 or 9999
-    return lo_a <= hi_b and lo_b <= hi_a
+    return lo_a <= (b1 or math.inf) and lo_b <= (a1 or math.inf)
 
 
 def find_leads(
@@ -147,7 +148,7 @@ def find_leads(
         (c["attribute_key"], value_words(c))
         for f in own
         for c in objects_in(f, "claims")
-        if c["status"] == "rejected" and c["attribute_key"] in ASKED_FOR and _has_words(c)
+        if c["status"] == "rejected" and _has_words(c)
     }
     found: list[Json] = []
 
@@ -283,17 +284,16 @@ def find_leads(
     # 7: accepted claims, its own or a merged trace's, that disagree for the same years.
     for attribute in ASKED_FOR:
         claims = [c for c in _accepted(own, attribute) if _has_words(c)]
-        for n, a in enumerate(claims):
-            for b in claims[n + 1 :]:
-                if value_words(a) != value_words(b) and _same_years(a, b):
-                    lead(
-                        "conflict",
-                        f"{me} has two accepted {attribute} "
-                        f"values for the same years, {value_words(a)} and {value_words(b)}. "
-                        "To resolve, not to pick.",
-                        attribute,
-                        [a["id"], b["id"]],
-                    )
+        for a, b in itertools.combinations(claims, 2):
+            if value_words(a) != value_words(b) and _same_years(a, b):
+                lead(
+                    "conflict",
+                    f"{me} has two accepted {attribute} "
+                    f"values for the same years, {value_words(a)} and {value_words(b)}. "
+                    "To resolve, not to pick.",
+                    attribute,
+                    [a["id"], b["id"]],
+                )
 
     # 8: a pipeline it may belong to, when it is in none.
     for line_id, (text, rests_on, reasons) in _pipeline_candidates(
@@ -314,7 +314,7 @@ def find_leads(
         key = (item["rule"], item.get("page") or item.get("value") or item["text"])
         if key in unique and "value" in item:
             unique[key]["sources"] |= item["sources"]
-            unique[key]["rests_on"] += item["rests_on"][1:]
+            unique[key]["rests_on"] += item["rests_on"]  # each id once, below
         unique.setdefault(key, item)
 
     # Backing: distinct sources behind the same value, across rules. A link is not one.
