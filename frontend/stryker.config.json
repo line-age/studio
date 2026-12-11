@@ -11,7 +11,8 @@
     "src/data/status.ts",
     "src/data/edit-rules.ts",
     "src/data/facts.ts",
-    "src/data/evidence.ts"
+    "src/data/evidence.ts",
+    "src/screens/studio/filters.ts"
   ],
   "coverageAnalysis": "perTest",
   "incremental": true,

@@ -103,6 +103,9 @@ export const FILTERS: readonly Filter[] = [
     isOn: (s) => s.status !== "all",
     off: { status: "all" },
     chip: (s) => {
+      // A chip is asked only of a filter that is on, and "all" is off: its
+      // words are never read, and are there for the type.
+      // Stryker disable next-line ConditionalExpression,StringLiteral: as above
       const label = s.status === "all" ? "" : STATUS_LABEL[s.status]
       return {
         label,
@@ -142,7 +145,7 @@ export const FILTERS: readonly Filter[] = [
       label:
         s.companies.length === 1
           ? s.companies[0]
-          : plural(s.companies.length, "company", "companies"),
+          : `${formatCount(s.companies.length)} companies`, // one is named above
       hint: `Only what has a section owned by ${s.companies.join(", ")}.`,
     }),
     criteria: (s) => ({ companies: s.companies }),
@@ -213,7 +216,7 @@ export const FILTERS: readonly Filter[] = [
         label:
           named.length === 1
             ? `Traced by ${named[0]}`
-            : `Traced by ${plural(named.length, "person", "people")}`,
+            : `Traced by ${formatCount(named.length)} people`, // one is named above
         hint: `Only sections traced by ${named.join(", ")}.`,
       }
     },
@@ -266,8 +269,8 @@ export const FILTERS: readonly Filter[] = [
     isOn: (s) => s.diameters.length > 0,
     off: { diameters: [] },
     chip: (s, { size = GAS_WORDS.size }) => ({
-      label: `${size?.attribute} ${s.diameters.join(", ")}`,
-      hint: `Only sections with one of these cited ${size?.words}. Unknown is left out.`,
+      label: `${size?.attribute ?? "Size"} ${s.diameters.join(", ")}`,
+      hint: `Only sections with one of these cited ${size?.words ?? "sizes"}. Unknown is left out.`,
     }),
     criteria: (s) => ({ diameters: s.diameters }),
   },
