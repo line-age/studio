@@ -6,14 +6,11 @@ name: mutation
 #   On command: Actions > mutation > Run workflow, or
 #     gh workflow run mutation [--ref <branch>] [-f files="src/data/facts.ts src/answer/grounding.py"]
 #   with no files, every listed file. A mutant no test kills fails the run.
-#   Nightly: every listed file; survivors open or update one issue that names them.
 #   Locally: frontend `pnpm mutation [--mutate <file>]`; Agent `scripts/mutation-gate [<file>]`.
 # The lists are frontend/stryker.config.json's "mutate" and agent/mutation/*.toml (one
 # per rule file, with the tests that state its rules: agent/scripts/mutation-gate). Job names are unique across workflows.
 
 on:
-  schedule:
-    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       files:
@@ -68,7 +65,7 @@ jobs:
         env:
           FILES: ${{ steps.files.outputs.files }}
         run: pnpm exec stryker run --mutate "$FILES"
-      - if: failure() && github.event_name == 'schedule'
+      - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutation-frontend
@@ -113,25 +110,3 @@ jobs:
         env:
           FILES: ${{ steps.files.outputs.files }}
         run: scripts/mutation-gate $FILES
-
-  report:
-    name: mutation-report
-    needs: [frontend, agent]
-    if: failure() && github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    permissions:
-      issues: write
-    steps:
-      - name: Open or update the issue that names survivors
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          title="Mutation testing: a mutant survives on the rule code"
-          body="The nightly run found a mutant no test kills. The run lists it: $RUN. Kill it with a test that says what the code must do, or mark it equivalent with its reason (frontend: a Stryker disable comment; Agent: pragma: no mutate, with the reason above it)."
-          id=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
-          if [ -n "$id" ]; then
-            gh issue comment "$id" --repo "$GITHUB_REPOSITORY" --body "$body"
-          else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
-          fi
