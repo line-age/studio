@@ -18,7 +18,6 @@
     "states:export": "node scripts/export-states.mjs",
     "states:check": "node scripts/export-states.mjs --check",
     "check": "pnpm tokens:check && pnpm states:check && pnpm typecheck && pnpm lint && pnpm deadcode && pnpm boundaries && pnpm format:check && pnpm test",
-    "mutation": "stryker run",
     "fixtures:sample": "node scripts/make-sample-fixture.mjs && node scripts/make-sample-electric.mjs && prettier --write public/fixtures/sample.json public/fixtures/sample-electric.json",
     "test": "vitest run --project unit --project storybook",
     "coverage": "vitest run --project unit --project storybook --coverage",
@@ -63,8 +62,6 @@
     "@storybook/addon-mcp": "10.6.8",
     "@storybook/addon-vitest": "10.6.8",
     "@storybook/react-vite": "10.6.8",
-    "@stryker-mutator/core": "^10.1.1",
-    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.10",
@@ -101,8 +98,7 @@
     "overrides": {
       "cross-spawn@7": "^7.1.1",
       "minimatch@>=7 <11.0.8": "^11.0.8",
-      "glob@>=13 <14.0.6": "^14.0.6",
-      "qs@<6.16.1": "^6.16.1"
+      "glob@>=13 <14.0.6": "^14.0.6"
     }
   }
 }

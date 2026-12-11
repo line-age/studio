@@ -47,8 +47,6 @@ export interface FilterOptionsFrom {
  * which groups show. Counted over what the switch shows, after every filter
  * but the group's own, and never following the map.
  */
-// Stryker disable all: the hook only hands the screen's data to
-// filterOptions; the screen tests show it, and filterOptions has its own.
 export function useFilterOptions() {
   const { scoped, owners, network, statesOf, editionYears } = useStudioData()
   const criteria = useCriteria()
@@ -68,7 +66,6 @@ export function useFilterOptions() {
     [scoped, network, owners, statesOf, editionYears, criteria, s]
   )
 }
-// Stryker restore all
 
 /** The Filters panel's options, counted; see useFilterOptions. */
 export function filterOptions({
@@ -116,12 +113,10 @@ export function filterOptions({
       const first = firstSeenEditionId(x, editionYears)
       // A listed section is in an edition the network lists, so first is
       // never null here; the check is for the type.
-      // Stryker disable next-line ConditionalExpression,ArrayDeclaration: as above
       return first === null ? [] : [first]
     }
   ).sort(
     // Each id is one of editionYears' own, so the 0 is never used.
-    // Stryker disable next-line LogicalOperator: as above
     (a, b) => (editionYears.get(a.name) ?? 0) - (editionYears.get(b.name) ?? 0)
   )
   // Who traced each section. Named on the screen; chosen and linked by id.
@@ -147,9 +142,7 @@ export function filterOptions({
   // The changed sections are the same ones counted with or without its own
   // filter, and the option's name is never read: only its count.
   const changed =
-    // Stryker disable next-line StringLiteral: as above
     optionCounts(summaries, criteria, "changedOnly", (x) =>
-      // Stryker disable next-line StringLiteral: as above
       x.changedSinceReview ? ["changed"] : []
     )[0]?.count ?? 0
   const states = optionCounts(
