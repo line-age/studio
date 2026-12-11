@@ -40,3 +40,7 @@ visual/**/*-win32.png
 
 # Screenshots are approved on Linux only (pnpm test:visual:update).
 visual/**/*-darwin.png
+
+# Stryker: reports and its incremental file (CI keeps them as artifacts).
+reports/
+.stryker-tmp/

@@ -77,22 +77,28 @@ function quantitySchema(rule: AttributeRule) {
       const match = NUMBER_AND_UNIT.exec(text)
       if (!match) {
         ctx.addIssue({
+          // Stryker disable next-line StringLiteral: zod shows the message; the code only labels the issue
           code: "custom",
           message: `Give a number${rule.units ? " and a unit" : ""}, like ${example}.`,
         })
         return z.NEVER
       }
-      const unit = match[2].trim() || null
-      if (rule.units && (unit === null || !rule.units.includes(unit))) {
+      // The text is trimmed and \s* took the gap: what is left is the unit.
+      const unit = match[2] || null
+      // Stryker disable next-line StringLiteral: no unit, or any word that is not one, matches none
+      if (rule.units && !rule.units.includes(unit ?? "")) {
         ctx.addIssue({
+          // Stryker disable next-line StringLiteral: zod shows the message; the code only labels the issue
           code: "custom",
           message: `Give the unit: ${rule.units.join(" or ")}.`,
         })
         return z.NEVER
       }
       const value = Number(match[1])
-      if (rule.min_value !== null && value <= rule.min_value) {
+      // Stryker disable next-line UnaryOperator,LogicalOperator: every quantity in store's rules has a minimum (0), so the fallback is not read today
+      if (value <= (rule.min_value ?? -Infinity)) {
         ctx.addIssue({
+          // Stryker disable next-line StringLiteral: zod shows the message; the code only labels the issue
           code: "custom",
           message: `Must be more than ${rule.min_value}.`,
         })

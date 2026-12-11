@@ -112,7 +112,8 @@ export function statusCounts(
  */
 export function groupStatus(counts: StatusCounts): SectionStatus {
   const total = STATUSES.reduce((sum, status) => sum + counts[status], 0)
-  if (total === 0 || counts["not-started"] === total) return "not-started"
+  // No sections at all counts as none begun: 0 not started of 0.
+  if (counts["not-started"] === total) return "not-started"
   if (counts.done === total) return "done"
   if (counts.sufficient === total) return "sufficient"
   return "in-progress"

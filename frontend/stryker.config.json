@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "Mutation testing on the rule code (the checks plan, R11 to R13): what decides what a person sees. Run by .github/workflows/mutation.yml, never by pnpm check (R17). In place, not in a sandbox: some tests read agent/contract beside frontend/. Run it on a clean checkout (CI) or commit first.",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.mutation.config.ts",
+    "related": false
+  },
+  "mutate": ["src/data/status.ts", "src/data/edit-rules.ts"],
+  "coverageAnalysis": "perTest",
+  "incremental": true,
+  "incrementalFile": "reports/stryker-incremental.json",
+  "reporters": ["clear-text", "json", "progress"],
+  "jsonReporter": {
+    "fileName": "reports/mutation.json"
+  },
+  "thresholds": {
+    "high": 100,
+    "low": 100,
+    "break": 100
+  },
+  "concurrency": 4,
+  "timeoutMS": 20000,
+  "inPlace": true
+}
