@@ -18,6 +18,7 @@
     "states:export": "node scripts/export-states.mjs",
     "states:check": "node scripts/export-states.mjs --check",
     "check": "pnpm tokens:check && pnpm states:check && pnpm typecheck && pnpm lint && pnpm deadcode && pnpm boundaries && pnpm format:check && pnpm test",
+    "mutation": "stryker run",
     "fixtures:sample": "node scripts/make-sample-fixture.mjs && node scripts/make-sample-electric.mjs && prettier --write public/fixtures/sample.json public/fixtures/sample-electric.json",
     "test": "vitest run --project unit --project storybook",
     "coverage": "vitest run --project unit --project storybook --coverage",

@@ -1,18 +1,25 @@
 name: mutation
 
 # Mutation testing on the rule code (the checks plan, R11 to R13; KTD6). Never part
-# of pnpm check or scripts/check: it is slow (R17).
-#   On a pull request: only the listed rule-code files the pull request changes; a
-#   pull request that changes none passes at once. A mutant no test kills fails it.
+# of pnpm check or scripts/check, and not run on pull requests: it is slow (R17), and
+# no pull request waits for it.
+#   On command: Actions > mutation > Run workflow, or
+#     gh workflow run mutation [--ref <branch>] [-f files="src/data/facts.ts src/answer/grounding.py"]
+#   with no files, every listed file. A mutant no test kills fails the run.
 #   Nightly: every listed file; survivors open or update one issue that names them.
+#   Locally: frontend `pnpm mutation [--mutate <file>]`; Agent `scripts/mutation-gate [<file>]`.
 # The lists are frontend/stryker.config.json's "mutate" and agent/mutation/*.toml (one
 # per rule file, with the tests that state its rules: agent/scripts/mutation-gate). Job names are unique across workflows.
 
 on:
-  pull_request:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      files:
+        description: Listed files to mutate, separated by spaces (none for every listed file)
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -31,17 +38,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          fetch-depth: 0
       - name: Which listed files to mutate
         id: files
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          ASKED: ${{ inputs.files }}
         run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           listed=$(node -e 'console.log(require("./stryker.config.json").mutate.join("\n"))')
-          if [ -n "$BASE" ]; then
-            changed=$(git diff --name-only "$BASE"...HEAD -- . | sed 's#^frontend/##')
-            files=$(printf '%s\n' $listed | grep -Fx -f <(printf '%s\n' $changed) || true)
+          if [ -n "$ASKED" ]; then
+            asked=$(printf '%s\n' $ASKED | sed 's#^frontend/##')
+            files=$(printf '%s\n' $listed | grep -Fx -f <(printf '%s\n' $asked) || true)
           else
             files=$listed
           fi
@@ -84,16 +89,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          fetch-depth: 0
       - name: Which listed files to mutate
         id: files
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          ASKED: ${{ inputs.files }}
         run: |
           listed=$(sed -n 's/^module-path = "\(.*\)"$/\1/p' mutation/*.toml)
-          if [ -n "$BASE" ]; then
-            changed=$(git diff --name-only "$BASE"...HEAD -- . | sed 's#^agent/##')
-            files=$(printf '%s\n' $listed | grep -Fx -f <(printf '%s\n' $changed) || true)
+          if [ -n "$ASKED" ]; then
+            asked=$(printf '%s\n' $ASKED | sed 's#^agent/##')
+            files=$(printf '%s\n' $listed | grep -Fx -f <(printf '%s\n' $asked) || true)
           else
             files=$listed
           fi
