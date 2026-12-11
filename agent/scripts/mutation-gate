@@ -19,6 +19,8 @@ for config in mutation/*.toml; do
   uv run cosmic-ray init "$config" "$session" >/dev/null
   # A line marked "pragma: no mutate" holds an equivalent mutant; its reason is above it.
   uv run cr-filter-pragma "$session" >/dev/null
+  # Operators a config leaves out, with its reason there.
+  uv run cr-filter-operators "$session" "$config" >/dev/null
   uv run cosmic-ray exec "$config" "$session" >/dev/null
   survived=$(uv run cr-report "$session" --surviving-only --show-diff | grep -cE '^\[job-id\]' || true)
   if [ "$survived" -gt 0 ]; then
