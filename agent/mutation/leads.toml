@@ -1,0 +1,21 @@
+# Leads: somewhere to look, found by fixed rules over the section pack, never a claim
+# (src/worked_out/leads.py). The tests that state those rules run against each mutant.
+[cosmic-ray]
+module-path = "src/worked_out/leads.py"
+timeout = 60.0
+excluded-modules = []
+test-command = "python -m pytest -x -q -p no:cacheprovider tests/unit/test_leads.py tests/unit/test_leads_edges.py"
+
+[cosmic-ray.distributor]
+name = "local"
+
+# Left out on purpose: equality turned into ordering (== to <=, != to >), and any
+# comparison turned into identity (is, is not). Studio's statuses, kinds and relations are
+# words from a closed set: ordering them is not a mistake anyone writes, and such a mutant
+# is equivalent or not by the accident of the alphabet; identity depends on how Python
+# keeps strings. Equality swapped for inequality, and every comparison of numbers, stay.
+[cosmic-ray.filters.operators-filter]
+exclude-operators = [
+  "core/ReplaceComparisonOperator_(Eq|NotEq)_(Lt|LtE|Gt|GtE)$",
+  "core/ReplaceComparisonOperator_.*_(Is|IsNot)$",
+]
