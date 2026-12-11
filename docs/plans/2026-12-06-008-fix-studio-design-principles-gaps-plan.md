@@ -117,6 +117,12 @@ Commit ids below are from before the rebase onto `main` (2026-12-11); find them 
 
 ### Where we stopped (2026-12-11)
 
+- Phase 3 begun ahead of phase 2 (it needs no Figma): 3.2 icon-buttons guard (TypeScript
+  parser; render-prop hosts count), 3.4 EditModal/Edges story (with Invalid and Long
+  Summary: field rule, footer, header), 3.6 duration rule in the design-rules guard
+  (LoadBar allowed). Each proved by a planted break. Left: 3.1 (needs 2.1), 3.3 (`todo`
+  until 4.5), 3.5 (Figma sync script).
+
 - Branch rebased onto `main` once `feat/better-answers` merged; worktree
   `studio-design-principles`. Two conflicts in `to-network.ts`, both `statusWords(c.value_text ?? "")`
   (main had dropped the `!`).
