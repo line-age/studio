@@ -1,0 +1,10 @@
+# What store's rules allow a value to be (src/clients/value_rules.py). The tests that
+# state those rules run against each mutant; one no test fails survives.
+[cosmic-ray]
+module-path = "src/clients/value_rules.py"
+timeout = 60.0
+excluded-modules = []
+test-command = "python -m pytest -x -q -p no:cacheprovider tests/unit/test_value_rules.py tests/unit/test_where.py"
+
+[cosmic-ray.distributor]
+name = "local"

@@ -98,3 +98,48 @@ def test_every_finding_the_agent_proposes_passes_the_rules():
         chat.ask("Propose F1", action={"kind": "propose", "finding": "F1"})
         [bundle] = chat.writer.bundles
         value_rules.check_bundle(bundle)
+
+
+# Typed text, read as Studio's Edit window reads it (frontend/src/data/edit-rules.ts).
+
+
+def test_typed_text_is_trimmed_and_an_empty_one_refused():
+    assert value_rules.read_typed("owner", "  Example Gas Co. ") == {
+        "value_text": "Example Gas Co."
+    }
+    with pytest.raises(value_rules.RuleError, match="Give a value."):
+        value_rules.read_typed("owner", "   ")
+
+
+def test_a_typed_quantity_says_what_is_wrong_in_studios_words():
+    assert value_rules.read_typed("diameter", "12 in") == {"value_num": 12.0, "value_unit": "in"}
+    for text, words in [
+        ("about 12", "Give a number and a unit, like 12 in."),
+        ("12", "Give the unit: in or mm."),
+        ("0 in", "Must be more than 0."),
+        ("-4 in", "Must be more than 0."),
+    ]:
+        with pytest.raises(value_rules.RuleError) as raised:
+            value_rules.read_typed("diameter", text)
+        assert str(raised.value) == words, text
+
+
+def test_a_quantity_with_no_unit_is_a_number_alone():
+    assert value_rules.read_typed("gauge", "3") == {"value_num": 3.0, "value_unit": None}
+    with pytest.raises(value_rules.RuleError, match=r"^Give a number, like 12\.$"):
+        value_rules.read_typed("gauge", "wide")
+
+
+def test_only_text_and_quantities_are_typed():
+    for key in ("route", "no_such_attribute"):
+        with pytest.raises(value_rules.RuleError, match="is not typed"):
+            value_rules.read_typed(key, "anything")
+
+
+def test_each_limit_sits_only_on_its_own_value_type():
+    # check_claim applies a limit wherever the rule has one: enum words only on an enum,
+    # units and a lower bound only on a quantity.
+    for rule in value_rules.RULES.values():
+        assert (rule["enum_values"] is not None) == (rule["value_type"] == "enum"), rule["key"]
+        if rule["value_type"] != "quantity":
+            assert rule["units"] is None and rule["min_value"] is None, rule["key"]

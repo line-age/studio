@@ -285,6 +285,7 @@ contracts are in `pyproject.toml`. Tests may import anything.
 | `uv run ruff check . && uv run ruff format --check .` | Lint and format check |
 | `uv run pytest -q` | Offline tests. Free; runs in CI |
 | `uv run pytest -q --cov=src --cov-branch` | The same, with line and branch coverage |
+| `scripts/mutation-gate [file ...]` | Mutation testing on the rule code (`mutation/*.toml`, one per file, with the tests that state its rules); fails on a mutant no test kills. Slow, so CI's `mutation-agent` runs it on the files a pull request changes. On a clean checkout: it edits the file while it runs |
 | `uv run python serve.py` | Serve the graph locally on port 47190. Always start it this way |
 | `uv run python -m src.agent.flags_report` | Count the flags of the last 7 days. Free |
 | `uv run python -m evals.world` | Rewrite `evals/worlds/small.json` after changing the generator |
