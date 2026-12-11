@@ -52,7 +52,9 @@ function parseDate(text: string): DateParts | null {
   const year = Number(match[1])
   const month = match[2] === undefined ? undefined : Number(match[2])
   const day = match[3] === undefined ? undefined : Number(match[3])
+  // Stryker disable next-line ConditionalExpression: an absent month compares false both ways; the check is for the types
   if (month !== undefined && (month < 1 || month > 12)) return null
+  // Stryker disable next-line ConditionalExpression: an absent day compares false both ways; the check is for the types
   if (day !== undefined && (day < 1 || day > 31)) return null
   return { year, month, day }
 }
@@ -106,7 +108,6 @@ export function findEmbeddedDate(
     .concat(text.slice(yearToken.index + yearToken[0].length))
     .replace(/^[\s,.-]+|[\s,.-]+$/g, "")
     .replace(/\s{2,}/g, " ")
-    .trim()
   return { date: { year: Number(yearToken[0]) }, remainder }
 }
 
@@ -149,15 +150,18 @@ export function periodWords(valid: string | undefined): string {
   if (valid === undefined) return "Not stated"
   const said = formatValid(valid)
   if (said === valid) return valid
-  return said
-    .replace(/^between (.+) and (.+)$/, "$1 to $2")
-    .replace(/^(in|on) /, "")
-    .replace(/^./, (first) => first.toUpperCase())
+  // Stryker disable next-line Regex: formatValid's words start "between", and end at the year
+  const ranged = said.replace(/^between (.+) and (.+)$/, "$1 to $2")
+  // Stryker disable next-line Regex: "in" or "on" only ever starts formatValid's words
+  const bare = ranged.replace(/^(in|on) /, "")
+  // Stryker disable next-line Regex: the first match is the first character either way
+  return bare.replace(/^./, (first) => first.toUpperCase())
 }
 
 /** A day as a card says it: "25 Nov 2026". */
 export function shortDay(day: string): string {
   const date = parseDate(day)
+  // Stryker disable next-line ConditionalExpression: a date read with a day always has its month; the check is for the types
   if (!date || date.day === undefined || date.month === undefined) return day
   return `${date.day} ${MONTHS[date.month - 1].slice(0, 3)} ${date.year}`
 }
@@ -181,12 +185,14 @@ const ROLE_WORDS: Record<CitationRole, string> = {
 
 /** What the source does for the claim, in words; undefined when not recorded. */
 export function roleWords(role: CitationRole | undefined): string | undefined {
+  // Stryker disable next-line ConditionalExpression: no role has no words either way; the check is for the types
   return role === undefined ? undefined : ROLE_WORDS[role]
 }
 
 /** A map citation's edition and date: "1953 edition, as of 31 December 1953". */
 export function editionWords(citation: Citation): string | undefined {
   const year = yearOf(citation.asOf)
+  // Stryker disable next-line ConditionalExpression: no date has no year either; the asOf check is for the types
   if (citation.asOf === undefined || year === null) return undefined
   return `${year} edition, ${formatAsOf(citation.asOf)}`
 }
@@ -234,9 +240,7 @@ export function proposedEndsFor(
       : attribute === GEOMETRY_ATTRIBUTE
         ? "cut"
         : null
-  return kind === null
-    ? []
-    : section.proposedEnds.filter((end) => end.kind === kind)
+  return section.proposedEnds.filter((end) => end.kind === kind)
 }
 
 /** A proposed membership in words: which pipeline, by which tool, how sure. */
@@ -266,6 +270,7 @@ export function featureIdentity(
  * id where there is one, else the source and the place in it.
  */
 function citationKey(citation: Citation): string {
+  // Stryker disable next-line StringLiteral: every citation with no place gets the same mark, whatever it is
   return citation.id ?? `${citation.source}|${citation.locator ?? ""}`
 }
 
@@ -392,6 +397,7 @@ export const BY_HAND_SOURCE = "Studio edit"
 /** What kind of source, in one word, for its card: Map, Journal, Source. */
 export function sourceKindWords(kind: string | undefined): string {
   if (kind === "map_sheet") return "Map"
+  // Stryker disable next-line ConditionalExpression: undefined matches none of the words either way; the check is for the types
   if (kind !== undefined && /journal|periodical|gazette|magazine/.test(kind))
     return "Journal"
   return "Source"

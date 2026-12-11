@@ -7,7 +7,12 @@
     "configFile": "vitest.mutation.config.ts",
     "related": false
   },
-  "mutate": ["src/data/status.ts", "src/data/edit-rules.ts"],
+  "mutate": [
+    "src/data/status.ts",
+    "src/data/edit-rules.ts",
+    "src/data/facts.ts",
+    "src/data/evidence.ts"
+  ],
   "coverageAnalysis": "perTest",
   "incremental": true,
   "incrementalFile": "reports/stryker-incremental.json",
