@@ -139,8 +139,7 @@ def own_words_problems(draft: Draft) -> list[str]:
             *ASKED,
         ) or (writes_itself(statement)):
             continue  # code writes the whole sentence
-        if statement.kind == "worked_out" and not statement.text.strip():
-            continue  # code writes the whole sentence
+        # A worked-out fact with no text is code's sentence: it has no own words to check.
         own = SLOT.sub(" ", statement.text)
         for word in _NEVER_SAID.findall(own):
             problems.append(
@@ -251,13 +250,17 @@ def answer_problems(answer: Answer, read: Read) -> list[str]:
     """What the rendered answer says that this run's reads do not back."""
     problems: list[str] = []
     fixed = [s for s in answer.statements if s.kind in FIXED]
-    if fixed and len(answer.statements) > 1:
+    # Fixed is one of the statements, so there is at least one: more than one is
+    # the same as not exactly one.
+    if fixed and len(answer.statements) > 1:  # pragma: no mutate
         problems.append(
             f"a {fixed[0].kind} statement must be the whole answer; leave it out or answer "
             "with it alone"
         )
     asked = [s for s in answer.statements if s.kind in ASKED]
-    if asked and len(answer.statements) > 1:
+    # Asked is one of the statements, so there is at least one: more than one is
+    # the same as not exactly one.
+    if asked and len(answer.statements) > 1:  # pragma: no mutate
         problems.append(
             f"an {asked[0].kind} statement must be the whole answer; code answers an "
             "earlier question asked again"
@@ -336,7 +339,9 @@ def finding_problems(n: int, statement: Statement, read: Read) -> list[str]:
 def worked_out_problems(draft: Draft, answer: Answer, read: Read) -> list[str]:
     """A worked-out fact or a lead says exactly what its own handle holds, nothing else."""
     problems: list[str] = []
-    for n, (wrote, shown) in enumerate(zip(draft.statements, answer.statements, strict=False), 1):
+    # render makes one statement for each drafted one, so the two are always as long.
+    pairs = zip(draft.statements, answer.statements, strict=False)  # pragma: no mutate
+    for n, (wrote, shown) in enumerate(pairs, 1):
         if wrote.kind not in ("worked_out", "lead"):
             continue
         pool = read.worked if wrote.kind == "worked_out" else read.leads
@@ -363,7 +368,11 @@ def worked_out_problems(draft: Draft, answer: Answer, read: Read) -> list[str]:
                     '{w1.towns}"): they are not places a source names'
                 )
             continue
-        item = pool.get(handles[0]) if len(handles) == 1 else None
+        match handles:
+            case [handle]:
+                item = pool.get(handle)
+            case _:
+                item = None
         if item is None or shown.text not in (item["text"], as_it(item["text"], read)):
             what = "a worked-out fact" if wrote.kind == "worked_out" else "a lead"
             problems.append(f"statement {n}: {what} is its handle's sentence, unchanged")
