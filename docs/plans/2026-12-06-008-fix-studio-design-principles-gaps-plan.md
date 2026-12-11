@@ -122,6 +122,14 @@ Commit ids below are from before the rebase onto `main` (2026-12-11); find them 
   Summary: field rule, footer, header), 3.6 duration rule in the design-rules guard
   (LoadBar allowed). Each proved by a planted break. Left: 3.1 (needs 2.1), 3.3 (`todo`
   until 4.5), 3.5 (Figma sync script).
+- 2.5 done in code (nothing to draw): AttributeRow `onOpen`, hover only with it; a
+  pipeline's own facts no longer light up for nothing.
+- 2.1 and 2.2 not drawn: the mscp-builds plugin's Figma cache hook answers every
+  `use_figma` on this file from its first cached read, so writes never reach Figma.
+  Drafted wordings, to draw once that is fixed: no matches `Nothing matches “q”.`
+  (replaces "No pipeline matches.", "Nothing goes by that name.", and the Sections
+  modal's silence); nothing yet `No <thing> yet.`; not offered `Not editable yet.`
+  Actions: "Save changes" to "Save"; count only for more than one.
 
 - Branch rebased onto `main` once `feat/better-answers` merged; worktree
   `studio-design-principles`. Two conflicts in `to-network.ts`, both `statusWords(c.value_text ?? "")`
