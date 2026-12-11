@@ -85,6 +85,45 @@ export const Changed: Story = {
 }
 
 /**
+ * A field changed from what it opened with: a dot after its label in the
+ * primary blue, as Figma draws it (section 38, board A), not the faint focus
+ * ring colour.
+ */
+export const ChangedField: Story = {
+  args: {
+    children: (
+      <>
+        <EditModalHeader title="Edit pipeline" meta="P-0012 · 6 sections" />
+        <EditModalBody>
+          <EditModalField id="story-changed" label="Name" changed>
+            <Input id="story-changed" defaultValue="Calder Valley main" />
+          </EditModalField>
+        </EditModalBody>
+        <EditModalFooter
+          summary="Will set Name to Calder Valley main"
+          action="Save"
+          ready
+        />
+      </>
+    ),
+  },
+  play: async () => {
+    const label = await screen.findByText("Name", { selector: "label" })
+    const dot = label.querySelector("span[aria-hidden='true']")
+    await expect(dot).not.toBeNull()
+    const primary = getComputedStyle(document.documentElement)
+      .getPropertyValue("--primary")
+      .trim()
+    const probe = document.createElement("span")
+    probe.style.color = primary
+    document.body.append(probe)
+    const want = getComputedStyle(probe).color
+    probe.remove()
+    await expect(getComputedStyle(dot as Element).backgroundColor).toBe(want)
+  },
+}
+
+/**
  * A long summary wraps under its own width: the modal keeps its width and
  * every word of what Save will do is read, none cut off (plan 008, 1.11; A16).
  */

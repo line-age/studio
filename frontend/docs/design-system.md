@@ -134,8 +134,8 @@ Rules:
   "Cited", orange with "Unknown", red with "Rejected", yellow with "Note".
 - Unknown has one mark: the orange word with a dotted underline, and a dotted line on
   the map. Never a grey value, a blank, a dash or an italic placeholder.
-- Blue is the person's (their selection, their change); purple is the Agent's or a
-  tool's.
+- Blue is the person's (their selection, their change: the dot after a field changed
+  in a modal is `primary`); purple is the Agent's or a tool's.
 - Dashed on the map means proposed. Faint means marked for removal. Heavy and thin
   say whether a section is in a pipeline.
 - One light theme. No dark mode, no `dark:` classes.
