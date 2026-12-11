@@ -1,0 +1,93 @@
+name: mutation
+
+# Mutation testing on the rule code (the checks plan, R11 to R13; KTD6). Never part
+# of pnpm check or scripts/check: it is slow (R17).
+#   On a pull request: only the listed rule-code files the pull request changes; a
+#   pull request that changes none passes at once. A mutant no test kills fails it.
+#   Nightly: every listed file; survivors open or update one issue that names them.
+# The list is frontend/stryker.config.json's "mutate" (the Agent's job joins with its
+# own list). Job names are unique across workflows.
+
+on:
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: mutation-frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    defaults:
+      run:
+        working-directory: frontend
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Which listed files to mutate
+        id: files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          listed=$(node -e 'console.log(require("./stryker.config.json").mutate.join("\n"))')
+          if [ -n "$BASE" ]; then
+            changed=$(git diff --name-only "$BASE"...HEAD -- . | sed 's#^frontend/##')
+            files=$(printf '%s\n' $listed | grep -Fx -f <(printf '%s\n' $changed) || true)
+          else
+            files=$listed
+          fi
+          echo "files=$(echo $files | tr ' ' ',')" >> "$GITHUB_OUTPUT"
+          echo "To mutate: ${files:-none}"
+      - if: steps.files.outputs.files != ''
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          package_json_file: frontend/package.json
+      - if: steps.files.outputs.files != ''
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - if: steps.files.outputs.files != ''
+        run: pnpm install --frozen-lockfile
+      - if: steps.files.outputs.files != ''
+        env:
+          FILES: ${{ steps.files.outputs.files }}
+        run: pnpm exec stryker run --mutate "$FILES"
+      - if: failure() && github.event_name == 'schedule'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-frontend
+          path: frontend/reports/mutation.json
+          retention-days: 14
+
+  report:
+    name: mutation-report
+    needs: [frontend]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue that names survivors
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Mutation testing: a mutant survives on the rule code"
+          body="The nightly run found a mutant no test kills. The run lists it: $RUN. Kill it with a test that says what the code must do, or mark it equivalent with its reason (frontend: a Stryker disable comment; Agent: pragma: no mutate)."
+          id=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$id" ]; then
+            gh issue comment "$id" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi

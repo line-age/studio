@@ -5,6 +5,8 @@
     // Loaded by src/data/network-words.guard.test.ts through a dynamic import,
     // and run by hand (AGENTS.md, "network words").
     "scripts/network-words-scan.mjs",
+    // Loaded by Stryker (stryker.config.json) for mutation testing.
+    "vitest.mutation.config.ts",
   ],
   "ignore": [
     // Vendored skills, copied as they are (.agents/skills/SOURCES.md): not ours to prune.

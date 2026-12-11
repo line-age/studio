@@ -9,6 +9,7 @@ import {
   missingRequired,
   needsDecision,
   sectionStatus,
+  STATUS_LABEL,
   statusCounts,
   unknownByAttribute,
 } from "./status"
@@ -127,5 +128,16 @@ describe("summarise", () => {
     })
     // Its old route, on the 1931 map only, has not been started.
     expect(south).toMatchObject({ status: "in-progress", done: 1 })
+  })
+})
+
+describe("STATUS_LABEL", () => {
+  it("names each status as the list and its filter show it", () => {
+    expect(STATUS_LABEL).toEqual({
+      "not-started": "Not started",
+      "in-progress": "In progress",
+      sufficient: "Sufficient",
+      done: "Done",
+    })
   })
 })

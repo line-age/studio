@@ -548,7 +548,9 @@ describe("editableAttributes", () => {
   it("never offers Name, Owner or Operator: the pipeline's, not the section's", () => {
     const [s1] = testNetwork().sections
     const withPipelineFields = withClaims(s1, [
+      { attribute: "Name", value: "North", citations: [], proposals: [] },
       { attribute: "Owner", value: "A", citations: [], proposals: [] },
+      { attribute: "Operator", value: "B", citations: [], proposals: [] },
       ...s1.claims!,
     ])
     expect(editableAttributes([withPipelineFields])).toEqual([

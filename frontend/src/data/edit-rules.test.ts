@@ -100,6 +100,27 @@ describe("reading a typed diameter", () => {
       message: "Must be more than 0.",
     })
   })
+
+  it("reads a quantity with no unit as a number alone (a road's gauge)", () => {
+    expect(readTyped("gauge", "3")).toEqual({
+      ok: true,
+      value: { value_num: 3, value_unit: null },
+    })
+  })
+
+  it("refuses text on a second line after the value", () => {
+    expect(readTyped("diameter", "12 in\nand more")).toEqual({
+      ok: false,
+      message: "Give a number and a unit, like 12 in.",
+    })
+  })
+
+  it("asks for a number alone where the quantity has no unit (a road's gauge)", () => {
+    expect(readTyped("gauge", "wide")).toEqual({
+      ok: false,
+      message: "Give a number, like 12.",
+    })
+  })
 })
 
 describe("reading typed text", () => {
