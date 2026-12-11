@@ -55,6 +55,8 @@ export function EditModal({
       >
         {open && (
           <form
+            // A grid item: without this it grows to its widest line.
+            className="min-w-0"
             onSubmit={(event: FormEvent) => {
               event.preventDefault()
               onSubmit()
@@ -218,10 +220,7 @@ export function EditModalFooter({
         </div>
       )}
       <DialogFooter className="m-0 items-center rounded-none border-t bg-transparent p-4">
-        <span
-          className="min-h-5 min-w-0 flex-1 self-center truncate type-ui-sm text-muted-foreground"
-          title={summary || undefined}
-        >
+        <span className="min-h-5 min-w-0 flex-1 self-center type-ui-xs text-pretty text-muted-foreground">
           {summary || "No changes yet"}
         </span>
         <DialogClose

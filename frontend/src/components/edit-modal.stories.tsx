@@ -84,6 +84,35 @@ export const Changed: Story = {
   },
 }
 
+/**
+ * A long summary wraps under its own width: the modal keeps its width and
+ * every word of what Save will do is read, none cut off (plan 008, 1.11; A16).
+ */
+export const LongSummary: Story = {
+  args: {
+    children: (
+      <Form summary="Will make a pipeline of 12 sections named Calder Valley and Harlow Brecken extension" />
+    ),
+  },
+  play: async () => {
+    const dialog = await screen.findByRole("dialog")
+    const summary = screen.getByText(/^Will make a pipeline/)
+    const save = screen.getByRole("button", { name: "Save" })
+    await waitFor(() => expect(save).toBeVisible())
+    // Measured once the dialog has finished growing in.
+    await waitFor(() =>
+      expect(Math.round(dialog.getBoundingClientRect().width)).toBe(480)
+    )
+    await expect(save.getBoundingClientRect().right).toBeLessThanOrEqual(
+      dialog.getBoundingClientRect().right
+    )
+    await expect(summary.scrollWidth).toBeLessThanOrEqual(summary.clientWidth)
+    await expect(summary.getBoundingClientRect().height).toBeGreaterThan(
+      parseFloat(getComputedStyle(summary).lineHeight)
+    )
+  },
+}
+
 /** A field breaks a rule: its words under it, and Save waits. */
 export const Invalid: Story = {
   args: {
