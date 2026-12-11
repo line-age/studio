@@ -101,6 +101,8 @@ items; checks 3.1 to 3.6 in `pnpm check`; `pnpm check`, visual and e2e green.
 
 ## Progress (branch `feature/design-principles`, off `feat/better-answers` at `1bd014f`)
 
+Commit ids below are from before the rebase onto `main` (2026-12-11); find them by subject.
+
 - [x] 1.1 + 2.4 Disclosure part; left list is a tree (owner 2026-12-07: "make the list a tree"); `1bd014f` refactor, `a3522ce` change
 - [x] 1.2 code beside Unknown name, `259fa36`
 - [x] 1.3 not reproduced: Calder Valley fits with 96 px each side at 1728 and 1280 (sample, measured from zoom and bounds); panels sit beside the map box, refit on panel open exists. No change.
@@ -111,9 +113,17 @@ items; checks 3.1 to 3.6 in `pnpm check`; `pnpm check`, visual and e2e green.
 - [x] 1.8 match counts and "Find a <thing>…" through one function (also most of 2.3), `1d1752a`; status in words (`statusWords` in `evidence.ts`, display only), `cd98ad0`; period apart from the value, `d99cef5`
 - [x] 1.9 Originally only once changed `393f416`; Mixed once `d5af12f`; one plain "Ask the Agent about this" `a93f91a`
 - [x] 1.10 panels named Network, Agent, Selection `e29fdeb`; sort button name `c7b2e81`; Tab reaches the top-right controls before the tools `4b6413c`
-- [ ] 1.11 not started. A18 FoundSet: skip, the redesign of Figma sections 33 and 36 builds it. B34 tour hint: wait for the redesign. A16, B33: do.
+- [x] 1.11 A16: the footer summary wraps in `ui/xs`, and the form is `min-w-0`, so a long summary no longer pushes Make pipeline 40 px past its edge (story EditModal/Long Summary). B33: no change; the map controls are already solid (`bg-background`), so a label under them is hidden, not drawn over, and Mapbox cannot keep labels out of a screen area without moving the camera. A18 skipped: the redesign of Figma sections 33 and 36 builds FoundSet. B34 waits for the redesign.
 
-### Where we stopped (2026-12-09)
+### Where we stopped (2026-12-11)
+
+- Branch rebased onto `main` once `feat/better-answers` merged; worktree
+  `studio-design-principles`. Two conflicts in `to-network.ts`, both `statusWords(c.value_text ?? "")`
+  (main had dropped the `!`).
+- Tests on main's checks: `pnpm check` green (1,821 tests), visual green (500; the 25
+  screenshots 1.1 to 1.10 changed, approved in Docker, each looked at), e2e green (8).
+
+### Before that (2026-12-09)
 
 - Figma: the visible changes of 1.1 to 1.10 were built ahead of Figma. They are now drawn as
   before and after in Studio page section "38. Design principles: what plan 008 changed on the
@@ -132,7 +142,7 @@ items; checks 3.1 to 3.6 in `pnpm check`; `pnpm check`, visual and e2e green.
 1. Owner reviews section 38; change boards or code to match.
 2. Send the phase 4 questions to the owner now, as one list: 4.1, 4.2, 4.5, 4.6 shape the
    redesign.
-3. 1.11 (A16, B33 only).
+3. ~~1.11 (A16, B33 only).~~ Done 2026-12-11.
 4. Phase 2 (2.1, 2.2, 2.5; document 2.6), each part drawn in Figma first.
 5. Phase 3 checks.
 6. Then the redesign (Figma sections 33, 35, 36, 37) on these parts.
