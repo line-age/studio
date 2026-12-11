@@ -44,3 +44,4 @@ visual/**/*-darwin.png
 # Stryker: reports and its incremental file (CI keeps them as artifacts).
 reports/
 .stryker-tmp/
+stryker-setup-*.js
