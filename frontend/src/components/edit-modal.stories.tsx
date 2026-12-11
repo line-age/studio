@@ -85,6 +85,37 @@ export const Changed: Story = {
 }
 
 /**
+ * Every edit window shares two edges (plan 008, 3.4): the title, each label
+ * and the footer's words start at one left edge; each field and the action
+ * end at one right edge. Measured once the dialog has finished growing in.
+ */
+export const Edges: Story = {
+  args: { children: <Form summary="Will update Name" /> },
+  play: async () => {
+    const dialog = await screen.findByRole("dialog")
+    await waitFor(() =>
+      expect(Math.round(dialog.getBoundingClientRect().width)).toBe(480)
+    )
+    const left = (element: Element) =>
+      Math.round(element.getBoundingClientRect().left)
+    const right = (element: Element) =>
+      Math.round(element.getBoundingClientRect().right)
+
+    const title = screen.getByRole("heading", { name: "Edit pipeline" })
+    const label = screen.getByText("Name", { selector: "label" })
+    const summary = screen.getByText("Will update Name")
+    await expect([left(label), left(summary)]).toEqual([
+      left(title),
+      left(title),
+    ])
+
+    const field = screen.getByRole("textbox", { name: "Name" })
+    const save = screen.getByRole("button", { name: "Save" })
+    await expect(right(save)).toBe(right(field))
+  },
+}
+
+/**
  * A field changed from what it opened with: a dot after its label in the
  * primary blue, as Figma draws it (section 38, board A), not the faint focus
  * ring colour.
