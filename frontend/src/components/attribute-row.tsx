@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils"
  * One claim of a section: label, then the cited value or Unknown, and the
  * warning icon when something about it needs checking. Trailing: a purple
  * badge when a proposal is waiting, and how many sources cite it. A long
- * value is cut; the marks never are.
+ * value is cut; the marks never are. A value with a period that do not fit
+ * on one line each take their own, and the row grows to two.
  * While the sources are being read (`sourcesLoading`) their place pulses;
  * the value is shown already.
  * A row reacts to the pointer only when a press opens something (`onOpen`):
@@ -45,13 +46,15 @@ export function AttributeRow({
   /** What a press opens (the fact window). Without it the row is still. */
   onOpen?: () => void
 } & Omit<ComponentProps<"div">, "children" | "onClick">) {
+  // Unknown has no period.
+  const shown = value === null ? undefined : period
   return (
     <div
       data-selected={selected || undefined}
       data-opens={onOpen ? true : undefined}
       onClick={onOpen}
       className={cn(
-        "flex h-8 cursor-default items-center gap-2 border-b border-border-subtle pr-3 pl-12.5 transition-colors duration-100 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid",
+        "flex min-h-8 cursor-default items-center gap-2 border-b border-border-subtle py-1 pr-3 pl-12.5 transition-colors duration-100 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid",
         selected
           ? "border-l-2 border-b-transparent border-l-primary bg-primary-subtle pl-12"
           : "data-opens:hover:bg-muted",
@@ -67,18 +70,34 @@ export function AttributeRow({
       >
         {label}
       </span>
-      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+      <span
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-x-1.5",
+          shown !== undefined && "flex-wrap"
+        )}
+      >
         {value === null ? (
           <StatusLabel status="unknown" size="sm" />
         ) : (
           <span className="truncate type-ui-sm">{value}</span>
         )}
-        {value !== null && period !== undefined && (
-          <span className="shrink-0 type-ui-xs text-muted-foreground">
-            {period}
+        {/* The period and the mark go to the next line together. */}
+        {(shown !== undefined || notice !== undefined) && (
+          <span
+            className={cn(
+              "flex items-center gap-1.5",
+              shown === undefined ? "shrink-0" : "min-w-0"
+            )}
+          >
+            {shown !== undefined && (
+              // A period longer than the line breaks between its words.
+              <span className="min-w-0 type-ui-xs text-pretty text-muted-foreground">
+                {shown}
+              </span>
+            )}
+            {notice !== undefined && <WarningMark why={notice} />}
           </span>
         )}
-        {notice !== undefined && <WarningMark why={notice} />}
       </span>
       {proposals > 0 && (
         <Badge variant="ai">

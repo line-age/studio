@@ -175,6 +175,9 @@ Sentence case everywhere: titles, buttons, menu items, labels.
   section 35 means to replace.
 - Long text is cut with an ellipsis only where the whole value can still be read (a
   tooltip, the hover card, the right panel).
+- A fact's period is never cut, and never cuts its value to make room: when the two
+  do not fit on one line, the period goes under the value and the row grows
+  (`AttributeRow`; measured at the left list's 300 px).
 
 ### Motion
 

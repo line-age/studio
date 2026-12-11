@@ -110,7 +110,7 @@ Commit ids below are from before the rebase onto `main` (2026-12-11); find them 
 - [x] 1.5 Unknown with nothing proposed opens its window ("No source yet", Ask), `244937b`
 - [x] 1.6 source pill names its kind, "Open source" with a URL, `768cb67`
 - [x] 1.7 Edit pipeline: dot, Reset, footer names the change; Make pipeline rows code and name; `49f3193` refactor, `c133ed6` change
-- [x] 1.8 match counts and "Find a <thing>…" through one function (also most of 2.3), `1d1752a`; status in words (`statusWords` in `evidence.ts`, display only), `cd98ad0`; period apart from the value, `d99cef5`
+- [x] 1.8 match counts and "Find a <thing>…" through one function (also most of 2.3), `1d1752a`; status in words (`statusWords` in `evidence.ts`, display only), `cd98ad0`; period apart from the value, `d99cef5`; at the left list's 300 px that cut every owner name ("Alder …", "Ye…"), so a period that does not fit goes under the value
 - [x] 1.9 Originally only once changed `393f416`; Mixed once `d5af12f`; one plain "Ask the Agent about this" `a93f91a`
 - [x] 1.10 panels named Network, Agent, Selection `e29fdeb`; sort button name `c7b2e81`; Tab reaches the top-right controls before the tools `4b6413c`
 - [x] 1.11 A16: the footer summary wraps in `ui/xs`, and the form is `min-w-0`, so a long summary no longer pushes Make pipeline 40 px past its edge (story EditModal/Long Summary). B33: no change; the map controls are already solid (`bg-background`), so a label under them is hidden, not drawn over, and Mapbox cannot keep labels out of a screen area without moving the camera. A18 skipped: the redesign of Figma sections 33 and 36 builds FoundSet. B34 waits for the redesign.

@@ -49,10 +49,64 @@ export const WithPeriod: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Alder Gas Co.")).toBeVisible()
     await expect(canvas.getByText("by 1931")).toBeVisible()
+    // When both fit, the row keeps its one-line height.
+    await expect(canvas.getByRole("treeitem").offsetHeight).toBe(32)
   },
 }
 
-/** A long value with a period: the value is cut, the period stays whole. */
+/**
+ * The left list's width (300 px, rows indented as there): a name and its
+ * period that do not fit on one line each get their own, and neither is cut.
+ */
+export const NarrowWithPeriod: Story = {
+  name: "Narrow, with period",
+  decorators: [
+    (Story) => (
+      <div className="w-75">
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    label: "Owner",
+    value: "Alder Gas Co.",
+    period: "by 1931",
+    sources: 1,
+    className: "pl-13.5",
+  },
+  play: async ({ canvas }) => {
+    for (const text of ["Alder Gas Co.", "by 1931"]) {
+      const el = canvas.getByText(text)
+      await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth)
+    }
+  },
+}
+
+/**
+ * The left list's width with a long period and the warning mark: the period
+ * breaks between its words and never runs under the source count.
+ */
+export const NarrowLongPeriod: Story = {
+  name: "Narrow, long period",
+  decorators: NarrowWithPeriod.decorators,
+  args: {
+    label: "Name",
+    value: "Calder line",
+    period: "between 1929 and 1935",
+    notice: "Two names claimed for the same years.",
+    sources: 1,
+    className: "pl-13.5",
+  },
+  play: async ({ canvas }) => {
+    const period = canvas.getByText("between 1929 and 1935")
+    const count = canvas.getByText("Cited by").parentElement!
+    await expect(period.getBoundingClientRect().right).toBeLessThanOrEqual(
+      count.getBoundingClientRect().left
+    )
+  },
+}
+
+/** A value longer than the whole line is cut; the period stays whole, under it. */
 export const LongValueWithPeriod: Story = {
   name: "Long value with period",
   args: {
