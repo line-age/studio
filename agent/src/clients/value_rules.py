@@ -22,7 +22,13 @@ class RuleError(ValueError):
     """A claim store's rules do not allow, said as store says it."""
 
 
-def check_claim(claim: Json, *, kind: str | None = None, network: str | None = None) -> None:
+def check_claim(
+    claim: Json,
+    # Keyword-only; every caller names them, so / here changes nothing a test can see.
+    *,  # pragma: no mutate
+    kind: str | None = None,
+    network: str | None = None,
+) -> None:
     """Raise RuleError when `claim` breaks store's rules for its attribute. `kind` and
     `network` are the feature's, checked when given."""
     key = str(claim.get("attribute"))
@@ -43,16 +49,17 @@ def check_claim(claim: Json, *, kind: str | None = None, network: str | None = N
     }[value_type]
     if claim.get(needs) is None:
         raise RuleError(f"{key} needs a {value_type} value")
-    if value_type == "enum" and claim["value_text"] not in rule["enum_values"]:
-        raise RuleError(
-            f"{claim['value_text']} is not a value of {key} ({', '.join(rule['enum_values'])})"
-        )
-    if value_type == "quantity":
-        units = rule["units"]
-        if units is not None and claim.get("value_unit") not in units:
-            raise RuleError(f"{key} needs a unit, one of ({', '.join(units)})")
-        if rule["min_value"] is not None and claim["value_num"] <= rule["min_value"]:
-            raise RuleError(f"{key} must be more than {rule['min_value']:g}")
+    # Each limit is set only on the value type it is for: enum words on an enum, units
+    # and a lower bound on a quantity (test_each_limit_sits_only_on_its_own_value_type).
+    words = rule["enum_values"]
+    if words is not None and claim["value_text"] not in words:
+        raise RuleError(f"{claim['value_text']} is not a value of {key} ({', '.join(words)})")
+    units = rule["units"]
+    if units is not None and claim.get("value_unit") not in units:
+        raise RuleError(f"{key} needs a unit, one of ({', '.join(units)})")
+    minimum = rule["min_value"]
+    if minimum is not None and claim["value_num"] <= minimum:
+        raise RuleError(f"{key} must be more than {minimum:g}")
 
 
 def check_bundle(bundle: Json) -> None:
@@ -64,18 +71,13 @@ def check_bundle(bundle: Json) -> None:
 _NUMBER_AND_UNIT = re.compile(r"^(-?\d+(?:\.\d+)?)\s*(.*)$")
 
 
-def read_typed(key: str, text: str) -> Json:
-    """Typed text as a claim's value, read as Studio's Edit window reads it
-    (`frontend/src/data/edit-rules.ts`, `readTyped`), with the same words for a mistake.
-    Raises RuleError with them."""
-    rule = RULES.get(key)
-    if rule is None or rule["value_type"] not in ("text", "quantity"):
-        raise RuleError(f"{key} is not typed.")
-    text = text.strip()
-    if rule["value_type"] == "text":
-        if not text:
-            raise RuleError("Give a value.")
-        return {"value_text": text}
+def _read_text(rule: Json, text: str) -> Json:
+    if not text:
+        raise RuleError("Give a value.")
+    return {"value_text": text}
+
+
+def _read_quantity(rule: Json, text: str) -> Json:
     units = rule["units"]
     example = f"12{' ' + units[0] if units else ''}"
     match = _NUMBER_AND_UNIT.match(text)
@@ -88,3 +90,18 @@ def read_typed(key: str, text: str) -> Json:
     if rule["min_value"] is not None and value <= rule["min_value"]:
         raise RuleError(f"Must be more than {rule['min_value']:g}.")
     return {"value_num": value, "value_unit": unit}
+
+
+# How each typed value type is read; the others are drawn or chosen, never typed.
+_READERS = {"text": _read_text, "quantity": _read_quantity}
+
+
+def read_typed(key: str, text: str) -> Json:
+    """Typed text as a claim's value, read as Studio's Edit window reads it
+    (`frontend/src/data/edit-rules.ts`, `readTyped`), with the same words for a mistake.
+    Raises RuleError with them."""
+    rule = RULES.get(key)
+    reader = _READERS.get(rule["value_type"]) if rule else None
+    if rule is None or reader is None:
+        raise RuleError(f"{key} is not typed.")
+    return reader(rule, text.strip())

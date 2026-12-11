@@ -20,6 +20,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "basedpyright>=1.40.2",
+    "cosmic-ray>=8.9.0",
     "deadcode>=2.7.0",
     "deptry>=0.25.1",
     "httpx2>=2.16",
