@@ -139,7 +139,8 @@ Commit ids below are from before the rebase onto `main` (2026-12-11); find them 
 
 ### Next, in this order (agreed 2026-12-09: this plan before more redesign)
 
-1. Owner reviews section 38; change boards or code to match.
+1. Owner reviews section 38; change boards or code to match. Board A agreed 2026-12-11: dot and
+   Reset stay in both edit windows; the dot is `primary` in code as in Figma. Boards B to F open.
 2. Send the phase 4 questions to the owner now, as one list: 4.1, 4.2, 4.5, 4.6 shape the
    redesign.
 3. ~~1.11 (A16, B33 only).~~ Done 2026-12-11.
