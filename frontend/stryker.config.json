@@ -12,7 +12,8 @@
     "src/data/edit-rules.ts",
     "src/data/facts.ts",
     "src/data/evidence.ts",
-    "src/screens/studio/filters.ts"
+    "src/screens/studio/filters.ts",
+    "src/screens/studio/panels/filter-options.ts"
   ],
   "coverageAnalysis": "perTest",
   "incremental": true,
