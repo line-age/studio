@@ -177,7 +177,9 @@ export function EditModalFooter({
           role="alert"
           className="mx-4 mb-4 flex flex-col gap-0.5 rounded-md bg-destructive-subtle px-3 py-2 type-ui-sm"
         >
-          <span className="font-medium text-destructive">{failure.title}</span>
+          <span className="type-ui-sm-medium text-destructive">
+            {failure.title}
+          </span>
           <span>{failure.reason}</span>
         </div>
       )}

@@ -5,7 +5,10 @@ import { readSource, sourceFiles } from "./source-files"
 /*
  * The design guide's rules a machine can check (docs/design-system.md, "How
  * things look"): colour only through tokens, shadows only the four shadow
- * tokens, and no italic (Unknown has one mark, never an italic placeholder).
+ * tokens, and no italic (Unknown has one mark, never an italic placeholder);
+ * in our own parts, weight only through a type-ui-* style and radius only on
+ * the scale ("Type"; "Space, size, radius, depth"). shadcn's components/ui
+ * keeps its own weights and radii: controls follow base-nova.
  * A class that breaks one fails here, with its file and line.
  */
 
@@ -13,7 +16,7 @@ const sources = sourceFiles().filter(
   (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file)
 )
 
-const RULES = [
+const RULES: { rule: string; pattern: RegExp; oursOnly?: true }[] = [
   {
     rule: "a raw palette colour (use a colour token)",
     pattern:
@@ -28,6 +31,18 @@ const RULES = [
     pattern: /\bshadow-(?:2xs|xs|sm|md|lg|xl|2xl)\b/,
   },
   { rule: "italic (Unknown has one mark)", pattern: /\bitalic\b/ },
+  {
+    rule: "a weight class (use a type-ui-* style, as type-ui-sm-medium)",
+    pattern:
+      /\bfont-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black)\b/,
+    oursOnly: true,
+  },
+  {
+    rule: "a radius off the scale (rounded-sm, -md, -lg, -xl or -full)",
+    pattern:
+      /\brounded(?:-(?:t|r|b|l|s|e|tl|tr|br|bl|ss|se|es|ee))?-(?:xs|2xl|3xl|4xl|\[[^\]]*\])/,
+    oursOnly: true,
+  },
 ]
 
 /**
@@ -41,6 +56,14 @@ const ALLOWED: Record<string, string> = {
   // The pressed pill of the scope switch; no shadow token fits a pill on a
   // track, and section 35 means to replace the switch.
   "screens/studio/panels/scope-switch.tsx: shadow-sm": "replaced by section 35",
+  // The chat composer follows shadcn's AI Elements chat, radius included
+  // (workspace AGENTS.md, "Standard controls").
+  "components/composer.tsx: rounded-2xl": "AI Elements composer",
+  // The sign-in load bar's leading edge: a 3 px bar, rounded to its height.
+  "screens/sign-in/sign-in-screen.tsx: rounded-r-xs": "load bar edge",
+  // shadcn's date-picker pattern: an outline Button set back to normal weight so
+  // it reads as a field (a type-ui-* style would also change the button's size).
+  "components/year-picker.tsx: font-normal": "shadcn date-picker trigger",
 }
 
 function breaches() {
@@ -50,7 +73,8 @@ function breaches() {
     readSource(file)
       .split("\n")
       .forEach((line, index) => {
-        for (const { rule, pattern } of RULES) {
+        for (const { rule, pattern, oursOnly } of RULES) {
+          if (oursOnly && file.startsWith("components/ui/")) continue
           const hit = line.match(pattern)
           if (!hit) continue
           if (ALLOWED[`${file}: ${hit[0]}`]) continue
