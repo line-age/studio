@@ -382,7 +382,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
                                 }
                                 proposals={pipeline ? 0 : proposed.length}
                                 selected={chosen}
-                                onClick={choose}
+                                onOpen={choose}
                                 onKeyDown={(event) => {
                                   if (isActivate(event)) {
                                     event.preventDefault()
@@ -560,7 +560,7 @@ function SectionClaimRows({
                 proposedEndsFor(section, value.attribute).length
               }
               selected={chosen}
-              onClick={choose}
+              onOpen={choose}
               onKeyDown={(event) => {
                 if (isActivate(event)) {
                   event.preventDefault()

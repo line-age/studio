@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect } from "storybook/test"
+import { expect, fn } from "storybook/test"
 
 import { AttributeRow } from "./attribute-row"
 
@@ -142,5 +142,30 @@ export const LongValueMarked: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("img")).toBeVisible()
+  },
+}
+
+/**
+ * A row that opens something (its fact window) reacts to the pointer, and a
+ * press opens it (plan 008, 2.5). The hover colour hangs on `data-opens`.
+ */
+export const Opens: Story = {
+  args: { onOpen: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    const row = canvas.getByRole("treeitem")
+    await expect(row).toHaveAttribute("data-opens")
+    await userEvent.click(row)
+    await expect(args.onOpen).toHaveBeenCalledOnce()
+  },
+}
+
+/**
+ * A row that opens nothing does not react to the pointer: lighting up
+ * promises a press that does nothing (plan 008, 2.5; B19).
+ */
+export const OpensNothing: Story = {
+  name: "Opens nothing",
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("treeitem")).not.toHaveAttribute("data-opens")
   },
 }

@@ -179,6 +179,8 @@ Sentence case everywhere: titles, buttons, menu items, labels.
 ### Motion
 
 - Hover and pressed: a colour fade of 100 ms.
+- Only what a press acts on reacts to the pointer: a row that opens nothing does not
+  light up (`AttributeRow` takes `onOpen`, never `onClick`; a tree row always toggles).
 - Something arriving (a card, a line in the chat, a popup): 150 to 200 ms, ease out,
   moving at most 8 px.
 - The section hover card shows after 150 ms.

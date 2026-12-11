@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils"
  * value is cut; the marks never are.
  * While the sources are being read (`sourcesLoading`) their place pulses;
  * the value is shown already.
+ * A row reacts to the pointer only when a press opens something (`onOpen`):
+ * one that opens nothing does not light up (plan 008, 2.5).
  */
 export function AttributeRow({
   label,
@@ -24,6 +26,7 @@ export function AttributeRow({
   proposals = 0,
   notice,
   selected = false,
+  onOpen,
   className,
   ...props
 }: {
@@ -39,15 +42,19 @@ export function AttributeRow({
   /** Why the value needs checking, in one sentence: shows the warning icon. */
   notice?: string
   selected?: boolean
-} & Omit<ComponentProps<"div">, "children">) {
+  /** What a press opens (the fact window). Without it the row is still. */
+  onOpen?: () => void
+} & Omit<ComponentProps<"div">, "children" | "onClick">) {
   return (
     <div
       data-selected={selected || undefined}
+      data-opens={onOpen ? true : undefined}
+      onClick={onOpen}
       className={cn(
         "flex h-8 cursor-default items-center gap-2 border-b border-border-subtle pr-3 pl-12.5 transition-colors duration-100 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid",
         selected
           ? "border-l-2 border-b-transparent border-l-primary bg-primary-subtle pl-12"
-          : "hover:bg-muted",
+          : "data-opens:hover:bg-muted",
         className
       )}
       {...props}
