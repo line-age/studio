@@ -190,7 +190,8 @@ Sentence case everywhere: titles, buttons, menu items, labels.
 ### Icons
 
 Our own set only (Figma Icons page; `icon.tsx`). Nothing of Mapbox's or any other
-product's icons, fonts or artwork. An icon-only button always has a spoken name.
+product's icons, fonts or artwork. An icon-only button always has a spoken name
+(`aria-label`, or sr-only words); the icon-buttons guard checks every `size="icon…"`.
 
 ### Words
 
