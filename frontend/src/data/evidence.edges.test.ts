@@ -30,8 +30,7 @@ import { shortId } from "./short-id"
 /*
  * The words evidence.ts gives at their edges: every form a date, a period, a
  * source and a proposal can take, and what comes back for one Studio cannot
- * read. Written from the mutants Stryker made that no test told apart (the
- * checks plan, R13).
+ * read.
  */
 
 describe("formatValid, every form", () => {

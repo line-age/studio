@@ -136,7 +136,6 @@ export function contradiction<T extends Stated>(
   if (allowsSeveral(key)) return null
   const ordered = latest(claims)
   for (const [i, a] of ordered.entries()) {
-    // Stryker disable next-line MethodExpression: from the start, a meets itself (same value, skipped) and pairs already looked at, so the first pair found is the same
     for (const b of ordered.slice(i + 1)) {
       if (a.value === b.value) continue
       const [pa, pb] = [periodOf(a.valid), periodOf(b.valid)]
@@ -214,14 +213,12 @@ function differsFromPipeline(
   own: readonly Stated[],
   pipeline: readonly Stated[]
 ): boolean {
-  // Stryker disable next-line ConditionalExpression,LogicalOperator: with either side empty the comparisons below find no difference either (none to compare, or theirs null in factRow)
   if (own.length === 0 || pipeline.length === 0) return false
   if (allowsSeveral(key)) {
     return own.some((o) => !pipeline.some((p) => same(o.value, p.value)))
   }
   const mine = shownValue(key, own)
   const theirs = shownValue(key, pipeline)
-  // Stryker disable next-line ConditionalExpression,LogicalOperator: both sides have a claim (checked above), so both values are there; the checks are for the types
   return mine !== null && theirs !== null && !same(mine, theirs)
 }
 
@@ -256,7 +253,6 @@ export function factRow(
   const theirs = pipeline !== null ? shownValue(key, pipeline) : null
   const differs = pipeline !== null && differsFromPipeline(key, own, pipeline)
   const notice = [
-    // Stryker disable next-line ConditionalExpression: differs only with a pipeline value to name; theirs !== null is for the types
     differs && theirs !== null ? differsWords(theirs, w) : null,
     pair ? disagreeWords(pair) : null,
   ]
@@ -309,7 +305,6 @@ export function buildDateOf<T extends StatusSaid>(
   }
   if (building && running) {
     const [from, to] = [at(building), at(running)]
-    // Stryker disable next-line ConditionalExpression: to !== null is for the types; from < null is never true
     if (from !== null && to !== null && from < to) {
       return { value: `${from} to ${to}`, from: [building, running] }
     }
@@ -345,7 +340,6 @@ export function buildDateOf<T extends StatusSaid>(
 export function buildSpanOf(
   words: string | null
 ): { from: number; to: number } | null {
-  // Stryker disable next-line ConditionalExpression: null words hold no year, so the reads below give null too; the check is for the types
   if (words === null) return null
   const range = /^(\d{4}) to (\d{4})$/.exec(words)
   if (range) return { from: Number(range[1]), to: Number(range[2]) }

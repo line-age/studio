@@ -105,7 +105,6 @@ export const FILTERS: readonly Filter[] = [
     chip: (s) => {
       // A chip is asked only of a filter that is on, and "all" is off: its
       // words are never read, and are there for the type.
-      // Stryker disable next-line ConditionalExpression,StringLiteral: as above
       const label = s.status === "all" ? "" : STATUS_LABEL[s.status]
       return {
         label,

@@ -1,6 +1,5 @@
 """Leads (leads.py) at their edges: what each rule does exactly where test_leads.py shows
-the common case. Written from the mutants cosmic-ray made that no test told apart (the
-checks plan, R13), on the same hand-made shapes."""
+the common case, on the same hand-made shapes."""
 
 from src.worked_out.context import Editions
 from src.worked_out.leads import find_leads

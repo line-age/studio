@@ -250,17 +250,13 @@ def answer_problems(answer: Answer, read: Read) -> list[str]:
     """What the rendered answer says that this run's reads do not back."""
     problems: list[str] = []
     fixed = [s for s in answer.statements if s.kind in FIXED]
-    # Fixed is one of the statements, so there is at least one: more than one is
-    # the same as not exactly one.
-    if fixed and len(answer.statements) > 1:  # pragma: no mutate
+    if fixed and len(answer.statements) > 1:
         problems.append(
             f"a {fixed[0].kind} statement must be the whole answer; leave it out or answer "
             "with it alone"
         )
     asked = [s for s in answer.statements if s.kind in ASKED]
-    # Asked is one of the statements, so there is at least one: more than one is
-    # the same as not exactly one.
-    if asked and len(answer.statements) > 1:  # pragma: no mutate
+    if asked and len(answer.statements) > 1:
         problems.append(
             f"an {asked[0].kind} statement must be the whole answer; code answers an "
             "earlier question asked again"
@@ -340,7 +336,7 @@ def worked_out_problems(draft: Draft, answer: Answer, read: Read) -> list[str]:
     """A worked-out fact or a lead says exactly what its own handle holds, nothing else."""
     problems: list[str] = []
     # render makes one statement for each drafted one, so the two are always as long.
-    pairs = zip(draft.statements, answer.statements, strict=False)  # pragma: no mutate
+    pairs = zip(draft.statements, answer.statements, strict=False)
     for n, (wrote, shown) in enumerate(pairs, 1):
         if wrote.kind not in ("worked_out", "lead"):
             continue

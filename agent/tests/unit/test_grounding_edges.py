@@ -1,6 +1,5 @@
 """The grounding check (grounding.py) at its edges: what each rule does exactly where
-test_grounding.py shows the common case. Written from the mutants cosmic-ray made that
-no test told apart (the checks plan, R13)."""
+test_grounding.py shows the common case."""
 
 import pytest
 

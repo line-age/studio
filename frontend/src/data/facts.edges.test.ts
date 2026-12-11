@@ -16,8 +16,7 @@ import type { Claim } from "./schema"
 
 /*
  * The rules of facts.ts at their edges: what each one returns exactly, where
- * facts.test.ts shows the common case. Written from the mutants Stryker made
- * that no test told apart (the checks plan, R13).
+ * facts.test.ts shows the common case.
  */
 
 const c = (value: string, valid?: string) => ({ value, valid })

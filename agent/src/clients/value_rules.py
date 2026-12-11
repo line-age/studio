@@ -24,8 +24,7 @@ class RuleError(ValueError):
 
 def check_claim(
     claim: Json,
-    # Keyword-only; every caller names them, so / here changes nothing a test can see.
-    *,  # pragma: no mutate
+    *,
     kind: str | None = None,
     network: str | None = None,
 ) -> None:
