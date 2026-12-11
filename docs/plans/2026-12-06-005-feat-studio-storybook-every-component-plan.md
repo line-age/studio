@@ -250,19 +250,19 @@ A4 is the visible half of B1 (no keyboard menu), A9 continues the rail-label ite
 - *Figma (phase 4):* A1, A2, A5 to A8, A10 to A12, A20 to A30, A32; F1 to F7; B35.
 
 **By principle** (Figma's seven, as `studio/frontend/docs/design-system.md` defines
-them for Studio; fixed items struck through)
+them for Studio; fixed items struck through; plan 008 to 2026-12-11)
 
-- *Hierarchy:* B7 (progress gone from rows), B9 ~~(Agent title cut)~~, B38, B41, A1.
-- *Progressive disclosure:* B6 (pipeline facts by chevron), B19 (Unknown row opens
-  nothing), B35, B36.
-- *Consistency:* B2 ~~(map right click)~~, B12 (dashes mean two things), B15, B16,
-  B22, B24, B25, B30, empty-search wordings, A1 to A33 (Figma against code), F1 to F7.
+- *Hierarchy:* B7 (progress gone from rows), B9 ~~(Agent title cut)~~, ~~B38~~, B41, A1.
+- *Progressive disclosure:* ~~B6 (pipeline facts by chevron)~~, ~~B19 (Unknown row opens
+  nothing)~~, B35, B36.
+- *Consistency:* B2 ~~(map right click)~~, B12 (dashes mean two things), ~~B15~~, ~~B16~~,
+  ~~B22~~, ~~B24~~, B25, ~~B30~~, empty-search wordings, A1 to A33 (Figma against code), F1 to F7.
 - *Contrast:* findings 1 and 6 (ring 1.48:1, borders 1.66:1), B13 (removal mark).
-- *Accessibility:* B1 ~~(Shift+F10)~~, B6, B11 (200% zoom), B31, B32, B37, A4.
+- *Accessibility:* B1 ~~(Shift+F10)~~, ~~B6~~, B11 (200% zoom), ~~B31~~, ~~B32~~, ~~B37~~, A4.
 - *Proximity:* B6 (a pipeline's facts on the left, a section's on the right), B40.
-- *Alignment:* A17 ~~(error 12 px off)~~, A7, A16, A18, B33, B34.
-- *Other (control, feedback, error prevention):* B3, B4, B5, B8, B10 ~~(newest line
-  hidden)~~, B14, B17, B18, B20, B21, B23 ~~(0 things)~~, B26 to B29, B39.
+- *Alignment:* A17 ~~(error 12 px off)~~, A7, ~~A16~~, A18, ~~B33~~ (no change: controls already solid), B34.
+- *Other (control, feedback, error prevention):* B3, B4, ~~B5~~ (not reproduced), ~~B8~~, B10 ~~(newest line
+  hidden)~~, B14, B17, B18, ~~B20~~, ~~B21~~, B23 ~~(0 things)~~, ~~B26~~, ~~B27~~, B28, ~~B29~~, B39.
 
 **A. Parts against Figma**
 
