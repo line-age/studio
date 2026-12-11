@@ -4,6 +4,7 @@ import { ClaimCard, type ClaimDetail } from "@/components/claim-card"
 import { GroupLabel } from "@/components/group-label"
 import { Icon } from "@/components/icons/icon"
 import { WarningMark } from "@/components/warning-mark"
+import { emptyWords } from "@/components/empty-words"
 import { Hint } from "@/components/hint"
 import { SourceCard } from "@/components/source-card"
 import { StatusLabel } from "@/components/status-label"
@@ -323,10 +324,10 @@ function ClaimBody({
             {readFromStatus
               ? "No status claim says when it was built."
               : ends.some((end) => end.kind === "end")
-                ? "No accepted claim yet. Confirming cites both editions."
+                ? `${emptyWords.nothingYet("accepted claim")} Confirming cites both editions.`
                 : proposed.length > 0
-                  ? "No accepted claim yet."
-                  : "No source yet."}
+                  ? emptyWords.nothingYet("accepted claim")
+                  : emptyWords.nothingYet("source")}
           </p>
           {proposed.length === 0 && ends.length === 0 && (
             <AskAboutThis

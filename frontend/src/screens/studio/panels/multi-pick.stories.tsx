@@ -112,7 +112,7 @@ export const NoMatch: Story = {
     await userEvent.type(searchBox(canvas), "1850")
     // The empty line shows once the list has filtered: wait for it to show.
     await waitFor(() =>
-      expect(screen.getByText("Nothing matches.")).toBeVisible()
+      expect(screen.getByText("Nothing matches “1850”.")).toBeVisible()
     )
   },
 }

@@ -102,7 +102,7 @@ test("a pipeline's sections change in a modal, and the list follows", async ({
     .first()
     .click()
   await expect(modal.getByText("Will remove 1 section")).toBeVisible()
-  await modal.getByRole("button", { name: "Save changes" }).click()
+  await modal.getByRole("button", { name: "Save" }).click()
   await expect(modal).toBeHidden()
   // The row counts its sections: seven before, six now.
   await expect(row).toHaveText(/Calder Valley\s*6$/)

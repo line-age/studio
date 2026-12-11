@@ -276,7 +276,7 @@ describe("EditSectionsDialog", () => {
       vi.stubEnv("VITE_DATA_SOURCE", "store")
       await renderDialog(testNetwork(), ["s-1"])
       expect(screen.getByLabelText("Status")).toBeDisabled()
-      expect(screen.getByText("Not editable yet")).toBeInTheDocument()
+      expect(screen.getByText("Not editable yet.")).toBeInTheDocument()
       // Build date is saved as "in operation" from the year typed.
       expect(screen.getByLabelText("Build date")).toBeEnabled()
       expect(

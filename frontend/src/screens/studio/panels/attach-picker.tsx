@@ -1,4 +1,6 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
+
+import { emptyWords } from "@/components/empty-words"
 
 import {
   Combobox,
@@ -58,6 +60,7 @@ export function AttachPicker({ onClose }: { onClose: () => void }) {
     }))
     return [...pipelines, ...sections]
   }, [network, w.Line])
+  const [query, setQuery] = useState("")
 
   return (
     <Combobox<Choice>
@@ -66,6 +69,7 @@ export function AttachPicker({ onClose }: { onClose: () => void }) {
       defaultOpen
       autoHighlight
       limit={50}
+      onInputValueChange={setQuery}
       onValueChange={(choice) => {
         if (!choice) return
         attach([choice.attachment])
@@ -82,7 +86,7 @@ export function AttachPicker({ onClose }: { onClose: () => void }) {
         placeholder={findWords(`section or ${w.line}`)}
       />
       <ComboboxContent>
-        <ComboboxEmpty>Nothing goes by that name.</ComboboxEmpty>
+        <ComboboxEmpty>{emptyWords.noMatches(query)}</ComboboxEmpty>
         <ComboboxList>
           {(choice: Choice) => (
             <ComboboxItem key={choice.key} value={choice}>

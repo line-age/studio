@@ -266,7 +266,7 @@ describe("a section's menu", () => {
     const modal = await oneSection(user, "Move to a pipeline")
     await user.click(modal.getByRole("radio", { name: "South line · P-002" }))
     expect(modal.getByText("Will move 1 section to South line")).toBeTruthy()
-    await user.click(modal.getByRole("button", { name: "Move 1 section" }))
+    await user.click(modal.getByRole("button", { name: "Move" }))
     expect(
       await screen.findByText("The section is in South line now.")
     ).toBeTruthy()
@@ -276,7 +276,7 @@ describe("a section's menu", () => {
     const user = await open()
     const modal = await oneSection(user, "Move to a pipeline")
     await user.click(modal.getByRole("radio", { name: "South line · P-002" }))
-    await user.click(modal.getByRole("button", { name: "Move 1 section" }))
+    await user.click(modal.getByRole("button", { name: "Move" }))
     await screen.findByText("The section is in South line now.")
     await user.click(screen.getByRole("button", { name: "Undo" }))
     expect(
@@ -311,7 +311,7 @@ describe("a section's menu", () => {
     const modal = await oneSection(user, "Move to a pipeline")
     await user.click(modal.getByRole("radio", { name: "South line · P-002" }))
     applied.loseNext = true
-    await user.click(modal.getByRole("button", { name: "Move 1 section" }))
+    await user.click(modal.getByRole("button", { name: "Move" }))
     expect(await modal.findByRole("alert")).toBeTruthy()
     await user.click(modal.getByRole("radio", { name: "Not in a pipeline" }))
     await user.click(
@@ -417,7 +417,7 @@ describe("a pipeline row's menu", () => {
     await user.click(modal.getByRole("option", { name: /Dale to Elm/ }))
     expect(modal.getByText("New · leaves South line")).toBeTruthy()
     expect(modal.getByText("Will add 1 section and remove 1")).toBeTruthy()
-    await user.click(modal.getByRole("button", { name: "Save changes" }))
+    await user.click(modal.getByRole("button", { name: "Save" }))
     expect(
       await screen.findByText("Added 1 section to North line and removed 1.")
     ).toBeTruthy()

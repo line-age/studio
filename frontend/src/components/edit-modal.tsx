@@ -197,7 +197,10 @@ export function EditModalFooter({
 }: {
   /** "Will add 2 sections and remove 1"; empty reads "No changes yet". */
   summary?: string
-  /** The action with its count: "Move 2 sections", "Save changes". */
+  /**
+   * What pressing it does: the verb for one thing ("Move", "Save"), with how
+   * many for more ("Move 2 sections"). Never "Save changes" (guide "Words").
+   */
   action: string
   /** Something changed and every field passes the rules. */
   ready: boolean

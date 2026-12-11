@@ -11,6 +11,7 @@ import {
   EditModalHeader,
   EditModalReset,
 } from "@/components/edit-modal"
+import { EmptyState } from "@/components/empty-state"
 import { Hint } from "@/components/hint"
 import { Badge } from "@/components/ui/badge"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
@@ -318,7 +319,7 @@ function EditSectionsForm({
                     error={isDate ? undefined : fieldError}
                     hint={
                       !changed && disabled ? (
-                        <Hint className="type-ui-xs">Not editable yet</Hint>
+                        <EmptyState kind="not-offered" className="type-ui-xs" />
                       ) : undefined
                     }
                   >

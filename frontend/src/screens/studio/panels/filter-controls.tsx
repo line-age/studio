@@ -1,5 +1,6 @@
-import { useId, useMemo } from "react"
+import { useId, useMemo, useState } from "react"
 
+import { emptyWords } from "@/components/empty-words"
 import { GroupLabel } from "@/components/group-label"
 import { Hint } from "@/components/hint"
 import { Icon } from "@/components/icons/icon"
@@ -169,6 +170,7 @@ export function MultiPick({
   name?: (option: string) => string
 }) {
   const anchor = useComboboxAnchor()
+  const [query, setQuery] = useState("")
   // The control takes an array of its own; one per new value, not per render.
   const chosen = useMemo(() => [...value], [value])
   const names = useMemo(() => options.map((o) => o.name), [options])
@@ -185,6 +187,7 @@ export function MultiPick({
       itemToStringLabel={name}
       value={chosen}
       onValueChange={(next) => onChange(next)}
+      onInputValueChange={setQuery}
     >
       <ComboboxChips ref={anchor} className="w-full">
         {/* A search, as Figma draws it: the glass before what is typed. */}
@@ -216,7 +219,7 @@ export function MultiPick({
         </ComboboxValue>
       </ComboboxChips>
       <ComboboxContent anchor={anchor}>
-        <ComboboxEmpty>Nothing matches.</ComboboxEmpty>
+        <ComboboxEmpty>{emptyWords.noMatches(query)}</ComboboxEmpty>
         <ComboboxList aria-label={noun}>
           {(option: string) => (
             <ComboboxItem key={option} value={option}>
