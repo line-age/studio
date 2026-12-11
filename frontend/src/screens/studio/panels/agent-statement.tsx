@@ -99,7 +99,7 @@ function TextBlocks({
             {labelled.map(({ line, label, words }) => {
               return (
                 <p key={line} className="type-ui-sm">
-                  <span className="font-medium text-muted-foreground">
+                  <span className="type-ui-sm-medium text-muted-foreground">
                     {label}
                   </span>
                   {" · "}
