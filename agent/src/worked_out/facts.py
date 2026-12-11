@@ -10,10 +10,11 @@ import math
 import re
 from dataclasses import dataclass
 
-from src.clients.value_rules import RULES
+from src.clients.value_rules import RULES, fixed_for_life, in_base_unit
 from src.json_types import Json
 
 _YEAR = re.compile(r"^(\d{4})(?:-\d{2}(?:-\d{2})?)?$")
+_SIZE_WORDS = re.compile(r"^(\d+(?:\.\d+)?)(?:\s+(\S+))?$")
 # What a section with none of its own reads from its pipeline (Studio's FROM_PIPELINE_KEYS).
 FROM_PIPELINE = ("name", "owner", "operator")
 
@@ -84,11 +85,25 @@ def _overlap(a: tuple[float, float], b: tuple[float, float]) -> bool:
     return start < end or (start == end and (a[0] == a[1] or b[0] == b[1]))
 
 
+def _size(key: str, claim: Stated) -> float | None:
+    """A quantity's size in its base unit: from its number and unit, or else from its
+    words ("12 in"); None when it has no unit store converts."""
+    if claim.num is not None:
+        return in_base_unit(key, claim.num, claim.unit)
+    words = _SIZE_WORDS.match(claim.value.strip())
+    return in_base_unit(key, float(words.group(1)), words.group(2)) if words else None
+
+
 def disagree(key: str, claims: list[Stated]) -> bool:
     """Two claims of a one-at-a-time fact with different values whose years overlap,
-    or that do not both say when."""
+    or that do not both say when. A fact fixed for a section's life (diameter) is store's
+    rule instead: any two different sizes disagree whatever their years, compared in the
+    base unit; a size with no unit is never compared."""
     if several(key):
         return False
+    if fixed_for_life(key):
+        sizes = {size for c in claims if (size := _size(key, c)) is not None}
+        return len(sizes) > 1
     ordered = latest(claims)
     for i, a in enumerate(ordered):
         for b in ordered[i + 1 :]:

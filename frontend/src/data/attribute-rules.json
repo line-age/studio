@@ -12,7 +12,10 @@
       "networks": null,
       "enum_values": null,
       "units": null,
-      "min_value": null
+      "min_value": null,
+      "fixed_for_life": false,
+      "base_unit": null,
+      "unit_factors": null
     },
     {
       "key": "owner",
@@ -26,7 +29,10 @@
       "networks": null,
       "enum_values": null,
       "units": null,
-      "min_value": null
+      "min_value": null,
+      "fixed_for_life": false,
+      "base_unit": null,
+      "unit_factors": null
     },
     {
       "key": "operator",
@@ -40,7 +46,10 @@
       "networks": null,
       "enum_values": null,
       "units": null,
-      "min_value": null
+      "min_value": null,
+      "fixed_for_life": false,
+      "base_unit": null,
+      "unit_factors": null
     },
     {
       "key": "commodity",
@@ -53,7 +62,10 @@
       "networks": null,
       "enum_values": [],
       "units": null,
-      "min_value": null
+      "min_value": null,
+      "fixed_for_life": false,
+      "base_unit": null,
+      "unit_factors": null
     },
     {
       "key": "status",
@@ -76,7 +88,10 @@
         "decommissioned"
       ],
       "units": null,
-      "min_value": null
+      "min_value": null,
+      "fixed_for_life": false,
+      "base_unit": null,
+      "unit_factors": null
     },
     {
       "key": "route",
@@ -88,7 +103,10 @@
       "networks": null,
       "enum_values": null,
       "units": null,
-      "min_value": null
+      "min_value": null,
+      "fixed_for_life": false,
+      "base_unit": null,
+      "unit_factors": null
     },
     {
       "key": "location",
@@ -101,7 +119,10 @@
       "networks": null,
       "enum_values": null,
       "units": null,
-      "min_value": null
+      "min_value": null,
+      "fixed_for_life": false,
+      "base_unit": null,
+      "unit_factors": null
     },
     {
       "key": "diameter",
@@ -121,7 +142,13 @@
         "in",
         "mm"
       ],
-      "min_value": 0
+      "min_value": 0,
+      "fixed_for_life": true,
+      "base_unit": "in",
+      "unit_factors": {
+        "in": 1,
+        "mm": 25.4
+      }
     },
     {
       "key": "voltage",
@@ -137,7 +164,10 @@
       "units": [
         "kV"
       ],
-      "min_value": 0
+      "min_value": 0,
+      "fixed_for_life": false,
+      "base_unit": null,
+      "unit_factors": null
     },
     {
       "key": "gauge",
@@ -151,7 +181,10 @@
       ],
       "enum_values": null,
       "units": null,
-      "min_value": 0
+      "min_value": 0,
+      "fixed_for_life": false,
+      "base_unit": null,
+      "unit_factors": null
     },
     {
       "key": "lanes",
@@ -165,7 +198,10 @@
       ],
       "enum_values": null,
       "units": null,
-      "min_value": 0
+      "min_value": 0,
+      "fixed_for_life": false,
+      "base_unit": null,
+      "unit_factors": null
     },
     {
       "key": "station_kind",
@@ -184,7 +220,10 @@
         "delivery"
       ],
       "units": null,
-      "min_value": null
+      "min_value": null,
+      "fixed_for_life": false,
+      "base_unit": null,
+      "unit_factors": null
     },
     {
       "key": "serves",
@@ -196,7 +235,10 @@
       "networks": null,
       "enum_values": null,
       "units": null,
-      "min_value": null
+      "min_value": null,
+      "fixed_for_life": false,
+      "base_unit": null,
+      "unit_factors": null
     },
     {
       "key": "flow_direction",
@@ -212,7 +254,10 @@
         "both"
       ],
       "units": null,
-      "min_value": null
+      "min_value": null,
+      "fixed_for_life": false,
+      "base_unit": null,
+      "unit_factors": null
     }
   ]
 }

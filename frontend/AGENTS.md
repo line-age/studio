@@ -354,7 +354,10 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   years overlap or are missing, and a section's own name, owner or operator that is
   not its pipeline's; pointing at it says why in one sentence, which is also its
   spoken label and the fact window's notice. Years that follow each other are history:
-  no mark. The rules are pure, in `src/data/facts.ts`, and the list and the detail word
+  no mark. A fact a section has one value of for its whole life (diameter, by the
+  rules file's `fixed_for_life`) follows store instead: two sizes that differ in the
+  base unit are marked whatever their years, 10 in and 254 mm are one size, and a size
+  with no unit is not compared. The rules are pure, in `src/data/facts.ts`, and the list and the detail word
   a row through them, so the two never disagree. Build date has no claims of its own:
   it is read from accepted status claims (`buildDateOf`): "1939 to 1940", "Under
   construction in 1939", "In service by 1940"; never from a status store's list gives

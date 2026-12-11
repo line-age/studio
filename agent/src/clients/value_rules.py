@@ -18,6 +18,24 @@ CONTRACT = json.loads((ROOT / "contract" / "attribute-rules.json").read_text())
 RULES: dict[str, Json] = {a["key"]: a for a in CONTRACT["attributes"]}
 
 
+# Sizes compare to a thousandth of the base unit, as store does: 254 mm is 10 in.
+_BASE_UNIT_PLACES = 3
+
+
+def in_base_unit(key: str, num: float, unit: str | None) -> float | None:
+    """A quantity in its attribute's base unit (diameter in inches), as store works it
+    out; None when the attribute is not converted or the unit is not one it converts."""
+    factors: dict[str, float] = (RULES.get(key) or {}).get("unit_factors") or {}
+    if unit is None or unit not in factors:
+        return None
+    return round(num / factors[unit], _BASE_UNIT_PLACES)
+
+
+def fixed_for_life(key: str) -> bool:
+    """Whether a section has one value of this attribute for its whole life (diameter)."""
+    return (RULES.get(key) or {}).get("fixed_for_life") is True
+
+
 class RuleError(ValueError):
     """A claim store's rules do not allow, said as store says it."""
 

@@ -309,7 +309,9 @@ function wordRow(
   const words = wordsFor(key)
   const said = shown.flatMap((c) => {
     const value = words(c)
-    return value === null ? [] : [{ value, valid: c.valid }]
+    return value === null
+      ? []
+      : [{ value, valid: c.valid, num: c.num, unit: c.unit }]
   })
   return {
     ...factRow(key, said, pipeline, w),

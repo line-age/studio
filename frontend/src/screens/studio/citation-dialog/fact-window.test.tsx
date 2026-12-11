@@ -141,7 +141,7 @@ describe("the fact window", () => {
     expect(row).not.toHaveTextContent("10 in")
     expect(
       within(row).getByRole("img", {
-        name: "Sources disagree: 8 in and 10 in hold for the same years.",
+        name: "Sources disagree: 8 in and 10 in. A section has one size for its whole life.",
       })
     ).toBeInTheDocument()
   })
@@ -149,7 +149,7 @@ describe("the fact window", () => {
   it("says the same sentence in the window, and marks the two cards that disagree", async () => {
     const { window } = await openFact("Diameter")
     expect(window).toHaveTextContent(
-      "Sources disagree: 8 in and 10 in hold for the same years."
+      "Sources disagree: 8 in and 10 in. A section has one size for its whole life."
     )
     const accepted = group(window, "Accepted · 2")
     for (const value of ["8 in", "10 in"]) {
