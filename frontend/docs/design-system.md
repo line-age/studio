@@ -182,6 +182,8 @@ Sentence case everywhere: titles, buttons, menu items, labels.
 - Something arriving (a card, a line in the chat, a popup): 150 to 200 ms, ease out,
   moving at most 8 px.
 - The section hover card shows after 150 ms.
+- Durations are 100, 150 or 200 ms and nothing else. The one exception is the LoadBar
+  (fills over 700 ms, fades out over 300 ms). The design-rules guard checks this.
 - Under reduced motion every movement becomes a plain fade (`motion-reduce:`).
 - In Figma prototypes a plain dissolve; Smart Animate only for the LoadBar.
 
