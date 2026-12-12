@@ -149,6 +149,8 @@ Commit ids below are from before the rebase onto `main` (2026-12-11); find them 
   shows, the one asked for last (`useNarrow`, `useFront` in `studio-screen.tsx`; the left
   panel context counts `asked`). `e2e/zoom.spec.ts` passes without `test.fail` and walks
   the rail: Network in front, back behind, a new choice brings the Selection back.
+  Built before it was drawn (against this plan's rule); drawn after in Figma section 42
+  (`765:30971`, board I): before, Selection in front, Network in front, at 864 x 500.
 
 - 4.2 done (2026-12-12): a pipeline row says "4/6 done" again ("4 of 6 sections done" in
   its title), in words, not mono; a group in none keeps its size, a proposed one its score.
