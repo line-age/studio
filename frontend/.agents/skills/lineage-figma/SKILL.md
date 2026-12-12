@@ -126,9 +126,9 @@ Each Figma component's description holds its usage note. Read it before building
 
 These are intended. Do not "fix" them back to shadcn defaults.
 
-- The active tool uses a light blue tint (`primary-subtle`); shadcn uses grey. Figma's
-  active rail item is the same tint; the code has a grey chip and a state dot, ahead
-  of Figma. Which one stays is the owner's call (plan 2026-12-06-005, A9).
+- The active map tool uses a light blue tint (`primary-subtle`). The active rail item
+  and pressed toggles (follow the map, table) use the grey chip (`sidebar-accent`,
+  `accent`), in code and in Figma's RailItem `61:83` (owner, 2026-12-12; plan 008, A9).
 - Pipeline rows are a flush list with dividers, not rounded blocks.
 - Row meta text is 12px.
 - The rail shows labels under its icons.
