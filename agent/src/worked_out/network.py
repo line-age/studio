@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from src.answer.render import feature_name
 from src.answer.schemas import WorkedOut
 from src.clients.store_client import objects_in
-from src.clients.value_rules import RULES, RuleError, read_typed
+from src.clients.value_rules import RULES, RuleError, in_base_unit, read_typed
 from src.json_types import Json
 from src.worked_out import facts, geometry, places, states
 
@@ -34,9 +34,12 @@ class Found:
         self.first = min(years) if years else None
         self.line_id = next((p["line_id"] for p in props if p.get("line_id")), None)
         self.waiting = any(p.get("has_candidates") for p in props)
-        # "30 in; 31 in": every accepted diameter, as store lists them.
+        # Store's size, in inches; blank when two accepted sizes disagree.
+        self.sizes_disagree = any(p.get("diameter_conflict") for p in props)
         self.diameters = {
-            d.strip() for p in props for d in str(p.get("diameter") or "").split(";") if d.strip()
+            f"{p['diameter']:g} {p['diameter_unit']}"
+            for p in props
+            if p.get("diameter") is not None and p.get("diameter_unit")
         }
         self.end = next((p["end_status"] for p in props if p.get("end_status")), None)
         # Per attribute, its accepted claims and how many candidates wait: only where
@@ -49,6 +52,16 @@ class Found:
             next((p["candidates"] for p in props if p.get("candidates")), None) or {}
         )
         self.lines = [line for r in rows for line in geometry.lines_of(r.get("geometry"))]
+        # Sizes that disagree: each accepted size, in inches, so the section is found by
+        # any of them, as store's own filter finds it.
+        if self.sizes_disagree:
+            self.diameters |= {
+                f"{size:g} in"
+                for c in self.accepted.get("diameter", [])
+                if c.get("value_num") is not None
+                and (size := in_base_unit("diameter", c["value_num"], c.get("value_unit")))
+                is not None
+            }
 
     @property
     def name(self) -> str:

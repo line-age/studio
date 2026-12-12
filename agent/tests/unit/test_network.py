@@ -11,6 +11,7 @@ from evals.world import FakeStore, load_world
 from src.answer.grounding import problems_of, reads_from
 from src.answer.render import render
 from src.answer.schemas import Draft
+from src.worked_out import network
 from tests.support import bound_tools
 
 RULES = [
@@ -78,9 +79,10 @@ def test_every_count_is_the_one_the_score_makes_again_from_the_world(world, rule
 def test_a_wrong_count_a_wrong_total_or_a_wrong_name_is_caught():
     world = load_world("small")
     text, artifact = find(world, lacking="owner")
-    assert text.startswith("Sections with no known owner: 14 of the 20 in the network.")
+    # Three sections are in a pipeline with an owner: store counts it as theirs.
+    assert text.startswith("Sections with no known owner: 11 of the 20 in the network.")
     refs = _refs(artifact)
-    for old, new in (("14 of", "15 of"), ("of the 20", "of the 21")):
+    for old, new in (("11 of", "12 of"), ("of the 20", "of the 21")):
         assert _worked_out_problems("statement", text.replace(old, new), refs, world)[0] != []
     has_owner = [{"type": "feature", "id": world["codes"]["s02"]}]
     assert _worked_out_problems("statement", text, has_owner, world)[0] != []
@@ -250,3 +252,72 @@ def test_two_towns_of_one_name_in_one_state_are_told_apart_by_the_network():
         "There are 2 towns called Windsor in Illinois, and I cannot tell which is meant. "
         "Name another town near it."
     )
+
+
+# A section's size, as store lists it ---------------------------------------------------------
+
+
+def found_row(**properties):
+    row = {
+        "row_id": "s",
+        "section_id": "s",
+        "label": "Example",
+        "time_start": None,
+        "line_id": None,
+        "has_candidates": False,
+        "end_status": None,
+        **properties,
+    }
+    return network.Found("s", [{"properties": row, "geometry": None}])
+
+
+def sized(n, unit):
+    return {
+        "claim_id": f"{n}{unit}",
+        "value_text": None,
+        "value_num": n,
+        "value_unit": unit,
+        "valid_edtf": None,
+        "inherited_from": None,
+    }
+
+
+def test_one_size_is_read_as_inches_and_found_by_it():
+    s = found_row(diameter=16, diameter_unit="in", diameter_conflict=False)
+    assert (s.diameters, s.sizes_disagree) == ({"16 in"}, False)
+
+
+def test_sizes_that_disagree_are_said_so_not_unknown():
+    s = found_row(diameter=None, diameter_unit=None, diameter_conflict=True)
+    assert (s.diameters, s.sizes_disagree) == (set(), True)
+
+
+def test_sizes_that_disagree_are_each_found_from_the_summary():
+    s = found_row(
+        diameter=None,
+        diameter_unit=None,
+        diameter_conflict=True,
+        accepted={"diameter": [sized(30, "in"), sized(787.4, "mm")]},
+        candidates={},
+    )
+    assert s.diameters == {"30 in", "31 in"}
+
+
+def test_no_size_is_unknown():
+    s = found_row(diameter=None, diameter_unit=None, diameter_conflict=False)
+    assert (s.diameters, s.sizes_disagree) == (set(), False)
+
+
+def test_a_size_search_asks_for_the_summary():
+    store = FakeStore(load_world("small"))
+    tool = bound_tools(store.client())[5]
+    tool.func(diameter="16 in")
+    assert any("include=summary" in r for r in store.requests if r.startswith("/sections"))
+
+
+def test_a_section_whose_sizes_disagree_is_found_by_each_of_them():
+    world = load_world("small")
+    s07 = world["codes"]["s07"]
+    for size in ("16 in", "20 in"):
+        _, artifact = find(world, diameter=size)
+        assert s07 in artifact["worked_out"][0]["rests_on"], size

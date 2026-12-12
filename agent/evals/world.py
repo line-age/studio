@@ -43,6 +43,8 @@ from src.cite.progress import WEB, corpus_line
 from src.clients.cite_service import CiteBusy
 from src.clients.store_client import StoreClient
 from src.clients.store_writer import ProposalClient
+from src.clients.value_rules import in_base_unit
+from src.worked_out.facts import FROM_PIPELINE
 
 # Making a world -----------------------------------------------------------------------
 
@@ -61,6 +63,37 @@ EDITIONS = [1926, 1932, 1938, 1946, 1951]
 # names end up in external keys and in "traced in ..." locators; the store client must
 # keep both away from the model.
 TRACER = "jordansample"
+
+
+def line_of(links: list[dict[str, Any]], section_id: str) -> str | None:
+    """Store's rule: the newest confirmed membership of the section or what it takes
+    claims from."""
+    within = scope(links, section_id)
+    lines = sorted(
+        (link["created_at"], link["id"], link["to_feature_id"])
+        for link in links
+        if link["from_feature_id"] in within
+        and link["relation"] == "part_of"
+        and link["status"] == "confirmed"
+    )
+    return lines[-1][2] if lines else None
+
+
+def held(world: dict[str, Any], section_id: str, attribute: str) -> bool:
+    """Does store keep a value of this attribute for the section, as `/missing` sees it:
+    an accepted claim in its scope, or for name, owner and operator its pipeline's?"""
+    features = world["features"]
+
+    def accepted(fid: str) -> bool:
+        return any(
+            c["attribute_key"] == attribute and c["status"] == "accepted"
+            for c in features[fid]["claims"]
+        )
+
+    if any(accepted(fid) for fid in scope(world["links"], section_id)):
+        return True
+    line = line_of(world["links"], section_id) if attribute in FROM_PIPELINE else None
+    return line is not None and accepted(line)
 
 
 def scope(links: list[dict[str, Any]], section_id: str) -> list[str]:
@@ -390,20 +423,14 @@ class World:
         )
         end = proposed[0] if proposed else {"existed_to": None, "time_end": None}
         within = scope(self.links, fid)
-        lines = sorted(
-            (link["created_at"], link["to_feature_id"])
-            for link in self.links
-            if link["from_feature_id"] in within
-            and link["relation"] == "part_of"
-            and link["status"] == "confirmed"
-        )
-        diameters = sorted(
-            {
-                f"{c['value_num']:g} {c['value_unit']}"
-                for f in within
-                for c in self._accepted(f, "diameter")
-            }
-        )
+        # Store's size: in inches, blank when two accepted sizes disagree.
+        sizes = {
+            size
+            for f in within
+            for c in self._accepted(f, "diameter")
+            if (size := in_base_unit("diameter", c["value_num"], c["value_unit"])) is not None
+        }
+        size = next(iter(sizes)) if len(sizes) == 1 else None
         if dates["time_end"]:
             end_status = "confirmed"
         else:
@@ -423,9 +450,11 @@ class World:
                 "time_end": dates["time_end"] or end["time_end"],
                 "end_status": end_status,
                 "date_conflict": dates["date_conflict"],
-                "line_id": lines[-1][1] if lines else None,
-                "diameter": "; ".join(diameters) or None,
+                "line_id": line_of(self.links, fid),
+                "diameter": size,
                 "has_candidates": any(c["status"] == "candidate" for c in feature["claims"]),
+                "diameter_unit": "in" if size is not None else None,
+                "diameter_conflict": len(sizes) > 1,
             },
         }
 
@@ -574,6 +603,8 @@ def small() -> World:
         locator="lettered along the line",
         **w.by_map(1938),
     )
+    # ...and a journal gives s07 another size: a section has one, so the two disagree.
+    w.claim(s07, "diameter", source=j31, num=20, unit="in", edtf="1930", by=w.person)
     for section in (s06, s07):
         w.link("part_of", section, line, "confirmed", by=w.person)
 
@@ -1073,18 +1104,14 @@ class FakeStore(httpx.BaseTransport):
 
     def _missing(self, q: httpx.QueryParams, limit: int) -> list[dict[str, Any]]:
         # Like store: the key is not checked, and a section counts the accepted claims in
-        # its scope (itself, a trace merged into it, the section it was split from).
-        attribute, features, out = q["attribute"], self.world["features"], {}
+        # its scope (itself, a trace merged into it, the section it was split from) and
+        # its pipeline's name, owner and operator.
+        attribute, out = q["attribute"], {}
         for row in self.world["sections"]:
             p = row["properties"]
             if "network" in q and p["network"] != q["network"]:
                 continue
-            held = any(
-                c["attribute_key"] == attribute and c["status"] == "accepted"
-                for fid in scope(self.world["links"], p["section_id"])
-                for c in features[fid]["claims"]
-            )
-            if not held:
+            if not held(self.world, p["section_id"], attribute):
                 out[p["section_id"]] = {
                     "section_id": p["section_id"],
                     "label": p["label"],

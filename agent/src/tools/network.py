@@ -103,7 +103,8 @@ def find_sections(
     if refused:
         return refused, {}
     checked = [w for w in named if not isinstance(w, str)]
-    listing = store.sections(network=network_key, summary=bool(checked))
+    # Sizes that disagree are blank on the row: their sizes are in the summary.
+    listing = store.sections(network=network_key, summary=bool(checked) or bool(inches))
     sections = network.sections_of(listing.rows)
     if checked and sections and not any(s.summarised for s in sections):
         return NO_SUMMARY, {}
