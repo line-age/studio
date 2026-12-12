@@ -17,5 +17,4 @@
   // A trial, kept on purpose until a part moves over to it (AGENTS.md, "ui-sdk").
   "ignoreDependencies": ["@ui-sdk/core", "@ui-sdk/react"],
   // This repo's own script, called from package.json.
-  "ignoreBinaries": ["scripts/visual.sh"],
 }

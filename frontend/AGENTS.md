@@ -40,7 +40,7 @@ notes. This file wins for anything inside this directory.
 - State: one small zustand store per screen. Data validated with zod.
 - Tests: Vitest and React Testing Library in jsdom; Storybook 10 stories with play
   functions, run as Vitest tests in a real browser (Playwright Chromium), each also
-  checked for accessibility and compared with its approved screenshot; Playwright for
+  checked for accessibility; Playwright for
   the user flows (`e2e/`).
 - pnpm. Node 22.
 
@@ -76,16 +76,11 @@ The workspace `AGENTS.md` two levels up says how, in three sections; they hold h
   instead; a pure function, a unit test. A visible change to a component updates
   its stories. The pull request reports coverage of the changed files.
 - **The UI test pipeline** (Storybook's UI Testing Handbook; `.github/workflows/frontend.yml`,
-  four jobs on every pull request): `check` (everything in `pnpm check`: unit and RTL
+  three jobs on every pull request): `check` (everything in `pnpm check`: unit and RTL
   tests, every story's play function and accessibility), `storybook` (it builds on its
-  own), `visual` and `e2e`.
-  - **Visual.** Every story, once its play function passed, is compared with its
-    approved screenshot in `visual/` (Vitest's `toMatchScreenshot`; no outside
-    service). Screenshots are made on Linux in the Playwright image CI uses:
-    `pnpm test:visual` compares, `pnpm test:visual:update` approves what the stories
-    look like now (needs Docker). A change that is meant: update, look at every
-    changed PNG, commit them with the change. One that is not: fix it. CI keeps the
-    differences as the `visual-differences` artifact.
+  own) and `e2e`. There is no screenshot comparison and no approved screenshots in
+  the repo (the owner, 2026-12-12): a visible change is checked by its stories' play
+  functions and axe, and by looking at it in Storybook.
   - **User flows** (`e2e/`, Playwright, `pnpm test:e2e`): the built app on the
     sample, no store and no map token. Only flows a person cannot do without
     (open Studio, the switch and its link, a filter and its chip, a selection
@@ -123,7 +118,7 @@ to do instead are in `.dependency-cruiser.cjs`. Tests and stories may cross laye
 
 `main` takes a change only through a pull request whose checks all pass, with the
 branch up to date with `main` (the ruleset on `main`; nobody bypasses it). The
-checks: frontend-check, frontend-storybook, frontend-visual, frontend-e2e,
+checks: frontend-check, frontend-storybook, frontend-e2e,
 frontend-image, agent-check, agent-image, dependency-review.
 
 - When a change is done, run `pnpm check`. Fix what it names and run it again; after
@@ -144,8 +139,6 @@ frontend-image, agent-check, agent-image, dependency-review.
 | `pnpm format:check` / `pnpm format` | Prettier                                                           |
 | `pnpm test`                         | Vitest, once: the unit tests and every story                       |
 | `pnpm coverage`                     | The same, with line and branch coverage per file                   |
-| `pnpm test:visual`                  | Every story against its approved screenshot, on Linux (Docker)     |
-| `pnpm test:visual:update`           | Approve what the stories look like now; review the PNGs            |
 | `pnpm test:e2e`                     | The user flows in Chromium, on the built app and the sample        |
 | `pnpm storybook`                    | The stories, to look at beside Figma; MCP for agents (port 6006)   |
 | `pnpm build-storybook`              | Storybook as a static site in `storybook-static/`                  |

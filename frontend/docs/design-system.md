@@ -89,7 +89,6 @@ Rules for every frame in Figma:
 | A modal for editing            | `src/screens/studio/editing/`                                          | Stories titled `Studio/Editing/<Name>`                                      |
 | A screen's behaviour with data | `src/screens/<screen>/*.test.tsx`                                      | React Testing Library on the sample                                         |
 | A flow across panels           | `e2e/`                                                                 | Playwright, on the built app and the sample                                 |
-| An approved screenshot         | `visual/`, made on Linux only (`pnpm test:visual:update`)              | Never a macOS screenshot                                                    |
 | A token                        | Figma first, then `tokens/figma-tokens.json`, then `pnpm tokens:build` | Never by hand in `src/styles/tokens.css`                                    |
 | Invented data                  | `public/fixtures/` (the app), `src/test/` (tests)                      | Never store's data                                                          |
 
@@ -231,8 +230,8 @@ product's icons, fonts or artwork. An icon-only button always has a spoken name
 
 ## Keeping it consistent
 
-- A change to a part changes, in the same piece of work: its code, its stories and
-  approved screenshots, and its Figma component (all variants). If Figma cannot be
+- A change to a part changes, in the same piece of work: its code, its stories, and
+  its Figma component (all variants). If Figma cannot be
   written yet, the difference goes in the skill's "where the code differs" note.
 - A new state is added to the component in Figma and as a story in code, never drawn
   on one screen only.
