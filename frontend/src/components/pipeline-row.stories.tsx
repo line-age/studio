@@ -51,26 +51,17 @@ export const Default: Story = {
 /** Selected: the light blue row and its tick. */
 export const Selected: Story = {
   args: { selected: true, "aria-selected": true },
-  // Token question for Figma: muted-foreground on the selected row
-  // (selected) is 2.77:1, under AA 4.5. Reported, not failed.
-  parameters: { a11y: { test: "todo" } },
 }
 
 /** Some of its sections selected: the box shows a dash. */
 export const PartlySelected: Story = {
   name: "Partly selected",
   args: { selected: true, "aria-selected": true, checked: "indeterminate" },
-  // Token question for Figma: muted-foreground on the selected row
-  // (selected) is 2.77:1, under AA 4.5. Reported, not failed.
-  parameters: { a11y: { test: "todo" } },
 }
 
 /** Reached by ticking the box: the row is added to the selection. */
 export const Ticked: Story = {
   args: { onCheck: fn() },
-  // Token question for Figma: muted-foreground on the selected row
-  // (selected) is 2.77:1, under AA 4.5. Reported, not failed.
-  parameters: { a11y: { test: "todo" } },
   decorators: [
     controlled<ComponentProps<typeof PipelineRow>>("onCheck", (current) => ({
       selected: !current.selected,

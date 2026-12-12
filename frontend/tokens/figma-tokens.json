@@ -1,7 +1,7 @@
 {
   "source": {
     "figmaFileKey": "hbofXZlZNRK4L1MbG7wQsf",
-    "readAt": "2026-11-13",
+    "readAt": "2026-12-12",
     "collections": [
       "Color",
       "Scale"
@@ -173,8 +173,8 @@
       "collection": "Color",
       "name": "input",
       "type": "COLOR",
-      "value": "#bccbd7",
-      "alias": "Primitives:gray/light",
+      "value": "#7493ac",
+      "alias": "Primitives:gray/control",
       "css": "--input"
     },
     {
@@ -189,8 +189,8 @@
       "collection": "Color",
       "name": "ring",
       "type": "COLOR",
-      "value": "#89c7d8a6",
-      "alias": "Primitives:alpha/focus",
+      "value": "#3c9bb5",
+      "alias": "Primitives:teal/focus",
       "css": "--ring"
     },
     {
@@ -898,7 +898,7 @@
       "name": "focus/ring",
       "layers": [
         {
-          "color": "#89c7d8a6",
+          "color": "#3c9bb5",
           "x": 0,
           "y": 0,
           "blur": 0,

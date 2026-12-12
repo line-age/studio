@@ -162,6 +162,15 @@ Commit ids below are from before the rebase onto `main` (2026-12-11); find them 
   Built before it was drawn (against this plan's rule); drawn after in Figma section 42
   (`765:30971`, board I): before, Selection in front, Network in front, at 864 x 500.
 
+- 4.1 done (2026-12-12), as narrowed: Figma primitives `gray/control` `#7493ac` and
+  `teal/focus` `#3c9bb5` (3:1 on white and `gray/faint`), `input` and `ring` alias them,
+  the `focus/ring` effect is `#3c9bb5`; `alpha/focus` is unused now. `tokens.css` built from
+  them. A selected row and a menu's target turn `--muted-foreground` to `strong-foreground`
+  (PipelineRow, TreeItem), so their stories run axe again. `contrast.guard.test.ts` holds
+  3:1 (planted with the old values). 203 screenshots changed: every one checked by
+  machine (same size; changed pixels darker, except the Pick bar's ring, solid now on a
+  dark bar), a sample looked at. Found, not changed: status words on a selected row are
+  under 4.5 (Unknown 3.35:1, Cited 3.06:1, `primary` 2.85:1); the owner decides.
 - 4.2 done (2026-12-12): a pipeline row says "4/6 done" again ("4 of 6 sections done" in
   its title), in words, not mono; a group in none keeps its size, a proposed one its score.
   Figma: section 35's `ListRow` (`651:28422`) has a Progress property, default "4/6 done",

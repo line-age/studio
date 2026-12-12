@@ -47,7 +47,12 @@ export function TreeItem({
       data-selected={selected || undefined}
       className={cn(
         "flex h-8 cursor-default items-center gap-2 border-b border-border-subtle px-3 transition-colors duration-100 select-none [contain-intrinsic-size:auto_32px] [content-visibility:auto] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid",
-        selected ? "bg-selected" : menuTarget ? "bg-accent" : "hover:bg-muted",
+        // Muted words turn strong on a fill, to stay at AA (plan 008, 4.1).
+        selected
+          ? "bg-selected [--muted-foreground:var(--strong-foreground)]"
+          : menuTarget
+            ? "bg-accent [--muted-foreground:var(--strong-foreground)]"
+            : "hover:bg-muted",
         className
       )}
       {...props}

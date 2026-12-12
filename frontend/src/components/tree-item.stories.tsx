@@ -72,9 +72,6 @@ export const Expanded: Story = {
 /** The section being read: the selected background. */
 export const Selected: Story = {
   args: { selected: true, "aria-selected": true },
-  // Token question for Figma: muted-foreground on selected is 2.77:1, under
-  // AA 4.5 for the code and progress. Reported, not failed.
-  parameters: { a11y: { test: "todo" } },
 }
 
 /** Reached by ticking its box: part of the selection. */
@@ -97,9 +94,6 @@ export const Ticked: Story = {
 export const MenuTarget: Story = {
   name: "Menu target",
   args: { menuTarget: true },
-  // Token question for Figma: muted-foreground on accent is 3.68:1, under AA
-  // 4.5 for the code and progress. Reported, not failed.
-  parameters: { a11y: { test: "todo" } },
 }
 
 /** No name: the code stands as the name, and Unknown claims are counted in words. */

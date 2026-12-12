@@ -57,7 +57,8 @@ export function PipelineRow({
         "flex h-8 cursor-default items-center gap-1.5 border-b border-border-subtle pr-3 transition-colors duration-100 select-none [contain-intrinsic-size:auto_32px] [content-visibility:auto] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid",
         "pl-3",
         selected
-          ? "bg-selected hover:bg-selected-hover"
+          ? // Muted words turn strong on the fill, to stay at AA (plan 008, 4.1).
+            "bg-selected [--muted-foreground:var(--strong-foreground)] hover:bg-selected-hover"
           : "hover:bg-muted active:bg-accent",
         className
       )}
