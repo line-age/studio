@@ -104,6 +104,17 @@ items; checks 3.1 to 3.6 in `pnpm check`; `pnpm check`, visual and e2e green.
 - 4.6 (B12): basemap state lines solid and light, so a dash means only one thing on the map.
   B13 (removal mark in Pick) not asked yet.
 
+## Decisions (2026-12-12, second round)
+
+- B4 (4.4): unticking a pipeline's last section keeps the pipeline open in the right panel,
+  every box empty; reading is not selecting. A section's menu gains "Select only this".
+- B13 (4.6): in Pick, a section that will be removed is faint red (`destructive`), never
+  dashed; red already means removing.
+- Status words on a selected row (found in 4.1): the selected fill becomes a light blue
+  tint (as `blue/faint`), so state colours keep 4.5:1; the ticked box still marks it.
+- B3 (4.4): asked back how proposals are made (tools to store; cite's Propose in the
+  chat; the inbox that decides is off since 2026-11-22). Open.
+
 ## Unresolved questions (answered above)
 
 1. 1.5 default: open the fact window for an Unknown row, or remove its hover?
