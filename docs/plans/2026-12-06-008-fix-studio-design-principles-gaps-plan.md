@@ -94,7 +94,11 @@ items; checks 3.1 to 3.6 in `pnpm check`; `pnpm check`, visual and e2e green.
 ## Decisions (2026-12-12, phase 4, first four)
 
 - 4.1: darken `ring`, `border`, `input` and `selected` to 3:1, in Figma first, then `tokens:build`
-  and every screenshot approved again.
+  and every screenshot approved again. Narrowed the same day, once measured: `selected` at 3:1
+  (`#7493ac`) leaves a selected row's muted text at 1.4:1 (2.8:1 today), and WCAG 1.4.11 asks
+  3:1 of a control's boundary, not of a divider. So: `ring` `#3c9bb5` and `input` `#7493ac` at
+  3:1; `border` (dividers) stays; `selected` stays light (the ticked box marks the row) and a
+  selected row's muted text turns `strong-foreground` to pass 4.5:1.
 - 4.2: "4/6 done" comes back at the right of a pipeline row (code and Figma `ListRow`).
 - 4.5: below a width, one side panel at a time; `e2e/zoom.spec.ts` loses its `test.fail`.
 - 4.6 (B12): basemap state lines solid and light, so a dash means only one thing on the map.
