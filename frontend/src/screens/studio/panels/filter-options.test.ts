@@ -304,7 +304,7 @@ describe("which groups show", () => {
     expect(options(still).show.length).toBe(false)
   })
 
-  it("hides Needs your decision when every section, or none, needs one", () => {
+  it("hides Proposals waiting when every section, or none, needs one", () => {
     expect(options(only(testNetwork(), "s-2", "s-4")).show.needsDecision).toBe(
       false
     )

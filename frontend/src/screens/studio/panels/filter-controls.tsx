@@ -74,7 +74,7 @@ export function OptionRow({
 }: {
   /** The box or radio that chooses it; the whole row is its label. */
   control: React.ReactNode
-  /** What the choice is: "Needs your decision". */
+  /** What the choice is: "Proposals waiting". */
   label: string
   /** How many sections it would leave, after the other filters. */
   count: number

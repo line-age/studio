@@ -119,6 +119,7 @@ items; checks 3.1 to 3.6 in `pnpm check`; `pnpm check`, visual and e2e green.
 
 - B3 (4.4): deciding stays off (the owner, 2026-11-22), so Studio stops promising it:
   "Needs your decision" becomes "Proposals waiting" until a decision path exists.
+  Done: code, tests, guide and AGENTS.md, and 23 labels in Figma's Studio page.
 - A9 (4.9): the rail's active item is the grey chip, as in code; Figma's RailItem follows.
 - B6 (4.7): a pipeline's own facts show at the top of the right panel, above its
   sections, when the pipeline is chosen; the left list is a list only.

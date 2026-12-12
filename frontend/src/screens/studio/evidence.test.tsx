@@ -85,6 +85,6 @@ describe("evidence in the right panel", () => {
   it("marks a section with a proposed end as waiting for a decision", async () => {
     const { user } = await openClaim("Last seen")
     await user.keyboard("{Escape}")
-    expect(await statusCount("Needs your decision")).toBe(3)
+    expect(await statusCount("Proposals waiting")).toBe(3)
   })
 })

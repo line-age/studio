@@ -199,8 +199,8 @@ describe("reviewing", () => {
   it("finds the proposal that waits for a decision", async () => {
     const user = await open()
     // A diameter proposed on one section, a pipeline on another.
-    expect(await statusCount("Needs your decision")).toBe(2)
-    await pickStatus("Needs your decision")
+    expect(await statusCount("Proposals waiting")).toBe(2)
+    await pickStatus("Proposals waiting")
     expect(rows()).toEqual([
       expect.stringContaining("North line"),
       expect.stringContaining("P-003"),

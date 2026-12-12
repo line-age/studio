@@ -375,7 +375,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   no count. A proposed `same_as` link to one is a proposed end, shown as a proposal on
   Last seen; a proposed `overlaps` link is a proposed cut, shown on Geometry
   (`section.proposedEnds`, Figma `211:8081` and `211:8327`). Each says what is proposed,
-  by which tool and the score, and counts toward "Needs your decision". While that
+  by which tool and the score, and counts toward "Proposals waiting". While that
   claim is open the map draws the line traced as gone, dashed. A proposed end would be
   decided in the Agent's inbox, which is switched off, so for now neither a proposed end
   nor a proposed cut has a button anywhere (store would take a confirm of a cut with its
@@ -460,7 +460,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   `src/data/status.ts` from the claims and the rule, never stored. The rule is the
   network's own, not a setting (`requiredFor`: its size fact and when it was built), and
   never holds Owner, Name or Operator (the owner, 2026-11-13; kept by studio#21, R21).
-  A proposal waiting is a mark ("Needs your decision"), not a status. An attribute looked for and
+  A proposal waiting is a mark ("Proposals waiting"), not a status. An attribute looked for and
   not found stays Unknown (the owner, 2026-11-13).
 - There is no Settings: nothing a person sets may change what others see
   (`top-bar.tsx`). Every section is drawn solid.
@@ -479,7 +479,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   switch shows: one of its choices would leave some sections and not all of them
   (`canNarrow`, `passingWithout`, `rangeNarrows`; the owner, 2026-11-21). So on data
   with no diameters, owners or build dates those filters are left out, and come back
-  by themselves once claims exist. "Needs your decision" and "Changed since review"
+  by themselves once claims exist. "Proposals waiting" and "Changed since review"
   follow the same rule inside Status. The filters about a section on its own are
   First shown by (a search with a dropdown of editions, several tickable, each with
   its count; `fe`), State (`st`), Length (from and to in km, measured along the route

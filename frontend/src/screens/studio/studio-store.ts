@@ -503,7 +503,7 @@ let nonce = 0
 
 /**
  * True when one of the filters behind the filter button is on, a status or
- * "Needs your decision" among them. "List follows the map" has its own
+ * "Proposals waiting" among them. "List follows the map" has its own
  * control and does not count.
  */
 export const filtersApplied = (s: StudioState) => filtersInForce(s).length > 0

@@ -198,7 +198,7 @@ export function FiltersPanel({ onBack }: { onBack: () => void }) {
                     }
                   />
                 }
-                label="Needs your decision"
+                label="Proposals waiting"
                 count={counts.needsDecision}
                 selected={s.needsDecisionOnly}
               />

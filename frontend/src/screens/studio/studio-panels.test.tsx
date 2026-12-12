@@ -791,7 +791,7 @@ describe("Studio panels", () => {
     ])
     // Status always shows; its two boxes only while they can narrow.
     const status = screen.getByRole("group", { name: "Sections by status" })
-    expect(within(status).getByText("Needs your decision")).toBeVisible()
+    expect(within(status).getByText("Proposals waiting")).toBeVisible()
     expect(within(status).getByText("Changed since review")).toBeVisible()
   })
 
@@ -981,7 +981,7 @@ describe("Studio panels", () => {
     expect(await statusCount("Done")).toBe(2)
     expect(await statusCount("Not started")).toBe(3)
     // A diameter proposed on one section, a pipeline proposed for another.
-    expect(await statusCount("Needs your decision")).toBe(2)
+    expect(await statusCount("Proposals waiting")).toBe(2)
     // No status badge in the list while no status is chosen.
     expect(screen.queryByRole("group", { name: "Filters in force" })).toBeNull()
 

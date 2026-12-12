@@ -1187,7 +1187,7 @@ interface FilterCounts {
 /**
  * How many sections each one-click filter would leave, given the other
  * filters in force. The status counts ignore the status chosen, so each
- * says what choosing it would show; they follow "Needs your decision" when
+ * says what choosing it would show; they follow "Proposals waiting" when
  * it is on. That count in turn follows the status chosen.
  */
 export function filterCounts(
