@@ -136,8 +136,9 @@ Rules:
   the map. Never a grey value, a blank, a dash or an italic placeholder.
 - Blue is the person's (their selection, their change: the dot after a field changed
   in a modal is `primary`); purple is the Agent's or a tool's.
-- Dashed on the map means proposed. Faint means marked for removal. Heavy and thin
-  say whether a section is in a pipeline.
+- Dashed on the map means proposed, and only that: the basemap's state boundaries,
+  dashed in Mapbox's style, are drawn solid and lighter (`map-basemap.ts`). Faint means
+  marked for removal. Heavy and thin say whether a section is in a pipeline.
 - One light theme. No dark mode, no `dark:` classes.
 - Text and the controls that matter meet WCAG AA contrast. A control's edge (`input`)
   and the focus ring (`ring`) are 3:1 on every surface (`contrast.guard.test.ts`).

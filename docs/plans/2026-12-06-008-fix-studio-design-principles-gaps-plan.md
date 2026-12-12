@@ -171,6 +171,10 @@ Commit ids below are from before the rebase onto `main` (2026-12-11); find them 
   machine (same size; changed pixels darker, except the Pick bar's ring, solid now on a
   dark bar), a sample looked at. Found, not changed: status words on a selected row are
   under 4.5 (Unknown 3.35:1, Cited 3.06:1, `primary` 2.85:1); the owner decides.
+- 4.6 (B12) done (2026-12-12): on map load the light style's `admin-1-boundary` is drawn
+  solid (`[1, 0]`) at 0.6 opacity (`map-basemap.ts`, unit test on a stand-in map). Not seen
+  rendered: no Mapbox token on this machine, and e2e runs without one; look once with a
+  token. Figma draws no basemap state lines, so nothing to change there. B13 still open.
 - 4.2 done (2026-12-12): a pipeline row says "4/6 done" again ("4 of 6 sections done" in
   its title), in words, not mono; a group in none keeps its size, a proposed one its score.
   Figma: section 35's `ListRow` (`651:28422`) has a Progress property, default "4/6 done",

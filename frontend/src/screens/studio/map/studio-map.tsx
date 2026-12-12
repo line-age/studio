@@ -29,6 +29,7 @@ import { useLeftPanel } from "../left-panel-context"
 import { useCriteria, useSelectionGroups, useStudioData } from "../studio-data"
 import { agentBarShown, useCamera, useStudio } from "../studio-store"
 import { linesInLoop, type Point } from "./lasso"
+import { solidStateBoundaries } from "./map-basemap"
 import { readMapColors } from "./map-colors"
 import {
   addKeyName,
@@ -587,7 +588,10 @@ export function StudioMap({ token }: { token: string }) {
               pitchWithRotate={false}
               touchPitch={false}
               trackResize={false}
-              onLoad={report}
+              onLoad={(event) => {
+                solidStateBoundaries(event.target)
+                report(event)
+              }}
               onMoveStart={() => setMoving(true)}
               onMoveEnd={(event) => {
                 setMoving(false)

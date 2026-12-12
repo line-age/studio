@@ -255,7 +255,7 @@ them for Studio; fixed items struck through; plan 008 to 2026-12-11)
 - *Hierarchy:* ~~B7 (progress gone from rows)~~, B9 ~~(Agent title cut)~~, ~~B38~~, B41, A1.
 - *Progressive disclosure:* ~~B6 (pipeline facts by chevron)~~, ~~B19 (Unknown row opens
   nothing)~~, B35, B36.
-- *Consistency:* B2 ~~(map right click)~~, B12 (dashes mean two things), ~~B15~~, ~~B16~~,
+- *Consistency:* B2 ~~(map right click)~~, ~~B12 (dashes mean two things)~~, ~~B15~~, ~~B16~~,
   ~~B22~~, ~~B24~~, B25, ~~B30~~, ~~empty-search wordings~~, A1 to A33 (Figma against code), F1 to F7.
 - *Contrast:* findings 1 and 6 (ring 1.48:1, borders 1.66:1), B13 (removal mark).
 - *Accessibility:* B1 ~~(Shift+F10)~~, ~~B6~~, B11 (200% zoom), ~~B31~~, ~~B32~~, ~~B37~~, A4.
