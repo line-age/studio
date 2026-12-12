@@ -124,6 +124,16 @@ Behaviours are added one at a time, each with its eval first.
   against it in `ProposalClient.propose`, so a claim that breaks it is never sent.
   Studio's frontend reads the same file (`frontend/src/data/edit-rules.ts`, its own copy,
   held equal by a test); change both copies together.
+- **A check says when those copies drift from store.** `scripts/check-store-contract`
+  compares `contract/attribute-rules.json` with store's `lineage_model.attributes.contract()`
+  and `contract/store-bundle.schema.json` with store's `Bundle`, and names each attribute
+  or schema path that differs. It loads store's model package in its own Python 3.14
+  environment (the Agent runs on 3.12), from store's repo at the commit in `STORE_PIN`, or
+  from a local store checkout with `STORE_MODEL=<path to store>`. Studio's one deliberate
+  difference, voltage's units (kV, until store has electricity data to decide them), is
+  named in the script. To refresh: regenerate both files from store's package (the rules
+  file in both copies), keep the named difference, move `STORE_PIN` to that store commit,
+  and run the check. It runs by hand; `scripts/check` and CI do not run it yet.
 - **cite is the search subagent, started by code.** Its engine is `src/cite` (its own
   README: graph, verifier, confidence, sources), run in this process by `LocalCite`
   (`src/cite/local.py`), one search at a time, behind `cite_service.py`. The
