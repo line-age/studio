@@ -159,7 +159,7 @@ export function PipelinesPanel() {
             size="icon-sm"
             aria-label={panelWidth.wide ? "Show as list" : "Show as table"}
             aria-pressed={panelWidth.wide}
-            className="text-muted-foreground aria-pressed:bg-selected aria-pressed:text-selected-foreground"
+            className="text-muted-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground"
             onClick={panelWidth.toggleWide}
           >
             <Icon name="table" />

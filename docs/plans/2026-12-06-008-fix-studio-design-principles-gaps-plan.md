@@ -182,6 +182,19 @@ Commit ids below are from before the rebase onto `main` (2026-12-11); find them 
   machine (same size; changed pixels darker, except the Pick bar's ring, solid now on a
   dark bar), a sample looked at. Found, not changed: status words on a selected row are
   under 4.5 (Unknown 3.35:1, Cited 3.06:1, `primary` 2.85:1); the owner decides.
+- Second round done (2026-12-12). Selected fill: Figma primitives `blue/selected`
+  `#f0f4fe` and `blue/selected-hover` `#edf2fd`; `selected` and `selected-hover` alias them;
+  stories "Selected, unknown name" and "Selected, cited" fail axe on the old grey. B4: the
+  store keeps the right panel's reading (`reading`, `keptReading`, `panelHolds`) while the
+  selection is the one its own boxes left; `usePanelGroups` lists those groups, the header
+  box has three states, a section's menu has "Select only this"; tests fail on the old
+  code. B13: Figma `map/removed` (red/base) and board J in section 42 (`776:30972`); Pick
+  draws a section it will remove in `map-removed` at 0.5. Not seen rendered (no token).
+  "Select only this" added to Figma's menu E3 (`472:17496`). The two pressed toggles
+  (follow the map, table) used `bg-selected` and went near white with it: they take the
+  rail's `accent` chip now. Found: the screenshot test's default per-pixel tolerance let
+  `#f0f4fe` to `#e0e7eb` pass as the same, so a subtle token change can keep an old
+  approved image; the two were deleted and made again. Not changed (all 515 baselines).
 - 4.6 (B12) done (2026-12-12): on map load the light style's `admin-1-boundary` is drawn
   solid (`[1, 0]`) at 0.6 opacity (`map-basemap.ts`, unit test on a stand-in map). Not seen
   rendered: no Mapbox token on this machine, and e2e runs without one; look once with a

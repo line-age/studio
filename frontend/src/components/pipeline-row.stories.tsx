@@ -115,6 +115,25 @@ export const UnknownName: Story = {
   },
 }
 
+/**
+ * Selected, with state colours on the fill: Unknown, the code and the
+ * progress all stay at AA, which axe checks (plan 008, 4.1).
+ */
+export const SelectedUnknownName: Story = {
+  name: "Selected, unknown name",
+  args: { ...UnknownName.args, selected: true, "aria-selected": true },
+}
+
+/** A selected pipeline that is cited throughout, its word in green. */
+export const SelectedCited: Story = {
+  name: "Selected, cited",
+  args: {
+    selected: true,
+    "aria-selected": true,
+    status: <StatusLabel status="cited">Cited</StatusLabel>,
+  },
+}
+
 /** Proposed by a tool: the purple word and the best score. */
 export const Proposed: Story = {
   args: {

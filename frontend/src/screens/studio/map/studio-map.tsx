@@ -61,6 +61,8 @@ const REFIT_WINDOW = 800
 
 /** Dash patterns are in units of the line width. Dotted needs round caps. */
 const DASHED = [4, 3]
+/** A section Pick will remove: red, at half strength (B13). */
+const REMOVED_OPACITY = 0.5
 
 type Feature = SectionFeature
 
@@ -433,8 +435,9 @@ export function StudioMap({ token }: { token: string }) {
     peekAnchor
   )
 
-  // While picking, blue is what the clicks added and faint what they will
-  // remove (never dashed: dashed means proposed).
+  // While picking, blue is what the clicks added and faint red what they
+  // will remove (B13: grey was the dimmed rest; never dashed, which means
+  // proposed).
   const selectedFilter = useMemo(
     () => [
       "in",
@@ -463,13 +466,13 @@ export function StudioMap({ token }: { token: string }) {
     ],
     [draft, network]
   )
-  const lineOpacity: ExpressionSpecification | number = draft
-    ? ["case", focusFilter, 1, 0.35]
-    : 1
   const removedFilter = useMemo(
     () => ["in", ["get", "id"], ["literal", draft ? [...draft.remove] : []]],
     [draft]
   )
+  const lineOpacity: ExpressionSpecification | number = draft
+    ? ["case", removedFilter, REMOVED_OPACITY, focusFilter, 1, 0.35]
+    : 1
   const hoverLabel = (() => {
     if (!draft || !hoveredId || !pointer) return null
     const section = network.sections.find((s) => s.id === hoveredId)
@@ -686,7 +689,7 @@ export function StudioMap({ token }: { token: string }) {
                     "line-color": [
                       "case",
                       removedFilter,
-                      colors.ghost,
+                      colors.removed,
                       selectedFilter,
                       colors.selected,
                       colors.line,

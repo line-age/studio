@@ -209,12 +209,50 @@ describe("Studio panels", () => {
 
     await user.click(all)
     expect(all).toBeChecked()
-    // Nothing ticked is nothing selected: the panel has no more to show.
+    // Nothing ticked is nothing selected, but the pipeline stays open to
+    // read, every box empty: reading is not selecting (B4).
     await user.click(all)
     expect(useStudio.getState().selection.size).toBe(0)
+    expect(all).not.toBeChecked()
+    expect(all).toHaveAttribute("aria-checked", "false")
+    expect(
+      screen.queryByRole("heading", { name: "Nothing selected" })
+    ).toBeNull()
+    within(screen.getByRole("tree", { name: /^Sections of/ }))
+      .getAllByRole("checkbox")
+      .forEach((box) => expect(box).not.toBeChecked())
+
+    // A box ticks one section again, the others stay listed.
+    await user.click(
+      within(screen.getByRole("tree", { name: /^Sections of/ })).getAllByRole(
+        "checkbox"
+      )[0]
+    )
+    expect(useStudio.getState().selection.size).toBe(1)
+
+    // A change made anywhere else ends the reading.
+    act(() => useStudio.getState().select([]))
     expect(
       screen.getByRole("heading", { name: "Nothing selected" })
     ).toBeInTheDocument()
+  })
+
+  it("selects only one section from its menu, the rest still listed", async () => {
+    const user = userEvent.setup()
+    await renderPanels()
+    act(() => useStudio.getState().select(["s-1", "s-2"]))
+    const tree = screen.getByRole("tree", { name: /^Sections of/ })
+    const row = tree.querySelector<HTMLElement>('[data-section="s-2"]')!
+    await user.pointer({ keys: "[MouseRight]", target: row })
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Select only this" })
+    )
+    expect([...useStudio.getState().selection]).toEqual(["s-2"])
+    expect(
+      screen
+        .getByRole("tree", { name: /^Sections of/ })
+        .querySelectorAll("[data-section]")
+    ).toHaveLength(2)
   })
 
   it("adds pipelines by their boxes and lists them grouped on the right", async () => {

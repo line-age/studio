@@ -43,14 +43,14 @@ import { useSectionChanges } from "../pipeline-actions"
 import {
   useCriteria,
   useRevealSection,
-  useSelectionGroups,
+  usePanelGroups,
   useStudioData,
 } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
 
 export function PropertiesPanel() {
-  const groups = useSelectionGroups()
+  const groups = usePanelGroups()
 
   if (groups.length === 0) {
     return (
@@ -81,6 +81,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
   const select = useStudio((s) => s.select)
   const focusSection = useStudio((s) => s.focusSection)
   const toggleSelected = useStudio((s) => s.toggleSelected)
+  const keepReading = useStudio((s) => s.keepReading)
   const selectAttribute = useStudio((s) => s.selectAttribute)
   const openCitation = useStudio((s) => s.openCitation)
   const toggleExpanded = useStudio((s) => s.toggleExpanded)
@@ -134,10 +135,12 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
     !multi && groups[0].whole && single.kind === "proposed"
       ? summaryProgress(single, "long")
       : undefined
-  // A box changes the selection, so it offers the Agent, as on the map.
+  // A box changes the selection, so it offers the Agent, as on the map. The
+  // panel keeps listing what it lists: reading is not selecting (B4).
   const check = (section: Section) => {
     pickedInTree.current = true
     toggleSelected([section.id])
+    keepReading(allIds)
   }
 
   // Reading is not selecting: a click opens the section (or closes the one
@@ -218,10 +221,17 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
       <ListHeader
         label="Sections"
         trailing={`${formatCount(checkedCount)} of ${formatCount(allIds.length)} selected`}
-        selection={checkedCount === allIds.length ? "checked" : "indeterminate"}
+        selection={
+          checkedCount === 0
+            ? "unchecked"
+            : checkedCount === allIds.length
+              ? "checked"
+              : "indeterminate"
+        }
         selectionLabel="Select all sections"
         onSelectionChange={() => {
           select(checkedCount === allIds.length ? [] : allIds)
+          keepReading(allIds)
         }}
       />
       <div
@@ -267,9 +277,23 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
               return (
                 <Fragment key={section.id}>
                   <AddToAgentMenu
-                    changes={sectionChanges(
-                      isChecked(section.id) ? [...selection] : [section.id]
-                    )}
+                    changes={[
+                      // One section out of many, without unticking the rest.
+                      ...(selection.size === 1 && isChecked(section.id)
+                        ? []
+                        : [
+                            {
+                              label: "Select only this",
+                              onSelect: () => {
+                                select([section.id])
+                                keepReading(allIds)
+                              },
+                            },
+                          ]),
+                      ...sectionChanges(
+                        isChecked(section.id) ? [...selection] : [section.id]
+                      ),
+                    ]}
                     items={
                       targetIds
                         ? attachments

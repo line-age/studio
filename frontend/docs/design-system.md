@@ -26,7 +26,7 @@ them; a finding names the principle it breaks.
 | **Hierarchy**: the important thing reads first           | The map leads; in a panel the title, then the value, then its source. One main action per window. What needs a person shows at a glance | Type scale (`type-ui-*`), one `primary` button per place, state words                                                                                              | None: a pipeline row says "4/6 done" again (4.2)                                           |
 | **Progressive disclosure**: show what this step needs    | Filters are a second level; a fact's sources open in its window; cite's steps fold under "Show all"; nothing opens under a list row     | The fact window, folded sections in the Agent, the two-level list                                                                                                  | None: a fact row lights up only with `onOpen` (2.5), a tree row always toggles             |
 | **Consistency**: the same thing looks and works the same | One component per meaning, the same menu in the list and on the map, one wording per situation                                          | This guide, the library, `design-rules.guard.test.ts`, `network-words.guard.test.ts`, `empty-words.guard.test.ts`, every part has stories                          | Figma brought level with code                                                              |
-| **Contrast**: strong only where it matters               | Primary for the one action, destructive red only for removing, state colours always with their word, everything else quiet              | Colour roles above; `contrast.guard.test.ts` (control edges and ring at 3:1); axe on the selected and menu-target row stories                                      | Status words on a selected row (Unknown 3.35:1, Cited 3.06:1, under 4.5)                   |
+| **Contrast**: strong only where it matters               | Primary for the one action, destructive red only for removing, state colours always with their word, everything else quiet              | Colour roles above; `contrast.guard.test.ts` (control edges and ring at 3:1); axe on the selected rows, with state words, and menu-target row stories              | None                                                                                       |
 | **Accessibility**: WCAG 2.2 AA                           | Every action by keyboard (Shift+F10 opens a row's menu), focus always visible, names on icon buttons, text at AA, works at 200% zoom    | axe on every story (`a11y: "error"`), RTL tests by role and name; both lists are trees, one `Disclosure` chevron; `icon-buttons.guard.test.ts`; `e2e/zoom.spec.ts` | The contrast tokens (decided: darken to 3:1)                                               |
 | **Proximity**: what belongs together stays together      | A section's facts under it; a fact's sources in its window; a field's rule under the field                                              | Panel and window layouts                                                                                                                                           | A pipeline's own facts open in the left list, a section's on the right: one place for both |
 | **Alignment**: a grid, shared edges                      | 4 px spacing scale, fixed control heights and layout widths, labels in one column in a window                                           | Scale tokens; stories that measure edges (EditModal: Edges, Invalid, Long Summary)                                                                                 | Figma's frames bound to the scale everywhere (phase 4 of the clean-up)                     |
@@ -137,14 +137,17 @@ Rules:
 - Blue is the person's (their selection, their change: the dot after a field changed
   in a modal is `primary`); purple is the Agent's or a tool's.
 - Dashed on the map means proposed, and only that: the basemap's state boundaries,
-  dashed in Mapbox's style, are drawn solid and lighter (`map-basemap.ts`). Faint means
-  marked for removal. Heavy and thin say whether a section is in a pipeline.
+  dashed in Mapbox's style, are drawn solid and lighter (`map-basemap.ts`). Faint red
+  (`map-removed` at half strength) means Pick will remove it; faint grey is the rest of
+  the network, dimmed while picking. Heavy and thin say whether a section is in a pipeline.
 - One light theme. No dark mode, no `dark:` classes.
 - Text and the controls that matter meet WCAG AA contrast. A control's edge (`input`)
   and the focus ring (`ring`) are 3:1 on every surface (`contrast.guard.test.ts`).
   Dividers (`border`) are not controls and stay light. On a row's fill (`selected`, a
-  menu's target on `accent`) muted words turn `strong-foreground`, so they stay at 4.5:1;
-  the ticked box, not the fill, says a row is selected.
+  menu's target on `accent`) muted words turn `strong-foreground`, so they stay at 4.5:1.
+  The selected fill is a light blue tint (`blue/selected`, `#f0f4fe`), so state words
+  keep 4.5:1 on it (Cited 4.61, Unknown 5.05); the ticked box, not the fill, says a row
+  is selected.
 
 ### Type
 

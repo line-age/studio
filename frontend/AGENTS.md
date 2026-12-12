@@ -550,7 +550,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   in one bundle). Pick on the map folds Sections into a bar (`map/pick-bar.tsx`,
   `475:17477`): the draft is in the store (`SectionsDraft`), the map shows the whole
   network whatever the switch says, a click on a section adds it (blue) or marks one of
-  the pipeline's own for removal (faint, never dashed), a label beside the pointer says
+  the pipeline's own for removal (faint red, `map-removed`; never dashed; B13), a label beside the pointer says
   what a click does (`map/map-pick-label.tsx`, `482:19090`), Done goes back to the modal
   and Cancel or Esc drops only the picks. On a section row,
   above the changes, "Edit" opens the Edit sections window on that row alone; where the row is

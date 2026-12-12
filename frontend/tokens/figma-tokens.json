@@ -141,8 +141,8 @@
       "collection": "Color",
       "name": "selected",
       "type": "COLOR",
-      "value": "#bccbd7",
-      "alias": "Primitives:gray/light",
+      "value": "#f0f4fe",
+      "alias": "Primitives:blue/selected",
       "css": "--selected"
     },
     {
@@ -440,6 +440,14 @@
       "value": "#617889",
       "alias": "Primitives:gray/base",
       "css": "--map-ghost"
+    },
+    {
+      "collection": "Color",
+      "name": "map/removed",
+      "type": "COLOR",
+      "value": "#eb1414",
+      "alias": "Primitives:red/base",
+      "css": "--map-removed"
     },
     {
       "collection": "Color",
@@ -757,8 +765,8 @@
       "collection": "Color",
       "name": "selected-hover",
       "type": "COLOR",
-      "value": "#aebfcc",
-      "alias": "Primitives:gray/light-hover",
+      "value": "#edf2fd",
+      "alias": "Primitives:blue/selected-hover",
       "css": "--selected-hover"
     },
     {

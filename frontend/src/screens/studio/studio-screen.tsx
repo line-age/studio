@@ -56,7 +56,12 @@ import {
   useSelectionGroups,
   useStudioData,
 } from "./studio-data"
-import { useCamera, useStudio, type LeftPanel } from "./studio-store"
+import {
+  panelHolds,
+  useCamera,
+  useStudio,
+  type LeftPanel,
+} from "./studio-store"
 import { EditingModals } from "./panels/editing-modals"
 import { TopBar, type Crumb } from "./top-bar"
 import {
@@ -221,7 +226,9 @@ export function StudioScreen() {
   }, [network])
 
   const selection = useStudio((s) => s.selection)
-  const hasSelection = selection.size > 0
+  // The right panel shows while it holds something: a selection, or a
+  // pipeline its own boxes emptied (B4).
+  const hasSelection = useStudio(panelHolds)
   const narrow = useNarrow()
   const front = useFront(asked, selection)
   // Hiding the side panels hides both; the rail stays. On a narrow screen

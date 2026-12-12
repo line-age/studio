@@ -198,6 +198,15 @@ export interface StudioState {
    */
   agentBarDismissed: ReadonlySet<string> | null
   /**
+   * The sections the right panel keeps listed after its own boxes took
+   * them off, and the selection that left (B4: reading is not selecting).
+   * It holds only while the selection is that one; see `keptReading`.
+   */
+  reading: {
+    ids: ReadonlySet<string>
+    selection: ReadonlySet<string>
+  } | null
+  /**
    * The section whose row the pointer is on, so the map can mark its line.
    * Looking only: never the selection, never in the link.
    */
@@ -334,6 +343,8 @@ export interface StudioState {
   agentAskTaken: () => void
   /** Put the "Ask the Agent" bar away for the selection as it is now. */
   dismissAgentBar: () => void
+  /** The right panel keeps these sections listed, ticked or not. */
+  keepReading: (sectionIds: readonly string[]) => void
   /** Open the Agent's inbox, where what a tool proposed is decided. */
   openInbox: () => void
   pointAt: (sectionId: string | null) => void
@@ -426,6 +437,21 @@ function mergeAttachments(
   return next
 }
 
+/**
+ * The sections the right panel still lists though not all are selected:
+ * only while the selection is the one its own boxes left. Any other change
+ * of the selection (the list, the map, a link) ends it.
+ */
+export const keptReading = (
+  s: Pick<StudioState, "selection" | "reading">
+): ReadonlySet<string> | null =>
+  s.reading && s.reading.selection === s.selection ? s.reading.ids : null
+
+/** The right panel has something to show: a selection, or a kept reading. */
+export const panelHolds = (
+  s: Pick<StudioState, "selection" | "reading">
+): boolean => s.selection.size > 0 || keptReading(s) !== null
+
 /** The "Ask the Agent" bar shows: something is selected, and not put away. */
 export const agentBarShown = (
   s: Pick<StudioState, "selection" | "agentBarDismissed">
@@ -514,6 +540,7 @@ export const useStudio = create<StudioState>((set) => ({
   selectedPipelineId: null,
   selection: new Set(),
   agentBarDismissed: null,
+  reading: null,
   pointedSectionId: null,
   pointedIds: null,
   filtersOpen: false,
@@ -694,6 +721,10 @@ export const useStudio = create<StudioState>((set) => ({
   // widens that attachment.
   agentAskTaken: () => set((s) => ({ agentAskFocused: s.agentAsked })),
   dismissAgentBar: () => set((s) => ({ agentBarDismissed: s.selection })),
+  keepReading: (sectionIds) =>
+    set((s) => ({
+      reading: { ids: new Set(sectionIds), selection: s.selection },
+    })),
   openInbox: () => set((s) => ({ inboxAsked: s.inboxAsked + 1 })),
   pointAt: (pointedSectionId) => set({ pointedSectionId }),
   pointAtMany: (pointedIds) => set({ pointedIds }),

@@ -96,10 +96,12 @@ describe("asking the Agent", () => {
     await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     const section = screen.getByRole("treeitem", { name: /Birch to Cedar/ })
     // The row is ticked with its pipeline, so the changes are the selection's,
-    // under the Edit items (Figma 472:17496).
+    // under the Edit items (Figma 472:17496); one of several can be picked
+    // alone without unticking the rest (B4).
     expect(await menu(user, section)).toEqual([
       "Edit",
       "Edit selected (2)",
+      "Select only this",
       "Make pipeline",
       "Add to a pipeline",
       "Ask",

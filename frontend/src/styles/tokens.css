@@ -24,7 +24,7 @@
   --muted-foreground: #617889;
   --accent: #e0e7eb;
   --accent-foreground: #0e2127;
-  --selected: #bccbd7;
+  --selected: #f0f4fe;
   --selected-foreground: #0e2127;
   --border: #bccbd7;
   --border-subtle: #0e21271a;
@@ -68,6 +68,7 @@
   --map-basemap: #f6f8f8;
   --map-line: #0e2127;
   --map-ghost: #617889;
+  --map-removed: #eb1414;
   --map-proposed: #0e2127;
   --map-selected: #4264fb;
   --map-handle: #ffffff;
@@ -82,7 +83,7 @@
   --destructive-subtle-hover: #b60d1833;
   --destructive-subtle-pressed: #b60d184d;
   --topbar-pressed: #ffffff33;
-  --selected-hover: #aebfcc;
+  --selected-hover: #edf2fd;
   --overlay: #0e212766;
 
   /* Scale: spacing */
@@ -191,6 +192,7 @@
   --color-map-basemap: var(--map-basemap);
   --color-map-line: var(--map-line);
   --color-map-ghost: var(--map-ghost);
+  --color-map-removed: var(--map-removed);
   --color-map-proposed: var(--map-proposed);
   --color-map-selected: var(--map-selected);
   --color-map-handle: var(--map-handle);
