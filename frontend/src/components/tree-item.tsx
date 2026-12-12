@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react"
 
 import { CheckMark } from "@/components/check-mark"
 import { Disclosure } from "@/components/disclosure"
+import { MoreButton } from "@/components/more-button"
 import { cn } from "@/lib/utils"
 
 /**
@@ -21,6 +22,7 @@ export function TreeItem({
   toggleLabel,
   onCheck,
   checkLabel,
+  more,
   className,
   ...props
 }: {
@@ -41,12 +43,15 @@ export function TreeItem({
   onCheck?: () => void
   /** Accessible name of the box, for example "Select Ash to Birch". */
   checkLabel?: string
+  /** Name of the ⋮ that opens the row's menu: "More for Ash to Birch". */
+  more?: string
 } & Omit<ComponentProps<"div">, "children">) {
   return (
     <div
       data-selected={selected || undefined}
+      data-menu-target={menuTarget || undefined}
       className={cn(
-        "flex h-8 cursor-default items-center gap-2 border-b border-border-subtle px-3 transition-colors duration-100 select-none [contain-intrinsic-size:auto_32px] [content-visibility:auto] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid",
+        "group/row flex h-8 cursor-default items-center gap-2 border-b border-border-subtle px-3 transition-colors duration-100 select-none [contain-intrinsic-size:auto_32px] [content-visibility:auto] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid",
         // Muted words turn strong on a fill, to stay at AA (plan 008, 4.1).
         selected
           ? "bg-selected [--muted-foreground:var(--strong-foreground)]"
@@ -77,6 +82,7 @@ export function TreeItem({
       <span className="ml-auto flex shrink-0 items-center type-ui-xs whitespace-nowrap text-muted-foreground tabular-nums">
         {trailing}
       </span>
+      {more && <MoreButton label={more} />}
     </div>
   )
 }

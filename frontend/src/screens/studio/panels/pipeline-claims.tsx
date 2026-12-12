@@ -53,6 +53,7 @@ export function PipelineClaims({
         <AttributeRow
           className={className}
           label={claim.attribute}
+          more={`More for ${claim.attribute}`}
           value={claim.value}
           period={claim.valid && formatValid(claim.valid)}
           sources={citedCount(claim.citations)}

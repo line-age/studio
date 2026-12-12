@@ -353,6 +353,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
                       onCheck={() => check(section)}
                       trailing={null}
                       checkLabel={`Select ${sectionLabel(section)}`}
+                      more={`More for ${sectionLabel(section)}`}
                       onToggle={() => toggleExpanded(section.id)}
                       toggleLabel={`Claims of ${sectionLabel(section)}`}
                       onClick={() => pick(section)}
@@ -397,6 +398,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
                                 data-roving
                                 tabIndex={-1}
                                 label={w.Line}
+                                more={`More for ${w.Line}`}
                                 value={
                                   pipeline
                                     ? pipelineLabel(pipeline)
@@ -571,6 +573,7 @@ function SectionClaimRows({
               data-roving
               tabIndex={-1}
               label={value.attribute}
+              more={`More for ${value.attribute}`}
               value={
                 value.value === null
                   ? null

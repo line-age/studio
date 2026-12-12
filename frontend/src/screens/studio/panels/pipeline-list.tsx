@@ -254,6 +254,7 @@ export function PipelineList({
             selected={checked !== "unchecked"}
             checked={checked}
             checkLabel={`Select ${summary.name}`}
+            more={`More for ${summary.name}`}
             expanded={own ? opened : undefined}
             onToggle={own ? () => togglePipeline(summary.id) : undefined}
             toggleLabel={`Claims about ${summary.name}`}

@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react"
 
 import { CheckMark } from "@/components/check-mark"
 import { Disclosure } from "@/components/disclosure"
+import { MoreButton } from "@/components/more-button"
 import { cn } from "@/lib/utils"
 
 /**
@@ -24,6 +25,7 @@ export function PipelineRow({
   checked = selected ? "checked" : "unchecked",
   onCheck,
   checkLabel,
+  more,
   className,
   ...props
 }: {
@@ -49,12 +51,14 @@ export function PipelineRow({
   onCheck?: () => void
   /** Accessible name of the box, needed with `onCheck`. */
   checkLabel?: string
+  /** Name of the ⋮ that opens the row's menu: "More for Calder Valley". */
+  more?: string
 } & Omit<ComponentProps<"div">, "children">) {
   return (
     <div
       data-selected={selected || undefined}
       className={cn(
-        "flex h-8 cursor-default items-center gap-1.5 border-b border-border-subtle pr-3 transition-colors duration-100 select-none [contain-intrinsic-size:auto_32px] [content-visibility:auto] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid",
+        "group/row flex h-8 cursor-default items-center gap-1.5 border-b border-border-subtle pr-3 transition-colors duration-100 select-none [contain-intrinsic-size:auto_32px] [content-visibility:auto] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid",
         "pl-3",
         selected
           ? // Muted words turn strong on the fill, to stay at AA (plan 008, 4.1).
@@ -95,6 +99,7 @@ export function PipelineRow({
           {status}
         </span>
       )}
+      {more && <MoreButton label={more} />}
     </div>
   )
 }

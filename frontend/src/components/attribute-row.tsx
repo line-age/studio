@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react"
 
 import { Icon } from "@/components/icons/icon"
+import { MoreButton } from "@/components/more-button"
 import { StatusLabel } from "@/components/status-label"
 import { WarningMark } from "@/components/warning-mark"
 import { Badge } from "@/components/ui/badge"
@@ -28,6 +29,7 @@ export function AttributeRow({
   notice,
   selected = false,
   onOpen,
+  more,
   className,
   ...props
 }: {
@@ -45,6 +47,8 @@ export function AttributeRow({
   selected?: boolean
   /** What a press opens (the fact window). Without it the row is still. */
   onOpen?: () => void
+  /** Name of the ⋮ that opens the row's menu: "More for Diameter". */
+  more?: string
 } & Omit<ComponentProps<"div">, "children" | "onClick">) {
   // Unknown has no period.
   const shown = value === null ? undefined : period
@@ -54,7 +58,7 @@ export function AttributeRow({
       data-opens={onOpen ? true : undefined}
       onClick={onOpen}
       className={cn(
-        "flex min-h-8 cursor-default items-center gap-2 border-b border-border-subtle py-1 pr-3 pl-12.5 transition-colors duration-100 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid",
+        "group/row flex min-h-8 cursor-default items-center gap-2 border-b border-border-subtle py-1 pr-3 pl-12.5 transition-colors duration-100 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid",
         selected
           ? "border-l-2 border-b-transparent border-l-primary bg-primary-subtle pl-12"
           : "data-opens:hover:bg-muted",
@@ -117,6 +121,7 @@ export function AttributeRow({
           </span>
         </span>
       )}
+      {more && <MoreButton label={more} />}
     </div>
   )
 }

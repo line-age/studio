@@ -124,6 +124,11 @@ items; checks 3.1 to 3.6 in `pnpm check`; `pnpm check`, visual and e2e green.
 - B6 (4.7): a pipeline's own facts show at the top of the right panel, above its
   sections, when the pipeline is chosen; the left list is a list only.
 - A4 (4.9): a ghost "more" (⋮) button at a row's right on hover and focus opens its menu.
+  Done: `MoreButton` on PipelineRow, TreeItem and AttributeRow (the search-hit rows have
+  none); Figma ListRow `651:28422` gains a `More` property (TreeItem and AttributeRow
+  had it). At rest it takes no room, so a narrow claim's value is not cut; on hover the
+  trailing text moves over, as in Figma's TreeItem. A9 done too: Figma RailItem `61:83`
+  active and pressed are `sidebar-accent`.
 
 ## Unresolved questions (answered above)
 

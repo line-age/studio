@@ -108,6 +108,29 @@ describe("asking the Agent", () => {
     ])
   })
 
+  it("opens the same menu from a row's ⋮ as from a right-click", async () => {
+    const user = await open()
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    const section = screen.getByRole("treeitem", { name: /Birch to Cedar/ })
+    const byRightClick = await menu(user, section)
+    await user.keyboard("{Escape}")
+    // The menu can be found by looking, not only by a right-click (A4).
+    await user.click(
+      within(section).getByRole("button", { name: "More for Birch to Cedar" })
+    )
+    expect(
+      (await screen.findAllByRole("menuitem")).map((i) => i.textContent)
+    ).toEqual(byRightClick)
+    await user.keyboard("{Escape}")
+    // The list's pipeline rows have one too.
+    expect(
+      within(screen.getByRole("treeitem", { name: /North line/ })).getByRole(
+        "button",
+        { name: "More for North line" }
+      )
+    ).toHaveAttribute("aria-haspopup", "menu")
+  })
+
   it("picks a section to attach with # or the attach button", async () => {
     const user = await open()
     await user.click(screen.getByRole("button", { name: /^Agent/ }))
