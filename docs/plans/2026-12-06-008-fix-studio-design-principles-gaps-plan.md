@@ -153,6 +153,12 @@ Commit ids below are from before the rebase onto `main` (2026-12-11); find them 
   shows, the one asked for last (`useNarrow`, `useFront` in `studio-screen.tsx`; the left
   panel context counts `asked`). `e2e/zoom.spec.ts` passes without `test.fail` and walks
   the rail: Network in front, back behind, a new choice brings the Selection back.
+  Review before merge (2026-12-12) found three faults, fixed: the tour went by `open`, so
+  stepping back past its borrowed selection left the list behind (the context now says
+  `shown` and `rightShown`); a tick, Space or range in the list swapped to the Selection
+  and dropped focus (the list calls `keep()`; a swap moves focus to the panel in front);
+  the fact window's other facts still left an Unknown with nothing proposed unclickable
+  (1.5). Each proved by a test that fails on the code before.
   Built before it was drawn (against this plan's rule); drawn after in Figma section 42
   (`765:30971`, board I): before, Selection in front, Network in front, at 864 x 500.
 

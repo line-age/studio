@@ -505,17 +505,8 @@ function OtherClaims({
               {value.value ?? <StatusLabel status="unknown" size="sm" />}
             </span>
           )
-          // Unknown with nothing proposed has nothing to show (as in the panel).
-          if (value.value === null && value.proposals === 0) {
-            return (
-              <li
-                key={value.attribute}
-                className="flex items-center border-t border-border-subtle py-2"
-              >
-                {label}
-              </li>
-            )
-          }
+          // Every fact opens, as in the panel: an Unknown with nothing
+          // proposed opens to "No source yet" and Ask (plan 008, 1.5).
           return (
             <li key={value.attribute} className="border-t border-border-subtle">
               <button

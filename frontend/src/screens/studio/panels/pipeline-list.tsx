@@ -24,6 +24,7 @@ import { usePanelWidth } from "../panel-width-context"
 import { usePipelineRowChanges, useSectionChanges } from "../pipeline-actions"
 import { requiredFor } from "@/data/status"
 import { useSelectionGroups, useStudioData } from "../studio-data"
+import { useLeftPanel } from "../left-panel-context"
 import { listFollowsMap, useStudio } from "../studio-store"
 import { EmptyList, FoundSections } from "./list-parts"
 import { PipelineClaims } from "./pipeline-claims"
@@ -89,6 +90,8 @@ export function PipelineList({
   const selectPipeline = useStudio((s) => s.selectPipeline)
   const addToSelection = useStudio((s) => s.addToSelection)
   const toggleSelected = useStudio((s) => s.toggleSelected)
+  // Ticks and ranges build a selection here: the list stays in front.
+  const { keep } = useLeftPanel()
   const requestFit = useStudio((s) => s.requestFit)
   const selection = useStudio((s) => s.selection)
   const [descending, setDescending] = useState(false)
@@ -154,6 +157,7 @@ export function PipelineList({
     const to = rows.findIndex((row) => row.summary.id === summary.id)
     if (shift && from !== -1 && to !== -1) {
       const run = rows.slice(Math.min(from, to), Math.max(from, to) + 1)
+      keep()
       addToSelection(run.flatMap((row) => idsOf(row.summary)))
       return
     }
@@ -174,6 +178,7 @@ export function PipelineList({
   // or take it off, and leave the map where it is.
   const toggleRow = (summary: PipelineSummary) => {
     anchor.current = summary.id
+    keep()
     toggleSelected(idsOf(summary))
   }
   const allShown =
@@ -415,6 +420,7 @@ export function PipelineList({
         selectionLabel="Select everything shown"
         onSelectionChange={() => {
           const shown = rows.flatMap((row) => idsOf(row.summary))
+          keep()
           if (checkedOf.size === 0) addToSelection(shown)
           else {
             const off = new Set(shown)

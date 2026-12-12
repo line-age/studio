@@ -74,6 +74,16 @@ describe("the sources pop-up", () => {
     ).toBeNull()
   })
 
+  it("opens an Unknown with nothing proposed too, to say there is no source yet", async () => {
+    const { user } = await openClaim("Diameter")
+    const others = within(dialog()).getByRole("navigation", {
+      name: "Other facts of this section",
+    })
+    await user.click(within(others).getByRole("button", { name: /^Operator/ }))
+    expect(dialog()).toHaveAccessibleName(/^Operator/)
+    expect(dialog()).toHaveTextContent("No source yet")
+  })
+
   it("swaps to another claim in place, with no stepping", async () => {
     const { user } = await openClaim("Diameter")
     expect(

@@ -61,7 +61,7 @@ export function Tour() {
     panel: LeftPanel
     borrowed: string | null
   } | null>(null)
-  const { open, panel, openPanel, toggleOpen } = useLeftPanel()
+  const { open, shown, panel, openPanel, toggleOpen } = useLeftPanel()
   const { everySection: summaries } = useStudioData()
   const running = step !== null
 
@@ -94,10 +94,11 @@ export function Tour() {
   useEffect(() => {
     if (step === null) return
     const needs = HELP_STEPS[step].needs
-    if (needs === "list" && (!open || panel !== "pipelines")) {
+    // `shown`, not `open`: on a narrow screen the Selection may be in front.
+    if (needs === "list" && (!shown || panel !== "pipelines")) {
       openPanel("pipelines")
     }
-    if (needs === "agent" && (!open || panel !== "agent")) openPanel("agent")
+    if (needs === "agent" && (!shown || panel !== "agent")) openPanel("agent")
     if (needs === "selection") {
       if (!open) openPanel(panel)
       const studio = useStudio.getState()

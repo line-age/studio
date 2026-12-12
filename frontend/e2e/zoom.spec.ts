@@ -65,3 +65,60 @@ test("at 200% zoom, with a pipeline chosen, the page never scrolls sideways and 
     page.getByRole("complementary", { name: "Selection" }).getByRole("heading")
   ).not.toHaveText("Calder Valley")
 })
+
+test("at 200% zoom, ticking in the list keeps it in front and focused; choosing moves focus to the Selection", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const tree = page.getByRole("tree", { name: "Network" })
+  await tree
+    .getByRole("treeitem", { name: /Calder Valley/ })
+    .first()
+    .click()
+  await expect.poll(() => shownPanels(page)).toEqual(["Selection"])
+
+  const rail = page.getByRole("navigation", { name: "Panels" })
+  await rail.getByRole("button", { name: "Network" }).click()
+  await expect.poll(() => shownPanels(page)).toEqual(["Network"])
+  // A tick builds the selection: the list stays, and so does focus.
+  const box = tree.getByRole("checkbox", { name: "Select Tolland" })
+  await box.click()
+  await expect(box).toBeChecked()
+  await expect.poll(() => shownPanels(page)).toEqual(["Network"])
+  await expect(box).toBeFocused()
+
+  // Choosing a row swaps to the Selection, and focus goes with it.
+  await tree
+    .getByRole("treeitem", { name: /Adair trunk/ })
+    .first()
+    .click()
+  await expect.poll(() => shownPanels(page)).toEqual(["Selection"])
+  await expect
+    .poll(() =>
+      page
+        .getByRole("complementary", { name: "Selection" })
+        .evaluate((el) => el.contains(el.ownerDocument.activeElement))
+    )
+    .toBe(true)
+})
+
+test("at 200% zoom, the tour shows the list again when stepping back past a borrowed selection", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await expect(page.getByRole("tree", { name: "Network" })).toBeVisible()
+  await page.getByRole("button", { name: "Help" }).click()
+  await page.getByRole("menuitem", { name: "Take the tour" }).click()
+  const next = page.getByRole("button", { name: "Next" })
+  const back = page.getByRole("button", { name: "Back" })
+  // On to "Claims", which borrows a section, so the Selection is in front.
+  for (let i = 0; i < 6; i++) await next.click()
+  await expect(page.getByRole("heading", { name: "Claims" })).toBeVisible()
+  await expect.poll(() => shownPanels(page)).toEqual(["Selection"])
+  // Back to "Switch, search and filters": the list must show.
+  for (let i = 0; i < 4; i++) await back.click()
+  await expect(
+    page.getByRole("heading", { name: "Switch, search and filters" })
+  ).toBeVisible()
+  await expect.poll(() => shownPanels(page)).toEqual(["Network"])
+})

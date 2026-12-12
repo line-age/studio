@@ -48,7 +48,9 @@ function Screen({
             openPanel: () => {},
             togglePanel: () => {},
             toggleOpen: () => {},
-            asked: 0,
+            shown: true,
+            rightShown: true,
+            keep: () => {},
           }}
         >
           <PanelWidthContext

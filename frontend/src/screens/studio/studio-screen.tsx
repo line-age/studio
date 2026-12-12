@@ -220,28 +220,40 @@ export function StudioScreen() {
     }
   }, [network])
 
-  const leftPanel = useMemo(
-    () => ({
+  const selection = useStudio((s) => s.selection)
+  const hasSelection = selection.size > 0
+  const narrow = useNarrow()
+  const front = useFront(asked, selection)
+  // Hiding the side panels hides both; the rail stays. On a narrow screen
+  // only one shows: the left panel asked for last, or the Selection.
+  const both = !narrow || !hasSelection
+  const shown = leftOpen && (both || front.left)
+  const rightShown = leftOpen && hasSelection && (!narrow || !front.left)
+
+  const leftPanel = useMemo(() => {
+    const openPanel = (next: LeftPanel) => {
+      setLeftOpen(true)
+      setAsked((n) => n + 1)
+      startTransition(() => setPanel(next))
+    }
+    return {
       panel,
       open: leftOpen,
-      openPanel: (next: LeftPanel) => {
-        setLeftOpen(true)
-        setAsked((n) => n + 1)
-        startTransition(() => setPanel(next))
-      },
+      shown,
+      rightShown,
+      openPanel,
       togglePanel: (next: LeftPanel) => {
-        if (leftOpen && next === panel) setLeftOpen(false)
-        else {
-          setLeftOpen(true)
-          setAsked((n) => n + 1)
-          startTransition(() => setPanel(next))
-        }
+        // Behind the Selection: the rail brings it in front.
+        if (leftOpen && !shown) openPanel(next)
+        // In front of the Selection: its own item puts it behind again.
+        else if (leftOpen && !both && next === panel) front.toSelection()
+        else if (leftOpen && next === panel) setLeftOpen(false)
+        else openPanel(next)
       },
       toggleOpen: () => setLeftOpen((open) => !open),
-      asked,
-    }),
-    [panel, leftOpen, asked]
-  )
+      keep: () => setAsked((n) => n + 1),
+    }
+  }, [panel, leftOpen, shown, rightShown, both, front])
 
   // "/" jumps to the pipeline search from anywhere outside a text field.
   useEffect(() => {
@@ -385,31 +397,37 @@ function Frame({
   /** The centre: the map, or a message. */
   children?: ReactNode
 }) {
-  const { panel, open, togglePanel, openPanel, asked } = useLeftPanel()
+  const {
+    panel,
+    open,
+    shown: leftShown,
+    rightShown,
+    togglePanel,
+    openPanel,
+  } = useLeftPanel()
   const networks = useNetworkSwitch()
   // No switching in the middle of a change: Pick on the map folds its window
   // into a bar, and the top bar is in reach again.
   const changing = useStudio((s) => s.editing !== null)
-  const hasSelection = useStudio((s) => s.selection.size > 0)
   const setHelpOpen = useHelp((s) => s.setDialogOpen)
   const startTour = useHelp((s) => s.start)
   const askAgent = useStudio((s) => s.askAgent)
-  const selection = useStudio((s) => s.selection)
-  const narrow = useNarrow()
-  const front = useFront(asked, selection)
-  // Hiding the side panels hides both; the rail stays. On a narrow screen
-  // only one shows: the left panel asked for last, or the Selection.
-  const both = !narrow || !hasSelection
-  const leftShown = open && (both || front.left)
-  const rightOpen = open && hasSelection && (!narrow || !front.left)
-  const railClick = (item: LeftPanel) => {
-    if (!open || both) togglePanel(item)
-    // Behind the Selection: the rail brings it in front.
-    else if (!front.left) openPanel(item)
-    // In front: its own item puts it behind the Selection again.
-    else if (item === panel) front.toSelection()
-    else openPanel(item)
-  }
+  const rightOpen = rightShown
+  const leftRef = useRef<HTMLDivElement>(null)
+  const rightRef = useRef<HTMLDivElement>(null)
+  // A panel that gives way takes no focus with it: what was focused in it
+  // moves to the panel now in front (the Selection, when a row is chosen).
+  useEffect(() => {
+    // Only a swap: hiding both panels is the toggle's to handle.
+    if (leftShown === rightShown) return
+    const [from, to] = leftShown ? [rightRef, leftRef] : [leftRef, rightRef]
+    if (!from.current?.contains(document.activeElement)) return
+    to.current
+      ?.querySelector<HTMLElement>(
+        "button, [href], input, [tabindex]:not([tabindex='-1'])"
+      )
+      ?.focus()
+  }, [leftShown, rightShown])
   return (
     <>
       <TopBar
@@ -460,7 +478,7 @@ function Frame({
             icon="line"
             label="Network"
             active={leftShown && panel === "pipelines"}
-            onClick={() => railClick("pipelines")}
+            onClick={() => togglePanel("pipelines")}
           />
           <RailItem
             icon="ask"
@@ -470,7 +488,7 @@ function Frame({
             }
             active={leftShown && panel === "agent"}
             data-tour="agent"
-            onClick={() => railClick("agent")}
+            onClick={() => togglePanel("agent")}
           />
         </nav>
         <SidePanel
@@ -493,7 +511,9 @@ function Frame({
           })}
           className="border-sidebar-border bg-sidebar"
         >
-          {left}
+          <div ref={leftRef} className="contents">
+            {left}
+          </div>
         </SidePanel>
         <main
           id="map"
@@ -514,7 +534,11 @@ function Frame({
           widthToken="--layout-panel-right"
           className="bg-background"
         >
-          <div data-tour="claims" className="flex min-h-0 flex-1 flex-col">
+          <div
+            ref={rightRef}
+            data-tour="claims"
+            className="flex min-h-0 flex-1 flex-col"
+          >
             {right}
           </div>
         </SidePanel>
