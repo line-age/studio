@@ -61,6 +61,8 @@ testpaths = ["tests"]
 # DeepEval installs a pytest plugin. It is for the evals only: on import it reads .env
 # files, so these offline tests leave it off. `deepeval test run` turns it back on.
 addopts = "-p no:deepeval"
+# pytest-asyncio comes with DeepEval; no test here is async. Named so it does not warn.
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100
@@ -83,7 +85,7 @@ allow-star-arg-any = true
 # shape) and LangGraph state fields; the methods and attributes a framework
 # calls or reads by name (HTMLParser's handle_*, a chat model's _generate,
 # _llm_type, bind and bind_tools, a callback handler's on_*, a DeepEval metric's measure,
-# a_measure and is_successful, an HTTP handler's do_GET and log_message, a server's
+# a_measure and is_successful, a DeepEval judge model's load_model and generate, an HTTP handler's do_GET and log_message, a server's
 # request_queue_size).
 ignore-bodies-if-inherits-from = [
     "BaseModel",
@@ -97,6 +99,7 @@ ignore-bodies-if-inherits-from = [
     "ThreadingHTTPServer",
     "ScriptedModel",
     "BaseMetric",
+    "DeepEvalBaseLLM",
 ]
 # Named, where deadcode cannot see the reason: the eval Case's fields are read from
 # case files (a frozen dataclass, so the decorator is a call it does not match);
@@ -108,6 +111,8 @@ ignore-if-decorated-with = ["pytest.fixture"]
 ignore-names = [
     "_offline",  # autouse fixtures in tests/conftest.py and tests/cite/conftest.py
     "request_queue_size",  # sets the standard library's ThreadingHTTPServer backlog
+    "pytest_sessionstart",  # a pytest hook in evals/suite/conftest.py, called by name
+    "_trace_dict",  # where DeepEval's trace metrics read a test case's steps from
 ]
 
 # Dependencies (scripts/check): what deptry cannot see is kept here, each with why.
@@ -119,7 +124,7 @@ extend_exclude = ["\\.agents"]
 # The eval experiment script (evals/cite/experiment.py) is dev tooling, never in the
 # image, so its progress bars stay dev dependencies. So is the eval suite (evals/suite),
 # which DeepEval runs.
-DEP004 = ["rich", "tqdm", "deepeval"]
+DEP004 = ["rich", "tqdm", "deepeval", "pytest"]
 # serve.py starts `langgraph dev` as a program; nothing imports the package.
 DEP002 = ["langgraph-cli"]
 

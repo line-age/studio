@@ -137,3 +137,40 @@ Rules:
 
 The fake store in `world.py` serves a world through the real `StoreClient`, so the code under test
 is the code that runs against store. It refuses what store refuses.
+
+## The DeepEval suite (`evals/suite/`), being built
+
+The evals are moving onto [DeepEval](https://deepeval.com) one pull request at a time.
+Until the move is finished, everything above is still how the evals run and gate.
+
+```sh
+uv run python -m evals.suite                      # every test in evals/suite, free and offline
+uv run python -m evals.suite evals/suite/test_smoke.py
+```
+
+Always through this launcher, never `deepeval test run` or `pytest` on the folder (the
+suite refuses to start without it). DeepEval reads `.env` files when it is imported and
+sends usage data unless told not to. The launcher turns both off before importing it and
+refuses any connection that would leave this machine; a refused one is named and fails
+the run. Nothing goes to Confident AI, DeepEval's hosted service: do not log in to it.
+
+`test_smoke.py` asks five cases with a scripted model (two questions and three edits)
+and prints the steps DeepEval saw. Found on 2026-12-12 with deepeval 4.3.7:
+
+- Each graph node is a step (`take_question`, `route_question`, `read`, `answer`,
+  `note_flags`), under one `studio-agent` step.
+- The reads code makes before the model are tool steps directly under `answer`. The
+  model's own calls are tool steps inside `studio-agent-loop`, under `tools`. So the two
+  can be told apart by where they sit, which the `tools` list in state cannot do.
+- Each model call is its own step, for a scripted model too.
+- An edit shows no model step: code answers it alone.
+- DeepEval fills the trace's `tools_called` with every tool step, the code's reads
+  included.
+- A metric written as plain code needs no key, and its reason comes back unchanged (600
+  characters checked).
+- `StepEfficiencyMetric` reads only the trace. Given a test case whose trace is filled
+  from the case's own step, its prompt names the Agent's steps.
+- The model-call cap still holds beside DeepEval's handler. A refused call does not crash
+  the case: the Agent answers with its failure line, and no model call is made.
+
+Not yet tried: the same five on the live model.
