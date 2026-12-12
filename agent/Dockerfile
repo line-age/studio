@@ -18,7 +18,8 @@ RUN chown agent:agent /app
 USER agent
 
 COPY --chown=agent:agent pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-install-project
+# Without the dev group: the checks and the eval tools are not part of the service.
+RUN uv sync --frozen --no-dev --no-install-project
 
 COPY --chown=agent:agent . .
 
@@ -29,4 +30,4 @@ ENV AGENT_FLAGS_LOG=/app/.langgraph_api/flags.jsonl
 RUN mkdir -p /app/.langgraph_api
 
 EXPOSE 8000
-CMD ["uv", "run", "--frozen", "python", "serve.py", "--host", "0.0.0.0", "--port", "8000", "--no-reload"]
+CMD ["uv", "run", "--frozen", "--no-dev", "python", "serve.py", "--host", "0.0.0.0", "--port", "8000", "--no-reload"]

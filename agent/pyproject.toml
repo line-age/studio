@@ -10,6 +10,7 @@ dependencies = [
     "langchain-anthropic>=1.0,<2.0",
     "langchain-core>=1.0,<2.0",
     "langgraph>=1.0,<2.0",
+    "langgraph-cli[inmem]>=0.4",
     "langsmith>=0.3",
     "pydantic>=2.10",
     "python-dotenv>=1.0",
@@ -21,14 +22,14 @@ dependencies = [
 dev = [
     "basedpyright>=1.40.2",
     "deadcode>=2.7.0",
+    "deepeval>=4.3.7,<5",
     "deptry>=0.25.1",
     "httpx2>=2.16",
     "import-linter>=2.17",
     "jsonschema>=4.26.0",
-    "langgraph-cli[inmem]>=0.4",
     "pytest>=8.3",
     "pytest-cov>=7.1.0",
-    "rich>=15.0.0",
+    "rich>=13.6.0",
     "ruff>=0.11",
     "tqdm>=4.70.1",
 ]
@@ -57,9 +58,14 @@ executionEnvironments = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+# DeepEval installs a pytest plugin. It is for the evals only: on import it reads .env
+# files, so these offline tests leave it off. `deepeval test run` turns it back on.
+addopts = "-p no:deepeval"
 
 [tool.ruff]
 line-length = 100
+# Vendored skills keep their upstream text, templates included (.agents/skills/SOURCES.md).
+extend-exclude = [".agents"]
 
 [tool.ruff.lint]
 # PGH003/PGH004: an ignore names its rule; RUF100: an ignore that silences nothing goes.
@@ -76,8 +82,9 @@ allow-star-arg-any = true
 # Read by name, not called: a pydantic model's or TypedDict's fields (its data
 # shape) and LangGraph state fields; the methods and attributes a framework
 # calls or reads by name (HTMLParser's handle_*, a chat model's _generate,
-# _llm_type, bind and bind_tools, a callback handler's on_*, an HTTP handler's
-# do_GET and log_message, a server's request_queue_size).
+# _llm_type, bind and bind_tools, a callback handler's on_*, a DeepEval metric's measure,
+# a_measure and is_successful, an HTTP handler's do_GET and log_message, a server's
+# request_queue_size).
 ignore-bodies-if-inherits-from = [
     "BaseModel",
     "TypedDict",
@@ -89,6 +96,7 @@ ignore-bodies-if-inherits-from = [
     "BaseHTTPRequestHandler",
     "ThreadingHTTPServer",
     "ScriptedModel",
+    "BaseMetric",
 ]
 # Named, where deadcode cannot see the reason: the eval Case's fields are read from
 # case files (a frozen dataclass, so the decorator is a call it does not match);
@@ -103,10 +111,17 @@ ignore-names = [
 ]
 
 # Dependencies (scripts/check): what deptry cannot see is kept here, each with why.
+[tool.deptry]
+# Vendored skill templates are not this project's code.
+extend_exclude = ["\\.agents"]
+
 [tool.deptry.per_rule_ignores]
 # The eval experiment script (evals/cite/experiment.py) is dev tooling, never in the
-# image, so its progress bars stay dev dependencies.
-DEP004 = ["rich", "tqdm"]
+# image, so its progress bars stay dev dependencies. So is the eval suite (evals/suite),
+# which DeepEval runs.
+DEP004 = ["rich", "tqdm", "deepeval"]
+# serve.py starts `langgraph dev` as a program; nothing imports the package.
+DEP002 = ["langgraph-cli"]
 
 # Import boundaries (scripts/check). Each contract's name says what it keeps.
 [tool.importlinter]
