@@ -639,14 +639,27 @@ describe("a row: what holds now", () => {
       attribute: "Diameter",
       value: "8 in",
       proposals: 1,
-      notice: "Sources disagree: 8 in and 10 in hold for the same years.",
+      notice:
+        "Sources disagree: 8 in and 10 in. A section has one size for its whole life.",
     })
   })
 
-  it("shows the later of two diameters whose years follow each other, unmarked", () => {
+  it("says two diameters disagree even when their years follow each other, as store does", () => {
     const features = factFeatures()
     features[0].claims.find((c) => c.id === "d-hand")!.valid_edtf = "1936/1940"
-    expect(row("Diameter", features)).toMatchObject({ value: "8 in" })
+    expect(row("Diameter", features)).toMatchObject({
+      value: "8 in",
+      notice:
+        "Sources disagree: 8 in and 10 in. A section has one size for its whole life.",
+    })
+  })
+
+  it("takes one size in inches and in millimetres as one, unmarked", () => {
+    const features = factFeatures()
+    const hand = features[0].claims.find((c) => c.id === "d-hand")!
+    hand.value_num = 254
+    hand.value_unit = "mm"
+    expect(row("Diameter", features)).toMatchObject({ value: "254 mm" })
     expect(row("Diameter", features).notice).toBeUndefined()
   })
 

@@ -256,7 +256,10 @@ CASES = json.loads((ROOT / "contract" / "fact-cases.json").read_text())["cases"]
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["name"])
 def test_what_a_row_holds_now_is_read_as_studio_reads_it(case):
-    claims = [facts.Stated(c["value"], c["valid"]) for c in case["claims"]]
+    claims = [
+        facts.Stated(c["value"], c["valid"], num=c.get("num"), unit=c.get("unit"))
+        for c in case["claims"]
+    ]
 
     assert [s.value for s in facts.holding(case["key"], claims)] == case["holds"]
     assert facts.disagree(case["key"], claims) is case["disagree"]

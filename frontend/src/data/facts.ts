@@ -1,5 +1,5 @@
 import { GAS_WORDS, type NetworkWords } from "./network-words"
-import { ruleFor } from "./edit-rules"
+import { inBaseUnit, ruleFor } from "./edit-rules"
 import type { Claim, ClaimEntry } from "./schema"
 
 /*
@@ -44,10 +44,30 @@ export function entriesOf(claim: Claim): ClaimEntry[] {
   ]
 }
 
-/** What a row's rules need of a claim: its value and its period as written. */
+/**
+ * What a row's rules need of a claim: its value and its period as written,
+ * and for a quantity its number and unit where the data gives them apart.
+ */
 interface Stated {
   value: string
   valid?: string | null
+  num?: number | null
+  unit?: string | null
+}
+
+const SIZE_WORDS = /^(\d+(?:\.\d+)?)(?:\s+(\S+))?$/
+
+/**
+ * A quantity's size in its base unit: from its number and unit, or else from
+ * its words ("12 in"), which is how Studio's own data gives it. null when it
+ * has no unit store converts.
+ */
+function sizeOf(key: string, c: Stated): number | null {
+  if (c.num !== undefined && c.num !== null) {
+    return inBaseUnit(key, c.num, c.unit ?? null)
+  }
+  const words = SIZE_WORDS.exec(c.value.trim())
+  return words ? inBaseUnit(key, Number(words[1]), words[2] ?? null) : null
 }
 
 /** A period in whole years; an open end is unbounded. */
@@ -124,10 +144,18 @@ export function allowsSeveral(key: string): boolean {
   return ruleFor(key)?.cardinality === "many"
 }
 
+/** Whether a section has one value of this fact for its whole life (diameter). */
+function fixedForLife(key: string): boolean {
+  return ruleFor(key)?.fixed_for_life === true
+}
+
 /**
  * Two accepted claims of a fact store allows one of at a time, with
  * different values, whose years overlap or are missing: the first such pair,
- * latest first. Claims whose years follow each other are history: none.
+ * latest first. Claims whose years follow each other are history: none. A
+ * fact fixed for a section's life (diameter) is store's rule instead: any
+ * two different sizes disagree, whatever their years, compared in the base
+ * unit, so 10 in and 254 mm agree; a size with no unit is never compared.
  */
 export function contradiction<T extends Stated>(
   key: string,
@@ -135,6 +163,17 @@ export function contradiction<T extends Stated>(
 ): [T, T] | null {
   if (allowsSeveral(key)) return null
   const ordered = latest(claims)
+  if (fixedForLife(key)) {
+    const sized = ordered.flatMap((c) => {
+      const size = sizeOf(key, c)
+      return size === null ? [] : [{ c, size }]
+    })
+    for (const [i, a] of sized.entries()) {
+      const b = sized.slice(i + 1).find((x) => x.size !== a.size)
+      if (b) return [a.c, b.c]
+    }
+    return null
+  }
   for (const [i, a] of ordered.entries()) {
     for (const b of ordered.slice(i + 1)) {
       if (a.value === b.value) continue
@@ -161,7 +200,13 @@ export function shownValue(
 }
 
 /** The one sentence a contradiction is told in, on the row's icon and in the window. */
-export function disagreeWords([a, b]: readonly [Stated, Stated]): string {
+export function disagreeWords(
+  [a, b]: readonly [Stated, Stated],
+  key?: string
+): string {
+  if (key !== undefined && fixedForLife(key)) {
+    return `Sources disagree: ${a.value} and ${b.value}. A section has one size for its whole life.`
+  }
   const dated = periodOf(a.valid) && periodOf(b.valid)
   return dated
     ? `Sources disagree: ${a.value} and ${b.value} hold for the same years.`
@@ -187,7 +232,7 @@ export function contradicting<
         c.attribute === attribute && c.value !== null
     )
     const pair = key ? contradiction(key, said) : null
-    if (pair) for (const c of pair) marked.set(c, disagreeWords(pair))
+    if (pair) for (const c of pair) marked.set(c, disagreeWords(pair, key))
   }
   return marked
 }
@@ -254,7 +299,7 @@ export function factRow(
   const differs = pipeline !== null && differsFromPipeline(key, own, pipeline)
   const notice = [
     differs && theirs !== null ? differsWords(theirs, w) : null,
-    pair ? disagreeWords(pair) : null,
+    pair ? disagreeWords(pair, key) : null,
   ]
     .filter(Boolean)
     .join(" ")

@@ -476,3 +476,19 @@ def test_rule_8_a_pipeline_it_was_rejected_from_is_never_offered():
 def test_rule_8_a_neighbour_only_proposed_for_a_pipeline_is_no_reason():
     near = [_in("n" * 8, NORTH, status="proposed")]
     assert not _candidates(_leads(_feature(ME), near, their_lines=[NORTH]))
+
+
+def _size(cid, num, unit, edtf):
+    return {**_claim(cid, "diameter", None, edtf=edtf), "value_num": num, "value_unit": unit}
+
+
+def test_two_sizes_in_different_years_are_a_conflict():
+    me = _feature(ME, [_size("a", 20, "in", "1925"), _size("b", 6, "in", "1910")])
+    (conflict,) = [lead for lead in _leads(me) if lead.rule == "conflict"]
+    assert "A section has one size for its whole life" in conflict.text
+    assert "for the same years" not in conflict.text
+
+
+def test_one_size_in_inches_and_millimetres_is_no_conflict():
+    me = _feature(ME, [_size("a", 10, "in", "1937"), _size("b", 254, "mm", "1937")])
+    assert not [lead for lead in _leads(me) if lead.rule == "conflict"]

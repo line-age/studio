@@ -43,6 +43,7 @@ from src.answer.render import (
 )
 from src.answer.schemas import Lead
 from src.clients.store_client import objects_in
+from src.clients.value_rules import fixed_for_life, in_base_unit
 from src.json_types import Json
 from src.worked_out.context import Editions, first_shown
 
@@ -112,6 +113,12 @@ def _years(claim: Json) -> tuple[int | None, int | None]:
         start = start or year(edtf)
         end = end or year(edtf)
     return start, end
+
+
+def _size(attribute: str, claim: Json) -> float | None:
+    """A claim's size in its attribute's base unit; None with no unit store converts."""
+    num = claim.get("value_num")
+    return None if num is None else in_base_unit(attribute, num, claim.get("value_unit"))
 
 
 def _same_years(a: Json, b: Json) -> bool:
@@ -282,8 +289,23 @@ def find_leads(
             )
 
     # 7: accepted claims, its own or a merged trace's, that disagree for the same years.
+    # A fact a section has one value of for its whole life (diameter) is store's rule
+    # instead: two sizes disagree whatever their years, compared in the base unit.
     for attribute in ASKED_FOR:
         claims = [c for c in _accepted(own, attribute) if _has_words(c)]
+        if fixed_for_life(attribute):
+            for a, b in itertools.combinations(claims, 2):
+                sizes = [_size(attribute, c) for c in (a, b)]
+                if None not in sizes and sizes[0] != sizes[1]:
+                    lead(
+                        "conflict",
+                        f"{me} has two accepted {attribute} values, {value_words(a)} and "
+                        f"{value_words(b)}. A section has one size for its whole life. "
+                        "To resolve, not to pick.",
+                        attribute,
+                        [a["id"], b["id"]],
+                    )
+            continue
         for a, b in itertools.combinations(claims, 2):
             if value_words(a) != value_words(b) and _same_years(a, b):
                 lead(

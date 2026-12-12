@@ -23,6 +23,11 @@ const ruleSchema = z.object({
   enum_values: z.array(z.string()).nullable(),
   units: z.array(z.string()).nullable(),
   min_value: z.number().nullable(),
+  /** One value for a section's whole life: two different ones disagree whatever their years. */
+  fixed_for_life: z.boolean(),
+  /** A quantity's unit for comparing, and how many of each unit make one of it. */
+  base_unit: z.string().nullable(),
+  unit_factors: z.record(z.string(), z.number()).nullable(),
 })
 
 /** One attribute as store's registry has it. */
@@ -38,6 +43,24 @@ const RULES: ReadonlyMap<string, AttributeRule> = new Map(
 /** Store's rule for an attribute key, if store has one. */
 export function ruleFor(key: string): AttributeRule | undefined {
   return RULES.get(key)
+}
+
+/** Sizes compare to a thousandth of the base unit, as store does: 254 mm is 10 in. */
+const BASE_UNIT_PLACES = 1000
+
+/**
+ * A quantity in its attribute's base unit (diameter in inches), as store
+ * works it out; null when the attribute is not converted or the unit is not
+ * one it converts (a value written without a unit).
+ */
+export function inBaseUnit(
+  key: string,
+  num: number,
+  unit: string | null
+): number | null {
+  const factor = unit === null ? undefined : ruleFor(key)?.unit_factors?.[unit]
+  if (factor === undefined) return null
+  return Math.round((num / factor) * BASE_UNIT_PLACES) / BASE_UNIT_PLACES
 }
 
 /** A value as a claim carries it in a bundle. */

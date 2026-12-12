@@ -159,6 +159,14 @@ describe("disagreeWords", () => {
       "Sources disagree: 8 in and 10 in, and not both say when."
     )
   })
+
+  it("says a section has one size, whatever the years, for a fact fixed for life", () => {
+    expect(
+      disagreeWords([c("20 in", "1925"), c("6 in", "1910")], "diameter")
+    ).toBe(
+      "Sources disagree: 20 in and 6 in. A section has one size for its whole life."
+    )
+  })
 })
 
 describe("contradicting", () => {

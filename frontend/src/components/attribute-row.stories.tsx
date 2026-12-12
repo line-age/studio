@@ -78,12 +78,13 @@ export const LongValue: Story = {
 export const Marked: Story = {
   args: {
     value: "8 in",
-    notice: "Sources disagree: 8 in and 10 in hold for the same years.",
+    notice:
+      "Sources disagree: 8 in and 10 in. A section has one size for its whole life.",
   },
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("img", {
-        name: "Sources disagree: 8 in and 10 in hold for the same years.",
+        name: "Sources disagree: 8 in and 10 in. A section has one size for its whole life.",
       })
     ).toBeVisible()
   },
@@ -95,7 +96,8 @@ export const MarkedWithProposal: Story = {
   args: {
     value: "8 in",
     proposals: 1,
-    notice: "Sources disagree: 8 in and 10 in hold for the same years.",
+    notice:
+      "Sources disagree: 8 in and 10 in. A section has one size for its whole life.",
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("treeitem")).toHaveTextContent(

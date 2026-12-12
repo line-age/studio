@@ -1,5 +1,5 @@
 {
-  "note": "Invented. What a row holds now from its accepted claims, in store's order (newest written first). Both the Agent (src/worked_out/facts.py) and Studio (frontend/src/data/facts.ts) are tested on these.",
+  "note": "Invented. What a row holds now from its accepted claims, in store's order (newest written first). A size carries its number and unit as well as its words. Both the Agent (src/worked_out/facts.py) and Studio (frontend/src/data/facts.ts) are tested on these.",
   "cases": [
     {
       "name": "one claim",
@@ -10,9 +10,7 @@
           "valid": "1931"
         }
       ],
-      "holds": [
-        "Alder Gas Co."
-      ],
+      "holds": ["Alder Gas Co."],
       "disagree": false
     },
     {
@@ -28,9 +26,7 @@
           "valid": "1936/1940"
         }
       ],
-      "holds": [
-        "Birch Fuel Co."
-      ],
+      "holds": ["Birch Fuel Co."],
       "disagree": false
     },
     {
@@ -46,9 +42,7 @@
           "valid": "1935/1940"
         }
       ],
-      "holds": [
-        "Birch Fuel Co."
-      ],
+      "holds": ["Birch Fuel Co."],
       "disagree": true
     },
     {
@@ -64,9 +58,7 @@
           "valid": "1940"
         }
       ],
-      "holds": [
-        "New route"
-      ],
+      "holds": ["New route"],
       "disagree": true
     },
     {
@@ -75,16 +67,18 @@
       "claims": [
         {
           "value": "12 in",
-          "valid": null
+          "valid": null,
+          "num": 12,
+          "unit": "in"
         },
         {
           "value": "8 in",
-          "valid": null
+          "valid": null,
+          "num": 8,
+          "unit": "in"
         }
       ],
-      "holds": [
-        "12 in"
-      ],
+      "holds": ["12 in"],
       "disagree": true
     },
     {
@@ -93,16 +87,18 @@
       "claims": [
         {
           "value": "12 in",
-          "valid": "1931"
+          "valid": "1931",
+          "num": 12,
+          "unit": "in"
         },
         {
           "value": "12 in",
-          "valid": "1937"
+          "valid": "1937",
+          "num": 12,
+          "unit": "in"
         }
       ],
-      "holds": [
-        "12 in"
-      ],
+      "holds": ["12 in"],
       "disagree": false
     },
     {
@@ -118,9 +114,7 @@
           "valid": "1929/.."
         }
       ],
-      "holds": [
-        "under_construction"
-      ],
+      "holds": ["under_construction"],
       "disagree": true
     },
     {
@@ -136,9 +130,7 @@
           "valid": "1931/1935"
         }
       ],
-      "holds": [
-        "Alder Gas Co."
-      ],
+      "holds": ["Alder Gas Co."],
       "disagree": true
     },
     {
@@ -154,9 +146,7 @@
           "valid": "1935/1940"
         }
       ],
-      "holds": [
-        "Birch Fuel Co."
-      ],
+      "holds": ["Birch Fuel Co."],
       "disagree": false
     },
     {
@@ -172,10 +162,7 @@
           "valid": "1931"
         }
       ],
-      "holds": [
-        "Alder Gas Co.",
-        "Birch Fuel Co."
-      ],
+      "holds": ["Alder Gas Co.", "Birch Fuel Co."],
       "disagree": false
     },
     {
@@ -191,9 +178,7 @@
           "valid": "1930-05"
         }
       ],
-      "holds": [
-        "Birch Fuel Co."
-      ],
+      "holds": ["Birch Fuel Co."],
       "disagree": true
     },
     {
@@ -224,9 +209,117 @@
           "valid": "1930"
         }
       ],
-      "holds": [
-        "Dale Gas Co."
+      "holds": ["Dale Gas Co."],
+      "disagree": true
+    },
+    {
+      "name": "two sizes disagree whatever their years: a section has one size for life",
+      "key": "diameter",
+      "claims": [
+        {
+          "value": "20 in",
+          "valid": "1925",
+          "num": 20,
+          "unit": "in"
+        },
+        {
+          "value": "6 in",
+          "valid": "1910",
+          "num": 6,
+          "unit": "in"
+        }
       ],
+      "holds": ["20 in"],
+      "disagree": true
+    },
+    {
+      "name": "one size in inches and in millimetres does not disagree",
+      "key": "diameter",
+      "claims": [
+        {
+          "value": "10 in",
+          "valid": "1937",
+          "num": 10,
+          "unit": "in"
+        },
+        {
+          "value": "254 mm",
+          "valid": "1937",
+          "num": 254,
+          "unit": "mm"
+        }
+      ],
+      "holds": ["10 in"],
+      "disagree": false
+    },
+    {
+      "name": "a size with no unit is not compared",
+      "key": "diameter",
+      "claims": [
+        {
+          "value": "12 in",
+          "valid": "1937",
+          "num": 12,
+          "unit": "in"
+        },
+        {
+          "value": "10",
+          "valid": "1937",
+          "num": 10,
+          "unit": null
+        }
+      ],
+      "holds": ["12 in"],
+      "disagree": false
+    },
+    {
+      "name": "two operators that say no years disagree",
+      "key": "operator",
+      "claims": [
+        {
+          "value": "Alder Gas Co.",
+          "valid": null
+        },
+        {
+          "value": "Birch Fuel Co.",
+          "valid": null
+        }
+      ],
+      "holds": ["Alder Gas Co."],
+      "disagree": true
+    },
+    {
+      "name": "sizes given only as words compare by size too",
+      "key": "diameter",
+      "claims": [
+        {
+          "value": "10 in",
+          "valid": "1937"
+        },
+        {
+          "value": "254 mm",
+          "valid": "1937"
+        }
+      ],
+      "holds": ["10 in"],
+      "disagree": false
+    },
+    {
+      "name": "a size in words beside one with its number and unit",
+      "key": "diameter",
+      "claims": [
+        {
+          "value": "12 in",
+          "valid": "1931"
+        },
+        {
+          "value": "300 mm",
+          "valid": "1931",
+          "num": 300,
+          "unit": "mm"
+        }
+      ],
+      "holds": ["12 in"],
       "disagree": true
     }
   ]
