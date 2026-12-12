@@ -145,6 +145,11 @@ Commit ids below are from before the rebase onto `main` (2026-12-11); find them 
   behind the mscp-builds cache hook (`use_figma` served from cache by file); patched
   locally so it always goes live.
 
+- 4.5 done (2026-12-12): under rail + both panels + a 400 px map (1125 px) one side panel
+  shows, the one asked for last (`useNarrow`, `useFront` in `studio-screen.tsx`; the left
+  panel context counts `asked`). `e2e/zoom.spec.ts` passes without `test.fail` and walks
+  the rail: Network in front, back behind, a new choice brings the Selection back.
+
 - Branch rebased onto `main` once `feat/better-answers` merged; worktree
   `studio-design-principles`. Two conflicts in `to-network.ts`, both `statusWords(c.value_text ?? "")`
   (main had dropped the `!`).

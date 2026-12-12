@@ -84,6 +84,7 @@ async function renderPanels(data: Network = network()) {
               openPanel: () => {},
               togglePanel: () => {},
               toggleOpen: () => {},
+              asked: 0,
             }}
           >
             <StudioDataProvider network={promise}>

@@ -37,6 +37,7 @@ async function renderMap() {
               openPanel: () => {},
               togglePanel: () => {},
               toggleOpen: () => {},
+              asked: 0,
             }}
           >
             <StudioDataProvider network={network}>

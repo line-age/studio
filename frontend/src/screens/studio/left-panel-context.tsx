@@ -20,6 +20,12 @@ interface LeftPanelValue {
   togglePanel: (panel: LeftPanel) => void
   /** Show or hide both side panels, keeping the panel that was open. */
   toggleOpen: () => void
+  /**
+   * Counts the times the person asked for a left panel (rail, "/", Ask).
+   * On a narrow screen only one side panel shows: the one asked for last,
+   * this or a new selection (plan 008, 4.5).
+   */
+  asked: number
 }
 
 export const LeftPanelContext = createContext<LeftPanelValue | null>(null)

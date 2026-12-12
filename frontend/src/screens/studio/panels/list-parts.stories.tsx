@@ -51,6 +51,7 @@ const meta = {
                 openPanel: () => {},
                 togglePanel: () => {},
                 toggleOpen: () => {},
+                asked: 0,
               }}
             >
               <Story />

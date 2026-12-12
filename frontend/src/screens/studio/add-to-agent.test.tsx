@@ -17,6 +17,7 @@ function renderMenu(
         openPanel: () => {},
         togglePanel: () => {},
         toggleOpen: () => {},
+        asked: 0,
       }}
     >
       <AddToAgentMenu items={items} edit={edit}>
@@ -117,6 +118,7 @@ function renderFocusableRow() {
         openPanel: () => {},
         togglePanel: () => {},
         toggleOpen: () => {},
+        asked: 0,
       }}
     >
       <AddToAgentMenu items={[{ pipelineId: "p-1", sectionIds: "all" }]}>
