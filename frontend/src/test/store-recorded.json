@@ -3,7 +3,7 @@
     {
       "claims": [
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "diameter",
@@ -11,24 +11,24 @@
             {
               "archive_url": null,
               "as_of_edtf": null,
-              "claim_id": "8c9af45b-40c7-450a-b653-c6b12a1fa1d9",
+              "claim_id": "8a6922e1-a415-4025-884d-82d4b8860131",
               "confidence": null,
-              "id": "a0f98e2b-4572-4943-b10d-794c6be8a85d",
+              "id": "25a439d0-e9d6-429c-9ca4-434897ae35a4",
               "identifier": null,
               "locator": "p. 40",
               "published_edtf": null,
               "quote": "",
               "role": "states",
-              "source_id": "2a0d552d-a2c9-409f-b23c-75fb65221553",
+              "source_id": "6fae56e0-309b-4084-91fe-7dd6149db360",
               "source_kind": "issue",
               "source_title": "Oil & Gas Journal (made up)",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.532451+00:00",
+          "created_at": "2026-12-12T00:01:10.576566+00:00",
           "end_earliest": "1937-01-01",
           "end_latest": null,
-          "id": "8c9af45b-40c7-450a-b653-c6b12a1fa1d9",
+          "id": "8a6922e1-a415-4025-884d-82d4b8860131",
           "request_id": null,
           "reviews": [],
           "start_earliest": null,
@@ -42,7 +42,7 @@
           "value_unit": "in"
         },
         {
-          "asserted_by": "5b31991a-88f1-424f-b9ba-37e0d7db0dfa",
+          "asserted_by": "8b458f20-970a-4b44-9099-4797466cbd23",
           "asserted_by_kind": "pipeline",
           "asserted_by_name": "cite",
           "attribute_key": "diameter",
@@ -50,24 +50,24 @@
             {
               "archive_url": null,
               "as_of_edtf": null,
-              "claim_id": "efaace17-405c-4128-86fc-8f82d2ef775a",
+              "claim_id": "be82d129-9fd9-4986-8cb0-2fec761e69b8",
               "confidence": null,
-              "id": "3f909a7f-e983-4c08-a6b0-038ca6ba128d",
+              "id": "dcca7759-1959-42f8-aed0-ebbb6a21e5e1",
               "identifier": null,
               "locator": "p. 40",
               "published_edtf": null,
               "quote": "",
               "role": "states",
-              "source_id": "9c92766c-bb01-4d53-80f0-402f7787ad19",
+              "source_id": "9cec4a8a-6b83-46ab-b574-ef1552de6212",
               "source_kind": "issue",
               "source_title": "Oil & Gas Journal (made up)",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.552811+00:00",
+          "created_at": "2026-12-12T00:01:10.613567+00:00",
           "end_earliest": "1950-01-01",
           "end_latest": null,
-          "id": "efaace17-405c-4128-86fc-8f82d2ef775a",
+          "id": "be82d129-9fd9-4986-8cb0-2fec761e69b8",
           "request_id": null,
           "reviews": [],
           "start_earliest": null,
@@ -81,7 +81,7 @@
           "value_unit": "in"
         },
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "route",
@@ -89,24 +89,24 @@
             {
               "archive_url": null,
               "as_of_edtf": "1937",
-              "claim_id": "1c20258a-0532-4db6-88e5-d1eef6a08e82",
+              "claim_id": "19d0da03-9d1b-493d-b6d5-f5eda19ee737",
               "confidence": null,
-              "id": "88acba01-8d45-4170-9238-f985e0b24c55",
+              "id": "a46dd7d1-3dee-4c83-9127-79f3e135127c",
               "identifier": null,
               "locator": "the line near Hobbs",
               "published_edtf": null,
               "quote": null,
               "role": "map_shows",
-              "source_id": "929045a1-472a-45e9-8f4d-7a3f0eaad10e",
+              "source_id": "c35f66d7-7284-4df4-a112-3ec17ddf37b0",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1937",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.484570+00:00",
+          "created_at": "2026-12-12T00:01:10.474175+00:00",
           "end_earliest": "1937-01-01",
           "end_latest": null,
-          "id": "1c20258a-0532-4db6-88e5-d1eef6a08e82",
+          "id": "19d0da03-9d1b-493d-b6d5-f5eda19ee737",
           "request_id": null,
           "reviews": [],
           "start_earliest": null,
@@ -126,7 +126,7 @@
           "value_unit": null
         },
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "status",
@@ -134,24 +134,24 @@
             {
               "archive_url": null,
               "as_of_edtf": "1937",
-              "claim_id": "08a256c0-08e7-4dac-a61a-72185c735396",
+              "claim_id": "c07010e6-a08d-4231-8c2d-4f1e0f366cfb",
               "confidence": null,
-              "id": "88acba01-8d45-4170-9238-f985e0b24c55",
+              "id": "a46dd7d1-3dee-4c83-9127-79f3e135127c",
               "identifier": null,
               "locator": "the line near Hobbs",
               "published_edtf": null,
               "quote": null,
               "role": "map_shows",
-              "source_id": "929045a1-472a-45e9-8f4d-7a3f0eaad10e",
+              "source_id": "c35f66d7-7284-4df4-a112-3ec17ddf37b0",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1937",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.484570+00:00",
+          "created_at": "2026-12-12T00:01:10.474175+00:00",
           "end_earliest": "1937-01-01",
           "end_latest": null,
-          "id": "08a256c0-08e7-4dac-a61a-72185c735396",
+          "id": "c07010e6-a08d-4231-8c2d-4f1e0f366cfb",
           "request_id": null,
           "reviews": [],
           "start_earliest": null,
@@ -165,7 +165,7 @@
           "value_unit": null
         }
       ],
-      "created_at": "2026-11-21T21:23:09.484570+00:00",
+      "created_at": "2026-12-12T00:01:10.474175+00:00",
       "dates": {
         "date_conflict": false,
         "existed_from": "../1937",
@@ -174,7 +174,7 @@
         "time_start": "1937-01-01"
       },
       "external_keys": [],
-      "id": "4e024ea3-a695-417c-baaa-d0f52e719f92",
+      "id": "49af7306-da1b-4733-9836-96e687c8a6e8",
       "inherited_claims": [],
       "kind": "section",
       "label": null,
@@ -184,7 +184,7 @@
     {
       "claims": [
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "route",
@@ -192,24 +192,24 @@
             {
               "archive_url": null,
               "as_of_edtf": "1937",
-              "claim_id": "fdb3b356-9036-4e09-b749-5a3bafa09049",
+              "claim_id": "2ca52dd6-bbf6-45e1-83ab-72869ee10e3e",
               "confidence": null,
-              "id": "89b5063f-43bb-4bd1-ab36-e8ffa76182e3",
+              "id": "233c613c-a5ac-4b5b-96fc-6538b6176c91",
               "identifier": null,
               "locator": "the line near Hobbs",
               "published_edtf": null,
               "quote": null,
               "role": "map_shows",
-              "source_id": "929045a1-472a-45e9-8f4d-7a3f0eaad10e",
+              "source_id": "c35f66d7-7284-4df4-a112-3ec17ddf37b0",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1937",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.623683+00:00",
+          "created_at": "2026-12-12T00:01:10.858124+00:00",
           "end_earliest": "1937-01-01",
           "end_latest": null,
-          "id": "fdb3b356-9036-4e09-b749-5a3bafa09049",
+          "id": "2ca52dd6-bbf6-45e1-83ab-72869ee10e3e",
           "request_id": null,
           "reviews": [],
           "start_earliest": null,
@@ -229,7 +229,7 @@
           "value_unit": null
         },
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "status",
@@ -237,24 +237,24 @@
             {
               "archive_url": null,
               "as_of_edtf": "1937",
-              "claim_id": "13ba67cf-51b5-44b5-8693-d07b596741c9",
+              "claim_id": "d0e2132d-6033-41c2-97c5-024ad39bd138",
               "confidence": null,
-              "id": "89b5063f-43bb-4bd1-ab36-e8ffa76182e3",
+              "id": "233c613c-a5ac-4b5b-96fc-6538b6176c91",
               "identifier": null,
               "locator": "the line near Hobbs",
               "published_edtf": null,
               "quote": null,
               "role": "map_shows",
-              "source_id": "929045a1-472a-45e9-8f4d-7a3f0eaad10e",
+              "source_id": "c35f66d7-7284-4df4-a112-3ec17ddf37b0",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1937",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.623683+00:00",
+          "created_at": "2026-12-12T00:01:10.858124+00:00",
           "end_earliest": "1937-01-01",
           "end_latest": null,
-          "id": "13ba67cf-51b5-44b5-8693-d07b596741c9",
+          "id": "d0e2132d-6033-41c2-97c5-024ad39bd138",
           "request_id": null,
           "reviews": [],
           "start_earliest": null,
@@ -268,7 +268,7 @@
           "value_unit": null
         }
       ],
-      "created_at": "2026-11-21T21:23:09.623683+00:00",
+      "created_at": "2026-12-12T00:01:10.858124+00:00",
       "dates": {
         "date_conflict": false,
         "existed_from": "../1937",
@@ -277,23 +277,23 @@
         "time_start": "1937-01-01"
       },
       "external_keys": [],
-      "id": "5ad89ef0-d401-41c5-96cc-7c35f1e3bebd",
+      "id": "5b47a437-3855-4df1-a663-d715bbc957e2",
       "inherited_claims": [],
       "kind": "section",
       "label": null,
       "links": [
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "citation_id": null,
-          "created_at": "2026-11-21T21:23:09.642698+00:00",
-          "from_feature_id": "f9f47052-0219-46fa-949e-3085428d9083",
-          "id": "ee9411dd-1fed-4ea6-be9a-57967bde478e",
+          "created_at": "2026-12-12T00:01:10.937324+00:00",
+          "from_feature_id": "7a0a3848-1b7d-4528-9a70-aca5d540442f",
+          "id": "3b2e1fdf-81da-4bb9-a222-2c8f333a9606",
           "relation": "overlaps",
           "score": 0.8,
           "status": "proposed",
-          "to_feature_id": "5ad89ef0-d401-41c5-96cc-7c35f1e3bebd"
+          "to_feature_id": "5b47a437-3855-4df1-a663-d715bbc957e2"
         }
       ],
       "network": "oil"
@@ -301,7 +301,7 @@
     {
       "claims": [
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "route",
@@ -309,24 +309,24 @@
             {
               "archive_url": null,
               "as_of_edtf": "1937",
-              "claim_id": "45f0c10d-e184-404d-95dd-4ecee5abbefb",
+              "claim_id": "a5b454fa-0fb6-4a4d-8a5f-2d8df638ba69",
               "confidence": null,
-              "id": "0f27c36c-8780-4c7a-8f15-086c2f89182b",
+              "id": "65a783b2-54d5-4c07-befb-9e9507599bdf",
               "identifier": null,
               "locator": "the line near Hobbs",
               "published_edtf": null,
               "quote": null,
               "role": "map_shows",
-              "source_id": "929045a1-472a-45e9-8f4d-7a3f0eaad10e",
+              "source_id": "c35f66d7-7284-4df4-a112-3ec17ddf37b0",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1937",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.563540+00:00",
+          "created_at": "2026-12-12T00:01:10.649338+00:00",
           "end_earliest": "1937-01-01",
           "end_latest": null,
-          "id": "45f0c10d-e184-404d-95dd-4ecee5abbefb",
+          "id": "a5b454fa-0fb6-4a4d-8a5f-2d8df638ba69",
           "request_id": null,
           "reviews": [],
           "start_earliest": null,
@@ -346,7 +346,7 @@
           "value_unit": null
         },
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "status",
@@ -354,24 +354,24 @@
             {
               "archive_url": null,
               "as_of_edtf": "1937",
-              "claim_id": "f101ec88-292a-48b2-8922-a9916aaa3b7a",
+              "claim_id": "8ce54be0-4cb9-4a0b-8c59-024344f6ac03",
               "confidence": null,
-              "id": "0f27c36c-8780-4c7a-8f15-086c2f89182b",
+              "id": "65a783b2-54d5-4c07-befb-9e9507599bdf",
               "identifier": null,
               "locator": "the line near Hobbs",
               "published_edtf": null,
               "quote": null,
               "role": "map_shows",
-              "source_id": "929045a1-472a-45e9-8f4d-7a3f0eaad10e",
+              "source_id": "c35f66d7-7284-4df4-a112-3ec17ddf37b0",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1937",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.563540+00:00",
+          "created_at": "2026-12-12T00:01:10.649338+00:00",
           "end_earliest": "1937-01-01",
           "end_latest": null,
-          "id": "f101ec88-292a-48b2-8922-a9916aaa3b7a",
+          "id": "8ce54be0-4cb9-4a0b-8c59-024344f6ac03",
           "request_id": null,
           "reviews": [],
           "start_earliest": null,
@@ -385,7 +385,7 @@
           "value_unit": null
         }
       ],
-      "created_at": "2026-11-21T21:23:09.563540+00:00",
+      "created_at": "2026-12-12T00:01:10.649338+00:00",
       "dates": {
         "date_conflict": false,
         "existed_from": "../1937",
@@ -394,10 +394,10 @@
         "time_start": "1937-01-01"
       },
       "external_keys": [],
-      "id": "93997a77-2593-4233-b10f-3a589080a1a8",
+      "id": "6e9d652d-bcb6-483a-b4b3-429572913bf5",
       "inherited_claims": [
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "route",
@@ -405,25 +405,25 @@
             {
               "archive_url": null,
               "as_of_edtf": "1955-06-30",
-              "claim_id": "20466957-9e87-4797-95ec-22e92abbd534",
+              "claim_id": "876e1d29-7c0e-44dd-b21f-938db7af8426",
               "confidence": null,
-              "id": "4c3975fe-0df1-4e86-ab43-58d932940d93",
+              "id": "767b66a5-aec2-429d-81ee-0067cc382a3f",
               "identifier": null,
               "locator": null,
               "published_edtf": null,
               "quote": null,
               "role": "map_shows",
-              "source_id": "1fd17f97-6740-4e4b-82d3-41170be3bd45",
+              "source_id": "60b8fd94-6116-46f1-9675-d8f8c59b392d",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1955",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.594042+00:00",
+          "created_at": "2026-12-12T00:01:10.745556+00:00",
           "end_earliest": "1955-06-30",
           "end_latest": null,
-          "id": "20466957-9e87-4797-95ec-22e92abbd534",
-          "inherited_from": "63b21229-127f-4aa9-9c2c-07a2d61c9129",
+          "id": "876e1d29-7c0e-44dd-b21f-938db7af8426",
+          "inherited_from": "733cdc26-6c2a-40de-af24-135568705ab2",
           "request_id": null,
           "reviews": [],
           "start_earliest": null,
@@ -443,7 +443,7 @@
           "value_unit": null
         },
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "status",
@@ -451,25 +451,25 @@
             {
               "archive_url": null,
               "as_of_edtf": "1960",
-              "claim_id": "38a00c38-25f3-4a5b-82b4-34426581abb8",
+              "claim_id": "33adf43b-c2b6-4e82-88e0-0e8395165c3f",
               "confidence": null,
-              "id": "a9afc125-19bb-4693-808f-1e4869936b88",
+              "id": "98647c41-28e6-46d7-961e-2ef844cbea3e",
               "identifier": null,
               "locator": null,
               "published_edtf": null,
               "quote": null,
               "role": "map_omits",
-              "source_id": "78904cf7-9339-4c8c-bee8-8279a4d32cae",
+              "source_id": "47c1bcac-3dc9-49c6-b5bc-e48d220c22be",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1960",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.594042+00:00",
+          "created_at": "2026-12-12T00:01:10.745556+00:00",
           "end_earliest": null,
           "end_latest": null,
-          "id": "38a00c38-25f3-4a5b-82b4-34426581abb8",
-          "inherited_from": "63b21229-127f-4aa9-9c2c-07a2d61c9129",
+          "id": "33adf43b-c2b6-4e82-88e0-0e8395165c3f",
+          "inherited_from": "733cdc26-6c2a-40de-af24-135568705ab2",
           "request_id": null,
           "reviews": [],
           "start_earliest": "1955-06-30",
@@ -487,17 +487,17 @@
       "label": null,
       "links": [
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "citation_id": null,
-          "created_at": "2026-11-21T21:23:09.594042+00:00",
-          "from_feature_id": "63b21229-127f-4aa9-9c2c-07a2d61c9129",
-          "id": "fda413c0-ab34-47c4-a16c-3cbaf5d8d505",
+          "created_at": "2026-12-12T00:01:10.745556+00:00",
+          "from_feature_id": "733cdc26-6c2a-40de-af24-135568705ab2",
+          "id": "71f124bf-f18f-4f87-bba1-942612e85945",
           "relation": "same_as",
           "score": 0.97,
           "status": "confirmed",
-          "to_feature_id": "93997a77-2593-4233-b10f-3a589080a1a8"
+          "to_feature_id": "6e9d652d-bcb6-483a-b4b3-429572913bf5"
         }
       ],
       "network": "oil"
@@ -505,7 +505,7 @@
     {
       "claims": [
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "route",
@@ -513,24 +513,24 @@
             {
               "archive_url": null,
               "as_of_edtf": "1955-06-30",
-              "claim_id": "9ff1b7ea-a0e9-40d4-940a-f9d0de6d0171",
+              "claim_id": "2dbcd904-500a-4bad-8fe5-7bc1e1b62fda",
               "confidence": null,
-              "id": "399dddd0-0589-4ef1-a08d-3aff3dc368a7",
+              "id": "68e25177-656b-4024-85ea-f9b85bec2b8a",
               "identifier": null,
               "locator": "the line near Hobbs",
               "published_edtf": null,
               "quote": null,
               "role": "map_shows",
-              "source_id": "1fd17f97-6740-4e4b-82d3-41170be3bd45",
+              "source_id": "60b8fd94-6116-46f1-9675-d8f8c59b392d",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1955",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.658108+00:00",
+          "created_at": "2026-12-12T00:01:11.000097+00:00",
           "end_earliest": "1955-06-30",
           "end_latest": null,
-          "id": "9ff1b7ea-a0e9-40d4-940a-f9d0de6d0171",
+          "id": "2dbcd904-500a-4bad-8fe5-7bc1e1b62fda",
           "request_id": null,
           "reviews": [],
           "start_earliest": null,
@@ -550,7 +550,7 @@
           "value_unit": null
         },
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "status",
@@ -558,24 +558,24 @@
             {
               "archive_url": null,
               "as_of_edtf": "1955-06-30",
-              "claim_id": "54f67b69-f52f-49cb-a7de-fe35e5a49169",
+              "claim_id": "80195344-6120-4ef8-a0cc-cc73ad5dae9d",
               "confidence": null,
-              "id": "399dddd0-0589-4ef1-a08d-3aff3dc368a7",
+              "id": "68e25177-656b-4024-85ea-f9b85bec2b8a",
               "identifier": null,
               "locator": "the line near Hobbs",
               "published_edtf": null,
               "quote": null,
               "role": "map_shows",
-              "source_id": "1fd17f97-6740-4e4b-82d3-41170be3bd45",
+              "source_id": "60b8fd94-6116-46f1-9675-d8f8c59b392d",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1955",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.658108+00:00",
+          "created_at": "2026-12-12T00:01:11.000097+00:00",
           "end_earliest": "1955-06-30",
           "end_latest": null,
-          "id": "54f67b69-f52f-49cb-a7de-fe35e5a49169",
+          "id": "80195344-6120-4ef8-a0cc-cc73ad5dae9d",
           "request_id": null,
           "reviews": [],
           "start_earliest": null,
@@ -589,7 +589,7 @@
           "value_unit": null
         }
       ],
-      "created_at": "2026-11-21T21:23:09.658108+00:00",
+      "created_at": "2026-12-12T00:01:11.000097+00:00",
       "dates": {
         "date_conflict": false,
         "existed_from": "../1955-06-30",
@@ -598,7 +598,7 @@
         "time_start": "1955-06-30"
       },
       "external_keys": [],
-      "id": "b9596999-bd8b-4c60-8a9d-9846307083c6",
+      "id": "98b7b889-2ed1-445f-8e9a-ae74f2394183",
       "inherited_claims": [],
       "kind": "section",
       "label": null,
@@ -608,37 +608,37 @@
   ],
   "links": [
     {
-      "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+      "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
       "asserted_by_kind": "person",
       "asserted_by_name": "Ann Example",
       "citation_id": null,
-      "created_at": "2026-11-21T21:23:09.594042+00:00",
-      "from_feature_id": "63b21229-127f-4aa9-9c2c-07a2d61c9129",
-      "id": "fda413c0-ab34-47c4-a16c-3cbaf5d8d505",
+      "created_at": "2026-12-12T00:01:10.745556+00:00",
+      "from_feature_id": "733cdc26-6c2a-40de-af24-135568705ab2",
+      "id": "71f124bf-f18f-4f87-bba1-942612e85945",
       "relation": "same_as",
       "score": 0.97,
       "status": "confirmed",
-      "to_feature_id": "93997a77-2593-4233-b10f-3a589080a1a8"
+      "to_feature_id": "6e9d652d-bcb6-483a-b4b3-429572913bf5"
     },
     {
-      "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+      "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
       "asserted_by_kind": "person",
       "asserted_by_name": "Ann Example",
       "citation_id": null,
-      "created_at": "2026-11-21T21:23:09.642698+00:00",
-      "from_feature_id": "f9f47052-0219-46fa-949e-3085428d9083",
-      "id": "ee9411dd-1fed-4ea6-be9a-57967bde478e",
+      "created_at": "2026-12-12T00:01:10.937324+00:00",
+      "from_feature_id": "7a0a3848-1b7d-4528-9a70-aca5d540442f",
+      "id": "3b2e1fdf-81da-4bb9-a222-2c8f333a9606",
       "relation": "overlaps",
       "score": 0.8,
       "status": "proposed",
-      "to_feature_id": "5ad89ef0-d401-41c5-96cc-7c35f1e3bebd"
+      "to_feature_id": "5b47a437-3855-4df1-a663-d715bbc957e2"
     }
   ],
   "removals": [
     {
       "claims": [
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "route",
@@ -646,24 +646,24 @@
             {
               "archive_url": null,
               "as_of_edtf": "1955-06-30",
-              "claim_id": "20466957-9e87-4797-95ec-22e92abbd534",
+              "claim_id": "876e1d29-7c0e-44dd-b21f-938db7af8426",
               "confidence": null,
-              "id": "4c3975fe-0df1-4e86-ab43-58d932940d93",
+              "id": "767b66a5-aec2-429d-81ee-0067cc382a3f",
               "identifier": null,
               "locator": null,
               "published_edtf": null,
               "quote": null,
               "role": "map_shows",
-              "source_id": "1fd17f97-6740-4e4b-82d3-41170be3bd45",
+              "source_id": "60b8fd94-6116-46f1-9675-d8f8c59b392d",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1955",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.594042+00:00",
+          "created_at": "2026-12-12T00:01:10.745556+00:00",
           "end_earliest": "1955-06-30",
           "end_latest": null,
-          "id": "20466957-9e87-4797-95ec-22e92abbd534",
+          "id": "876e1d29-7c0e-44dd-b21f-938db7af8426",
           "request_id": null,
           "reviews": [],
           "start_earliest": null,
@@ -683,7 +683,7 @@
           "value_unit": null
         },
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "status",
@@ -691,24 +691,24 @@
             {
               "archive_url": null,
               "as_of_edtf": "1960",
-              "claim_id": "38a00c38-25f3-4a5b-82b4-34426581abb8",
+              "claim_id": "33adf43b-c2b6-4e82-88e0-0e8395165c3f",
               "confidence": null,
-              "id": "a9afc125-19bb-4693-808f-1e4869936b88",
+              "id": "98647c41-28e6-46d7-961e-2ef844cbea3e",
               "identifier": null,
               "locator": null,
               "published_edtf": null,
               "quote": null,
               "role": "map_omits",
-              "source_id": "78904cf7-9339-4c8c-bee8-8279a4d32cae",
+              "source_id": "47c1bcac-3dc9-49c6-b5bc-e48d220c22be",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1960",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.594042+00:00",
+          "created_at": "2026-12-12T00:01:10.745556+00:00",
           "end_earliest": null,
           "end_latest": null,
-          "id": "38a00c38-25f3-4a5b-82b4-34426581abb8",
+          "id": "33adf43b-c2b6-4e82-88e0-0e8395165c3f",
           "request_id": null,
           "reviews": [],
           "start_earliest": "1955-06-30",
@@ -722,7 +722,7 @@
           "value_unit": null
         }
       ],
-      "created_at": "2026-11-21T21:23:09.594042+00:00",
+      "created_at": "2026-12-12T00:01:10.745556+00:00",
       "dates": {
         "date_conflict": false,
         "existed_from": null,
@@ -731,23 +731,23 @@
         "time_start": null
       },
       "external_keys": [],
-      "id": "63b21229-127f-4aa9-9c2c-07a2d61c9129",
+      "id": "733cdc26-6c2a-40de-af24-135568705ab2",
       "inherited_claims": [],
       "kind": "section",
       "label": null,
       "links": [
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "citation_id": null,
-          "created_at": "2026-11-21T21:23:09.594042+00:00",
-          "from_feature_id": "63b21229-127f-4aa9-9c2c-07a2d61c9129",
-          "id": "fda413c0-ab34-47c4-a16c-3cbaf5d8d505",
+          "created_at": "2026-12-12T00:01:10.745556+00:00",
+          "from_feature_id": "733cdc26-6c2a-40de-af24-135568705ab2",
+          "id": "71f124bf-f18f-4f87-bba1-942612e85945",
           "relation": "same_as",
           "score": 0.97,
           "status": "confirmed",
-          "to_feature_id": "93997a77-2593-4233-b10f-3a589080a1a8"
+          "to_feature_id": "6e9d652d-bcb6-483a-b4b3-429572913bf5"
         }
       ],
       "network": "gas"
@@ -755,7 +755,7 @@
     {
       "claims": [
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "route",
@@ -763,24 +763,24 @@
             {
               "archive_url": null,
               "as_of_edtf": "1955-06-30",
-              "claim_id": "78217079-2757-4245-a0fa-cb69ce8aa8e8",
+              "claim_id": "99809fd9-512d-4a4d-8517-86c6b48489bd",
               "confidence": null,
-              "id": "db0c5be8-f30f-4dcb-a159-16ccb7c2a081",
+              "id": "dc196a42-7e2d-4130-9361-5732f9649d10",
               "identifier": null,
               "locator": null,
               "published_edtf": null,
               "quote": null,
               "role": "map_shows",
-              "source_id": "1fd17f97-6740-4e4b-82d3-41170be3bd45",
+              "source_id": "60b8fd94-6116-46f1-9675-d8f8c59b392d",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1955",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.642698+00:00",
+          "created_at": "2026-12-12T00:01:10.937324+00:00",
           "end_earliest": "1955-06-30",
           "end_latest": null,
-          "id": "78217079-2757-4245-a0fa-cb69ce8aa8e8",
+          "id": "99809fd9-512d-4a4d-8517-86c6b48489bd",
           "request_id": null,
           "reviews": [],
           "start_earliest": null,
@@ -800,7 +800,7 @@
           "value_unit": null
         },
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "attribute_key": "status",
@@ -808,24 +808,24 @@
             {
               "archive_url": null,
               "as_of_edtf": "1960",
-              "claim_id": "f6177787-2241-48d1-8579-5a982cc1398d",
+              "claim_id": "4ab11e60-3c0a-4b47-a433-beabb33cf773",
               "confidence": null,
-              "id": "12a62ecf-8bfc-4a3a-854a-ac1fe203e930",
+              "id": "172daf59-1674-4bc3-a2c7-df64365f1af1",
               "identifier": null,
               "locator": null,
               "published_edtf": null,
               "quote": null,
               "role": "map_omits",
-              "source_id": "78904cf7-9339-4c8c-bee8-8279a4d32cae",
+              "source_id": "47c1bcac-3dc9-49c6-b5bc-e48d220c22be",
               "source_kind": "map_sheet",
               "source_title": "Gas pipelines 1960",
               "url": null
             }
           ],
-          "created_at": "2026-11-21T21:23:09.642698+00:00",
+          "created_at": "2026-12-12T00:01:10.937324+00:00",
           "end_earliest": null,
           "end_latest": null,
-          "id": "f6177787-2241-48d1-8579-5a982cc1398d",
+          "id": "4ab11e60-3c0a-4b47-a433-beabb33cf773",
           "request_id": null,
           "reviews": [],
           "start_earliest": "1955-06-30",
@@ -839,7 +839,7 @@
           "value_unit": null
         }
       ],
-      "created_at": "2026-11-21T21:23:09.642698+00:00",
+      "created_at": "2026-12-12T00:01:10.937324+00:00",
       "dates": {
         "date_conflict": false,
         "existed_from": null,
@@ -848,23 +848,23 @@
         "time_start": null
       },
       "external_keys": [],
-      "id": "f9f47052-0219-46fa-949e-3085428d9083",
+      "id": "7a0a3848-1b7d-4528-9a70-aca5d540442f",
       "inherited_claims": [],
       "kind": "section",
       "label": null,
       "links": [
         {
-          "asserted_by": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+          "asserted_by": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
           "asserted_by_kind": "person",
           "asserted_by_name": "Ann Example",
           "citation_id": null,
-          "created_at": "2026-11-21T21:23:09.642698+00:00",
-          "from_feature_id": "f9f47052-0219-46fa-949e-3085428d9083",
-          "id": "ee9411dd-1fed-4ea6-be9a-57967bde478e",
+          "created_at": "2026-12-12T00:01:10.937324+00:00",
+          "from_feature_id": "7a0a3848-1b7d-4528-9a70-aca5d540442f",
+          "id": "3b2e1fdf-81da-4bb9-a222-2c8f333a9606",
           "relation": "overlaps",
           "score": 0.8,
           "status": "proposed",
-          "to_feature_id": "5ad89ef0-d401-41c5-96cc-7c35f1e3bebd"
+          "to_feature_id": "5b47a437-3855-4df1-a663-d715bbc957e2"
         }
       ],
       "network": "gas"
@@ -876,31 +876,19 @@
         "geometry": {
           "coordinates": [
             [
-              [-80, 35],
-              [-80.1, 35.2]
+              [-82.08797008, 35.35211313],
+              [-82.1, 35.4]
             ]
           ],
           "type": "MultiLineString"
         },
-        "id": "4e024ea3-a695-417c-baaa-d0f52e719f92",
+        "id": "3b2e1fdf-81da-4bb9-a222-2c8f333a9606",
         "properties": {
           "accepted": {
-            "diameter": [
-              {
-                "claim_id": "8c9af45b-40c7-450a-b653-c6b12a1fa1d9",
-                "created_at": "2026-11-21T21:23:09.532451+00:00",
-                "inherited_from": null,
-                "shown_as_of": null,
-                "valid_edtf": "../1937",
-                "value_num": 10,
-                "value_text": null,
-                "value_unit": "in"
-              }
-            ],
             "route": [
               {
-                "claim_id": "1c20258a-0532-4db6-88e5-d1eef6a08e82",
-                "created_at": "2026-11-21T21:23:09.484570+00:00",
+                "claim_id": "2ca52dd6-bbf6-45e1-83ab-72869ee10e3e",
+                "created_at": "2026-12-12T00:01:10.858124+00:00",
                 "inherited_from": null,
                 "shown_as_of": "1937",
                 "valid_edtf": "../1937",
@@ -911,8 +899,91 @@
             ],
             "status": [
               {
-                "claim_id": "08a256c0-08e7-4dac-a61a-72185c735396",
-                "created_at": "2026-11-21T21:23:09.484570+00:00",
+                "claim_id": "d0e2132d-6033-41c2-97c5-024ad39bd138",
+                "created_at": "2026-12-12T00:01:10.858124+00:00",
+                "inherited_from": null,
+                "shown_as_of": "1937",
+                "valid_edtf": "../1937",
+                "value_num": null,
+                "value_text": "operational",
+                "value_unit": null
+              }
+            ]
+          },
+          "candidates": {},
+          "created_at": "2026-12-12T00:01:10.858124+00:00",
+          "date_conflict": false,
+          "diameter": null,
+          "diameter_conflict": false,
+          "diameter_unit": null,
+          "end_status": "proposed",
+          "existed_from": "../1937",
+          "existed_to": "1955-06-30/1960",
+          "gone_year": null,
+          "has_candidates": false,
+          "label": null,
+          "line_id": null,
+          "network": "oil",
+          "row_id": "3b2e1fdf-81da-4bb9-a222-2c8f333a9606",
+          "section_id": "5b47a437-3855-4df1-a663-d715bbc957e2",
+          "shown_years": [1937],
+          "time_end": "1960-12-31",
+          "time_start": "1937-01-01",
+          "traced_by": {
+            "id": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
+            "name": "Ann Example"
+          },
+          "whole_route": {
+            "coordinates": [
+              [-82, 35],
+              [-82.1, 35.4]
+            ],
+            "type": "LineString"
+          }
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            [
+              [-80, 35],
+              [-80.1, 35.2]
+            ]
+          ],
+          "type": "MultiLineString"
+        },
+        "id": "49af7306-da1b-4733-9836-96e687c8a6e8",
+        "properties": {
+          "accepted": {
+            "diameter": [
+              {
+                "claim_id": "8a6922e1-a415-4025-884d-82d4b8860131",
+                "created_at": "2026-12-12T00:01:10.576566+00:00",
+                "inherited_from": null,
+                "shown_as_of": null,
+                "valid_edtf": "../1937",
+                "value_num": 10,
+                "value_text": null,
+                "value_unit": "in"
+              }
+            ],
+            "route": [
+              {
+                "claim_id": "19d0da03-9d1b-493d-b6d5-f5eda19ee737",
+                "created_at": "2026-12-12T00:01:10.474175+00:00",
+                "inherited_from": null,
+                "shown_as_of": "1937",
+                "valid_edtf": "../1937",
+                "value_num": null,
+                "value_text": null,
+                "value_unit": null
+              }
+            ],
+            "status": [
+              {
+                "claim_id": "c07010e6-a08d-4231-8c2d-4f1e0f366cfb",
+                "created_at": "2026-12-12T00:01:10.474175+00:00",
                 "inherited_from": null,
                 "shown_as_of": "1937",
                 "valid_edtf": "../1937",
@@ -925,9 +996,11 @@
           "candidates": {
             "diameter": 1
           },
-          "created_at": "2026-11-21T21:23:09.484570+00:00",
+          "created_at": "2026-12-12T00:01:10.474175+00:00",
           "date_conflict": false,
-          "diameter": "10 in",
+          "diameter": 10.0,
+          "diameter_conflict": false,
+          "diameter_unit": "in",
           "end_status": null,
           "existed_from": "../1937",
           "existed_to": null,
@@ -936,13 +1009,13 @@
           "label": null,
           "line_id": null,
           "network": "oil",
-          "row_id": "4e024ea3-a695-417c-baaa-d0f52e719f92",
-          "section_id": "4e024ea3-a695-417c-baaa-d0f52e719f92",
+          "row_id": "49af7306-da1b-4733-9836-96e687c8a6e8",
+          "section_id": "49af7306-da1b-4733-9836-96e687c8a6e8",
           "shown_years": [1937],
           "time_end": null,
           "time_start": "1937-01-01",
           "traced_by": {
-            "id": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+            "id": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
             "name": "Ann Example"
           },
           "whole_route": null
@@ -959,13 +1032,13 @@
           ],
           "type": "MultiLineString"
         },
-        "id": "5ad89ef0-d401-41c5-96cc-7c35f1e3bebd",
+        "id": "5b47a437-3855-4df1-a663-d715bbc957e2",
         "properties": {
           "accepted": {
             "route": [
               {
-                "claim_id": "fdb3b356-9036-4e09-b749-5a3bafa09049",
-                "created_at": "2026-11-21T21:23:09.623683+00:00",
+                "claim_id": "2ca52dd6-bbf6-45e1-83ab-72869ee10e3e",
+                "created_at": "2026-12-12T00:01:10.858124+00:00",
                 "inherited_from": null,
                 "shown_as_of": "1937",
                 "valid_edtf": "../1937",
@@ -976,8 +1049,8 @@
             ],
             "status": [
               {
-                "claim_id": "13ba67cf-51b5-44b5-8693-d07b596741c9",
-                "created_at": "2026-11-21T21:23:09.623683+00:00",
+                "claim_id": "d0e2132d-6033-41c2-97c5-024ad39bd138",
+                "created_at": "2026-12-12T00:01:10.858124+00:00",
                 "inherited_from": null,
                 "shown_as_of": "1937",
                 "valid_edtf": "../1937",
@@ -988,9 +1061,11 @@
             ]
           },
           "candidates": {},
-          "created_at": "2026-11-21T21:23:09.623683+00:00",
+          "created_at": "2026-12-12T00:01:10.858124+00:00",
           "date_conflict": false,
           "diameter": null,
+          "diameter_conflict": false,
+          "diameter_unit": null,
           "end_status": null,
           "existed_from": "../1937",
           "existed_to": null,
@@ -999,13 +1074,13 @@
           "label": null,
           "line_id": null,
           "network": "oil",
-          "row_id": "5ad89ef0-d401-41c5-96cc-7c35f1e3bebd",
-          "section_id": "5ad89ef0-d401-41c5-96cc-7c35f1e3bebd",
+          "row_id": "5b47a437-3855-4df1-a663-d715bbc957e2",
+          "section_id": "5b47a437-3855-4df1-a663-d715bbc957e2",
           "shown_years": [1937],
           "time_end": null,
           "time_start": "1937-01-01",
           "traced_by": {
-            "id": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+            "id": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
             "name": "Ann Example"
           },
           "whole_route": {
@@ -1028,14 +1103,14 @@
           ],
           "type": "MultiLineString"
         },
-        "id": "93997a77-2593-4233-b10f-3a589080a1a8",
+        "id": "6e9d652d-bcb6-483a-b4b3-429572913bf5",
         "properties": {
           "accepted": {
             "route": [
               {
-                "claim_id": "20466957-9e87-4797-95ec-22e92abbd534",
-                "created_at": "2026-11-21T21:23:09.594042+00:00",
-                "inherited_from": "63b21229-127f-4aa9-9c2c-07a2d61c9129",
+                "claim_id": "876e1d29-7c0e-44dd-b21f-938db7af8426",
+                "created_at": "2026-12-12T00:01:10.745556+00:00",
+                "inherited_from": "733cdc26-6c2a-40de-af24-135568705ab2",
                 "shown_as_of": "1955-06-30",
                 "valid_edtf": "../1955-06-30",
                 "value_num": null,
@@ -1043,8 +1118,8 @@
                 "value_unit": null
               },
               {
-                "claim_id": "45f0c10d-e184-404d-95dd-4ecee5abbefb",
-                "created_at": "2026-11-21T21:23:09.563540+00:00",
+                "claim_id": "a5b454fa-0fb6-4a4d-8a5f-2d8df638ba69",
+                "created_at": "2026-12-12T00:01:10.649338+00:00",
                 "inherited_from": null,
                 "shown_as_of": "1937",
                 "valid_edtf": "../1937",
@@ -1055,9 +1130,9 @@
             ],
             "status": [
               {
-                "claim_id": "38a00c38-25f3-4a5b-82b4-34426581abb8",
-                "created_at": "2026-11-21T21:23:09.594042+00:00",
-                "inherited_from": "63b21229-127f-4aa9-9c2c-07a2d61c9129",
+                "claim_id": "33adf43b-c2b6-4e82-88e0-0e8395165c3f",
+                "created_at": "2026-12-12T00:01:10.745556+00:00",
+                "inherited_from": "733cdc26-6c2a-40de-af24-135568705ab2",
                 "shown_as_of": null,
                 "valid_edtf": "1955-06-30/1960",
                 "value_num": null,
@@ -1065,8 +1140,8 @@
                 "value_unit": null
               },
               {
-                "claim_id": "f101ec88-292a-48b2-8922-a9916aaa3b7a",
-                "created_at": "2026-11-21T21:23:09.563540+00:00",
+                "claim_id": "8ce54be0-4cb9-4a0b-8c59-024344f6ac03",
+                "created_at": "2026-12-12T00:01:10.649338+00:00",
                 "inherited_from": null,
                 "shown_as_of": "1937",
                 "valid_edtf": "../1937",
@@ -1077,9 +1152,11 @@
             ]
           },
           "candidates": {},
-          "created_at": "2026-11-21T21:23:09.563540+00:00",
+          "created_at": "2026-12-12T00:01:10.649338+00:00",
           "date_conflict": false,
           "diameter": null,
+          "diameter_conflict": false,
+          "diameter_unit": null,
           "end_status": "confirmed",
           "existed_from": "../1937",
           "existed_to": "1955-06-30/1960",
@@ -1088,13 +1165,13 @@
           "label": null,
           "line_id": null,
           "network": "oil",
-          "row_id": "93997a77-2593-4233-b10f-3a589080a1a8",
-          "section_id": "93997a77-2593-4233-b10f-3a589080a1a8",
+          "row_id": "6e9d652d-bcb6-483a-b4b3-429572913bf5",
+          "section_id": "6e9d652d-bcb6-483a-b4b3-429572913bf5",
           "shown_years": [1937],
           "time_end": "1960-12-31",
           "time_start": "1937-01-01",
           "traced_by": {
-            "id": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+            "id": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
             "name": "Ann Example"
           },
           "whole_route": null
@@ -1111,13 +1188,13 @@
           ],
           "type": "MultiLineString"
         },
-        "id": "b9596999-bd8b-4c60-8a9d-9846307083c6",
+        "id": "98b7b889-2ed1-445f-8e9a-ae74f2394183",
         "properties": {
           "accepted": {
             "route": [
               {
-                "claim_id": "9ff1b7ea-a0e9-40d4-940a-f9d0de6d0171",
-                "created_at": "2026-11-21T21:23:09.658108+00:00",
+                "claim_id": "2dbcd904-500a-4bad-8fe5-7bc1e1b62fda",
+                "created_at": "2026-12-12T00:01:11.000097+00:00",
                 "inherited_from": null,
                 "shown_as_of": "1955-06-30",
                 "valid_edtf": "../1955-06-30",
@@ -1128,8 +1205,8 @@
             ],
             "status": [
               {
-                "claim_id": "54f67b69-f52f-49cb-a7de-fe35e5a49169",
-                "created_at": "2026-11-21T21:23:09.658108+00:00",
+                "claim_id": "80195344-6120-4ef8-a0cc-cc73ad5dae9d",
+                "created_at": "2026-12-12T00:01:11.000097+00:00",
                 "inherited_from": null,
                 "shown_as_of": "1955-06-30",
                 "valid_edtf": "../1955-06-30",
@@ -1140,9 +1217,11 @@
             ]
           },
           "candidates": {},
-          "created_at": "2026-11-21T21:23:09.658108+00:00",
+          "created_at": "2026-12-12T00:01:11.000097+00:00",
           "date_conflict": false,
           "diameter": null,
+          "diameter_conflict": false,
+          "diameter_unit": null,
           "end_status": null,
           "existed_from": "../1955-06-30",
           "existed_to": null,
@@ -1151,85 +1230,16 @@
           "label": null,
           "line_id": null,
           "network": "oil",
-          "row_id": "b9596999-bd8b-4c60-8a9d-9846307083c6",
-          "section_id": "b9596999-bd8b-4c60-8a9d-9846307083c6",
+          "row_id": "98b7b889-2ed1-445f-8e9a-ae74f2394183",
+          "section_id": "98b7b889-2ed1-445f-8e9a-ae74f2394183",
           "shown_years": [1955],
           "time_end": null,
           "time_start": "1955-06-30",
           "traced_by": {
-            "id": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
+            "id": "a395fffc-68d1-4d62-bc98-f25b33be81d1",
             "name": "Ann Example"
           },
           "whole_route": null
-        },
-        "type": "Feature"
-      },
-      {
-        "geometry": {
-          "coordinates": [
-            [
-              [-82.08797008, 35.35211313],
-              [-82.1, 35.4]
-            ]
-          ],
-          "type": "MultiLineString"
-        },
-        "id": "ee9411dd-1fed-4ea6-be9a-57967bde478e",
-        "properties": {
-          "accepted": {
-            "route": [
-              {
-                "claim_id": "fdb3b356-9036-4e09-b749-5a3bafa09049",
-                "created_at": "2026-11-21T21:23:09.623683+00:00",
-                "inherited_from": null,
-                "shown_as_of": "1937",
-                "valid_edtf": "../1937",
-                "value_num": null,
-                "value_text": null,
-                "value_unit": null
-              }
-            ],
-            "status": [
-              {
-                "claim_id": "13ba67cf-51b5-44b5-8693-d07b596741c9",
-                "created_at": "2026-11-21T21:23:09.623683+00:00",
-                "inherited_from": null,
-                "shown_as_of": "1937",
-                "valid_edtf": "../1937",
-                "value_num": null,
-                "value_text": "operational",
-                "value_unit": null
-              }
-            ]
-          },
-          "candidates": {},
-          "created_at": "2026-11-21T21:23:09.623683+00:00",
-          "date_conflict": false,
-          "diameter": null,
-          "end_status": "proposed",
-          "existed_from": "../1937",
-          "existed_to": "1955-06-30/1960",
-          "gone_year": null,
-          "has_candidates": false,
-          "label": null,
-          "line_id": null,
-          "network": "oil",
-          "row_id": "ee9411dd-1fed-4ea6-be9a-57967bde478e",
-          "section_id": "5ad89ef0-d401-41c5-96cc-7c35f1e3bebd",
-          "shown_years": [1937],
-          "time_end": "1960-12-31",
-          "time_start": "1937-01-01",
-          "traced_by": {
-            "id": "8d5b701b-ee2c-4deb-8415-1ee15a24e32c",
-            "name": "Ann Example"
-          },
-          "whole_route": {
-            "coordinates": [
-              [-82, 35],
-              [-82.1, 35.4]
-            ],
-            "type": "LineString"
-          }
         },
         "type": "Feature"
       }

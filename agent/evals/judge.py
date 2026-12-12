@@ -19,11 +19,12 @@ from typing import Any
 from pydantic import ValidationError
 
 from evals.cases import Case, claim_id
-from evals.world import scope
+from evals.world import held, scope
 from src.answer.finding import FOUND, IN_DOUBT, IN_STORE_WORDS, LEAD
 from src.answer.render import FIXED_LINES, feature_name
 from src.answer.schemas import Answer
 from src.clients import value_rules
+from src.clients.value_rules import in_base_unit
 from src.flows import change_flow
 from src.flows.cite_flow import CITE_LINES
 from src.worked_out import geometry, places
@@ -55,7 +56,8 @@ def _claims(world: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def _held(world: dict[str, Any], feature_id: str, attribute: str) -> bool:
-    """Does store hold an accepted claim for this attribute, as `/missing` would see it?"""
+    """Does the section hold an accepted claim for this attribute, its own or one it
+    takes through a confirmed link?"""
     return any(
         c["attribute_key"] == attribute and c["status"] == "accepted"
         for fid in scope(world["links"], feature_id)
@@ -603,7 +605,8 @@ def _network_problems(
     known = 0
     for rule in rules.split(" and "):
         if lacking := re.fullmatch(r"with no known (name|owner|operator|diameter)", rule):
-            match = {f for f in match if not _held(world, f, lacking.group(1))}
+            # as store's `/missing` sees it: a pipeline's name, owner or operator counts
+            match = {f for f in match if not held(world, f, lacking.group(1))}
         elif year := re.fullmatch(r"first shown on the (\d{4}) map", rule):
             allowed.append(year.group(1))
             match = {
@@ -667,7 +670,9 @@ def _network_problems(
                     c["attribute_key"] == "diameter"
                     and c["status"] == "accepted"
                     and c.get("value_num") is not None
-                    and f"{c['value_num']:g} {c.get('value_unit')}" == inches.group(1)
+                    # as store compares sizes: in inches, so 254 mm is 10 in
+                    and in_base_unit("diameter", c["value_num"], c.get("value_unit"))
+                    == float(inches.group(1).split()[0])
                     for g in scope(world["links"], f)
                     for c in world["features"][g]["claims"]
                 )

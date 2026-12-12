@@ -47,6 +47,51 @@ def test_the_wide_world_is_the_one_the_counts_were_written_against():
     assert len(client.links(status="proposed").rows) == 15
 
 
+def test_a_section_whose_pipeline_has_an_owner_is_not_missing_one(small):
+    client = FakeStore(small).client()
+    missing = {r["section_id"] for r in client.missing("owner").rows}
+    owned_lines = {
+        fid
+        for fid, f in small["features"].items()
+        if f["kind"] == "line"
+        and any(c["attribute_key"] == "owner" and c["status"] == "accepted" for c in f["claims"])
+    }
+    in_owned = {
+        r["properties"]["section_id"]
+        for r in small["sections"]
+        if r["properties"]["line_id"] in owned_lines
+    }
+    assert in_owned and not (missing & in_owned)
+
+
+def test_the_size_its_unit_and_its_flag_are_kept():
+    row = {
+        "row_id": "a",
+        "section_id": "a",
+        "diameter": None,
+        "diameter_unit": None,
+        "diameter_conflict": True,
+        "asserted_by_name": "Alex Example",
+    }
+    client = answering(
+        httpx.Response(
+            200,
+            json={
+                "type": "FeatureCollection",
+                "features": [{"type": "Feature", "id": "a", "geometry": None, "properties": row}],
+            },
+        )
+    )
+    [kept] = client.sections().rows
+    assert kept["properties"] == {
+        "row_id": "a",
+        "section_id": "a",
+        "diameter": None,
+        "diameter_unit": None,
+        "diameter_conflict": True,
+    }
+
+
 def test_rows_are_derived_as_store_derives_them(small):
     rows = {r["id"]: r["properties"] for r in small["sections"]}
     code = small["codes"]
@@ -64,7 +109,10 @@ def test_rows_are_derived_as_store_derives_them(small):
     # In a conflict store widens the start to the earliest any claim allows.
     assert rows[code["s11"]]["time_start"] == "1932-01-01"
     assert rows[code["s12"]]["existed_from"] is None
-    assert rows[code["s07"]]["diameter"] == "16 in"
+    # Store's size: a number in inches and its unit; blank, and flagged, when two disagree.
+    assert (rows[code["s02"]]["diameter"], rows[code["s02"]]["diameter_unit"]) == (20, "in")
+    assert rows[code["s02"]]["diameter_conflict"] is False
+    assert (rows[code["s07"]]["diameter"], rows[code["s07"]]["diameter_conflict"]) == (None, True)
     assert rows[code["s06"]]["line_id"] == code["l01"]
 
 
@@ -135,11 +183,11 @@ def test_an_unknown_attribute_key_never_reaches_store(small):
     )
 
 
-def test_missing_counts_a_merged_trace_but_not_the_pipeline(small):
+def test_missing_counts_a_merged_trace_and_the_pipeline(small):
     code, missing = small["codes"], ids(FakeStore(small).client().missing("owner"))
     assert code["s13"] not in missing  # the owner is on the trace merged into it
     assert code["s02"] not in missing
-    assert code["s06"] in missing  # its pipeline has an owner; store does not count that
+    assert code["s06"] not in missing  # its pipeline has an owner, which store counts
     assert {code[c] for c in ("s01", "s03", "s04")} <= missing  # candidate, rejected: no
 
 

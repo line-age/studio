@@ -111,8 +111,12 @@ _SECTION = (
     "end_status",
     "date_conflict",
     "line_id",
+    # In inches whatever unit the sources gave; blank when two accepted sizes disagree,
+    # which `diameter_conflict` then says.
     "diameter",
     "has_candidates",
+    "diameter_unit",
+    "diameter_conflict",
 )
 # Only with `include=summary`: per attribute, the accepted claims with a citation (raw)
 # and how many candidates wait. Kept as store gives them.
@@ -381,7 +385,7 @@ class StoreClient:
         """Drawn sections with no accepted claim for `attribute`.
 
         A section counts what it takes from a trace merged into it or the section it was
-        split from. It does not count what its pipeline holds.
+        split from, and for name, owner and operator what its pipeline holds.
         """
         if attribute not in ATTRIBUTE_KEYS:
             raise StoreError("bad_request", f"unknown attribute key {attribute!r}")
