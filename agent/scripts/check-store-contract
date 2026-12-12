@@ -1,0 +1,93 @@
+#!/bin/sh
+# Fails when Studio's copies of store's contract differ from store's model package:
+# contract/attribute-rules.json against lineage_model.attributes.contract(), and
+# contract/store-bundle.schema.json against Bundle.model_json_schema(by_alias=True).
+# It names each attribute or schema path that differs. Run from agent/:
+#
+#   scripts/check-store-contract                          # store's repo at STORE_PIN
+#   STORE_MODEL=../../store scripts/check-store-contract  # a local store checkout
+#
+# lineage-model needs Python 3.14 and the Agent runs on 3.12, so this runs in its own
+# environment and is not one of the Agent's dependencies.
+set -eu
+cd "$(dirname "$0")/.."
+
+# The store commit Studio's copies were last made from. Move it when they are refreshed.
+STORE_PIN="${STORE_PIN:-74d525d}"
+# A local checkout is loaded as it stands now (editable): uv would otherwise reuse the build
+# it made on an earlier run, and compare against a store that has since changed.
+if [ -n "${STORE_MODEL:-}" ]; then
+    source="$(cd "$STORE_MODEL" && pwd)/model"
+    with=--with-editable
+else
+    source="lineage-model @ git+https://github.com/line-age/store@${STORE_PIN}#subdirectory=model"
+    with=--with
+fi
+
+if ! uv run --quiet --no-project --python 3.14 "$with" "$source" python -c "import lineage_model" 2>/dev/null; then
+    echo "check-store-contract: cannot load store's model package from: $source" >&2
+    echo "Set STORE_MODEL to a store checkout, or STORE_PIN to a store commit that exists." >&2
+    exit 2
+fi
+
+exec uv run --quiet --no-project --python 3.14 "$with" "$source" python - <<'EOF'
+import json
+import sys
+from pathlib import Path
+
+from lineage_model import Bundle
+from lineage_model.attributes import contract
+
+# Differences Studio keeps on purpose, until store decides them.
+EXCEPTIONS = {
+    # No electricity data yet: Studio's electricity sample takes voltage in kV only.
+    ("voltage", "units"),
+}
+
+found: list[str] = []
+
+vendored = json.loads(Path("contract/attribute-rules.json").read_text())
+studio = {a["key"]: a for a in vendored["attributes"]}
+store = {a["key"]: a for a in contract()["attributes"]}
+for key in [*store, *(k for k in studio if k not in store)]:
+    if key not in studio:
+        found.append(f"attribute {key}: in store, not in Studio's rules")
+    elif key not in store:
+        found.append(f"attribute {key}: in Studio's rules, not in store")
+    else:
+        for field in sorted(set(store[key]) | set(studio[key])):
+            if (key, field) in EXCEPTIONS:
+                continue
+            if store[key].get(field) != studio[key].get(field):
+                found.append(
+                    f"attribute {key}: {field} is {studio[key].get(field)!r} in Studio's rules,"
+                    f" {store[key].get(field)!r} in store"
+                )
+if [a["key"] for a in vendored["attributes"]] != list(store) and not found:
+    found.append("attributes: Studio's rules list them in another order than store")
+
+
+def differ(path: str, ours: object, theirs: object) -> None:
+    if isinstance(ours, dict) and isinstance(theirs, dict):
+        for k in sorted(set(ours) | set(theirs)):
+            where = f"{path}.{k}" if path else k
+            if k not in ours:
+                found.append(f"bundle schema {where}: in store, not in Studio's copy")
+            elif k not in theirs:
+                found.append(f"bundle schema {where}: in Studio's copy, not in store")
+            else:
+                differ(where, ours[k], theirs[k])
+    elif ours != theirs:
+        found.append(f"bundle schema {path}: {ours!r} in Studio's copy, {theirs!r} in store")
+
+
+differ("", json.loads(Path("contract/store-bundle.schema.json").read_text()),
+       Bundle.model_json_schema(by_alias=True))
+
+for line in found:
+    print(line)
+if found:
+    print(f"check-store-contract: {len(found)} difference(s) from store's model package", file=sys.stderr)
+    sys.exit(1)
+print("check-store-contract: Studio's copies match store's model package")
+EOF
