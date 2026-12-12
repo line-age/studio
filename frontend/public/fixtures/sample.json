@@ -28,6 +28,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 212",
               "quote": "the Calder Valley line"
             }
@@ -43,6 +45,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 214",
               "quote": "owned by the Calder Valley Gas Co."
             }
@@ -58,6 +62,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 216",
               "quote": "operated by the Calder Valley Gas Co."
             }
@@ -80,6 +86,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 212",
               "quote": "the Tolland line"
             }
@@ -102,6 +110,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 212",
               "quote": "the Adair trunk line"
             }
@@ -117,6 +127,7 @@
             {
               "source": "Plains Gas Review, 1931",
               "role": "states",
+              "sourceKind": "journal",
               "locator": "p. 88",
               "quote": "the Harlow Gas Co.'s trunk line"
             }
@@ -132,6 +143,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 219",
               "quote": "owned by the Adair Pipe Line Co."
             }
@@ -154,6 +167,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 212",
               "quote": "the Wexley lateral line"
             }
@@ -176,6 +191,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 212",
               "quote": "the Marsh Fork gathering line"
             }
@@ -191,6 +208,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 214",
               "quote": "owned by the Marsh Fork Gathering Co."
             }
@@ -213,6 +232,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 214",
               "quote": "owned by the Brecken Gas Co."
             }
@@ -235,6 +256,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 212",
               "quote": "the Harlow lateral line"
             }
@@ -250,6 +273,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 214",
               "quote": "owned by the Harlow Gas Co."
             }
@@ -289,6 +314,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-5",
               "quote": "\"12 IN.\""
@@ -305,6 +331,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -318,6 +346,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. D-5"
             }
@@ -332,6 +361,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-5"
             }
@@ -347,6 +377,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-5",
               "file": "traces/1937/base.gpkg"
@@ -386,6 +417,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-6",
               "quote": "\"12 IN.\""
@@ -402,6 +434,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -415,6 +449,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-6"
             }
@@ -429,6 +464,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-6"
             }
@@ -444,6 +480,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-6",
               "file": "traces/1937/base.gpkg"
@@ -486,6 +523,7 @@
               "citation": {
                 "source": "Trunk gas lines map, 1937",
                 "role": "states",
+                "sourceKind": "map_sheet",
                 "asOf": "1937",
                 "locator": "grid ref. F-7",
                 "quote": "\"12 IN.\""
@@ -508,6 +546,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. F-7"
             }
@@ -522,6 +561,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. F-7"
             }
@@ -537,6 +577,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. F-7",
               "file": "traces/1937/base.gpkg"
@@ -576,6 +617,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-6",
               "quote": "\"12 IN.\""
@@ -592,6 +634,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -605,6 +649,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. E-6"
             }
@@ -619,6 +664,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-6"
             }
@@ -634,6 +680,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-6",
               "file": "traces/1937/base.gpkg"
@@ -672,6 +719,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-8",
               "quote": "\"12 IN.\""
@@ -694,6 +742,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-8"
             }
@@ -708,6 +757,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-8"
             }
@@ -723,6 +773,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-8",
               "file": "traces/1937/base.gpkg"
@@ -761,6 +812,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-9",
               "quote": "\"8 IN.\""
@@ -777,6 +829,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -790,6 +844,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-9"
             }
@@ -804,6 +859,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-9"
             }
@@ -819,6 +875,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-9",
               "file": "traces/1937/base.gpkg"
@@ -857,6 +914,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-8",
               "quote": "\"10 IN.\""
@@ -873,6 +931,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -886,6 +946,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. B-8"
             }
@@ -908,6 +969,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-8",
               "file": "traces/1937/base.gpkg"
@@ -941,6 +1003,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. B-8",
               "file": "traces/1931/base.gpkg"
@@ -948,6 +1011,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_omits",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-8",
               "file": "traces/1931_1937/removed.gpkg"
@@ -979,6 +1043,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. C-9",
               "quote": "\"10 IN.\""
@@ -1001,6 +1066,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. C-9"
             }
@@ -1015,6 +1081,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. C-9"
             }
@@ -1030,6 +1097,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. C-9",
               "file": "traces/1937/base.gpkg"
@@ -1063,6 +1131,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. C-9",
               "file": "traces/1931/base.gpkg"
@@ -1070,6 +1139,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_omits",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. C-9",
               "file": "traces/1931_1937/removed.gpkg"
@@ -1109,6 +1179,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -1122,6 +1194,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-10"
             }
@@ -1136,6 +1209,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-10"
             }
@@ -1151,6 +1225,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-10",
               "file": "traces/1937/base.gpkg"
@@ -1189,6 +1264,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. A-7",
               "quote": "\"10 IN.\""
@@ -1211,6 +1287,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. A-7"
             }
@@ -1225,6 +1302,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. A-7"
             }
@@ -1240,6 +1318,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. A-7",
               "file": "traces/1937/base.gpkg"
@@ -1279,6 +1358,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. F-10",
               "quote": "\"16 IN.\""
@@ -1295,6 +1375,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -1308,6 +1390,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. F-10"
             }
@@ -1322,6 +1405,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. F-10"
             }
@@ -1337,6 +1421,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. F-10",
               "file": "traces/1937/base.gpkg"
@@ -1375,6 +1460,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-10",
               "quote": "\"16 IN.\""
@@ -1391,6 +1477,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -1404,6 +1492,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. H-10"
             }
@@ -1418,6 +1507,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-10"
             }
@@ -1433,6 +1523,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-10",
               "file": "traces/1937/base.gpkg"
@@ -1471,6 +1562,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-9",
               "quote": "\"16 IN.\""
@@ -1487,6 +1579,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -1500,6 +1594,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. H-9"
             }
@@ -1514,6 +1609,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-9"
             }
@@ -1529,6 +1625,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-9",
               "file": "traces/1937/base.gpkg"
@@ -1567,6 +1664,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-8",
               "quote": "\"16 IN.\""
@@ -1583,6 +1681,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -1596,6 +1696,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. H-8"
             }
@@ -1610,6 +1711,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-8"
             }
@@ -1625,6 +1727,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-8",
               "file": "traces/1937/base.gpkg"
@@ -1663,6 +1766,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-7",
               "quote": "\"16 IN.\""
@@ -1679,6 +1783,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -1692,6 +1798,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. H-7"
             }
@@ -1706,6 +1813,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-7"
             }
@@ -1721,6 +1829,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-7",
               "file": "traces/1937/base.gpkg"
@@ -1759,6 +1868,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-10",
               "quote": "\"16 IN.\""
@@ -1775,6 +1885,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -1788,6 +1900,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. G-10"
             }
@@ -1802,6 +1915,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-10"
             }
@@ -1817,6 +1931,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-10",
               "file": "traces/1937/base.gpkg"
@@ -1855,6 +1970,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. J-6",
               "quote": "\"16 IN.\""
@@ -1871,6 +1987,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -1884,6 +2002,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. J-6"
             }
@@ -1898,6 +2017,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. J-6"
             }
@@ -1913,6 +2033,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. J-6",
               "file": "traces/1937/base.gpkg"
@@ -1951,6 +2072,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. I-5",
               "quote": "\"16 IN.\""
@@ -1967,6 +2089,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -1980,6 +2104,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. I-5"
             }
@@ -1994,6 +2119,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. I-5"
             }
@@ -2009,6 +2135,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. I-5",
               "file": "traces/1937/base.gpkg"
@@ -2047,6 +2174,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. K-8",
               "quote": "\"8 IN.\""
@@ -2063,6 +2191,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -2076,6 +2206,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. K-8"
             }
@@ -2090,6 +2221,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. K-8"
             }
@@ -2105,6 +2237,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. K-8",
               "file": "traces/1937/base.gpkg"
@@ -2157,6 +2290,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-6"
             }
@@ -2171,6 +2305,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. H-6"
             }
@@ -2229,6 +2364,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. I-7"
             }
@@ -2243,6 +2379,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. I-7"
             }
@@ -2287,6 +2424,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-4",
               "quote": "\"6 IN.\""
@@ -2309,6 +2447,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-4"
             }
@@ -2323,6 +2462,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-4"
             }
@@ -2338,6 +2478,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-4",
               "file": "traces/1937/base.gpkg"
@@ -2384,6 +2525,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -2397,6 +2540,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. C-3"
             }
@@ -2411,6 +2555,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. C-3"
             }
@@ -2426,6 +2571,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. C-3",
               "file": "traces/1937/base.gpkg"
@@ -2465,6 +2611,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-3",
               "quote": "\"6 IN.\""
@@ -2481,6 +2628,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -2494,6 +2643,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-3"
             }
@@ -2508,6 +2658,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-3"
             }
@@ -2523,6 +2674,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-3",
               "file": "traces/1937/base.gpkg"
@@ -2561,6 +2713,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-3",
               "quote": "\"6 IN.\""
@@ -2577,6 +2730,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -2590,6 +2745,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-3"
             }
@@ -2604,6 +2760,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-3"
             }
@@ -2619,6 +2776,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-3",
               "file": "traces/1937/base.gpkg"
@@ -2657,6 +2815,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. A-5",
               "quote": "\"6 IN.\""
@@ -2679,6 +2838,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. A-5"
             }
@@ -2693,6 +2853,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. A-5"
             }
@@ -2708,6 +2869,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. A-5",
               "file": "traces/1937/base.gpkg"
@@ -2746,6 +2908,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. F-4",
               "quote": "\"8 IN.\""
@@ -2762,6 +2925,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -2775,6 +2940,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. F-4"
             }
@@ -2789,6 +2955,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. F-4"
             }
@@ -2804,6 +2971,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. F-4",
               "file": "traces/1937/base.gpkg"
@@ -2842,6 +3010,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-3",
               "quote": "\"8 IN.\""
@@ -2858,6 +3027,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -2871,6 +3042,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-3"
             }
@@ -2885,6 +3057,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-3"
             }
@@ -2900,6 +3073,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-3",
               "file": "traces/1937/base.gpkg"
@@ -2938,6 +3112,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-4",
               "quote": "\"8 IN.\""
@@ -2954,6 +3129,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -2967,6 +3144,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-4"
             }
@@ -2981,6 +3159,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-4"
             }
@@ -2996,6 +3175,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-4",
               "file": "traces/1937/base.gpkg"
@@ -3034,6 +3214,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-8",
               "quote": "\"8 IN.\""
@@ -3050,6 +3231,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -3063,6 +3246,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-8"
             }
@@ -3077,6 +3261,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-8"
             }
@@ -3092,6 +3277,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-8",
               "file": "traces/1937/base.gpkg"
@@ -3131,6 +3317,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-10",
               "quote": "\"8 IN.\""
@@ -3153,6 +3340,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-10"
             }
@@ -3167,6 +3355,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-10"
             }
@@ -3182,6 +3371,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. B-10",
               "file": "traces/1937/base.gpkg"
@@ -3220,6 +3410,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "states",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-8",
               "quote": "\"8 IN.\""
@@ -3236,6 +3427,8 @@
             {
               "source": "Plains Gas Review, 1936",
               "role": "states",
+              "sourceKind": "journal",
+              "url": "https://example.org/plains-gas-review/1936",
               "locator": "p. 215"
             }
           ],
@@ -3249,6 +3442,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-8"
             }
@@ -3263,6 +3457,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-8"
             }
@@ -3278,6 +3473,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. D-8",
               "file": "traces/1937/base.gpkg"
@@ -3330,6 +3526,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. J-5"
             }
@@ -3344,6 +3541,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. J-5"
             }
@@ -3359,6 +3557,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. J-5",
               "file": "traces/1937/base.gpkg"
@@ -3419,6 +3618,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-4"
             }
@@ -3433,6 +3633,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-4"
             }
@@ -3448,6 +3649,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. G-4",
               "file": "traces/1937/base.gpkg"
@@ -3508,6 +3710,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. A-9"
             }
@@ -3522,6 +3725,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. A-9"
             }
@@ -3588,6 +3792,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-11"
             }
@@ -3602,6 +3807,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-11"
             }
@@ -3617,6 +3823,7 @@
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. E-11",
               "file": "traces/1937/base.gpkg"
@@ -3670,6 +3877,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. F-7"
             }
@@ -3684,12 +3892,14 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. F-7"
             },
             {
               "source": "Trunk gas lines map, 1937",
               "role": "map_omits",
+              "sourceKind": "map_sheet",
               "asOf": "1937",
               "locator": "grid ref. F-7"
             }
@@ -3706,6 +3916,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. F-7",
               "file": "traces/1931/base.gpkg"
@@ -3758,6 +3969,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. E-9"
             }
@@ -3772,6 +3984,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. E-9"
             }
@@ -3787,6 +4000,7 @@
             {
               "source": "Trunk gas lines map, 1931",
               "role": "map_shows",
+              "sourceKind": "map_sheet",
               "asOf": "1931",
               "locator": "grid ref. E-9",
               "file": "traces/1931/base.gpkg"

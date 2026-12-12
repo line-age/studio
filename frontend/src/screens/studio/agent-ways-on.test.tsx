@@ -117,7 +117,7 @@ async function open() {
   })
   const user = userEvent.setup()
   await user.click(screen.getByRole("button", { name: /^Agent/ }))
-  return { user, agent: screen.getByRole("complementary", { name: "agent" }) }
+  return { user, agent: screen.getByRole("complementary", { name: "Agent" }) }
 }
 
 beforeEach(() => {

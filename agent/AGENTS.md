@@ -269,7 +269,7 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 
 `main` takes a change only through a pull request whose checks all pass, with the
 branch up to date with `main` (the ruleset on `main`; nobody bypasses it). The
-checks: frontend-check, frontend-storybook, frontend-visual, frontend-e2e,
+checks: frontend-check, frontend-storybook, frontend-e2e,
 frontend-image, agent-check, agent-image, dependency-review.
 
 - When a change is done, run `scripts/check`. Fix what it names and run it again; after

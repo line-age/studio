@@ -198,7 +198,7 @@ export function FiltersPanel({ onBack }: { onBack: () => void }) {
                     }
                   />
                 }
-                label="Needs your decision"
+                label="Proposals waiting"
                 count={counts.needsDecision}
                 selected={s.needsDecisionOnly}
               />
@@ -227,7 +227,7 @@ export function FiltersPanel({ onBack }: { onBack: () => void }) {
           >
             <MultiPick
               noun="editions"
-              placeholder="Type to find an edition…"
+              one="edition"
               options={editions}
               value={s.firstSeenEditions}
               onChange={s.setFirstSeenEditions}
@@ -244,7 +244,7 @@ export function FiltersPanel({ onBack }: { onBack: () => void }) {
           >
             <MultiPick
               noun="tracers"
-              placeholder="Type to find a tracer…"
+              one="tracer"
               options={tracers}
               value={s.tracers}
               onChange={s.setTracers}
@@ -261,6 +261,7 @@ export function FiltersPanel({ onBack }: { onBack: () => void }) {
           >
             <MultiPick
               noun="states"
+              one="state"
               options={states}
               value={s.states}
               onChange={s.setStates}
@@ -314,6 +315,7 @@ export function FiltersPanel({ onBack }: { onBack: () => void }) {
             ) : (
               <MultiPick
                 noun="companies"
+                one="company"
                 options={companies}
                 value={s.companies}
                 onChange={s.setCompanies}
@@ -344,6 +346,7 @@ export function FiltersPanel({ onBack }: { onBack: () => void }) {
             ) : diameters.length > LONG_LIST ? (
               <MultiPick
                 noun={size.words}
+                one={size.attribute.toLowerCase()}
                 options={diameters}
                 value={s.diameters}
                 onChange={s.setDiameters}

@@ -25,6 +25,9 @@ async function renderTree() {
             openPanel: () => {},
             togglePanel: () => {},
             toggleOpen: () => {},
+            shown: true,
+            rightShown: true,
+            keep: () => {},
           }}
         >
           <StudioDataProvider network={network}>

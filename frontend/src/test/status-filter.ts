@@ -16,7 +16,7 @@ async function inFilters<T>(read: (group: HTMLElement) => Promise<T> | T) {
   return result
 }
 
-/** The count beside a status, "All" or "Needs your decision". */
+/** The count beside a status, "All" or "Proposals waiting". */
 export function statusCount(name: string): Promise<number> {
   return inFilters((group) => {
     const row = within(group).getByText(name).closest("label")!
@@ -24,7 +24,7 @@ export function statusCount(name: string): Promise<number> {
   })
 }
 
-/** Chooses a status ("All" takes it off) or turns "Needs your decision". */
+/** Chooses a status ("All" takes it off) or turns "Proposals waiting". */
 export function pickStatus(name: string): Promise<void> {
   return inFilters(async (group) => {
     const row = within(group).getByText(name).closest("label")!

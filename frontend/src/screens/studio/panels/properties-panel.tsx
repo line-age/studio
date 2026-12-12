@@ -26,7 +26,12 @@ import {
   type SelectionGroup,
   summaryProgress,
 } from "@/data/derive"
-import { citedCount, PIPELINE_ROW, proposedEndsFor } from "@/data/evidence"
+import {
+  citedCount,
+  PIPELINE_ROW,
+  proposedEndsFor,
+  valueWords,
+} from "@/data/evidence"
 import { useSectionDetail } from "@/data/detail-store"
 import type { Geometry, Section, SectionLink } from "@/data/schema"
 import { Button } from "@/components/ui/button"
@@ -38,14 +43,15 @@ import { useSectionChanges } from "../pipeline-actions"
 import {
   useCriteria,
   useRevealSection,
-  useSelectionGroups,
+  usePanelGroups,
   useStudioData,
 } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
+import { PipelineClaims } from "./pipeline-claims"
 
 export function PropertiesPanel() {
-  const groups = useSelectionGroups()
+  const groups = usePanelGroups()
 
   if (groups.length === 0) {
     return (
@@ -76,7 +82,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
   const select = useStudio((s) => s.select)
   const focusSection = useStudio((s) => s.focusSection)
   const toggleSelected = useStudio((s) => s.toggleSelected)
-  const offerAgent = useStudio((s) => s.offerAgent)
+  const keepReading = useStudio((s) => s.keepReading)
   const selectAttribute = useStudio((s) => s.selectAttribute)
   const openCitation = useStudio((s) => s.openCitation)
   const toggleExpanded = useStudio((s) => s.toggleExpanded)
@@ -130,11 +136,12 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
     !multi && groups[0].whole && single.kind === "proposed"
       ? summaryProgress(single, "long")
       : undefined
-  // A box changes the selection, so it offers the Agent, as on the map.
+  // A box changes the selection, so it offers the Agent, as on the map. The
+  // panel keeps listing what it lists: reading is not selecting (B4).
   const check = (section: Section) => {
     pickedInTree.current = true
     toggleSelected([section.id])
-    offerAgent()
+    keepReading(allIds)
   }
 
   // Reading is not selecting: a click opens the section (or closes the one
@@ -171,6 +178,9 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
     : allSections[0]?.id
 
   const unnamed = !multi && single.pipeline?.name === null
+  // One place for a pipeline's facts: here, above its sections, when one
+  // pipeline is chosen (B6). An edition's group has none of its own.
+  const ownFacts = multi ? null : (single.pipeline ?? null)
 
   return (
     <>
@@ -210,16 +220,32 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
           </span>
         )}
       </PanelHeader>
+      {ownFacts && (
+        <div
+          role="group"
+          aria-label={`Claims about ${single.name}`}
+          className="shrink-0"
+        >
+          <ListHeader label={w.Line} selection={null} />
+          <PipelineClaims pipeline={ownFacts} className="pl-3" />
+        </div>
+      )}
       {/* The one count of the panel: how many of its sections are selected
           (the owner, 2026-11-29: one count is enough). */}
       <ListHeader
         label="Sections"
         trailing={`${formatCount(checkedCount)} of ${formatCount(allIds.length)} selected`}
-        selection={checkedCount === allIds.length ? "checked" : "indeterminate"}
+        selection={
+          checkedCount === 0
+            ? "unchecked"
+            : checkedCount === allIds.length
+              ? "checked"
+              : "indeterminate"
+        }
         selectionLabel="Select all sections"
         onSelectionChange={() => {
           select(checkedCount === allIds.length ? [] : allIds)
-          offerAgent()
+          keepReading(allIds)
         }}
       />
       <div
@@ -265,9 +291,23 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
               return (
                 <Fragment key={section.id}>
                   <AddToAgentMenu
-                    changes={sectionChanges(
-                      isChecked(section.id) ? [...selection] : [section.id]
-                    )}
+                    changes={[
+                      // One section out of many, without unticking the rest.
+                      ...(selection.size === 1 && isChecked(section.id)
+                        ? []
+                        : [
+                            {
+                              label: "Select only this",
+                              onSelect: () => {
+                                select([section.id])
+                                keepReading(allIds)
+                              },
+                            },
+                          ]),
+                      ...sectionChanges(
+                        isChecked(section.id) ? [...selection] : [section.id]
+                      ),
+                    ]}
                     items={
                       targetIds
                         ? attachments
@@ -327,7 +367,9 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
                       onCheck={() => check(section)}
                       trailing={null}
                       checkLabel={`Select ${sectionLabel(section)}`}
+                      more={`More for ${sectionLabel(section)}`}
                       onToggle={() => toggleExpanded(section.id)}
+                      toggleLabel={`Claims of ${sectionLabel(section)}`}
                       onClick={() => pick(section)}
                       onKeyDown={(event) => onSectionKeyDown(event, section)}
                     />
@@ -349,9 +391,8 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
                           selected && selectedAttribute === PIPELINE_ROW
                         const choose = () => {
                           selectAttribute(section.id, PIPELINE_ROW, true)
-                          // Unknown with nothing proposed: nothing to show.
-                          if (pipeline || proposed.length > 0)
-                            openCitation(section.id, PIPELINE_ROW)
+                          // In none and none proposed, the window says so.
+                          openCitation(section.id, PIPELINE_ROW)
                         }
                         return (
                           <>
@@ -371,6 +412,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
                                 data-roving
                                 tabIndex={-1}
                                 label={w.Line}
+                                more={`More for ${w.Line}`}
                                 value={
                                   pipeline
                                     ? pipelineLabel(pipeline)
@@ -380,7 +422,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
                                 }
                                 proposals={pipeline ? 0 : proposed.length}
                                 selected={chosen}
-                                onClick={choose}
+                                onOpen={choose}
                                 onKeyDown={(event) => {
                                   if (isActivate(event)) {
                                     event.preventDefault()
@@ -514,10 +556,9 @@ function SectionClaimRows({
             value.attribute,
             ends.flatMap((end) => end.geometry ?? [])
           )
-          // A claim opens where it comes from; Unknown with nothing
-          // proposed has nothing to show (the owner, 2026-11-22).
-          if (value.value !== null || value.proposals + ends.length > 0)
-            openCitation(section.id, value.attribute)
+          // Every claim opens its window; an Unknown with nothing proposed
+          // says so there and offers Edit and Ask (plan 008, 1.5).
+          openCitation(section.id, value.attribute)
         }
         return (
           <AddToAgentMenu
@@ -546,7 +587,12 @@ function SectionClaimRows({
               data-roving
               tabIndex={-1}
               label={value.attribute}
-              value={value.value}
+              more={`More for ${value.attribute}`}
+              value={
+                value.value === null
+                  ? null
+                  : valueWords(value.attribute, value.value)
+              }
               notice={value.notice}
               sources={citedCount(claim?.citations)}
               sourcesLoading={status === "loading"}
@@ -555,7 +601,7 @@ function SectionClaimRows({
                 proposedEndsFor(section, value.attribute).length
               }
               selected={chosen}
-              onClick={choose}
+              onOpen={choose}
               onKeyDown={(event) => {
                 if (isActivate(event)) {
                   event.preventDefault()

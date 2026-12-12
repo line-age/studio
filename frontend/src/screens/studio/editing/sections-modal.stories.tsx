@@ -60,9 +60,7 @@ export const Opened: Story = {
   beforeEach: drafting(draftOf("p-1")),
   play: async () => {
     await expect(await dialog()).toHaveTextContent("Sections of North line")
-    await expect(
-      screen.getByRole("button", { name: "Save changes" })
-    ).toBeDisabled()
+    await expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
   },
 }
 
@@ -72,6 +70,22 @@ export const Empty: Story = {
   beforeEach: drafting(draftOf("p-3")),
   play: async () => {
     await expect(await dialog()).toHaveTextContent("No sections yet.")
+  },
+}
+
+/** A search that finds no section says so, never a silent field. */
+export const NothingFound: Story = {
+  name: "Nothing found",
+  beforeEach: drafting(draftOf("p-1")),
+  play: async ({ userEvent }) => {
+    await dialog()
+    await userEvent.type(
+      screen.getByRole("combobox", { name: "Add a section: code or name" }),
+      "zz"
+    )
+    // The window may still be opening: wait until the line can be seen.
+    const empty = await screen.findByText("Nothing matches “zz”.")
+    await waitFor(() => expect(empty).toBeVisible())
   },
 }
 
@@ -118,7 +132,7 @@ export const Saving: Story = {
   },
   play: async ({ userEvent }) => {
     await dialog()
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+    await userEvent.click(screen.getByRole("button", { name: "Save" }))
     // The action keeps the focus while it saves, so focus stays in the window.
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Saving" })).toHaveFocus()
@@ -141,7 +155,7 @@ export const NotSaved: Story = {
   },
   play: async ({ userEvent }) => {
     await dialog()
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+    await userEvent.click(screen.getByRole("button", { name: "Save" }))
     await expect(await screen.findByRole("alert")).toHaveTextContent(
       "The connection dropped. Try again."
     )

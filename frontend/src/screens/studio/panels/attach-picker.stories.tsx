@@ -66,12 +66,12 @@ export const Finding: Story = {
   },
 }
 
-/** Nothing goes by that name: the list says so. */
+/** Nothing goes by what was typed: the list says so, repeating it. */
 export const NothingFound: Story = {
   name: "Nothing found",
   play: async ({ userEvent }) => {
     await userEvent.type(await box(), "zz")
-    const empty = await screen.findByText("Nothing goes by that name.")
+    const empty = await screen.findByText("Nothing matches “zz”.")
     await waitFor(() => expect(empty).toBeVisible())
   },
 }

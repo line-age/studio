@@ -6,7 +6,7 @@ import { parseNetwork } from "@/data/schema"
 import { evidenceNetwork } from "@/test/network"
 
 import { StudioScreen } from "./studio-screen"
-import { useCamera, useStudio } from "./studio-store"
+import { agentBarShown, useCamera, useStudio } from "./studio-store"
 
 /*
  * Asking the Agent about what is on screen. Every question only reads; the
@@ -66,11 +66,11 @@ async function open() {
   return userEvent.setup()
 }
 
-const agent = () => screen.getByRole("complementary", { name: "agent" })
+const agent = () => screen.getByRole("complementary", { name: "Agent" })
 const message = () => within(agent()).getByRole("textbox")
 
 async function openSection(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("option", { name: /North line/ }))
+  await user.click(screen.getByRole("treeitem", { name: /North line/ }))
   await user.click(screen.getByRole("treeitem", { name: /Birch to Cedar/ }))
   return within(screen.getByRole("group", { name: "Claims of Birch to Cedar" }))
 }
@@ -93,17 +93,42 @@ beforeEach(() => {
 describe("asking the Agent", () => {
   it("offers Edit, then Edit selected, then Ask, on a section row", async () => {
     const user = await open()
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     const section = screen.getByRole("treeitem", { name: /Birch to Cedar/ })
     // The row is ticked with its pipeline, so the changes are the selection's,
-    // under the Edit items (Figma 472:17496).
+    // under the Edit items (Figma 472:17496); one of several can be picked
+    // alone without unticking the rest (B4).
     expect(await menu(user, section)).toEqual([
       "Edit",
       "Edit selected (2)",
+      "Select only this",
       "Make pipeline",
       "Add to a pipeline",
       "Ask",
     ])
+  })
+
+  it("opens the same menu from a row's ⋮ as from a right-click", async () => {
+    const user = await open()
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    const section = screen.getByRole("treeitem", { name: /Birch to Cedar/ })
+    const byRightClick = await menu(user, section)
+    await user.keyboard("{Escape}")
+    // The menu can be found by looking, not only by a right-click (A4).
+    await user.click(
+      within(section).getByRole("button", { name: "More for Birch to Cedar" })
+    )
+    expect(
+      (await screen.findAllByRole("menuitem")).map((i) => i.textContent)
+    ).toEqual(byRightClick)
+    await user.keyboard("{Escape}")
+    // The list's pipeline rows have one too.
+    expect(
+      within(screen.getByRole("treeitem", { name: /North line/ })).getByRole(
+        "button",
+        { name: "More for North line" }
+      )
+    ).toHaveAttribute("aria-haspopup", "menu")
   })
 
   it("picks a section to attach with # or the attach button", async () => {
@@ -137,30 +162,28 @@ describe("asking the Agent", () => {
 
   it("offers the Agent for a selection made in the list", async () => {
     const user = await open()
-    await user.click(screen.getByRole("option", { name: /North line/ }))
-    const { selection, agentBar } = useStudio.getState()
-    expect(selection.size).toBeGreaterThan(0)
-    expect(agentBar).toBe(selection)
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    const s = useStudio.getState()
+    expect(s.selection.size).toBeGreaterThan(0)
+    expect(agentBarShown(s)).toBe(true)
   })
 
   it("offers the Agent for a selection made with the boxes", async () => {
     const user = await open()
     // A section's box in the properties panel.
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     await user.click(
       screen.getByRole("checkbox", { name: "Select Birch to Cedar" })
     )
-    let { selection, agentBar } = useStudio.getState()
-    expect([...selection]).toEqual(["s-1"])
-    expect(agentBar).toBe(selection)
+    expect([...useStudio.getState().selection]).toEqual(["s-1"])
+    expect(agentBarShown(useStudio.getState())).toBe(true)
     // A row's box in the list.
     useStudio.getState().dismissAgentBar()
     await user.click(
       screen.getByRole("checkbox", { name: "Select South line" })
     )
-    ;({ selection, agentBar } = useStudio.getState())
-    expect(selection.has("s-3")).toBe(true)
-    expect(agentBar).toBe(selection)
+    expect(useStudio.getState().selection.has("s-3")).toBe(true)
+    expect(agentBarShown(useStudio.getState())).toBe(true)
   })
 
   it("offers Edit and Ask on a claim; Edit opens that section's Edit window", async () => {
@@ -258,8 +281,7 @@ describe("asking the Agent", () => {
 
   it("attaches a pipeline's own claim and a source by right click", async () => {
     const user = await open()
-    screen.getByRole("option", { name: /North line/ }).focus()
-    await user.keyboard("{ArrowRight}")
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     const own = screen.getByRole("group", { name: "Claims about North line" })
     const owner = within(own).getAllByText("Owner")[1].closest("div")!
     await menu(user, owner)

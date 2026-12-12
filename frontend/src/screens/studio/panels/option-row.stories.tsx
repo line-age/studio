@@ -12,7 +12,7 @@ const meta = {
   component: OptionRow,
   args: {
     control: <Checkbox />,
-    label: "Needs your decision",
+    label: "Proposals waiting",
     count: 1234,
     selected: false,
   },
@@ -26,7 +26,7 @@ export const NotChosen: Story = {
   name: "Not chosen",
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("checkbox", { name: /Needs your decision/ })
+      canvas.getByRole("checkbox", { name: /Proposals waiting/ })
     ).not.toBeChecked()
     await expect(canvas.getByText("1,234")).toBeVisible()
   },
@@ -37,7 +37,7 @@ export const Chosen: Story = {
   args: { control: <Checkbox checked />, selected: true },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("checkbox", { name: /Needs your decision/ })
+      canvas.getByRole("checkbox", { name: /Proposals waiting/ })
     ).toBeChecked()
   },
 }

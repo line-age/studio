@@ -27,8 +27,9 @@ import { AddToAgentMenu, useSelectionAttachments } from "../add-to-agent"
 import { useSectionChanges } from "../pipeline-actions"
 import { useLeftPanel } from "../left-panel-context"
 import { useCriteria, useSelectionGroups, useStudioData } from "../studio-data"
-import { useCamera, useStudio } from "../studio-store"
+import { agentBarShown, useCamera, useStudio } from "../studio-store"
 import { linesInLoop, type Point } from "./lasso"
+import { solidStateBoundaries } from "./map-basemap"
 import { readMapColors } from "./map-colors"
 import {
   addKeyName,
@@ -60,6 +61,8 @@ const REFIT_WINDOW = 800
 
 /** Dash patterns are in units of the line width. Dotted needs round caps. */
 const DASHED = [4, 3]
+/** A section Pick will remove: red, at half strength (B13). */
+const REMOVED_OPACITY = 0.5
 
 type Feature = SectionFeature
 
@@ -122,13 +125,10 @@ export function StudioMap({ token }: { token: string }) {
   // The loop being drawn with the Lasso, in screen pixels.
   const [loop, setLoop] = useState<Point[] | null>(null)
   const loopRef = useRef<Point[] | null>(null)
-  // The bar at the top of the map offers the Agent for the selection just
-  // made, until it changes (see AgentBar).
-  const bar = useStudio((s) => s.agentBar)
-  const offerAgent = useStudio((s) => s.offerAgent)
+  // The bar at the top of the map offers the Agent for the selection,
+  // until it is put away (see AgentBar).
+  const barShown = useStudio(agentBarShown)
   const dismissAgentBar = useStudio((s) => s.dismissAgentBar)
-  // The hint sits under the bar while the bar shows.
-  const barShown = bar !== null && bar === selected
   // A click can follow the release that ends a loop; it must not select.
   const skipClick = useRef(false)
   const setView = useStudio((s) => s.setView)
@@ -325,7 +325,6 @@ export function StudioMap({ token }: { token: string }) {
     // Nothing caught changes nothing; the Lasso stays in hand to try again.
     if (caught.length === 0) return
     select(shift ? [...new Set([...selected, ...caught])] : caught)
-    offerAgent()
     setTool("select")
   }
   const finishRef = useRef(finishLoop)
@@ -347,7 +346,7 @@ export function StudioMap({ token }: { token: string }) {
       if (event.key === "Escape") {
         if (loopRef.current) cancelLoop()
         else if (useStudio.getState().editing?.kind === "sections") return
-        else if (bar) dismissAgentBar()
+        else if (barShown) dismissAgentBar()
         else setTool("select")
       } else if (event.key === "v" || event.key === "V") setTool("select")
       else if (event.key === "l" || event.key === "L") setTool("lasso")
@@ -359,7 +358,7 @@ export function StudioMap({ token }: { token: string }) {
       window.removeEventListener("keydown", onKeyDown)
       window.removeEventListener("mouseup", onMouseUp)
     }
-  }, [bar, dismissAgentBar, setTool])
+  }, [barShown, dismissAgentBar, setTool])
 
   const onMouseDown = (event: MapMouseEvent) => {
     const { button, ctrlKey } = event.originalEvent
@@ -390,18 +389,15 @@ export function StudioMap({ token }: { token: string }) {
       empty: selected.size === 0,
     })
     if (action === "nothing") return
-    dismissAgentBar()
     if (action === "step-back" || id === null) {
       stepBack(groups.flatMap((g) => g.summary.sections.map((s) => s.id)))
       return
     }
     if (action === "select-one") selectSection(id)
     else toggleSelected([id])
-    // Every selection made on the map offers the Agent.
     const selection = useStudio.getState().selection
     // Of several, the one just added is the one opened on the right.
     if (selection.size > 1 && selection.has(id)) focusSection(id)
-    offerAgent()
   }
 
   const onMouseMove = (event: MapMouseEvent) => {
@@ -439,8 +435,9 @@ export function StudioMap({ token }: { token: string }) {
     peekAnchor
   )
 
-  // While picking, blue is what the clicks added and faint what they will
-  // remove (never dashed: dashed means proposed).
+  // While picking, blue is what the clicks added and faint red what they
+  // will remove (B13: grey was the dimmed rest; never dashed, which means
+  // proposed).
   const selectedFilter = useMemo(
     () => [
       "in",
@@ -469,13 +466,13 @@ export function StudioMap({ token }: { token: string }) {
     ],
     [draft, network]
   )
-  const lineOpacity: ExpressionSpecification | number = draft
-    ? ["case", focusFilter, 1, 0.35]
-    : 1
   const removedFilter = useMemo(
     () => ["in", ["get", "id"], ["literal", draft ? [...draft.remove] : []]],
     [draft]
   )
+  const lineOpacity: ExpressionSpecification | number = draft
+    ? ["case", removedFilter, REMOVED_OPACITY, focusFilter, 1, 0.35]
+    : 1
   const hoverLabel = (() => {
     if (!draft || !hoveredId || !pointer) return null
     const section = network.sections.find((s) => s.id === hoveredId)
@@ -564,11 +561,7 @@ export function StudioMap({ token }: { token: string }) {
               event.stopPropagation()
               const { clientX, clientY } = event
               const target = event.currentTarget
-              flushSync(() => {
-                dismissAgentBar()
-                selectSection(hoveredId)
-              })
-              offerAgent()
+              flushSync(() => selectSection(hoveredId))
               target.dispatchEvent(
                 new MouseEvent("contextmenu", {
                   bubbles: true,
@@ -598,7 +591,10 @@ export function StudioMap({ token }: { token: string }) {
               pitchWithRotate={false}
               touchPitch={false}
               trackResize={false}
-              onLoad={report}
+              onLoad={(event) => {
+                solidStateBoundaries(event.target)
+                report(event)
+              }}
               onMoveStart={() => setMoving(true)}
               onMoveEnd={(event) => {
                 setMoving(false)
@@ -693,7 +689,7 @@ export function StudioMap({ token }: { token: string }) {
                     "line-color": [
                       "case",
                       removedFilter,
-                      colors.ghost,
+                      colors.removed,
                       selectedFilter,
                       colors.selected,
                       colors.line,
@@ -782,18 +778,6 @@ export function StudioMap({ token }: { token: string }) {
         </p>
       )}
 
-      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
-        <div data-tour="tools" className="pointer-events-auto">
-          <ToolPalette
-            value={tool}
-            only={TOOLS}
-            onValueChange={(next) => {
-              if (next === "select" || next === "lasso") setTool(next)
-            }}
-          />
-        </div>
-      </div>
-
       <div className="absolute top-3 right-3 flex flex-col gap-2">
         <MapControl>
           <Button
@@ -841,6 +825,19 @@ export function StudioMap({ token }: { token: string }) {
             <Icon name="north" />
           </Button>
         </MapControl>
+      </div>
+
+      {/* After the controls at the top right, so Tab reaches them first. */}
+      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
+        <div data-tour="tools" className="pointer-events-auto">
+          <ToolPalette
+            value={tool}
+            only={TOOLS}
+            onValueChange={(next) => {
+              if (next === "select" || next === "lasso") setTool(next)
+            }}
+          />
+        </div>
       </div>
     </div>
   )

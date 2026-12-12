@@ -33,7 +33,7 @@ export function FollowMapToggle() {
                 paused ? "Paused while the table is open" : undefined
               }
               data-paused={paused || undefined}
-              className="aria-pressed:bg-selected aria-pressed:text-selected-foreground data-paused:bg-transparent data-paused:text-muted-foreground data-paused:outline-1 data-paused:-outline-offset-4 data-paused:outline-border data-paused:outline-dashed"
+              className="aria-pressed:bg-accent aria-pressed:text-accent-foreground data-paused:bg-transparent data-paused:text-muted-foreground data-paused:outline-1 data-paused:-outline-offset-4 data-paused:outline-border data-paused:outline-dashed"
               onClick={() => setOn(!on)}
             >
               <Icon name="in-view" />

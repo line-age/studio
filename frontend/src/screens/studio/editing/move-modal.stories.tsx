@@ -29,9 +29,7 @@ export const MoveOne: Story = {
   play: async () => {
     const modal = await dialog()
     await expect(modal).toHaveTextContent("Move Alder to Birch")
-    await expect(
-      screen.getByRole("button", { name: "Move 1 section" })
-    ).toBeDisabled()
+    await expect(screen.getByRole("button", { name: "Move" })).toBeDisabled()
   },
 }
 
@@ -67,7 +65,7 @@ export const NothingFound: Story = {
       "zz"
     )
     await expect(
-      await screen.findByText("No pipeline matches.")
+      await screen.findByText("Nothing matches “zz”.")
     ).toBeInTheDocument()
   },
 }
@@ -82,9 +80,7 @@ export const Chosen: Story = {
     await expect(
       screen.getByText("Will move 1 section to South line")
     ).toBeInTheDocument()
-    await expect(
-      screen.getByRole("button", { name: "Move 1 section" })
-    ).toBeEnabled()
+    await expect(screen.getByRole("button", { name: "Move" })).toBeEnabled()
   },
 }
 
@@ -113,7 +109,7 @@ export const Saving: Story = {
     await userEvent.click(
       screen.getByRole("radio", { name: "South line · P-002" })
     )
-    await userEvent.click(screen.getByRole("button", { name: "Add 1 section" }))
+    await userEvent.click(screen.getByRole("button", { name: "Add" }))
     await waitFor(() =>
       expect(screen.getByRole("dialog")).toHaveTextContent("Saving")
     )
@@ -134,7 +130,7 @@ export const NotSaved: Story = {
     await userEvent.click(
       screen.getByRole("radio", { name: "South line · P-002" })
     )
-    await userEvent.click(screen.getByRole("button", { name: "Add 1 section" }))
+    await userEvent.click(screen.getByRole("button", { name: "Add" }))
     await expect(await screen.findByRole("alert")).toHaveTextContent(
       "Couldn't save. Nothing was changed."
     )

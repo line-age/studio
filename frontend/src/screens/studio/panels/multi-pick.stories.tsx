@@ -16,7 +16,7 @@ const meta = {
   component: MultiPick,
   args: {
     noun: "editions",
-    placeholder: "Type to find an edition…",
+    one: "edition",
     options: [
       { name: "ed-1929", count: 664 },
       { name: "ed-1931", count: 266 },
@@ -48,7 +48,7 @@ export const Empty: Story = {
   play: async ({ canvas }) => {
     await expect(searchBox(canvas)).toHaveAttribute(
       "placeholder",
-      "Type to find an edition…"
+      "Find an edition…"
     )
   },
 }
@@ -112,7 +112,7 @@ export const NoMatch: Story = {
     await userEvent.type(searchBox(canvas), "1850")
     // The empty line shows once the list has filtered: wait for it to show.
     await waitFor(() =>
-      expect(screen.getByText("Nothing matches.")).toBeVisible()
+      expect(screen.getByText("Nothing matches “1850”.")).toBeVisible()
     )
   },
 }

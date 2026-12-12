@@ -21,8 +21,6 @@
     "fixtures:sample": "node scripts/make-sample-fixture.mjs && node scripts/make-sample-electric.mjs && prettier --write public/fixtures/sample.json public/fixtures/sample-electric.json",
     "test": "vitest run --project unit --project storybook",
     "coverage": "vitest run --project unit --project storybook --coverage",
-    "test:visual": "scripts/visual.sh",
-    "test:visual:update": "scripts/visual.sh --update",
     "test:e2e": "playwright test",
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build"

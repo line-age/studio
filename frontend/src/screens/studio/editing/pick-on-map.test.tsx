@@ -32,7 +32,7 @@ async function pickFromSections() {
     render(<StudioScreen />)
   })
   const user = userEvent.setup()
-  const row = screen.getByRole("option", { name: /North line/ })
+  const row = screen.getByRole("treeitem", { name: /North line/ })
   await user.pointer({ keys: "[MouseRight]", target: row })
   await user.click(await screen.findByRole("menuitem", { name: "Sections" }))
   await user.click(

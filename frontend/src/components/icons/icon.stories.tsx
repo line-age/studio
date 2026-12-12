@@ -43,6 +43,7 @@ const ICON_NAMES = [
   "panel-left",
   "panel-right",
   "sign-out",
+  "more",
 ] as const satisfies readonly IconName[]
 
 // An icon added to the set and not listed here fails the type check.

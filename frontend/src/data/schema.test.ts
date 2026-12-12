@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest"
 import { testNetwork } from "@/test/network"
 
 import sample from "../../public/fixtures/sample.json"
+import sampleElectric from "../../public/fixtures/sample-electric.json"
+import { sourceKindWords } from "./evidence"
 import { FixtureError, parseNetwork } from "./schema"
 
 const detailOf = (input: unknown): string => {
@@ -16,6 +18,18 @@ const detailOf = (input: unknown): string => {
 }
 
 describe("parseNetwork", () => {
+  it("names the kind of every source in the samples, so a card says Map or Journal", () => {
+    for (const data of [sample, sampleElectric]) {
+      const kinds = parseNetwork(data).sections.flatMap((s) =>
+        (s.claims ?? []).flatMap((c) =>
+          c.citations.map((ci) => sourceKindWords(ci.sourceKind))
+        )
+      )
+      expect(kinds.length).toBeGreaterThan(0)
+      expect(kinds.filter((kind) => kind === "Source")).toEqual([])
+    }
+  })
+
   it("accepts the sample fixture that ships with the app", () => {
     const network = parseNetwork(sample)
     expect(network.pipelines.length).toBeGreaterThan(0)

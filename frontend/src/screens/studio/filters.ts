@@ -119,7 +119,7 @@ export const FILTERS: readonly Filter[] = [
     isOn: (s) => s.needsDecisionOnly,
     off: { needsDecisionOnly: false },
     chip: () => ({
-      label: "Needs your decision",
+      label: "Proposals waiting",
       hint: "Only sections with a proposal waiting for a person.",
     }),
     criteria: (s) => ({ needsDecision: s.needsDecisionOnly }),

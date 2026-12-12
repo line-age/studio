@@ -1,5 +1,6 @@
-import { useId, useMemo } from "react"
+import { useId, useMemo, useState } from "react"
 
+import { emptyWords } from "@/components/empty-words"
 import { GroupLabel } from "@/components/group-label"
 import { Hint } from "@/components/hint"
 import { Icon } from "@/components/icons/icon"
@@ -18,7 +19,7 @@ import {
   useComboboxAnchor,
 } from "@/components/ui/combobox"
 import { Input } from "@/components/ui/input"
-import { formatCount } from "@/data/derive"
+import { findWords, formatCount } from "@/data/derive"
 import { cn } from "@/lib/utils"
 
 /*
@@ -73,7 +74,7 @@ export function OptionRow({
 }: {
   /** The box or radio that chooses it; the whole row is its label. */
   control: React.ReactNode
-  /** What the choice is: "Needs your decision". */
+  /** What the choice is: "Proposals waiting". */
   label: string
   /** How many sections it would leave, after the other filters. */
   count: number
@@ -149,16 +150,16 @@ export function CheckList({
 /** Many options: type to find one; the chosen ones stay as chips. */
 export function MultiPick({
   noun,
-  placeholder = `Search ${noun}`,
+  one,
   options,
   value,
   onChange,
   name = (option) => option,
 }: {
-  /** "companies", "states": for the search box and its empty line. */
+  /** "companies", "states": for the search box's name and its empty line. */
   noun: string
-  /** What the empty search box says. */
-  placeholder?: string
+  /** One of them, "company": the empty box says "Find a company…" (`findWords`). */
+  one: string
   /** Every option, by its key, with how many sections it would leave. */
   options: { name: string; count: number }[]
   /** The keys picked, shown as chips. */
@@ -169,6 +170,7 @@ export function MultiPick({
   name?: (option: string) => string
 }) {
   const anchor = useComboboxAnchor()
+  const [query, setQuery] = useState("")
   // The control takes an array of its own; one per new value, not per render.
   const chosen = useMemo(() => [...value], [value])
   const names = useMemo(() => options.map((o) => o.name), [options])
@@ -185,6 +187,7 @@ export function MultiPick({
       itemToStringLabel={name}
       value={chosen}
       onValueChange={(next) => onChange(next)}
+      onInputValueChange={setQuery}
     >
       <ComboboxChips ref={anchor} className="w-full">
         {/* A search, as Figma draws it: the glass before what is typed. */}
@@ -209,14 +212,14 @@ export function MultiPick({
                 name={`filter-${noun}`}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder={chosen.length === 0 ? placeholder : ""}
+                placeholder={chosen.length === 0 ? findWords(one) : ""}
               />
             </>
           )}
         </ComboboxValue>
       </ComboboxChips>
       <ComboboxContent anchor={anchor}>
-        <ComboboxEmpty>Nothing matches.</ComboboxEmpty>
+        <ComboboxEmpty>{emptyWords.noMatches(query)}</ComboboxEmpty>
         <ComboboxList aria-label={noun}>
           {(option: string) => (
             <ComboboxItem key={option} value={option}>

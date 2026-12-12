@@ -12,14 +12,14 @@ import { Disclosure } from "./disclosure"
 const meta = {
   title: "Parts/Disclosure",
   component: Disclosure,
-  args: { expanded: false, onToggle: fn() },
+  args: { expanded: false, onToggle: fn(), label: "Claims of Alder to Birch" },
 } satisfies Meta<typeof Disclosure>
 
 export default meta
 type Story = StoryObj<typeof meta>
 type Args = NonNullable<Story["args"]>
 
-/** Closed: points right. */
+/** Closed: points right, and says so to a screen reader. */
 export const Closed: Story = {}
 
 /** Reached by a click: open, pointing down. */
@@ -29,8 +29,13 @@ export const Open: Story = {
       expanded: !current.expanded,
     })),
   ],
-  play: async ({ canvasElement, userEvent, args }) => {
-    await userEvent.click(canvasElement.querySelector("span[aria-hidden]")!)
+  play: async ({ canvas, userEvent, args }) => {
+    const chevron = canvas.getByRole("button", {
+      name: "Claims of Alder to Birch",
+    })
+    await expect(chevron).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(chevron)
     await expect(args.onToggle).toHaveBeenCalledOnce()
+    await expect(chevron).toHaveAttribute("aria-expanded", "true")
   },
 }

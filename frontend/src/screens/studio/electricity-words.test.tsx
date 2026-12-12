@@ -59,7 +59,7 @@ async function open() {
   return userEvent.setup()
 }
 
-const line = () => screen.getByRole("option", { name: /Northgate/ })
+const line = () => screen.getByRole("treeitem", { name: /Northgate/ })
 const menuOf = async (
   user: ReturnType<typeof userEvent.setup>,
   target: HTMLElement
@@ -74,15 +74,12 @@ const close = async (user: ReturnType<typeof userEvent.setup>) => {
 }
 
 describe("on electricity", () => {
-  it("lists lines, and names the list for them", async () => {
+  it("lists lines, in the panel named Network as its rail item", async () => {
     await open()
     expect(screen.getByRole("button", { name: "Lines" })).toBeVisible()
     expect(screen.getByText("Proposed lines")).toBeVisible()
     expect(screen.getByText("Not in a line")).toBeVisible()
-    expect(document.querySelector("aside")).toHaveAttribute(
-      "aria-label",
-      "lines"
-    )
+    expect(screen.getByRole("complementary", { name: "Network" })).toBeVisible()
     expect(gasWords()).toEqual([])
   })
 
@@ -200,7 +197,7 @@ describe("on electricity", () => {
 
   it("says how sure the tool is of a proposed line, beside its name", async () => {
     const user = await open()
-    await user.click(screen.getByRole("option", { name: /Proposed/ }))
+    await user.click(screen.getByRole("treeitem", { name: /Proposed/ }))
     expect(await screen.findByText("Scores 0.84 to 0.90")).toBeVisible()
     expect(screen.getByText("2 of 2 selected")).toBeVisible()
   })

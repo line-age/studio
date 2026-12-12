@@ -20,7 +20,8 @@ const meta = {
   title: "Parts/PipelineRow",
   component: PipelineRow,
   args: {
-    role: "option",
+    role: "treeitem",
+    "aria-level": 1,
     "aria-selected": false,
     name: "North line",
     progress: "4/6 done",
@@ -28,7 +29,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div role="listbox" aria-label="Pipelines">
+      <div role="tree" aria-label="Pipelines">
         <Story />
       </div>
     ),
@@ -41,7 +42,7 @@ type Story = StoryObj<typeof meta>
 /** A pipeline with its progress. */
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("option")).toHaveTextContent(
+    await expect(canvas.getByRole("treeitem")).toHaveTextContent(
       "North line4/6 done"
     )
   },
@@ -50,28 +51,17 @@ export const Default: Story = {
 /** Selected: the light blue row and its tick. */
 export const Selected: Story = {
   args: { selected: true, "aria-selected": true },
-  // Token question for Figma: muted-foreground on the selected row
-  // (selected) is 2.77:1, under AA 4.5. Reported, not failed.
-  parameters: { a11y: { test: "todo" } },
 }
 
 /** Some of its sections selected: the box shows a dash. */
 export const PartlySelected: Story = {
   name: "Partly selected",
   args: { selected: true, "aria-selected": true, checked: "indeterminate" },
-  // Token question for Figma: muted-foreground on the selected row
-  // (selected) is 2.77:1, under AA 4.5. Reported, not failed.
-  parameters: { a11y: { test: "todo" } },
 }
 
 /** Reached by ticking the box: the row is added to the selection. */
 export const Ticked: Story = {
   args: { onCheck: fn() },
-  // Two findings, reported and not failed until decided: muted-foreground on
-  // the selected row is 2.77:1 (a token question for Figma), and the box is a
-  // checkbox inside the option, which axe calls nested-interactive (the list
-  // in the app is built the same way).
-  parameters: { a11y: { test: "todo" } },
   decorators: [
     controlled<ComponentProps<typeof PipelineRow>>("onCheck", (current) => ({
       selected: !current.selected,
@@ -86,32 +76,46 @@ export const Ticked: Story = {
   },
 }
 
-/** A pipeline with claims of its own opens to them with the chevron. */
-export const Expandable: Story = {
-  args: { expanded: false, onToggle: fn() },
-  decorators: [
-    controlled<ComponentProps<typeof PipelineRow>>("onToggle", (current) => ({
-      expanded: !current.expanded,
-    })),
-  ],
-  play: async ({ canvasElement, userEvent, args }) => {
-    const chevron = canvasElement.querySelector("span[aria-hidden]")!
-    await userEvent.click(chevron)
-    await expect(args.onToggle).toHaveBeenCalledOnce()
+/** The row does not open: a pipeline's own claims are in the right panel (B6). */
+export const NoChevron: Story = {
+  name: "No chevron",
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button", { name: /Claims/ })).toBeNull()
   },
 }
 
-/** No source names it: the orange Unknown name, its code said aloud. */
+/** No source names it: the orange Unknown name, its code beside it, so two such rows differ. */
 export const UnknownName: Story = {
   name: "Unknown name",
   args: {
     name: (
-      <span>
+      <span className="flex min-w-0 items-baseline gap-1.5">
         <StatusLabel status="unknown">Unknown name</StatusLabel>
-        <span className="sr-only">, P-0031</span>
+        <span className="truncate type-ui-mono-xs text-muted-foreground">
+          P-0031
+        </span>
       </span>
     ),
     checkLabel: "Select P-0031",
+  },
+}
+
+/**
+ * Selected, with state colours on the fill: Unknown, the code and the
+ * progress all stay at AA, which axe checks (plan 008, 4.1).
+ */
+export const SelectedUnknownName: Story = {
+  name: "Selected, unknown name",
+  args: { ...UnknownName.args, selected: true, "aria-selected": true },
+}
+
+/** A selected pipeline that is cited throughout, its word in green. */
+export const SelectedCited: Story = {
+  name: "Selected, cited",
+  args: {
+    selected: true,
+    "aria-selected": true,
+    status: <StatusLabel status="cited">Cited</StatusLabel>,
   },
 }
 

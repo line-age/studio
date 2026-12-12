@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react"
 
@@ -55,7 +56,12 @@ import {
   useSelectionGroups,
   useStudioData,
 } from "./studio-data"
-import { useCamera, useStudio, type LeftPanel } from "./studio-store"
+import {
+  panelHolds,
+  useCamera,
+  useStudio,
+  type LeftPanel,
+} from "./studio-store"
 import { EditingModals } from "./panels/editing-modals"
 import { TopBar, type Crumb } from "./top-bar"
 import {
@@ -206,6 +212,7 @@ export function StudioScreen() {
   )
   const [panel, setPanel] = useState<LeftPanel>("pipelines")
   const [leftOpen, setLeftOpen] = useState(true)
+  const [asked, setAsked] = useState(0)
 
   useEffect(() => {
     let current = true
@@ -218,25 +225,42 @@ export function StudioScreen() {
     }
   }, [network])
 
-  const leftPanel = useMemo(
-    () => ({
+  const selection = useStudio((s) => s.selection)
+  // The right panel shows while it holds something: a selection, or a
+  // pipeline its own boxes emptied (B4).
+  const hasSelection = useStudio(panelHolds)
+  const narrow = useNarrow()
+  const front = useFront(asked, selection)
+  // Hiding the side panels hides both; the rail stays. On a narrow screen
+  // only one shows: the left panel asked for last, or the Selection.
+  const both = !narrow || !hasSelection
+  const shown = leftOpen && (both || front.left)
+  const rightShown = leftOpen && hasSelection && (!narrow || !front.left)
+
+  const leftPanel = useMemo(() => {
+    const openPanel = (next: LeftPanel) => {
+      setLeftOpen(true)
+      setAsked((n) => n + 1)
+      startTransition(() => setPanel(next))
+    }
+    return {
       panel,
       open: leftOpen,
-      openPanel: (next: LeftPanel) => {
-        setLeftOpen(true)
-        startTransition(() => setPanel(next))
-      },
+      shown,
+      rightShown,
+      openPanel,
       togglePanel: (next: LeftPanel) => {
-        if (leftOpen && next === panel) setLeftOpen(false)
-        else {
-          setLeftOpen(true)
-          startTransition(() => setPanel(next))
-        }
+        // Behind the Selection: the rail brings it in front.
+        if (leftOpen && !shown) openPanel(next)
+        // In front of the Selection: its own item puts it behind again.
+        else if (leftOpen && !both && next === panel) front.toSelection()
+        else if (leftOpen && next === panel) setLeftOpen(false)
+        else openPanel(next)
       },
       toggleOpen: () => setLeftOpen((open) => !open),
-    }),
-    [panel, leftOpen]
-  )
+      keep: () => setAsked((n) => n + 1),
+    }
+  }, [panel, leftOpen, shown, rightShown, both, front])
 
   // "/" jumps to the pipeline search from anywhere outside a text field.
   useEffect(() => {
@@ -248,6 +272,7 @@ export function StudioScreen() {
       if (target?.closest("input, textarea, select, [contenteditable]")) return
       event.preventDefault()
       setLeftOpen(true)
+      setAsked((n) => n + 1)
       setPanel("pipelines")
       requestAnimationFrame(() =>
         document.getElementById(SEARCH_INPUT_ID)?.focus()
@@ -307,6 +332,50 @@ function listMaxWidth(rightOpen: boolean): number {
   )
 }
 
+/**
+ * True when the window has no room for both side panels beside a working
+ * map, as at 200% zoom (WCAG 1.4.10). Then only one side panel shows.
+ */
+function useNarrow(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      window.addEventListener("resize", changed)
+      return () => window.removeEventListener("resize", changed)
+    },
+    () => {
+      const token = (name: string) =>
+        parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(name)
+        ) || 0
+      return (
+        window.innerWidth <
+        token("--layout-rail") +
+          token("--layout-panel-left") +
+          token("--layout-panel-right") +
+          MAP_MIN_WIDTH
+      )
+    }
+  )
+}
+
+/**
+ * Which side panel is in front on a narrow screen: the left one when the
+ * person asked for it after the selection was made, else the Selection.
+ */
+function useFront(asked: number, selection: unknown) {
+  const [last, setLast] = useState({ asked, selection, left: false })
+  let front = last
+  if (last.asked !== asked || last.selection !== selection) {
+    front = { asked, selection, left: last.asked !== asked }
+    setLast(front)
+  }
+  return {
+    left: front.left,
+    /** The open panel's own rail item puts it behind the Selection. */
+    toSelection: () => setLast({ ...front, left: false }),
+  }
+}
+
 /** The screen's frame. Used empty while loading and around a load error. */
 function Frame({
   networkName,
@@ -335,18 +404,39 @@ function Frame({
   /** The centre: the map, or a message. */
   children?: ReactNode
 }) {
-  const { panel, open, togglePanel, openPanel } = useLeftPanel()
-  const w = useWords()
+  const {
+    panel,
+    open,
+    shown: leftShown,
+    rightShown,
+    togglePanel,
+    openPanel,
+  } = useLeftPanel()
   const networks = useNetworkSwitch()
   // No switching in the middle of a change: Pick on the map folds its window
   // into a bar, and the top bar is in reach again.
   const changing = useStudio((s) => s.editing !== null)
-  const hasSelection = useStudio((s) => s.selection.size > 0)
   const setHelpOpen = useHelp((s) => s.setDialogOpen)
   const startTour = useHelp((s) => s.start)
   const askAgent = useStudio((s) => s.askAgent)
-  // Hiding the side panels hides both; the rail stays.
-  const rightOpen = open && hasSelection
+  const rightOpen = rightShown
+  const leftRef = useRef<HTMLDivElement>(null)
+  const rightRef = useRef<HTMLDivElement>(null)
+  // A panel that gives way takes no focus with it: what was focused in it
+  // moves to the panel now in front (the Selection, when a row is chosen).
+  useEffect(() => {
+    // Only a swap: hiding both panels is the toggle's to handle.
+    if (leftShown === rightShown) return
+    const [from, to] = leftShown ? [rightRef, leftRef] : [leftRef, rightRef]
+    if (!from.current?.contains(document.activeElement)) return
+    // The first that takes focus: a row's ⋮ is there but hidden at rest.
+    for (const el of to.current?.querySelectorAll<HTMLElement>(
+      "button, [href], input, [tabindex]:not([tabindex='-1'])"
+    ) ?? []) {
+      el.focus()
+      if (document.activeElement === el) return
+    }
+  }, [leftShown, rightShown])
   return (
     <>
       <TopBar
@@ -396,7 +486,7 @@ function Frame({
           <RailItem
             icon="line"
             label="Network"
-            active={open && panel === "pipelines"}
+            active={leftShown && panel === "pipelines"}
             onClick={() => togglePanel("pipelines")}
           />
           <RailItem
@@ -405,16 +495,17 @@ function Frame({
             indicator={
               agentWaiting ? { label: "waiting for you", tone: "ai" } : null
             }
-            active={open && panel === "agent"}
+            active={leftShown && panel === "agent"}
             data-tour="agent"
             onClick={() => togglePanel("agent")}
           />
         </nav>
         <SidePanel
           side="left"
-          open={open}
-          // The list is named for what the network calls its lines.
-          label={panel === "pipelines" ? w.lines : panel}
+          open={leftShown}
+          // Named as its rail item is, so a screen reader's landmarks read
+          // as the screen does.
+          label={panel === "pipelines" ? "Network" : "Agent"}
           // The list and the Agent each keep their own width.
           storageKey={
             panel === "agent"
@@ -429,7 +520,9 @@ function Frame({
           })}
           className="border-sidebar-border bg-sidebar"
         >
-          {left}
+          <div ref={leftRef} className="contents">
+            {left}
+          </div>
         </SidePanel>
         <main
           id="map"
@@ -445,12 +538,16 @@ function Frame({
         <SidePanel
           side="right"
           open={rightOpen}
-          label="Properties"
+          label="Selection"
           storageKey="studio.right-panel-width"
           widthToken="--layout-panel-right"
           className="bg-background"
         >
-          <div data-tour="claims" className="flex min-h-0 flex-1 flex-col">
+          <div
+            ref={rightRef}
+            data-tour="claims"
+            className="flex min-h-0 flex-1 flex-col"
+          >
             {right}
           </div>
         </SidePanel>

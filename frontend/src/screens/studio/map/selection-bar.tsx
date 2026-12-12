@@ -6,22 +6,22 @@ import { useAskAgent, useSelectionAttachments } from "../add-to-agent"
 import { useHelp } from "../help/help-store"
 import { HELP_STEPS } from "../help/steps"
 import { useSelectionGroups } from "../studio-data"
-import { useStudio, type StudioState } from "../studio-store"
+import { agentBarShown, useStudio, type StudioState } from "../studio-store"
 import { useWords } from "../words-context"
 
 /**
- * The SelectionBar for the selection just made, on the map or in the list,
- * until the selection changes. The Help tour shows it too, on the step that
+ * The SelectionBar for the selection, whatever made it (the map, the list, a
+ * link, the chat), until the person puts it away; a new selection brings it
+ * back. The Help tour shows it too, on the step that
  * explains it.
  */
 export function AgentBar() {
   const selected = useStudio((s) => s.selection)
-  const bar = useStudio((s) => s.agentBar)
+  const offered = useStudio(agentBarShown)
   const touring = useHelp(
     (s) => s.step !== null && HELP_STEPS[s.step].id === "agent"
   )
-  const shown =
-    (bar !== null && bar === selected) || (touring && selected.size > 0)
+  const shown = offered || (touring && selected.size > 0)
   return shown ? <AgentBarShown /> : null
 }
 

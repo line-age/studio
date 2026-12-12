@@ -67,7 +67,7 @@ async function pick(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.click(await screen.findByRole("menuitemradio", { name }))
   // The other network is read and shown.
   await screen.findByRole("button", { name: `Network: ${name}` })
-  await screen.findByRole("listbox", { name: "Network" })
+  await screen.findByRole("tree", { name: "Network" })
 }
 
 describe("the network in the top bar", () => {
@@ -93,10 +93,10 @@ describe("the network in the top bar", () => {
 
     expect(screen.getByRole("button", { name: "Lines" })).toBeVisible()
     expect(screen.getByText("22 sections")).toBeVisible()
-    expect(screen.getByRole("option", { name: /Northgate/ })).toBeVisible()
-    expect(screen.queryByRole("option", { name: /North line/ })).toBeNull()
+    expect(screen.getByRole("treeitem", { name: /Northgate/ })).toBeVisible()
+    expect(screen.queryByRole("treeitem", { name: /North line/ })).toBeNull()
 
-    await user.click(screen.getByRole("option", { name: /Northgate/ }))
+    await user.click(screen.getByRole("treeitem", { name: /Northgate/ }))
     await user.click(
       await screen.findByRole("treeitem", { name: /Northgate to Ferris/ })
     )
@@ -108,7 +108,7 @@ describe("the network in the top bar", () => {
 
   it("takes nothing of the view along: no selection, no filter, no search, All", async () => {
     const user = await open()
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     act(() => {
       useStudio.getState().setScope("pipelines")
       useStudio.getState().setDiameters(["6 in"])
@@ -135,7 +135,7 @@ describe("the network in the top bar", () => {
     const user = await open()
     await user.pointer({
       keys: "[MouseRight]",
-      target: screen.getByRole("option", { name: /North line/ }),
+      target: screen.getByRole("treeitem", { name: /North line/ }),
     })
     await user.click(
       await screen.findByRole("menuitem", { name: "Edit pipeline" })
@@ -145,12 +145,12 @@ describe("the network in the top bar", () => {
     await user.clear(name)
     await user.type(name, "North trunk")
     await user.click(within(modal).getByRole("button", { name: "Save" }))
-    await screen.findByRole("option", { name: /North trunk/ })
+    await screen.findByRole("treeitem", { name: /North trunk/ })
 
     await pick(user, "Electricity")
-    expect(screen.queryByRole("option", { name: /North trunk/ })).toBeNull()
+    expect(screen.queryByRole("treeitem", { name: /North trunk/ })).toBeNull()
     await pick(user, "Natural gas")
-    expect(screen.getByRole("option", { name: /North trunk/ })).toBeVisible()
+    expect(screen.getByRole("treeitem", { name: /North trunk/ })).toBeVisible()
     // Natural gas was read once: coming back shows what was kept.
     expect(loaded.keys).toEqual(["gas", "electric"])
     expect(window.location.search).toBe("")
@@ -159,14 +159,14 @@ describe("the network in the top bar", () => {
   it("opens the network a link names", async () => {
     await open("/?net=electric")
     expect(select()).toHaveTextContent("Electricity")
-    expect(screen.getByRole("option", { name: /Northgate/ })).toBeVisible()
+    expect(screen.getByRole("treeitem", { name: /Northgate/ })).toBeVisible()
   })
 
   it("opens natural gas for a network that has no sections, and drops it from the address", async () => {
     const user = await open("/?net=water")
     expect(select()).toHaveTextContent("Natural gas")
     expect(loaded.keys).toEqual(["gas"])
-    await user.click(screen.getByRole("option", { name: /North line/ }))
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     expect(window.location.search).not.toContain("net=")
   })
 
@@ -174,7 +174,7 @@ describe("the network in the top bar", () => {
     const user = await open()
     await user.pointer({
       keys: "[MouseRight]",
-      target: screen.getByRole("option", { name: /North line/ }),
+      target: screen.getByRole("treeitem", { name: /North line/ }),
     })
     await user.click(await screen.findByRole("menuitem", { name: "Sections" }))
     await user.click(
@@ -197,7 +197,7 @@ describe("the network in the top bar", () => {
     const user = userEvent.setup()
     await user.pointer({
       keys: "[MouseRight]",
-      target: screen.getByRole("option", { name: /North line/ }),
+      target: screen.getByRole("treeitem", { name: /North line/ }),
     })
     await user.click(
       await screen.findByRole("menuitem", { name: "Edit pipeline" })

@@ -1,6 +1,5 @@
 import { GAS_WORDS, wordsOf, type NetworkWords } from "./network-words"
 import { buildSpanOf } from "./facts"
-import { formatValid } from "./evidence"
 import { withClaims, withDerivedRows } from "./schema"
 import type {
   Claim,
@@ -231,14 +230,6 @@ export function pipelineClaims(pipeline: Pipeline): Claim[] {
   })
 }
 
-/** A claim's value with the period it holds for: "Alder Gas Co., by 1931". */
-export function datedValue(claim: Claim): string | null {
-  if (claim.value === null) return null
-  return claim.valid === undefined
-    ? claim.value
-    : `${claim.value}, ${formatValid(claim.valid)}`
-}
-
 /** For each section in a pipeline, the owners its pipeline is cited as having. */
 export function ownersBySection(
   network: Network
@@ -378,7 +369,14 @@ export function summaryProgress(
       ? `Score ${high.toFixed(2)}`
       : `Scores ${low.toFixed(2)} to ${high.toFixed(2)}`
   }
-  // Every other row, a pipeline or a group in none, says its size only.
+  // A pipeline says how far its work has come; a group in none, its size.
+  if (!summary.unassigned) {
+    const { done } = summary
+    const total = summary.sections.length
+    return form === "short"
+      ? `${formatCount(done)}/${formatCount(total)} done`
+      : `${formatCount(done)} of ${plural(total, "section")} done`
+  }
   return form === "short"
     ? formatCount(summary.sections.length)
     : plural(summary.sections.length, "section")
@@ -1189,7 +1187,7 @@ interface FilterCounts {
 /**
  * How many sections each one-click filter would leave, given the other
  * filters in force. The status counts ignore the status chosen, so each
- * says what choosing it would show; they follow "Needs your decision" when
+ * says what choosing it would show; they follow "Proposals waiting" when
  * it is on. That count in turn follows the status chosen.
  */
 export function filterCounts(
@@ -1426,6 +1424,14 @@ export function formatCount(n: number): string {
 
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${formatCount(n)} ${n === 1 ? one : many}`
+}
+
+/**
+ * What an empty search box says, the same way everywhere: "Find an
+ * edition…", "Find a company…". Pass the thing, singular.
+ */
+export function findWords(thing: string): string {
+  return `Find ${/^[aeiou]/i.test(thing) ? "an" : "a"} ${thing}…`
 }
 
 /** "a, b and c": how a short list of names reads in a sentence. */

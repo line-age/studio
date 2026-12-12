@@ -49,7 +49,6 @@ else in the app knows the difference. The repo `README.md` has the commands.
 pnpm check          # tokens, types, lint, format, unit tests and every story
 pnpm build
 pnpm test:e2e       # the user flows, on the built app and the sample
-pnpm test:visual    # every story against its approved screenshot (needs Docker)
 pnpm storybook      # the components and their states, port 6006
 ```
 

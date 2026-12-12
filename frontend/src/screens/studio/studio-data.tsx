@@ -42,7 +42,7 @@ import { statesBySection, type StatesLookup } from "@/data/us-states"
 
 import { requiredFor } from "@/data/status"
 import { filterCriteria, filterState } from "./filters"
-import { listFollowsMap, useStudio } from "./studio-store"
+import { keptReading, listFollowsMap, useStudio } from "./studio-store"
 import { useWords, WordsContext } from "./words-context"
 
 /*
@@ -319,8 +319,38 @@ export function useVisiblePipelines(): PipelineSummary[] {
 
 /** What is selected, sorted into pipelines. Empty when nothing is. */
 export function useSelectionGroups(): SelectionGroup[] {
-  const { summaries, everySection, pipelines } = useStudioData()
+  return useGroupsOf(useStudio((s) => s.selection))
+}
+
+/**
+ * What the right panel lists: the selection's groups, and those its own
+ * boxes took off but it keeps open (B4). A group's `sections` are only the
+ * selected ones; a kept group may have none.
+ */
+export function usePanelGroups(): SelectionGroup[] {
   const selection = useStudio((s) => s.selection)
+  const kept = useStudio(keptReading)
+  const ids = useMemo(
+    () => (kept ? new Set([...kept, ...selection]) : selection),
+    [kept, selection]
+  )
+  const groups = useGroupsOf(ids)
+  return useMemo(() => {
+    if (ids === selection) return groups
+    return groups.map((g) => {
+      const sections = g.sections.filter((s) => selection.has(s.id))
+      return {
+        ...g,
+        sections,
+        whole: sections.length === g.summary.sections.length,
+      }
+    })
+  }, [groups, ids, selection])
+}
+
+/** These sections sorted into pipelines, as the list and filters show them. */
+function useGroupsOf(selection: ReadonlySet<string>): SelectionGroup[] {
+  const { summaries, everySection, pipelines } = useStudioData()
   const criteria = useCriteria()
   // Groups as the filters leave them, so "all of a group" means all that
   // shows. Not cut to the map view: a selection does not change on a pan.

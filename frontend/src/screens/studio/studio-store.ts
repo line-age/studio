@@ -191,10 +191,21 @@ export interface StudioState {
   /** The selected sections. They may belong to several pipelines. */
   selection: ReadonlySet<string>
   /**
-   * The selection the "Ask the Agent" bar offers: the one the person just
-   * made, on the map or in the list. Any later change retires the bar.
+   * The selection whose "Ask the Agent" bar the person put away. The bar
+   * offers every selection, whatever made it (a click, a box, a link, the
+   * chat), until it is dismissed; a new selection brings it back. See
+   * `agentBarShown`.
    */
-  agentBar: ReadonlySet<string> | null
+  agentBarDismissed: ReadonlySet<string> | null
+  /**
+   * The sections the right panel keeps listed after its own boxes took
+   * them off, and the selection that left (B4: reading is not selecting).
+   * It holds only while the selection is that one; see `keptReading`.
+   */
+  reading: {
+    ids: ReadonlySet<string>
+    selection: ReadonlySet<string>
+  } | null
   /**
    * The section whose row the pointer is on, so the map can mark its line.
    * Looking only: never the selection, never in the link.
@@ -223,8 +234,6 @@ export interface StudioState {
   tool: MapTool
   selectedAttribute: string | null
   expandedSectionIds: ReadonlySet<string>
-  /** Pipelines open in the list to their own claims. */
-  openPipelineIds: ReadonlySet<string>
   /**
    * Goes up each time a section is picked to be read (map, list, search,
    * chat), so the properties panel brings it into view even when it is
@@ -308,10 +317,6 @@ export interface StudioState {
   /** Put the claim detail away; the section stays open. */
   closeAttribute: () => void
   toggleExpanded: (sectionId: string) => void
-  /** Open or close a pipeline in the list to its own claims. */
-  togglePipelineOpen: (pipelineId: string) => void
-  /** Open a pipeline in the list to its own claims. */
-  openPipelineClaims: (pipelineId: string) => void
   /**
    * Step the selection back: from some sections to their whole pipelines
    * (`wholeIds`: every section of the pipelines touched), then to nothing.
@@ -330,9 +335,10 @@ export interface StudioState {
   /** The last hand-over the message box took the cursor for. */
   agentAskFocused: number
   agentAskTaken: () => void
-  /** Show the "Ask the Agent" bar for the selection as it is now. */
-  offerAgent: () => void
+  /** Put the "Ask the Agent" bar away for the selection as it is now. */
   dismissAgentBar: () => void
+  /** The right panel keeps these sections listed, ticked or not. */
+  keepReading: (sectionIds: readonly string[]) => void
   /** Open the Agent's inbox, where what a tool proposed is decided. */
   openInbox: () => void
   pointAt: (sectionId: string | null) => void
@@ -425,6 +431,26 @@ function mergeAttachments(
   return next
 }
 
+/**
+ * The sections the right panel still lists though not all are selected:
+ * only while the selection is the one its own boxes left. Any other change
+ * of the selection (the list, the map, a link) ends it.
+ */
+export const keptReading = (
+  s: Pick<StudioState, "selection" | "reading">
+): ReadonlySet<string> | null =>
+  s.reading && s.reading.selection === s.selection ? s.reading.ids : null
+
+/** The right panel has something to show: a selection, or a kept reading. */
+export const panelHolds = (
+  s: Pick<StudioState, "selection" | "reading">
+): boolean => s.selection.size > 0 || keptReading(s) !== null
+
+/** The "Ask the Agent" bar shows: something is selected, and not put away. */
+export const agentBarShown = (
+  s: Pick<StudioState, "selection" | "agentBarDismissed">
+): boolean => s.selection.size > 0 && s.selection !== s.agentBarDismissed
+
 /** The section in focus follows the selection: the only one, or none. */
 const selected = (ids: Iterable<string>) => {
   const selection = new Set(ids)
@@ -471,7 +497,7 @@ let nonce = 0
 
 /**
  * True when one of the filters behind the filter button is on, a status or
- * "Needs your decision" among them. "List follows the map" has its own
+ * "Proposals waiting" among them. "List follows the map" has its own
  * control and does not count.
  */
 export const filtersApplied = (s: StudioState) => filtersInForce(s).length > 0
@@ -507,7 +533,8 @@ export const useStudio = create<StudioState>((set) => ({
   scope: "all",
   selectedPipelineId: null,
   selection: new Set(),
-  agentBar: null,
+  agentBarDismissed: null,
+  reading: null,
   pointedSectionId: null,
   pointedIds: null,
   filtersOpen: false,
@@ -517,7 +544,6 @@ export const useStudio = create<StudioState>((set) => ({
   tool: "select",
   selectedAttribute: null,
   expandedSectionIds: new Set(),
-  openPipelineIds: new Set(),
   sectionPicked: 0,
   view: null,
   fit: null,
@@ -665,16 +691,6 @@ export const useStudio = create<StudioState>((set) => ({
       if (!next.delete(sectionId)) next.add(sectionId)
       return { expandedSectionIds: next }
     }),
-  togglePipelineOpen: (pipelineId) =>
-    set((s) => {
-      const next = new Set(s.openPipelineIds)
-      if (!next.delete(pipelineId)) next.add(pipelineId)
-      return { openPipelineIds: next }
-    }),
-  openPipelineClaims: (pipelineId) =>
-    set((s) => ({
-      openPipelineIds: new Set(s.openPipelineIds).add(pipelineId),
-    })),
   stepBack: (wholeIds) =>
     set((s) => ({
       ...selected(s.selection.size < wholeIds.length ? wholeIds : []),
@@ -687,9 +703,11 @@ export const useStudio = create<StudioState>((set) => ({
   // One attachment per pipeline: adding to a pipeline already attached
   // widens that attachment.
   agentAskTaken: () => set((s) => ({ agentAskFocused: s.agentAsked })),
-  offerAgent: () =>
-    set((s) => ({ agentBar: s.selection.size > 0 ? s.selection : null })),
-  dismissAgentBar: () => set({ agentBar: null }),
+  dismissAgentBar: () => set((s) => ({ agentBarDismissed: s.selection })),
+  keepReading: (sectionIds) =>
+    set((s) => ({
+      reading: { ids: new Set(sectionIds), selection: s.selection },
+    })),
   openInbox: () => set((s) => ({ inboxAsked: s.inboxAsked + 1 })),
   pointAt: (pointedSectionId) => set({ pointedSectionId }),
   pointAtMany: (pointedIds) => set({ pointedIds }),
@@ -724,8 +742,6 @@ export const useStudio = create<StudioState>((set) => ({
         ...(settled && {
           ...settled,
           selectedAttribute: null,
-          // The bar on the map offers it, as any selection just made.
-          agentBar: settled.selection.size > 0 ? settled.selection : null,
         }),
         ...(fit && { fit: { bounds: fit, nonce: (nonce += 1), follow } }),
         pointedIds: null,
@@ -753,7 +769,8 @@ export const useStudio = create<StudioState>((set) => ({
       return {
         ...before,
         selectedAttribute: null,
-        agentBar: null,
+        // Back to the view before: no bar offers it again.
+        agentBarDismissed: before.selection,
         chatView: null,
         ...(view && {
           fit: {

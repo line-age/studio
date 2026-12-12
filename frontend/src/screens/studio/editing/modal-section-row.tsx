@@ -21,13 +21,13 @@ export function ModalSectionRow({
   code: string
   /** Its name, when it has one. */
   name?: string | null
-  /** What it is, or what Save will do to it. */
-  state: ReactNode
+  /** What it is, or what Save will do to it. None in a list only read. */
+  state?: ReactNode
   /** New rows read as added; removed rows are struck through and faint. */
   tone?: "default" | "added" | "removed"
-  /** The row's button: Remove, or Undo. */
-  action: string
-  onAction: () => void
+  /** The row's button: Remove, or Undo. None in a list only read (Make pipeline). */
+  action?: string
+  onAction?: () => void
 }) {
   const label = name ? `${code} ${name}` : code
   return (
@@ -46,23 +46,27 @@ export function ModalSectionRow({
         <span className="shrink-0 type-ui-mono-xs">{code}</span>
         {name && <span className="truncate type-ui-sm">{name}</span>}
       </span>
-      <span
-        className={cn(
-          "shrink-0 type-ui-xs",
-          tone === "added" ? "text-primary" : "text-muted-foreground"
-        )}
-      >
-        {state}
-      </span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        aria-label={`${action} ${label}`}
-        onClick={onAction}
-      >
-        {action}
-      </Button>
+      {state !== undefined && (
+        <span
+          className={cn(
+            "shrink-0 type-ui-xs",
+            tone === "added" ? "text-primary" : "text-muted-foreground"
+          )}
+        >
+          {state}
+        </span>
+      )}
+      {action !== undefined && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label={`${action} ${label}`}
+          onClick={onAction}
+        >
+          {action}
+        </Button>
+      )}
     </li>
   )
 }

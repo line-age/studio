@@ -7,6 +7,7 @@ interface MapColors {
   ghost: string
   proposed: string
   selected: string
+  removed: string
 }
 
 export function readMapColors(
@@ -19,5 +20,6 @@ export function readMapColors(
     ghost: token("--map-ghost"),
     proposed: token("--map-proposed"),
     selected: token("--map-selected"),
+    removed: token("--map-removed"),
   }
 }

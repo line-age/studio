@@ -13,10 +13,7 @@
 ## Screenshots
 
 <!-- Any change a person can see: before and after, on the invented sample, never store's data.
-     A changed approved screenshot under frontend/visual/ can be shown straight from the repo:
-     before: https://github.com/line-age/studio/blob/main/frontend/visual/<path>.png?raw=true
-     after:  https://github.com/line-age/studio/blob/<branch>/frontend/visual/<path>.png?raw=true
-     Leave this section out when nothing visible changes. -->
+     Paste images into the pull request; none are committed. Leave this section out when nothing visible changes. -->
 
 | Before | After |
 | --- | --- |

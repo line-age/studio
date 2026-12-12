@@ -7,6 +7,7 @@ import {
   type NetworkWords,
 } from "./network-words"
 
+import { statusWords } from "./evidence"
 import { buildDateOf, entriesOf, factRow, FROM_PIPELINE_KEYS } from "./facts"
 
 /*
@@ -434,12 +435,6 @@ export function withDerivedRows<
   return { ...section, claims: next, values: claimValues(next) }
 }
 
-/** Store's two status words Build date reads, as its cards say them. */
-const STATUS_WORDS: Record<string, string> = {
-  under_construction: "Under construction",
-  operational: "In operation",
-}
-
 /**
  * Build date read from a section's Status claim given in full, by the same
  * rule as store's data (`buildDateOf`). A status every citation of which is
@@ -472,7 +467,7 @@ function buildDateClaim(status: Claim | undefined): Claim {
     proposals: [],
     entries: read.from.map((x) => ({
       ...x.e,
-      value: STATUS_WORDS[x.e.value] ?? x.e.value,
+      value: statusWords(x.e.value),
     })),
   }
 }

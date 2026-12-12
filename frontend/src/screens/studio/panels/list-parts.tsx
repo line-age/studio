@@ -1,3 +1,5 @@
+import { EmptyState } from "@/components/empty-state"
+import { emptyWords } from "@/components/empty-words"
 import { Hint } from "@/components/hint"
 import { Icon } from "@/components/icons/icon"
 import { plural, type Scope, type SearchHit } from "@/data/derive"
@@ -29,7 +31,8 @@ export function FoundSections({
           items={[{ pipelineId, sectionIds: [match.sectionId] }]}
         >
           <div
-            role="option"
+            role="treeitem"
+            aria-level={2}
             aria-selected={false}
             data-roving
             tabIndex={-1}
@@ -72,7 +75,7 @@ export function FoundSections({
 
 /** What the Pipelines list says while the data has none (Figma `419:15535`). */
 const noLines = (w: NetworkWords) =>
-  `No ${w.lines} yet. A ${w.line} is several sections that a person confirmed belong together. To make one, select sections and choose Make ${w.line} in the right-click menu, or ask the Agent to propose one. Every section is under Unplaced until then.`
+  `${emptyWords.nothingYet(w.lines)} A ${w.line} is several sections that a person confirmed belong together. To make one, select sections and choose Make ${w.line} in the right-click menu, or ask the Agent to propose one. Every section is under Unplaced until then.`
 
 /** What an empty list says, so it is never a blank. */
 export function EmptyList({
@@ -96,10 +99,12 @@ export function EmptyList({
   const w = useWords()
   if (search) {
     return (
-      <Hint className="p-3" role="status">
-        Nothing{search.outside > 0 ? " inside the filters" : ""} matches “
-        {search.query.trim()}”.
-      </Hint>
+      <EmptyState
+        kind="no-matches"
+        query={search.query}
+        insideFilters={search.outside > 0}
+        className="p-3"
+      />
     )
   }
   return (
@@ -112,7 +117,7 @@ export function EmptyList({
             : "This network has no sections."
         : followsMap
           ? "Nothing in the map view. Zoom out or pan, or switch off “List follows the map” on the map."
-          : "Nothing matches the filters."}
+          : emptyWords.noFilterMatches}
     </Hint>
   )
 }

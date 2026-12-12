@@ -23,6 +23,9 @@ const meta = {
           openPanel: () => {},
           togglePanel: () => {},
           toggleOpen: (args as { onToggle: () => void }).onToggle,
+          shown: true,
+          rightShown: true,
+          keep: () => {},
         }}
       >
         <Story />
