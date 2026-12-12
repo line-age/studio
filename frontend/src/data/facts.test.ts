@@ -152,11 +152,14 @@ describe("shownValue", () => {
 
 describe("disagreeWords", () => {
   it("says the two values, and whether both give years", () => {
-    expect(disagreeWords([c("8 in", "1932"), c("10 in", "1931")])).toBe(
-      "Sources disagree: 8 in and 10 in hold for the same years."
+    // A fact that takes one value at a time (an owner); diameter is below.
+    expect(
+      disagreeWords([c("Yew Fuel Co.", "1932"), c("Alder Gas Co.", "1931")])
+    ).toBe(
+      "Sources disagree: Yew Fuel Co. and Alder Gas Co. hold for the same years."
     )
-    expect(disagreeWords([c("8 in", "1932"), c("10 in")])).toBe(
-      "Sources disagree: 8 in and 10 in, and not both say when."
+    expect(disagreeWords([c("Yew Fuel Co.", "1932"), c("Alder Gas Co.")])).toBe(
+      "Sources disagree: Yew Fuel Co. and Alder Gas Co., and not both say when."
     )
   })
 

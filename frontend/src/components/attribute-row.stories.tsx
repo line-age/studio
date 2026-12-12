@@ -93,7 +93,8 @@ export const NarrowLongPeriod: Story = {
     label: "Name",
     value: "Calder line",
     period: "between 1929 and 1935",
-    notice: "Two names claimed for the same years.",
+    notice:
+      "Sources disagree: Calder line and Harlow line hold for the same years.",
     sources: 1,
     className: "pl-13.5",
   },
