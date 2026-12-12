@@ -123,6 +123,14 @@ items; checks 3.1 to 3.6 in `pnpm check`; `pnpm check`, visual and e2e green.
 - A9 (4.9): the rail's active item is the grey chip, as in code; Figma's RailItem follows.
 - B6 (4.7): a pipeline's own facts show at the top of the right panel, above its
   sections, when the pipeline is chosen; the left list is a list only.
+  Done: Figma board K in section 42 (`784:31139`) and ListRow's Chevron off by default.
+  The panel shows a "Pipeline" block (`PipelineClaims`, group "Claims about …") when one
+  pipeline is chosen; not with several. PipelineRow lost its chevron and the room it
+  kept; the store lost `openPipelineIds`; `useOpenPipeline` only selects.
+  Seen in the app (dev server, chrome-devtools). Found there: that browser reports
+  `hover: none`, where Tailwind's hover never applies, so the ⋮ now shows always where
+  nothing can hover (it was "coarse pointer" only). Found by e2e: the panel swap's focus
+  handoff took the first button, now a hidden ⋮; it takes the first that takes focus.
 - A4 (4.9): a ghost "more" (⋮) button at a row's right on hover and focus opens its menu.
   Done: `MoreButton` on PipelineRow, TreeItem and AttributeRow (the search-hit rows have
   none); Figma ListRow `651:28422` gains a `More` property (TreeItem and AttributeRow

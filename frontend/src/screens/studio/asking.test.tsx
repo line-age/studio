@@ -281,8 +281,7 @@ describe("asking the Agent", () => {
 
   it("attaches a pipeline's own claim and a source by right click", async () => {
     const user = await open()
-    screen.getByRole("treeitem", { name: /North line/ }).focus()
-    await user.keyboard("{ArrowRight}")
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     const own = screen.getByRole("group", { name: "Claims about North line" })
     const owner = within(own).getAllByText("Owner")[1].closest("div")!
     await menu(user, owner)

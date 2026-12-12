@@ -48,6 +48,7 @@ import {
 } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
+import { PipelineClaims } from "./pipeline-claims"
 
 export function PropertiesPanel() {
   const groups = usePanelGroups()
@@ -177,6 +178,9 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
     : allSections[0]?.id
 
   const unnamed = !multi && single.pipeline?.name === null
+  // One place for a pipeline's facts: here, above its sections, when one
+  // pipeline is chosen (B6). An edition's group has none of its own.
+  const ownFacts = multi ? null : (single.pipeline ?? null)
 
   return (
     <>
@@ -216,6 +220,16 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
           </span>
         )}
       </PanelHeader>
+      {ownFacts && (
+        <div
+          role="group"
+          aria-label={`Claims about ${single.name}`}
+          className="shrink-0"
+        >
+          <ListHeader label={w.Line} selection={null} />
+          <PipelineClaims pipeline={ownFacts} className="pl-3" />
+        </div>
+      )}
       {/* The one count of the panel: how many of its sections are selected
           (the owner, 2026-11-29: one count is enough). */}
       <ListHeader

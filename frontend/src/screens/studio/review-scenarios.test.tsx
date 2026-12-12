@@ -146,9 +146,9 @@ describe("reviewing", () => {
 
   it("reads who owned a pipeline, and when, from one of its sections", async () => {
     const user = await open()
-    // A pipeline opens in the list to its own claims, each with its period.
-    screen.getByRole("treeitem", { name: /North line/ }).focus()
-    await user.keyboard("{ArrowRight}")
+    // Chosen, a pipeline shows its own claims at the top of the right
+    // panel, each with its period (B6).
+    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
     const own = screen.getByRole("group", { name: "Claims about North line" })
     // The period stands apart from the value, never read as part of the name.
     expect(within(own).getByText("Alder Gas Co.")).toBeVisible()
@@ -159,13 +159,9 @@ describe("reviewing", () => {
     expect(own).toHaveTextContent("NameUnknown")
     expect(own).toHaveTextContent("OperatorUnknown")
 
-    // Closed again, then from a section, Owner's window says the owners
-    // are the pipeline's and leads back to it as a whole, open in the list.
+    // From a section, Owner's window says the owners are the pipeline's
+    // and leads back to it as a whole, its claims on top again.
     // A lone selected section opens by itself.
-    await user.keyboard("{ArrowLeft}")
-    expect(
-      screen.queryByRole("group", { name: "Claims about North line" })
-    ).toBeNull()
     act(() => useStudio.getState().select(["s-1"]))
     await user.click(rowOf("Alder to Birch", "Owner"))
     const facts = screen.getByRole("dialog", { name: "Owner" })

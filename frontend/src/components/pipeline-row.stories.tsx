@@ -76,26 +76,11 @@ export const Ticked: Story = {
   },
 }
 
-/** A pipeline with claims of its own opens to them with the chevron. */
-export const Expandable: Story = {
-  args: {
-    expanded: false,
-    onToggle: fn(),
-    toggleLabel: "Claims about North line",
-  },
-  decorators: [
-    controlled<ComponentProps<typeof PipelineRow>>("onToggle", (current) => ({
-      expanded: !current.expanded,
-    })),
-  ],
-  play: async ({ canvas, userEvent, args }) => {
-    const chevron = canvas.getByRole("button", {
-      name: "Claims about North line",
-    })
-    await expect(chevron).toHaveAttribute("aria-expanded", "false")
-    await userEvent.click(chevron)
-    await expect(args.onToggle).toHaveBeenCalledOnce()
-    await expect(chevron).toHaveAttribute("aria-expanded", "true")
+/** The row does not open: a pipeline's own claims are in the right panel (B6). */
+export const NoChevron: Story = {
+  name: "No chevron",
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button", { name: /Claims/ })).toBeNull()
   },
 }
 

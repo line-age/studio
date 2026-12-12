@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
  * The "more" (⋮) at a row's right, so its menu can be found by looking: it
  * opens the same menu as a right-click on the row (plan 008, A4; Figma
  * IconButton ghost xs in TreeItem 61:223 and ListRow 651:28422). Shown on
- * the row's hover and focus, always on a touch screen. At rest it takes no
+ * the row's hover and focus, always where nothing can hover (touch). At rest it takes no
  * room, so a narrow row's value is not cut for it; on hover what is at the
  * right moves over, as in Figma. Skipped by Tab, as the row's box and chevron are:
  * from the keyboard the row's menu key or Shift+F10 opens the menu.
@@ -37,7 +37,7 @@ export function MoreButton({ label }: { label: string }) {
       }}
       className={cn(
         buttonVariants({ variant: "ghost", size: "icon-xs" }),
-        "-mr-1.5 hidden shrink-0 cursor-default text-muted-foreground group-hover/row:inline-flex group-focus-visible/row:inline-flex group-data-[menu-target]/row:inline-flex pointer-coarse:inline-flex"
+        "-mr-1.5 hidden shrink-0 cursor-default text-muted-foreground group-hover/row:inline-flex group-focus-visible/row:inline-flex group-data-[menu-target]/row:inline-flex [@media(hover:none)]:inline-flex"
       )}
     >
       <Icon name="more" className="size-3.5" />

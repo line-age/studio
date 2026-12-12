@@ -234,8 +234,6 @@ export interface StudioState {
   tool: MapTool
   selectedAttribute: string | null
   expandedSectionIds: ReadonlySet<string>
-  /** Pipelines open in the list to their own claims. */
-  openPipelineIds: ReadonlySet<string>
   /**
    * Goes up each time a section is picked to be read (map, list, search,
    * chat), so the properties panel brings it into view even when it is
@@ -319,10 +317,6 @@ export interface StudioState {
   /** Put the claim detail away; the section stays open. */
   closeAttribute: () => void
   toggleExpanded: (sectionId: string) => void
-  /** Open or close a pipeline in the list to its own claims. */
-  togglePipelineOpen: (pipelineId: string) => void
-  /** Open a pipeline in the list to its own claims. */
-  openPipelineClaims: (pipelineId: string) => void
   /**
    * Step the selection back: from some sections to their whole pipelines
    * (`wholeIds`: every section of the pipelines touched), then to nothing.
@@ -550,7 +544,6 @@ export const useStudio = create<StudioState>((set) => ({
   tool: "select",
   selectedAttribute: null,
   expandedSectionIds: new Set(),
-  openPipelineIds: new Set(),
   sectionPicked: 0,
   view: null,
   fit: null,
@@ -698,16 +691,6 @@ export const useStudio = create<StudioState>((set) => ({
       if (!next.delete(sectionId)) next.add(sectionId)
       return { expandedSectionIds: next }
     }),
-  togglePipelineOpen: (pipelineId) =>
-    set((s) => {
-      const next = new Set(s.openPipelineIds)
-      if (!next.delete(pipelineId)) next.add(pipelineId)
-      return { openPipelineIds: next }
-    }),
-  openPipelineClaims: (pipelineId) =>
-    set((s) => ({
-      openPipelineIds: new Set(s.openPipelineIds).add(pipelineId),
-    })),
   stepBack: (wholeIds) =>
     set((s) => ({
       ...selected(s.selection.size < wholeIds.length ? wholeIds : []),

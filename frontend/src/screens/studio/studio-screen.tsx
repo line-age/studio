@@ -429,11 +429,13 @@ function Frame({
     if (leftShown === rightShown) return
     const [from, to] = leftShown ? [rightRef, leftRef] : [leftRef, rightRef]
     if (!from.current?.contains(document.activeElement)) return
-    to.current
-      ?.querySelector<HTMLElement>(
-        "button, [href], input, [tabindex]:not([tabindex='-1'])"
-      )
-      ?.focus()
+    // The first that takes focus: a row's ⋮ is there but hidden at rest.
+    for (const el of to.current?.querySelectorAll<HTMLElement>(
+      "button, [href], input, [tabindex]:not([tabindex='-1'])"
+    ) ?? []) {
+      el.focus()
+      if (document.activeElement === el) return
+    }
   }, [leftShown, rightShown])
   return (
     <>

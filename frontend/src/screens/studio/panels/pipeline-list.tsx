@@ -16,7 +16,7 @@ import {
   type PipelineSummary,
   type SearchHit,
 } from "@/data/derive"
-import { disclosureKey, isActivate, moveRovingFocus } from "@/lib/roving"
+import { isActivate, moveRovingFocus } from "@/lib/roving"
 import { cn } from "@/lib/utils"
 
 import { AddToAgentMenu, useSelectionAttachments } from "../add-to-agent"
@@ -27,7 +27,6 @@ import { useSelectionGroups, useStudioData } from "../studio-data"
 import { useLeftPanel } from "../left-panel-context"
 import { listFollowsMap, useStudio } from "../studio-store"
 import { EmptyList, FoundSections } from "./list-parts"
-import { PipelineClaims } from "./pipeline-claims"
 import { listColumns } from "./list-columns"
 import { TABLE_SHOWN } from "./table-shown"
 import { useWords } from "../words-context"
@@ -95,9 +94,6 @@ export function PipelineList({
   const requestFit = useStudio((s) => s.requestFit)
   const selection = useStudio((s) => s.selection)
   const [descending, setDescending] = useState(false)
-  // Pipelines open to their own claims, as a section does on the right.
-  const openPipelines = useStudio((s) => s.openPipelineIds)
-  const togglePipeline = useStudio((s) => s.togglePipelineOpen)
   const attachments = useSelectionAttachments()
   const sectionChanges = useSectionChanges()
   const pipelineRowChanges = usePipelineRowChanges()
@@ -201,8 +197,6 @@ export function PipelineList({
       hit && search ? search.open(hit) : pick(summary, shift)
     const checked = checkedOf.get(summary.id) ?? "unchecked"
     const found = hit?.sections ?? []
-    const own = summary.pipeline ?? null
-    const opened = own !== null && openPipelines.has(summary.id)
     // A pipeline no source names says so, and shows its code beside it, as
     // the right panel's heading does: two such rows never look the same.
     const name =
@@ -246,8 +240,6 @@ export function PipelineList({
             role="treeitem"
             aria-level={1}
             aria-selected={checked !== "unchecked"}
-            // Only a pipeline opens: to its own claims. An edition has none.
-            aria-expanded={own ? opened : undefined}
             data-roving
             data-pipeline={summary.id}
             tabIndex={summary.id === tabStop ? 0 : -1}
@@ -255,9 +247,6 @@ export function PipelineList({
             checked={checked}
             checkLabel={`Select ${summary.name}`}
             more={`More for ${summary.name}`}
-            expanded={own ? opened : undefined}
-            onToggle={own ? () => togglePipeline(summary.id) : undefined}
-            toggleLabel={`Claims about ${summary.name}`}
             onCheck={() => toggleRow(summary)}
             className={cn(hit && hit === activeHit && "bg-muted")}
             name={name}
@@ -347,11 +336,6 @@ export function PipelineList({
               if (event.key === " ") {
                 event.preventDefault()
                 toggleRow(summary)
-              } else if (
-                own &&
-                disclosureKey(event, opened, () => togglePipeline(summary.id))
-              ) {
-                return
               } else if (isActivate(event)) {
                 event.preventDefault()
                 open()
@@ -359,11 +343,6 @@ export function PipelineList({
             }}
           />
         </AddToAgentMenu>
-        {opened && (
-          <div role="group" aria-label={`Claims about ${summary.name}`}>
-            <PipelineClaims pipeline={own} className="pl-13.5" />
-          </div>
-        )}
         {hit && search && (
           <FoundSections
             pipelineId={summary.id}

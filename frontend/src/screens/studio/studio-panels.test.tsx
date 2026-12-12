@@ -1137,26 +1137,36 @@ describe("Reading is not selecting", () => {
 })
 
 describe("Progress says what it counts", () => {
-  it("opens a pipeline in the list to its own claims, and not the right panel", async () => {
+  it("shows a pipeline's own claims above its sections, and none in the list (B6)", async () => {
     await renderPanels()
     act(() => useStudio.getState().select(["s-1", "s-2"]))
-    const panel = screen.getByRole("tree", {
-      name: "Sections of North line",
-    }).parentElement!
-    expect(panel).not.toHaveTextContent("Claims about the pipeline")
-    expect(
-      screen.queryByRole("group", { name: "Claims about North line" })
-    ).toBeNull()
-
-    act(() => useStudio.getState().togglePipelineOpen("p-1"))
-    const list = screen.getByRole("tree", { name: "Network" })
-    const own = within(list).getByRole("group", {
+    const right = screen.getByTestId("right")
+    const own = within(right).getByRole("group", {
       name: "Claims about North line",
     })
     expect(own).toHaveTextContent("Owner")
     expect(own).not.toHaveTextContent("cited")
-    // An edition has no claims of its own: nothing opens under it.
-    expect(within(list).getAllByRole("group")).toHaveLength(1)
+    // Above the sections, not among them.
+    const tree = within(right).getByRole("tree", {
+      name: "Sections of North line",
+    })
+    expect(
+      own.compareDocumentPosition(tree) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(within(tree).queryByText("Owner")).toBeNull()
+
+    // The list is a list only: no row opens.
+    const list = screen.getByRole("tree", { name: "Network" })
+    expect(within(list).queryAllByRole("group")).toHaveLength(0)
+    expect(
+      within(list).queryByRole("button", { name: /^Claims about/ })
+    ).toBeNull()
+
+    // Several pipelines: each one's facts are a click on its row away.
+    act(() => useStudio.getState().select(["s-1", "s-3"]))
+    expect(
+      within(right).queryByRole("group", { name: /^Claims about/ })
+    ).toBeNull()
   })
 
   it("puts no count of cited claims on a section's row", async () => {
@@ -1203,31 +1213,6 @@ describe("the Filters panel's head", () => {
 })
 
 describe("Opening a row under it", () => {
-  it("opens a pipeline by its chevron, which says whether it is open", async () => {
-    const user = userEvent.setup()
-    await renderPanels()
-    const list = screen.getByRole("tree", { name: "Network" })
-    const chevron = within(list).getByRole("button", {
-      name: "Claims about North line",
-    })
-    expect(chevron).toHaveAttribute("aria-expanded", "false")
-    // Kept out of Tab: the row takes the keys, ArrowRight and ArrowLeft.
-    expect(chevron).toHaveAttribute("tabindex", "-1")
-
-    await user.click(chevron)
-    expect(chevron).toHaveAttribute("aria-expanded", "true")
-    expect(
-      within(list).getByRole("group", { name: "Claims about North line" })
-    ).toBeVisible()
-    // Opening is not selecting.
-    expect(useStudio.getState().selection.size).toBe(0)
-
-    await user.click(chevron)
-    expect(
-      within(list).queryByRole("group", { name: "Claims about North line" })
-    ).toBeNull()
-  })
-
   it("opens a section in the tree by its chevron, which says whether it is open", async () => {
     const user = userEvent.setup()
     await renderPanels()

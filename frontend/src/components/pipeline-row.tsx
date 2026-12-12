@@ -1,14 +1,13 @@
 import type { ComponentProps, ReactNode } from "react"
 
 import { CheckMark } from "@/components/check-mark"
-import { Disclosure } from "@/components/disclosure"
 import { MoreButton } from "@/components/more-button"
 import { cn } from "@/lib/utils"
 
 /**
  * One row of the left list: a pipeline, or a group of sections that are in
- * no pipeline. Its sections are listed in the right panel, not under it; a
- * pipeline opens, like a section on the right, to its own claims. A flush one-line row with a divider. After the
+ * no pipeline. Its sections and its own claims are in the right panel, not
+ * under it (B6): the row does not open. A flush one-line row with a divider. After the
  * name come whatever cells the list has room for (`cells`, a row of
  * ListCells), then how far the work has come and the status in words.
  */
@@ -18,9 +17,6 @@ export function PipelineRow({
   progress,
   status,
   statusWide = false,
-  expanded,
-  onToggle,
-  toggleLabel,
   selected = false,
   checked = selected ? "checked" : "unchecked",
   onCheck,
@@ -38,12 +34,6 @@ export function PipelineRow({
   status?: ReactNode
   /** Room for the bar beside the badge. */
   statusWide?: boolean
-  /** Open to its own claims; only a row that has claims of its own. */
-  expanded?: boolean
-  /** Opens or closes it. Without it, the row keeps the chevron's room. */
-  onToggle?: () => void
-  /** The chevron's name, as the group it opens is named. Needed with `onToggle`. */
-  toggleLabel?: string
   selected?: boolean
   /** How much of the row's sections is selected. Defaults to `selected`. */
   checked?: "unchecked" | "checked" | "indeterminate"
@@ -68,15 +58,6 @@ export function PipelineRow({
       )}
       {...props}
     >
-      {onToggle ? (
-        <Disclosure
-          expanded={expanded ?? false}
-          onToggle={onToggle}
-          label={toggleLabel ?? "Open"}
-        />
-      ) : (
-        <span aria-hidden="true" className="w-3.5 shrink-0" />
-      )}
       <CheckMark value={checked} label={checkLabel} onChange={onCheck} />
       <span
         // A name cut short can still be read in full.
