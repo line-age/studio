@@ -150,6 +150,11 @@ Commit ids below are from before the rebase onto `main` (2026-12-11); find them 
   panel context counts `asked`). `e2e/zoom.spec.ts` passes without `test.fail` and walks
   the rail: Network in front, back behind, a new choice brings the Selection back.
 
+- 4.2 done (2026-12-12): a pipeline row says "4/6 done" again ("4 of 6 sections done" in
+  its title), in words, not mono; a group in none keeps its size, a proposed one its score.
+  Figma: section 35's `ListRow` (`651:28422`) has a Progress property, default "4/6 done",
+  in `ui/xs`.
+
 - Branch rebased onto `main` once `feat/better-answers` merged; worktree
   `studio-design-principles`. Two conflicts in `to-network.ts`, both `statusWords(c.value_text ?? "")`
   (main had dropped the `!`).

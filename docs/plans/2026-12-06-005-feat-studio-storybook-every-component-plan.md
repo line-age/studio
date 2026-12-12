@@ -252,7 +252,7 @@ A4 is the visible half of B1 (no keyboard menu), A9 continues the rail-label ite
 **By principle** (Figma's seven, as `studio/frontend/docs/design-system.md` defines
 them for Studio; fixed items struck through; plan 008 to 2026-12-11)
 
-- *Hierarchy:* B7 (progress gone from rows), B9 ~~(Agent title cut)~~, ~~B38~~, B41, A1.
+- *Hierarchy:* ~~B7 (progress gone from rows)~~, B9 ~~(Agent title cut)~~, ~~B38~~, B41, A1.
 - *Progressive disclosure:* ~~B6 (pipeline facts by chevron)~~, ~~B19 (Unknown row opens
   nothing)~~, B35, B36.
 - *Consistency:* B2 ~~(map right click)~~, B12 (dashes mean two things), ~~B15~~, ~~B16~~,

@@ -285,7 +285,7 @@ describe("a section's menu", () => {
     // Back in North line: its row counts both sections again.
     expect(
       screen.getByRole("treeitem", { name: /North line/ })
-    ).toHaveTextContent(/2$/)
+    ).toHaveTextContent(/\/2 done$/)
   })
 
   it("stays open when not saved, and Try again sends the same change with the same key", async () => {

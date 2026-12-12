@@ -369,7 +369,14 @@ export function summaryProgress(
       ? `Score ${high.toFixed(2)}`
       : `Scores ${low.toFixed(2)} to ${high.toFixed(2)}`
   }
-  // Every other row, a pipeline or a group in none, says its size only.
+  // A pipeline says how far its work has come; a group in none, its size.
+  if (!summary.unassigned) {
+    const { done } = summary
+    const total = summary.sections.length
+    return form === "short"
+      ? `${formatCount(done)}/${formatCount(total)} done`
+      : `${formatCount(done)} of ${plural(total, "section")} done`
+  }
   return form === "short"
     ? formatCount(summary.sections.length)
     : plural(summary.sections.length, "section")

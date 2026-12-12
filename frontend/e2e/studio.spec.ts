@@ -105,7 +105,7 @@ test("a pipeline's sections change in a modal, and the list follows", async ({
   await modal.getByRole("button", { name: "Save" }).click()
   await expect(modal).toBeHidden()
   // The row counts its sections: seven before, six now.
-  await expect(row).toHaveText(/Calder Valley\s*6$/)
+  await expect(row).toHaveText(/Calder Valley\s*\d+\/6 done$/)
 })
 
 test("a pipeline is renamed in Edit pipeline", async ({ page }) => {

@@ -33,7 +33,7 @@ async function renderPanels(data: Network = testNetwork()) {
             <div>
               <PipelinesPanel />
             </div>
-            <div>
+            <div data-testid="right">
               <PropertiesPanel />
             </div>
           </StudioDataProvider>
@@ -49,7 +49,7 @@ beforeEach(() => {
 })
 
 describe("Studio panels", () => {
-  it("lists the pipelines, each with its number of sections and no status", async () => {
+  it("lists the pipelines, each with how far its work has come and no status", async () => {
     await renderPanels()
     // The screen opens on All: the pipelines, the proposed one, then what
     // is in no pipeline, by edition.
@@ -61,12 +61,14 @@ describe("Studio panels", () => {
       expect.stringContaining("P-003"),
       expect.stringContaining("1937 edition1"),
     ])
-    // A row says its size only, the same for everyone: no status, no done.
+    // A pipeline says how far its work has come (plan 008, 4.2), in full in
+    // its title; never a status word.
     expect(rows[0]).not.toHaveTextContent(
       /In progress|Done|Sufficient|Not started/
     )
-    expect(rows[0]).not.toHaveTextContent("/")
-    expect(within(rows[0]).getByTitle("2 sections")).toHaveTextContent(/^2$/)
+    expect(
+      within(rows[0]).getByTitle("1 of 2 sections done")
+    ).toHaveTextContent(/^1\/2 done$/)
     expect(screen.getByText("Sections")).toBeVisible()
     // A pipeline only proposed comes last, under its own heading, with its
     // score; no source names it, so its name is Unknown.
@@ -1128,7 +1130,8 @@ describe("Progress says what it counts", () => {
     await renderPanels()
     act(() => useStudio.getState().select(["s-1", "s-2"]))
     expect(screen.getByText("2 of 2 selected")).toBeInTheDocument()
-    expect(screen.queryByText(/done/)).toBeNull()
+    // The row in the list says how far it has come; the panel does not again.
+    expect(within(screen.getByTestId("right")).queryByText(/done/)).toBeNull()
     // No second count in the header, and none under the list.
     expect(screen.queryByText("2 sections")).toBeNull()
     expect(screen.queryByText(/sections? in \d+ pipeline/)).toBeNull()

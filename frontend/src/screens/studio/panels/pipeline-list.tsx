@@ -294,10 +294,15 @@ export function PipelineList({
                   progressCell(summaryProgress(summary))
                 )
               ) : (
-                // The plain list says a row's size only, the same for everyone.
+                // A pipeline says how far its work has come ("4/6 done", in
+                // words); a group in none or a proposed one, a bare number.
                 <span
                   title={summaryProgress(summary, "long")}
-                  className="type-ui-mono-xs"
+                  className={
+                    summary.unassigned || summary.kind === "proposed"
+                      ? "type-ui-mono-xs"
+                      : undefined
+                  }
                 >
                   {summaryProgress(summary)}
                 </span>

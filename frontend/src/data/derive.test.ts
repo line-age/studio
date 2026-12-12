@@ -81,6 +81,9 @@ describe("summarise", () => {
     // The row has its "Proposed" badge: the bare score, in words in full.
     expect(summaryProgress(summaries[2])).toBe("0.70")
     expect(summaryProgress(summaries[2], "long")).toBe("Score 0.70")
+    // A pipeline says how far its work has come (plan 008, 4.2): sections done.
+    expect(summaryProgress(summaries[0])).toBe("1/2 done")
+    expect(summaryProgress(summaries[0], "long")).toBe("1 of 2 sections done")
     // No source names it: it goes by its code.
     expect(summaries[2].name).toBe("P-003")
     expect(summaries[2].pipeline?.name).toBeNull()
