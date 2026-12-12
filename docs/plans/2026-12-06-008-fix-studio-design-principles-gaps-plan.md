@@ -91,6 +91,15 @@ items; checks 3.1 to 3.6 in `pnpm check`; `pnpm check`, visual and e2e green.
 - Commit on `feat/better-answers`, own files only. (2026-12-09: moved to its own branch, `feature/design-principles`; `feat/better-answers` goes to `main` first, then this branch is rebased onto `main`.) This session: phases 1 to 3; 3.3 as
   `a11y todo` until 4.5; phase 4 goes to the owner as one list.
 
+## Decisions (2026-12-12, phase 4, first four)
+
+- 4.1: darken `ring`, `border`, `input` and `selected` to 3:1, in Figma first, then `tokens:build`
+  and every screenshot approved again.
+- 4.2: "4/6 done" comes back at the right of a pipeline row (code and Figma `ListRow`).
+- 4.5: below a width, one side panel at a time; `e2e/zoom.spec.ts` loses its `test.fail`.
+- 4.6 (B12): basemap state lines solid and light, so a dash means only one thing on the map.
+  B13 (removal mark in Pick) not asked yet.
+
 ## Unresolved questions (answered above)
 
 1. 1.5 default: open the fact window for an Unknown row, or remove its hover?
