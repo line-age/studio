@@ -16,7 +16,7 @@ import {
   type PipelineSummary,
   type SearchHit,
 } from "@/data/derive"
-import { disclosureKey, isActivate, moveRovingFocus } from "@/lib/roving"
+import { isActivate, moveRovingFocus } from "@/lib/roving"
 import { cn } from "@/lib/utils"
 
 import { AddToAgentMenu, useSelectionAttachments } from "../add-to-agent"
@@ -24,9 +24,9 @@ import { usePanelWidth } from "../panel-width-context"
 import { usePipelineRowChanges, useSectionChanges } from "../pipeline-actions"
 import { requiredFor } from "@/data/status"
 import { useSelectionGroups, useStudioData } from "../studio-data"
+import { useLeftPanel } from "../left-panel-context"
 import { listFollowsMap, useStudio } from "../studio-store"
 import { EmptyList, FoundSections } from "./list-parts"
-import { PipelineClaims } from "./pipeline-claims"
 import { listColumns } from "./list-columns"
 import { TABLE_SHOWN } from "./table-shown"
 import { useWords } from "../words-context"
@@ -88,14 +88,12 @@ export function PipelineList({
   const select = useStudio((s) => s.select)
   const selectPipeline = useStudio((s) => s.selectPipeline)
   const addToSelection = useStudio((s) => s.addToSelection)
-  const offerAgent = useStudio((s) => s.offerAgent)
   const toggleSelected = useStudio((s) => s.toggleSelected)
+  // Ticks and ranges build a selection here: the list stays in front.
+  const { keep } = useLeftPanel()
   const requestFit = useStudio((s) => s.requestFit)
   const selection = useStudio((s) => s.selection)
   const [descending, setDescending] = useState(false)
-  // Pipelines open to their own claims, as a section does on the right.
-  const openPipelines = useStudio((s) => s.openPipelineIds)
-  const togglePipeline = useStudio((s) => s.togglePipelineOpen)
   const attachments = useSelectionAttachments()
   const sectionChanges = useSectionChanges()
   const pipelineRowChanges = usePipelineRowChanges()
@@ -155,8 +153,8 @@ export function PipelineList({
     const to = rows.findIndex((row) => row.summary.id === summary.id)
     if (shift && from !== -1 && to !== -1) {
       const run = rows.slice(Math.min(from, to), Math.max(from, to) + 1)
+      keep()
       addToSelection(run.flatMap((row) => idsOf(row.summary)))
-      offerAgent()
       return
     }
     anchor.current = summary.id
@@ -170,15 +168,14 @@ export function PipelineList({
     }
     if (summary.pipeline) selectPipeline(summary.id, idsOf(summary))
     else select(idsOf(summary))
-    offerAgent()
     requestFit(summary.bounds)
   }
   // The box, Space and Ctrl or Cmd with a click add the row to the selection
   // or take it off, and leave the map where it is.
   const toggleRow = (summary: PipelineSummary) => {
     anchor.current = summary.id
+    keep()
     toggleSelected(idsOf(summary))
-    offerAgent()
   }
   const allShown =
     rows.length > 0 &&
@@ -200,14 +197,15 @@ export function PipelineList({
       hit && search ? search.open(hit) : pick(summary, shift)
     const checked = checkedOf.get(summary.id) ?? "unchecked"
     const found = hit?.sections ?? []
-    const own = summary.pipeline ?? null
-    const opened = own !== null && openPipelines.has(summary.id)
-    // A pipeline no source names says so, and goes by its code.
+    // A pipeline no source names says so, and shows its code beside it, as
+    // the right panel's heading does: two such rows never look the same.
     const name =
       summary.pipeline && summary.pipeline.name === null ? (
-        <span title={summary.code ?? undefined} className="flex min-w-0">
+        <span className="flex min-w-0 items-baseline gap-1.5">
           <StatusLabel status="unknown">Unknown name</StatusLabel>
-          <span className="sr-only">, {summary.code}</span>
+          <span className="truncate type-ui-mono-xs text-muted-foreground">
+            {summary.code}
+          </span>
         </span>
       ) : (
         summary.label
@@ -239,7 +237,8 @@ export function PipelineList({
         >
           <PipelineRow
             id={hit ? `search-hit-${summary.id}` : undefined}
-            role="option"
+            role="treeitem"
+            aria-level={1}
             aria-selected={checked !== "unchecked"}
             data-roving
             data-pipeline={summary.id}
@@ -247,8 +246,7 @@ export function PipelineList({
             selected={checked !== "unchecked"}
             checked={checked}
             checkLabel={`Select ${summary.name}`}
-            expanded={own ? opened : undefined}
-            onToggle={own ? () => togglePipeline(summary.id) : undefined}
+            more={`More for ${summary.name}`}
             onCheck={() => toggleRow(summary)}
             className={cn(hit && hit === activeHit && "bg-muted")}
             name={name}
@@ -291,10 +289,15 @@ export function PipelineList({
                   progressCell(summaryProgress(summary))
                 )
               ) : (
-                // The plain list says a row's size only, the same for everyone.
+                // A pipeline says how far its work has come ("4/6 done", in
+                // words); a group in none or a proposed one, a bare number.
                 <span
                   title={summaryProgress(summary, "long")}
-                  className="type-ui-mono-xs"
+                  className={
+                    summary.unassigned || summary.kind === "proposed"
+                      ? "type-ui-mono-xs"
+                      : undefined
+                  }
                 >
                   {summaryProgress(summary)}
                 </span>
@@ -333,11 +336,6 @@ export function PipelineList({
               if (event.key === " ") {
                 event.preventDefault()
                 toggleRow(summary)
-              } else if (
-                own &&
-                disclosureKey(event, opened, () => togglePipeline(summary.id))
-              ) {
-                return
               } else if (isActivate(event)) {
                 event.preventDefault()
                 open()
@@ -345,11 +343,6 @@ export function PipelineList({
             }}
           />
         </AddToAgentMenu>
-        {opened && (
-          <div role="group" aria-label={`Claims about ${summary.name}`}>
-            <PipelineClaims pipeline={own} className="pl-13.5" />
-          </div>
-        )}
         {hit && search && (
           <FoundSections
             pipelineId={summary.id}
@@ -366,7 +359,11 @@ export function PipelineList({
       <ListHeader
         label={column}
         sorted={descending ? "descending" : "ascending"}
-        sortLabel={`${column} order: ${descending ? "last first" : "first first"}. Reverse it`}
+        sortLabel={
+          descending
+            ? `${column}, reversed. Put the list back in order`
+            : `${column}, in list order. Reverse the list`
+        }
         onSort={() => setDescending((d) => !d)}
         trailing={
           <span className="flex items-center gap-1.5">
@@ -403,18 +400,19 @@ export function PipelineList({
         selectionLabel="Select everything shown"
         onSelectionChange={() => {
           const shown = rows.flatMap((row) => idsOf(row.summary))
+          keep()
           if (checkedOf.size === 0) addToSelection(shown)
           else {
             const off = new Set(shown)
             select([...selection].filter((id) => !off.has(id)))
           }
-          offerAgent()
         }}
       />
       <div
         ref={listRef}
         id="pipeline-search-results"
-        role="listbox"
+        role="tree"
+        aria-multiselectable="true"
         aria-label={search ? "Search results" : scopeWords(w)[scope].title}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         onKeyDown={moveRovingFocus}

@@ -29,7 +29,7 @@ function SavesOnPress({ onSubmit }: { onSubmit: () => void }) {
       </EditModalBody>
       <EditModalFooter
         summary="Will update Name"
-        action="Save changes"
+        action="Save"
         ready
         saving={saving}
       />
@@ -40,7 +40,7 @@ function SavesOnPress({ onSubmit }: { onSubmit: () => void }) {
 describe("an edit window while it saves", () => {
   it("keeps the focus on its action, which reads Saving and is unavailable", async () => {
     render(<SavesOnPress onSubmit={vi.fn()} />)
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+    await userEvent.click(screen.getByRole("button", { name: "Save" }))
     const action = screen.getByRole("button", { name: "Saving" })
     expect(action).toHaveAttribute("aria-disabled", "true")
     expect(action).toHaveFocus()
@@ -50,7 +50,7 @@ describe("an edit window while it saves", () => {
   it("saves once, whatever is pressed while it saves", async () => {
     const onSubmit = vi.fn()
     render(<SavesOnPress onSubmit={onSubmit} />)
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+    await userEvent.click(screen.getByRole("button", { name: "Save" }))
     await userEvent.click(screen.getByRole("button", { name: "Saving" }))
     await userEvent.type(screen.getByLabelText("Name"), "x{Enter}")
     expect(onSubmit).toHaveBeenCalledOnce()

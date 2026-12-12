@@ -46,7 +46,15 @@ const EARLIER = ["ed-1931"]
  * the period it holds for; a section carries none of them. `owners` is a list
  * because an owner can change without the pipeline becoming another one.
  */
-const REVIEW = { source: "Plains Gas Review, 1936", role: "states" }
+// Sources carry their kind as store names it, so a card says Map or Journal;
+// the 1936 review has an (invented, reserved) address, so "Open source" shows.
+const REVIEW_URL = "https://example.org/plains-gas-review/1936"
+const REVIEW = {
+  source: "Plains Gas Review, 1936",
+  role: "states",
+  sourceKind: "journal",
+  url: REVIEW_URL,
+}
 function pipeline(id, name, owners = [], operator = null) {
   const code = id.toUpperCase()
   const claim = (attribute, value, valid, citation, n = "") => ({
@@ -109,6 +117,7 @@ const pipelines = [
       {
         source: "Plains Gas Review, 1931",
         role: "states",
+        sourceKind: "journal",
         locator: "p. 88",
         quote: "the Harlow Gas Co.'s trunk line",
       },
@@ -153,11 +162,17 @@ const yearOf = (editionId) => editions.find((e) => e.id === editionId).year
 const mapSource = (editionId, locator, role = "map_shows") => ({
   source: `Trunk gas lines map, ${yearOf(editionId)}`,
   role,
+  sourceKind: "map_sheet",
   asOf: String(yearOf(editionId)),
   ...(locator ? { locator } : {}),
 })
 
-const JOURNAL = { source: "Plains Gas Review, 1936", role: "states" }
+const JOURNAL = {
+  source: "Plains Gas Review, 1936",
+  role: "states",
+  sourceKind: "journal",
+  url: REVIEW_URL,
+}
 
 /**
  * The six claims of a section. `unknown` lists the attributes nobody has a

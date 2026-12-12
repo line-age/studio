@@ -6,8 +6,10 @@ import {
   EditModalField,
   EditModalFooter,
   EditModalHeader,
+  EditModalReset,
 } from "@/components/edit-modal"
 import { Input } from "@/components/ui/input"
+import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import type { PipelineEdit } from "@/data/changes"
 import { listWords, pipelineLabel, plural } from "@/data/derive"
 import type { Pipeline } from "@/data/schema"
@@ -73,8 +75,11 @@ export function EditPipelineModal({
     attribute,
     value: current(attribute).trim(),
   }))
+  // What each changed field becomes, as the Edit sections window says it.
   const summary =
-    changed.length > 0 ? `Will update ${listWords([...changed])}` : undefined
+    edits.length > 0
+      ? `Will set ${listWords(edits.map((e) => `${e.attribute} to ${e.value}`))}`
+      : undefined
   const set = (attribute: string, value: string) => {
     // A different value is a different change: never the lost one again.
     key.current = actionKey()
@@ -110,17 +115,26 @@ export function EditPipelineModal({
               key={attribute}
               id={id}
               label={attribute}
+              changed={changed.includes(attribute)}
               error={error}
             >
-              <Input
-                id={id}
-                value={current(attribute)}
-                placeholder="Unknown"
-                autoFocus={index === 0}
-                aria-invalid={!!error}
-                aria-describedby={error ? `${id}-error` : undefined}
-                onChange={(event) => set(attribute, event.target.value)}
-              />
+              <InputGroup>
+                <InputGroupInput
+                  id={id}
+                  value={current(attribute)}
+                  placeholder="Unknown"
+                  autoFocus={index === 0}
+                  aria-invalid={!!error}
+                  aria-describedby={error ? `${id}-error` : undefined}
+                  onChange={(event) => set(attribute, event.target.value)}
+                />
+                {changed.includes(attribute) && (
+                  <EditModalReset
+                    field={attribute}
+                    onReset={() => set(attribute, opening(pipeline, attribute))}
+                  />
+                )}
+              </InputGroup>
             </EditModalField>
           )
         })}

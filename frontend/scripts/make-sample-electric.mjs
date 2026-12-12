@@ -41,9 +41,14 @@ const ALL = ["ed-1934", "ed-1946", "ed-1958"]
 const LATER = ["ed-1946", "ed-1958"]
 const LAST = ["ed-1958"]
 
-const YEARBOOK = { source: "Prairie Power Yearbook, 1950", role: "states" }
+const YEARBOOK = {
+  source: "Prairie Power Yearbook, 1950",
+  role: "states",
+  sourceKind: "periodical",
+}
 const mapSource = (editionId, locator, role = "map_shows") => ({
   source: `Transmission lines map, ${yearOf(editionId)}`,
+  sourceKind: "map_sheet",
   role,
   asOf: String(yearOf(editionId)),
   locator,
@@ -111,6 +116,7 @@ const pipelines = [
       {
         source: "Prairie Power Yearbook, 1940",
         role: "states",
+        sourceKind: "periodical",
         locator: "p. 33",
         quote: "the Halden Light Co.'s ring",
       },
@@ -276,6 +282,7 @@ marlowWren.claims.unshift({
   citations: [
     {
       source: "Prairie Power Yearbook, 1956",
+      sourceKind: "periodical",
       role: "states",
       locator: "p. 18",
       quote: "the Marlow Power Co. took over the Wren section",

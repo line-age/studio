@@ -56,3 +56,15 @@ export const Removed: Story = {
 
 /** A section with no name goes by its code. */
 export const NoName: Story = { args: { name: null } }
+
+/** Only read, as Make pipeline lists what it will hold: code and name, no button. */
+export const ReadOnly: Story = {
+  name: "Read only",
+  args: { state: undefined, action: undefined, onAction: undefined },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button")).toBeNull()
+    await expect(canvas.getByRole("listitem")).toHaveTextContent(
+      "S-0140Marsh Fork to Calder Jct"
+    )
+  },
+}

@@ -84,6 +84,9 @@ async function renderPanels(data: Network = network()) {
               openPanel: () => {},
               togglePanel: () => {},
               toggleOpen: () => {},
+              shown: true,
+              rightShown: true,
+              keep: () => {},
             }}
           >
             <StudioDataProvider network={promise}>
@@ -131,7 +134,7 @@ const FILTERS: {
     name: "needs a decision",
     filter: "needs-decision",
     on: (s) => s.setNeedsDecisionOnly(true),
-    chip: "Needs your decision",
+    chip: "Proposals waiting",
     hint: /proposal waiting/,
     isOff: (s) => !s.needsDecisionOnly,
     aboutSection: false,

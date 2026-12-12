@@ -75,7 +75,7 @@ async function open() {
   return userEvent.setup()
 }
 
-const agent = () => screen.getByRole("complementary", { name: "agent" })
+const agent = () => screen.getByRole("complementary", { name: "Agent" })
 
 describe("deciding proposals in the Agent", () => {
   it("lists what tools proposed, and a confirm places the section", async () => {
@@ -193,7 +193,7 @@ async function rightClick(user: User, target: Element, item: string) {
 
 /** Alder to Birch, ticked alone in North line, right-clicked. */
 async function oneSection(user: User, item: string) {
-  await user.click(screen.getByRole("option", { name: /North line/ }))
+  await user.click(screen.getByRole("treeitem", { name: /North line/ }))
   // Leave one section ticked: the menu then changes that section alone.
   await user.click(
     screen.getByRole("checkbox", { name: "Select Birch to Cedar" })
@@ -202,7 +202,7 @@ async function oneSection(user: User, item: string) {
   return rightClick(user, row, item)
 }
 
-const pipelineRow = () => screen.getByRole("option", { name: /North line/ })
+const pipelineRow = () => screen.getByRole("treeitem", { name: /North line/ })
 
 describe("a section's menu", () => {
   it("offers Edit, Move to a pipeline and Remove from its pipeline, no dots", async () => {
@@ -266,7 +266,7 @@ describe("a section's menu", () => {
     const modal = await oneSection(user, "Move to a pipeline")
     await user.click(modal.getByRole("radio", { name: "South line · P-002" }))
     expect(modal.getByText("Will move 1 section to South line")).toBeTruthy()
-    await user.click(modal.getByRole("button", { name: "Move 1 section" }))
+    await user.click(modal.getByRole("button", { name: "Move" }))
     expect(
       await screen.findByText("The section is in South line now.")
     ).toBeTruthy()
@@ -276,7 +276,7 @@ describe("a section's menu", () => {
     const user = await open()
     const modal = await oneSection(user, "Move to a pipeline")
     await user.click(modal.getByRole("radio", { name: "South line · P-002" }))
-    await user.click(modal.getByRole("button", { name: "Move 1 section" }))
+    await user.click(modal.getByRole("button", { name: "Move" }))
     await screen.findByText("The section is in South line now.")
     await user.click(screen.getByRole("button", { name: "Undo" }))
     expect(
@@ -284,8 +284,8 @@ describe("a section's menu", () => {
     ).toBeTruthy()
     // Back in North line: its row counts both sections again.
     expect(
-      screen.getByRole("option", { name: /North line/ })
-    ).toHaveTextContent(/2$/)
+      screen.getByRole("treeitem", { name: /North line/ })
+    ).toHaveTextContent(/\/2 done$/)
   })
 
   it("stays open when not saved, and Try again sends the same change with the same key", async () => {
@@ -311,7 +311,7 @@ describe("a section's menu", () => {
     const modal = await oneSection(user, "Move to a pipeline")
     await user.click(modal.getByRole("radio", { name: "South line · P-002" }))
     applied.loseNext = true
-    await user.click(modal.getByRole("button", { name: "Move 1 section" }))
+    await user.click(modal.getByRole("button", { name: "Move" }))
     expect(await modal.findByRole("alert")).toBeTruthy()
     await user.click(modal.getByRole("radio", { name: "Not in a pipeline" }))
     await user.click(
@@ -366,12 +366,18 @@ describe("a pipeline row's menu", () => {
     expect(modal.getByRole("button", { name: "Save" })).toBeDisabled()
     await user.clear(name)
     await user.type(name, "Calder Valley")
-    expect(modal.getByText("Will update Name")).toBeTruthy()
+    expect(modal.getByText("Will set Name to Calder Valley")).toBeTruthy()
+    // As in the Edit sections window: a changed field can be put back.
+    await user.click(modal.getByRole("button", { name: "Reset Name" }))
+    expect(name).toHaveValue("North line")
+    expect(modal.getByRole("button", { name: "Save" })).toBeDisabled()
+    await user.clear(name)
+    await user.type(name, "Calder Valley")
     await user.click(modal.getByRole("button", { name: "Save" }))
     expect(
       await screen.findByText("Updated Name on Calder Valley.")
     ).toBeTruthy()
-    expect(screen.getByRole("option", { name: /Calder Valley/ })).toBeTruthy()
+    expect(screen.getByRole("treeitem", { name: /Calder Valley/ })).toBeTruthy()
   })
 
   it("adds an owner to a pipeline, with why, and says so", async () => {
@@ -384,7 +390,7 @@ describe("a pipeline row's menu", () => {
       modal.getByRole("textbox", { name: "Note" }),
       "sold in 1950"
     )
-    expect(modal.getByText("Will update Owner")).toBeTruthy()
+    expect(modal.getByText("Will set Owner to Birch Gas Co.")).toBeTruthy()
     await user.click(modal.getByRole("button", { name: "Save" }))
     expect(await screen.findByText("Updated Owner on North line.")).toBeTruthy()
   })
@@ -411,7 +417,7 @@ describe("a pipeline row's menu", () => {
     await user.click(modal.getByRole("option", { name: /Dale to Elm/ }))
     expect(modal.getByText("New · leaves South line")).toBeTruthy()
     expect(modal.getByText("Will add 1 section and remove 1")).toBeTruthy()
-    await user.click(modal.getByRole("button", { name: "Save changes" }))
+    await user.click(modal.getByRole("button", { name: "Save" }))
     expect(
       await screen.findByText("Added 1 section to North line and removed 1.")
     ).toBeTruthy()

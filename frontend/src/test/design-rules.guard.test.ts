@@ -7,7 +7,8 @@ import { readSource, sourceFiles } from "./source-files"
  * things look"): colour only through tokens, shadows only the four shadow
  * tokens, and no italic (Unknown has one mark, never an italic placeholder);
  * in our own parts, weight only through a type-ui-* style and radius only on
- * the scale ("Type"; "Space, size, radius, depth"). shadcn's components/ui
+ * the scale ("Type"; "Space, size, radius, depth"); a duration only on the
+ * motion scale, 100, 150 or 200 ms ("Motion"). shadcn's components/ui
  * keeps its own weights and radii: controls follow base-nova.
  * A class that breaks one fails here, with its file and line.
  */
@@ -43,6 +44,10 @@ const RULES: { rule: string; pattern: RegExp; oursOnly?: true }[] = [
       /\brounded(?:-(?:t|r|b|l|s|e|tl|tr|br|bl|ss|se|es|ee))?-(?:xs|2xl|3xl|4xl|\[[^\]]*\])/,
     oursOnly: true,
   },
+  {
+    rule: "a duration off the motion scale (duration-100, -150 or -200)",
+    pattern: /\bduration-(?!(?:100|150|200)\b)(?:\d+|\[[^\]]*\])/,
+  },
 ]
 
 /**
@@ -64,6 +69,10 @@ const ALLOWED: Record<string, string> = {
   // shadcn's date-picker pattern: an outline Button set back to normal weight so
   // it reads as a field (a type-ui-* style would also change the button's size).
   "components/year-picker.tsx: font-normal": "shadcn date-picker trigger",
+  // The LoadBar fills while sign-in waits and fades out once it is done: a
+  // progress bar, the guide's one exception to the motion scale ("Motion").
+  "components/load-bar.tsx: duration-700": "LoadBar fill",
+  "components/load-bar.tsx: duration-300": "LoadBar fade out",
 }
 
 function breaches() {

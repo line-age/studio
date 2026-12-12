@@ -6,11 +6,12 @@ import {
   EditModalFooter,
   EditModalHeader,
 } from "@/components/edit-modal"
+import { EmptyState } from "@/components/empty-state"
 import { Hint } from "@/components/hint"
 import { StatusLabel } from "@/components/status-label"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { pipelineLabel, plural, sectionLabel } from "@/data/derive"
+import { findWords, pipelineLabel, plural, sectionLabel } from "@/data/derive"
 import type { Section } from "@/data/schema"
 import { actionKey, type Target } from "@/data/store/write"
 import { cn } from "@/lib/utils"
@@ -116,7 +117,10 @@ export function MoveModal({
       ? sections.length === 1
         ? `Remove from ${w.line}`
         : `Remove ${count}`
-      : `${verb} ${count}`
+      : // The verb alone for one; with how many for more (plan 008, 2.2).
+        sections.length === 1
+        ? verb
+        : `${verb} ${count}`
 
   return (
     <EditModal
@@ -142,14 +146,14 @@ export function MoveModal({
             {verb} to
           </span>
           {network.pipelines.length === 0 && !placed ? (
-            <Hint>
-              There is no {w.line} yet. Make one with Make {w.line}.
-            </Hint>
+            <EmptyState kind="nothing-yet" things={w.lines}>
+              Make one with Make {w.line}.
+            </EmptyState>
           ) : (
             <>
               <Input
                 aria-label={`Find a ${w.line}`}
-                placeholder={`Find a ${w.line}`}
+                placeholder={findWords(w.line)}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
@@ -186,7 +190,11 @@ export function MoveModal({
                   />
                 ))}
                 {pipelines.length === 0 && (
-                  <Hint className="px-3 py-2">No {w.line} matches.</Hint>
+                  <EmptyState
+                    kind="no-matches"
+                    query={query}
+                    className="px-3 py-2"
+                  />
                 )}
                 {placed && (
                   <ChoiceRow

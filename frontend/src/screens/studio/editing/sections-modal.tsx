@@ -7,6 +7,7 @@ import {
   EditModalHeader,
 } from "@/components/edit-modal"
 import { Icon } from "@/components/icons/icon"
+import { EmptyState } from "@/components/empty-state"
 import { Hint } from "@/components/hint"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -212,6 +213,12 @@ export function SectionsModal({
                 })}
               </ul>
             )}
+            {query.trim() !== "" && matches.length === 0 && (
+              // A search that finds nothing says so (plan 008, 2.1).
+              <div className="absolute inset-x-0 top-full z-10 mt-1 rounded-md border bg-popover px-3 py-2 shadow-popover">
+                <EmptyState kind="no-matches" query={query} />
+              </div>
+            )}
           </div>
           <Button
             type="button"
@@ -246,17 +253,16 @@ export function SectionsModal({
           {members.map(row)}
           {members.length === 0 && added.length === 0 && (
             <li className="px-3 py-2">
-              <Hint>
-                No sections yet. Add one by its code or name, or pick it on the
-                map.
-              </Hint>
+              <EmptyState kind="nothing-yet" things="sections">
+                Add one by its code or name, or pick it on the map.
+              </EmptyState>
             </li>
           )}
         </ul>
       </EditModalBody>
       <EditModalFooter
         summary={summary}
-        action="Save changes"
+        action="Save"
         ready={!!summary}
         saving={saving}
         failure={failure}

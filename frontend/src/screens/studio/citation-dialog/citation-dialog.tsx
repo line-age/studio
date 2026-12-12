@@ -4,8 +4,8 @@ import { ClaimCard, type ClaimDetail } from "@/components/claim-card"
 import { GroupLabel } from "@/components/group-label"
 import { Icon } from "@/components/icons/icon"
 import { WarningMark } from "@/components/warning-mark"
+import { emptyWords } from "@/components/empty-words"
 import { Hint } from "@/components/hint"
-import { ProposalLink } from "@/components/proposal-link"
 import { SourceCard } from "@/components/source-card"
 import { StatusLabel } from "@/components/status-label"
 import { Button } from "@/components/ui/button"
@@ -39,6 +39,7 @@ import {
   roleWords,
   shortDay,
   sourceKindWords,
+  valueWords,
 } from "@/data/evidence"
 import { contradiction, entriesOf, FROM_PIPELINE_KEYS } from "@/data/facts"
 import { attributeStoreKey } from "@/data/store/to-network"
@@ -65,22 +66,29 @@ import { useWords } from "../words-context"
  * panel and from a source in an Agent's answer. Read only.
  */
 
-/** Under a proposal: asks the Agent what is proposed and why. Decides nothing. */
-function AskAboutProposals({ refs }: { refs: AgentRef[] }) {
+/**
+ * Asks the Agent about this fact: what is proposed and why, or, with nothing
+ * proposed, what could be looked for. Decides nothing; the window steps aside
+ * for the Agent. One plain button wherever it shows: the group heading already
+ * says Proposed.
+ */
+function AskAboutThis({ refs, words }: { refs: AgentRef[]; words: string }) {
   const askAgent = useAskAgent()
   const closeCitation = useStudio((s) => s.closeCitation)
   if (refs.length === 0) return null
   return (
-    <ProposalLink
-      badge="Proposed"
+    <Button
+      variant="outline"
+      size="sm"
+      className="self-start"
       onClick={() => {
-        // The question goes to the Agent's panel: the pop-up steps aside.
         closeCitation()
-        askAgent([], { refs, words: STARTERS.proposed })
+        askAgent([], { refs, words })
       }}
     >
+      <Icon name="ask" />
       Ask the Agent about this
-    </ProposalLink>
+    </Button>
   )
 }
 
@@ -187,7 +195,7 @@ function EntryCard({
   ) : undefined
   return (
     <ClaimCard
-      value={entry.value}
+      value={entry.value && valueWords(attribute, entry.value)}
       mark={notice ? <WarningMark why={notice} /> : undefined}
       proposed={entry.state === "proposed"}
       details={entryDetails(entry, appliesTo)}
@@ -310,14 +318,31 @@ function ClaimBody({
         </p>
       )}
       {accepted.length === 0 ? (
-        <p className="flex items-center gap-2 type-ui-xs text-muted-foreground">
-          <StatusLabel status="unknown" size="sm" />
-          {readFromStatus
-            ? "No status claim says when it was built."
-            : ends.some((end) => end.kind === "end")
-              ? "No accepted claim yet. Confirming cites both editions."
-              : "No accepted claim yet."}
-        </p>
+        <>
+          <p className="flex items-center gap-2 type-ui-xs text-muted-foreground">
+            <StatusLabel status="unknown" size="sm" />
+            {readFromStatus
+              ? "No status claim says when it was built."
+              : ends.some((end) => end.kind === "end")
+                ? `${emptyWords.nothingYet("accepted claim")} Confirming cites both editions.`
+                : proposed.length > 0
+                  ? emptyWords.nothingYet("accepted claim")
+                  : emptyWords.nothingYet("source")}
+          </p>
+          {proposed.length === 0 && ends.length === 0 && (
+            <AskAboutThis
+              refs={[
+                {
+                  kind: "claim",
+                  owner: "section",
+                  ownerId: section.id,
+                  attribute: claim.attribute,
+                },
+              ]}
+              words={STARTERS.lookFor}
+            />
+          )}
+        </>
       ) : (
         <EntryGroup
           label={
@@ -372,8 +397,9 @@ function ClaimBody({
           {ends.map((end) => (
             <Hint key={end.id}>{proposedEndWords(end)}</Hint>
           ))}
-          <AskAboutProposals
+          <AskAboutThis
             refs={proposalRefs(section, claim.attribute, details)}
+            words={STARTERS.proposed}
           />
         </div>
       )}
@@ -406,7 +432,10 @@ function PipelineBody({ section }: { section: Section }) {
               </Hint>
             ) : null
           })}
-          <AskAboutProposals refs={membershipRefs(section)} />
+          <AskAboutThis
+            refs={membershipRefs(section)}
+            words={STARTERS.proposed}
+          />
         </div>
       )}
       <Hint className="type-ui-xs">
@@ -476,17 +505,8 @@ function OtherClaims({
               {value.value ?? <StatusLabel status="unknown" size="sm" />}
             </span>
           )
-          // Unknown with nothing proposed has nothing to show (as in the panel).
-          if (value.value === null && value.proposals === 0) {
-            return (
-              <li
-                key={value.attribute}
-                className="flex items-center border-t border-border-subtle py-2"
-              >
-                {label}
-              </li>
-            )
-          }
+          // Every fact opens, as in the panel: an Unknown with nothing
+          // proposed opens to "No source yet" and Ask (plan 008, 1.5).
           return (
             <li key={value.attribute} className="border-t border-border-subtle">
               <button

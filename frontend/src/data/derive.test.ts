@@ -22,7 +22,6 @@ import {
   buildYearSpan,
   companiesOf,
   companyCounts,
-  datedValue,
   editionRows,
   inScope,
   ownersBySection,
@@ -42,6 +41,7 @@ import {
   filterCounts,
   summarise,
   visiblePipelines,
+  findWords,
 } from "./derive"
 
 const network = testNetwork()
@@ -81,6 +81,9 @@ describe("summarise", () => {
     // The row has its "Proposed" badge: the bare score, in words in full.
     expect(summaryProgress(summaries[2])).toBe("0.70")
     expect(summaryProgress(summaries[2], "long")).toBe("Score 0.70")
+    // A pipeline says how far its work has come (plan 008, 4.2): sections done.
+    expect(summaryProgress(summaries[0])).toBe("1/2 done")
+    expect(summaryProgress(summaries[0], "long")).toBe("1 of 2 sections done")
     // No source names it: it goes by its code.
     expect(summaries[2].name).toBe("P-003")
     expect(summaries[2].pipeline?.name).toBeNull()
@@ -151,12 +154,12 @@ describe("summarise", () => {
   it("lists a pipeline's claims, one row per period, Unknown where none", () => {
     const [north, south] = network.pipelines
     expect(
-      pipelineClaims(north).map((c) => [c.attribute, datedValue(c)])
+      pipelineClaims(north).map((c) => [c.attribute, c.value, c.valid])
     ).toEqual([
-      ["Name", null],
-      ["Owner", "Alder Gas Co., by 1931"],
-      ["Owner", "Yew Fuel Co., from 1936"],
-      ["Operator", null],
+      ["Name", null, undefined],
+      ["Owner", "Alder Gas Co.", "../1931"],
+      ["Owner", "Yew Fuel Co.", "1936/.."],
+      ["Operator", null, undefined],
     ])
     expect(pipelineClaims(south).map((c) => c.value)).toEqual([
       null,
@@ -696,5 +699,13 @@ describe("an edit of one section's only value on the sample", () => {
       (c) => c.attribute === "Diameter"
     )!
     expect(diameter.replaced).toBeUndefined()
+  })
+})
+
+describe("findWords", () => {
+  it("says what an empty search box finds, with a or an", () => {
+    expect(findWords("edition")).toBe("Find an edition…")
+    expect(findWords("company")).toBe("Find a company…")
+    expect(findWords("section or pipeline")).toBe("Find a section or pipeline…")
   })
 })

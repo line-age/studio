@@ -40,7 +40,7 @@ notes. This file wins for anything inside this directory.
 - State: one small zustand store per screen. Data validated with zod.
 - Tests: Vitest and React Testing Library in jsdom; Storybook 10 stories with play
   functions, run as Vitest tests in a real browser (Playwright Chromium), each also
-  checked for accessibility and compared with its approved screenshot; Playwright for
+  checked for accessibility; Playwright for
   the user flows (`e2e/`).
 - pnpm. Node 22.
 
@@ -76,16 +76,11 @@ The workspace `AGENTS.md` two levels up says how, in three sections; they hold h
   instead; a pure function, a unit test. A visible change to a component updates
   its stories. The pull request reports coverage of the changed files.
 - **The UI test pipeline** (Storybook's UI Testing Handbook; `.github/workflows/frontend.yml`,
-  four jobs on every pull request): `check` (everything in `pnpm check`: unit and RTL
+  three jobs on every pull request): `check` (everything in `pnpm check`: unit and RTL
   tests, every story's play function and accessibility), `storybook` (it builds on its
-  own), `visual` and `e2e`.
-  - **Visual.** Every story, once its play function passed, is compared with its
-    approved screenshot in `visual/` (Vitest's `toMatchScreenshot`; no outside
-    service). Screenshots are made on Linux in the Playwright image CI uses:
-    `pnpm test:visual` compares, `pnpm test:visual:update` approves what the stories
-    look like now (needs Docker). A change that is meant: update, look at every
-    changed PNG, commit them with the change. One that is not: fix it. CI keeps the
-    differences as the `visual-differences` artifact.
+  own) and `e2e`. There is no screenshot comparison and no approved screenshots in
+  the repo (the owner, 2026-12-12): a visible change is checked by its stories' play
+  functions and axe, and by looking at it in Storybook.
   - **User flows** (`e2e/`, Playwright, `pnpm test:e2e`): the built app on the
     sample, no store and no map token. Only flows a person cannot do without
     (open Studio, the switch and its link, a filter and its chip, a selection
@@ -123,7 +118,7 @@ to do instead are in `.dependency-cruiser.cjs`. Tests and stories may cross laye
 
 `main` takes a change only through a pull request whose checks all pass, with the
 branch up to date with `main` (the ruleset on `main`; nobody bypasses it). The
-checks: frontend-check, frontend-storybook, frontend-visual, frontend-e2e,
+checks: frontend-check, frontend-storybook, frontend-e2e,
 frontend-image, agent-check, agent-image, dependency-review.
 
 - When a change is done, run `pnpm check`. Fix what it names and run it again; after
@@ -144,8 +139,6 @@ frontend-image, agent-check, agent-image, dependency-review.
 | `pnpm format:check` / `pnpm format` | Prettier                                                           |
 | `pnpm test`                         | Vitest, once: the unit tests and every story                       |
 | `pnpm coverage`                     | The same, with line and branch coverage per file                   |
-| `pnpm test:visual`                  | Every story against its approved screenshot, on Linux (Docker)     |
-| `pnpm test:visual:update`           | Approve what the stories look like now; review the PNGs            |
 | `pnpm test:e2e`                     | The user flows in Chromium, on the built app and the sample        |
 | `pnpm storybook`                    | The stories, to look at beside Figma; MCP for agents (port 6006)   |
 | `pnpm build-storybook`              | Storybook as a static site in `storybook-static/`                  |
@@ -375,7 +368,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   no count. A proposed `same_as` link to one is a proposed end, shown as a proposal on
   Last seen; a proposed `overlaps` link is a proposed cut, shown on Geometry
   (`section.proposedEnds`, Figma `211:8081` and `211:8327`). Each says what is proposed,
-  by which tool and the score, and counts toward "Needs your decision". While that
+  by which tool and the score, and counts toward "Proposals waiting". While that
   claim is open the map draws the line traced as gone, dashed. A proposed end would be
   decided in the Agent's inbox, which is switched off, so for now neither a proposed end
   nor a proposed cut has a button anywhere (store would take a confirm of a cut with its
@@ -446,8 +439,9 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   progress column: an edition has neither. On All, where pipelines and editions are
   listed together, an edition's row leaves those two cells empty.
 - A pipeline's own claims are name, owner and operator. The right panel shows them
-  above its sections when one pipeline is selected (`pipelineClaims`, `datedValue`:
-  "Alder Gas Co., by 1931"; an owner that changed is two rows; a contradicting pair is
+  above its sections when one pipeline is selected (`pipelineClaims`; the value,
+  then its period muted apart, "Alder Gas Co." "by 1931", never one string that reads
+  as the name; an owner that changed is two rows; a contradicting pair is
   marked). A section has a Pipeline row: the pipeline's name, "Not yet <code>'s" with
   the proposal, or Unknown; its detail says which, and who proposed it. Then its Owner
   and Operator rows (Name only when the section holds a name claim): its own, or its
@@ -459,7 +453,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   `src/data/status.ts` from the claims and the rule, never stored. The rule is the
   network's own, not a setting (`requiredFor`: its size fact and when it was built), and
   never holds Owner, Name or Operator (the owner, 2026-11-13; kept by studio#21, R21).
-  A proposal waiting is a mark ("Needs your decision"), not a status. An attribute looked for and
+  A proposal waiting is a mark ("Proposals waiting"), not a status. An attribute looked for and
   not found stays Unknown (the owner, 2026-11-13).
 - There is no Settings: nothing a person sets may change what others see
   (`top-bar.tsx`). Every section is drawn solid.
@@ -478,7 +472,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   switch shows: one of its choices would leave some sections and not all of them
   (`canNarrow`, `passingWithout`, `rangeNarrows`; the owner, 2026-11-21). So on data
   with no diameters, owners or build dates those filters are left out, and come back
-  by themselves once claims exist. "Needs your decision" and "Changed since review"
+  by themselves once claims exist. "Proposals waiting" and "Changed since review"
   follow the same rule inside Status. The filters about a section on its own are
   First shown by (a search with a dropdown of editions, several tickable, each with
   its count; `fe`), State (`st`), Length (from and to in km, measured along the route
@@ -526,6 +520,8 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 - Not designed means not built: nothing new until Figma has it. Section 7 of the Studio
   page has the status counts, in-place filters, layers button, Settings and the table.
   The one menu is the right click (stock shadcn Context Menu, the owner's request).
+  A row's ⋮ (`MoreButton`, shown on hover and focus, always on touch) opens the same
+  menu, so it can be found by looking (plan 008, A4).
   Every change opens a modal (Figma section 20, `469:17256`; the owner, 2026-11-22):
   nothing changes in a panel, a dock or the list itself. Menu items carry no dots. The
   menus are the same in the list and on the map (`pipeline-actions.ts`): a pipeline row
@@ -549,7 +545,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   in one bundle). Pick on the map folds Sections into a bar (`map/pick-bar.tsx`,
   `475:17477`): the draft is in the store (`SectionsDraft`), the map shows the whole
   network whatever the switch says, a click on a section adds it (blue) or marks one of
-  the pipeline's own for removal (faint, never dashed), a label beside the pointer says
+  the pipeline's own for removal (faint red, `map-removed`; never dashed; B13), a label beside the pointer says
   what a click does (`map/map-pick-label.tsx`, `482:19090`), Done goes back to the modal
   and Cancel or Esc drops only the picks. On a section row,
   above the changes, "Edit" opens the Edit sections window on that row alone; where the row is
@@ -570,8 +566,8 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   what it opened with gets a small dot and a Reset that puts the old value back, and the
   footer lists what will change ("Will update Diameter on Alder to Birch" / "Will update
   Diameter on 3 sections"). Saving shows an Undo toast. A date field
-  (`panels/date-field.tsx`: day, month or year, with "Originally: …" under it while the
-  typed value still reads as the text the claim opened with, and the Last-before-First
+  (`panels/date-field.tsx`: day, month or year, with "Originally: …" under it once the
+  value is changed from the text the claim opened with, never while it still holds it, and the Last-before-First
   error under Last seen) is disabled with a short note on real store, since store cannot
   yet take a date write from Studio — the simpler of the two options the owner allowed,
   over blocking Save. Build date is the exception: a year typed is saved as status
@@ -600,10 +596,11 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   of the map names the key ("Hold Cmd to select several"): under the SelectionBar
   when that shows, never by the tools, no border or shadow (the owner, 2026-11-15);
   it takes no click.
-- Every selection made on the map or in the list shows the `SelectionBar` ("Ask the
-  Agent") at the top
-  centre of the map (`AgentBar`, `agentBar` in the store), also when the map has no
-  token.
+- Every selection, whatever made it (the map, the list, a link, the chat), shows the
+  `SelectionBar` ("Ask the Agent") at the top centre of the map, also when the map has
+  no token (`AgentBar`; `agentBarShown` in the store). Esc or Ask puts it away for that
+  selection (`agentBarDismissed`); the next selection brings it back. No caller offers
+  it: a new way to select needs nothing for the bar.
 - In the list, Ctrl or Cmd and a click on a row adds it to the selection or takes it off
   and leaves the map where it is, as the box and Space do. A plain click still selects
   just that row and fits the map.
@@ -629,7 +626,9 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   this window, 2026-11-29), one line each with how many sources; a click swaps the
   window to that one. Edit (the section's Edit window, only for a fact it can change),
   Show on map and Done close it, back to the row. A claim that
-  is Unknown with nothing proposed opens nothing (Ask is in its menu). The Pipeline
+  is Unknown with nothing proposed opens it too: "No source yet." and "Ask the Agent
+  about this" (the question "What could we look for here?"); every row that reacts
+  to the pointer opens something. The Pipeline
   row opens the same pop-up with which pipeline and why. A source pill in an Agent's
   answer opens it too.
 - Notes are off the screen for now (owner, 2026-11-12): no pins, no layer row. The
@@ -831,9 +830,10 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 - Reading is not selecting. A click on a section in the right panel opens it (or
   closes the one being read) and the map draws it heavier (`sections-reading`); only
   the boxes, the list and the map change the selection.
-- The left list has one row per pipeline or first-seen group and nothing opens under
-  it: a row's sections are listed in the right panel only, so they are never shown
-  twice. Search is the exception; it lists the sections it found under each hit.
+- The left list is a tree, as the right panel is (`role="tree"`, rows `treeitem`),
+  and a list only: no row opens (B6, the owner 2026-12-12). It has one row per
+  pipeline or first-seen group; a row's sections and a pipeline's own claims are in
+  the right panel only, so nothing is shown twice. Search is the exception; it lists the sections it found under each hit.
 - Progress is said one way, with its noun, from `derive.ts`: a pipeline "4/6 done", a
   section "2/3 cited" (required claims, by the rule in Settings), a group in no
   pipeline "2 sections". No Unknown count on a section row; Unknown is a word on a

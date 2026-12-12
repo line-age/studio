@@ -143,7 +143,9 @@ export function PipelinesPanel() {
         // Sections, whatever the rows are; on Pipelines, the pipelines too.
         meta={
           searching
-            ? `${formatCount(hits.length)} match`
+            ? hits.length === 0
+              ? "No matches"
+              : plural(hits.length, "match", "matches")
             : onlyInView && shown.inView < shown.all
               ? `${formatCount(shown.inView)} of ${formatCount(shown.all)} in view`
               : scope === "pipelines"
@@ -157,7 +159,7 @@ export function PipelinesPanel() {
             size="icon-sm"
             aria-label={panelWidth.wide ? "Show as list" : "Show as table"}
             aria-pressed={panelWidth.wide}
-            className="text-muted-foreground aria-pressed:bg-selected aria-pressed:text-selected-foreground"
+            className="text-muted-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground"
             onClick={panelWidth.toggleWide}
           >
             <Icon name="table" />
@@ -182,6 +184,7 @@ export function PipelinesPanel() {
                 name="pipeline-search"
                 role="combobox"
                 aria-label="Search name or code"
+                aria-haspopup="tree"
                 aria-expanded={searching}
                 aria-controls="pipeline-search-results"
                 aria-activedescendant={

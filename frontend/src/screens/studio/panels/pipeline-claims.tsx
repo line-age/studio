@@ -1,6 +1,6 @@
 import { AttributeRow } from "@/components/attribute-row"
-import { datedValue, pipelineClaims, pipelineLabel } from "@/data/derive"
-import { citedCount } from "@/data/evidence"
+import { pipelineClaims, pipelineLabel } from "@/data/derive"
+import { citedCount, formatValid } from "@/data/evidence"
 import { contradicting } from "@/data/facts"
 import type { Pipeline } from "@/data/schema"
 import { PIPELINE_KEYS } from "@/data/store/write-edits"
@@ -53,7 +53,9 @@ export function PipelineClaims({
         <AttributeRow
           className={className}
           label={claim.attribute}
-          value={datedValue(claim)}
+          more={`More for ${claim.attribute}`}
+          value={claim.value}
+          period={claim.valid && formatValid(claim.valid)}
           sources={citedCount(claim.citations)}
           proposals={claim.proposals.length}
           notice={marked.get(claim)}

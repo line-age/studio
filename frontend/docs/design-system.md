@@ -21,15 +21,15 @@ Studio follows Figma's seven UI design principles
 rule or check that holds it, and what is still open. Review a change against
 them; a finding names the principle it breaks.
 
-| Principle                                                | In Studio                                                                                                                               | Held by                                                                                                      | Open (2026-12-06)                                                                                                                                             |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hierarchy**: the important thing reads first           | The map leads; in a panel the title, then the value, then its source. One main action per window. What needs a person shows at a glance | Type scale (`type-ui-*`), one `primary` button per place, state words                                        | A list row no longer says how far work has got ("4/6 done"); the owner decides whether it comes back                                                          |
-| **Progressive disclosure**: show what this step needs    | Filters are a second level; a fact's sources open in its window; cite's steps fold under "Show all"; nothing opens under a list row     | The fact window, folded sections in the Agent, the two-level list                                            | A row that opens nothing must not look as if it does (an Unknown claim with nothing proposed)                                                                 |
-| **Consistency**: the same thing looks and works the same | One component per meaning, the same menu in the list and on the map, one wording per situation                                          | This guide, the library, `design-rules.guard.test.ts`, `network-words.guard.test.ts`, every part has stories | One sentence for "nothing found"; one rule for a window's main button (verb, with or without a count); one placeholder pattern; Figma brought level with code |
-| **Contrast**: strong only where it matters               | Primary for the one action, destructive red only for removing, state colours always with their word, everything else quiet              | Colour roles above                                                                                           | The focus ring (1.48:1) and borders and the selected row (1.66:1) are under the 3:1 a control needs: a token change in Figma                                  |
-| **Accessibility**: WCAG 2.2 AA                           | Every action by keyboard (Shift+F10 opens a row's menu), focus always visible, names on icon buttons, text at AA, works at 200% zoom    | axe on every story (`a11y: "error"`), RTL tests by role and name                                             | The contrast tokens; the pipeline row's chevron by keyboard; the screen at 200% zoom keeps both side panels and leaves the map 140 px wide                    |
-| **Proximity**: what belongs together stays together      | A section's facts under it; a fact's sources in its window; a field's rule under the field                                              | Panel and window layouts                                                                                     | A pipeline's own facts open in the left list, a section's on the right: one place for both                                                                    |
-| **Alignment**: a grid, shared edges                      | 4 px spacing scale, fixed control heights and layout widths, labels in one column in a window                                           | Scale tokens; stories that measure edges where it matters (the edit window's rule under its field)           | Figma's frames bound to the scale everywhere (phase 4 of the clean-up)                                                                                        |
+| Principle                                                | In Studio                                                                                                                                                                      | Held by                                                                                                                                                            | Open (2026-12-11)                                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| **Hierarchy**: the important thing reads first           | The map leads; in a panel the title, then the value, then its source. One main action per window. What needs a person shows at a glance                                        | Type scale (`type-ui-*`), one `primary` button per place, state words                                                                                              | None: a pipeline row says "4/6 done" again (4.2)                                           |
+| **Progressive disclosure**: show what this step needs    | Filters are a second level; a fact's sources open in its window; cite's steps fold under "Show all"; nothing opens under a list row                                            | The fact window, folded sections in the Agent, the two-level list                                                                                                  | None: a fact row lights up only with `onOpen` (2.5), a tree row always toggles             |
+| **Consistency**: the same thing looks and works the same | One component per meaning, the same menu in the list and on the map, one wording per situation                                                                                 | This guide, the library, `design-rules.guard.test.ts`, `network-words.guard.test.ts`, `empty-words.guard.test.ts`, every part has stories                          | Figma brought level with code                                                              |
+| **Contrast**: strong only where it matters               | Primary for the one action, destructive red only for removing, state colours always with their word, everything else quiet                                                     | Colour roles above; `contrast.guard.test.ts` (control edges and ring at 3:1); axe on the selected rows, with state words, and menu-target row stories              | None                                                                                       |
+| **Accessibility**: WCAG 2.2 AA                           | Every action by keyboard (Shift+F10 opens a row's menu; a ⋮ on hover and focus shows it is there), focus always visible, names on icon buttons, text at AA, works at 200% zoom | axe on every story (`a11y: "error"`), RTL tests by role and name; both lists are trees, one `Disclosure` chevron; `icon-buttons.guard.test.ts`; `e2e/zoom.spec.ts` | The contrast tokens (decided: darken to 3:1)                                               |
+| **Proximity**: what belongs together stays together      | A section's facts under it; a fact's sources in its window; a field's rule under the field                                                                                     | Panel and window layouts                                                                                                                                           | A pipeline's own facts open in the left list, a section's on the right: one place for both |
+| **Alignment**: a grid, shared edges                      | 4 px spacing scale, fixed control heights and layout widths, labels in one column in a window                                                                                  | Scale tokens; stories that measure edges (EditModal: Edges, Invalid, Long Summary)                                                                                 | Figma's frames bound to the scale everywhere (phase 4 of the clean-up)                     |
 
 How each is improved: a finding goes into the plan with its principle; a fix
 comes with a failing test or a story that measures it (as the Agent title and
@@ -89,7 +89,6 @@ Rules for every frame in Figma:
 | A modal for editing            | `src/screens/studio/editing/`                                          | Stories titled `Studio/Editing/<Name>`                                      |
 | A screen's behaviour with data | `src/screens/<screen>/*.test.tsx`                                      | React Testing Library on the sample                                         |
 | A flow across panels           | `e2e/`                                                                 | Playwright, on the built app and the sample                                 |
-| An approved screenshot         | `visual/`, made on Linux only (`pnpm test:visual:update`)              | Never a macOS screenshot                                                    |
 | A token                        | Figma first, then `tokens/figma-tokens.json`, then `pnpm tokens:build` | Never by hand in `src/styles/tokens.css`                                    |
 | Invented data                  | `public/fixtures/` (the app), `src/test/` (tests)                      | Never store's data                                                          |
 
@@ -134,13 +133,20 @@ Rules:
   "Cited", orange with "Unknown", red with "Rejected", yellow with "Note".
 - Unknown has one mark: the orange word with a dotted underline, and a dotted line on
   the map. Never a grey value, a blank, a dash or an italic placeholder.
-- Blue is the person's (their selection, their change); purple is the Agent's or a
-  tool's.
-- Dashed on the map means proposed. Faint means marked for removal. Heavy and thin
-  say whether a section is in a pipeline.
+- Blue is the person's (their selection, their change: the dot after a field changed
+  in a modal is `primary`); purple is the Agent's or a tool's.
+- Dashed on the map means proposed, and only that: the basemap's state boundaries,
+  dashed in Mapbox's style, are drawn solid and lighter (`map-basemap.ts`). Faint red
+  (`map-removed` at half strength) means Pick will remove it; faint grey is the rest of
+  the network, dimmed while picking. Heavy and thin say whether a section is in a pipeline.
 - One light theme. No dark mode, no `dark:` classes.
-- Text and the controls that matter meet WCAG AA contrast. Known gaps (the focus ring,
-  borders) are tracked in the plan's findings, not worked around per part.
+- Text and the controls that matter meet WCAG AA contrast. A control's edge (`input`)
+  and the focus ring (`ring`) are 3:1 on every surface (`contrast.guard.test.ts`).
+  Dividers (`border`) are not controls and stay light. On a row's fill (`selected`, a
+  menu's target on `accent`) muted words turn `strong-foreground`, so they stay at 4.5:1.
+  The selected fill is a light blue tint (`blue/selected`, `#f0f4fe`), so state words
+  keep 4.5:1 on it (Cited 4.61, Unknown 5.05); the ticked box, not the fill, says a row
+  is selected.
 
 ### Type
 
@@ -165,6 +171,10 @@ Sentence case everywhere: titles, buttons, menu items, labels.
   default. Icons are 16 (`size-icon`).
 - Layout widths are tokens: rail 64, left panel 300, right panel 361, top bar 42,
   Agent chat 440 (720 widened).
+- When the window has no room for the rail, both side panels and a 400 px map (under
+  1125 px, as at 200% zoom), one side panel shows at a time: the one asked for last.
+  A new selection brings the Selection in front; a rail item brings its panel in front,
+  and the same item again puts it back behind.
 - Radius follows shadcn base-nova for each control. Our parts use the same scale:
   `rounded-sm` (4) and `rounded-md` (6) for small marks and controls, `rounded-lg` (8)
   and `rounded-xl` (12) for cards and popups, `rounded-full` for pills and dots.
@@ -175,20 +185,28 @@ Sentence case everywhere: titles, buttons, menu items, labels.
   section 35 means to replace.
 - Long text is cut with an ellipsis only where the whole value can still be read (a
   tooltip, the hover card, the right panel).
+- A fact's period is never cut, and never cuts its value to make room: when the two
+  do not fit on one line, the period goes under the value and the row grows
+  (`AttributeRow`; measured at the left list's 300 px).
 
 ### Motion
 
 - Hover and pressed: a colour fade of 100 ms.
+- Only what a press acts on reacts to the pointer: a row that opens nothing does not
+  light up (`AttributeRow` takes `onOpen`, never `onClick`; a tree row always toggles).
 - Something arriving (a card, a line in the chat, a popup): 150 to 200 ms, ease out,
   moving at most 8 px.
 - The section hover card shows after 150 ms.
+- Durations are 100, 150 or 200 ms and nothing else. The one exception is the LoadBar
+  (fills over 700 ms, fades out over 300 ms). The design-rules guard checks this.
 - Under reduced motion every movement becomes a plain fade (`motion-reduce:`).
 - In Figma prototypes a plain dissolve; Smart Animate only for the LoadBar.
 
 ### Icons
 
 Our own set only (Figma Icons page; `icon.tsx`). Nothing of Mapbox's or any other
-product's icons, fonts or artwork. An icon-only button always has a spoken name.
+product's icons, fonts or artwork. An icon-only button always has a spoken name
+(`aria-label`, or sr-only words); the icon-buttons guard checks every `size="icon…"`.
 
 ### Words
 
@@ -197,6 +215,14 @@ product's icons, fonts or artwork. An icon-only button always has a spoken name.
 - Nothing a person reads names store or another internal service.
 - A failed save reads "Couldn't save. Nothing was changed." and then why, in plain
   words.
+- An empty place says one of three sentences, from `src/components/empty-words.ts`
+  through `EmptyState` (Figma section 41, board G): no matches, "Nothing matches
+  “zz”." (what was typed); nothing yet, "No sections yet." and then how to add one;
+  not offered, "Not editable yet." Never a blank, never a new wording.
+- A window's main button says what pressing it does: the verb alone for one thing
+  ("Move", "Save", or with where: "Remove from pipeline"), the verb and how many for
+  more ("Move 3 sections"). An editing window says Save, never Save changes: its
+  footer already says what changed (board H).
 - Menu items carry no dots ("Edit pipeline", not "Edit pipeline...").
 - "Remove from the pipeline", never "take out".
 - The AI proposes; a person approves, confirms or rejects. Nothing the Agent offers
@@ -204,8 +230,8 @@ product's icons, fonts or artwork. An icon-only button always has a spoken name.
 
 ## Keeping it consistent
 
-- A change to a part changes, in the same piece of work: its code, its stories and
-  approved screenshots, and its Figma component (all variants). If Figma cannot be
+- A change to a part changes, in the same piece of work: its code, its stories, and
+  its Figma component (all variants). If Figma cannot be
   written yet, the difference goes in the skill's "where the code differs" note.
 - A new state is added to the component in Figma and as a story in code, never drawn
   on one screen only.

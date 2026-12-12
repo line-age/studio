@@ -84,7 +84,6 @@ export function DateField({
   // Read once: the value as the form opened, so a later clean edit does not
   // erase what the source actually said (shown below as a hint).
   const [original] = useState(value)
-  const originalParsed = useMemo(() => findEmbeddedDate(original), [original])
   const parsed = useMemo(() => findEmbeddedDate(value), [value])
   const [precision, setPrecision] = useState<Precision>(
     parsed ? precisionOf(parsed.date) : "year"
@@ -96,11 +95,9 @@ export function DateField({
     setOpen(false)
   }
 
-  const showRemainder =
-    !isMixed &&
-    value === original &&
-    originalParsed !== null &&
-    originalParsed.remainder !== ""
+  // Once the date is changed, what the source said is under it; while the
+  // field still holds it, saying it again is noise.
+  const showOriginal = !isMixed && original !== "" && value !== original
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -200,7 +197,7 @@ export function DateField({
           )}
         </PopoverContent>
       </Popover>
-      {showRemainder && (
+      {showOriginal && (
         <Hint className="type-ui-xs">Originally: {original}</Hint>
       )}
       {error && <p className="type-ui-xs text-destructive">{error}</p>}

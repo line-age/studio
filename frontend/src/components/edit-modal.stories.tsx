@@ -84,6 +84,105 @@ export const Changed: Story = {
   },
 }
 
+/**
+ * Every edit window shares two edges (plan 008, 3.4): the title, each label
+ * and the footer's words start at one left edge; each field and the action
+ * end at one right edge. Measured once the dialog has finished growing in.
+ */
+export const Edges: Story = {
+  args: { children: <Form summary="Will update Name" /> },
+  play: async () => {
+    const dialog = await screen.findByRole("dialog")
+    await waitFor(() =>
+      expect(Math.round(dialog.getBoundingClientRect().width)).toBe(480)
+    )
+    const left = (element: Element) =>
+      Math.round(element.getBoundingClientRect().left)
+    const right = (element: Element) =>
+      Math.round(element.getBoundingClientRect().right)
+
+    const title = screen.getByRole("heading", { name: "Edit pipeline" })
+    const label = screen.getByText("Name", { selector: "label" })
+    const summary = screen.getByText("Will update Name")
+    await expect([left(label), left(summary)]).toEqual([
+      left(title),
+      left(title),
+    ])
+
+    const field = screen.getByRole("textbox", { name: "Name" })
+    const save = screen.getByRole("button", { name: "Save" })
+    await expect(right(save)).toBe(right(field))
+  },
+}
+
+/**
+ * A field changed from what it opened with: a dot after its label in the
+ * primary blue, as Figma draws it (section 38, board A), not the faint focus
+ * ring colour.
+ */
+export const ChangedField: Story = {
+  args: {
+    children: (
+      <>
+        <EditModalHeader title="Edit pipeline" meta="P-0012 · 6 sections" />
+        <EditModalBody>
+          <EditModalField id="story-changed" label="Name" changed>
+            <Input id="story-changed" defaultValue="Calder Valley main" />
+          </EditModalField>
+        </EditModalBody>
+        <EditModalFooter
+          summary="Will set Name to Calder Valley main"
+          action="Save"
+          ready
+        />
+      </>
+    ),
+  },
+  play: async () => {
+    const label = await screen.findByText("Name", { selector: "label" })
+    const dot = label.querySelector("span[aria-hidden='true']")
+    await expect(dot).not.toBeNull()
+    const primary = getComputedStyle(document.documentElement)
+      .getPropertyValue("--primary")
+      .trim()
+    const probe = document.createElement("span")
+    probe.style.color = primary
+    document.body.append(probe)
+    const want = getComputedStyle(probe).color
+    probe.remove()
+    await expect(getComputedStyle(dot as Element).backgroundColor).toBe(want)
+  },
+}
+
+/**
+ * A long summary wraps under its own width: the modal keeps its width and
+ * every word of what Save will do is read, none cut off (plan 008, 1.11; A16).
+ */
+export const LongSummary: Story = {
+  args: {
+    children: (
+      <Form summary="Will make a pipeline of 12 sections named Calder Valley and Harlow Brecken extension" />
+    ),
+  },
+  play: async () => {
+    const dialog = await screen.findByRole("dialog")
+    const summary = screen.getByText(/^Will make a pipeline/)
+    const save = screen.getByRole("button", { name: "Save" })
+    await waitFor(() => expect(save).toBeVisible())
+    // Measured once the dialog has finished growing in.
+    await waitFor(() =>
+      expect(Math.round(dialog.getBoundingClientRect().width)).toBe(480)
+    )
+    await expect(save.getBoundingClientRect().right).toBeLessThanOrEqual(
+      dialog.getBoundingClientRect().right
+    )
+    await expect(summary.scrollWidth).toBeLessThanOrEqual(summary.clientWidth)
+    await expect(summary.getBoundingClientRect().height).toBeGreaterThan(
+      parseFloat(getComputedStyle(summary).lineHeight)
+    )
+  },
+}
+
 /** A field breaks a rule: its words under it, and Save waits. */
 export const Invalid: Story = {
   args: {

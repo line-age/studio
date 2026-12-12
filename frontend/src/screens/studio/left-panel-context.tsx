@@ -20,6 +20,19 @@ interface LeftPanelValue {
   togglePanel: (panel: LeftPanel) => void
   /** Show or hide both side panels, keeping the panel that was open. */
   toggleOpen: () => void
+  /**
+   * Whether the left panel shows now. On a narrow screen only one side panel
+   * shows: the one asked for last, the left one or a new selection (plan 008,
+   * 4.5). Use it, not `open`, to know if the person can see the panel.
+   */
+  shown: boolean
+  /** Whether the properties on the right show now (something is selected). */
+  rightShown: boolean
+  /**
+   * The left panel changed the selection and stays in front: a tick, Space
+   * or a range in the list builds a selection; it does not swap panels.
+   */
+  keep: () => void
 }
 
 export const LeftPanelContext = createContext<LeftPanelValue | null>(null)

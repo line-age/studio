@@ -97,7 +97,7 @@ async function open() {
   })
   const user = userEvent.setup()
   await user.click(screen.getByRole("button", { name: /^Agent/ }))
-  const agent = screen.getByRole("complementary", { name: "agent" })
+  const agent = screen.getByRole("complementary", { name: "Agent" })
   return { user, agent, box: within(agent).getByRole("textbox") }
 }
 

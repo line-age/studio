@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn, screen, waitFor } from "storybook/test"
+import { expect, fn, screen, waitFor, within } from "storybook/test"
 
 import { answering, onTestNetwork, testSection } from "@/test/editing-story"
 
@@ -57,6 +57,15 @@ export const LeavingOthers: Story = {
     await expect(await dialog()).toHaveTextContent(
       "S-0001 is in North line and will leave it. S-0003 is in South line and will leave it."
     )
+    // Each by code and name, as the Sections window lists them.
+    const listed = within(
+      screen.getByRole("list", { name: "Sections" })
+    ).getAllByRole("listitem")
+    await expect(listed.map((row) => row.textContent)).toEqual([
+      "S-0001Alder to Birch",
+      "S-0003Dale to Elm",
+      "S-0004Unnamed section",
+    ])
   },
 }
 

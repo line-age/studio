@@ -1,5 +1,6 @@
 import type { FormEvent, ReactNode } from "react"
 
+import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -10,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { InputGroupAddon, InputGroupButton } from "@/components/ui/input-group"
 import { cn } from "@/lib/utils"
 
 /*
@@ -53,6 +55,8 @@ export function EditModal({
       >
         {open && (
           <form
+            // A grid item: without this it grows to its widest line.
+            className="min-w-0"
             onSubmit={(event: FormEvent) => {
               event.preventDefault()
               onSubmit()
@@ -101,11 +105,13 @@ export function EditModalBody({
 
 /**
  * One field: the label on the left at 96, the control on the right, and a
- * rule's words under it when it breaks one.
+ * rule's words under it when it breaks one. A field changed from what it
+ * opened with shows a small dot after its label.
  */
 export function EditModalField({
   id,
   label,
+  changed = false,
   error,
   hint,
   children,
@@ -113,6 +119,8 @@ export function EditModalField({
   /** The control's id, for the label. */
   id: string
   label: ReactNode
+  /** Changed from what the window opened with: the dot after the label. */
+  changed?: boolean
   /** A rule the value breaks, in words. */
   error?: string
   /** A quiet line under the control. */
@@ -127,6 +135,12 @@ export function EditModalField({
           className="flex w-24 shrink-0 items-center gap-1.5 type-ui-xs text-muted-foreground"
         >
           {label}
+          {changed && (
+            <span
+              aria-hidden="true"
+              className="size-1.5 shrink-0 rounded-full bg-primary"
+            />
+          )}
         </label>
         <div className="min-w-0 flex-1">{children}</div>
       </div>
@@ -139,6 +153,28 @@ export function EditModalField({
         <p className="pl-27 type-ui-xs text-muted-foreground">{hint}</p>
       )}
     </div>
+  )
+}
+
+/**
+ * Puts a changed field back as it opened: the Reset at the end of its input
+ * (an `InputGroup`), shown only while the field is changed.
+ */
+export function EditModalReset({
+  field,
+  onReset,
+}: {
+  /** The field's name, for the button's spoken name: "Reset Diameter". */
+  field: string
+  onReset: () => void
+}) {
+  return (
+    <InputGroupAddon align="inline-end">
+      <InputGroupButton aria-label={`Reset ${field}`} onClick={onReset}>
+        <Icon name="undo" className="size-3" />
+        Reset
+      </InputGroupButton>
+    </InputGroupAddon>
   )
 }
 
@@ -161,7 +197,10 @@ export function EditModalFooter({
 }: {
   /** "Will add 2 sections and remove 1"; empty reads "No changes yet". */
   summary?: string
-  /** The action with its count: "Move 2 sections", "Save changes". */
+  /**
+   * What pressing it does: the verb for one thing ("Move", "Save"), with how
+   * many for more ("Move 2 sections"). Never "Save changes" (guide "Words").
+   */
   action: string
   /** Something changed and every field passes the rules. */
   ready: boolean
@@ -184,10 +223,7 @@ export function EditModalFooter({
         </div>
       )}
       <DialogFooter className="m-0 items-center rounded-none border-t bg-transparent p-4">
-        <span
-          className="min-h-5 min-w-0 flex-1 self-center truncate type-ui-sm text-muted-foreground"
-          title={summary || undefined}
-        >
+        <span className="min-h-5 min-w-0 flex-1 self-center type-ui-xs text-pretty text-muted-foreground">
           {summary || "No changes yet"}
         </span>
         <DialogClose
