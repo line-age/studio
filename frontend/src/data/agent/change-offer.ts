@@ -25,7 +25,7 @@ type OfferWrite =
  * does an edit of no sections; `staleness` refuses a card that does not
  * before anything is written, so a missing one here is a bug.
  */
-export function pipelineOf(offer: ChangeOffer): string {
+function pipelineOf(offer: ChangeOffer): string {
   if (!offer.pipeline_id)
     throw new Error(`A ${offer.kind} offer names no pipeline.`) // words: a bug report, never shown
   return offer.pipeline_id

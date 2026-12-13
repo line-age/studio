@@ -1,19 +1,21 @@
 import { useState } from "react"
 
-import type { EditModalFailure } from "@/components/edit-modal"
 import { toastDone, toastFailed, toastPlain } from "@/components/toast"
 import type { Change } from "@/data/changes"
 import { GAS_WORDS, type NetworkWords } from "@/data/network-words"
 import { NOT_SAVED, reasonWords, WriteError } from "@/data/store/write"
 
-import { useStudioData } from "../studio-data"
-import { useWords } from "../words-context"
+import { useStudioData } from "./studio-data"
+import { useWords } from "./words-context"
 
-/** Why a save failed, as a modal's alert says it (Figma `471:17432`). */
-function failureOf(
-  error: unknown,
-  w: NetworkWords = GAS_WORDS
-): EditModalFailure {
+/** Why a save failed: a title and the reason in plain words. */
+interface SaveFailure {
+  title: string
+  reason: string
+}
+
+/** Why a save failed, in words a person reads. */
+function failureOf(error: unknown, w: NetworkWords = GAS_WORDS): SaveFailure {
   if (error instanceof WriteError) {
     const reason = reasonWords(error.kind, w)
     return {
@@ -62,7 +64,7 @@ export function useSave(onSaved: () => void) {
   const { undoable } = useStudioData()
   const w = useWords()
   const [saving, setSaving] = useState(false)
-  const [failure, setFailure] = useState<EditModalFailure | null>(null)
+  const [failure, setFailure] = useState<SaveFailure | null>(null)
   const save = async (made: Change, key: string, saved: string) => {
     setSaving(true)
     setFailure(null)

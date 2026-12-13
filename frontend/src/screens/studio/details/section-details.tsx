@@ -20,7 +20,7 @@ import { NOT_EDITABLE_ON_SECTION } from "@/data/status"
 import { typedError, writableOnStore } from "@/data/store/write-edits"
 
 import { useAskAgent } from "../add-to-agent"
-import { toastSaved } from "../editing/use-save-change"
+import { toastSaved } from "../use-save-change"
 import { savedWords, useSaveSectionEdits } from "../panels/section-edits"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"

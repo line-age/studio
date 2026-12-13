@@ -299,23 +299,16 @@ describe("told to filter", () => {
     ).toBeVisible()
   })
 
-  it("waits for a press while a window is open, and for an answer the thread already held", async () => {
-    const user = userEvent.setup()
+  it("is made while a change waits in the Agent: no window holds it back", async () => {
     act(() =>
       useStudio.setState({
         editing: { kind: "edit-sections", sectionIds: ["s-1"] },
       })
     )
     await show(view())
-    expect(screen.getByText(/^Not made: a window is open/)).toBeVisible()
-    expect(state().firstSeenEditions).toEqual([])
-
-    act(() => useStudio.setState({ editing: null }))
-    await user.click(screen.getByRole("button", { name: "Set the filters" }))
 
     expect(state().firstSeenEditions).toEqual(["ed-1931"])
   })
-
   it("is not made again for an answer that did not arrive in this visit", async () => {
     await show(view(), cards({ fresh: () => false }))
 

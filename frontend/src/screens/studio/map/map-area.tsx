@@ -4,7 +4,6 @@ import { ErrorBoundary } from "@/components/error-boundary"
 import { Hint } from "@/components/hint"
 
 import { loadStudioMap, mapboxToken } from "./map-code"
-import { PickingBar } from "./pick-bar"
 import { AgentBar } from "./selection-bar"
 
 /*
@@ -35,10 +34,8 @@ export function MapArea() {
           Put your public token in .env.local as VITE_MAPBOX_TOKEN and restart
           the dev server. The lists and panels work without it.
         </Message>
-        {/* A selection made in the list still offers the Agent; a pick
-            started without a map can still be finished or cancelled. */}
+        {/* A selection made in the list still offers the Agent. */}
         <AgentBar />
-        <PickingBar />
       </div>
     )
   }

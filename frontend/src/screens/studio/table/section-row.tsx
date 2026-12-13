@@ -20,7 +20,7 @@ import {
 import type { NetworkWords } from "@/data/network-words"
 import { cn } from "@/lib/utils"
 
-import { toastSaved } from "../editing/use-save-change"
+import { toastSaved } from "../use-save-change"
 import { useRegions } from "../left-panel-context"
 import { savedWords, useSaveSectionEdits } from "../panels/section-edits"
 import { useStudioData } from "../studio-data"

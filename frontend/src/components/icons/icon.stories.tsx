@@ -55,6 +55,10 @@ const ICON_NAMES = [
   "columns",
   "sort-asc",
   "sort-desc",
+  "branch",
+  "map",
+  "arrow-right",
+  "collapse-left",
 ] as const satisfies readonly IconName[]
 
 // An icon added to the set and not listed here fails the type check.

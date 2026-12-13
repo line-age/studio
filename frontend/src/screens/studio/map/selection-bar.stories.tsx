@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn } from "storybook/test"
+import { expect, fn, screen, waitFor } from "storybook/test"
 
 import { barLabel, SelectionBar } from "./selection-bar"
 
@@ -74,5 +74,30 @@ export const LongLabel: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Clear" })).toBeVisible()
+  },
+}
+
+const make = fn()
+
+/** With the changes it can take: each opens a waiting row in the Agent. */
+export const WithChanges: Story = {
+  name: "With changes",
+  args: {
+    changes: [
+      { label: "Make pipeline", onSelect: make },
+      { label: "Add to a pipeline", onSelect: fn() },
+      { label: "Edit selected (14)", onSelect: fn() },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Change the selection" })
+    )
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Make pipeline" })
+    )
+    await expect(make).toHaveBeenCalledOnce()
+    // The menu closes on a choice; nothing is left over the map.
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
   },
 }

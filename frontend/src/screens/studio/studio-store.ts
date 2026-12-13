@@ -103,7 +103,7 @@ export interface ChatView {
  * goes. The map's place never counts.
  */
 export interface ChatPart {
-  name: "filters" | "selection" | "pipeline" | "view"
+  name: "filters" | "selection" | "pipeline" | "view" | "look"
   before: Partial<StudioState>
   after: Partial<StudioState>
   stands: boolean
@@ -389,6 +389,8 @@ export interface StudioState {
     rule?: string
     hidden?: readonly string[]
     show?: Partial<FilterState>
+    /** What the left list chose, the grouping, the pipelines hidden. */
+    look?: Partial<Pick<StudioState, "chosen" | "group" | "hiddenPipelines">>
     fit?: Bounds | null
     /** The person asked to go there: the list may follow the map. */
     follow?: boolean
@@ -754,6 +756,7 @@ export const useStudio = create<StudioState>((set) => ({
     rule = "",
     hidden = [],
     show,
+    look,
     fit,
     follow = false,
   }) =>
@@ -782,6 +785,18 @@ export const useStudio = create<StudioState>((set) => ({
           stands: true,
         },
         { name: "view", before: { view: s.view }, after: {}, stands: false },
+        ...(look
+          ? [
+              {
+                name: "look" as const,
+                before: Object.fromEntries(
+                  keysOf(look).map((key) => [key, s[key]])
+                ),
+                after: look,
+                stands: true,
+              },
+            ]
+          : []),
       ]
       // A second move of the same answer ("Show them") keeps the first
       // "before": its Undo goes back to the view before the answer.
@@ -793,6 +808,7 @@ export const useStudio = create<StudioState>((set) => ({
       }))
       return {
         ...show,
+        ...look,
         ...(settled && {
           ...settled,
           selectedAttribute: null,

@@ -21,7 +21,6 @@ const EMPTY_SENTENCE =
  */
 const ALLOWED: Record<string, string> = {
   // The edit window footer's summary, a status like "Will add 2 sections".
-  "components/edit-modal.tsx: No changes yet": "footer status",
   // The Agent's report on a view change it could not make.
   "screens/studio/view-change.ts: Nothing selected matches": "Agent's report",
   // KNOWN, reported: the new left list words its two empty states itself.

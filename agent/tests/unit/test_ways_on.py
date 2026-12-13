@@ -318,3 +318,20 @@ def test_a_lead_told_in_words_about_several_things_gets_no_way(world):
     name = feature_name(world["features"][world["codes"]["l01"]])
     answer, _ = add_ways(Answer(statements=[told(world, f"It may be part of {name}.")]), read)
     assert answer.statements[0].way == []
+
+
+def test_search_pressed_on_an_unknown_fact_in_details_brings_the_search_card(world):
+    s01 = world["codes"]["s01"]
+    chat = Chat(world)
+    action = {"kind": "way", "section_id": s01, "attribute": "owner"}
+    [card] = chat.ask("Search for the owner", action=action, press=False)["answer"]["statements"]
+    assert card["kind"] == "search_offer" and card["search"]["section_id"] == s01
+    assert chat.cite.inputs == []  # a card, not a search: nothing spent
+
+
+def test_search_pressed_on_a_fact_cite_does_not_look_for_says_so(world):
+    s01 = world["codes"]["s01"]
+    chat = Chat(world)
+    action = {"kind": "way", "section_id": s01, "attribute": "operator"}
+    [line] = chat.ask("Search for the operator", action=action, press=False)["answer"]["statements"]
+    assert line["text"] == CITE_LINES["not_implemented"].format(what="operator")

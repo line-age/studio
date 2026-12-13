@@ -178,307 +178,133 @@ describe("a decision that could not be saved", () => {
   })
 })
 
-type User = ReturnType<typeof userEvent.setup>
-
-async function rightClick(user: User, target: Element, item: string) {
-  await user.pointer({ keys: "[MouseRight]", target })
-  await user.click(await screen.findByRole("menuitem", { name: item }))
-  return within(await screen.findByRole("dialog"))
-}
-
-/**
- * North line selected whole, as a click on its row in the old list did; the
- * right panel opens on the selection and lists its sections.
+/*
+ * A change from a menu waits in the Agent as a row Studio made (no windows;
+ * KTD8): Approve writes it through the same change as before, then one done
+ * line "Saved" with Undo. The menu items themselves are on the selection bar
+ * (its stories); here the row each opens, through the store's `edit`.
  */
-function selectNorthLine() {
-  act(() => useStudio.getState().selectPipeline("p-1", ["s-1", "s-2"]))
+const row = (name: RegExp | string) =>
+  within(agent()).getByRole("article", { name })
+
+async function opened(
+  editing: Parameters<ReturnType<typeof useStudio.getState>["edit"]>[0]
+) {
+  const user = await open()
+  act(() => useStudio.getState().edit(editing))
+  return user
 }
 
-/** Alder to Birch, ticked alone in North line, right-clicked. */
-async function oneSection(user: User, item: string) {
-  selectNorthLine()
-  // Leave one section ticked: the menu then changes that section alone.
-  await user.click(
-    screen.getByRole("checkbox", { name: "Select Birch to Cedar" })
-  )
-  const row = screen.getByRole("treeitem", { name: /Alder to Birch/ })
-  return rightClick(user, row, item)
-}
-
-/**
- * Edit pipeline, from the menu on one of North line's own claims in the
- * right panel; the list's row no longer has it.
- */
-async function editNorthLine(user: User) {
-  selectNorthLine()
-  const own = screen.getByRole("group", { name: "Claims about North line" })
-  const [claim] = within(own).getAllByRole("button", { name: /^More for / })
-  return rightClick(user, claim, "Edit")
-}
-
-/** The Sections modal of North line. No control opens it now (the windows go in U21). */
-async function sectionsOfNorthLine() {
-  act(() =>
-    useStudio.getState().edit({
-      kind: "sections",
-      pipelineId: "p-1",
-      add: [],
-      remove: [],
-      picking: null,
+describe("a change waits in the Agent", () => {
+  it("removes a section from its pipeline on Approve, with no window", async () => {
+    const user = await opened({
+      kind: "move",
+      sectionIds: ["s-1"],
+      removing: true,
     })
-  )
-  return within(await screen.findByRole("dialog"))
-}
-
-describe("a section's menu", () => {
-  it("offers Edit, Move to a pipeline and Remove from its pipeline, no dots", async () => {
-    const user = await open()
-    selectNorthLine()
-    await user.click(
-      screen.getByRole("checkbox", { name: "Select Birch to Cedar" })
-    )
-    const row = screen.getByRole("treeitem", { name: /Alder to Birch/ })
-    await user.pointer({ keys: "[MouseRight]", target: row })
-    const items = (await screen.findAllByRole("menuitem")).map(
-      (item) => item.textContent
-    )
-    expect(items).toEqual([
-      "Edit",
-      "Move to a pipeline",
-      "Remove from North line",
-      "Ask",
-    ])
-  })
-
-  it("removes a section from its pipeline: the modal opens on Not in a pipeline", async () => {
-    const user = await open()
-    const modal = await oneSection(user, "Remove from North line")
-    expect(
-      modal.getByRole("radio", { name: "Not in a pipeline" })
-    ).toBeChecked()
-    expect(
-      modal.getByText("Will take 1 section out of North line")
-    ).toBeTruthy()
-    await user.click(
-      modal.getByRole("button", { name: "Remove from pipeline" })
-    )
-    expect(
-      await screen.findAllByText("The section is in no pipeline now.")
-    ).not.toHaveLength(0)
     expect(screen.queryByRole("dialog")).toBeNull()
+    const it = within(row("Remove 1 section from North line"))
+    expect(it.getByText("S-0001")).toBeVisible()
+    await user.click(it.getByRole("button", { name: "Approve" }))
+    expect(
+      await within(agent()).findByText("1 section in no pipeline now.")
+    ).toBeVisible()
+    expect(within(agent()).getByText("Saved")).toBeVisible()
+    expect(screen.queryByRole("article", { name: /Remove/ })).toBeNull()
   })
 
-  it("opens Move with nothing chosen, so one press cannot move a section", async () => {
-    const user = await open()
-    const modal = await oneSection(user, "Move to a pipeline")
-    for (const radio of modal.getAllByRole("radio")) {
-      expect(radio).not.toBeChecked()
-    }
-    expect(modal.getByText("No changes yet")).toBeTruthy()
-    expect(modal.getByRole("button", { name: /^Move/ })).toBeDisabled()
-    // Its own pipeline is not a place to move it to; a search narrows.
-    expect(modal.queryByRole("radio", { name: /North line/ })).toBeNull()
-    await user.type(
-      modal.getByRole("textbox", { name: "Find a pipeline" }),
-      "south"
+  it("moves only once a pipeline is chosen, and Undo puts it back", async () => {
+    const user = await opened({ kind: "move", sectionIds: ["s-1"] })
+    const it = within(row("Move 1 section to a pipeline"))
+    expect(it.getByRole("button", { name: "Approve" })).toBeDisabled()
+    await user.click(it.getByRole("combobox", { name: "Choose a pipeline" }))
+    await user.click(await screen.findByRole("option", { name: /South line/ }))
+    await user.click(
+      within(row(/^Move 1 section to South line/)).getByRole("button", {
+        name: "Approve",
+      })
     )
     expect(
-      modal.getAllByRole("radio").map((r) => r.getAttribute("aria-label"))
-    ).toEqual(["South line · P-002", "Not in a pipeline"])
-  })
-
-  it("moves a section, and the toast says where it is now", async () => {
-    const user = await open()
-    const modal = await oneSection(user, "Move to a pipeline")
-    await user.click(modal.getByRole("radio", { name: "South line · P-002" }))
-    expect(modal.getByText("Will move 1 section to South line")).toBeTruthy()
-    await user.click(modal.getByRole("button", { name: "Move" }))
-    expect(
-      await screen.findByText("The section is in South line now.")
-    ).toBeTruthy()
-  })
-
-  it("undoes a move from the toast, and says it is undone", async () => {
-    const user = await open()
-    const modal = await oneSection(user, "Move to a pipeline")
-    await user.click(modal.getByRole("radio", { name: "South line · P-002" }))
-    await user.click(modal.getByRole("button", { name: "Move" }))
-    await screen.findByText("The section is in South line now.")
+      await screen.findByText("1 section in South line now.")
+    ).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Undo" }))
     expect(
-      await screen.findByText("Undone: The section is in South line now.")
-    ).toBeTruthy()
-    // Back in North line: its row counts both sections again.
-    expect(
-      within(screen.getByRole("navigation", { name: "Network" })).getByRole(
-        "button",
-        { name: "North line, 2 sections" }
-      )
-    ).toBeVisible()
+      await screen.findByText("Undone: 1 section in South line now.")
+    ).toBeInTheDocument()
   })
 
-  it("stays open when not saved, and Try again sends the same change with the same key", async () => {
-    const user = await open()
-    const modal = await oneSection(user, "Remove from North line")
+  it("says why when not saved, and Try again sends the same change with the same key", async () => {
+    const user = await opened({
+      kind: "move",
+      sectionIds: ["s-1"],
+      removing: true,
+    })
     applied.loseNext = true
     await user.click(
-      modal.getByRole("button", { name: "Remove from pipeline" })
+      within(row(/^Remove/)).getByRole("button", { name: "Approve" })
     )
-    const alert = await modal.findByRole("alert")
+    const alert = await within(agent()).findByRole("alert")
     expect(alert).toHaveTextContent("Couldn't save. Nothing was changed.")
-    expect(alert).toHaveTextContent("The connection dropped. Try again.")
-    await user.click(modal.getByRole("button", { name: "Try again" }))
+    await user.click(within(agent()).getByRole("button", { name: "Try again" }))
     expect(
-      await screen.findAllByText("The section is in no pipeline now.")
-    ).not.toHaveLength(0)
+      await within(agent()).findByText("1 section in no pipeline now.")
+    ).toBeVisible()
     expect(applied.keys).toHaveLength(2)
     expect(applied.keys[1]).toBe(applied.keys[0])
   })
 
-  it("sends a different choice as a new change, never as the lost one", async () => {
-    const user = await open()
-    const modal = await oneSection(user, "Move to a pipeline")
-    await user.click(modal.getByRole("radio", { name: "South line · P-002" }))
-    applied.loseNext = true
-    await user.click(modal.getByRole("button", { name: "Move" }))
-    expect(await modal.findByRole("alert")).toBeTruthy()
-    await user.click(modal.getByRole("radio", { name: "Not in a pipeline" }))
+  it("writes nothing on Decline, and says so", async () => {
+    const user = await opened({ kind: "make", sectionIds: ["s-4"] })
     await user.click(
-      modal.getByRole("button", { name: "Remove from pipeline" })
+      within(row(/^Make a pipeline/)).getByRole("button", { name: "Decline" })
     )
     expect(
-      await screen.findAllByText("The section is in no pipeline now.")
-    ).not.toHaveLength(0)
-    expect(applied.keys).toHaveLength(2)
-    expect(applied.keys[1]).not.toBe(applied.keys[0])
+      within(agent()).getByText("Not saved. Nothing was changed.")
+    ).toBeVisible()
+    expect(applied.keys).toHaveLength(0)
   })
-})
 
-describe("a pipeline's changes", () => {
-  it("opens a section row's menu from the keyboard as well", async () => {
-    await open()
-    selectNorthLine()
-    screen.getByRole("treeitem", { name: /Alder to Birch/ }).focus()
-    await userEvent.keyboard("{Shift>}{F10}{/Shift}")
+  it("makes a pipeline in one change", async () => {
+    const user = await opened({ kind: "make", sectionIds: ["s-4"] })
+    await user.click(
+      within(row("Make a pipeline from 1 section")).getByRole("button", {
+        name: "Approve",
+      })
+    )
     expect(
-      await screen.findByRole("menuitem", { name: "Ask" })
-    ).toBeInTheDocument()
+      await within(agent()).findByText("Made a pipeline of 1 section.")
+    ).toBeVisible()
+    expect(applied.keys).toHaveLength(1)
   })
 
-  it("edits a pipeline's name: Save waits for a change, then the list shows it", async () => {
-    const user = await open()
-    const modal = await editNorthLine(user)
-    expect(modal.getByText(/P-001 · 2 sections/)).toBeTruthy()
-    const name = modal.getByRole("textbox", { name: "Name" })
-    expect(name).toHaveValue("North line")
-    expect(modal.getByRole("button", { name: "Save" })).toBeDisabled()
+  it("edits a pipeline's name: Approve waits for a change, then saves it", async () => {
+    const user = await opened({ kind: "edit-pipeline", pipelineId: "p-2" })
+    const it = within(row(/^Edit South line/))
+    expect(it.getByRole("button", { name: "Approve" })).toBeDisabled()
+    const name = it.getByRole("textbox", { name: "Name" })
     await user.clear(name)
-    await user.type(name, "Calder Valley")
-    expect(modal.getByText("Will set Name to Calder Valley")).toBeTruthy()
-    // As in the Edit sections window: a changed field can be put back.
-    await user.click(modal.getByRole("button", { name: "Reset Name" }))
-    expect(name).toHaveValue("North line")
-    expect(modal.getByRole("button", { name: "Save" })).toBeDisabled()
-    await user.clear(name)
-    await user.type(name, "Calder Valley")
-    await user.click(modal.getByRole("button", { name: "Save" }))
+    await user.type(name, "South trunk")
+    expect(it.getByText("Will set Name to South trunk")).toBeVisible()
+    await user.click(it.getByRole("button", { name: "Approve" }))
+    expect(await within(agent()).findByText(/^Updated Name on /)).toBeVisible()
+  })
+
+  it("edits several sections: several values say so, and a value that breaks the rules stops Approve", async () => {
+    const user = await opened({
+      kind: "edit-sections",
+      sectionIds: ["s-1", "s-3"],
+    })
+    const it = within(row("Edit 2 sections"))
+    const diameter = it.getByRole("textbox", { name: "Diameter" })
+    expect(diameter).toHaveAttribute("placeholder", "Several values")
+    await user.type(diameter, "wide")
+    expect(diameter).toHaveAttribute("aria-invalid", "true")
+    expect(it.getByRole("button", { name: "Approve" })).toBeDisabled()
+    await user.clear(diameter)
+    await user.type(diameter, "16 in")
+    await user.click(it.getByRole("button", { name: "Approve" }))
     expect(
-      await screen.findByText("Updated Name on Calder Valley.")
-    ).toBeTruthy()
-    expect(
-      within(screen.getByRole("navigation", { name: "Network" })).getByRole(
-        "button",
-        { name: "Calder Valley, 2 sections" }
-      )
-    ).toBeTruthy()
-  })
-
-  it("adds an owner to a pipeline, with why, and says so", async () => {
-    const user = await open()
-    const modal = await editNorthLine(user)
-    const owner = modal.getByRole("textbox", { name: "Owner" })
-    await user.clear(owner)
-    await user.type(owner, "Birch Gas Co.")
-    await user.type(
-      modal.getByRole("textbox", { name: "Note" }),
-      "sold in 1950"
-    )
-    expect(modal.getByText("Will set Owner to Birch Gas Co.")).toBeTruthy()
-    await user.click(modal.getByRole("button", { name: "Save" }))
-    expect(await screen.findByText("Updated Owner on North line.")).toBeTruthy()
-  })
-
-  it("leaves a pipeline as it was when a field is emptied: emptying is not a change", async () => {
-    const user = await open()
-    const modal = await editNorthLine(user)
-    await user.clear(modal.getByRole("textbox", { name: "Name" }))
-    expect(modal.getByText("No changes yet")).toBeTruthy()
-    expect(modal.getByRole("button", { name: "Save" })).toBeDisabled()
-  })
-
-  it("changes a pipeline's sections in one save: one removed, one found and added", async () => {
-    const user = await open()
-    const modal = await sectionsOfNorthLine()
-    await user.click(
-      modal.getByRole("button", { name: /^Remove .*Alder to Birch/ })
-    )
-    expect(modal.getByText("Will be removed")).toBeTruthy()
-    await user.type(
-      modal.getByRole("combobox", { name: "Add a section: code or name" }),
-      "Dale"
-    )
-    await user.click(modal.getByRole("option", { name: /Dale to Elm/ }))
-    expect(modal.getByText("New · leaves South line")).toBeTruthy()
-    expect(modal.getByText("Will add 1 section and remove 1")).toBeTruthy()
-    await user.click(modal.getByRole("button", { name: "Save" }))
-    expect(
-      await screen.findByText("Added 1 section to North line and removed 1.")
-    ).toBeTruthy()
-    expect(applied.count).toBeGreaterThan(0)
-  })
-
-  it("lists a section already in the pipeline as found but greyed", async () => {
-    const user = await open()
-    const modal = await sectionsOfNorthLine()
-    await user.type(
-      modal.getByRole("combobox", { name: "Add a section: code or name" }),
-      "Birch"
-    )
-    for (const option of modal.getAllByRole("option")) {
-      expect(option).toHaveAttribute("aria-disabled", "true")
-    }
-  })
-
-  it("folds into the bar to pick on the map, and Cancel there keeps the draft as it was", async () => {
-    const user = await open()
-    const modal = await sectionsOfNorthLine()
-    await user.click(
-      modal.getByRole("button", { name: /Remove .*Alder to Birch/ })
-    )
-    await user.click(modal.getByRole("button", { name: "Pick on the map" }))
-    expect(screen.queryByRole("dialog")).toBeNull()
-    act(() => useStudio.getState().togglePick("s-3", false))
-    act(() => useStudio.getState().stopPicking(false))
-    const back = within(await screen.findByRole("dialog"))
-    expect(back.getByText("Will remove 1 section")).toBeTruthy()
-  })
-})
-
-describe("several sections' menu", () => {
-  it("makes a pipeline with a name, in one change", async () => {
-    const user = await open()
-    selectNorthLine()
-    const row = screen.getByRole("treeitem", { name: /Alder to Birch/ })
-    const modal = await rightClick(user, row, "Make pipeline")
-    expect(modal.getByText("2 sections")).toBeTruthy()
-    expect(modal.getByText(/is in North line and will leave it/)).toBeTruthy()
-    await user.type(
-      modal.getByRole("textbox", { name: "Name" }),
-      "Calder Valley"
-    )
-    await user.click(modal.getByRole("button", { name: "Make pipeline" }))
-    expect(
-      await screen.findByText("Made Calder Valley, a pipeline of 2 sections.")
-    ).toBeTruthy()
+      await within(agent()).findByText(/^Updated Diameter on 2 sections/)
+    ).toBeVisible()
   })
 })

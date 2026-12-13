@@ -42,14 +42,11 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Something the Agent does not do: a cross, the line, what to do instead. */
+/** Something the Agent does not do: one grey line, what to do instead. */
 export const Refusal: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("I cannot delete anything.")).toBeVisible()
     await expect(
-      canvas.getByText(
-        "A section in the wrong pipeline can be removed from it."
-      )
+      canvas.getByText(/^I cannot delete anything\. A section in the wrong/)
     ).toBeVisible()
   },
 }

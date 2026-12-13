@@ -12,7 +12,7 @@ import { entriesOf, FROM_PIPELINE_KEYS, shownValue } from "@/data/facts"
 import { actionKey } from "@/data/store/write"
 import { pipelineTypedError } from "@/data/store/write-edits"
 
-import { toastSaved } from "../editing/use-save-change"
+import { toastSaved } from "../use-save-change"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"

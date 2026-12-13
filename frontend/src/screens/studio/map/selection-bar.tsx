@@ -1,11 +1,19 @@
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { formatCount, lengthKm, plural } from "@/data/derive"
 import { formatLength } from "@/data/section-facts"
 
 import { useAskAgent, useSelectionAttachments } from "../add-to-agent"
 import { useHelp } from "../help/help-store"
 import { HELP_STEPS } from "../help/steps"
+import { useSectionChanges, type MenuChange } from "../pipeline-actions"
 import { useStudioData } from "../studio-data"
 import { agentBarShown, useStudio, type StudioState } from "../studio-store"
 import { useWords } from "../words-context"
@@ -51,6 +59,17 @@ function AgentBarShown() {
   const attachments = useSelectionAttachments()
   const askAgent = useAskAgent()
   const rule = useStudio(chatRule)
+  const edit = useStudio((s) => s.edit)
+  const changesOf = useSectionChanges()
+  const ids = [...selection]
+  // A change waits in the Agent as a row (no windows): Edit selected last.
+  const changes: MenuChange[] = [
+    ...changesOf(ids),
+    {
+      label: `Edit selected (${ids.length})`,
+      onSelect: () => edit({ kind: "edit-sections", sectionIds: ids }),
+    },
+  ]
   const sections = network.sections.filter((s) => selection.has(s.id))
   const pipelines = new Set(
     sections.flatMap((s) => (s.pipelineId ? [s.pipelineId] : []))
@@ -70,6 +89,7 @@ function AgentBarShown() {
     <SelectionBar
       count={`${plural(sections.length, "section")} selected`}
       meta={barLabel(`${where} · ${formatLength(km)}`, rule)}
+      changes={changes}
       hidden={
         hiddenCount > 0
           ? {
@@ -93,13 +113,15 @@ function AgentBarShown() {
 /**
  * What is selected and what can be done with it, floating at the top centre
  * of the map (Figma SelectionBar, `14:1519`): the count, where they are and
- * how long, then Ask the Agent and Clear. A selected section on a hidden
+ * how long, then Change, Ask the Agent and Clear. A change opens a waiting
+ * row in the Agent, never a window. A selected section on a hidden
  * pipeline is still drawn blue, and the bar says so with Show.
  */
 export function SelectionBar({
   count,
   meta,
   hidden,
+  changes = [],
   onAsk,
   onClear,
 }: {
@@ -109,6 +131,8 @@ export function SelectionBar({
   meta: string
   /** Some are on a hidden pipeline: what to say, and how to show them. */
   hidden?: { label: string; onShow: () => void }
+  /** Make pipeline, Add to or Move to a pipeline, Edit selected. */
+  changes?: readonly MenuChange[]
   onAsk: () => void
   /** Empties the selection. */
   onClear: () => void
@@ -137,6 +161,26 @@ export function SelectionBar({
         </span>
       )}
       <div aria-hidden="true" className="h-4 w-px shrink-0 bg-border" />
+      {changes.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Button size="sm" variant="ghost" />}
+            aria-label="Change the selection"
+          >
+            Change
+            <Icon name="chevron-down" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-44">
+            <DropdownMenuGroup>
+              {changes.map((change) => (
+                <DropdownMenuItem key={change.label} onClick={change.onSelect}>
+                  {change.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       <Button variant="ghost" size="sm" onClick={onAsk}>
         <Icon name="ask" />
         Ask the Agent

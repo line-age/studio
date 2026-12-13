@@ -216,24 +216,14 @@ describe("told to select", () => {
     ).toBeVisible()
   })
 
-  it("is not made while a window is open: it waits for a press", async () => {
+  it("is made while a change waits in the Agent: no window holds it back", async () => {
     useStudio.setState({
       editing: { kind: "edit-sections", sectionIds: ["s-1"] },
     })
-    const value = await show(view())
-
-    expect(selected()).toEqual([])
-    expect(screen.getByText(/^Not made: a window is open\./)).toBeVisible()
-    expect(value.report).not.toHaveBeenCalled()
-
-    act(() => useStudio.setState({ editing: null }))
-    await userEvent.click(
-      screen.getByRole("button", { name: "Select these 3" })
-    )
+    await show(view())
 
     expect(selected()).toEqual(["s-1", "s-2", "s-4"])
   })
-
   it("is never made for an answer the thread already held", async () => {
     await show(view(), cards({ fresh: () => false }))
 

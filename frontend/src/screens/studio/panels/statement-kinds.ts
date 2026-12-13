@@ -3,18 +3,17 @@ import type { AgentStatement } from "@/data/agent/answer"
 type StatementKind = AgentStatement["kind"]
 
 /**
- * How a statement of each kind is drawn (Figma sections 28 to 36):
- *  - change-card, search-card: a card that says it all; its title is the
- *    sentence (sections 28, 29);
- *  - edit-line: the Edit form filled in, a line, since opening it writes
- *    nothing (section 36, board B);
- *  - view-line: a change to the view, Studio's own line and buttons
- *    (section 33);
- *  - way-on: a lead with a way on, a block of its own: the line, why in grey,
- *    the buttons (section 34, board A);
- *  - notice: a fixed line standing alone (section 28, board C 5);
+ * How a statement of each kind is drawn (redesign Figma, the Agent's three
+ * parts): a waiting row for what saves or costs, a done line for what was
+ * done or cannot be, the sentence for the answer itself.
+ *  - change-card, search-card: a waiting row whose title is the sentence
+ *    (WaitingRow; a search then the working line, then a done line);
+ *  - edit-line: the Edit form filled in, a done line;
+ *  - view-line: a change to the view, a done line with Undo, Select or Clear;
+ *  - way-on: a lead with a way on, a done line with the way as its word;
+ *  - notice: a fixed line, a done line standing alone;
  *  - sentence: the sentence, with its links and what it rests on.
- * A card or a line whose payload did not come is drawn as a sentence.
+ * A row or a line whose payload did not come is drawn as a sentence.
  */
 type Drawn =
   | "change-card"

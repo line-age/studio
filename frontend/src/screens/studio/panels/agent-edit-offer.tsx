@@ -48,10 +48,10 @@ function offerSaved(network: Network, offer: EditOffer): boolean {
 }
 
 /**
- * The Edit form the Agent filled in from the person's words (Figma section 36,
- * board B): a line, not a card, since opening the window writes nothing; Save
- * in the window writes, as it always does. It stays current until the value
- * is saved, so a window closed without saving opens again.
+ * The edit the Agent filled in from the person's words: a done line, since
+ * filling it in writes nothing. Its word brings the edit as a waiting row in
+ * the Agent, filled in; Approve there writes. It stays current until the
+ * value is saved, so a row declined without saving can be brought again.
  */
 export function AgentEditOffer({
   text,
@@ -77,7 +77,7 @@ export function AgentEditOffer({
       line={text}
       note={note ?? undefined}
       state={offerSaved(network, offer) ? "past" : "current"}
-      actions={[{ label: "Open the Edit window", onPress: open }]}
+      actions={[{ label: "Fill in the edit", onPress: open }]}
     />
   )
 }

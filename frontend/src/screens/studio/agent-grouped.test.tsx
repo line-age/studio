@@ -123,15 +123,10 @@ describe("a line saying what the Agent cannot do yet", () => {
       render(<StudioScreen />)
     })
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
-    // A fixed line is a notice: what happened, then what it means.
+    // A fixed line is a done line: one grey line, what happened and what it means.
     expect(
       within(answer).getByText(
-        "I can say who traced one section at a time, not several at once yet."
-      )
-    ).toBeVisible()
-    expect(
-      within(answer).getByText(
-        "Ask about one section, or use the list's Traced by filter."
+        "I can say who traced one section at a time, not several at once yet. Ask about one section, or use the list's Traced by filter."
       )
     ).toBeVisible()
     expect(within(answer).queryByRole("region")).not.toBeInTheDocument()
@@ -187,7 +182,7 @@ describe("an answer about the chat, with sections attached", () => {
 })
 
 describe("a source under a statement", () => {
-  it("opens its section in Details at once", async () => {
+  it("opens its fact in Details at once, selecting nothing", async () => {
     turn.answer.statements = [
       {
         kind: "fact",
@@ -212,18 +207,20 @@ describe("a source under a statement", () => {
         name: "Open the citation, from Example Gazette, p. 41",
       })
     )
-    expect(useStudio.getState().openedCitation).toMatchObject({
-      sectionId: "s-6",
-      attribute: "Geometry",
-    })
+    const s = useStudio.getState()
+    expect(s.clicked).toEqual({ kind: "section", id: "s-6" })
+    expect(s.selectedAttribute).toBe("Geometry")
+    expect(s.rightTab).toBe("details")
+    // No window, and reading is not selecting.
+    expect(s.openedCitation).toBeNull()
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(s.selection.size).toBe(0)
     expect(
       within(screen.getByRole("tabpanel", { name: "Details" })).getByRole(
         "heading",
         { level: 2 }
       )
     ).toHaveTextContent("Fir to Gale")
-    // Reading is not selecting: nothing is selected.
-    expect(useStudio.getState().selection.size).toBe(0)
   })
 })
 

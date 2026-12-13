@@ -6,10 +6,14 @@
   "view": {
     "selected": 143,
     "selected_by": "in New York and in no pipeline",
-    "scope": "all",
     "filters": [
       "State: New York"
     ],
-    "query": null
+    "query": null,
+    "chosen": "All sections",
+    "grouped_by": "State",
+    "hidden": [
+      "Sample trunk"
+    ]
   }
 }

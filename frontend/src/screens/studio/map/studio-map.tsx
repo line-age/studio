@@ -20,7 +20,6 @@ import { useSectionChanges } from "../pipeline-actions"
 import { useRegions } from "../left-panel-context"
 import { useCriteria, useSelectionGroups, useStudioData } from "../studio-data"
 import { agentBarShown, useCamera, useStudio } from "../studio-store"
-import { useWords } from "../words-context"
 import { cardFacts } from "./card-facts"
 import { holdsAddKey, mapClick, mapRightClick } from "./click-selection"
 import { linesInLoop, type Point } from "./lasso"
@@ -30,9 +29,7 @@ import { readMapColors } from "./map-colors"
 import { MapKey } from "./map-key"
 import { usePipelineStyles } from "./pipeline-style"
 import { LINE_WIDTH } from "./map-line"
-import { MapPickLabel } from "./map-pick-label"
 import { MapTile } from "./map-tile"
-import { PickingBar } from "./pick-bar"
 import { ScaleBar } from "./scale-bar"
 import { SectionCard } from "./section-card"
 import {
@@ -80,13 +77,10 @@ function toBounds(map: MapRef): Bounds | null {
 }
 
 export function StudioMap({ token }: { token: string }) {
-  const w = useWords()
   const { network, everySection, shows } = useStudioData()
   const regions = useRegions()
   const mapRef = useRef<MapRef>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
-  /** Where the pointer is, for the label beside it while picking. */
-  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
   /** The section whose row the pointer is on, in the right panel. */
   const pointedId = useStudio((s) => s.pointedSectionId)
   // Sections a button in the chat would select, lit before it is pressed.
@@ -496,7 +490,6 @@ export function StudioMap({ token }: { token: string }) {
     }
     const id = event.features?.[0]?.properties?.id
     setHoveredId(id ? String(id) : null)
-    setPointer(id ? { x: event.point.x, y: event.point.y } : null)
   }
 
   // While picking, what the person is working on stands out: the pipeline's
@@ -544,35 +537,6 @@ export function StudioMap({ token }: { token: string }) {
     LINE_WIDTH.placed,
     LINE_WIDTH.unplaced,
   ]
-  const hoverLabel = (() => {
-    if (!draft || !hoveredId || !pointer) return null
-    const section = network.sections.find((s) => s.id === hoveredId)
-    if (!section) return null
-    const nameOf = (id: string | null) => {
-      const p = network.pipelines.find((x) => x.id === id)
-      return p ? pipelineLabel(p) : null
-    }
-    const own = section.pipelineId === draft.pipelineId
-    const where = draft.add.includes(section.id)
-      ? "Picked"
-      : draft.remove.includes(section.id)
-        ? "Will be removed"
-        : section.pipelineId
-          ? `In ${nameOf(section.pipelineId)}`
-          : `In no ${w.line}`
-    const click =
-      draft.add.includes(section.id) || draft.remove.includes(section.id)
-        ? "click to undo"
-        : own
-          ? "click to remove"
-          : "click to add"
-    return {
-      section: [section.code, section.name].filter(Boolean).join(" · "),
-      where,
-      click,
-      ...pointer,
-    }
-  })()
 
   if (failed) {
     throw new Error("The map could not load its style.")
@@ -676,7 +640,6 @@ export function StudioMap({ token }: { token: string }) {
               onMouseMove={onMouseMove}
               onMouseLeave={() => {
                 setHoveredId(null)
-                setPointer(null)
               }}
               onError={(event) => {
                 console.error(event.error)
@@ -817,8 +780,7 @@ export function StudioMap({ token }: { token: string }) {
         </svg>
       )}
 
-      {picking ? <PickingBar /> : <AgentBar />}
-      {hoverLabel && <MapPickLabel {...hoverLabel} />}
+      <AgentBar />
 
       {/* The section card at the top right; closed, a tile brings it back. */}
       <div className="absolute top-3 right-3">

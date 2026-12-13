@@ -5,29 +5,58 @@ import type { Network } from "@/data/schema"
 import { filtersInForce, type FilterState } from "./filters"
 import type { ChatView, StudioState } from "./studio-store"
 
+/** A fact's key as the Group menu words it: "first_seen" is "First seen". */
+const factWords = (key: string) => {
+  const words = key.replaceAll("_", " ")
+  return words.charAt(0).toLocaleUpperCase() + words.slice(1)
+}
+
 /**
  * What the screen shows, for the Agent, with a question (plan 2026-12-06-004):
  * counts and words, never a section's id. A tracer's name is shown on the
  * screen and goes nowhere else, so that filter is told without the name.
  */
+/** A chosen pipeline with neither name nor code. */
+const UNNAMED = "a pipeline" // words: sent to the Agent, which reads natural gas's words
+
 export function lookingOf(
   state: FilterState &
-    Pick<StudioState, "query" | "selection"> & {
+    Pick<
+      StudioState,
+      "query" | "selection" | "chosen" | "group" | "hiddenPipelines"
+    > & {
       /** Only which selection the chat made, and by which rule. */
       chatView: Pick<ChatView, "selection" | "rule"> | null
     },
-  network: Pick<Network, "editions">,
+  network: Pick<Network, "editions"> & {
+    pipelines: readonly { id: string; code: string; name: string | null }[]
+  },
   size: SizeFact | null
 ): Looking {
   const editions = new Map(network.editions.map((e) => [e.id, e.label]))
+  const pipelines = new Map(
+    network.pipelines.map((p) => [p.id, p.name ?? p.code])
+  )
   const made = state.chatView
   const query = state.query.trim()
+  const chosen = state.chosen
+  const hidden = [...state.hiddenPipelines].flatMap((id) => {
+    const name = pipelines.get(id)
+    return name === undefined ? [] : [name]
+  })
   return {
     selected: state.selection.size,
     ...(made && made.selection === state.selection && made.rule
       ? { selected_by: made.rule }
       : {}),
-    scope: state.scope,
+    chosen:
+      chosen.kind === "all"
+        ? "All sections"
+        : chosen.kind === "unplaced"
+          ? "Unplaced"
+          : (pipelines.get(chosen.id) ?? UNNAMED),
+    ...(state.group ? { grouped_by: factWords(state.group) } : {}),
+    ...(hidden.length > 0 ? { hidden } : {}),
     filters: filtersInForce(state).map(
       (filter) =>
         filter.chip(state, {

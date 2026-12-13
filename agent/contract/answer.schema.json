@@ -136,6 +136,50 @@
       "title": "ChangeOffer",
       "type": "object"
     },
+    "Choose": {
+      "additionalProperties": false,
+      "description": "What the left list shows: every section, those in no pipeline, or a pipeline,\nby id when attached or by the person's words for it, which Studio finds by name.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "all",
+            "unplaced",
+            "pipeline"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "pipeline_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipeline Id"
+        },
+        "named": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Named"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Choose",
+      "type": "object"
+    },
     "CitationRequest": {
       "additionalProperties": false,
       "description": "What a citation request to store would hold (`POST /citation-requests`).",
@@ -947,7 +991,7 @@
     },
     "Setting": {
       "additionalProperties": false,
-      "description": "One part of a rule as a setting of Studio's Filters panel or its switch. The\nclosed list of what the chat may set there. `filter` None: Studio has no filter that\nsays this. Studio sets one only where its own count agrees with the found set.",
+      "description": "One part of a rule as a filter row of Studio's, or as the setting of its Filters\npanel it was before (`filter`, still sent and read for a thread kept from version\n3). `fact` None: no row says this, and `kept` says why in Studio's words. Studio\nsets a row only where its own count agrees with the found set.",
       "properties": {
         "words": {
           "title": "Words",
@@ -1011,6 +1055,66 @@
           ],
           "default": null,
           "title": "High"
+        },
+        "fact": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fact"
+        },
+        "comparison": {
+          "anyOf": [
+            {
+              "enum": [
+                "is",
+                "is-not",
+                "any-of",
+                "contains",
+                "between",
+                "at-least",
+                "at-most",
+                "unknown",
+                "cited",
+                "proposal-waiting"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comparison"
+        },
+        "values": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Values",
+          "type": "array"
+        },
+        "any_group": {
+          "default": false,
+          "title": "Any Group",
+          "type": "boolean"
+        },
+        "kept": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kept"
         }
       },
       "required": [
@@ -1212,6 +1316,82 @@
       "title": "Statement",
       "type": "object"
     },
+    "Style": {
+      "additionalProperties": false,
+      "description": "How the map draws one pipeline: its colour, shown or hidden, its name on its\nlines. Only the parts given change. The pipeline is the attached one, by id, or\nthe person's words for it.",
+      "properties": {
+        "pipeline_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipeline Id"
+        },
+        "named": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Named"
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "enum": [
+                "teal",
+                "slate",
+                "brown",
+                "pink",
+                "olive",
+                "navy"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Colour"
+        },
+        "hidden": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hidden"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        }
+      },
+      "title": "Style",
+      "type": "object"
+    },
     "ViewChange": {
       "additionalProperties": false,
       "description": "A change to the view, for Studio to make as a click would. Nothing in store\nchanges. The sections are the set a rule found across the network; Studio selects\nthe ones the screen shows and words the line with its own counts.",
@@ -1304,6 +1484,40 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Look"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "choose": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Choose"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group"
+        },
+        "style": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Style"
             },
             {
               "type": "null"
@@ -1428,7 +1642,7 @@
   "description": "Only an answer that passed the grounding check is `checked`, and Studio shows no\nother.",
   "properties": {
     "version": {
-      "default": 3,
+      "default": 4,
       "title": "Version",
       "type": "integer"
     },

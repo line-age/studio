@@ -125,10 +125,16 @@ class Setting:
     """A rule as a setting of Studio's Filters panel or its switch: which filter, and
     its value or its span. Studio checks it means the same there before it sets it."""
 
-    filter: str
+    filter: str | None
     value: str | None = None
     low: float | None = None
     high: float | None = None
+    # The filter row that says the same (`fact`, `comparison`, `values`); a rule on an
+    # attribute only. `kept`: why no row says it.
+    fact: str | None = None
+    comparison: str | None = None
+    values: tuple[str, ...] = ()
+    kept: str | None = None
 
 
 @dataclass(frozen=True)
@@ -282,15 +288,51 @@ class Where:
         }[self.comparison]
 
     @property
-    def setting(self) -> Setting | None:
-        """The filter of Studio's that says the same, where it has one."""
+    def setting(self) -> Setting:
+        """The filter of Studio's that says the same, where it has one, and the filter
+        row that does. The Agent's `known` is not the row "is cited" (a value only
+        proposed is not known), and `disagree` has no row: both stay words, kept."""
+        legacy: Setting | None = None
         if self.comparison == "unknown":
-            return Setting("lacking", value=self.attribute)
-        if self.comparison == "is" and self.attribute == "owner":
-            return Setting("company", value=self.text)
-        if self.comparison == "is" and self.num is not None:
-            return Setting("diameter", value=f"{self.num:g} {self.unit}".strip())
-        return None
+            legacy = Setting("lacking", value=self.attribute)
+        elif self.comparison == "is" and self.attribute == "owner":
+            legacy = Setting("company", value=self.text)
+        elif self.comparison == "is" and self.num is not None:
+            legacy = Setting("diameter", value=f"{self.num:g} {self.unit}".strip())
+        row = self._row()
+        return Setting(
+            legacy.filter if legacy else None,
+            value=legacy.value if legacy else None,
+            low=row.low,
+            high=row.high,
+            fact=row.fact,
+            comparison=row.comparison,
+            values=row.values,
+            kept=row.kept,
+        )
+
+    def _row(self) -> Setting:
+        key = self.attribute
+        amount = (f"{self.num:g} {self.unit}".strip(),) if self.num is not None else ()
+        match self.comparison:
+            case "is" | "is_not" | "contains":
+                words = (self.text,) if self.text is not None else amount
+                spelled = self.comparison.replace("_", "-")
+                return Setting(None, fact=key, comparison=spelled, values=words)
+            case "at_least":
+                return Setting(None, fact=key, comparison="at-least", low=self.num)
+            case "at_most":
+                return Setting(None, fact=key, comparison="at-most", high=self.num)
+            case "between":
+                return Setting(None, fact=key, comparison="between", low=self.num, high=self.num_to)
+            case "unknown":
+                return Setting(None, fact=key, comparison="unknown")
+            case "proposal_waiting":
+                return Setting(None, fact=key, comparison="proposal-waiting")
+            case "known":
+                return Setting(None, kept="Studio has no filter for a value that is known.")
+            case _:
+                return Setting(None, kept="Studio has no filter for sources that disagree.")
 
 
 def attributes_for(network_key: str | None) -> list[str]:

@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils"
 import { useTypedPlaceholder } from "./use-typed-placeholder"
 
 /**
- * The chat input of the Agent panel (Figma calls this component "Composer").
- * A soft filled box: the message on top, attach at bottom left, send at
- * bottom right. While the Agent works, send is Stop (a filled square, as in
- * shadcn's AI Elements prompt input).
+ * The message box of the Agent panel (Figma Composer, `8:919`): what the
+ * Agent is looking at as chips, the message, then the promise line and send.
+ * "@" or "#" at the start of a word picks a section to attach. While the
+ * Agent works, send is Stop (a filled square).
  */
 export function Composer({
   placeholder,
@@ -24,6 +24,7 @@ export function Composer({
   inputRef,
   draft,
   examples = [],
+  promise = "Changes nothing until you approve",
   className,
 }: {
   /** What the box says while empty; a screen reader hears this, never an example. */
@@ -50,6 +51,8 @@ export function Composer({
    * board E). Tab takes the one showing; typing anything stops them for good.
    */
   examples?: readonly string[]
+  /** The promise line at the foot. */
+  promise?: string
   className?: string
 }) {
   const id = useId()
@@ -69,7 +72,7 @@ export function Composer({
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <form
-        className="flex flex-col gap-6 rounded-2xl bg-muted p-3 transition-shadow duration-100 focus-within:shadow-focus-ring"
+        className="flex flex-col gap-2.5 rounded-lg border border-border bg-input p-2.5 transition-shadow duration-100 focus-within:shadow-focus-ring"
         onSubmit={(event) => {
           event.preventDefault()
           if (empty || !onSend) return
@@ -78,7 +81,7 @@ export function Composer({
         }}
       >
         {attachments && (
-          <div className="-mb-4 flex max-h-48 flex-wrap gap-1.5 overflow-y-auto">
+          <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto">
             {attachments}
           </div>
         )}
@@ -114,9 +117,9 @@ export function Composer({
                 setMessage(typed.full)
                 return
               }
-              // "#" at the start of a word picks a section to attach, as the
-              // placeholder says. Elsewhere it is just a character.
-              if (event.key === "#" && onAttach) {
+              // "@" or "#" at the start of a word picks a section to attach,
+              // as the placeholder says. Elsewhere it is just a character.
+              if ((event.key === "#" || event.key === "@") && onAttach) {
                 const box = event.currentTarget
                 const before = box.value.slice(0, box.selectionStart)
                 if (before === "" || /\s$/.test(before)) {
@@ -137,49 +140,42 @@ export function Composer({
             placeholder={typed ? "" : placeholder}
             aria-placeholder={placeholder}
             aria-describedby={typed ? `${id}-tab` : undefined}
-            className="field-sizing-content max-h-40 min-h-5 w-full resize-none bg-transparent type-ui-sm outline-none placeholder:text-muted-foreground"
+            className="field-sizing-content max-h-40 min-h-12 w-full resize-none bg-transparent type-body outline-none placeholder:text-muted-foreground"
           />
           {typed && (
             // The example being written. A screen reader hears the plain
             // placeholder once, never each letter.
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 top-0 truncate type-ui-sm text-muted-foreground"
+              className="pointer-events-none absolute inset-x-0 top-0 truncate type-body text-muted-foreground"
             >
               {typed.shown}
             </span>
           )}
         </div>
-        <div className="flex items-center justify-between">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label="Attach a section"
-            className="rounded-full"
-            onClick={onAttach}
-          >
-            <Icon name="plus" />
-          </Button>
+        <div className="flex items-center gap-1.5">
+          <p className="min-w-0 flex-1 truncate type-label text-muted-foreground">
+            {promise}
+          </p>
           {onStop ? (
             <Button
               type="button"
-              size="icon"
+              variant="outline"
               aria-label="Stop"
-              className="rounded-full"
+              className="w-7 px-0"
               onClick={onStop}
             >
-              <SquareIcon className="size-3 fill-current" />
+              <SquareIcon className="size-2.5 fill-current" />
             </Button>
           ) : (
             <Button
               type="submit"
-              size="icon"
+              variant="outline"
               aria-label="Send"
               disabled={empty}
-              className="rounded-full"
+              className="w-7 px-0 disabled:text-muted-foreground disabled:opacity-100"
             >
-              <Icon name="arrow-up" />
+              <Icon name="arrow-right" className="size-4" />
             </Button>
           )}
         </div>
@@ -187,7 +183,7 @@ export function Composer({
       {typed && (
         <p
           id={`${id}-tab`}
-          className="flex items-center gap-1.5 px-1 type-ui-xs text-muted-foreground"
+          className="flex items-center gap-1.5 px-1 type-label text-muted-foreground"
         >
           <Kbd>Tab</Kbd> to use this example
         </p>
