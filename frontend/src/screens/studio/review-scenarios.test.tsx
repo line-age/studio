@@ -156,7 +156,7 @@ describe("reviewing", () => {
     // its own and no pipeline to read one from, so Owner is Unknown.
     const pipeline = details().getByText("Pipeline").parentElement!
     expect(pipeline).toHaveTextContent("P-003")
-    expect(pipeline).toHaveTextContent("proposed")
+    expect(pipeline).toHaveTextContent(/proposed/i)
     expect(
       details().getByRole("button", { name: "Owner: Unknown" })
     ).toBeVisible()
@@ -184,7 +184,7 @@ describe("reviewing", () => {
     // Both pipelines ticked whole.
     act(() => useStudio.getState().select(["s-1", "s-2", "s-3", "s-5", "s-6"]))
     const bar = within(screen.getByRole("group", { name: "Selection" }))
-    await user.click(bar.getByRole("button", { name: "Ask the Agent" }))
+    await user.click(bar.getByRole("button", { name: /^Ask the Agent about / }))
 
     const agent = screen.getByRole("complementary", { name: "Agent" })
     // Each pipeline is one chip, whole.

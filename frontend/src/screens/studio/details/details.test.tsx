@@ -89,8 +89,11 @@ describe("what Details reads", () => {
   })
 
   it("shows a selection of several as the selection's summary", async () => {
+    const user = userEvent.setup()
     await renderScreen()
     act(() => useStudio.getState().select(["s-0140", "s-0900", "s-0901"]))
+    // A selection made without a click leaves the right panel shut.
+    await user.click(screen.getByRole("button", { name: "Details" }))
     expect(heading()).toHaveTextContent("Selection")
     expect(within(details()).getByText("Selection · 3 sections")).toBeVisible()
   })

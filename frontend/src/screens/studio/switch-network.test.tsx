@@ -92,7 +92,7 @@ async function setNorthLineOwner(
   )
   await user.click(details().getByRole("button", { name: /^Owner:/ }))
   await user.click(details().getByRole("button", { name: "Edit" }))
-  const field = details().getByRole("textbox", { name: "Owner" })
+  const field = details().getByRole("combobox", { name: "Owner" })
   await user.clear(field)
   await user.type(field, `${owner}{Enter}`)
   // Owner reads every owner of the pipeline together.
@@ -205,15 +205,13 @@ describe("the network in the top bar", () => {
 
   it("cannot be used while a change waits in the Agent", async () => {
     const user = await open()
-    // A change from the selection bar waits in the Agent as a row.
-    act(() => useStudio.getState().select(["s-1", "s-2"]))
-    const bar = within(screen.getByRole("group", { name: "Selection" }))
-    await user.click(bar.getByRole("button", { name: "Change the selection" }))
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Make pipeline" })
+    // A change the Agent offers waits in it as a row (as its edit offer
+    // opens one; the map's bar offers no changes any more).
+    act(() =>
+      useStudio.getState().edit({ kind: "edit-pipeline", pipelineId: "p-1" })
     )
     const row = within(
-      screen.getByRole("article", { name: "Make a pipeline from 2 sections" })
+      screen.getByRole("article", { name: /^Edit North line/ })
     )
     expect(select()).toBeDisabled()
     // Declined, the network can be switched again.

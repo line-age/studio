@@ -154,7 +154,7 @@ describe("asking the Agent", () => {
     )
     expect(useStudio.getState().selection.size).toBeGreaterThan(1)
     const bar = within(screen.getByRole("group", { name: "Selection" }))
-    await user.click(bar.getByRole("button", { name: "Ask the Agent" }))
+    await user.click(bar.getByRole("button", { name: /^Ask the Agent about / }))
     expect(useStudio.getState().agentAttachments).not.toEqual([])
     expect(message()).toHaveFocus()
   })
@@ -163,7 +163,7 @@ describe("asking the Agent", () => {
     const user = await open()
     await searchOperator(user)
 
-    expect(message()).toHaveValue("Find this in the sources")
+    expect(message()).toHaveValue("Find a source for the Operator of S-0002")
     expect(message()).toHaveFocus()
     expect(agent()).toHaveTextContent("Operator")
     expect(agent()).toHaveTextContent("Claim · Birch to Cedar")

@@ -29,7 +29,7 @@ vi.mock("@/data/load-network", async (original) => ({
   ...(await original<typeof import("@/data/load-network")>()),
   loadNetwork: () => Promise.resolve(electricity()),
 }))
-// The map is not drawn; the bar over it, which offers the changes, is.
+// The map is not drawn; the bar over it is.
 vi.mock("./map/map-area", async () => {
   const { AgentBar } = await import("./map/selection-bar")
   return { MapArea: () => <AgentBar /> }
@@ -102,7 +102,8 @@ describe("on electricity", () => {
     expect(details().getByText("Line · 6 sections")).toBeVisible()
     await user.click(details().getByRole("button", { name: /^Owner:/ }))
     await user.click(details().getByRole("button", { name: "Edit" }))
-    expect(details().getByRole("textbox", { name: "Owner" })).toBeVisible()
+    // It offers the names already used: a box with a list.
+    expect(details().getByRole("combobox", { name: "Owner" })).toBeVisible()
     expect(gasWords()).toEqual([])
 
     // Edit line waits in the Agent as a row, as the Agent's edit offer
@@ -117,25 +118,31 @@ describe("on electricity", () => {
 
   it("makes a line, and moves sections to one, in those words", async () => {
     const user = await open()
-    // The map's selection bar offers the changes; each waits in the Agent.
-    selectNorthgate()
-    const change = async (item: string) => {
-      const bar = within(screen.getByRole("group", { name: "Selection" }))
+    // Several sections are changed together in Details' selection view: its
+    // Line row's picker moves them or makes a line of them.
+    act(() => useStudio.getState().select(northgate()))
+    await user.click(screen.getByRole("button", { name: "Details" }))
+    const picker = async () => {
       await user.click(
-        bar.getByRole("button", { name: "Change the selection" })
+        details().getByRole("button", { name: "Change the line of 6 sections" })
       )
-      expect(
-        (await screen.findAllByRole("menuitem")).map((i) => i.textContent)
-      ).toEqual(["Make line", "Add to a line", "Edit selected (6)"])
-      await user.click(screen.getByRole("menuitem", { name: item }))
+      return screen.findByRole("textbox", { name: "Line of 6 sections" })
     }
-    await change("Make line")
-    expect(waiting("Make a line from 6 sections")).toBeVisible()
+    await user.type(await picker(), "Quill")
+    expect(
+      screen.getByRole("button", { name: "New line “Quill” from these 6" })
+    ).toBeVisible()
     expect(gasWords()).toEqual([])
+    await user.click(
+      screen.getByRole("button", { name: "New line “Quill” from these 6" })
+    )
+    expect(
+      await list().findByRole("button", { name: "Quill, 6 sections" })
+    ).toBeVisible()
 
-    await change("Add to a line")
-    const move = within(waiting("Move 6 sections to a line"))
-    expect(move.getByRole("combobox", { name: "Choose a line" })).toBeVisible()
+    await picker()
+    await user.click(screen.getByRole("button", { name: "Ferris tie" }))
+    expect(await details().findByText("Ferris tie")).toBeVisible()
     expect(gasWords()).toEqual([])
   })
 
@@ -144,7 +151,8 @@ describe("on electricity", () => {
     act(() => useStudio.getState().selectSection("e-0001"))
     await user.click(details().getByRole("button", { name: /^Voltage:/ }))
     await user.click(details().getByRole("button", { name: "Edit" }))
-    expect(details().getByRole("textbox", { name: "Voltage" })).toBeVisible()
+    // A number box, its unit (kV, the only one) written beside it.
+    expect(details().getByRole("spinbutton", { name: "Voltage" })).toBeVisible()
     expect(gasWords()).toEqual([])
   })
 
