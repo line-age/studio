@@ -215,7 +215,7 @@ describe("opening a thing to read", () => {
     ).toBeVisible()
   })
 
-  it("opens a fact's sources window", async () => {
+  it("opens a fact's sources in Details", async () => {
     await show(
       look({ what: "sources", section_id: "s-1", attribute: "diameter" })
     )
@@ -223,10 +223,9 @@ describe("opening a thing to read", () => {
     expect(
       screen.getByText("Opened the sources for Diameter of Alder to Birch.")
     ).toBeVisible()
-    expect(state().openedCitation).toEqual({
-      sectionId: "s-1",
-      attribute: "Diameter",
-    })
+    expect(state().clicked).toEqual({ kind: "section", id: "s-1" })
+    expect(state().selectedAttribute).toBe("Diameter")
+    expect(state().openedCitation).toBeNull()
   })
 
   it("opens nothing for a fact that is Unknown with nothing proposed", async () => {

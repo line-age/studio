@@ -10,7 +10,8 @@ import { PipelineOfSection, ProposeOutcomes } from "./agent-finding"
 import { AgentStatementView, ProposeFinding } from "./agent-statement"
 
 /*
- * What cite found, as one card (Figma section 29, board B), from the
+ * What cite found, as one waiting row (redesign Figma WaitingRow and
+ * QuotedWords), from the
  * service's own invented example: the value as the title, the page's words,
  * the source, how sure it is and why, where it goes, why it is in doubt,
  * Propose and Decline. A lead is shown and never proposed.
@@ -50,7 +51,7 @@ describe("a finding", () => {
       <AgentStatementView statement={first} name={name} open={vi.fn()} />
     )
     const it = within(card())
-    expect(it.getByText(/^Found by cite, not saved/)).toBeVisible()
+    expect(it.getByRole("button", { name: "Propose" })).toBeVisible()
     expect(it.getByText(`“${first.finding!.quote}”`)).toBeVisible()
     expect(it.getByRole("link", { name: /Open page/ })).toHaveAttribute(
       "href",
@@ -90,7 +91,12 @@ describe("a finding", () => {
       <AgentStatementView statement={findings[1]} name={name} open={vi.fn()} />
     )
     const reasons = findings[1].finding!.flags.map((f) => f.reason).join(" ")
-    expect(screen.getByText(`In doubt: ${reasons}`)).toBeVisible()
+    // A lead: its line opens to the words and why.
+    await userEvent.click(
+      screen.getByRole("button", { name: /^Lead, not saved/ })
+    )
+    expect(screen.getByText("In doubt")).toBeVisible()
+    expect(screen.getByText(reasons)).toBeVisible()
   })
 
   it("proposes only when pressed, and only while the Agent may be asked", async () => {
@@ -126,8 +132,9 @@ describe("a finding", () => {
         <AgentStatementView statement={first} name={name} open={vi.fn()} />
       </ProposeOutcomes>
     )
-    expect(within(card()).getByRole("status")).toHaveTextContent("Proposed")
-    expect(screen.getByRole("button", { name: "Open in inbox" })).toBeVisible()
+    expect(screen.getByText("Proposed")).toBeVisible()
+    expect(screen.queryByRole("article")).toBeNull()
+    expect(screen.getByRole("link", { name: /Open page/ })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Propose" })).toBeNull()
   })
 
@@ -152,7 +159,9 @@ describe("a finding", () => {
         </ProposeFinding>
       </AgentCards>
     )
-    expect(within(card()).getByRole("status")).toHaveTextContent("Declined")
+    expect(
+      screen.getByText(/^Declined · .*Nothing was written\.$/)
+    ).toBeVisible()
     expect(screen.queryByRole("button", { name: "Propose" })).toBeNull()
   })
 })
@@ -173,9 +182,7 @@ describe("a finding store already holds", () => {
         <AgentStatementView statement={held} name={name} open={vi.fn()} />
       </ProposeFinding>
     )
-    expect(within(card()).getByRole("status")).toHaveTextContent(
-      "Already proposed"
-    )
+    expect(screen.getByText(/^Already proposed · /)).toBeVisible()
     expect(screen.queryByRole("button", { name: "Propose" })).toBeNull()
   })
 })
@@ -186,7 +193,7 @@ describe("how sure a finding is", () => {
       <AgentStatementView statement={first} name={name} open={vi.fn()} />
     )
     const it = within(card())
-    expect(it.getByText("0.85, 4 of 5 checks")).toBeVisible()
+    expect(it.getByText(/how sure 0\.85, 4 of 5 checks$/)).toBeVisible()
     expect(
       it.getByText(/^The quote is on the page, word for word\./)
     ).toBeVisible()
@@ -199,7 +206,9 @@ describe("how sure a finding is", () => {
     )
     const it = within(card())
     expect(
-      it.getByText(`${first.finding!.title} · ${first.finding!.source}`)
+      it.getByText(
+        `${first.finding!.title} · ${first.finding!.source} · how sure 0.85, 4 of 5 checks`
+      )
     ).toBeVisible()
     expect(it.queryByRole("img")).toBeNull()
     expect(it.queryByRole("button", { name: "Show the page" })).toBeNull()
@@ -215,7 +224,9 @@ describe("how sure a finding is", () => {
     )
     expect(
       within(card()).getByText(
-        `Invented Gas Review, ${first.finding!.date} · ${first.finding!.source}`
+        new RegExp(
+          `^Invented Gas Review, ${first.finding!.date} · ${first.finding!.source} · `
+        )
       )
     ).toBeVisible()
   })
@@ -232,14 +243,14 @@ describe("a lead", () => {
         </ProposeFinding>
       </AgentCards>
     )
-    const it = within(screen.getByRole("article", { name: /^Finding F2/ }))
-    expect(it.getByText(/^A lead found by cite, not saved/)).toBeVisible()
-    expect(it.getByRole("status")).toHaveTextContent(
-      "A lead, not offered to propose"
-    )
-    expect(it.getByRole("status")).toHaveTextContent(
-      lead.finding!.not_proposable!
-    )
+    const it = screen
+    expect(
+      it.getByText(
+        (text) =>
+          text.startsWith("Lead, not saved · ") &&
+          text.endsWith(lead.finding!.not_proposable!)
+      )
+    ).toBeVisible()
     expect(it.getByRole("link", { name: /Open page/ })).toHaveAttribute(
       "href",
       lead.finding!.url

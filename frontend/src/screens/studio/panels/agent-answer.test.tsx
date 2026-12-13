@@ -135,12 +135,12 @@ describe("the steps above an answer", () => {
     const trigger = screen.getByRole("button", {
       name: /Read 2 things/,
     })
-    expect(
-      screen.queryByRole("list", { name: "What the Agent did" })
-    ).toBeNull()
+    expect(trigger).toHaveAttribute("aria-expanded", "false")
+    expect(screen.queryByText("Writing the answer")).toBeNull()
     await userEvent.click(trigger)
-    const list = screen.getByRole("list", { name: "What the Agent did" })
-    expect(within(list).getAllByRole("listitem")).toHaveLength(4)
+    // Opened: one row a step, as StepDetails draws them.
+    expect(screen.getAllByRole("definition")).toHaveLength(4)
+    expect(screen.getAllByText(/the answer/)).toHaveLength(2)
   })
 
   it("are open while it works, with the step under way", () => {
@@ -150,8 +150,8 @@ describe("the steps above an answer", () => {
         working
       />
     )
-    expect(screen.getByText("Reading the data")).toBeInTheDocument()
-    expect(screen.getByText("Writing the answer")).toBeInTheDocument()
+    // One working line, with the step under way.
+    expect(screen.getByRole("status")).toHaveTextContent("Writing the answer")
   })
 
   it("counts a step that reads many as many", async () => {

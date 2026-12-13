@@ -11,6 +11,7 @@ import {
   sectionMatches,
   unionBounds,
   type Bounds,
+  type FilterRow,
   type SectionCriteria,
 } from "@/data/derive"
 import type { Edition, Network, Section } from "@/data/schema"
@@ -293,7 +294,22 @@ export function planFilters(
 ): FilterPlan {
   const set: Partial<FilterState> = {}
   const none: string[] = []
-  for (const { words, filter, value, low, high } of settings) {
+  const rows: FilterRow[] = []
+  for (const setting of settings) {
+    const { words, filter, value, low, high } = setting
+    // Version 4: the setting carries the row it means; it lands as one.
+    if (setting.fact && setting.comparison && !setting.kept) {
+      rows.push({
+        fact: setting.fact,
+        comparison: setting.comparison,
+        values: setting.values ?? [],
+        low: low ?? null,
+        high: high ?? null,
+        inAnyGroup: setting.any_group ?? false,
+        from: "agent",
+      })
+      continue
+    }
     if (filter === "state" && value) set.states = [value]
     else if (filter === "pipeline" && value === "none") set.scope = "unplaced"
     else if (filter === "proposal_waiting") set.needsDecisionOnly = true
@@ -318,6 +334,7 @@ export function planFilters(
       else none.push(words)
     } else none.push(words)
   }
+  if (rows.length > 0) set.rows = rows
   return { set, none }
 }
 
@@ -337,7 +354,11 @@ export function landing(
     set.scope === undefined &&
     state.scope === "pipelines" &&
     filtersOf(set).some((filter) => filter.aboutSection)
-  return paused ? { ...set, scope: "all" } : set
+  // The Agent's rows join the person's own; they never replace them.
+  const withRows = set.rows
+    ? { ...set, rows: [...state.rows, ...set.rows] }
+    : set
+  return paused ? { ...withRows, scope: "all" } : withRows
 }
 
 /** The sections a state of the filters and the switch leaves. */
@@ -413,18 +434,31 @@ export function namesOf(
 /** Whether the screen still holds everything the plan set. */
 export function holds(set: Partial<FilterState>, state: FilterState): boolean {
   const keys = keysOf(set)
+  const now = new Set(state.rows.map((row) => JSON.stringify(row)))
   return (
     keys.length > 0 &&
-    keys.every((key) => JSON.stringify(set[key]) === JSON.stringify(state[key]))
+    keys.every((key) =>
+      // Rows join the person's own: each of the plan's is still there.
+      key === "rows"
+        ? (set.rows ?? []).every((row) => now.has(JSON.stringify(row)))
+        : JSON.stringify(set[key]) === JSON.stringify(state[key])
+    )
   )
 }
 
 /** The state that takes away only what the plan set (R48). */
-export function clearing(set: Partial<FilterState>): Partial<FilterState> {
+export function clearing(
+  set: Partial<FilterState>,
+  state: Pick<FilterState, "rows">
+): Partial<FilterState> {
+  const mine = new Set((set.rows ?? []).map((row) => JSON.stringify(row)))
   return Object.assign(
     {},
     ...filtersOf(set).map((filter) => filter.off),
-    set.scope ? { scope: "all" } : {}
+    set.scope ? { scope: "all" } : {},
+    set.rows
+      ? { rows: state.rows.filter((row) => !mine.has(JSON.stringify(row))) }
+      : {}
   )
 }
 

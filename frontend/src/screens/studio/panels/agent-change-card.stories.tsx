@@ -58,13 +58,13 @@ function fixedClock() {
   }
 }
 
-/** Waiting for a press; Approve makes it and the card says Done. */
+/** Waiting for a press; Approve makes it and a done line says Saved. */
 export const Waiting: Story = {
   beforeEach: fixedClock,
   play: async ({ canvas, userEvent, args, step }) => {
     await step("Approve makes it, as the menu would", async () => {
       await userEvent.click(canvas.getByRole("button", { name: "Approve" }))
-      await expect(await canvas.findByRole("status")).toHaveTextContent("Done")
+      await expect(await canvas.findByText("Saved")).toBeVisible()
       await expect(args.onReport).toHaveBeenCalledWith(
         "offer-1",
         "done",
@@ -74,7 +74,7 @@ export const Waiting: Story = {
   },
 }
 
-/** Declined: grey, nothing changed. */
+/** Declined: a grey done line, nothing changed. */
 export const Declined: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Decline" }))
@@ -83,7 +83,7 @@ export const Declined: Story = {
       "declined",
       undefined
     )
-    await expect(canvas.getByRole("status")).toHaveTextContent("Declined")
+    await expect(canvas.getByText(/^Declined · /)).toBeVisible()
   },
 }
 
@@ -103,9 +103,10 @@ export const OutOfDate: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Approve" }))
-    await expect(await canvas.findByRole("status")).toHaveTextContent(
-      "Out of date. Nothing was changed."
-    )
+    await expect(
+      await canvas.findByText(/was moved to South line after this was offered/)
+    ).toBeVisible()
+    await expect(canvas.queryByRole("button", { name: /Approve/ })).toBeNull()
   },
 }
 
@@ -124,7 +125,7 @@ export const Done: Story = {
   },
 }
 
-/** Failed: the reason, Try again and Decline. */
+/** Failed: the reason and Try again. */
 export const Failed: Story = {
   args: {
     outcome: {
@@ -178,8 +179,6 @@ export const YourEdit: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole("button", { name: "Open in Edit" })
-    ).toBeVisible()
+    await expect(canvas.getByText(/Entered by hand/)).toBeVisible()
   },
 }

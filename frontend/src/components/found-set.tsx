@@ -1,7 +1,6 @@
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { DoneAction, DoneLine } from "@/components/done-line"
 
-/** A way on under a found set: a stock button. */
+/** A way on under a found set: the word that acts. */
 export interface FoundSetAction {
   /** What the press does: "Select these 6", "Show them", "Undo". */
   label: string
@@ -11,10 +10,11 @@ export interface FoundSetAction {
 }
 
 /**
- * What the Agent did to the view, or offers to do, for any rule: one line
- * (what happened, the rule in words, the count), an optional second line and
- * up to three buttons. Nothing is written, so it is a plain line and not a
- * card. Figma: FoundSet, `627:26727` (section 33).
+ * What the Agent did to the view, or offers to do, drawn as a done line
+ * (redesign Figma DoneLine, `8:861`; Agent actions boards 6 to 9): the
+ * branch, one grey sentence, the first action as the word on the right.
+ * Any further action (Show them, Filter to these) sits under the line, as
+ * quiet words. Undone ends "Undone." and has nothing to press.
  */
 export function FoundSet({
   line,
@@ -35,40 +35,40 @@ export function FoundSet({
   state?: "current" | "past" | "undone"
 }) {
   const shown = state === "current" ? actions.slice(0, 3) : []
+  // Undo, Select or Clear is the word on the right; the rest go under.
+  const [first, ...rest] = shown
+  const action = (a: FoundSetAction) => (
+    <span
+      onPointerEnter={() => a.onPoint?.(true)}
+      onPointerLeave={() => a.onPoint?.(false)}
+      onFocus={() => a.onPoint?.(true)}
+      onBlur={() => a.onPoint?.(false)}
+    >
+      <DoneAction onClick={a.onPress}>{a.label}</DoneAction>
+    </span>
+  )
   return (
-    <div className="flex flex-col gap-0.5 break-words" data-state={state}>
-      {line && (
-        <p
-          className={cn(
-            "type-ui-sm",
-            state !== "current" && "text-muted-foreground"
-          )}
-        >
-          {line}
-          {state === "undone" && " Undone."}
-        </p>
-      )}
-      {note && state === "current" && (
-        <p className="type-ui-xs text-muted-foreground">{note}</p>
-      )}
-      {shown.length > 0 && (
-        <div className="flex flex-wrap gap-1 pt-1.5">
-          {shown.map((action, i) => (
-            <Button
-              key={i}
-              size="sm"
-              variant="outline"
-              onClick={action.onPress}
-              onPointerEnter={() => action.onPoint?.(true)}
-              onPointerLeave={() => action.onPoint?.(false)}
-              onFocus={() => action.onPoint?.(true)}
-              onBlur={() => action.onPoint?.(false)}
-            >
-              {action.label}
-            </Button>
-          ))}
-        </div>
-      )}
+    <div data-state={state}>
+      <DoneLine
+        sentence={
+          <>
+            {line}
+            {state === "undone" && " Undone."}
+          </>
+        }
+        word={first ? action(first) : undefined}
+      >
+        {note && state === "current" && (
+          <p className="pl-6 type-meta text-muted-foreground">{note}</p>
+        )}
+        {rest.length > 0 && (
+          <div className="flex flex-wrap gap-x-3 gap-y-1 pl-6">
+            {rest.map((a) => (
+              <span key={a.label}>{action(a)}</span>
+            ))}
+          </div>
+        )}
+      </DoneLine>
     </div>
   )
 }

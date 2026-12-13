@@ -88,7 +88,7 @@ export function useChatFilters(change: ViewChange) {
     /** Take away only what the rule's filters set; the sentence. */
     clear: (): Said => {
       const now = filterState(useStudio.getState())
-      const next = clearing(plan.set)
+      const next = clearing(plan.set, now)
       const shown = shownWith(next)
       useStudio.getState().applyChatView({ id: change.id, show: next })
       return sayCleared(namesOf(plan.set, now, words), shown)

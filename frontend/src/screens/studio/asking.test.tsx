@@ -131,7 +131,7 @@ describe("asking the Agent", () => {
     ).toHaveAttribute("aria-haspopup", "menu")
   })
 
-  it("picks a section to attach with # or the attach button", async () => {
+  it("picks a section to attach with # or @", async () => {
     const user = await open()
     await user.click(message())
     await user.keyboard("#")
@@ -153,9 +153,8 @@ describe("asking the Agent", () => {
     await user.type(message(), "pipe#")
     expect(message()).toHaveValue("pipe#")
 
-    await user.click(
-      within(agent()).getByRole("button", { name: "Attach a section" })
-    )
+    // "@" at the start of a word opens the picker too (Figma Composer).
+    await user.type(message(), " @")
     expect(within(agent()).getByRole("combobox")).toBeInTheDocument()
   })
 

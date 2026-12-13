@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react"
+import { use, useEffect, useRef, useState } from "react"
 
+import { AgentHeader } from "@/components/agent-header"
 import { Attachment } from "@/components/attachment"
-import { Bubble } from "@/components/bubble"
+import { Chip } from "@/components/chip"
 import { Composer } from "@/components/composer"
+import { DoneLine } from "@/components/done-line"
 import { Icon } from "@/components/icons/icon"
-import { Marker } from "@/components/marker"
 import { Note } from "@/components/note"
-import { PanelHeader } from "@/components/panel-header"
+import { YourMessage } from "@/components/your-message"
 import { examplesFor } from "@/data/agent/composer-examples"
 
 import { EmptyChat } from "./empty-chat"
@@ -25,6 +26,7 @@ import { ensureDetails, useDetailLookup } from "@/data/detail-store"
 import { dataSource } from "@/data/load-network"
 
 import { useSelectionAttachments } from "../add-to-agent"
+import { RegionsContext } from "../left-panel-context"
 import { AgentConversation, type Agent } from "./agent-conversation"
 import { AgentInbox } from "./agent-inbox"
 import { INBOX_SHOWN } from "./inbox-shown"
@@ -109,13 +111,12 @@ function Sent({ sent }: { sent: SentQuestion }) {
   return (
     <>
       <div className="flex flex-col items-end gap-1.5">
-        <AttachmentChips items={sent.attachments} refs={sent.refs} />
-        <Bubble className="max-w-75">{sent.question.words}</Bubble>
+        <div className="flex flex-wrap justify-end gap-1.5">
+          <AttachmentChips items={sent.attachments} refs={sent.refs} />
+        </div>
+        <YourMessage>{sent.question.words}</YourMessage>
       </div>
-      <Marker>
-        The Agent cannot answer yet. The question stays here; it was not sent
-        anywhere.
-      </Marker>
+      <DoneLine sentence="The Agent cannot answer yet. The question stays here; it was not sent anywhere." />
       {sent.question.about.length > 0 && (
         <span className="sr-only">
           {`Asked about ${plural(sent.question.about.length, "thing")} in ${network.name}.`}
@@ -130,7 +131,7 @@ function ThreadEntry({ item }: { item: ThreadItem }) {
   const selectAttribute = useStudio((s) => s.selectAttribute)
 
   if (item.kind === "marker") {
-    return <Marker separator={item.separator}>{item.text}</Marker>
+    return <DoneLine sentence={item.text} />
   }
 
   if (item.kind === "user") {
@@ -150,7 +151,7 @@ function ThreadEntry({ item }: { item: ThreadItem }) {
               .join(" · ")}
           />
         )}
-        <Bubble className="max-w-75">{item.text}</Bubble>
+        <YourMessage>{item.text}</YourMessage>
       </div>
     )
   }
@@ -222,20 +223,27 @@ function ThreadEntry({ item }: { item: ThreadItem }) {
   )
 }
 
-/** What is attached to the question being written; each can come off. */
+/**
+ * What the Agent is looking at, as chips (Figma Composer, `8:919`): the
+ * network on screen, then what is attached to the question being written;
+ * each attachment can come off.
+ */
 function PendingAttachments() {
+  const { network } = useStudioData()
   const items = useStudio((s) => s.agentAttachments)
   const refs = useStudio((s) => s.agentRefs)
   const detach = useStudio((s) => s.detachFromAgent)
   const detachRef = useStudio((s) => s.detachRef)
-  if (items.length === 0 && refs.length === 0) return null
   return (
-    <AttachmentChips
-      items={items}
-      refs={refs}
-      onRemove={detach}
-      onRemoveRef={detachRef}
-    />
+    <>
+      <Chip kind="context">@ {network.name}</Chip>
+      <AttachmentChips
+        items={items}
+        refs={refs}
+        onRemove={detach}
+        onRemoveRef={detachRef}
+      />
+    </>
   )
 }
 
@@ -259,62 +267,34 @@ function AttachmentChips({
     const summary =
       summaryById.get(item.pipelineId) ?? groupById.get(item.pipelineId)
     const remove = onRemove ? () => onRemove(item.pipelineId) : undefined
-    // A group of another grouping (attached, then the list was regrouped):
-    // its sections are still what was attached.
-    if (!summary) {
-      if (item.sectionIds === "all") return null
-      const one =
-        item.sectionIds.length === 1
-          ? sectionById.get(item.sectionIds[0])
-          : undefined
-      return (
-        <Attachment
-          key={item.pipelineId}
-          icon={one ? undefined : "line"}
-          title={
-            one ? sectionLabel(one) : plural(item.sectionIds.length, "section")
-          }
-          meta={one && one.name !== null ? one.code : ""}
-          onRemove={remove}
-        />
-      )
-    }
-    const total = summary.sections.length
+    const total = summary?.sections.length ?? 0
     const count = item.sectionIds === "all" ? total : item.sectionIds.length
     // One section reads best by its own name.
     const only =
-      item.sectionIds !== "all" && count === 1
+      item.sectionIds !== "all" && item.sectionIds.length === 1
         ? sectionById.get(item.sectionIds[0])
         : undefined
-    if (only) {
-      return (
-        <Attachment
-          key={item.pipelineId}
-          title={sectionLabel(only)}
-          meta={[
-            only.name === null ? null : only.code,
-            summary.unassigned ? null : summary.name,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-          onRemove={remove}
-        />
-      )
-    }
+    // A group of another grouping (attached, then the list was regrouped):
+    // its sections are still what was attached.
+    if (!summary && item.sectionIds === "all") return null
+    const words = only
+      ? sectionLabel(only)
+      : !summary
+        ? plural(count, "section")
+        : summary.unassigned
+          ? `${summary.name} · ${plural(count, "section")}`
+          : count === total
+            ? `${summary.name} · whole ${w.line}`
+            : `${summary.name} · ${count} of ${plural(total, "section")}`
     return (
-      <Attachment
+      <Chip
         key={item.pipelineId}
-        icon="line"
-        title={summary.name}
-        meta={
-          summary.unassigned
-            ? plural(count, "section")
-            : count === total
-              ? `Whole ${w.line}`
-              : `${count} of ${plural(total, "section")}`
-        }
+        kind="selection"
         onRemove={remove}
-      />
+        removeLabel={remove ? `Remove ${words}` : undefined}
+      >
+        {words}
+      </Chip>
     )
   })
   return (
@@ -323,14 +303,16 @@ function AttachmentChips({
       {refs.map((ref) => {
         const key = refKey(ref)
         const { title, meta } = refWords(ref, network, details)
+        const words = meta ? `${title} · ${meta}` : title
         return (
-          <Attachment
+          <Chip
             key={key}
-            icon={ICON[ref.kind]}
-            title={title}
-            meta={meta}
+            kind="selection"
             onRemove={onRemoveRef ? () => onRemoveRef(key) : undefined}
-          />
+            removeLabel={onRemoveRef ? `Remove ${words}` : undefined}
+          >
+            {words}
+          </Chip>
         )
       })}
     </>
@@ -428,12 +410,10 @@ export function AgentPanel() {
   const composer = (agent: Agent | null) => (
     <div className="flex shrink-0 flex-col gap-2 px-3 pb-3">
       {waiting && agent?.working && (
-        <Marker>
-          The Agent is still answering. Your message is sent when it finishes.
-        </Marker>
+        <DoneLine sentence="The Agent is still answering. Your message is sent when it finishes." />
       )}
       {held === "working" && agent?.working && (
-        <Marker>The Agent is still answering. Your message waits here.</Marker>
+        <DoneLine sentence="The Agent is still answering. Your message waits here." />
       )}
       {agent && waiting && (
         <SendWhenFree
@@ -445,10 +425,10 @@ export function AgentPanel() {
         />
       )}
       {held === "down" && fromStore && !agent && (
-        <Marker>The Agent is not running. Your message waits here.</Marker>
+        <DoneLine sentence="The Agent is not running. Your message waits here." />
       )}
       <Composer
-        placeholder="Ask about anything on screen. Type # to add it."
+        placeholder="Ask anything, @ for a section"
         // An empty chat writes examples in the box (Figma board E); off once
         // the chat has a question in it.
         examples={
@@ -518,16 +498,20 @@ export function AgentPanel() {
     messageRef.current?.focus()
   }, [asked])
 
+  const regions = use(RegionsContext)
+  const collapse = regions ? () => regions.toggle("agent") : undefined
+  const firstWords =
+    sent[0]?.question.words ??
+    network.agentThread.find((item) => item.kind === "user")?.text
   return (
     <>
-      <PanelHeader
-        title="Agent"
-        meta="Changes nothing until you approve"
-        divider
-      ></PanelHeader>
+      {!fromStore && (
+        <AgentHeader title={firstWords ?? "New chat"} onCollapse={collapse} />
+      )}
       {INBOX_SHOWN && <AgentInbox />}
       {fromStore ? (
         <AgentConversation
+          onCollapse={collapse}
           composer={(agent) => composer(agent)}
           // A message waiting to be sent goes back to the box, not into a
           // chat being cleared.
@@ -544,7 +528,7 @@ export function AgentPanel() {
             ref={logRef}
             role="log"
             aria-label="Conversation with the Agent"
-            className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-3 py-4"
+            className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3 pt-2 pb-3"
           >
             {network.agentThread.map((item, i) => (
               <ThreadEntry key={i} item={item} />

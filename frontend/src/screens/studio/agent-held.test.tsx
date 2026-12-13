@@ -122,11 +122,15 @@ describe("a message the Agent cannot take", () => {
     service.working = true
     const { user, agent, box } = await open()
     await user.type(box, "And the diameter?{Enter}")
-    await user.click(within(agent).getByRole("button", { name: "Clear chat" }))
+    await user.click(within(agent).getByRole("button", { name: "New chat" }))
+    // No window: the Agent asks in a waiting row in the thread.
+    expect(screen.queryByRole("dialog")).toBeNull()
     await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Clear chat",
-      })
+      within(
+        within(agent).getByRole("article", {
+          name: "Clear your chat and start a new one?",
+        })
+      ).getByRole("button", { name: "Clear chat" })
     )
     act(() => service.setWorking(false))
     await waitFor(() => expect(box).toHaveValue("And the diameter?"))

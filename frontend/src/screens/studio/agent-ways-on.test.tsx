@@ -147,6 +147,8 @@ describe("a way on, in the conversation", () => {
     // The line keeps its words and loses its button: the card is below it.
     expect(log.queryByRole("button", { name: LABEL })).toBeNull()
     expect(log.getByRole("button", { name: "Search" })).toBeVisible()
-    expect(log.getAllByText(LABEL)).toHaveLength(1) // the card's title, no bubble
+    // The search's row, and no message of the person's with the line's words.
+    expect(log.getByRole("article", { name: LABEL })).toBeVisible()
+    expect(log.queryAllByText(LABEL)).toHaveLength(0)
   })
 })

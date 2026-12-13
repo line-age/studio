@@ -85,11 +85,15 @@ export function AgentLook({
       if (!row) return `${name} has no fact called "${look.attribute}".`
       if (row.value === null && row.proposals === 0)
         return `${row.attribute} of ${name} is Unknown: it has no sources to open.`
-      state.openCitation(section.id, row.attribute)
+      // The fact in Details, with its claims and sources (redesign).
+      state.selectAttribute(section.id, row.attribute, true)
+      state.setClicked({ kind: "section", id: section.id })
+      state.setRightTab("details")
       return `Opened the sources for ${row.attribute} of ${name}.`
     }
     if (!shows(section.id)) state.setScope("all")
     state.selectSection(section.id)
+    state.setClicked({ kind: "section", id: section.id })
     state.requestFit(geometryBounds(section.geometry))
     // Opening clears no filter (it has no Undo): a filter that hides the line
     // is said, so the person is not left looking for it.
