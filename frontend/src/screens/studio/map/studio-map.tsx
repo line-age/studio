@@ -28,6 +28,7 @@ import { MapAttribution } from "./map-attribution"
 import { solidStateBoundaries } from "./map-basemap"
 import { readMapColors } from "./map-colors"
 import { MapKey } from "./map-key"
+import { usePipelineStyles } from "./pipeline-style"
 import { LINE_WIDTH } from "./map-line"
 import { MapPickLabel } from "./map-pick-label"
 import { MapTile } from "./map-tile"
@@ -191,9 +192,29 @@ export function StudioMap({ token }: { token: string }) {
 
   // How each line looks apart from where it is: its colour, and the name
   // along it when Label is on.
-  const look = useMemo(
-    () => (): LineLook => ({ color: colors.line, label: "" }),
-    [colors]
+  const styles = usePipelineStyles()
+  const look = useMemo(() => {
+    const names = new Map(
+      network.pipelines.map((p) => [p.id, pipelineLabel(p)])
+    )
+    return (section: { pipelineId: string | null }): LineLook => {
+      const style = section.pipelineId ? styles[section.pipelineId] : undefined
+      return {
+        color: style?.color ?? colors.line,
+        label:
+          style?.label && section.pipelineId
+            ? (names.get(section.pipelineId) ?? "")
+            : "",
+      }
+    }
+  }, [colors, styles, network])
+  const keyColours = useMemo(
+    () =>
+      network.pipelines.flatMap((p) => {
+        const color = styles[p.id]?.color
+        return color ? [{ label: pipelineLabel(p), color }] : []
+      }),
+    [styles, network]
   )
 
   // Every section that passes the filters: what the left list chose at full
@@ -724,6 +745,24 @@ export function StudioMap({ token }: { token: string }) {
                     "line-dasharray": DOTTED,
                   }}
                 />
+                {/* A pipeline's name along its line, when Label is on. */}
+                <Layer
+                  id="sections-label"
+                  type="symbol"
+                  filter={["!=", ["get", "label"], ""]}
+                  layout={{
+                    "symbol-placement": "line",
+                    "text-field": ["get", "label"],
+                    "text-size": 11,
+                    "text-font": ["DIN Pro Medium", "Arial Unicode MS Regular"],
+                    "symbol-spacing": 320,
+                  }}
+                  paint={{
+                    "text-color": ["get", "color"],
+                    "text-halo-color": colors.halo,
+                    "text-halo-width": 1.5,
+                  }}
+                />
                 <Layer
                   id={HIT_LAYER}
                   type="line"
@@ -810,7 +849,7 @@ export function StudioMap({ token }: { token: string }) {
         </div>
         {/* One area of the Help tour. */}
         <div data-tour="layers" className="pointer-events-auto">
-          <MapKey />
+          <MapKey colours={keyColours} />
         </div>
         {zoom !== null && center !== null && (
           <ScaleBar metresPerPixel={metresPerPixel(zoom, center[1])} />

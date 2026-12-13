@@ -49,6 +49,7 @@ import {
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
 import { PipelineClaims } from "./pipeline-claims"
+import { PipelineOnTheMap } from "../details/pipeline-on-the-map"
 
 export function PropertiesPanel() {
   const groups = usePanelGroups()
@@ -228,6 +229,7 @@ function SelectionProperties({ groups }: { groups: SelectionGroup[] }) {
         >
           <ListHeader label={w.Line} selection={null} />
           <PipelineClaims pipeline={ownFacts} className="pl-3" />
+          <PipelineOnTheMap pipelineId={ownFacts.id} />
         </div>
       )}
       {/* The one count of the panel: how many of its sections are selected

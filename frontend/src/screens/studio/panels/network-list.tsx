@@ -11,6 +11,7 @@ import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { ListGroup } from "@/components/list-group"
 import { PipelineRow } from "@/components/pipeline-row"
+
 import { SetRow } from "@/components/set-row"
 import { StatusWord } from "@/components/status-word"
 import {
@@ -28,6 +29,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { isPlaced, type PipelineSummary } from "@/data/derive"
 
+import { usePipelineStyles } from "../map/pipeline-style"
 import { openFromKeyboard, useAskAgent } from "../add-to-agent"
 import { useRegions } from "../left-panel-context"
 import { useStudioData } from "../studio-data"
@@ -240,6 +242,7 @@ function PipelineListRow({
   const pointAtMany = useStudio((s) => s.pointAtMany)
   const askAgent = useAskAgent()
   const { show } = useRegions()
+  const styles = usePipelineStyles()
   const ids = row.sections.map((s) => s.id)
   // A pipeline no source names says so, with its code beside it: two such
   // rows never look the same.
@@ -289,6 +292,7 @@ function PipelineListRow({
           count={ids.length}
           current={current}
           hidden={hidden}
+          colour={styles[row.id]?.color}
           onClick={() => {
             choose({ kind: "pipeline", id: row.id })
             setClicked({ kind: "pipeline", id: row.id })

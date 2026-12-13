@@ -20,3 +20,19 @@ export const ColourNone: Story = {
     await expect(canvas.queryByText(/^Colour:/)).toBeNull()
   },
 }
+
+/** Pipelines coloured from Details: two swatches, then how many more. */
+export const ByPipeline: Story = {
+  name: "Colour by pipeline",
+  args: {
+    colours: [
+      { label: "North line", color: "#0d9488" },
+      { label: "South line", color: "#92400e" },
+      { label: "East spur", color: "#be185d" },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("North line")).toBeVisible()
+    await expect(canvas.getByText("1 more")).toBeVisible()
+  },
+}
