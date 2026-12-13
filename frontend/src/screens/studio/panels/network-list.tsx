@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useId,
   useMemo,
@@ -7,7 +8,7 @@ import {
   type KeyboardEvent,
 } from "react"
 
-import { Icon } from "@/components/icons/icon"
+import { Icon, type IconName } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { ListGroup } from "@/components/list-group"
 import { PipelineRow } from "@/components/pipeline-row"
@@ -18,12 +19,14 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -35,6 +38,14 @@ import { useRegions } from "../left-panel-context"
 import { useStudioData } from "../studio-data"
 import { ALL_SECTIONS, useStudio, type Chosen } from "../studio-store"
 import { useWords } from "../words-context"
+
+/** An item of a row's menu, with its icon; `ruled` draws a rule above it. */
+interface RowMenuItem {
+  label: string
+  icon: IconName
+  run: () => void
+  ruled?: boolean
+}
 
 /*
  * The left list (Figma NetworkList, `4:235`): it chooses a set and nothing
@@ -265,10 +276,12 @@ function PipelineListRow({
     show("right")
   }
   const ask = () => askAgent([{ pipelineId: row.id, sectionIds: "all" }])
-  const items = [
-    { label: "Zoom to", run: zoomTo },
-    { label: "History", run: history },
-    { label: "Ask the Agent", run: ask },
+  // Figma's row menu (Menu `3:133`): each item with its icon, a rule
+  // before Ask the Agent.
+  const items: readonly RowMenuItem[] = [
+    { label: "Zoom to", icon: "focus", run: zoomTo },
+    { label: "History", icon: "history", run: history },
+    { label: "Ask the Agent", icon: "ask", run: ask, ruled: true },
   ]
   const tab = active ? 0 : -1
 
@@ -338,9 +351,13 @@ function PipelineListRow({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-40">
                   {items.map((item) => (
-                    <DropdownMenuItem key={item.label} onClick={item.run}>
-                      {item.label}
-                    </DropdownMenuItem>
+                    <Fragment key={item.label}>
+                      {item.ruled && <DropdownMenuSeparator />}
+                      <DropdownMenuItem onClick={item.run}>
+                        <Icon name={item.icon} />
+                        {item.label}
+                      </DropdownMenuItem>
+                    </Fragment>
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -353,9 +370,13 @@ function PipelineListRow({
         aria-label={`${w.Line} ${label}`}
       >
         {items.map((item) => (
-          <ContextMenuItem key={item.label} onClick={item.run}>
-            {item.label}
-          </ContextMenuItem>
+          <Fragment key={item.label}>
+            {item.ruled && <ContextMenuSeparator />}
+            <ContextMenuItem onClick={item.run}>
+              <Icon name={item.icon} />
+              {item.label}
+            </ContextMenuItem>
+          </Fragment>
         ))}
       </ContextMenuContent>
     </ContextMenu>
