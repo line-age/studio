@@ -296,14 +296,17 @@ function useRegionState() {
   const narrow = useWindow(() => window.innerWidth < needed)
   const selection = useStudio((s) => s.selection)
   const clicked = useStudio((s) => s.clicked)
-  const [seen, setSeen] = useState({ clicked, selection })
+  const [seen, setSeen] = useState(clicked)
   // Set by the map when its card shows the click: the right panel stays shut.
   const [quiet, setQuiet] = useState(false)
-  if (seen.clicked !== clicked || seen.selection !== selection) {
-    setSeen({ clicked, selection })
-    const something = clicked !== null || selection.size > 0
+  // Only a click on a section or a pipeline opens the right panel: ticking
+  // boxes, a lasso or the chat change the selection and leave it as it is
+  // (the owner, 2026-12-13).
+  if (seen !== clicked) {
+    setSeen(clicked)
     if (quiet) setQuiet(false)
-    else if (something && !open.right) setOpen({ ...open, right: true })
+    else if (clicked && clicked.kind !== "selection" && !open.right)
+      setOpen({ ...open, right: true })
   }
   const [front, setFront] = useState<{
     region: Region

@@ -64,6 +64,12 @@ describe("the regions", () => {
     expect(sidePanels()[2]).toEqual({ name: "Details", open: true })
   })
 
+  it("leaves the right panel shut when the selection changes without a click", async () => {
+    await renderScreen()
+    act(() => useStudio.getState().select(["s-1", "s-2"]))
+    expect(sidePanels()[2]).toEqual({ name: "Details", open: false })
+  })
+
   it("closes and opens the Agent with its button; opened, the cursor is in it", async () => {
     const user = userEvent.setup()
     await renderScreen()
