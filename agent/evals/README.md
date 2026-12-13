@@ -173,4 +173,12 @@ and prints the steps DeepEval saw. Found on 2026-12-12 with deepeval 4.3.7:
 - The model-call cap still holds beside DeepEval's handler. A refused call does not crash
   the case: the Agent answers with its failure line, and no model call is made.
 
-Not yet tried: the same five on the live model.
+The same was then tried once on the live model (2026-12-13, `claude-sonnet-5-5`, five
+questions from five scenarios, 12 model calls, a one-off script that is not kept):
+
+- The steps read the same as with a scripted model; only the model step's name differs.
+- A case that presses Search is two graph runs, and both sit under the case's one step.
+- For that case the `tools` list in the run's record was empty while the trace held six
+  tool steps, since the record keeps the last run's state. The trace, or the recording,
+  is where a case's tool calls have to be read from.
+- With no Confident AI key set, the only host the run asked for was the model's.
