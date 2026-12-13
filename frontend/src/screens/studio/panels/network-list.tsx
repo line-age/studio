@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
 } from "react"
 
+import { emptyWords } from "@/components/empty-words"
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { ListGroup } from "@/components/list-group"
@@ -216,8 +217,8 @@ export function NetworkList() {
         {open && rows.length === 0 && (
           <p className="px-1.75 py-1 type-meta text-muted-foreground">
             {query.trim()
-              ? `No ${w.line} matches.`
-              : `No ${w.lines} yet. Sections become one by Make ${w.line}.`}
+              ? emptyWords.noMatches(query)
+              : `${emptyWords.nothingYet(w.lines)} Sections become one by Make ${w.line}.`}
           </p>
         )}
       </nav>
