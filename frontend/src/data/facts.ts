@@ -185,6 +185,32 @@ export function contradiction<T extends Stated>(
 }
 
 /**
+ * A quantity row's number, in one unit, for sorting and comparing: diameter
+ * in inches (254 mm is 10), a fact store does not convert as written (kV).
+ * None while its sources disagree (`conflict`), for a fact that is not a
+ * quantity, and for Unknown: never 0 for a value nobody gave.
+ */
+export function numberOf(
+  key: string,
+  claims: readonly Stated[]
+): { num?: number; conflict?: true } {
+  const rule = ruleFor(key)
+  if (rule?.value_type !== "quantity") return {}
+  if (contradiction(key, claims)) return { conflict: true }
+  const now = latest(claims)[0]
+  if (now === undefined) return {}
+  const num = rule.unit_factors ? sizeOf(key, now) : asWritten(now)
+  return num === null ? {} : { num }
+}
+
+/** A number as a claim gives it, or as its words begin. */
+function asWritten(c: Stated): number | null {
+  if (c.num !== undefined && c.num !== null) return c.num
+  const words = SIZE_WORDS.exec(c.value.trim())
+  return words ? Number(words[1]) : null
+}
+
+/**
  * A row's value: what holds now. For a fact store allows several of at once,
  * every value together, latest first; otherwise the latest claim's value.
  * null when there is none.

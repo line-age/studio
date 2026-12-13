@@ -3,12 +3,19 @@ import { z } from "zod"
 import {
   GAS_WORDS,
   NETWORK_KEYS,
+  SIZE_FACTS,
   wordsOf,
   type NetworkWords,
 } from "./network-words"
 
 import { statusWords } from "./evidence"
-import { buildDateOf, entriesOf, factRow, FROM_PIPELINE_KEYS } from "./facts"
+import {
+  buildDateOf,
+  entriesOf,
+  factRow,
+  FROM_PIPELINE_KEYS,
+  numberOf,
+} from "./facts"
 
 /*
  * The fixture format, version 2. docs/fixtures.md explains it in words. A
@@ -210,6 +217,10 @@ const claimValue = z.object({
   notice: z.string().min(1).optional(),
   /** No value of the section's own: read from its pipeline. */
   fromPipeline: z.literal(true).optional(),
+  /** A quantity's number in one unit (diameter in inches); none for Unknown. */
+  num: z.number().optional(),
+  /** A quantity whose sources disagree: no single number. */
+  conflict: z.literal(true).optional(),
 })
 
 const edition = z.object({
@@ -308,18 +319,31 @@ export function claimValues(
   claims: readonly {
     attribute: string
     value: string | null
+    valid?: string
     proposals: readonly unknown[]
     notice?: string
     fromPipeline?: true
+    entries?: readonly { value: string; state: string; valid?: string }[]
   }[]
 ): ClaimValue[] {
-  return claims.map((c) => ({
-    attribute: c.attribute,
-    value: c.value,
-    proposals: c.proposals.length,
-    ...(c.notice ? { notice: c.notice } : {}),
-    ...(c.fromPipeline ? { fromPipeline: c.fromPipeline } : {}),
-  }))
+  return claims.map((c) => {
+    const size = SIZE_FACTS.find((fact) => fact.attribute === c.attribute)
+    // The accepted claims behind the row: kept apart in store's detail,
+    // folded into the row itself in the sample.
+    const accepted = c.entries
+      ? c.entries.filter((e) => e.state === "accepted")
+      : c.value === null
+        ? []
+        : [{ value: c.value, valid: c.valid }]
+    return {
+      attribute: c.attribute,
+      value: c.value,
+      proposals: c.proposals.length,
+      ...(c.notice ? { notice: c.notice } : {}),
+      ...(c.fromPipeline ? { fromPipeline: c.fromPipeline } : {}),
+      ...(size && numberOf(size.key, accepted)),
+    }
+  })
 }
 
 /** A section with new claims, and the values the list shows of them. */

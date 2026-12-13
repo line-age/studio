@@ -15,8 +15,10 @@ interface Fact {
   /** The rules file's key, or Studio's own for a worked-out fact. */
   key: string
   type: FactType
-  /** Worked out by Studio, not a claim a source makes. */
+  /** Worked out by Studio, not a claim a source makes: never edited. */
   workedOut: boolean
+  /** The one unit a number is compared in (diameter in inches). */
+  unit?: string
 }
 
 const RULE_TYPES: Record<string, FactType | undefined> = {
@@ -28,14 +30,16 @@ const RULE_TYPES: Record<string, FactType | undefined> = {
 /** The rules file's facts a filter can read: no geometry, no links. */
 const RULE_FACTS: Fact[] = contract.attributes.flatMap((attribute) => {
   const type = RULE_TYPES[attribute.value_type]
-  return type ? [{ key: attribute.key, type, workedOut: false }] : []
+  if (!type) return []
+  const unit = attribute.base_unit ?? attribute.units?.[0]
+  return [{ key: attribute.key, type, workedOut: false, ...(unit && { unit }) }]
 })
 
 /** What Studio works out from a section's claims, line and record. */
 const WORKED_OUT: Fact[] = [
   { key: "build_date", type: "year", workedOut: true },
   { key: "first_seen", type: "year", workedOut: true },
-  { key: "length", type: "number", workedOut: true },
+  { key: "length", type: "number", workedOut: true, unit: "km" },
   { key: "state", type: "text", workedOut: true },
   { key: "traced_by", type: "text", workedOut: true },
   { key: "added", type: "text", workedOut: true },

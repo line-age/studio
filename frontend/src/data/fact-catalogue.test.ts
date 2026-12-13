@@ -9,7 +9,7 @@ describe("the fact catalogue", () => {
       type: "text",
       workedOut: false,
     })
-    expect(factOf("diameter")?.type).toBe("number")
+    expect(factOf("diameter")).toMatchObject({ type: "number", unit: "in" })
     expect(factOf("status")?.type).toBe("enum")
   })
 
@@ -24,7 +24,11 @@ describe("the fact catalogue", () => {
       type: "year",
       workedOut: true,
     })
-    expect(factOf("length")?.type).toBe("number")
+    expect(factOf("length")).toMatchObject({
+      type: "number",
+      unit: "km",
+      workedOut: true,
+    })
   })
 
   it("names each fact once", () => {
