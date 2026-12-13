@@ -16,6 +16,7 @@ import { applyChange, inverseOf, sendChange, type Change } from "@/data/changes"
 import {
   editionRows,
   inScope,
+  isPlaced,
   groupSelection,
   inView,
   narrowRows,
@@ -40,9 +41,14 @@ import type { Network, Section } from "@/data/schema"
 import { actionKey } from "@/data/store/write"
 import { statesBySection, type StatesLookup } from "@/data/us-states"
 
-import { requiredFor } from "@/data/status"
+import { requiredFor, type StatusRule } from "@/data/status"
 import { filterCriteria, filterState } from "./filters"
-import { keptReading, listFollowsMap, useStudio } from "./studio-store"
+import {
+  keptReading,
+  listFollowsMap,
+  useStudio,
+  type Chosen,
+} from "./studio-store"
 import { useWords, WordsContext } from "./words-context"
 
 /*
@@ -125,6 +131,26 @@ interface StudioData {
 }
 
 const StudioDataContext = createContext<StudioData | null>(null)
+
+/**
+ * The sections the left list's choice shows; null for all of them. A
+ * pipeline's are every section its row holds, the proposed ones too; a
+ * pipeline the network does not have shows all.
+ */
+function chosenIds(
+  network: Network,
+  rule: StatusRule,
+  chosen: Chosen
+): ReadonlySet<string> | null {
+  if (chosen.kind === "all") return null
+  if (chosen.kind === "unplaced") {
+    return new Set(
+      network.sections.filter((s) => !isPlaced(s)).map((s) => s.id)
+    )
+  }
+  const row = summarise(network, rule, "all").find((r) => r.id === chosen.id)
+  return row ? new Set(row.sections.map((s) => s.id)) : null
+}
 
 const noReload = () => Promise.resolve(true)
 
@@ -209,6 +235,7 @@ export function StudioDataProvider({
   const words = wordsOf(loaded)
   const rule = useMemo(() => requiredFor(words), [words])
   const scope = useStudio((s) => s.scope)
+  const chosen = useStudio((s) => s.chosen)
 
   // These depend on the network only, not on the edition or the rule.
   const editionYears = useMemo(
@@ -224,7 +251,7 @@ export function StudioDataProvider({
     // list holds: a proposed pipeline is listed there, so its sections are
     // drawn and counted too (thin: they are not placed yet), and a row one
     // can click always has something on the map.
-    const shown =
+    const bySwitch =
       scope === "all"
         ? null
         : new Set(
@@ -234,6 +261,11 @@ export function StudioDataProvider({
                   .filter((section) => inScope(section, scope))
                   .map((s) => s.id)
           )
+    const byChoice = chosenIds(loaded, rule, chosen)
+    const shown =
+      bySwitch === null || byChoice === null
+        ? (bySwitch ?? byChoice)
+        : new Set([...bySwitch].filter((id) => byChoice.has(id)))
     const scoped =
       shown === null
         ? everySection
@@ -269,6 +301,7 @@ export function StudioDataProvider({
     loaded,
     rule,
     scope,
+    chosen,
     editionYears,
     statesOf,
     reload,

@@ -214,6 +214,7 @@ describe("filterState", () => {
         "lengthFrom",
         "lengthTo",
         "proposedEnd",
+        "rows",
         "diameters",
       ].sort()
     )

@@ -1,6 +1,6 @@
 import { create } from "zustand"
 
-import type { Bounds, ProposedEndKind, Scope } from "@/data/derive"
+import type { Bounds, FilterRow, ProposedEndKind, Scope } from "@/data/derive"
 import {
   refKey,
   type AgentAttachment,
@@ -116,6 +116,32 @@ export interface ChatPart {
   stands: boolean
 }
 
+/**
+ * What the centre shows, chosen in the left list: every section, those in
+ * no pipeline, or one pipeline's. It is the first filter row and never
+ * changes the selection.
+ */
+export type Chosen =
+  { kind: "all" } | { kind: "unplaced" } | { kind: "pipeline"; id: string }
+
+export const ALL_SECTIONS: Chosen = { kind: "all" }
+
+/**
+ * The thing clicked last, which the right panel's Details shows: a section,
+ * a pipeline, a set (a left row's summary) or the selection. A cell edit, a
+ * box, a filter, a group or a sort never sets it.
+ */
+export interface Clicked {
+  kind: "section" | "pipeline" | "set" | "selection"
+  id?: string
+}
+
+/** The table's order: one fact, A to Z unless `desc`. */
+export interface Sort {
+  fact: string
+  desc: boolean
+}
+
 /** What this visit made of a view change: its line, or why not yet. */
 export interface ViewSaid {
   line?: string
@@ -185,6 +211,16 @@ export interface StudioState {
    * offered follow it; the selection does not.
    */
   scope: Scope
+  /** What the centre shows, from the left list. */
+  chosen: Chosen
+  /** Filter rows built one by one, beside today's filters. */
+  rows: readonly FilterRow[]
+  /** The fact the table groups by; null for none. */
+  group: string | null
+  /** The table's order; null for the network's own. */
+  sort: Sort | null
+  /** The thing clicked last; null falls back to the chosen set. */
+  clicked: Clicked | null
   /**
    * The pipeline picked as a whole in the list; null once the
    * selection is changed any other way. Kept so a link can name it.
@@ -293,6 +329,12 @@ export interface StudioState {
   setQuery: (query: string) => void
   setSearchPastFilters: (on: boolean) => void
   setScope: (scope: Scope) => void
+  /** Choose what the centre shows; the selection stays as it is. */
+  choose: (chosen: Chosen) => void
+  setRows: (rows: readonly FilterRow[]) => void
+  setGroup: (group: string | null) => void
+  setSort: (sort: Sort | null) => void
+  setClicked: (clicked: Clicked | null) => void
   /** Bring the pipelines into the list, where the switch leaves them out. */
   showPipelines: () => void
   /** Select exactly these sections; none clears the selection. */
@@ -533,6 +575,11 @@ export const useStudio = create<StudioState>((set) => ({
   query: "",
   searchPastFilters: false,
   scope: "all",
+  chosen: ALL_SECTIONS,
+  rows: [],
+  group: null,
+  sort: null,
+  clicked: null,
   selectedPipelineId: null,
   selection: new Set(),
   agentBarDismissed: null,
@@ -615,6 +662,11 @@ export const useStudio = create<StudioState>((set) => ({
   setSearchPastFilters: (searchPastFilters) => set({ searchPastFilters }),
   // The selection stays as it is: the switch changes what is shown.
   setScope: (scope) => set({ scope }),
+  choose: (chosen) => set({ chosen }),
+  setRows: (rows) => set({ rows }),
+  setGroup: (group) => set({ group }),
+  setSort: (sort) => set({ sort }),
+  setClicked: (clicked) => set({ clicked }),
   showPipelines: () =>
     set((s) => (s.scope === "unplaced" ? { scope: "all" } : {})),
   select: (sectionIds) =>

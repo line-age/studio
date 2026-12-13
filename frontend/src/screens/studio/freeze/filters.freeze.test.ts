@@ -686,6 +686,7 @@ describe("taking filters off", () => {
       lengthFrom: null,
       lengthTo: null,
       proposedEnd: [],
+      rows: [],
       diameters: [],
     })
     expect(Object.keys(ALL_OFF)).not.toContain("scope")

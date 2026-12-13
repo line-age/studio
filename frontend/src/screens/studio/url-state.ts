@@ -1,8 +1,11 @@
 import { z } from "zod"
 
 import {
+  COMPARISONS,
   isScope,
   PROPOSED_ENDS,
+  rowState,
+  type FilterRow,
   type ProposedEndKind,
   type Scope,
 } from "@/data/derive"
@@ -10,7 +13,13 @@ import { openingNetwork } from "@/data/load-network"
 import { NETWORK_KEYS } from "@/data/network-words"
 import { STATUSES, type SectionStatus } from "@/data/status"
 
-import { useCamera, useStudio } from "./studio-store"
+import {
+  ALL_SECTIONS,
+  useCamera,
+  useStudio,
+  type Chosen,
+  type Sort,
+} from "./studio-store"
 
 /*
  * The view in the address bar, so a link shows another person the same set:
@@ -23,6 +32,10 @@ import { useCamera, useStudio } from "./studio-store"
  * is what an older link carried and the screen no longer has: the grouping
  * (`l`), the Pipeline filter (`pm`), the First seen range (`f`) and the
  * edition in force (`e`). Such a link opens on All.
+ *
+ * The redesign's keys: what the left list chose (`c`: `u` for Unplaced, or
+ * a pipeline's id), one `r` per whole filter row, the table's group (`g`)
+ * and its order (`o`, `-` first for Z to A).
  */
 
 export interface UrlView {
@@ -56,6 +69,12 @@ export interface UrlView {
   pipeline: string | null
   /** Which network, by store's key; null when the address does not say. */
   network: string | null
+  /** What the left list chose. */
+  chosen: Chosen
+  /** Filter rows built one by one; only whole ones are carried. */
+  rows: FilterRow[]
+  group: string | null
+  sort: Sort | null
 }
 
 export const DEFAULT_VIEW: UrlView = {
@@ -82,6 +101,59 @@ export const DEFAULT_VIEW: UrlView = {
   scope: "all",
   pipeline: null,
   network: null,
+  chosen: ALL_SECTIONS,
+  rows: [],
+  group: null,
+  sort: null,
+}
+
+/*
+ * A row in a link: its fact, comparison, values, low end, high end and
+ * whether it is in the "any of these" group, joined by commas, each part
+ * and each value percent-encoded so a comma or a bar inside one is kept.
+ */
+const enc = encodeURIComponent
+
+function rowToText(r: FilterRow): string {
+  return [
+    enc(r.fact),
+    r.comparison,
+    r.values.map(enc).join("|"),
+    r.low === null ? "" : enc(String(r.low)),
+    r.high === null ? "" : enc(String(r.high)),
+    r.inAnyGroup ? "1" : "",
+  ].join(",")
+}
+
+/** A number where the text is one; a day or a word as it is. */
+const endOf = (text: string): number | string | null => {
+  if (text === "") return null
+  const plain = decodeURIComponent(text)
+  return /^-?\d+(\.\d+)?$/.test(plain) ? Number(plain) : plain
+}
+
+/** A row read from a link; null when it cannot be read or is not whole. */
+function rowFromText(text: string): FilterRow | null {
+  const parts = text.split(",")
+  if (parts.length !== 6) return null
+  const [fact, comparison, values, low, high, any] = parts
+  const known = COMPARISONS.find((c) => c === comparison)
+  if (!known || fact === "") return null
+  try {
+    const r: FilterRow = {
+      fact: decodeURIComponent(fact),
+      comparison: known,
+      values: values === "" ? [] : values.split("|").map(decodeURIComponent),
+      low: endOf(low),
+      high: endOf(high),
+      inAnyGroup: any === "1",
+      from: "person",
+    }
+    return rowState(r) === "whole" ? r : null
+  } catch {
+    // A broken percent sign: the row is dropped, never thrown.
+    return null
+  }
 }
 
 const round = (n: number, places: number) => Number(n.toFixed(places))
@@ -123,6 +195,13 @@ export function toSearchParams(view: UrlView): URLSearchParams {
   if (view.scope !== "all") params.set("sc", view.scope)
   if (view.pipeline) params.set("p", view.pipeline)
   else if (view.section) params.set("sel", view.section)
+  if (view.chosen.kind === "unplaced") params.set("c", "u")
+  if (view.chosen.kind === "pipeline") params.set("c", view.chosen.id)
+  for (const r of view.rows)
+    if (rowState(r) === "whole") params.append("r", rowToText(r))
+  if (view.group) params.set("g", view.group)
+  if (view.sort)
+    params.set("o", `${view.sort.desc ? "-" : ""}${view.sort.fact}`)
   return params
 }
 
@@ -170,6 +249,18 @@ export function fromSearchParams(params: URLSearchParams): UrlView {
   view.network = read(networkKey, params.get("net") ?? undefined)
   const scope = params.get("sc")
   view.scope = isScope(scope) ? scope : "all"
+  const chosen = params.get("c")
+  view.chosen =
+    chosen === "u"
+      ? { kind: "unplaced" }
+      : chosen
+        ? { kind: "pipeline", id: chosen }
+        : ALL_SECTIONS
+  view.rows = params.getAll("r").flatMap((t) => rowFromText(t) ?? [])
+  view.group = params.get("g") || null
+  const order = params.get("o")
+  const fact = order?.replace(/^-/, "")
+  view.sort = fact ? { fact, desc: order?.startsWith("-") ?? false } : null
 
   const built = params.get("b")?.split("-")
   if (built?.length === 2) {
@@ -221,6 +312,10 @@ export function currentView(): UrlView {
     pipeline: s.selectedPipelineId,
     // As the address says it: nothing for the network the screen opens on.
     network: s.networkKey === openingNetwork() ? null : s.networkKey,
+    chosen: s.chosen,
+    rows: [...s.rows],
+    group: s.group,
+    sort: s.sort,
   }
 }
 
@@ -251,6 +346,10 @@ export function applyUrl(search: string): UrlView {
     states: view.states,
     onlyInView: view.followMap,
     scope: view.scope,
+    chosen: view.chosen,
+    rows: view.rows,
+    group: view.group,
+    sort: view.sort,
     // As asked; the screen opens another when this one has no sections.
     networkKey: view.network ?? openingNetwork(),
   })

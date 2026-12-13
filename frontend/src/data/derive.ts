@@ -756,6 +756,8 @@ export interface SectionCriteria {
   diameters: readonly string[]
   /** The section runs through one of these states. */
   states: readonly string[]
+  /** Rows built one by one, beside today's filters. */
+  rows: readonly FilterRow[]
   /** The status rule: the attributes that must be cited. */
   rule: StatusRule
   /** The network's words: which fact its size filter reads. Natural gas's when not given. */
@@ -788,6 +790,7 @@ export const NO_CRITERIA: SectionCriteria = {
   changedOnly: false,
   diameters: [],
   states: [],
+  rows: [],
   rule: DEFAULT_REQUIRED,
 }
 
@@ -893,92 +896,206 @@ export function hasCriteria(criteria: SectionCriteria): boolean {
     criteria.tracers.length > 0 ||
     criteria.changedOnly ||
     criteria.diameters.length > 0 ||
-    criteria.states.length > 0
+    criteria.states.length > 0 ||
+    criteria.rows.some((r) => rowState(r) === "whole")
   )
 }
 
 /**
- * One condition on a section: a fact, how it is compared, and what with.
- * Every row must hold, except the rows `inAnyGroup`, of which any one is
- * enough. `from` names what made the row (a filter's key), never shown.
+ * One condition on a section: a fact (the catalogue's key, or a claim row's
+ * name for Unknown), how it is compared, and what with. Every row must
+ * hold, except the rows `inAnyGroup`, of which any one is enough. `from`
+ * says who made it: a person, or the Agent.
  */
-interface FilterRow {
+export interface FilterRow {
   fact: string
-  comparison: "is" | "any-of" | "between" | "unknown" | "proposal-waiting"
+  comparison: Comparison
   values: readonly string[]
   low: number | string | null
   high: number | string | null
   inAnyGroup: boolean
-  from: RowSource
+  from: "person" | "agent"
 }
 
-/** What made a row: one of today's filters. */
-type RowSource =
-  | "status"
-  | "needs-decision"
-  | "unknown-in"
-  | "companies"
-  | "built"
-  | "added"
-  | "first-shown-by"
-  | "length"
-  | "proposed-end"
-  | "traced-by"
-  | "changed"
-  | "diameters"
-  | "states"
+export const COMPARISONS = [
+  "is",
+  "is-not",
+  "any-of",
+  "contains",
+  "between",
+  "at-least",
+  "at-most",
+  "unknown",
+  "cited",
+  "proposal-waiting",
+] as const
+export type Comparison = (typeof COMPARISONS)[number]
+
+/**
+ * Whether a row can apply: whole, and able to be true. One that is not is
+ * kept on the screen with why, and asks nothing of a section.
+ */
+export function rowState(
+  r: FilterRow
+): "whole" | "needs-value" | "cannot-be-true" {
+  switch (r.comparison) {
+    case "unknown":
+    case "cited":
+    case "proposal-waiting":
+      return "whole"
+    case "contains":
+      return r.values.some((v) => v.trim() !== "") ? "whole" : "needs-value"
+    case "is":
+    case "is-not":
+    case "any-of":
+      return r.values.length > 0 ? "whole" : "needs-value"
+    case "at-least":
+      return r.low === null ? "needs-value" : "whole"
+    case "at-most":
+      return r.high === null ? "needs-value" : "whole"
+    case "between":
+      if (r.low === null || r.high === null) return "needs-value"
+      return r.low > r.high ? "cannot-be-true" : "whole"
+  }
+}
 
 const row = (
-  from: RowSource,
   fact: string,
-  comparison: FilterRow["comparison"],
+  comparison: Comparison,
   values: readonly string[] = [],
   low: number | string | null = null,
   high: number | string | null = null,
   inAnyGroup = false
-): FilterRow => ({ fact, comparison, values, low, high, inAnyGroup, from })
+): FilterRow => ({
+  fact,
+  comparison,
+  values,
+  low,
+  high,
+  inAnyGroup,
+  from: "person",
+})
 
-/** The rows a set of criteria asks for; none for a filter that is off. */
+/**
+ * The rows a set of criteria asks for: today's filters as rows, then the
+ * rows built one by one. A row that cannot apply is left out.
+ */
 function rowsOf(criteria: SectionCriteria): FilterRow[] {
   const rows: FilterRow[] = []
-  const anyOf = (from: RowSource, fact: string, values: readonly string[]) => {
-    if (values.length > 0) rows.push(row(from, fact, "any-of", values))
+  const anyOf = (fact: string, values: readonly string[]) => {
+    if (values.length > 0) rows.push(row(fact, "any-of", values))
   }
-  const between = (
-    from: RowSource,
+  // One end of a range is "at least" or "at most"; both are "between".
+  const range = (
     fact: string,
     low: number | string | null,
     high: number | string | null
   ) => {
     if (low !== null || high !== null)
-      rows.push(row(from, fact, "between", [], low, high))
+      rows.push(row(fact, "between", [], low, high))
   }
   if (criteria.status !== "all")
-    rows.push(row("status", "section_status", "is", [criteria.status]))
-  if (criteria.needsDecision)
-    rows.push(row("needs-decision", "*", "proposal-waiting"))
+    rows.push(row("section_status", "is", [criteria.status]))
+  if (criteria.needsDecision) rows.push(row("*", "proposal-waiting"))
   for (const attribute of criteria.unknownIn)
-    rows.push(row("unknown-in", attribute, "unknown", [], null, null, true))
-  anyOf("companies", "owner", criteria.companies)
-  between("built", "build_date", criteria.builtFrom, criteria.builtTo)
-  between("added", "added", criteria.addedFrom, criteria.addedTo)
-  anyOf("first-shown-by", "first_seen", criteria.firstSeenEditions)
-  between("length", "length", criteria.lengthFrom, criteria.lengthTo)
-  anyOf("proposed-end", "proposed_end", criteria.proposedEnd)
-  anyOf("traced-by", "traced_by", criteria.tracers)
+    rows.push(row(attribute, "unknown", [], null, null, true))
+  anyOf("owner", criteria.companies)
+  range("build_date", criteria.builtFrom, criteria.builtTo)
+  range("added", criteria.addedFrom, criteria.addedTo)
+  anyOf("first_seen", criteria.firstSeenEditions)
+  range("length", criteria.lengthFrom, criteria.lengthTo)
+  anyOf("proposed_end", criteria.proposedEnd)
+  anyOf("traced_by", criteria.tracers)
   if (criteria.changedOnly)
-    rows.push(row("changed", "changed_since_review", "is", ["yes"]))
+    rows.push(row("changed_since_review", "is", ["yes"]))
   // The network's size fact (Diameter, Voltage), read through its words.
-  anyOf("diameters", "size", criteria.diameters)
-  anyOf("states", "state", criteria.states)
-  return rows
+  anyOf("size", criteria.diameters)
+  anyOf("state", criteria.states)
+  return [...rows, ...criteria.rows.filter((r) => rowState(r) === "whole")]
 }
 
-const within = (
-  value: number | string,
-  low: number | string | null,
-  high: number | string | null
-) => (low === null || value >= low) && (high === null || value <= high)
+/** A claim row's name as the catalogue keys it: "Build date" is build_date. */
+const keyOfRow = (attribute: string) =>
+  attribute.toLocaleLowerCase().replaceAll(" ", "_")
+
+/** The claim row a fact names, by the row's name or the catalogue's key. */
+function claimRowOf(
+  section: ListedSection,
+  fact: string,
+  criteria: SectionCriteria
+) {
+  const size = (criteria.words ?? GAS_WORDS).size
+  const wanted = fact === "size" ? size?.attribute : fact
+  return section.values.find(
+    (v) =>
+      v.attribute === wanted ||
+      keyOfRow(v.attribute) === wanted ||
+      (size !== null && fact === size.key && v.attribute === size.attribute)
+  )
+}
+
+/**
+ * What a section holds of a fact, as words to match and a number to
+ * compare. Facts Studio works out read from their own place; any other is
+ * the section's claim row.
+ */
+function heldOf(
+  section: ListedSection,
+  fact: string,
+  criteria: SectionCriteria
+): { texts: readonly string[]; num: number | string | null } {
+  const texts = (t: readonly string[]) => ({ texts: t, num: null })
+  switch (fact) {
+    case "section_status":
+      return texts([sectionStatus(section, criteria.rule)])
+    case "owner":
+      return texts(companiesOf(section, criteria.owners))
+    case "added":
+      return { texts: [], num: section.addedAt ?? null }
+    case "first_seen": {
+      // A section no sheet is cited for is first shown by none.
+      const first = firstSeenEditionId(section, criteria.editionYears)
+      return {
+        texts: first === null ? [] : [first],
+        num:
+          first === null ? null : (criteria.editionYears?.get(first) ?? null),
+      }
+    }
+    case "length":
+      return { texts: [], num: lengthKm(section) }
+    case "proposed_end":
+      return texts(section.proposedEnds.map((end) => end.kind))
+    case "traced_by":
+      // A section nobody is named for was traced by none of them.
+      return texts(tracerOf(section))
+    case "changed_since_review":
+      return texts(section.changedSinceReview ? ["yes"] : [])
+    case "state":
+      return texts(criteria.statesOf?.get(section.id) ?? [])
+  }
+  const own = claimRowOf(section, fact, criteria)
+  if (fact === "size" || own?.attribute === criteria.words?.size?.attribute) {
+    // An Unknown size is none of these; one of several cited is enough.
+    return { texts: diameterOf(section, criteria.words), num: own?.num ?? null }
+  }
+  return {
+    texts: own?.value ? [own.value] : [],
+    num: own?.num ?? null,
+  }
+}
+
+/** The facts `heldOf` reads from their own place, not a claim row. */
+const WORKED_OUT = new Set([
+  "section_status",
+  "owner",
+  "added",
+  "first_seen",
+  "length",
+  "proposed_end",
+  "traced_by",
+  "changed_since_review",
+  "state",
+])
 
 /** Whether one row holds for a section; the lookups come with the criteria. */
 function rowHolds(
@@ -986,51 +1103,60 @@ function rowHolds(
   r: FilterRow,
   criteria: SectionCriteria
 ): boolean {
-  const some = (held: readonly string[]) =>
-    held.some((value) => r.values.includes(value))
-  switch (r.from) {
-    case "status":
-      return sectionStatus(section, criteria.rule) === r.values[0]
-    case "needs-decision":
-      return needsDecision(section)
-    case "unknown-in":
-      return section.values.some(
-        (claim) => claim.value === null && claim.attribute === r.fact
+  switch (r.comparison) {
+    case "proposal-waiting":
+      return r.fact === "*"
+        ? needsDecision(section)
+        : (claimRowOf(section, r.fact, criteria)?.proposals ?? 0) > 0
+    case "unknown":
+    case "cited": {
+      // A worked-out fact is known when Studio can work it out; a claim
+      // row when it has a value. A section with no such row has neither.
+      if (WORKED_OUT.has(r.fact)) {
+        const held = heldOf(section, r.fact, criteria)
+        const known = held.texts.length > 0 || held.num !== null
+        return r.comparison === "cited" ? known : !known
+      }
+      const own = claimRowOf(section, r.fact, criteria)
+      if (!own) return false
+      return (own.value !== null) === (r.comparison === "cited")
+    }
+  }
+  if (r.fact === "build_date") {
+    // An Unknown build date is not in any range. "In service by 1940" is
+    // 1940 or earlier: in any range that reaches back to 1940.
+    const span = buildSpanOf(buildDateOf(section))
+    if (span === null) return false
+    const low = r.comparison === "at-most" ? null : r.low
+    const high = r.comparison === "at-least" ? null : r.high
+    return (
+      (low === null || span.to >= Number(low)) &&
+      (high === null || span.from <= Number(high))
+    )
+  }
+  const held = heldOf(section, r.fact, criteria)
+  const lower = (t: string) => t.toLocaleLowerCase()
+  switch (r.comparison) {
+    case "is":
+    case "any-of":
+      return held.texts.some((t) => r.values.includes(t))
+    case "is-not":
+      return !held.texts.some((t) => r.values.includes(t))
+    case "contains":
+      return held.texts.some((t) =>
+        r.values.some((v) => lower(t).includes(lower(v.trim())))
       )
-    case "companies":
-      return some(companiesOf(section, criteria.owners))
-    case "built": {
-      // An Unknown build date is not in any range. "In service by 1940" is
-      // 1940 or earlier: in any range that reaches back to 1940.
-      const span = buildSpanOf(buildDateOf(section))
-      if (span === null) return false
+    case "between":
+    case "at-least":
+    case "at-most": {
+      // ISO days sort as text. Nothing held is in no range.
+      if (held.num === null) return false
+      const low = r.comparison === "at-most" ? null : r.low
+      const high = r.comparison === "at-least" ? null : r.high
       return (
-        (r.low === null || span.to >= Number(r.low)) &&
-        (r.high === null || span.from <= Number(r.high))
+        (low === null || held.num >= low) && (high === null || held.num <= high)
       )
     }
-    case "added":
-      // ISO days sort as text. A record with no added day is in no range.
-      return !!section.addedAt && within(section.addedAt, r.low, r.high)
-    case "first-shown-by": {
-      // A section no sheet is cited for is first shown by none.
-      const first = firstSeenEditionId(section, criteria.editionYears)
-      return first !== null && r.values.includes(first)
-    }
-    case "length":
-      return within(lengthKm(section), r.low, r.high)
-    case "proposed-end":
-      return some(section.proposedEnds.map((end) => end.kind))
-    case "traced-by":
-      // A section nobody is named for was traced by none of them.
-      return some(tracerOf(section))
-    case "changed":
-      return !!section.changedSinceReview
-    case "diameters":
-      // An Unknown diameter is none of these; one of several cited is enough.
-      return some(diameterOf(section, criteria.words))
-    case "states":
-      return some(criteria.statesOf?.get(section.id) ?? [])
   }
 }
 

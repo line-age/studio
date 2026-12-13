@@ -35,6 +35,30 @@ const full: UrlView = {
   scope: "unplaced",
   pipeline: null,
   network: "electric",
+  chosen: { kind: "pipeline", id: "p-alder" },
+  rows: [
+    {
+      fact: "owner",
+      comparison: "any-of",
+      // A comma and a bar inside a value are kept.
+      values: ["Alder, Gas Co.", "Birch | Sons"],
+      low: null,
+      high: null,
+      inAnyGroup: true,
+      from: "person",
+    },
+    {
+      fact: "length",
+      comparison: "at-least",
+      values: [],
+      low: 100,
+      high: null,
+      inAnyGroup: false,
+      from: "person",
+    },
+  ],
+  group: "first_seen",
+  sort: { fact: "diameter", desc: true },
 }
 
 const parse = (search: string) => fromSearchParams(new URLSearchParams(search))
