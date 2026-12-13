@@ -41,7 +41,7 @@ export function GroupRow({
             aria-expanded={open}
             aria-label={`${open ? "Fold" : "Unfold"} ${label}`}
             onClick={onToggleOpen}
-            className="flex size-4 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="flex size-4 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <Icon
               name="chevron-down"

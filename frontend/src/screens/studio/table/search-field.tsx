@@ -20,7 +20,7 @@ export function SearchField({
   placeholder?: string
 }) {
   return (
-    <div className="flex h-control-xs w-50 items-center gap-1.5 rounded-lg bg-input pr-1.75 pl-2 focus-within:ring-2 focus-within:ring-ring">
+    <div className="flex h-control-xs w-50 items-center gap-1.5 rounded-lg bg-input pr-1.75 pl-2 focus-within:ring-3 focus-within:ring-ring/50">
       <Icon name="search" className="size-3.5 text-foreground" />
       <input
         // Opened by a press of its own button: the cursor goes in at once.
@@ -42,7 +42,7 @@ export function SearchField({
         type="button"
         aria-label="Close the search"
         onClick={onClose}
-        className="flex size-4 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="flex size-4 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <Icon name="close" className="size-3" />
       </button>

@@ -26,7 +26,8 @@ import { savedWords, useSaveSectionEdits } from "../panels/section-edits"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
-import { Cell } from "./cell"
+import { Cell, Filler } from "./cell"
+import { factEditKind, usedValues } from "../details/fact-edit-kind"
 import { CellEdit } from "./cell-edit"
 import { ChooseOrAdd } from "./choose-or-add"
 import type { TableColumn } from "./columns"
@@ -78,6 +79,8 @@ export function SectionRow({
       setEditing(null)
     } catch (error) {
       toastNotSaved(error, w)
+      // The cell stays open with the reason, as Details' field does.
+      throw error
     }
   }
   const place = async (target: Target, said: string) => {
@@ -185,7 +188,9 @@ export function SectionRow({
         {editing === c.id ? (
           <CellEdit
             label={`${label} of ${name}`}
+            fact={label}
             initial={value ?? ""}
+            kind={factEditKind(attribute, w, usedValues(network, attribute))}
             check={(text) => typedError(attribute, text)}
             onSave={saveText(attribute)}
             onCancel={() => setEditing(null)}
@@ -202,6 +207,7 @@ export function SectionRow({
     >
       <Cell kind="index" value={String(index)} />
       {columns.map(cellOf)}
+      <Filler />
     </tr>
   )
 }

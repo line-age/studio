@@ -8,8 +8,8 @@ const meta = {
   title: "Studio/Table/HeadCell",
   component: HeadCell,
   decorators: [
-    (Story) => (
-      <table>
+    (Story, { args }) => (
+      <table className="table-fixed" style={{ width: args.width }}>
         <thead>
           <tr>
             <Story />
@@ -55,5 +55,28 @@ export const Sorted: Story = {
       "aria-sort",
       "descending"
     )
+  },
+}
+
+/**
+ * Too narrow for its name: it is cut short, and pointing at it or keyboard
+ * focus shows it whole in a tooltip. Hover in a story is flaky (see
+ * WarningMark), so the tooltip is tested in `head-cell.test.tsx`.
+ */
+export const CutShort: Story = {
+  name: "Cut short",
+  args: { label: "First seen", type: "number", width: 70 },
+}
+
+/** Its right edge: the arrow keys make the column wider or narrower. */
+export const Resized: Story = {
+  args: { onResize: fn(), onResetWidth: fn() },
+  play: async ({ canvas, userEvent, args }) => {
+    const edge = canvas.getByRole("separator", { name: "Owner column width" })
+    edge.focus()
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(args.onResize).toHaveBeenLastCalledWith(166)
+    await userEvent.keyboard("{Home}")
+    await expect(args.onResetWidth).toHaveBeenCalled()
   },
 }

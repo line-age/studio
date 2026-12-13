@@ -22,6 +22,7 @@ const meta = {
   ],
   args: {
     label: "Owner of Harlow yard to Harlow",
+    fact: "Owner",
     initial: "Harlow Gas Co.",
     check: (): string | undefined => undefined,
     onSave: fn(() => Promise.resolve()),
@@ -43,19 +44,37 @@ export const Editing: Story = {
   },
 }
 
+/**
+ * A size: the number, and its unit chosen beside it (the network's usual
+ * one to start), the same field Details uses. A bare number saves with it.
+ */
+export const Diameter: Story = {
+  args: {
+    label: "Diameter of Harlow yard to Harlow", // words: an invented story
+    fact: "Diameter", // words: an invented story
+    initial: "",
+    kind: { type: "quantity", units: ["in", "mm"], unit: "in" },
+  },
+  play: async ({ canvas, args, userEvent }) => {
+    const box = canvas.getByRole("spinbutton")
+    await expect(box).toHaveFocus()
+    await userEvent.type(box, "50{Enter}")
+    await expect(args.onSave).toHaveBeenCalledWith("50 in")
+  },
+}
+
 /** A value the rules refuse: why, under the cell; Enter waits. */
 export const NotValid: Story = {
   name: "Not valid",
   args: {
-    label: "Diameter of Harlow yard to Harlow", // words: an invented story
-    initial: "12",
-    check: () => "Give the unit: in or mm.",
+    initial: "Harlow Gas Co.",
+    check: () => "Give a name, not a number.",
   },
   play: async ({ canvas, args, userEvent }) => {
-    await expect(canvas.getByRole("alert")).toHaveTextContent(
-      "Not valid. Give the unit: in or mm."
-    )
     await userEvent.type(canvas.getByRole("textbox"), "0{Enter}")
+    await expect(canvas.getByRole("alert")).toHaveTextContent(
+      "Give a name, not a number."
+    )
     await expect(args.onSave).not.toHaveBeenCalled()
   },
 }

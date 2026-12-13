@@ -2,18 +2,21 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ComponentProps } from "react"
 import { expect, fn } from "storybook/test"
 
+import { cn } from "@/lib/utils"
+
 import { ResizeHandle } from "./resize-handle"
 
 /**
- * The draggable edge of a side panel: drag, or the arrow keys; Home goes back
- * to the panel's own width, End to the widest. Not in Figma yet.
+ * The draggable edge of a side panel or of the table drawer: drag, or the
+ * arrow keys; Home goes back to the panel's own size, End to the largest.
+ * Not in Figma, where the edge is the panel's border line.
  */
 const meta = {
   title: "Parts/ResizeHandle",
   component: ResizeHandle,
   args: {
     label: "List width",
-    width: 300,
+    size: 300,
     min: 240,
     max: 480,
     onResize: fn(),
@@ -30,23 +33,30 @@ type Story = StoryObj<typeof meta>
 
 /** A panel that keeps the width the handle reports, as the side panel does. */
 function Panel(args: ComponentProps<typeof ResizeHandle>) {
-  const [width, setWidth] = useState(args.width)
+  const [width, setWidth] = useState(args.size)
   return (
     <div
-      className="relative h-24 rounded-md border bg-background type-ui-xs text-muted-foreground"
-      style={{ width: width / 1.25 }}
+      className={cn(
+        "relative rounded-md border bg-background type-ui-xs text-muted-foreground",
+        args.edge !== "top" && "h-24"
+      )}
+      style={
+        args.edge === "top"
+          ? { height: width / 2.5, marginTop: 200 - width / 2.5 }
+          : { width: width / 1.25 }
+      }
     >
       <p className="p-2">{width} px</p>
       <ResizeHandle
         {...args}
-        width={width}
+        size={width}
         onResize={(next) => {
           args.onResize(next)
           setWidth(next)
         }}
         onReset={() => {
           args.onReset()
-          setWidth(args.width)
+          setWidth(args.size)
         }}
       />
     </div>
@@ -162,5 +172,41 @@ export const RightClick: Story = {
     ])
     await expect(args.onResize).not.toHaveBeenCalled()
     await expect(handle).toHaveAttribute("aria-valuenow", "300")
+  },
+}
+
+/** The table drawer's top edge: Arrow up makes it taller, Arrow down shorter. */
+export const TopEdge: Story = {
+  name: "Top edge",
+  args: { edge: "top", label: "Table height", size: 300, min: 160, max: 480 },
+  play: async ({ canvas, userEvent, args }) => {
+    const handle = canvas.getByRole("separator", { name: "Table height" })
+    await expect(handle).toHaveAttribute("aria-orientation", "horizontal")
+    await userEvent.tab()
+    await userEvent.keyboard("{ArrowUp}")
+    await expect(handle).toHaveAttribute("aria-valuenow", "316")
+    await userEvent.keyboard(
+      "{Shift>}{ArrowDown}{ArrowDown}{ArrowDown}{/Shift}"
+    )
+    await expect(handle).toHaveAttribute("aria-valuenow", "160")
+    await expect(args.onResize).toHaveBeenLastCalledWith(160)
+  },
+}
+
+/** Dragged on the top edge: moving up makes the drawer taller. */
+export const DraggedOnTheTop: Story = {
+  name: "Dragged on the top",
+  args: { edge: "top", label: "Table height", size: 300, min: 160, max: 480 },
+  play: async ({ canvas, userEvent }) => {
+    const handle = canvas.getByRole("separator", { name: "Table height" })
+    const box = handle.getBoundingClientRect()
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    await userEvent.pointer([
+      { keys: "[MouseLeft>]", target: handle, coords: { x, y } },
+      { target: handle, coords: { x, y: y - 40 } },
+      { keys: "[/MouseLeft]", target: handle },
+    ])
+    await expect(handle).toHaveAttribute("aria-valuenow", "340")
   },
 }

@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { FilterField } from "./filter-field"
 
-/** One part of a filter row that opens a menu (Figma FilterField, `13:1086`). */
+/** One part of a filter row that opens a menu (Figma FilterField, `13:723`). */
 const meta = {
   title: "Studio/Table/FilterField",
   component: FilterField,
@@ -23,3 +23,6 @@ export const Default: Story = {
 
 /** The fact: its type badge first. */
 export const Fact: Story = { args: { children: "Owner", badge: "text" } }
+
+/** Values not chosen yet: a white box with its prompt (FilterRow, not finished). */
+export const Empty: Story = { args: { children: "Choose", empty: true } }

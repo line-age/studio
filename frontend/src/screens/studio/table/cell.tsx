@@ -4,7 +4,8 @@ import { StatusWord } from "@/components/status-word"
 import { cn } from "@/lib/utils"
 
 /**
- * One cell of the table (Figma Cell, `6:336`), 30 high. A value in the
+ * One cell of the table (Figma Cell, `6:336`), 30 high with its bottom
+ * line (the button inside is a pixel short of it). A value in the
  * text colour; Unknown as the orange word, never a blank; the row's number
  * small and muted; the section's name in medium, a button that goes to it.
  * A proposal waiting shows "Proposed" after the value. `children` takes the
@@ -78,15 +79,33 @@ export function Cell({
               type="button"
               onClick={onClick}
               aria-label={label}
-              className="flex h-table-row w-full items-center px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              className="flex h-[calc(var(--spacing-table-row)-1px)] w-full items-center px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
             >
               {inner}
               {hint && <span className="sr-only">{hint}</span>}
             </button>
           )
         ) : (
-          <div className="flex h-table-row items-center px-2">{inner}</div>
+          <div className="flex h-[calc(var(--spacing-table-row)-1px)] items-center px-2">
+            {inner}
+          </div>
         ))}
     </td>
+  )
+}
+
+/**
+ * The cell of the filler column after the last: empty, drawn as its row
+ * is (the band in the head, the line under a row), and not read out.
+ */
+export function Filler({ head = false }: { head?: boolean }) {
+  return (
+    <td
+      aria-hidden
+      className={cn(
+        "border-b border-border-subtle p-0",
+        head && "h-table-head bg-band"
+      )}
+    />
   )
 }

@@ -19,6 +19,20 @@ const size = {
   label: "Diameter", // words: an invented story's fact
   type: "number",
   plural: "sizes",
+  unit: "in",
+} as const
+const length = {
+  key: "length",
+  label: "Length",
+  type: "number",
+  plural: "lengths",
+  unit: "km",
+} as const
+const firstSeen = {
+  key: "first_seen",
+  label: "First seen",
+  type: "year",
+  plural: "years",
 } as const
 
 const row = (more: Partial<FilterRow>): FilterRow => ({
@@ -32,7 +46,7 @@ const row = (more: Partial<FilterRow>): FilterRow => ({
   ...more,
 })
 
-/** One condition of the filter (Figma FilterRow, `13:1253`). */
+/** One condition of the filter (Figma FilterRow, `13:810`). */
 const meta = {
   title: "Studio/Table/FilterRow",
   component: FilterLine,
@@ -91,6 +105,40 @@ export const Numbers: Story = {
       "4"
     )
     await expect(canvas.getByText("From is after To")).toBeVisible()
+    // Each number says its unit, the same word the cells end with.
+    await expect(canvas.getAllByText("in")).toHaveLength(2)
+  },
+}
+
+/** Length between two numbers: each box ends with km, read with the number. */
+export const LengthInKm: Story = {
+  name: "Length in km",
+  args: {
+    lead: "And",
+    fact: length,
+    facts: [owner, length],
+    row: row({ fact: "length", comparison: "between", low: 2, high: 10 }),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText("km")).toHaveLength(2)
+    await expect(
+      canvas.getByRole("spinbutton", { name: "Length from" })
+    ).toHaveAccessibleDescription("km")
+  },
+}
+
+/** A year needs no unit. */
+export const Year: Story = {
+  args: {
+    lead: "And",
+    fact: firstSeen,
+    facts: [owner, firstSeen],
+    row: row({ fact: "first_seen", comparison: "at-least", low: 1947 }),
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("spinbutton", { name: "First seen from" })
+    ).not.toHaveAccessibleDescription()
   },
 }
 

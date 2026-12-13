@@ -7,10 +7,13 @@ import {
 } from "@/data/derive"
 import type { NetworkWords } from "@/data/network-words"
 
+import { columnsFor } from "./columns"
+
 /*
  * The facts a filter row can ask about in the table (Figma FactMenu,
  * `13:1199`), each with its type: the type says which comparisons the row
- * offers. Section and Code are left to the search, which finds both.
+ * offers. They come from the table's columns. Section and Code are left to
+ * the search, which finds both.
  */
 
 export type FilterFactType = "text" | "enum" | "number" | "year"
@@ -21,30 +24,28 @@ export interface FilterFact {
   type: FilterFactType
   /** Its values in a sentence: "owners". */
   plural: string
+  /** The unit a typed number is in ("km", "in"); none for a year. */
+  unit?: string
 }
 
-/** The facts in the order the menu lists them; the size fact when the network has one. */
+/**
+ * The facts in the order the menu lists them: every column that is a fact,
+ * in the table's order; the size fact when the network has one.
+ */
 export function filterFacts(w: NetworkWords): FilterFact[] {
-  return [
-    { key: "pipeline", label: w.Line, type: "enum", plural: w.lines },
-    { key: "owner", label: "Owner", type: "text", plural: "owners" },
-    { key: "operator", label: "Operator", type: "text", plural: "operators" },
-    ...(w.size
+  return columnsFor(w).flatMap((c) =>
+    c.filter
       ? [
           {
-            key: "size",
-            label: w.size.attribute,
-            type: "number" as const,
-            plural: w.size.words,
+            key: c.id,
+            label: c.label(w),
+            type: c.filter.type,
+            plural: c.filter.plural(w),
+            unit: c.filter.unit?.(w),
           },
         ]
-      : []),
-    { key: "first_seen", label: "First seen", type: "year", plural: "years" },
-    { key: "last_seen", label: "Last seen", type: "text", plural: "values" },
-    { key: "length", label: "Length", type: "number", plural: "lengths" },
-    { key: "traced_by", label: "Traced by", type: "text", plural: "tracers" },
-    { key: "state", label: "State", type: "text", plural: "states" },
-  ]
+      : []
+  )
 }
 
 const VALUE_COMPARISONS: readonly Comparison[] = ["is", "is-not", "any-of"]
