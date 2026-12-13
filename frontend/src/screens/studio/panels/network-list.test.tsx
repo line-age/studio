@@ -154,9 +154,7 @@ describe("the left list", () => {
       keys: "[MouseRight]",
       target: list.getByRole("button", { name: "North line, 2 sections" }),
     })
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Ask" })
-    )
+    await user.click(await screen.findByRole("menuitem", { name: "Ask" }))
     expect(useStudio.getState().agentAttachments).toEqual([
       { pipelineId: "p-1", sectionIds: "all" },
     ])

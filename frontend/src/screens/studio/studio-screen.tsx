@@ -355,24 +355,28 @@ function useRegionState() {
   const selection = useStudio((s) => s.selection)
   const clicked = useStudio((s) => s.clicked)
   const [seen, setSeen] = useState(clicked)
-  // Only a click on a section or a pipeline opens the right panel: ticking
-  // boxes, a lasso or the chat change the selection and leave it as it is
-  // (the owner, 2026-12-13).
-  if (seen !== clicked) {
-    setSeen(clicked)
-    if (clicked && clicked.kind !== "selection" && !open.right)
-      setOpen({ ...open, right: true })
-  }
   const [front, setFront] = useState<{
     region: Region
     selection: typeof selection
     kept: boolean
   }>({ region: "list", selection, kept: false })
   let now = front
+  // Only a click on a section or a pipeline opens the right panel: ticking
+  // boxes, a lasso or the chat change the selection and leave it as it is
+  // (the owner, 2026-12-13). The click also brings it in front, so on a
+  // narrow window it is the one that shows.
+  if (seen !== clicked) {
+    setSeen(clicked)
+    if (clicked && clicked.kind !== "selection") {
+      if (!open.right) setOpen({ ...open, right: true })
+      now = { region: "right", selection, kept: false }
+      setFront(now)
+    }
+  }
   // A new selection brings the right panel in front, unless the list made it.
-  if (front.selection !== selection) {
+  if (now.selection !== selection) {
     now = {
-      region: front.kept ? front.region : "right",
+      region: now.kept ? now.region : "right",
       selection,
       kept: false,
     }

@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test"
 
 /*
- * The flows a person cannot do without, on the invented sample. What each
- * part does in detail is a story or an RTL test; these check the parts work
- * together in the built app.
+ * The flows a person cannot do without, on the invented sample, in the
+ * built app with no map token. What each part does in detail is a story or
+ * an RTL test; these check that the four regions work together: the Agent,
+ * the left list, the map with its table and the right panel.
  */
 
 // A returning visitor: the Help tour, which starts on a first visit, is seen.
@@ -11,170 +12,101 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("studio.tour-seen", "1"))
 })
 
-const scopeSwitch = (page: Page) => page.getByRole("group", { name: "Show" })
+const mapBar = (page: Page) => page.getByRole("group", { name: "Map bar" })
+const table = (page: Page) => page.getByRole("region", { name: "Table" })
 
-/** How many sections the list says it holds: "38 sections" → 38. */
-async function sectionCount(page: Page) {
-  const header = page.getByText(/^\d[\d,]* sections?$/).first()
-  return Number((await header.innerText()).replace(/\D/g, ""))
-}
+/** The table's rows of sections (not its group rows or footer). */
+const sectionRows = (page: Page) =>
+  table(page).locator("tbody tr[aria-selected]")
 
-test("Studio opens on All, with the whole network listed", async ({ page }) => {
+test("Studio opens with the Agent and the list; the table and Details closed", async ({
+  page,
+}) => {
   await page.goto("/")
+  await expect(page.getByRole("complementary", { name: "Agent" })).toBeVisible()
+  await expect(page.getByRole("navigation", { name: "Network" })).toBeVisible()
+  await expect(table(page)).toHaveCount(0)
   await expect(
-    scopeSwitch(page).getByRole("button", { name: "All" })
-  ).toHaveAttribute("aria-pressed", "true")
-  await expect(page.getByRole("tree", { name: "Network" })).toBeVisible()
-  await expect(page.getByText("Nothing selected")).toBeVisible()
+    mapBar(page).getByRole("button", { name: "Table" })
+  ).toHaveAttribute("aria-pressed", "false")
+  await expect(
+    mapBar(page).getByRole("button", { name: "Details" })
+  ).toHaveAttribute("aria-pressed", "false")
 })
 
-test("the switch changes the list, and a link keeps it", async ({ page }) => {
+test("a pipeline chosen in the list is what the table lists, and a link keeps it", async ({
+  page,
+}) => {
   await page.goto("/")
-  const all = await sectionCount(page)
-  await scopeSwitch(page).getByRole("button", { name: "Unplaced" }).click()
-  await expect(page).toHaveURL(/[?&]sc=unplaced/)
-  await expect(page.getByRole("tree", { name: "Unplaced" })).toBeVisible()
-  expect(await sectionCount(page)).toBeLessThan(all)
+  await mapBar(page).getByRole("button", { name: "Table" }).click()
+  const all = await sectionRows(page).count()
+
+  await page
+    .getByRole("button", { name: /^Calder Valley, \d+ sections$/ })
+    .click()
+  await expect(page).toHaveURL(/[?&]c=/)
+  await expect(
+    page.getByRole("complementary", { name: "Details" }).getByRole("heading", {
+      name: "Calder Valley",
+    })
+  ).toBeVisible()
+  const chosen = await sectionRows(page).count()
+  expect(chosen).toBeGreaterThan(0)
+  expect(chosen).toBeLessThan(all)
 
   // The address opens the same view.
   await page.reload()
-  await expect(
-    scopeSwitch(page).getByRole("button", { name: "Unplaced" })
-  ).toHaveAttribute("aria-pressed", "true")
-  await expect(page.getByRole("tree", { name: "Unplaced" })).toBeVisible()
+  await expect(table(page)).toContainText("Pipeline is Calder Valley")
+  expect(await sectionRows(page).count()).toBe(chosen)
 })
 
-test("a length filter narrows the list, and its chip takes it off", async ({
+test("a filter narrows the table, shows on the map bar and stays in the link", async ({
   page,
 }) => {
   await page.goto("/")
-  const all = await sectionCount(page)
-  await page.getByRole("button", { name: /^Filters/ }).click()
-  await page.getByRole("spinbutton", { name: "Length from, km" }).fill("100")
-  await page.getByRole("button", { name: /^Show \d+ sections?$/ }).click()
+  await mapBar(page).getByRole("button", { name: "Table" }).click()
+  const all = await sectionRows(page).count()
 
-  const chips = page.getByRole("group", { name: "Filters in force" })
-  await expect(chips).toContainText("100 km or longer")
-  await expect(page).toHaveURL(/[?&]len=/)
-  const narrowed = await sectionCount(page)
-  expect(narrowed).toBeLessThan(all)
-
-  await chips
-    .getByRole("button", { name: "Remove the filter: 100 km or longer" })
+  await table(page)
+    .getByRole("button", { name: /^Filter/ })
     .click()
-  await expect(chips).toBeHidden()
-  expect(await sectionCount(page)).toBe(all)
-})
-
-test("choosing a pipeline shows its sections on the right, across a switch", async ({
-  page,
-}) => {
-  await page.goto("/")
+  await page.getByRole("button", { name: "Add filter" }).click()
   await page
-    .getByRole("treeitem", { name: /Calder Valley/ })
-    .first()
+    .getByRole("list", { name: "Facts" })
+    .getByRole("button", { name: /Length/ })
     .click()
-  const right = page
-    .getByRole("complementary", { name: "Details" })
-    .getByRole("heading", { name: "Calder Valley" })
-  await expect(right).toBeVisible()
-  await expect(page.getByText("Nothing selected")).toBeHidden()
+  await page.getByRole("spinbutton", { name: "Length from" }).fill("100")
+  await page.getByRole("spinbutton", { name: "Length to" }).fill("100000")
+  await page.keyboard.press("Escape")
 
-  // The switch never changes the selection.
-  await scopeSwitch(page).getByRole("button", { name: "Unplaced" }).click()
-  await expect(right).toBeVisible()
+  await expect.poll(() => sectionRows(page).count()).toBeLessThan(all)
+  await expect(
+    mapBar(page).getByRole("button", { name: "Filter · 1" })
+  ).toBeVisible()
+  await expect(page).toHaveURL(/[?&]r=length/)
 })
 
-test("a pipeline's sections change in a modal, and the list follows", async ({
+test("a section's name in the table opens Details, and a cell's edit shows there", async ({
   page,
 }) => {
   await page.goto("/")
-  const row = page.getByRole("treeitem").filter({ hasText: "Calder Valley" })
-  await row.click({ button: "right" })
-  // A pipeline is edited, never made again.
+  await mapBar(page).getByRole("button", { name: "Table" }).click()
+  const row = sectionRows(page).first()
+  const name = row.getByRole("button", { name: /^Go to .* on the map$/ })
+  const label = (await name.getAttribute("aria-label")) ?? ""
+  const section = label.replace(/^Go to /, "").replace(/ on the map$/, "")
+  await name.click()
+
+  const details = page.getByRole("complementary", { name: "Details" })
   await expect(
-    page.getByRole("menuitem", { name: "Make pipeline" })
-  ).toHaveCount(0)
-  await page.getByRole("menuitem", { name: "Sections" }).click()
-  const modal = page.getByRole("dialog", { name: "Sections of Calder Valley" })
-  await modal
-    .getByRole("button", { name: /^Remove / })
-    .first()
-    .click()
-  await expect(modal.getByText("Will remove 1 section")).toBeVisible()
-  await modal.getByRole("button", { name: "Save" }).click()
-  await expect(modal).toBeHidden()
-  // The row counts its sections: seven before, six now.
-  await expect(row).toHaveText(/Calder Valley\s*\d+\/6 done$/)
-})
+    details.getByRole("heading", { level: 2 }).first()
+  ).toContainText(section)
 
-test("a pipeline is renamed in Edit pipeline", async ({ page }) => {
-  await page.goto("/")
-  await page
-    .getByRole("treeitem")
-    .filter({ hasText: "Tolland" })
-    .click({ button: "right" })
-  await page.getByRole("menuitem", { name: "Edit pipeline" }).click()
-  const modal = page.getByRole("dialog", { name: "Edit pipeline" })
-  await modal.getByRole("textbox", { name: "Name" }).fill("Tolland trunk")
-  await modal.getByRole("button", { name: "Save" }).click()
-  await expect(modal).toBeHidden()
-  await expect(
-    page.getByRole("treeitem").filter({ hasText: "Tolland trunk" })
-  ).toBeVisible()
-})
-
-test("pointing at a section's row shows no card, and changes nothing", async ({
-  page,
-}) => {
-  await page.goto("/")
-  await page.getByRole("treeitem", { name: /Calder Valley/ }).click()
-  const row = page.getByRole("treeitem", { name: /Harlow to Brecken S-0142/ })
-  await expect(row).toBeVisible()
-  const address = page.url()
-
-  await row.hover()
-
-  // The card of basic facts is the map's: a row opens to every fact.
-  await page.waitForTimeout(400)
-  await expect(page.getByRole("tooltip")).toBeHidden()
-  // Looking is free: the selection, the section being read and the link stay.
-  expect(page.url()).toBe(address)
-  await expect(page.getByText("7 of 7 selected")).toBeVisible()
-  await expect(row).toHaveAttribute("aria-selected", "false")
-  await expect(row).toHaveAttribute("aria-expanded", "false")
-})
-
-test("the network is switched in the top bar, and the link opens the same one", async ({
-  page,
-}) => {
-  await page.goto("/")
-  const select = page.getByRole("button", { name: /^Network: / })
-  await expect(select).toHaveText("Natural gas")
-  await expect(
-    scopeSwitch(page).getByRole("button", { name: "Pipelines" })
-  ).toBeVisible()
-
-  await select.click()
-  await page.getByRole("menuitemradio", { name: "Electricity" }).click()
-  await expect(select).toHaveText("Electricity")
-  await expect(
-    scopeSwitch(page).getByRole("button", { name: "Lines" })
-  ).toBeVisible()
-  await expect(page.getByText(/pipeline/i)).toHaveCount(0)
-  await expect(page).toHaveURL(/net=electric/)
-
-  // The link opens the same network.
-  await page.reload()
-  await expect(select).toHaveText("Electricity")
-  await expect(
-    page.getByRole("treeitem").filter({ hasText: "Northgate" })
-  ).toBeVisible()
-
-  await select.click()
-  await page.getByRole("menuitemradio", { name: "Natural gas" }).click()
-  await expect(
-    page.getByRole("treeitem").filter({ hasText: "Calder Valley" })
-  ).toBeVisible()
-  await expect(page).not.toHaveURL(/net=/)
+  // Owner, typed in the table, is the value Details shows.
+  await row.getByRole("button", { name: /edit Owner/ }).click()
+  const box = page.getByRole("combobox", { name: /Owner/ }).first()
+  await box.fill("Ferngate Gas Co.")
+  await box.press("Enter")
+  await expect(row).toContainText("Ferngate Gas Co.")
+  await expect(details).toContainText("Ferngate Gas Co.")
 })

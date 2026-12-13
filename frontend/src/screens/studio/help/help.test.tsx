@@ -204,9 +204,7 @@ describe("the Help menu", () => {
     const user = userEvent.setup()
     await renderScreen()
     await user.click(screen.getByRole("button", { name: "Help" }))
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Ask" })
-    )
+    await user.click(await screen.findByRole("menuitem", { name: "Ask" }))
     await waitFor(() =>
       expect(document.activeElement?.tagName).toBe("TEXTAREA")
     )
