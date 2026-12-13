@@ -15,8 +15,6 @@ interface MapColors {
   proposed: string
   /** Selected, and the pale halo of a line pointed at. */
   selected: string
-  /** A section Pick on the map will take out of its pipeline. */
-  removed: string
   /** The white edge round a line's name (Figma LineLabel). */
   halo: string
 }
@@ -31,7 +29,6 @@ export function readMapColors(
     faint: token("--off-foreground"),
     proposed: token("--state-proposed"),
     selected: token("--map-selected"),
-    removed: token("--map-removed"),
     halo: token("--background"),
   }
 }

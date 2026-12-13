@@ -46,21 +46,6 @@ export type Editing =
       pipelineId: string
       prefill?: Readonly<Record<string, string>>
     }
-  | SectionsDraft
-
-/**
- * The Sections modal of one pipeline: what Save will add and remove. Kept
- * here, not in the modal, because Pick on the map folds the modal away and
- * the map changes the same draft (Figma `475:17477`).
- */
-export interface SectionsDraft {
-  kind: "sections"
-  pipelineId: string
-  add: readonly string[]
-  remove: readonly string[]
-  /** Picking on the map: the draft as it was, for Cancel. null otherwise. */
-  picking: { add: readonly string[]; remove: readonly string[] } | null
-}
 
 export interface FitRequest {
   bounds: Bounds
@@ -166,7 +151,7 @@ export interface StudioState {
   status: SectionStatus | "all"
   /** Keep what has a section with a proposal waiting. */
   needsDecisionOnly: boolean
-  /** The person's choice: the list follows the map. See `listFollowsMap`. */
+  /** The person's choice: the list follows the map. */
   onlyInView: boolean
   /** The table under the map is open. It opens open; `t=0` in a link closes it. */
   tableOpen: boolean
@@ -197,8 +182,6 @@ export interface StudioState {
   states: readonly string[]
   layers: Record<LayerId, boolean>
   query: string
-  /** Search past the filters, through everything the switch shows. */
-  searchPastFilters: boolean
   /**
    * What the switch above the list shows: every section, only those in a
    * pipeline, or only those in none. The list, the map and the filters
@@ -260,13 +243,6 @@ export interface StudioState {
   selectedSectionId: string | null
   tool: MapTool
   selectedAttribute: string | null
-  expandedSectionIds: ReadonlySet<string>
-  /**
-   * Goes up each time a section is picked to be read (map, list, search,
-   * chat), so the properties panel brings it into view even when it is
-   * the same section as before.
-   */
-  sectionPicked: number
   /** The map's current view; null until the map has drawn once. */
   view: Bounds | null
   fit: FitRequest | null
@@ -290,22 +266,15 @@ export interface StudioState {
 
   /** Choose a status; the one already chosen goes back to all. */
   setStatus: (status: SectionStatus | "all") => void
-  setNeedsDecisionOnly: (on: boolean) => void
   setOnlyInView: (on: boolean) => void
   setTableOpen: (open: boolean) => void
-  toggleUnknownIn: (attribute: string) => void
   toggleCompany: (company: string) => void
-  setCompanies: (companies: readonly string[]) => void
-  setBuilt: (from: number | null, to: number | null) => void
   setAdded: (from: string | null, to: string | null) => void
   setFirstSeenEditions: (editions: readonly string[]) => void
   setLength: (from: number | null, to: number | null) => void
-  setProposedEnd: (kinds: readonly ProposedEndKind[]) => void
   setTracers: (tracers: readonly string[]) => void
   setChangedOnly: (on: boolean) => void
   setDiameters: (diameters: readonly string[]) => void
-  setStates: (states: readonly string[]) => void
-  toggleLayer: (layer: LayerId) => void
   clearFilters: () => void
   /**
    * Switch to another network: nothing selected, no filter, no search, All,
@@ -316,7 +285,6 @@ export interface StudioState {
   /** Turn one filter off, by its key in `FILTERS`. */
   takeOff: (filterKey: string) => void
   setQuery: (query: string) => void
-  setSearchPastFilters: (on: boolean) => void
   setScope: (scope: Scope) => void
   /** Choose what the centre shows; the selection stays as it is. */
   choose: (chosen: Chosen) => void
@@ -350,9 +318,6 @@ export interface StudioState {
     attribute: string,
     keep?: boolean
   ) => void
-  /** Put the claim detail away; the section stays open. */
-  closeAttribute: () => void
-  toggleExpanded: (sectionId: string) => void
   /**
    * Step the selection back: from some sections to their whole pipelines
    * (`wholeIds`: every section of the pipelines touched), then to nothing.
@@ -375,7 +340,6 @@ export interface StudioState {
   dismissAgentBar: () => void
   /** Open the Agent's inbox, where what a tool proposed is decided. */
   openInbox: () => void
-  pointAt: (sectionId: string | null) => void
   /** Light these sections on the map, or none (null). Looking only. */
   pointAtMany: (sectionIds: readonly string[] | null) => void
   setFiltersOpen: (filtersOpen: boolean) => void
@@ -416,17 +380,6 @@ export interface StudioState {
   clearAgentDraft: () => void
   /** Open a change's modal, or close it (null). */
   edit: (editing: Editing | null) => void
-  /** The Sections modal's draft: what Save will add and remove. */
-  draftSections: (add: readonly string[], remove: readonly string[]) => void
-  /** Fold the Sections modal into the bar on the map. */
-  startPicking: () => void
-  /** Back to the modal: Done keeps the picks, Cancel drops only them. */
-  stopPicking: (keep: boolean) => void
-  /**
-   * A click on the map while picking: a section of the pipeline is marked
-   * for removal, or kept; any other is added, or taken off again.
-   */
-  togglePick: (sectionId: string, member: boolean) => void
   /** Open one fact of a section in place in Details, showing that section. */
   openCitation: (sectionId: string, attribute: string) => void
   closeCitation: () => void
@@ -497,7 +450,7 @@ export const HIDDEN_KEY = "studio.map-hidden"
 const HIDDEN_HELD = z.record(z.string(), z.array(z.string()))
 
 /** The pipelines this browser last hid in a network. */
-function readHidden(network: string): ReadonlySet<string> {
+export function readHidden(network: string): ReadonlySet<string> {
   try {
     const held = HIDDEN_HELD.safeParse(
       JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "{}")
@@ -536,21 +489,7 @@ function readLayers(): Record<LayerId, boolean> {
   }
 }
 
-function writeLayers(layers: Record<LayerId, boolean>) {
-  try {
-    localStorage.setItem(LAYERS_KEY, JSON.stringify(layers))
-  } catch {
-    // Storage blocked or full: the switch holds for this visit only.
-  }
-}
-
 let nonce = 0
-
-/**
- * The list holds only what is in the map view right now: the person wants
- * it. The status counts never follow the map.
- */
-export const listFollowsMap = (s: StudioState) => s.onlyInView
 
 export const useStudio = create<StudioState>((set) => ({
   status: "all",
@@ -573,7 +512,6 @@ export const useStudio = create<StudioState>((set) => ({
   states: [],
   layers: readLayers(),
   query: "",
-  searchPastFilters: false,
   scope: "all",
   chosen: ALL_SECTIONS,
   rows: [],
@@ -595,8 +533,6 @@ export const useStudio = create<StudioState>((set) => ({
   selectedSectionId: null,
   tool: "select",
   selectedAttribute: null,
-  expandedSectionIds: new Set(),
-  sectionPicked: 0,
   view: null,
   fit: null,
   agentAttachments: [],
@@ -622,48 +558,25 @@ export const useStudio = create<StudioState>((set) => ({
     })),
   setStatus: (status) =>
     set((s) => ({ status: s.status === status ? "all" : status })),
-  setNeedsDecisionOnly: (needsDecisionOnly) => set({ needsDecisionOnly }),
   setOnlyInView: (onlyInView) => set({ onlyInView }),
   setTableOpen: (tableOpen) => set({ tableOpen }),
-  toggleUnknownIn: (attribute) =>
-    set((s) => ({
-      unknownIn: s.unknownIn.includes(attribute)
-        ? s.unknownIn.filter((a) => a !== attribute)
-        : [...s.unknownIn, attribute],
-    })),
-  toggleLayer: (layer) =>
-    set((s) => {
-      const layers = { ...s.layers, [layer]: !s.layers[layer] }
-      writeLayers(layers)
-      return { layers }
-    }),
   toggleCompany: (company) =>
     set((s) => ({
       companies: s.companies.includes(company)
         ? s.companies.filter((c) => c !== company)
         : [...s.companies, company],
     })),
-  setCompanies: (companies) => set({ companies }),
-  setBuilt: (builtFrom, builtTo) => set({ builtFrom, builtTo }),
   setAdded: (addedFrom, addedTo) => set({ addedFrom, addedTo }),
   setFirstSeenEditions: (firstSeenEditions) => set({ firstSeenEditions }),
   setLength: (lengthFrom, lengthTo) => set({ lengthFrom, lengthTo }),
-  setProposedEnd: (proposedEnd) => set({ proposedEnd }),
   setTracers: (tracers) => set({ tracers }),
   setChangedOnly: (changedOnly) => set({ changedOnly }),
   setDiameters: (diameters) => set({ diameters }),
-  setStates: (states) => set({ states }),
   // Every filter behind the filter button, the status among them.
   clearFilters: () => set(ALL_OFF),
   takeOff: (filterKey) =>
     set(FILTERS.find((filter) => filter.key === filterKey)?.off ?? {}),
-  // A new search starts inside the filters again.
-  setQuery: (query) =>
-    set((s) => ({
-      query,
-      searchPastFilters: query.trim() === "" ? false : s.searchPastFilters,
-    })),
-  setSearchPastFilters: (searchPastFilters) => set({ searchPastFilters }),
+  setQuery: (query) => set({ query }),
   // The selection stays as it is: the switch changes what is shown.
   setScope: (scope) => set({ scope }),
   choose: (chosen) => set({ chosen }),
@@ -681,26 +594,18 @@ export const useStudio = create<StudioState>((set) => ({
   showPipelines: () =>
     set((s) => (s.scope === "unplaced" ? { scope: "all" } : {})),
   select: (sectionIds) =>
-    set((s) => {
+    set(() => {
       const settled = selected(sectionIds)
       const only = settled.selectedSectionId
       // Details reads what was selected: one section, the selection, or,
-      // cleared, the left list's choice again.
+      // cleared, the left list's choice again. A lone section (a lasso that
+      // caught one) opens, as a click does.
       const clicked: Clicked | null = only
         ? { kind: "section", id: only }
         : settled.selection.size > 1
           ? { kind: "selection" }
           : null
-      // A lone section (a lasso that caught one) opens, as a click does.
-      return only
-        ? {
-            ...settled,
-            clicked,
-            selectedAttribute: null,
-            expandedSectionIds: new Set(s.expandedSectionIds).add(only),
-            sectionPicked: s.sectionPicked + 1,
-          }
-        : { ...settled, clicked, selectedAttribute: null }
+      return { ...settled, clicked, selectedAttribute: null }
     }),
   selectPipeline: (pipelineId, sectionIds) =>
     set({
@@ -736,34 +641,20 @@ export const useStudio = create<StudioState>((set) => ({
       }
     }),
   selectSection: (sectionId) =>
-    set((s) => ({
+    set({
       ...selected([sectionId]),
       clicked: { kind: "section", id: sectionId },
       selectedAttribute: null,
-      expandedSectionIds: new Set(s.expandedSectionIds).add(sectionId),
-      sectionPicked: s.sectionPicked + 1,
-    })),
+    }),
   focusSection: (sectionId) =>
-    set((s) => ({
+    set({
       selectedSectionId: sectionId,
       selectedAttribute: null,
-      expandedSectionIds: new Set(s.expandedSectionIds).add(sectionId),
-      sectionPicked: s.sectionPicked + 1,
-    })),
+    }),
   selectAttribute: (sectionId, attribute, keep = false) =>
-    set((s) => ({
+    set({
       ...(keep ? { selectedSectionId: sectionId } : selected([sectionId])),
       selectedAttribute: attribute,
-      expandedSectionIds: new Set(s.expandedSectionIds).add(sectionId),
-      // Choosing a claim in the tree keeps the tree where it is.
-      sectionPicked: keep ? s.sectionPicked : s.sectionPicked + 1,
-    })),
-  closeAttribute: () => set({ selectedAttribute: null }),
-  toggleExpanded: (sectionId) =>
-    set((s) => {
-      const next = new Set(s.expandedSectionIds)
-      if (!next.delete(sectionId)) next.add(sectionId)
-      return { expandedSectionIds: next }
     }),
   stepBack: (wholeIds) =>
     set((s) => ({
@@ -779,7 +670,6 @@ export const useStudio = create<StudioState>((set) => ({
   agentAskTaken: () => set((s) => ({ agentAskFocused: s.agentAsked })),
   dismissAgentBar: () => set((s) => ({ agentBarDismissed: s.selection })),
   openInbox: () => set((s) => ({ inboxAsked: s.inboxAsked + 1 })),
-  pointAt: (pointedSectionId) => set({ pointedSectionId }),
   pointAtMany: (pointedIds) => set({ pointedIds }),
   setFiltersOpen: (filtersOpen) => set({ filtersOpen }),
   sayView: (id, said) =>
@@ -911,47 +801,6 @@ export const useStudio = create<StudioState>((set) => ({
   clearAgentDraft: () =>
     set({ agentAttachments: [], agentRefs: [], agentDraft: null }),
   edit: (editing) => set({ editing }),
-  draftSections: (add, remove) =>
-    set((s) =>
-      s.editing?.kind === "sections"
-        ? { editing: { ...s.editing, add, remove } }
-        : {}
-    ),
-  startPicking: () =>
-    set((s) =>
-      s.editing?.kind === "sections"
-        ? {
-            editing: {
-              ...s.editing,
-              picking: { add: s.editing.add, remove: s.editing.remove },
-            },
-          }
-        : {}
-    ),
-  stopPicking: (keep) =>
-    set((s) => {
-      const draft = s.editing
-      if (draft?.kind !== "sections" || !draft.picking) return {}
-      return {
-        editing: keep
-          ? { ...draft, picking: null }
-          : { ...draft, ...draft.picking, picking: null },
-      }
-    }),
-  togglePick: (sectionId, member) =>
-    set((s) => {
-      const draft = s.editing
-      if (draft?.kind !== "sections" || !draft.picking) return {}
-      const flip = (ids: readonly string[]) =>
-        ids.includes(sectionId)
-          ? ids.filter((id) => id !== sectionId)
-          : [...ids, sectionId]
-      return {
-        editing: member
-          ? { ...draft, remove: flip(draft.remove) }
-          : { ...draft, add: flip(draft.add) },
-      }
-    }),
   detachFromAgent: (pipelineId) =>
     set((s) => ({
       agentAttachments: s.agentAttachments.filter(

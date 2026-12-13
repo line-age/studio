@@ -24,7 +24,7 @@ import { useWords } from "../words-context"
  * A change the person asked for in words, as one waiting row (redesign
  * Figma, Agent actions board 4: WaitingRow, its saving and out of date
  * states, then a done line "Saved"). Approve makes it as the person, through the same writes
- * as the menu and the modals, with the offer's id as the action's key, so a
+ * as an edit in place, with the offer's id as the action's key, so a
  * second press or a second tab writes once. Before writing, Studio reads the
  * network again and checks the card is still true; if not, it is out of date
  * and nothing is sent. What came of it goes back to the thread, so the card

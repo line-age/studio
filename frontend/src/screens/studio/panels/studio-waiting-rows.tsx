@@ -77,7 +77,7 @@ function pipelineValue(pipeline: Network["pipelines"][number], field: string) {
 export function StudioWaitingRows() {
   const editing = useStudio((s) => s.editing)
   const [done, setDone] = useState<{ for: Editing; done: Done } | null>(null)
-  if (editing && editing.kind !== "sections")
+  if (editing)
     return (
       <EditingRow
         key={JSON.stringify(editing)}
@@ -129,7 +129,7 @@ function EditingRow({
   editing,
   onDone,
 }: {
-  editing: Exclude<Editing, { kind: "sections" }>
+  editing: Editing
   onDone: (done: Done) => void
 }) {
   const w = useWords()

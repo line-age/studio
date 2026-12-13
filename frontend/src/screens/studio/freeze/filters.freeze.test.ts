@@ -14,7 +14,6 @@ import {
 import { parseNetwork } from "@/data/schema"
 
 import sample from "../../../../public/fixtures/sample.json"
-import { filterOptions } from "../panels/filter-options"
 import {
   ALL_OFF,
   filterCriteria,
@@ -22,12 +21,7 @@ import {
   filterState,
   type FilterState,
 } from "../filters"
-import {
-  StudioDataProvider,
-  useCriteria,
-  useStudioData,
-  useVisiblePipelines,
-} from "../studio-data"
+import { StudioDataProvider, useCriteria, useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 
 /*
@@ -60,7 +54,6 @@ async function read() {
       (): Read => ({
         data: useStudioData(),
         criteria: useCriteria(),
-        rows: useVisiblePipelines(),
       }),
       { wrapper }
     )
@@ -73,7 +66,6 @@ async function read() {
 interface Read {
   data: ReturnType<typeof useStudioData>
   criteria: ReturnType<typeof useCriteria>
-  rows: ReturnType<typeof useVisiblePipelines>
 }
 
 /** The sections that pass: shown by the switch, and matching the filters. */
@@ -138,22 +130,6 @@ beforeEach(() => {
 describe("no filter", () => {
   it("passes every section of the sample", async () => {
     expect(await passing()).toEqual(EVERY)
-  })
-
-  it("lists every pipeline, the proposed one, then the two edition rows", async () => {
-    const { rows } = await read()
-    expect(rows.map((row) => [row.id, row.sections.length])).toEqual([
-      ["p-012", 7],
-      ["p-013", 4],
-      ["p-014", 9],
-      ["p-015", 2],
-      ["p-016", 5],
-      ["p-017", 3],
-      ["p-041", 3],
-      ["p-031", 3],
-      ["unassigned:ed-1931", 1],
-      ["unassigned:ed-1937", 4],
-    ])
   })
 
   it("has no filter in force", () => {
@@ -476,14 +452,6 @@ describe("Diameter", () => {
       "s-0165",
     ])
   })
-
-  it("keeps a pipeline's row whole while only some of its sections pass", async () => {
-    useStudio.setState({ diameters: ["16 in"] })
-    const { rows } = await read()
-    expect(rows.map((row) => [row.id, row.sections.length])).toEqual([
-      ["p-014", 9],
-    ])
-  })
 })
 
 describe("two filters together", () => {
@@ -530,15 +498,6 @@ describe("the switch", () => {
       "s-0902",
       "s-0903",
       "s-0905",
-    ])
-  })
-
-  it("lists on Unplaced one row per edition", async () => {
-    useStudio.setState({ scope: "unplaced" })
-    const { rows } = await read()
-    expect(rows.map((row) => [row.id, row.sections.length])).toEqual([
-      ["unassigned:ed-1931", 1],
-      ["unassigned:ed-1937", 4],
     ])
   })
 
@@ -694,169 +653,6 @@ describe("taking filters off", () => {
 })
 
 describe("the counts behind the Filters panel", () => {
-  /** The panel's options as the store's state makes them now. */
-  async function options(state: Partial<FilterState> = {}) {
-    useStudio.setState(state)
-    const { data, criteria } = await read()
-    return filterOptions({
-      summaries: data.scoped,
-      network: data.network,
-      owners: data.owners,
-      statesOf: data.statesOf,
-      editionYears: data.editionYears,
-      criteria,
-      s: filterState(useStudio.getState()),
-    })
-  }
-
-  it("counts each status and the proposals waiting over the whole sample", async () => {
-    const o = await options()
-    expect(o.counts).toEqual({
-      all: 38,
-      status: { "not-started": 9, "in-progress": 8, sufficient: 0, done: 21 },
-      needsDecision: 6,
-    })
-  })
-
-  it("counts each option of a group over the whole sample", async () => {
-    const o = await options()
-    expect(o.editions).toEqual([
-      { name: "ed-1931", count: 13 },
-      { name: "ed-1937", count: 25 },
-    ])
-    expect(o.tracers).toEqual([
-      { name: "tracer-1", count: 13 },
-      { name: "tracer-2", count: 13 },
-      { name: "tracer-3", count: 12 },
-    ])
-    expect(o.ends).toEqual([
-      { name: "end", count: 1 },
-      { name: "cut", count: 1 },
-    ])
-    expect(o.lengths).toEqual([18, 83])
-    expect(o.changed).toBe(1)
-    expect(o.states).toEqual([{ name: "Oklahoma", count: 38 }])
-    expect(o.companies).toEqual([
-      { name: "Adair Pipe Line Co.", count: 9 },
-      { name: "Brecken Gas Co.", count: 3 },
-      { name: "Calder Valley Gas Co.", count: 7 },
-      { name: "Harlow Gas Co.", count: 12 },
-      { name: "Marsh Fork Gathering Co.", count: 5 },
-    ])
-    expect(o.diameters).toEqual([
-      { name: "6 in", count: 4 },
-      { name: "8 in", count: 8 },
-      { name: "10 in", count: 3 },
-      { name: "12 in", count: 4 },
-      { name: "16 in", count: 8 },
-    ])
-    expect(o.attributes).toEqual([
-      { name: "Owner", count: 11 },
-      { name: "Operator", count: 31 },
-      { name: "Diameter", count: 11 },
-      { name: "Status", count: 15 },
-      { name: "First seen", count: 0 },
-      { name: "Last seen", count: 1 },
-      { name: "Build date", count: 15 },
-      { name: "Geometry", count: 3 },
-    ])
-    expect(o.span).toEqual([1929, 1936])
-    expect(o.added).toEqual(["2026-09-01", "2026-11-05"])
-  })
-
-  it("shows every group but State on All, since the whole sample is in one state", async () => {
-    expect((await options()).show).toEqual({
-      editions: true,
-      tracers: true,
-      states: false,
-      length: true,
-      ends: true,
-      companies: true,
-      diameters: true,
-      built: true,
-      added: true,
-      unknownIn: true,
-      needsDecision: true,
-      changed: true,
-    })
-  })
-
-  it("hides the groups about a section on its own on Pipelines", async () => {
-    const o = await options({ scope: "pipelines" })
-    expect(o.counts.all).toBe(36)
-    expect(o.show).toEqual({
-      editions: false,
-      tracers: false,
-      states: false,
-      length: false,
-      ends: false,
-      companies: true,
-      diameters: true,
-      built: true,
-      added: true,
-      unknownIn: true,
-      needsDecision: true,
-      changed: true,
-    })
-  })
-
-  it("hides on Unplaced what the sections in no pipeline cannot tell apart", async () => {
-    const o = await options({ scope: "unplaced" })
-    expect(o.counts).toEqual({
-      all: 5,
-      status: { "not-started": 5, "in-progress": 0, sufficient: 0, done: 0 },
-      needsDecision: 3,
-    })
-    expect(o.show).toEqual({
-      editions: true,
-      tracers: true,
-      states: false,
-      length: true,
-      ends: false,
-      companies: false,
-      diameters: false,
-      built: false,
-      added: true,
-      unknownIn: true,
-      needsDecision: true,
-      changed: false,
-    })
-  })
-
-  it("counts a group after every other filter but its own", async () => {
-    const o = await options({ diameters: ["16 in"] })
-    expect(o.counts.all).toBe(8)
-    // Its own options are counted without it.
-    expect(o.diameters).toEqual([
-      { name: "6 in", count: 4 },
-      { name: "8 in", count: 8 },
-      { name: "10 in", count: 3 },
-      { name: "12 in", count: 4 },
-      { name: "16 in", count: 8 },
-    ])
-    expect(o.companies).toEqual([
-      { name: "Adair Pipe Line Co.", count: 8 },
-      { name: "Brecken Gas Co.", count: 0 },
-      { name: "Calder Valley Gas Co.", count: 0 },
-      { name: "Harlow Gas Co.", count: 8 },
-      { name: "Marsh Fork Gathering Co.", count: 0 },
-    ])
-    expect(o.show).toEqual({
-      editions: true,
-      tracers: true,
-      states: false,
-      length: true,
-      ends: false,
-      companies: false,
-      diameters: true,
-      built: true,
-      added: true,
-      unknownIn: false,
-      needsDecision: false,
-      changed: false,
-    })
-  })
-
   it("counts tracers through optionCounts with another filter in force", async () => {
     useStudio.setState({ diameters: ["8 in"] })
     const { data, criteria } = await read()

@@ -40,7 +40,6 @@ import { PlaceSearch } from "./place-search"
 import type { Place } from "./places"
 import { ScaleBar } from "./scale-bar"
 import {
-  everyFeature,
   sectionFeatures,
   type LineLook,
   type SectionFeature,
@@ -61,8 +60,6 @@ const DASHED = [3, 3]
 const DOTTED = [0.1, 2.5]
 /** The halo under a line pointed at: pale (MapLine "Pointed at"). */
 const HALO_OPACITY = 0.25
-/** A section Pick will remove: red, at half strength (B13). */
-const REMOVED_OPACITY = 0.5
 
 type Feature = SectionFeature
 
@@ -108,11 +105,6 @@ export function StudioMap({ token }: { token: string }) {
   const setClicked = useStudio((s) => s.setClicked)
   const setRightTab = useStudio((s) => s.setRightTab)
   const tool = useStudio((s) => s.tool)
-  // Picking a pipeline's sections on the map (Figma 475:17477): clicks
-  // change the Sections modal's draft, never the selection.
-  const editing = useStudio((s) => s.editing)
-  const togglePick = useStudio((s) => s.togglePick)
-  const draft = editing?.kind === "sections" && editing.picking ? editing : null
   const setTool = useStudio((s) => s.setTool)
   const zoom = useCamera((s) => s.zoom)
   const center = useCamera((s) => s.center)
@@ -227,28 +219,24 @@ export function StudioMap({ token }: { token: string }) {
 
   // Every section that passes the filters: what the left list chose at full
   // strength, the rest faint. A hidden pipeline is not drawn; it stays listed.
-  const picking = draft !== null
   const hidden = useStudio((s) => s.hiddenPipelines)
   const lines = useMemo(
     () =>
       collection(
-        picking
-          ? everyFeature(network.sections, criteria.rule, look)
-          : sectionFeatures({
-              every: everySection,
-              shows,
-              criteria,
-              hidden,
-              look,
-            })
+        sectionFeatures({
+          every: everySection,
+          shows,
+          criteria,
+          hidden,
+          look,
+        })
       ),
-    [picking, network, everySection, shows, criteria, hidden, look]
+    [everySection, shows, criteria, hidden, look]
   )
 
-  // What is selected is drawn blue wherever it is, a hidden pipeline's too;
-  // while picking, what the clicks added.
+  // What is selected is drawn blue wherever it is, a hidden pipeline's too.
   const selectedLines = useMemo(() => {
-    const ids = new Set(draft ? draft.add : selected)
+    const ids = new Set(selected)
     return collection(
       network.sections
         .filter((section) => ids.has(section.id))
@@ -265,7 +253,7 @@ export function StudioMap({ token }: { token: string }) {
           },
         }))
     )
-  }, [draft, selected, network, colors])
+  }, [selected, network, colors])
 
   // The lines traced as gone behind the proposal being read: an end on Last
   // seen, a cut on Geometry. Drawn only while that claim is open.
@@ -430,7 +418,6 @@ export function StudioMap({ token }: { token: string }) {
         if (loopRef.current) cancelLoop()
         else if (searching) setSearching(false)
         else if (measureOn) setMeasure(null)
-        else if (useStudio.getState().editing?.kind === "sections") return
         else if (barShown) dismissAgentBar()
         else setTool("select")
       } else if (event.key === "v" || event.key === "V") setTool("select")
@@ -447,7 +434,7 @@ export function StudioMap({ token }: { token: string }) {
 
   const onMouseDown = (event: MapMouseEvent) => {
     const { button, ctrlKey } = event.originalEvent
-    if (tool !== "lasso" || picking || button !== 0 || ctrlKey) return
+    if (tool !== "lasso" || button !== 0 || ctrlKey) return
     event.preventDefault()
     loopRef.current = [[event.point.x, event.point.y]]
     setLoop(loopRef.current)
@@ -456,14 +443,6 @@ export function StudioMap({ token }: { token: string }) {
   const onClick = (event: MapMouseEvent) => {
     const properties = event.features?.[0]?.properties
     const id = properties?.id ? String(properties.id) : null
-    if (draft) {
-      // A click adds a section or takes it off; one of the pipeline's own
-      // is marked for removal, or kept. Empty map does nothing.
-      const section = id ? network.sections.find((s) => s.id === id) : null
-      if (section)
-        togglePick(section.id, section.pipelineId === draft.pipelineId)
-      return
-    }
     if (measuring) {
       setMeasure(addPoint(measure, [event.lngLat.lng, event.lngLat.lat]))
       return
@@ -518,45 +497,6 @@ export function StudioMap({ token }: { token: string }) {
     setHoveredId(id ? String(id) : null)
   }
 
-  // While picking, what the person is working on stands out: the pipeline's
-  // own sections and the ones added; the rest of the network is dimmed, and
-  // what will be taken out is faint red (B13; never dashed: that means
-  // proposed).
-  const focusFilter = useMemo(
-    (): ExpressionSpecification => [
-      "in",
-      ["get", "id"],
-      [
-        "literal",
-        draft
-          ? [
-              ...network.sections
-                .filter((s) => s.pipelineId === draft.pipelineId)
-                .map((s) => s.id),
-              ...draft.add,
-            ]
-          : [],
-      ],
-    ],
-    [draft, network]
-  )
-  const removedFilter = useMemo(
-    (): ExpressionSpecification => [
-      "in",
-      ["get", "id"],
-      ["literal", draft ? [...draft.remove] : []],
-    ],
-    [draft]
-  )
-  const lineOpacity: ExpressionSpecification | number = draft
-    ? ["case", removedFilter, REMOVED_OPACITY, focusFilter, 1, 0.35]
-    : 1
-  const lineColor: ExpressionSpecification = [
-    "case",
-    removedFilter,
-    colors.removed,
-    ["get", "color"],
-  ]
   const lineWidth: ExpressionSpecification = [
     "case",
     ["get", "placed"],
@@ -663,8 +603,8 @@ export function StudioMap({ token }: { token: string }) {
               ]}
               layout={{ "line-join": "round", "line-cap": "round" }}
               paint={{
-                "line-opacity": lineOpacity,
-                "line-color": lineColor,
+                "line-opacity": 1,
+                "line-color": ["get", "color"],
                 "line-width": lineWidth,
               }}
             />
@@ -678,8 +618,8 @@ export function StudioMap({ token }: { token: string }) {
               ]}
               layout={{ "line-join": "round", "line-cap": "round" }}
               paint={{
-                "line-opacity": lineOpacity,
-                "line-color": lineColor,
+                "line-opacity": 1,
+                "line-color": ["get", "color"],
                 "line-width": lineWidth,
                 "line-dasharray": DOTTED,
               }}

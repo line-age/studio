@@ -6,7 +6,7 @@ import {
   type PipelineSummary,
   type SectionCriteria,
 } from "@/data/derive"
-import type { Geometry, Section } from "@/data/schema"
+import type { Geometry } from "@/data/schema"
 import { sectionStatus } from "@/data/status"
 
 export type SectionFeature = {
@@ -91,17 +91,4 @@ function feature(
       ...look(section),
     },
   }
-}
-
-/**
- * Every section of the network, while a pipeline's sections are picked on
- * the map: the whole network is shown whatever the choice and the filters
- * say, so a section in no pipeline can be found and added.
- */
-export function everyFeature(
-  sections: readonly Section[],
-  rule: SectionCriteria["rule"],
-  look: (section: ListedSection) => LineLook
-): SectionFeature[] {
-  return sections.map((section) => feature(section, rule, false, look))
 }

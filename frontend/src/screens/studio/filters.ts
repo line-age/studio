@@ -277,7 +277,7 @@ export const FILTERS: readonly Filter[] = [
 ]
 
 /** On Pipelines the filters about a section on its own ask for nothing. */
-export const sectionFiltersPaused = (s: Pick<FilterState, "scope">) =>
+const sectionFiltersPaused = (s: Pick<FilterState, "scope">) =>
   s.scope === "pipelines"
 
 /** Whether a filter asks something of the list now: on, and not paused. */

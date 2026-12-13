@@ -41,7 +41,7 @@ import { statesBySection, type StatesLookup } from "@/data/us-states"
 
 import { requiredFor, type StatusRule } from "@/data/status"
 import { filterCriteria, filterState } from "./filters"
-import { listFollowsMap, useStudio, type Chosen } from "./studio-store"
+import { useStudio, type Chosen } from "./studio-store"
 import { useWords, WordsContext } from "./words-context"
 
 /*
@@ -82,9 +82,10 @@ interface StudioData {
    */
   readAgain: () => Promise<Network | null>
   /**
-   * The same as `change`, for a change a person makes in a modal: resolves
-   * with its Undo, which puts back what it did (on the sample the network as
-   * it was; on store the opposite change, `inverseOf`) and reads again.
+   * The same as `change`, for a change a person makes in place or approves
+   * in a waiting row: resolves with its Undo, which puts back what it did (on
+   * the sample the network as it was; on store the opposite change,
+   * `inverseOf`) and reads again.
    */
   undoable: (change: Change, key: string) => Promise<() => Promise<void>>
   /** What the switch above the list shows. */
@@ -325,22 +326,6 @@ export function useUpdateNetwork(): (
   updater: (network: Network) => Network
 ) => void {
   return useStudioData().updateNetwork
-}
-
-/**
- * What the list holds: what the status and the criteria leave and, while the
- * list follows the map, only what is in the view. A group's row is cut to
- * the sections that pass; a pipeline's row is the pipeline whole.
- */
-export function useVisiblePipelines(): PipelineSummary[] {
-  const { summaries } = useStudioData()
-  const onlyInView = useStudio(listFollowsMap)
-  const view = useStudio((s) => s.view)
-  const criteria = useCriteria()
-  return useMemo(
-    () => narrowRows(summaries, criteria, onlyInView ? view : null),
-    [summaries, criteria, onlyInView, view]
-  )
 }
 
 /** What is selected, sorted into pipelines. Empty when nothing is. */

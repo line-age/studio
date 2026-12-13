@@ -1439,16 +1439,6 @@ export function inView(summary: PipelineSummary, view: Bounds | null): boolean {
   )
 }
 
-export function visiblePipelines(
-  summaries: PipelineSummary[],
-  filters: { view: Bounds | null } & Partial<SectionCriteria>
-): PipelineSummary[] {
-  const criteria = { ...NO_CRITERIA, ...filters }
-  return summaries.filter(
-    (s) => matchesCriteria(s, criteria) && inView(s, filters.view)
-  )
-}
-
 type SearchMatch =
   | { kind: "pipeline"; sections: number }
   | { kind: "section"; sectionId: string; name: string; code: string | null }
