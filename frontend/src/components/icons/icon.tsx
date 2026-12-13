@@ -137,6 +137,22 @@ const paths = {
     "M11 3.5V14.5",
   ],
   // A door frame and an arrow leaving it (Figma icon/sign-out, 463:17227).
+  // Figma's Columns button in the table bar (6:260): a box of columns.
+  columns: [
+    "M4.5 3H13.5C14.33 3 15 3.67 15 4.5V13.5C15 14.33 14.33 15 13.5 15H4.5C3.67 15 3 14.33 3 13.5V4.5C3 3.67 3.67 3 4.5 3Z",
+    "M7.5 3V15M11.25 3V15",
+  ],
+  // Figma's Sort A to Z and Sort Z to A (ColumnMenu, 6:493).
+  "sort-asc": [
+    "M2.25 12L5.25 15L8.25 12",
+    "M5.25 15V3",
+    "M10.5 3H15.75M10.5 6.75H14.25M10.5 10.5H12.75",
+  ],
+  "sort-desc": [
+    "M2.25 6L5.25 3L8.25 6",
+    "M5.25 3V15",
+    "M10.5 3H15.75M10.5 6.75H14.25M10.5 10.5H12.75",
+  ],
   "sign-out": [
     "M7.5 3H5C4.17 3 3.5 3.67 3.5 4.5V13.5C3.5 14.33 4.17 15 5 15H7.5",
     "M11.5 5.5L15 9L11.5 12.5M15 9H7.5",

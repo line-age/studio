@@ -26,6 +26,7 @@ import {
   type PipelineSummary,
   type SectionCriteria,
   type SelectionGroup,
+  type FilterRow,
 } from "@/data/derive"
 import { lookupIn, setDetailReader, useDetails } from "@/data/detail-store"
 import {
@@ -454,6 +455,7 @@ export function useRevealSection(): (sectionId: string) => void {
 export function useCriteria(): SectionCriteria {
   // From the table in ./filters: a filter paused on Pipelines asks nothing.
   const parts = useStudio(useShallow(filterState))
+  const query = useStudio((s) => s.query)
   const words = useWords()
   const rule = useMemo(() => requiredFor(words), [words])
   const { owners, editionYears, statesOf } = useStudioData()
@@ -461,12 +463,35 @@ export function useCriteria(): SectionCriteria {
     () => ({
       ...NO_CRITERIA,
       ...filterCriteria(parts),
+      // The table's search is one more filter, on the map too.
+      rows: withSearch(parts.rows, query),
       owners,
       editionYears,
       statesOf,
       rule,
       words,
     }),
-    [parts, owners, editionYears, statesOf, rule, words]
+    [parts, query, owners, editionYears, statesOf, rule, words]
   )
+}
+
+/** The filter rows with the table's search as one more: name or code contains it. */
+function withSearch(
+  rows: readonly FilterRow[],
+  query: string
+): readonly FilterRow[] {
+  const words = query.trim()
+  if (words === "") return rows
+  return [
+    ...rows,
+    {
+      fact: "name_or_code",
+      comparison: "contains",
+      values: [words],
+      low: null,
+      high: null,
+      inAnyGroup: false,
+      from: "person",
+    },
+  ]
 }

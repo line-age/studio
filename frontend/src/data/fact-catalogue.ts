@@ -41,6 +41,8 @@ const WORKED_OUT: Fact[] = [
   { key: "first_seen", type: "year", workedOut: true },
   { key: "length", type: "number", workedOut: true, unit: "km" },
   { key: "state", type: "text", workedOut: true },
+  // The pipeline a section is confirmed part of: a link, set by a move.
+  { key: "pipeline", type: "enum", workedOut: true },
   { key: "traced_by", type: "text", workedOut: true },
   { key: "added", type: "text", workedOut: true },
   { key: "proposed_end", type: "enum", workedOut: true },
