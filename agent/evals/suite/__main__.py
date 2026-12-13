@@ -7,37 +7,20 @@
 Use this, never `deepeval test run` or `pytest` directly. DeepEval reads `.env` files
 when it is imported, sends usage data unless told not to, and wraps up a run after pytest
 has returned. So this sets its switches before importing it, and holds one guard around
-the whole process: a connection to anything but this machine's own sockets is refused,
-named, and fails the run.
+every process of the run (evals/suite/guard.py): a connection to anything but this
+machine's own sockets is refused, named, and fails the run.
 """
 
 import os
-import socket
 import sys
-from collections.abc import Iterator
-from contextlib import contextmanager
+import tempfile
 from pathlib import Path
-from unittest.mock import patch
+
+from evals.suite import guard
 
 HERE = Path(__file__).parent
 # Set by this launcher and read by the suite's conftest, which refuses to run without it.
 LAUNCHED = "STUDIO_EVALS_LAUNCHED"
-
-
-@contextmanager
-def offline(refused: list[str]) -> Iterator[None]:
-    """Refuse every connection that would leave this machine, and keep its address."""
-    connect = socket.socket.connect
-
-    def guarded(sock: socket.socket, address: object) -> None:
-        if sock.family == socket.AF_UNIX:
-            return connect(sock, address)  # pyright: ignore[reportArgumentType] - passed through
-        host = str(address[0] if isinstance(address, tuple) else address)
-        refused.append(host)
-        raise ConnectionRefusedError(f"Refused connection to {host}: a free eval run is offline.")
-
-    with patch("socket.socket.connect", guarded):
-        yield
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -48,18 +31,21 @@ def main(argv: list[str] | None = None) -> int:
     os.environ["DEEPEVAL_TELEMETRY_OPT_OUT"] = "1"
     os.environ["AGENT_TRACING"] = "false"
     os.environ[LAUNCHED] = "1"
-    refused: list[str] = []
-    with offline(refused):
+    with tempfile.TemporaryDirectory() as folder:
+        os.environ[guard.REFUSED] = str(Path(folder) / "refused")
+        guard.install()
         # main is where the commands are attached to the app; cli.app alone has none.
         from deepeval.cli.main import app  # pyright: ignore[reportPrivateImportUsage]
 
+        run = ["test", "run", *(targets or [str(HERE)]), "-p", "evals.suite.guard", *passed_on]
         try:
-            app(["test", "run", *(targets or [str(HERE)]), *passed_on], standalone_mode=False)
+            app(run, standalone_mode=False)
             code = 0
         except SystemExit as stop:
             code = stop.code if isinstance(stop.code, int) else 1
+        refused = guard.refused()
     if refused:
-        print(f"Not offline: this run tried to reach {', '.join(sorted(set(refused)))}.")
+        print(f"Not offline: this run tried to reach {', '.join(refused)}.")
         return 1
     return code
 

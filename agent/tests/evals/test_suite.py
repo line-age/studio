@@ -55,6 +55,43 @@ def test_a_connection_is_refused_named_and_fails_the_run(tmp_path):
     assert "Not offline: this run tried to reach 192.0.2.1." in done.stdout
 
 
+REACHES_OUT = (
+    "import socket\n\n"
+    "def test_reaches_out():\n"
+    "    try:\n"
+    "        socket.create_connection(({host!r}, 9), timeout=1)\n"
+    "    except OSError:\n"
+    "        pass\n"
+)
+
+
+def test_a_connection_from_a_worker_process_fails_the_run_too(tmp_path):
+    planted = a_test(tmp_path, REACHES_OUT.format(host="192.0.2.1"))
+    done = launch(tmp_path, planted, "--", "-n", "2")
+    assert done.returncode == 1
+    assert "Not offline: this run tried to reach 192.0.2.1." in done.stdout
+
+
+def test_a_name_is_refused_before_it_is_looked_up(tmp_path):
+    done = launch(tmp_path, a_test(tmp_path, REACHES_OUT.format(host="outside.invalid")))
+    assert done.returncode == 1
+    assert "Not offline: this run tried to reach outside.invalid." in done.stdout
+
+
+def test_connect_ex_is_refused_as_connect_is(tmp_path):
+    body = (
+        "import socket\n\n"
+        "def test_reaches_out():\n"
+        "    try:\n"
+        "        socket.socket().connect_ex(('192.0.2.1', 9))\n"
+        "    except OSError:\n"
+        "        pass\n"
+    )
+    done = launch(tmp_path, a_test(tmp_path, body))
+    assert done.returncode == 1
+    assert "Not offline: this run tried to reach 192.0.2.1." in done.stdout
+
+
 def test_telemetry_and_dotenv_loading_are_off_in_the_run(tmp_path):
     body = (
         "import os\n\n"
