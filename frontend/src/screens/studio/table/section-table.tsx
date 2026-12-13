@@ -289,9 +289,9 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
       </TableBar>
       <div ref={roomOf} className="min-h-0 flex-1 overflow-auto">
         <table
-          // At least the drawer's height, so the footer sits on its foot
-          // with few rows; the filler row below the last takes the rest.
-          className="h-full table-fixed border-separate border-spacing-0"
+          // The footer follows the last row, and sticks to the drawer's foot
+          // once the rows run past it (the owner, 2026-12-13).
+          className="table-fixed border-separate border-spacing-0"
           // Each column keeps at least its width; spread, they reach the edge.
           // Wider than the drawer, it scrolls. The filler column after the
           // last takes any pixel left (before the drawer is measured).
@@ -361,11 +361,6 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
                   selected={selection.has(row.id)}
                 />
               ))
-            )}
-            {rows.length > 0 && (
-              <tr aria-hidden="true">
-                <td colSpan={visible.length + 2} className="h-auto p-0" />
-              </tr>
             )}
           </tbody>
           {rows.length > 0 && (

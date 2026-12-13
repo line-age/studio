@@ -33,9 +33,9 @@ const writeOpen = (open: boolean) => {
  * colours: the left list's squares say them (the owner, 2026-12-13). Colour
  * only changes the hue: dash and weight keep their meaning. It starts folded to a "Map key" tile, an icon like the
  * other tiles (the owner, 2026-12-13; Figma draws it open only); open, the
- * key stands above the tile, the top one of the column, so nothing in the
- * column moves and it never covers what the tiles below open beside them, and this browser
- * remembers it open.
+ * key stands under the tile, the last one of the column at the map's top
+ * right, so nothing in the column moves and it never meets what the tiles
+ * above open to their left; this browser remembers it open.
  */
 export function MapKey() {
   const w = useWords()
@@ -57,7 +57,7 @@ export function MapKey() {
           aria-label="Map key"
           className={cn(
             MAP_SURFACE,
-            "absolute bottom-full left-0 mb-1.5 flex w-max flex-col items-start gap-1.25 px-2.5 py-2"
+            "absolute top-full right-0 mt-1.5 flex w-max flex-col items-start gap-1.25 px-2.5 py-2"
           )}
         >
           <h2 className="flex w-full items-center justify-between gap-2 type-micro-strong text-muted-foreground">

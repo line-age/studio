@@ -48,11 +48,11 @@ function NotYet({ icon, label }: { icon: IconName; label: string }) {
 
 /**
  * The bar that floats at the foot of the map (Figma ToolBar, `6:236`): the
- * tool in hand with the chevron to change it (Select, Lasso), then comment,
- * a rule, undo and redo; tools in the map's one size system
- * (`map-control.ts`). Bookmark is left out for now (the owner, 2026-12-13).
- * The three after the chevron are drawn and not built yet: they show in the
- * normal icon colour, say so in their tooltip and do nothing.
+ * tool in hand with the chevron to change it (Select, Lasso), then comment;
+ * tools in the map's one size system (`map-control.ts`). Bookmark, Undo and
+ * Redo are left out while nothing stands behind them (the owner,
+ * 2026-12-13). Comment is drawn and not built yet: it shows in the normal
+ * icon colour, says so in its tooltip and does nothing.
  */
 export function ToolBar({
   tool,
@@ -114,9 +114,6 @@ export function ToolBar({
         </DropdownMenuContent>
       </DropdownMenu>
       <NotYet icon="comment" label="Comment" />
-      <div aria-hidden="true" className="h-6 w-px bg-input" />
-      <NotYet icon="undo" label="Undo" />
-      <NotYet icon="redo" label="Redo" />
     </div>
   )
 }

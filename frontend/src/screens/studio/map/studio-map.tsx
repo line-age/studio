@@ -801,19 +801,15 @@ export function StudioMap({ token }: { token: string }) {
       <AgentBar />
 
       {/* Every control on the map shares one size system and one inset
-          (`map-control.ts`): 12 from the sides, and their feet on one line
-          36 above the foot of the map, over the credits. What a tile opens
-          stands beside it, so nothing in the column moves. */}
+          (`map-control.ts`): 12 from the sides. The tiles stand at the top
+          right (the owner, 2026-12-13); what a tile opens stands to its
+          left, so nothing in the column moves. */}
       <div
         className={cn(
           MAP_GAP,
-          "pointer-events-none absolute bottom-9 left-3 flex flex-col items-start *:pointer-events-auto"
+          "pointer-events-none absolute top-3 right-3 flex flex-col items-end *:pointer-events-auto"
         )}
       >
-        {/* One area of the Help tour. */}
-        <div data-tour="layers">
-          <MapKey />
-        </div>
         <div className="relative">
           <MapTile
             tool="search a place"
@@ -822,7 +818,7 @@ export function StudioMap({ token }: { token: string }) {
             onClick={() => setSearching((open) => !open)}
           />
           {searching && (
-            <div className="absolute top-0 left-full z-10 ml-1.5">
+            <div className="absolute top-0 right-full z-10 mr-1.5">
               <PlaceSearch
                 token={token}
                 near={() => {
@@ -850,7 +846,7 @@ export function StudioMap({ token }: { token: string }) {
               aria-label="Measurement"
               className={cn(
                 MAP_SURFACE,
-                "absolute bottom-0 left-full ml-1.5 flex w-max flex-col px-2.5 py-1.5"
+                "absolute top-0 right-full mr-1.5 flex w-max flex-col px-2.5 py-1.5"
               )}
             >
               <span className="type-label-strong text-strong-foreground">
@@ -863,6 +859,10 @@ export function StudioMap({ token }: { token: string }) {
               </span>
             </div>
           )}
+        </div>
+        {/* One area of the Help tour. */}
+        <div data-tour="layers">
+          <MapKey />
         </div>
       </div>
 

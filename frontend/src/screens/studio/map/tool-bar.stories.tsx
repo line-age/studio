@@ -29,9 +29,9 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * Select in hand, as the map opens. Comment, undo and redo are not built
- * yet: drawn in the normal icon colour, and their tooltip says so. Bookmark
- * is left out for now.
+ * Select in hand, as the map opens. Comment is not built yet: drawn in the
+ * normal icon colour, and its tooltip says so. Bookmark, Undo and Redo are
+ * left out for now.
  */
 export const SelectInHand: Story = {
   name: "Select in hand",
@@ -39,10 +39,8 @@ export const SelectInHand: Story = {
     await expect(
       canvas.getByRole("button", { name: "Select (V)" })
     ).toHaveAttribute("aria-pressed", "true")
-    await expect(
-      canvas.getByRole("button", { name: "Undo: not built yet" })
-    ).toHaveAttribute("aria-disabled", "true")
-    await expect(canvas.queryByRole("button", { name: /^Bookmark/ })).toBeNull()
+    for (const gone of [/^Bookmark/, /^Undo/, /^Redo/])
+      await expect(canvas.queryByRole("button", { name: gone })).toBeNull()
     const comment = canvas.getByRole("button", {
       name: "Comment: not built yet",
     })

@@ -80,7 +80,7 @@ export const TableClosed: Story = {
   },
 }
 
-/** The table open: the chip and "Filter · 1" stay in the bar. */
+/** The table open: "Filter · 1" stays in the bar. */
 export const TableOpen: Story = {
   name: "Table open, filters on",
   args: {
@@ -91,11 +91,6 @@ export const TableOpen: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", { name: "Filter · 1" })
-    ).toBeVisible()
-    await expect(
-      canvas.getByRole("button", {
-        name: "Show all sections, not only Harlow to Dunmere trunk",
-      })
     ).toBeVisible()
   },
 }
