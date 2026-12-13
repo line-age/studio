@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactElement, ReactNode } from "react"
 
 import { StatusWord } from "@/components/status-word"
 import { cn } from "@/lib/utils"
@@ -16,7 +16,9 @@ export function Cell({
   proposals = 0,
   onClick,
   label,
+  hint,
   editing = false,
+  wrap,
   children,
 }: {
   /** What the cell holds: a value, the name, or the row's number. */
@@ -29,8 +31,12 @@ export function Cell({
   onClick?: () => void
   /** The button's spoken name, where it says more than the value. */
   label?: string
+  /** Said after the value to a screen reader: what a click does. */
+  hint?: string
   /** Edited where it is: a blue outline round it. */
   editing?: boolean
+  /** Puts the cell's button inside a menu or popover as its trigger. */
+  wrap?: (button: ReactElement) => ReactNode
   children?: ReactNode
 }) {
   const shown =
@@ -66,15 +72,18 @@ export function Cell({
       )}
     >
       {children ??
-        (onClick ? (
-          <button
-            type="button"
-            onClick={onClick}
-            aria-label={label}
-            className="flex h-table-row w-full items-center px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          >
-            {inner}
-          </button>
+        (onClick || wrap ? (
+          (wrap ?? ((b: ReactElement) => b))(
+            <button
+              type="button"
+              onClick={onClick}
+              aria-label={label}
+              className="flex h-table-row w-full items-center px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            >
+              {inner}
+              {hint && <span className="sr-only">{hint}</span>}
+            </button>
+          )
         ) : (
           <div className="flex h-table-row items-center px-2">{inner}</div>
         ))}

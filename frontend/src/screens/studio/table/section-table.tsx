@@ -22,18 +22,15 @@ import {
 } from "@/components/ui/popover"
 import {
   formatCount,
-  geometryBounds,
   lengthKm,
   plural,
   type ListedSection,
 } from "@/data/derive"
 import { cn } from "@/lib/utils"
 
-import { useRegions } from "../left-panel-context"
 import { useStudioData } from "../studio-data"
 import { ALL_SECTIONS, useStudio } from "../studio-store"
 import { useWords } from "../words-context"
-import { Cell } from "./cell"
 import { columnsFor, footerOf, type TableColumn } from "./columns"
 import { ColumnsMenu } from "./columns-menu"
 import { FilterBuilder } from "./filter-builder"
@@ -41,6 +38,7 @@ import { byGroupOrder, groupChoices, groupIdOf, groupKeyOf } from "./group-keys"
 import { GroupMenu } from "./group-menu"
 import { GroupRow } from "./group-row"
 import { HeadCell } from "./head-cell"
+import { SectionRow } from "./section-row"
 import { ShowMore } from "./show-more"
 import { SearchField } from "./search-field"
 import { TableBar } from "./table-bar"
@@ -77,7 +75,7 @@ function compare(a: unknown, b: unknown): number {
 export function SectionTable({ onClose }: { onClose: () => void }) {
   const w = useWords()
   const ctx = useColumnContext()
-  const { sectionById, network } = useStudioData()
+  const { network } = useStudioData()
   const { shown, total } = useShownSections()
   const filterCount = useFilterCount()
   const chosen = useStudio((s) => s.chosen)
@@ -295,11 +293,10 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
               rows.map((row, i) => (
                 <SectionRow
                   key={row.id}
-                  row={row}
+                  section={row.original}
                   index={i + 1}
                   columns={visible}
                   selected={selection.has(row.id)}
-                  section={sectionById.get(row.id)}
                 />
               ))
             )}
@@ -346,7 +343,6 @@ function GroupedRows({
   columns: readonly TableColumn[]
 }) {
   const ctx = useColumnContext()
-  const { sectionById } = useStudioData()
   const selection = useStudio((s) => s.selection)
   const toggleSelected = useStudio((s) => s.toggleSelected)
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
@@ -390,11 +386,10 @@ function GroupedRows({
           shownRows.map((row) => (
             <SectionRow
               key={row.id}
-              row={row}
+              section={row.original}
               index={(index += 1)}
               columns={columns}
               selected={selection.has(row.id)}
-              section={sectionById.get(row.id)}
             />
           ))}
         {open && leaves.length > shownRows.length && (
@@ -407,66 +402,6 @@ function GroupedRows({
       </Fragment>
     )
   })
-}
-
-/** One section's row (Figma TableRow, `6:379`). */
-function SectionRow({
-  row,
-  index,
-  columns,
-  selected,
-  section,
-}: {
-  row: Row<typeof features, ListedSection>
-  index: number
-  columns: readonly TableColumn[]
-  selected: boolean
-  section: ListedSection | undefined
-}) {
-  const w = useWords()
-  const ctx = useColumnContext()
-  const goTo = useGoToSection()
-  const s = row.original
-  return (
-    <tr
-      aria-selected={selected}
-      className={cn(selected ? "bg-primary-subtle" : "hover:bg-hover")}
-    >
-      <Cell kind="index" value={String(index)} />
-      {columns.map((c) =>
-        c.name ? (
-          <Cell
-            key={c.id}
-            kind="name"
-            value={c.text(s, ctx)}
-            label={`Go to ${c.text(s, ctx) ?? s.code} on the map`}
-            onClick={section ? () => goTo(section) : undefined}
-          />
-        ) : (
-          <Cell
-            key={c.id}
-            value={c.text(s, ctx)}
-            proposals={c.proposals?.(s, w) ?? 0}
-          />
-        )
-      )}
-    </tr>
-  )
-}
-
-/**
- * A section's name, clicked: that one section is selected, Details shows
- * it, the right panel opens and the map goes to it.
- */
-function useGoToSection() {
-  const { show } = useRegions()
-  return (section: ListedSection) => {
-    const s = useStudio.getState()
-    s.selectSection(section.id)
-    s.setClicked({ kind: "section", id: section.id })
-    s.requestFit(geometryBounds(section.geometry))
-    show("right")
-  }
 }
 
 /** Nothing passes (Figma Table / nothing matches, `13:1506`). */
