@@ -1,4 +1,6 @@
+import dataclasses
 import json
+import re
 
 import pytest
 
@@ -313,3 +315,55 @@ def test_a_search_may_name_the_towns_near_its_line_and_no_others():
     assert {"Tribbey", "Wewoka"} <= set(towns)
     assert "Cañon City" not in towns
     assert _towns_near(world, set()) == []
+
+
+# Scenarios and expected sources ---------------------------------------------------------
+
+
+def _first_case(**changes):
+    return dataclasses.replace(load(["B01"])[0], **changes)
+
+
+def test_a_case_with_no_scenario_is_refused_by_name():
+    from evals.cases import _check
+
+    with pytest.raises(AssertionError, match="B01-001 names no scenario"):
+        _check(_first_case(scenario=None))
+    with pytest.raises(AssertionError, match="B01-001 names no scenario"):
+        _check(_first_case(scenario=37))
+
+
+def test_a_case_with_an_unknown_source_word_is_refused_by_name():
+    from evals.cases import _check
+
+    with pytest.raises(AssertionError, match="B01-001 expects a source that is not one: journal"):
+        _check(_first_case(sources=["store", "journal"]))
+    with pytest.raises(AssertionError, match="B01-001 does not say which sources"):
+        _check(_first_case(sources=None))
+
+
+def test_scenario_and_sources_are_not_in_a_recordings_key():
+    from evals.ask import _key
+
+    case = _first_case()
+    assert _key(dataclasses.replace(case, scenario=3, sources=["map"])) == _key(case)
+    assert _key(dataclasses.replace(case, world="wide")) != _key(case)
+
+
+def test_every_scenario_has_a_case_but_the_ones_still_waiting():
+    from evals.cases import SCENARIOS, WAITING
+
+    covered = {case.scenario for case in load()}
+    assert set(SCENARIOS) - covered == WAITING
+
+
+def test_the_readmes_table_counts_the_cases_under_each_scenario():
+    from collections import Counter
+    from pathlib import Path
+
+    from evals.cases import SCENARIOS
+
+    readme = (Path(__file__).parents[2] / "evals" / "README.md").read_text()
+    rows = re.findall(r"^\| (\d+) \|.*\| (\d+) \|$", readme, re.MULTILINE)
+    counted = Counter(case.scenario for case in load())
+    assert {int(n): int(count) for n, count in rows} == {n: counted[n] for n in SCENARIOS}
