@@ -63,21 +63,12 @@ const list = () => within(screen.getByRole("navigation", { name: "Network" }))
 
 /** Northgate selected whole, as on the map or in the table. */
 const selectNorthgate = () =>
-  act(() =>
-    useStudio.getState().selectPipeline(
-      "l-001",
-      electricity()
-        .sections.filter((s) => s.pipelineId === "l-001")
-        .map((s) => s.id)
-    )
-  )
-const menuOf = async (
-  user: ReturnType<typeof userEvent.setup>,
-  target: HTMLElement
-) => {
-  await user.pointer({ keys: "[MouseRight]", target })
-  return (await screen.findAllByRole("menuitem")).map((i) => i.textContent)
-}
+  act(() => useStudio.getState().selectPipeline("l-001", northgate()))
+const northgate = () =>
+  electricity()
+    .sections.filter((s) => s.pipelineId === "l-001")
+    .map((s) => s.id)
+const details = () => within(screen.getByRole("tabpanel", { name: "Details" }))
 const close = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(
     within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" })
@@ -96,13 +87,24 @@ describe("on electricity", () => {
     expect(gasWords()).toEqual([])
   })
 
-  it("changes a line through Edit line and Sections", async () => {
+  it("reads and edits a line in Details, and its windows, in its words", async () => {
     const user = await open()
-    // Edit line, from a claim of the line's own in the right panel.
-    selectNorthgate()
-    const own = screen.getByRole("group", { name: "Claims about Northgate" })
-    await menuOf(user, within(own).getAllByText("Name")[0].closest("div")!)
-    await user.click(screen.getByRole("menuitem", { name: "Edit" }))
+    // A line clicked in the left list: Details reads it, and its Owner
+    // edits in place.
+    await user.click(
+      list().getByRole("button", { name: "Northgate, 6 sections" })
+    )
+    expect(details().getByText("Line · 6 sections")).toBeVisible()
+    await user.click(details().getByRole("button", { name: /^Owner:/ }))
+    await user.click(details().getByRole("button", { name: "Edit" }))
+    expect(details().getByRole("textbox", { name: "Owner" })).toBeVisible()
+    expect(gasWords()).toEqual([])
+
+    // The Edit line window, as the Agent's edit offer opens it (the windows
+    // go in U21).
+    act(() =>
+      useStudio.getState().edit({ kind: "edit-pipeline", pipelineId: "l-001" })
+    )
     expect(
       await screen.findByRole("dialog", { name: "Edit line" })
     ).toBeVisible()
@@ -127,22 +129,19 @@ describe("on electricity", () => {
 
   it("makes a line, and moves sections to one, in those words", async () => {
     const user = await open()
-    selectNorthgate()
-    const section = await screen.findByRole("treeitem", {
-      name: /Northgate to Ferris/,
-    })
-    expect(await menuOf(user, section)).toEqual(
-      expect.arrayContaining(["Make line", "Add to a line"])
+    // The map's menu opens these windows (the windows go in U21).
+    act(() =>
+      useStudio.getState().edit({ kind: "make", sectionIds: northgate() })
     )
-    await user.click(screen.getByRole("menuitem", { name: "Make line" }))
     const make = await screen.findByRole("dialog", { name: "Make line" })
     expect(make).toHaveTextContent("are in other lines and will leave them.")
     expect(make).toHaveTextContent("Will make a line of 6 sections")
     expect(gasWords()).toEqual([])
     await close(user)
 
-    await menuOf(user, section)
-    await user.click(screen.getByRole("menuitem", { name: "Add to a line" }))
+    act(() =>
+      useStudio.getState().edit({ kind: "move", sectionIds: northgate() })
+    )
     const move = await screen.findByRole("dialog")
     expect(move).toHaveTextContent("A section is in one line at a time.")
     expect(
@@ -153,29 +152,18 @@ describe("on electricity", () => {
 
   it("edits Voltage where natural gas edits Diameter", async () => {
     const user = await open()
-    selectNorthgate()
-    const section = await screen.findByRole("treeitem", {
-      name: /Northgate to Ferris/,
-    })
-    await menuOf(user, section)
-    await user.click(screen.getByRole("menuitem", { name: /^Edit selected/ }))
-    const edit = await screen.findByRole("dialog")
-    expect(within(edit).getByText("Voltage")).toBeVisible()
+    act(() => useStudio.getState().selectSection("e-0001"))
+    await user.click(details().getByRole("button", { name: /^Voltage:/ }))
+    await user.click(details().getByRole("button", { name: "Edit" }))
+    expect(details().getByRole("textbox", { name: "Voltage" })).toBeVisible()
     expect(gasWords()).toEqual([])
   })
 
-  it("says which line a section is in, in the fact window", async () => {
-    const user = await open()
-    selectNorthgate()
-    await user.click(
-      await screen.findByRole("treeitem", { name: /Northgate to Ferris/ })
-    )
-    act(() => useStudio.getState().openCitation("e-0001", "Pipeline"))
-    const window = await screen.findByRole("dialog")
-    expect(window).toHaveTextContent("Line: Northgate")
-    expect(window).toHaveTextContent(
-      "A person confirmed that this section is part of the line."
-    )
+  it("says which line a section is in, in Details", async () => {
+    await open()
+    act(() => useStudio.getState().selectSection("e-0001"))
+    const row = details().getByText("Line").parentElement!
+    expect(within(row).getByRole("button", { name: "Northgate" })).toBeVisible()
     expect(gasWords()).toEqual([])
   })
 
@@ -206,18 +194,5 @@ describe("on electricity", () => {
       "Unnamed electricity section"
     )
     expect(gasWords()).toEqual([])
-  })
-
-  it("says how sure the tool is of a proposed line, beside its name", async () => {
-    await open()
-    // The sections a tool proposes for one line, selected together.
-    const proposed = electricity()
-      .sections.filter((s) =>
-        s.proposedMemberships?.some((m) => m.pipelineId === "l-031")
-      )
-      .map((s) => s.id)
-    act(() => useStudio.getState().select(proposed))
-    expect(await screen.findByText("Scores 0.84 to 0.90")).toBeVisible()
-    expect(screen.getByText("2 of 2 selected")).toBeVisible()
   })
 })
