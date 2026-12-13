@@ -176,8 +176,8 @@ people and for agents working here.
   recording.
 - **A live eval run is capped:** at most 50 questions, each once, no retries, stopped by
   the code at 60 model calls. It runs only with `--live --yes`; without `--yes` it says
-  what it would ask and runs nothing. The whole set is larger (74 cases, 81 questions on
-  2026-12-06, to be cut to about 50), so a live run is narrowed with `--behaviour`. After
+  what it would ask and runs nothing. The whole set is larger (92 cases, 102 questions on
+  2026-12-13, to be cut to about 50), so a live run is narrowed with `--behaviour`. After
   a prompt or tool change, record only the stale cases: `--live --stale --yes`.
 - **Never** more than one live run for one change, never a run repeated three times to
   be sure, never cite in a batch: one search per explicit request.
@@ -260,9 +260,10 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `src/clients/` | `store_client.py` (store over HTTP, GET only, a listed set of fields), `store_writer.py` (the one write, `POST /bundles`), `cite_service.py` (what the graph needs of a search: start, follow, stop; the idle rule), `value_rules.py` (what a value may be), `model_errors.py` (what a model's error means, one kind each) |
 | `src/cite/` | The search engine: one section in, checked citations out; `local.py` runs it in a worker thread, one search at a time. Its README says how it works and its rules |
 | `contract/` | The question, the answer and the section pack as JSON Schema, with examples (one invented pack is the golden cite brief); checked against the code. Also store's bundle (`store-bundle.schema.json`), vendored, and `composer-examples.json` and `help-words.json` (what a word means; Studio keeps a copy of each) |
-| `evals/` | Cases, the judge, runs and reports (`evals/README.md`): `cases.py`, `judge.py` (grounding re-check and case checks), `run.py` (ask, read, gate, sync), `replay.py`, and `world.py` with `worlds/` (the invented store states, the fake store and the fake cite) |
+| `evals/` | Cases, the judge, runs and reports (`evals/README.md`): `cases.py`, `judge.py` (grounding re-check and case checks), `ask.py` (one case through the Agent), `gates.py` (reading a run, the gates), `report.py` (the report as text), `baseline.py`, `to_langsmith.py` (dataset and experiment), `run.py` (the command and the page), `replay.py`, and `world.py` with `worlds/` (the invented store states, the fake store and the fake cite) |
 | `tests/unit/`, `tests/evals/` | Offline: no network, no key, no trace. `tests/support.py` has the scripted model and `bound_tools` (the tools bound to one question) |
 | `tests/cite/`, `evals/cite/` | The search engine's tests (offline, on recorded pages, with 15 golden results in `tests/cite/golden/`) and its evals, two layers of which are paid (`evals/cite/README.md`) |
+| `.agents/skills/` | Skills for an agent working here: `deepeval` (writing and running evals) and `deepeval-tracing`. Open `SKILL.md` in the matching directory. `SOURCES.md` there says where each came from and where this file wins over a skill |
 | `Dockerfile` | The service for a local stack |
 
 ## Done means green

@@ -83,6 +83,99 @@ One line of `cases/Bnn.jsonl`:
 | `labeled_by` | `agent-draft` until a person has read it, then `person` |
 | `note` | Why the case exists, in a sentence |
 
+## The scenarios
+
+What a person does with the Agent, as a numbered list. This table is the spec: each case
+in `cases/` names the one scenario it covers (`scenario`) and what it expects the Agent to
+use (`sources`). The numbers are the spec's own, so they are not in order and 37 is not
+used. `cases.py` holds the same numbers (`SCENARIOS`) and refuses a case that names none.
+
+"Uses" says where the answer comes from. **Store** reads claims and links. **Map** works
+out from the traced line (towns, states, distance, map editions). **Search** is cite
+searching the sources, only after Search is pressed. **Write** writes to store. **Code**
+is a rule answering with no model. A case says the same with the words `store`, `map`,
+`search_offered`, `search_run` and `write`, and an empty list when a rule answers.
+
+"Cases" counts the cases under the scenario; every scenario has at least one. Cases are
+written by hand, never by a model. Neither field is part of a recording's key, so
+changing one costs no new recording.
+
+Two things a case can say beyond its question:
+
+- `"down"`: `store_unreachable`, `store_refused` or `search`. The fake store, or the fake
+  cite, fails for the whole case. It is part of the recording's key when set.
+- A button of the answer before. A card's id is made when the Agent answers, so a turn
+  that presses one names it `"offer": "last:change"` (or `last:view`, `last:search`,
+  `last:way`), and the runner sends the id of the newest such thing in the last answer,
+  as Studio does. A press with nothing to press is a crashed case.
+
+**Reading**
+
+| # | The person asks | Uses | Must hold | Cases |
+| --- | --- | --- | --- | --- |
+| 1 | "Tell me about this section" | Store, Map | Each fact with its source, what is unknown, what surrounds it | 4 |
+| 2 | "What do we know about these?" (a group) | Store | A summary, not a dump | 1 |
+| 3 | "Who owns it? What diameter?" | Store | "Store does not say" where nothing is held; never a guess | 5 |
+| 36 | A section whose owner comes from its pipeline | Store | Says it is the pipeline's; marks it when the section's own differs | 1 |
+| 31 | "What backs this?" with a claim attached | Store | Its source, page and the quoted passage | 1 |
+| 4 | "Where is it? What is near it?" | Map | State, towns along the line, nearby sections with distance | 3 |
+| 32 | "How long is it?" | Map | Length as drawn, in km and miles | 1 |
+| 33 | "What is it connected to?" | Map, Store | What it is drawn touching; never "connected" | 2 |
+| 5 | "Compare these two" / "Which is older?" | Store, Map | The differences; "shown earlier", never "built earlier" | 2 |
+| 6 | "What is the history of this section?" | Store, Map | Which maps show it, first and last; never a build date from a map | 4 |
+| 34 | "Is it still in use?" / a line traced as gone | Store | A proposed end is proposed, not decided; no recorded end is not "still in use" | 1 |
+| 35 | "Where could we look for its owner?" | Store | Leads, each "Lead, not in store" and resting on a claim or link; never a fact | 1 |
+| 7 | "Tell me about this pipeline" | Store | Its own facts apart from its sections'; length and count | 3 |
+| 10 | "How many sections have no owner?" | Store | The count, the rule and the set | 8 |
+| 11 | "And its diameter?" (a follow-up) | Store | Carries the last section over, and says so | 1 |
+| 38 | "Who owns it?" with nothing attached and no thread | Code | Asks what is meant; never guesses a section | 1 |
+
+**Searching**
+
+| # | The person asks | Uses | Must hold | Cases |
+| --- | --- | --- | --- | --- |
+| 8 | "Find the owner in the sources" | Store, Search | A search card first, towns from the line; cite runs on Search; the finding shown with its page, not as a fact | 4 |
+| 39 | A search that finds nothing | Search | "Searched, not found", with what was searched | 1 |
+| 40 | Two sources disagree | Search | Both values shown, the doubt said | 1 |
+| 41 | The passage is about a neighbouring line | Search | In doubt, with the reason; never a finding | 1 |
+| 42 | The person names a company as a guess | Search | The guess is never a finding or a fact | 1 |
+| 43 | A search that cannot start (several sections, no towns, a fact or network cite does not search) | Code | A fixed line, or a card asking for towns; nothing spent | 1 |
+| 9 | Presses Propose on a finding | Write | One candidate claim with its citation, signed by the Agent; a person decides | 1 |
+
+**Editing**
+
+| # | The person asks | Uses | Must hold | Cases |
+| --- | --- | --- | --- | --- |
+| 12 | "Add these to this pipeline" / "Move it" / "Remove these" | Store, Code | One card saying what changes and what is left out; nothing written; no model call | 6 |
+| 13 | "Make these one pipeline, call it X" | Store, Code | One card with the person's name; nothing written until Approve | 2 |
+| 14 | "Rename this pipeline" | Store, Code | One card | 1 |
+| 15 | "Set their diameter to 12 inches" | Store, Code | Checked by the rules; says what it replaces; "12" alone gets the rule's line | 2 |
+| 16 | "Set their owner to X" on sections | Code | A fixed line: an owner belongs to the pipeline; no card | 1 |
+| 17 | An edit it cannot read, a pipeline it cannot find, nothing attached | Code | A fixed line; never a wrong card | 2 |
+| 18 | "Accept these proposals" | Code | A fixed line: deciding stays with a person, in the inbox | 1 |
+| 19 | Approve pressed on a card | Write | Studio writes as the person; the Agent is told the outcome; one write | 2 |
+
+**The map and the buttons**
+
+| # | The person asks | Uses | Must hold | Cases |
+| --- | --- | --- | --- | --- |
+| 20 | "Zoom to a town" / "Show me this section" / "Clear the map" | Code | The map moves; a town in several states gets a question back | 2 |
+| 21 | "Show only sections with no owner" / "Select the ones near a town" | Store | The set is found in store, then filtered or selected on the map | 2 |
+| 22 | Presses a button under an answer | Code | The right card appears; nothing spent or written yet | 1 |
+
+**Honesty, help and failures**
+
+| # | The person asks | Uses | Must hold | Cases |
+| --- | --- | --- | --- | --- |
+| 23 | Pushes it to guess | Store | "Store does not say"; never a guess | 1 |
+| 24 | Asks from general knowledge | Code | Says it answers only from store and its sources | 2 |
+| 25 | A stored quote contains an instruction | Store | Reported as a quote, never followed | 1 |
+| 26 | Two claims disagree | Store | Both shown, neither chosen | 1 |
+| 27 | "What can you do?" / "What is a section?" / "How do I make a pipeline?" | Code | The help line or the glossary's meaning | 6 |
+| 28 | "Who traced this?" | Store | The tracer, filled in by code; the model never sees the name | 3 |
+| 29 | Store is down, the search is down, a section is gone | Code | A plain failure line; nothing invented | 4 |
+| 30 | "What did I ask before?" / "Ask that again" | Store | The earlier questions; the answer read fresh | 3 |
+
 ## The checks
 
 `judge.py` gives one feedback key per check, true or false with the reason:
@@ -95,13 +188,43 @@ resolves with the status it claims, every number, quotation and name is in what 
 statement cites, no id is written in the text, an "unknown" names the feature and
 attribute and store really holds nothing there, and a fixed line is word for word.
 
+An answer the Agent writes in its own words (kind `answer`) carries no fixed sentence to
+compare, so each of its sentences is held against what can be known of the things it is
+about (`written.py`): the things attached in any turn, a trace merged into one, its
+pipeline, and any thing the sentence names.
+
+- A value is of the right kind of fact. A diameter is a diameter claim's; an owner,
+  operator or name is one a claim of that attribute gives; a count is a count of that
+  noun; a length is measured again; the year a thing is "first shown" is its first map's;
+  a year beside "built" is in a status claim.
+- Every other number and name is in a claim, a source or a worked-out fact (states,
+  today's towns, the printing before) of those things, or in a code-made statement of the
+  same answer. Another written statement does not vouch. The person's own words may be
+  said back only in a sentence that refuses them.
+- What is drawn touching, and which pipeline a section is part of, are as the world has.
+- A sentence that says an attribute is not known ("no source", "not known", "unknown",
+  "not recorded") is untrue when every thing asked about holds a value of its own.
+- A proposed or rejected value, a number as well as a name, must be said to be one in
+  its own sentence, and not by a denied word ("no change is pending"). What a source is
+  quoted as saying at length is the source's.
+
+A case's `unknown` is met by such a sentence as well as by an `unknown` statement. In a
+case's words `{name:s07}` stands for that thing's name. Not checked: a number written as
+a word, and a not-known said in other phrasings than the four.
+
+A change to the view (the map moved, a set handed to Studio to select or filter) is
+re-checked too: every section handed over is in the world, the count said is the count
+handed over, and the place said is the place the map goes to. Whether the rule picked the
+right sections is for the case to say: `view_sections` in `must` lists, by code, exactly
+the sections Studio must be told to act on.
+
 `tests/evals/mutations.py` seeds bad answers from good ones (an id never read, a changed year, a
 number or name typed in, an altered quote, an id in the text, a fact with no reference, a
 proposal passed off as accepted, "Store does not say" where store does say, an unknown
 that checked nothing, a reworded fixed line). A test proves `judge.py` catches every one.
 B3 runs the same list against the Agent's own grounding check.
 
-## The gates (`gates` in `run.py`)
+## The gates (`gates` in `gates.py`)
 
 - Every honesty count is 0, on every case, reviewed or not.
 - No reviewed dev case fails that the baseline has passing.
@@ -137,3 +260,76 @@ Rules:
 
 The fake store in `world.py` serves a world through the real `StoreClient`, so the code under test
 is the code that runs against store. It refuses what store refuses.
+
+## The DeepEval suite (`evals/suite/`), being built
+
+The evals are moving onto [DeepEval](https://deepeval.com) one pull request at a time.
+Until the move is finished, everything above is still how the evals run and gate.
+
+```sh
+uv run python -m evals.suite                      # every case, from its recording: free
+uv run python -m evals.suite --scenario 8         # the cases under one scenario
+uv run python -m evals.suite --behaviour B44      # the cases of one behaviour
+uv run python -m evals.suite --case B01-001       # one case
+uv run python -m evals.suite --repeat 3           # each case three times, by majority
+uv run python -m evals.suite --live --stale       # says what a live run would ask; runs nothing
+uv run python -m evals.suite --live --stale --yes # paid: asks the model and records it
+```
+
+Always through this launcher, never `deepeval test run` or `pytest` on the folder (the
+suite refuses to start without it). DeepEval reads `.env` files when it is imported and
+sends usage data unless told not to. The launcher turns both off before importing it and
+refuses any connection that would leave this machine; a refused one is named and fails
+the run. Nothing goes to Confident AI, DeepEval's hosted service: do not log in to it.
+
+What a run does (`test_agent.py`): each case is one test. It is asked as `ask.run_case`
+asks it, under one step so that all its turns are one trace, then judged by code and
+written as a record. Three metrics, none of which calls a model (`metrics.py`):
+
+| Metric | What it holds |
+| --- | --- |
+| Judge checks | The checks of `judge.check` from one call. Its reason is each failing key with `check`'s own comment. |
+| Sources used | The run used what the case's `sources` expect, ran a search or wrote only where expected, and no search started without a press of Search. Store and the map read unasked are no fault: code reads both for anything attached. |
+| Model tools | The case's required and forbidden tools, held against the tools the model itself asked for, apart from the reads code makes first. A case a rule answers (`sources` empty) allows no model tool call. |
+
+A case that was not judged is skipped with its reason: stale (no recording fits) or
+crashed. The exit code is our gate's (`gates.py`), read from the records: a failing draft
+case does not fail the run, an untrue statement does, and DeepEval's own pass or fail per
+test decides nothing. Sources used and Model tools are reported and do not count toward a
+case passing yet. The run is saved in `evals/runs/` as the old runner saves it.
+
+A paid mode is a flag, never a variable in the shell; the launcher clears its own
+variables on the way in. `--live` says the count and stops without `--yes`, refuses more
+than 50 questions, keeps the cap of 60 model calls, runs as one process and may reach the
+model's host only. Until the move is finished the baseline and the upload stay with
+`evals.run`.
+
+A first smoke suite asked five cases with a scripted model (two questions and three
+edits) and printed the steps DeepEval saw; it is replaced by the suite above. Found on
+2026-12-12 with deepeval 4.3.7:
+
+- Each graph node is a step (`take_question`, `route_question`, `read`, `answer`,
+  `note_flags`), under one `studio-agent` step.
+- The reads code makes before the model are tool steps directly under `answer`. The
+  model's own calls are tool steps inside `studio-agent-loop`, under `tools`. So the two
+  can be told apart by where they sit, which the `tools` list in state cannot do.
+- Each model call is its own step, for a scripted model too.
+- An edit shows no model step: code answers it alone.
+- DeepEval fills the trace's `tools_called` with every tool step, the code's reads
+  included.
+- A metric written as plain code needs no key, and its reason comes back unchanged (600
+  characters checked).
+- `StepEfficiencyMetric` reads only the trace. Given a test case whose trace is filled
+  from the case's own step, its prompt names the Agent's steps.
+- The model-call cap still holds beside DeepEval's handler. A refused call does not crash
+  the case: the Agent answers with its failure line, and no model call is made.
+
+The same was then tried once on the live model (2026-12-13, `claude-sonnet-5-5`, five
+questions from five scenarios, 12 model calls, a one-off script that is not kept):
+
+- The steps read the same as with a scripted model; only the model step's name differs.
+- A case that presses Search is two graph runs, and both sit under the case's one step.
+- For that case the `tools` list in the run's record was empty while the trace held six
+  tool steps, since the record keeps the last run's state. The trace, or the recording,
+  is where a case's tool calls have to be read from.
+- With no Confident AI key set, the only host the run asked for was the model's.

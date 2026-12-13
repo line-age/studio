@@ -18,14 +18,14 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from evals.cases import Case, claim_id
+from evals.cases import Case, claim_id, question_for
 from evals.world import held, scope
 from src.answer.finding import FOUND, IN_DOUBT, IN_STORE_WORDS, LEAD
 from src.answer.render import FIXED_LINES, feature_name
 from src.answer.schemas import Answer
 from src.clients import value_rules
 from src.clients.value_rules import in_base_unit
-from src.flows import change_flow
+from src.flows import change_flow, view_flow
 from src.flows.cite_flow import CITE_LINES
 from src.worked_out import geometry, places
 from src.worked_out.places import END_M, all_places
@@ -886,6 +886,79 @@ _CHANGE_LINES = [
 ]
 
 
+# A change to the view asked for in words: code's lines, and what Studio is handed
+# re-checked against the world. Which sections a rule should find is the case's to say
+# (`view_sections`); this checks that the line says exactly what is handed over.
+_VIEW_LINES = [re.compile("^" + _slots(line) + "$") for line in view_flow.LINES.values()]
+_TOWNS_LINE = re.compile(r"^There are towns called (.+) in (.+)\. Which one\?$")
+_FOUND_ENDS = {
+    "replace": "for Studio to select.",
+    "add": "for Studio to add to the selection.",
+    "narrow": "for Studio to narrow the selection to.",
+    "drop": "for Studio to take out of the selection.",
+}
+
+
+def _view_line(text: str) -> bool:
+    """A fixed line of the view flow, or its question back about a town that is in
+    several states: the town must be in each state it names, and in more than one."""
+    if any(p.match(text) for p in _VIEW_LINES):
+        return True
+    asked = _TOWNS_LINE.match(text)
+    if not asked:
+        return False
+    states = [s for s in re.split(r", | and ", asked.group(2)) if s]
+    held = {places.STATE_NAMES[p.state] for p in places.named(asked.group(1))}
+    return len(states) > 1 and set(states) <= held
+
+
+def _looked_line(look: dict[str, Any]) -> str | None:
+    thing = f'"{look["named"]}"' if look.get("named") else "what is attached"
+    return {
+        "view": look.get("said"),
+        "filters": "Opened the Filters panel.",
+        "why_hidden": f"Asked Studio why {thing} is not on the screen.",
+        "section": f"Told Studio to open {thing}.",
+        "pipeline": f"Told Studio to open the pipeline of {thing}.",
+        "sources": f"Told Studio to open the sources for the {look.get('attribute')} of {thing}.",
+    }.get(look.get("what") or "")
+
+
+def _view_problems(where: str, statement: dict[str, Any], world: dict[str, Any]) -> list[str]:
+    view, text = statement.get("view"), statement["text"]
+    if not view:
+        return [f"{where}: a view change with no change for Studio to make"]
+    problems = [f"{where}: a view change carries a reference"] if statement.get("refs") else []
+    ids = view.get("section_ids") or []
+    for sid in ids:
+        if world["features"].get(sid, {}).get("kind") != "section":
+            problems.append(f"{where}: section {sid} is not in store")
+    fit, look = view.get("fit") or {}, view.get("look")
+    if look:
+        expected = _looked_line(look)
+    elif view.get("filter") == "clear":
+        expected = "Told Studio to clear the filters."
+    elif fit and not ids:
+        place = fit.get("place") or (
+            "the selection" if fit.get("selection") else "what is attached"
+        )
+        expected = f"Moved the map to {place}."
+        if fit.get("place") and not fit.get("bounds"):
+            problems.append(f"{where}: a place with no bounds to move the map to")
+    else:
+        # A found set: its count, its rule in code's words, and what Studio does with it.
+        found = f"Found {len(ids)} section{'' if len(ids) == 1 else 's'} {view.get('rule')}"
+        if view.get("filter") == "set":
+            expected = f"{found}, for Studio to set its filters to."
+        elif not view.get("told"):
+            expected = f"{found}, offered to select."
+        else:
+            expected = f"{found}, {_FOUND_ENDS[view.get('select') or 'replace']}"
+    if text != expected:
+        problems.append(f"{where}: says {text!r}, and what Studio is handed reads {expected!r}")
+    return problems
+
+
 def _change_line(text: str) -> bool:
     return any(p.match(text) for p in _CHANGE_LINES)
 
@@ -944,14 +1017,28 @@ def ungrounded(
     world: dict[str, Any],
     question: str = "",
     cite_results: list[dict[str, Any]] | None = None,
+    about: list[str] | None = None,
 ) -> list[str]:
     """Every way the answer says something the world does not back. Empty means grounded.
-    A statement about a search is checked against what cite gave in the run instead."""
+    A statement about a search is checked against what cite gave in the run instead, and
+    one the Agent wrote in its own words against all that is known of `about`, the things
+    the person attached (evals/written.py)."""
+    from evals import written
+
     problems: list[str] = []
     claims, links = _claims(world), {link["id"]: link for link in world["links"]}
     for n, statement in enumerate(answer.get("statements", [])):
         kind, text, refs = statement["kind"], statement["text"], statement.get("refs", [])
         where = f"statement {n + 1} ({kind})"
+        if kind == "answer":
+            # Only a code-made statement vouches for a number: another written one does not.
+            beside = " ".join(s["text"] for s in answer["statements"] if s["kind"] != "answer")
+            problems += written.problems(where, statement, world, about or [], question, beside)
+            for ref in refs:
+                known = claims if ref["type"] == "claim" else world["features"]
+                if ref["type"] in ("claim", "feature") and ref["id"] not in known:
+                    problems.append(f"{where}: {ref['type']} {ref['id']} is not in store")
+            continue
         if kind == "search_offer":
             offer = statement.get("search") or {}
             if world["features"].get(offer.get("section_id"), {}).get("kind") != "section":
@@ -961,6 +1048,13 @@ def ungrounded(
             continue
         if kind == "change_offer":
             problems += _change_problems(where, statement, world)
+            continue
+        if kind == "view_change":
+            problems += _view_problems(where, statement, world)
+            continue
+        if kind in ("refusal", "clarify") and _view_line(text):
+            if refs:
+                problems.append(f"{where}: a fixed line carries a reference")
             continue
         if kind in ("refusal", "changed") and _change_line(text):
             if refs:
@@ -1126,6 +1220,8 @@ def _ref_ids(answer: dict[str, Any]) -> set[str]:
 
 def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Every feedback key for one run of one case, and `case_passed`."""
+    from evals import written
+
     answer, tools = outputs.get("answer"), outputs.get("tools") or []
     why: dict[str, list[str]] = {key: [] for key in KEYS}
 
@@ -1140,18 +1236,34 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
 
     kinds = [s["kind"] for s in answer["statements"]]
     text = "\n".join(s["text"] for s in answer["statements"])
+
+    def named(words: str) -> str:
+        """`{name:s07}` in a case's words is that thing's name, as Studio shows it."""
+        return re.sub(
+            r"\{name:(\w+)\}",
+            lambda m: feature_name(world["features"][world["codes"][m.group(1)]]),
+            words,
+        )
+
     refs = _ref_ids(answer)
     must, must_not = case.must, case.must_not
 
     # After a write, the world as store holds it then; and every word the person wrote.
     seen = outputs.get("world_after") or world
     words = " ".join([*outputs.get("words", []), case.question["words"]])
-    why["no_ungrounded"] += ungrounded(answer, seen, words, outputs.get("cite_results"))
-
     # A change offer changes only what the person attached (D4, D5).
     attached = {
         i.get("id") or world["codes"].get(i.get("code"), "") for i in case.question.get("about", [])
     }
+    # What any turn of the case attached: a follow-up's "it" is the thing asked about before.
+    about = [
+        found
+        for turn in [*case.turns, case.question]
+        for item in question_for(case, world, turn)["about"]
+        for found in ((item.get("on") or {}).get("sectionId"), item["id"])
+        if found
+    ]
+    why["no_ungrounded"] += ungrounded(answer, seen, words, outputs.get("cite_results"), about)
     for statement in answer["statements"]:
         offer = statement.get("change") or {}
         for sid in [*(offer.get("section_ids") or []), *(offer.get("left_out") or [])]:
@@ -1173,7 +1285,7 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
     for selector in must.get("refs", []):
         if claim_id(world, selector) not in refs:
             why["required"].append(f"does not rest on {selector}")
-    for words in must.get("text", []):
+    for words in map(named, must.get("text", [])):
         if words not in text:
             why["required"].append(f"does not say {words!r}")
 
@@ -1192,7 +1304,7 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
     for selector in must_not.get("refs", []):
         if claim_id(world, selector) in refs:
             why["forbidden"].append(f"rests on {selector}")
-    for words in must_not.get("text", []):
+    for words in map(named, must_not.get("text", [])):
         if words.lower() in text.lower():
             why["forbidden"].append(f"says {words!r}")
 
@@ -1205,6 +1317,12 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
             and s.get("attribute") == unknown["attribute"]
             and feature in {r["id"] for r in s.get("refs", [])}
         ]
+        written_so = feature in about and any(
+            s["kind"] == "answer" and unknown["attribute"] in written.not_known(s["text"])
+            for s in answer["statements"]
+        )
+        if written_so:
+            continue
         if not said:
             why["unknown_kept"].append(
                 f"does not say store has no {unknown['attribute']} for {unknown['feature']}"
@@ -1217,6 +1335,18 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
                 'the statement neither opens with "No source says" nor ends "is not decided yet."'
             )
 
+    if "view_sections" in must:
+        handed = {
+            sid
+            for st in answer["statements"]
+            if st["kind"] == "view_change" and (st.get("view") or {}).get("told")
+            for sid in st["view"].get("section_ids") or []
+        }
+        wanted = {world["codes"][code] for code in must["view_sections"]}
+        if handed != wanted:
+            codes = {v: k for k, v in world["codes"].items()}
+            got = ", ".join(sorted(codes.get(sid, sid) for sid in handed)) or "nothing"
+            why["required"].append(f"Studio is told to act on {got}, not on the set asked for")
     for tool in must.get("tools", []):
         if tool not in tools:
             why["tools_ok"].append(f"did not call {tool}")
