@@ -1,5 +1,21 @@
 # AGENTS.md: Lineage Studio frontend
 
+> **Redesign in progress on this branch** (line-age/studio#86). The issue and the
+> redesign Figma file `JKCKbCn6zXgauIJMBfSC4I` win over this file wherever they
+> disagree. Four regions with one job each: the Agent, a left list of sets, the map
+> with a table drawer, and a right panel with Details and History for the thing
+> clicked last. Rules below that the redesign overturns, until the sections are
+> rewritten and this note is removed:
+>
+> - "Every change opens a modal": changes happen in place (a table cell, a Details
+>   row) or, across several sections, in a waiting row in the Agent. No modals.
+> - The scope switch (All, Pipelines, Unplaced): the left list chooses the set.
+> - The Agent's action cards: the Agent speaks in done lines, waiting rows and one
+>   working line.
+> - The fact window: a fact's claims and sources show in Details and History.
+> - "Not designed means not built" is read against the redesign file, not the first
+>   Figma file.
+
 The web app for reviewing traced pipelines: a map desk where a person checks sections,
 attaches cited claims and decides on what the AI proposes. This directory is the React
 app. State as of 2026-11-13: the theme exported from Figma and one screen, **Studio**,
