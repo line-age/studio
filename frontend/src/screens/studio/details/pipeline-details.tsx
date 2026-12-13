@@ -18,6 +18,8 @@ import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
 import { ClaimsBlock } from "./claims-block"
 import { FactEdit } from "./fact-edit"
+import { factEditKind, usedValues } from "./fact-edit-kind"
+import { useFindSource } from "./find-source"
 import { GroupHead } from "./group-head"
 import { PipelineOnTheMap } from "./pipeline-on-the-map"
 import { PanelName } from "./panel-name"
@@ -34,7 +36,8 @@ const OWN = ["Owner", "Operator"]
  */
 export function PipelineDetails({ row }: { row: PipelineSummary }) {
   const w = useWords()
-  const { undoable } = useStudioData()
+  const { undoable, network } = useStudioData()
+  const findSource = useFindSource()
   const requestFit = useStudio((s) => s.requestFit)
   const [open, setOpen] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
@@ -72,6 +75,7 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
           key={attribute}
           label={attribute}
           initial={value ?? ""}
+          kind={factEditKind(attribute, w, usedValues(network, attribute))}
           errorOf={(text) => pipelineTypedError(attribute, text)}
           onSave={(text) => save(attribute, text)}
           onCancel={() => setEditing(null)}
@@ -101,6 +105,11 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
             setEditing(null)
             setOpen(isOpen ? null : attribute)
           }}
+          onFind={
+            pipeline
+              ? () => findSource({ kind: "pipeline", pipeline }, attribute)
+              : undefined
+          }
         />
         {isOpen && (
           <ClaimsBlock

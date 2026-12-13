@@ -135,7 +135,6 @@ describe("a question for the Agent", () => {
       "What is proposed here, and why?",
       "What surrounds this section?",
       "What could we look for here?",
-      "Find this in the sources",
     ])
   })
 })

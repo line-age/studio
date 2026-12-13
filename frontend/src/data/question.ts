@@ -324,6 +324,13 @@ export const STARTERS = {
   // What code works out around a section, and the leads it finds (Figma section 13).
   surrounds: "What surrounds this section?",
   lookFor: "What could we look for here?",
-  // Searches the journals with cite; the Agent asks for the towns first.
-  find: "Find this in the sources",
 } as const
+
+/**
+ * The question "Find a source" writes in the Agent's box for one fact of a
+ * section or a pipeline, named by its code: "Find a source for the
+ * Operator of P-017". Nothing is sent until the person sends it.
+ */
+export function findSourceWords(attribute: string, code: string): string {
+  return `Find a source for the ${attribute} of ${code}`
+}

@@ -91,8 +91,8 @@ describe("History", () => {
     )
     await user.click(panel("Details").getByRole("button", { name: "Edit" }))
     await user.type(
-      panel("Details").getByRole("textbox", { name: "Diameter" }),
-      "14 in{Enter}"
+      panel("Details").getByRole("spinbutton", { name: "Diameter" }),
+      "14{Enter}"
     )
     await screen.findByText("Set Diameter on Harlow to Brecken.")
     await user.click(screen.getByRole("tab", { name: "History" }))

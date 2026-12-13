@@ -1,20 +1,34 @@
+import { useState } from "react"
+
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { AttributeRow } from "@/components/attribute-row"
 import {
+  editableAttributes,
   firstSeenEditionId,
+  pipelineLabel,
   formatCount,
   lengthKm,
   unionBounds,
   geometryBounds,
   type ListedSection,
 } from "@/data/derive"
+import { valueWords } from "@/data/evidence"
 import { formatLength } from "@/data/section-facts"
+import { actionKey } from "@/data/store/write"
+import { dataSource } from "@/data/load-network"
+import { typedError, writableOnStore } from "@/data/store/write-edits"
 
+import { savedWords, useSaveSectionEdits } from "../panels/section-edits"
+import { toastSaved } from "../use-save-change"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
+import { FactEdit } from "./fact-edit"
+import { factEditKind, usedValues } from "./fact-edit-kind"
 import { GroupHead } from "./group-head"
+import { PipelineFactRow } from "./pipeline-fact-row"
+import { usePlace } from "./pipeline-pick"
 import { PanelName } from "./panel-name"
 
 /** "1 section", "38 sections". */
@@ -92,6 +106,125 @@ export function SectionsSummary({
 }
 
 /**
+ * What several selected sections can be changed to, all at once and in
+ * place: their pipeline (moved, taken out, or a new pipeline made of them)
+ * and each fact they can take, which saves on every one of them.
+ */
+function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
+  const w = useWords()
+  const { network } = useStudioData()
+  const place = usePlace()
+  const saveEdits = useSaveSectionEdits()
+  const [editing, setEditing] = useState<string | null>(null)
+  const ids = sections.map((s) => s.id)
+  const count = sectionsWords(sections.length)
+  const pipelineIds = new Set(sections.map((s) => s.pipelineId))
+  const allIn = pipelineIds.size === 1 ? [...pipelineIds][0] : undefined
+  const pipeline =
+    allIn != null ? network.pipelines.find((p) => p.id === allIn) : undefined
+  const valuesOf = (attribute: string) =>
+    new Set(
+      sections.map(
+        (s) => s.values.find((v) => v.attribute === attribute)?.value ?? null
+      )
+    )
+  // The facts a section's own Details edits, where every one can take them.
+  const can = editableAttributes([...sections])
+  const editable = [
+    ...(w.size ? [w.size.attribute] : []),
+    "First seen",
+    "Last seen",
+  ].filter(
+    (attribute) =>
+      can.includes(attribute) &&
+      (dataSource() !== "store" || writableOnStore(attribute))
+  )
+  const save = async (attribute: string, text: string) => {
+    const { undo, replaced } = await saveEdits(
+      ids,
+      [{ attribute, value: text }],
+      "",
+      actionKey()
+    )
+    setEditing(null)
+    toastSaved(savedWords(`Set ${attribute} on ${count}.`, replaced), undo, w)
+  }
+  return (
+    <GroupHead title="Attributes">
+      <PipelineFactRow
+        value={
+          pipeline ? (
+            <span className="type-label text-strong-foreground">
+              {pipelineLabel(pipeline)}
+            </span>
+          ) : allIn === null ? (
+            <span className="type-label text-muted-foreground">
+              In no {w.line}
+            </span>
+          ) : (
+            <span className="type-label text-muted-foreground">
+              {`${formatCount(pipelineIds.size)} ${w.lines}`}
+            </span>
+          )
+        }
+        current={allIn ?? null}
+        count={sections.length}
+        name={count}
+        onPick={(target) => {
+          const to =
+            target.kind === "pipeline"
+              ? network.pipelines.find((p) => p.id === target.pipelineId)
+              : undefined
+          void place(
+            ids,
+            target,
+            target.kind === "none"
+              ? `${count} in no ${w.line} now.`
+              : target.kind === "new"
+                ? target.name
+                  ? `Made the ${w.line} ${target.name} of ${count}.`
+                  : `Made a ${w.line} of ${count}.`
+                : `Moved ${count} to ${to ? pipelineLabel(to) : w.line}.`
+          )
+        }}
+      />
+      {editable.map((attribute) => {
+        const values = valuesOf(attribute)
+        const one = values.size === 1 ? [...values][0] : undefined
+        if (editing === attribute)
+          return (
+            <FactEdit
+              key={attribute}
+              label={attribute}
+              initial={one ? valueWords(attribute, one) : ""}
+              kind={factEditKind(attribute, w, usedValues(network, attribute))}
+              errorOf={(text) => typedError(attribute, text)}
+              onSave={(text) => save(attribute, text)}
+              onCancel={() => setEditing(null)}
+            />
+          )
+        return (
+          <AttributeRow
+            key={attribute}
+            label={attribute}
+            value={
+              one === undefined
+                ? "Mixed"
+                : one === null
+                  ? null
+                  : valueWords(attribute, one)
+            }
+            meta="Edit"
+            tone="action"
+            onOpen={() => setEditing(attribute)}
+          />
+        )
+      })}
+    </GroupHead>
+  )
+}
+
+/**
  * Details for a set of sections no one thing names: All sections,
  * Unplaced, or the selection (R15). Its name, how many it holds, then its
  * summary.
@@ -133,6 +266,9 @@ export function SetSummary({
           )
         }
       />
+      {kind === "Selection" && sections.length > 0 && (
+        <SelectionEdits sections={sections} />
+      )}
       <SectionsSummary
         title="Summary"
         sections={sections}
