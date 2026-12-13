@@ -42,8 +42,8 @@ def offline(refused: list[str]) -> Iterator[None]:
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    passed_on = args[args.index("--") + 1 :] if "--" in args else []
-    targets = args[: args.index("--")] if "--" in args else args
+    split = args.index("--") if "--" in args else len(args)
+    targets, passed_on = args[:split], args[split + 1 :]
     os.environ["DEEPEVAL_DISABLE_DOTENV"] = "1"
     os.environ["DEEPEVAL_TELEMETRY_OPT_OUT"] = "1"
     os.environ["AGENT_TRACING"] = "false"

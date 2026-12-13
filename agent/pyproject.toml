@@ -84,8 +84,9 @@ allow-star-arg-any = true
 # Read by name, not called: a pydantic model's or TypedDict's fields (its data
 # shape) and LangGraph state fields; the methods and attributes a framework
 # calls or reads by name (HTMLParser's handle_*, a chat model's _generate,
-# _llm_type, bind and bind_tools, a callback handler's on_*, a DeepEval metric's measure,
-# a_measure and is_successful, a DeepEval judge model's load_model and generate, an HTTP handler's do_GET and log_message, a server's
+# _llm_type, bind and bind_tools, a callback handler's on_*, a DeepEval metric's
+# measure, a_measure and is_successful, a DeepEval judge model's load_model and
+# generate, an HTTP handler's do_GET and log_message, a server's
 # request_queue_size).
 ignore-bodies-if-inherits-from = [
     "BaseModel",

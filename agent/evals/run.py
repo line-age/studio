@@ -77,8 +77,8 @@ def run_case(
 
     With a `budget` the model is called and what it said is recorded; without one the
     case is answered from its recording, and a case with none, or a stale one, is said
-    to be stale and not run. A `model` given here answers in the recording's place (the
-    eval suite's smoke tests script one), and `callbacks` watch every graph run.
+    to be stale and not run. A `model` given here answers in the recording's place, and
+    `callbacks` watch every graph run.
 
     A case that searches runs its turns on one thread, with the fake cite and a proposal
     client into the fake store; it is timed from its last question."""
@@ -112,8 +112,9 @@ def run_case(
         else:
             graph = build_graph(store=store.client(), model=model, cite=None, writer=None)
         config: RunnableConfig = {"configurable": {"thread_id": "case"}}
-        if recorder is not None or callbacks:
-            config["callbacks"] = [*([recorder] if recorder is not None else []), *callbacks]
+        watching = [*([recorder] if recorder is not None else []), *callbacks]
+        if watching:
+            config["callbacks"] = watching
         for n, turn in enumerate(case.turns, 1):
             graph.invoke({"messages": [_message(question_for(case, world, turn), n)]}, config)
         start = time.perf_counter()
