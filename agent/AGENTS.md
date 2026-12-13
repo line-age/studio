@@ -263,6 +263,7 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `evals/` | Cases, the judge, runs and reports (`evals/README.md`): `cases.py`, `judge.py` (grounding re-check and case checks), `run.py` (ask, read, gate, sync), `replay.py`, and `world.py` with `worlds/` (the invented store states, the fake store and the fake cite) |
 | `tests/unit/`, `tests/evals/` | Offline: no network, no key, no trace. `tests/support.py` has the scripted model and `bound_tools` (the tools bound to one question) |
 | `tests/cite/`, `evals/cite/` | The search engine's tests (offline, on recorded pages, with 15 golden results in `tests/cite/golden/`) and its evals, two layers of which are paid (`evals/cite/README.md`) |
+| `.agents/skills/` | Skills for an agent working here: `deepeval` (writing and running evals) and `deepeval-tracing`. Open `SKILL.md` in the matching directory. `SOURCES.md` there says where each came from and where this file wins over a skill |
 | `Dockerfile` | The service for a local stack |
 
 ## Done means green

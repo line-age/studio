@@ -26,11 +26,14 @@ import os
 import statistics
 import subprocess
 import time
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from html import escape
 from pathlib import Path
 from typing import Any
 
+from langchain_core.callbacks import BaseCallbackHandler
+from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableConfig
 
@@ -63,12 +66,19 @@ def _ready_offer(state: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
-def run_case(case: Case, budget: "replay.Budget | None" = None) -> dict[str, Any]:
+def run_case(
+    case: Case,
+    budget: "replay.Budget | None" = None,
+    *,
+    model: "BaseChatModel | None" = None,
+    callbacks: "Sequence[BaseCallbackHandler]" = (),
+) -> dict[str, Any]:
     """Ask one case's question of the Agent on its world. Returns what the checks read.
 
     With a `budget` the model is called and what it said is recorded; without one the
     case is answered from its recording, and a case with none, or a stale one, is said
-    to be stale and not run.
+    to be stale and not run. A `model` given here answers in the recording's place, and
+    `callbacks` watch every graph run.
 
     A case that searches runs its turns on one thread, with the fake cite and a proposal
     client into the fake store; it is timed from its last question."""
@@ -81,7 +91,8 @@ def run_case(case: Case, budget: "replay.Budget | None" = None) -> dict[str, Any
     cite = FakeCite(*case.cite, polls=1) if case.searches else None
     key = _key(case)
     recorder = replay.Recorder(budget) if budget is not None else None
-    model = None if budget is not None else replay.load(case.id, key)
+    if budget is None and model is None:
+        model = replay.load(case.id, key)
     if budget is None and model is None:
         return {
             "answer": None,
@@ -101,8 +112,9 @@ def run_case(case: Case, budget: "replay.Budget | None" = None) -> dict[str, Any
         else:
             graph = build_graph(store=store.client(), model=model, cite=None, writer=None)
         config: RunnableConfig = {"configurable": {"thread_id": "case"}}
-        if recorder is not None:
-            config["callbacks"] = [recorder]
+        watching = [*([recorder] if recorder is not None else []), *callbacks]
+        if watching:
+            config["callbacks"] = watching
         for n, turn in enumerate(case.turns, 1):
             graph.invoke({"messages": [_message(question_for(case, world, turn), n)]}, config)
         start = time.perf_counter()

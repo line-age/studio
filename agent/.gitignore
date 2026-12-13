@@ -19,3 +19,6 @@ __pycache__/
 
 # Every local eval run, as its numbers and as a report page (evals/run.py).
 evals/runs/
+
+# DeepEval's working folder: its last run and its cache.
+.deepeval/
