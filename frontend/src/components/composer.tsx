@@ -72,7 +72,7 @@ export function Composer({
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <form
-        className="flex flex-col gap-2.5 rounded-lg border border-border bg-input p-2.5 transition-shadow duration-100 focus-within:shadow-focus-ring"
+        className="flex flex-col gap-2.5 rounded-lg border border-border bg-input p-2.5 transition-shadow duration-100 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
         onSubmit={(event) => {
           event.preventDefault()
           if (empty || !onSend) return

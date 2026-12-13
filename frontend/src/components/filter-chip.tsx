@@ -33,7 +33,7 @@ export function FilterChip({
             render={
               <span
                 tabIndex={0}
-                className="truncate rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="truncate rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               />
             }
           >
@@ -50,7 +50,7 @@ export function FilterChip({
         type="button"
         aria-label={removeLabel}
         onClick={onRemove}
-        className="flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-100 hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid"
+        className="flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-100 hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <Icon name="close" className="size-2.5" />
       </button>

@@ -62,7 +62,7 @@ export function AttributeRow({
       <button
         type="button"
         onClick={onLink}
-        className="min-w-0 rounded-sm text-left type-label break-words text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-w-0 rounded-sm text-left type-label break-words text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         {value}
       </button>
@@ -103,7 +103,7 @@ export function AttributeRow({
               .filter(Boolean)
               .join(" ")}
             onClick={onOpen}
-            className="-my-1 -ml-1.75 flex min-h-6 min-w-0 flex-1 items-center gap-1.5 rounded-lg py-1 pl-1.75 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="-my-1 -ml-1.75 flex min-h-6 min-w-0 flex-1 items-center gap-1.5 rounded-lg py-1 pl-1.75 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             {body}
           </button>
@@ -114,7 +114,7 @@ export function AttributeRow({
           <button
             type="button"
             onClick={onMeta}
-            className="shrink-0 rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className="shrink-0 rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             {word}
           </button>

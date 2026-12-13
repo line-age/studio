@@ -324,7 +324,7 @@ export function DecisionCardLink({
   children: ReactNode
 }) {
   const className =
-    "rounded-sm type-ui-xs-medium text-link underline-offset-2 outline-none hover:underline focus-visible:shadow-focus-ring"
+    "rounded-sm type-ui-xs-medium text-link underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
   if (href)
     return (
       <a href={href} target="_blank" rel="noreferrer" className={className}>

@@ -111,7 +111,7 @@ export function DateField({
               disabled={disabled}
               autoFocus={autoFocus}
               aria-invalid={!!error}
-              className="flex h-control-xs w-full min-w-0 items-center justify-between gap-1.5 rounded-lg border border-transparent bg-input pr-1.5 pl-2 text-left type-label text-strong-foreground transition-colors outline-none focus-visible:border-ring focus-visible:bg-background disabled:cursor-not-allowed disabled:opacity-50 aria-expanded:border-ring aria-expanded:bg-background aria-invalid:border-destructive aria-invalid:bg-background"
+              className="flex h-control-xs w-full min-w-0 items-center justify-between gap-1.5 rounded-lg border border-transparent bg-input pr-1.5 pl-2 text-left type-label text-strong-foreground transition-colors outline-none focus-visible:bg-background disabled:cursor-not-allowed disabled:opacity-50 aria-expanded:border-ring aria-expanded:bg-background aria-invalid:border-destructive aria-invalid:bg-background"
             />
           }
         >
