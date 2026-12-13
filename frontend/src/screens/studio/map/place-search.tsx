@@ -13,7 +13,7 @@ type Found =
   | { status: "idle" }
   | { status: "searching" }
   | { status: "failed" }
-  | { status: "done"; places: Place[] }
+  | { status: "done"; query: string; places: Place[] }
 
 /**
  * The small search box beside the Search a place tile: typing searches
@@ -46,8 +46,9 @@ export function PlaceSearch({
       setFound({ status: "searching" })
       searchPlaces(trimmed, token, near(), abort.signal)
         .then((places) => {
+          if (abort.signal.aborted) return
           setActive(0)
-          setFound({ status: "done", places })
+          setFound({ status: "done", query: trimmed, places })
         })
         .catch(() => {
           if (!abort.signal.aborted) setFound({ status: "failed" })
@@ -61,7 +62,10 @@ export function PlaceSearch({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, trimmed])
 
-  const places = trimmed !== "" && found.status === "done" ? found.places : []
+  // Only the answer to what the box holds now: while a new search waits,
+  // the last one's places are not shown and cannot be picked.
+  const current = found.status === "done" && found.query === trimmed
+  const places = current ? found.places : []
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
@@ -85,7 +89,7 @@ export function PlaceSearch({
       ? null
       : found.status === "failed"
         ? "Couldn't search places. Try again in a moment."
-        : found.status === "done" && found.places.length === 0
+        : current && found.places.length === 0
           ? "No places found"
           : null
 

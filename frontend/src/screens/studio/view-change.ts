@@ -512,6 +512,20 @@ const called = (thing: { code: string; name: string | null }, wanted: string) =>
   (thing.name !== null && key(thing.name) === wanted)
 
 /**
+ * The group a choose or a style is about: the attached one by id, or the one
+ * whose code or name is the person's words.
+ */
+export function groupNamed(
+  pipelines: readonly Group[],
+  id: string | null | undefined,
+  named: string | null | undefined
+): Group | null {
+  if (id) return pipelines.find((p) => p.id === id) ?? null
+  const wanted = named ? key(named) : null
+  return wanted ? (pipelines.find((p) => called(p, wanted)) ?? null) : null
+}
+
+/**
  * The section and the group a look is about: the attached one by id, or the
  * one whose code or name is the person's words. A section's group comes with
  * it, so "open the pipeline" of an attached section finds one.

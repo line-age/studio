@@ -270,7 +270,9 @@ export function useDetailLookup(currentOnly = false): DetailLookup {
  */
 export function ensureDetails(
   ids: readonly string[],
-  ms = 5000
+  ms = 5000,
+  /** None that is stale or failed, as `useDetailLookup(true)`. */
+  currentOnly = false
 ): Promise<DetailLookup> {
   requestDetails(ids, { urgent: true })
   const settled = (s: DetailState) =>
@@ -282,7 +284,7 @@ export function ensureDetails(
     const done = () => {
       unsubscribe()
       clearTimeout(timer)
-      resolve(lookupIn(useDetails.getState()))
+      resolve(lookupIn(useDetails.getState(), currentOnly))
     }
     const unsubscribe = useDetails.subscribe((s) => {
       if (settled(s)) done()

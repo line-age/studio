@@ -86,6 +86,25 @@ describe("the Agent changes what the screen shows", () => {
     expect(screen.getByText("Showing North line.")).toBeVisible()
   })
 
+  it("chooses a pipeline the person named, with nothing attached", async () => {
+    await show(
+      view({
+        choose: { kind: "pipeline", pipeline_id: null, named: "north line" },
+      })
+    )
+    expect(state().chosen).toEqual({ kind: "pipeline", id: "p-1" })
+    expect(screen.getByText("Showing North line.")).toBeVisible()
+  })
+
+  it("hides a pipeline the person named", async () => {
+    await show(
+      view({
+        style: { pipeline_id: null, named: "the North line", hidden: true },
+      })
+    )
+    expect([...state().hiddenPipelines]).toEqual(["p-1"])
+  })
+
   it("says so, and changes nothing, for a pipeline it does not hold", async () => {
     await show(view({ choose: { kind: "pipeline", pipeline_id: "p-404" } }))
     expect(state().chosen).toEqual({ kind: "all" })
@@ -97,6 +116,14 @@ describe("the Agent changes what the screen shows", () => {
     await show(view({ group: "first_seen" }))
     expect(state().group).toBe("first_seen")
     expect(screen.getByText("Grouped by First seen.")).toBeVisible()
+  })
+
+  it("says the table cannot group by a key it does not have", async () => {
+    await show(view({ group: "touches_pipeline" }))
+    expect(state().group).toBeNull()
+    expect(
+      screen.getByText("The table cannot group by touches pipeline.")
+    ).toBeVisible()
   })
 
   it("hides a pipeline on the map, and Undo shows it again", async () => {

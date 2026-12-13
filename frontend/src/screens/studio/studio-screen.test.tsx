@@ -192,7 +192,7 @@ describe("the search shortcut", () => {
 })
 
 describe("a shared link", () => {
-  it("opens on the same switch, status, filters and section", async () => {
+  it("opens on the same status, filters and section", async () => {
     window.history.replaceState(
       null,
       "",
@@ -205,12 +205,12 @@ describe("a shared link", () => {
     expect([...s.selection]).toEqual(["s-2"])
     expect(s.status).toBe("not-started")
     expect(s.unknownIn).toEqual(["Diameter"])
-    // The address stays as it was: nothing was lost on the way in, the
-    // edition filter that waits on Pipelines among it.
     expect(s.firstSeenEditions).toEqual(["ed-1937"])
-    // `v=0` is how Studio opens, and is left out once the address is written.
+    // `v=0` is how Studio opens, and the older switch (`sc`) is read past:
+    // both are left out once the address is written.
+    expect(s.scope).toBe("all")
     expect(window.location.search).toBe(
-      "?s=not-started&u=Diameter&fe=ed-1937&sc=pipelines&sel=s-2"
+      "?s=not-started&u=Diameter&fe=ed-1937&sel=s-2"
     )
   })
 

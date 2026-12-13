@@ -4,7 +4,11 @@ import {
   listWords,
   type SectionEdit,
 } from "@/data/derive"
-import { useDetailLookup, type DetailLookup } from "@/data/detail-store"
+import {
+  ensureDetails,
+  useDetailLookup,
+  type DetailLookup,
+} from "@/data/detail-store"
 import { allowsSeveral, entriesOf } from "@/data/facts"
 import { dataSource } from "@/data/load-network"
 import type { Network, Section } from "@/data/schema"
@@ -55,6 +59,17 @@ export function claimToReplace(
 }
 
 /**
+ * What an in-place edit of a section's fact opens with. A fact that holds
+ * several values at once (owners) is added to, never replaced, so its editor
+ * opens empty for one more: never the values joined, which would be saved
+ * back as one new value.
+ */
+export function editStart(attribute: string, shown: string | null): string {
+  const key = attributeStoreKey(attribute)
+  return key && allowsSeveral(key) ? "" : (shown ?? "")
+}
+
+/**
  * Saves an Edit: on store data, writes the edits store can keep first, then
  * only on success applies the edit to what is on screen; on fixture data
  * (no store to write to) the edit is kept in this browser only. An edit of
@@ -77,9 +92,16 @@ export function useSaveSectionEdits(): (
   return async (sectionIds, edits, note, key) => {
     const only =
       sectionIds.length === 1 ? sectionById.get(sectionIds[0]) : undefined
+    // On store a row edited in the table may never have had its claims read:
+    // read them now (current ones only), or the edit would add a second
+    // value where it should replace the one there.
+    const lookup =
+      only && dataSource() === "store"
+        ? await ensureDetails([only.id], 5000, true)
+        : details
     const replacing = (edit: SectionEdit) =>
       only && edit.value !== null
-        ? claimToReplace(only, edit.attribute, details)
+        ? claimToReplace(only, edit.attribute, lookup)
         : null
     const replaced: Replaced[] = edits.flatMap((edit) => {
       const old = replacing(edit)

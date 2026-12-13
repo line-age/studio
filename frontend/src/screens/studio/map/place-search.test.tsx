@@ -92,6 +92,18 @@ describe("place search", () => {
     )
   })
 
+  it("hides the last places, and Enter picks nothing, while a new search waits", async () => {
+    answerWith(answer(["Alder Springs"]))
+    const user = userEvent.setup()
+    const { onPick } = renderSearch()
+    const box = screen.getByRole("combobox", { name: "Place" })
+    await user.type(box, "alder")
+    await screen.findByRole("option", { name: /Alder Springs/ })
+    await user.type(box, "x{Enter}")
+    expect(screen.queryByRole("option")).toBeNull()
+    expect(onPick).not.toHaveBeenCalled()
+  })
+
   it("picks a place with a click", async () => {
     answerWith(answer(["Alder Springs", "Birch Hollow"]))
     const user = userEvent.setup()

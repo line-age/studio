@@ -78,8 +78,6 @@ const KEYS: [string, Partial<UrlView>, string][] = [
     { camera: { lng: -97.12345, lat: 36.98765, zoom: 6.789 } },
     "m=-97.1235%2C36.9877%2C6.79",
   ],
-  ["sc=pipelines", { scope: "pipelines" }, "sc=pipelines"],
-  ["sc=unplaced", { scope: "unplaced" }, "sc=unplaced"],
   ["p=p-012", { pipeline: "p-012" }, "p=p-012"],
   ["sel=s-0140", { section: "s-0140" }, "sel=s-0140"],
 ]
@@ -146,22 +144,24 @@ describe("what is not written", () => {
         states: ["Oklahoma"],
         followMap: true,
         camera: { lng: -97, lat: 36, zoom: 7 },
-        scope: "unplaced",
         section: "s-0903",
       })
     ).toBe(
-      "net=oil&s=in-progress&n=1&q=marsh&co=Harlow+Gas+Co.&b=1930-1931&a=2026-09-01%7E2026-09-30&u=Owner&fe=ed-1931&len=1-2&pe=cut&tb=tracer-3&ch=1&d=8+in&st=Oklahoma&v=1&m=-97%2C36%2C7&sc=unplaced&sel=s-0903"
+      "net=oil&s=in-progress&n=1&q=marsh&co=Harlow+Gas+Co.&b=1930-1931&a=2026-09-01%7E2026-09-30&u=Owner&fe=ed-1931&len=1-2&pe=cut&tb=tracer-3&ch=1&d=8+in&st=Oklahoma&v=1&m=-97%2C36%2C7&sel=s-0903"
     )
   })
 })
 
 describe("what an older link carried", () => {
-  it.each(["l=sections", "pm=proposed", "f=1929-1931", "e=ed-1937"])(
-    "reads %s past, as the default",
-    (search) => {
-      expect(parse(search)).toEqual(DEFAULT_VIEW)
-    }
-  )
+  it.each([
+    "l=sections",
+    "pm=proposed",
+    "f=1929-1931",
+    "e=ed-1937",
+    "sc=pipelines",
+  ])("reads %s past, as the default", (search) => {
+    expect(parse(search)).toEqual(DEFAULT_VIEW)
+  })
 
   it("does not write them again", () => {
     expect(
@@ -224,10 +224,10 @@ describe("what cannot be read", () => {
 describe("the address and the stores", () => {
   it("puts an address into the stores and reads the same view back", () => {
     const search =
-      "s=done&n=1&q=marsh&co=Harlow+Gas+Co.&b=1930-1931&a=2026-09-01~2026-09-30&u=Owner&fe=ed-1931&len=1-2&pe=cut&tb=tracer-3&ch=1&d=8+in&st=Oklahoma&v=1&m=-97,36,7&sc=unplaced"
+      "s=done&n=1&q=marsh&co=Harlow+Gas+Co.&b=1930-1931&a=2026-09-01~2026-09-30&u=Owner&fe=ed-1931&len=1-2&pe=cut&tb=tracer-3&ch=1&d=8+in&st=Oklahoma&v=1&m=-97,36,7"
     applyUrl(search)
     expect(toSearchParams(currentView()).toString()).toBe(
-      "s=done&n=1&q=marsh&co=Harlow+Gas+Co.&b=1930-1931&a=2026-09-01%7E2026-09-30&u=Owner&fe=ed-1931&len=1-2&pe=cut&tb=tracer-3&ch=1&d=8+in&st=Oklahoma&v=1&m=-97%2C36%2C7&sc=unplaced"
+      "s=done&n=1&q=marsh&co=Harlow+Gas+Co.&b=1930-1931&a=2026-09-01%7E2026-09-30&u=Owner&fe=ed-1931&len=1-2&pe=cut&tb=tracer-3&ch=1&d=8+in&st=Oklahoma&v=1&m=-97%2C36%2C7"
     )
   })
 

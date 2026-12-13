@@ -67,4 +67,42 @@ describe("lookingOf", () => {
     expect(looking.filters[0]).not.toContain("agent-id-123")
     expect(looking.filters[0]).toContain("a person chosen in Studio")
   })
+
+  it("words each whole filter row, and leaves out one not applied yet", () => {
+    const row = {
+      values: [] as string[],
+      low: null,
+      high: null,
+      inAnyGroup: false,
+      from: "person" as const,
+    }
+    const looking = lookingOf(
+      {
+        ...state(),
+        rows: [
+          {
+            ...row,
+            fact: "owner",
+            comparison: "is",
+            values: ["Alder Gas Co."],
+          },
+          { ...row, fact: "length", comparison: "at-least", low: 100 },
+          {
+            ...row,
+            fact: "traced_by",
+            comparison: "is",
+            values: ["agent-id-9"],
+          },
+          { ...row, fact: "state", comparison: "is" },
+        ],
+      },
+      testNetwork(),
+      null
+    )
+    expect(looking.filters).toEqual([
+      "Owner is Alder Gas Co.",
+      "Length at least 100",
+      "Traced by is a person chosen in Studio",
+    ])
+  })
 })

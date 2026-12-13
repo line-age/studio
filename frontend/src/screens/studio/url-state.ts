@@ -2,7 +2,6 @@ import { z } from "zod"
 
 import {
   COMPARISONS,
-  isScope,
   PROPOSED_ENDS,
   rowState,
   type FilterRow,
@@ -15,6 +14,7 @@ import { STATUSES, type SectionStatus } from "@/data/status"
 
 import {
   ALL_SECTIONS,
+  readHidden,
   useCamera,
   useStudio,
   type Chosen,
@@ -196,7 +196,6 @@ export function toSearchParams(view: UrlView): URLSearchParams {
     const { lng, lat, zoom } = view.camera
     params.set("m", [round(lng, 4), round(lat, 4), round(zoom, 2)].join(","))
   }
-  if (view.scope !== "all") params.set("sc", view.scope)
   if (view.pipeline) params.set("p", view.pipeline)
   else if (view.section) params.set("sel", view.section)
   if (view.chosen.kind === "unplaced") params.set("c", "u")
@@ -252,11 +251,12 @@ export function fromSearchParams(params: URLSearchParams): UrlView {
   view.section = params.get("sel") || null
   view.pipeline = params.get("p") || null
   view.network = read(networkKey, params.get("net") ?? undefined)
-  const scope = params.get("sc")
-  view.scope = isScope(scope) ? scope : "all"
+  // An older link's switch (sc) is read past: the left list chooses the set
+  // now, so its Unplaced becomes that choice and nothing else narrows.
+  view.scope = "all"
   const chosen = params.get("c")
   view.chosen =
-    chosen === "u"
+    chosen === "u" || (!chosen && params.get("sc") === "unplaced")
       ? { kind: "unplaced" }
       : chosen
         ? { kind: "pipeline", id: chosen }
@@ -360,6 +360,7 @@ export function applyUrl(search: string): UrlView {
     tableOpen: view.table,
     // As asked; the screen opens another when this one has no sections.
     networkKey: view.network ?? openingNetwork(),
+    hiddenPipelines: readHidden(view.network ?? openingNetwork()),
   })
   if (view.camera) {
     useCamera.setState({

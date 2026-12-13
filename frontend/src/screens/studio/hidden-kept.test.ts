@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 
 import { HIDDEN_KEY, useStudio } from "./studio-store"
+import { applyUrl } from "./url-state"
 
 beforeEach(() => {
   useStudio.setState(useStudio.getInitialState(), true)
@@ -24,5 +25,11 @@ describe("pipelines hidden on the map", () => {
     useStudio.getState().toggleHidden("p-1")
     useStudio.getState().resetForNetwork("gas")
     expect(useStudio.getState().hiddenPipelines.size).toBe(0)
+  })
+
+  it("are the linked network's own when a link opens another network", () => {
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify({ electric: ["p-9"] }))
+    applyUrl("?net=electric")
+    expect([...useStudio.getState().hiddenPipelines]).toEqual(["p-9"])
   })
 })

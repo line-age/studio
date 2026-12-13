@@ -2,13 +2,33 @@ import type { SizeFact } from "@/data/network-words"
 import type { Looking } from "@/data/question"
 import type { Network } from "@/data/schema"
 
+import { rowState, type FilterRow } from "@/data/derive"
+
 import { filtersInForce, type FilterState } from "./filters"
+import { COMPARISON_WORDS } from "./table/filter-facts"
 import type { ChatView, StudioState } from "./studio-store"
 
 /** A fact's key as the Group menu words it: "first_seen" is "First seen". */
 const factWords = (key: string) => {
   const words = key.replaceAll("_", " ")
   return words.charAt(0).toLocaleUpperCase() + words.slice(1)
+}
+
+/** A filter row as the builder words it; a tracer is never named. */
+const rowWords = (row: FilterRow) => {
+  const values =
+    row.fact === "traced_by"
+      ? ["a person chosen in Studio"]
+      : row.values.length > 0
+        ? [row.values.join(", ")]
+        : [row.low, row.high].filter((v) => v !== null).map(String)
+  return [
+    factWords(row.fact),
+    COMPARISON_WORDS[row.comparison],
+    values.join(" and "),
+  ]
+    .filter((part) => part !== "")
+    .join(" ")
 }
 
 /**
@@ -57,14 +77,17 @@ export function lookingOf(
           : (pipelines.get(chosen.id) ?? UNNAMED),
     ...(state.group ? { grouped_by: factWords(state.group) } : {}),
     ...(hidden.length > 0 ? { hidden } : {}),
-    filters: filtersInForce(state).map(
-      (filter) =>
-        filter.chip(state, {
-          editionLabel: (id) => editions.get(id) ?? id,
-          tracerName: () => "a person chosen in Studio",
-          size,
-        }).label
-    ),
+    filters: [
+      ...filtersInForce(state).map(
+        (filter) =>
+          filter.chip(state, {
+            editionLabel: (id) => editions.get(id) ?? id,
+            tracerName: () => "a person chosen in Studio",
+            size,
+          }).label
+      ),
+      ...state.rows.filter((row) => rowState(row) === "whole").map(rowWords),
+    ],
     ...(query ? { query } : {}),
   }
 }

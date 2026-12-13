@@ -190,26 +190,40 @@ export function StudioScreen() {
   // one. If it fails, what is on screen stays and says so until dismissed.
   // Resolves true once the new data is in, false when it is not.
   const reading = useRef<AbortController | null>(null)
-  // One read: shown once in, and handed back. "superseded" when a newer read
-  // took its place, "failed" when store could not be read.
-  const readOnce = useMemo(
-    () => async (): Promise<Network | "failed" | "superseded"> => {
+  const latest = useRef<Promise<Network | "failed" | "superseded"> | null>(null)
+  // One read: shown once in, and handed back. A read a newer one took the
+  // place of answers with the newer one's result, so two writes close
+  // together both hear how store was read last; "superseded" only when
+  // nothing took its place (a switch of network), "failed" when store could
+  // not be read.
+  const readOnce = useMemo(() => {
+    type Read = Network | "failed" | "superseded"
+    const once = (): Promise<Read> => {
       reading.current?.abort()
       const mine = new AbortController()
       reading.current = mine
       const next = loadNetwork(useStudio.getState().networkKey, mine.signal)
-      let read: Network
-      try {
-        read = await next
-      } catch {
-        return mine.signal.aborted ? "superseded" : "failed"
-      }
-      if (mine.signal.aborted) return "superseded"
-      startTransition(() => setNetwork(next))
-      return read
-    },
-    []
-  )
+      let result: Promise<Read> | null = null
+      const newer = (): Promise<Read> | "superseded" =>
+        latest.current && latest.current !== result
+          ? latest.current
+          : "superseded"
+      result = (async (): Promise<Read> => {
+        let read: Network
+        try {
+          read = await next
+        } catch {
+          return mine.signal.aborted ? newer() : "failed"
+        }
+        if (mine.signal.aborted) return newer()
+        startTransition(() => setNetwork(next))
+        return read
+      })()
+      latest.current = result
+      return result
+    }
+    return once
+  }, [])
   // For a check just before a write: what was read, or null. Says nothing
   // itself: a failed read before a write is not a failed read after one.
   const readAgain = useMemo(
@@ -456,8 +470,8 @@ function Frame({
   const w = useWords()
   const regions = useRegions()
   const networks = useNetworkSwitch()
-  // No switching in the middle of a change: Pick on the map folds its window
-  // into a bar, and the top bar is in reach again.
+  // No switching in the middle of a change: one waits in the Agent's
+  // waiting row.
   const changing = useStudio((s) => s.editing !== null)
   // A change from a menu waits in the Agent (no windows): bring it in view.
   const { show } = regions

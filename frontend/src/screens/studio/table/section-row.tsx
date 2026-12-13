@@ -23,7 +23,11 @@ import { cn } from "@/lib/utils"
 
 import { toastSaved } from "../use-save-change"
 import { useRegions } from "../left-panel-context"
-import { savedWords, useSaveSectionEdits } from "../panels/section-edits"
+import {
+  editStart,
+  savedWords,
+  useSaveSectionEdits,
+} from "../panels/section-edits"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
@@ -191,7 +195,7 @@ export function SectionRow({
           <CellEdit
             label={`${label} of ${name}`}
             fact={label}
-            initial={value ?? ""}
+            initial={editStart(attribute, value)}
             kind={factEditKind(attribute, w, usedValues(network, attribute))}
             check={(text) => typedError(attribute, text)}
             onSave={saveText(attribute)}

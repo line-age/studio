@@ -19,7 +19,11 @@ import { NOT_EDITABLE_ON_SECTION } from "@/data/status"
 import { typedError, writableOnStore } from "@/data/store/write-edits"
 
 import { toastSaved } from "../use-save-change"
-import { savedWords, useSaveSectionEdits } from "../panels/section-edits"
+import {
+  editStart,
+  savedWords,
+  useSaveSectionEdits,
+} from "../panels/section-edits"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
@@ -119,7 +123,7 @@ export function SectionDetails({ section }: { section: Section }) {
         <FactEdit
           key={attribute}
           label={attribute}
-          initial={shown ?? ""}
+          initial={editStart(attribute, shown)}
           kind={factEditKind(attribute, w, usedValues(network, attribute))}
           errorOf={(text) => typedError(attribute, text)}
           onSave={(text) => save(attribute, text)}

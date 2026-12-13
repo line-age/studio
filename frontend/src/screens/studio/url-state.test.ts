@@ -32,7 +32,7 @@ const full: UrlView = {
   followMap: false,
   camera: { lng: -97.305, lat: 36.412, zoom: 6.37 },
   section: "s-2",
-  scope: "unplaced",
+  scope: "all",
   pipeline: null,
   network: "electric",
   chosen: { kind: "pipeline", id: "p-alder" },
@@ -87,15 +87,24 @@ describe("the view in the URL", () => {
   })
 
   it("names the pipeline selected as a whole, in place of a section", () => {
-    const view = {
+    const view = { ...DEFAULT_VIEW, pipeline: "p-1" }
+    expect(toSearchParams(view).toString()).toBe("p=p-1")
+    expect(parse("p=p-1")).toEqual(view)
+  })
+
+  it("reads an older link's switch past: its Unplaced is the left list's", () => {
+    expect(parse("sc=unplaced")).toEqual({
       ...DEFAULT_VIEW,
-      scope: "pipelines" as const,
+      chosen: { kind: "unplaced" },
+    })
+    expect(parse("sc=pipelines&p=p-1")).toEqual({
+      ...DEFAULT_VIEW,
       pipeline: "p-1",
-    }
-    expect(toSearchParams(view).toString()).toBe("sc=pipelines&p=p-1")
-    expect(parse("sc=pipelines&p=p-1")).toEqual(view)
-    // A scope the app does not have opens on All.
-    expect(parse("sc=tables").scope).toBe("all")
+    })
+    expect(parse("sc=unplaced&c=p-1").chosen).toEqual({
+      kind: "pipeline",
+      id: "p-1",
+    })
   })
 
   it("opens an older link on All, without what the screen no longer has", () => {
@@ -216,9 +225,8 @@ describe("the network in the URL", () => {
 
   it("follows a switch: the new network, and nothing of the old view", () => {
     const stop = followView()
-    useStudio.getState().setScope("pipelines")
     useStudio.getState().setDiameters(["12 in"])
-    expect(window.location.search).toBe("?d=12+in&sc=pipelines")
+    expect(window.location.search).toBe("?d=12+in")
     useStudio.getState().resetForNetwork("electric")
     expect(window.location.search).toBe("?net=electric")
     expect(currentView().network).toBe("electric")

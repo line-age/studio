@@ -89,8 +89,7 @@ LINES = {
         "attached. I could not place that."
     ),
     "no_group": (
-        "I can group the table by First seen, State, Traced by, Length, Proposed pipeline "
-        "or Touches a pipeline."
+        "I can group the table by First seen, State, Traced by, Length or Proposed pipeline."
     ),
     "no_colour": "I can colour a pipeline teal, slate, brown, pink, olive or navy.",
     "no_pipeline": (
@@ -233,12 +232,6 @@ GROUPS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
     ("length", re.compile(r"^(?:the\s+)?length$", re.IGNORECASE)),
     ("proposed_pipeline", re.compile(r"^(?:the\s+)?proposed\s+pipelines?$", re.IGNORECASE)),
-    (
-        "touches_pipeline",
-        re.compile(
-            r"^(?:the\s+)?(?:pipeline\s+(?:it\s+)?touche?s|touche?s\s+a\s+pipeline)$", re.IGNORECASE
-        ),
-    ),
 )
 _GROUP = re.compile(
     rf"^{_POLITE}group\s+(?:the\s+)?(?:table\s+|sections\s+|list\s+)?by\s+(?P<fact>.+?)[.!\s]*$",
