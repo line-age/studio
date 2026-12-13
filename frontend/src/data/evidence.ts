@@ -422,3 +422,19 @@ export function citedCount(
 ): number {
   return (citations ?? []).filter((c) => c.source !== BY_HAND_SOURCE).length
 }
+
+/**
+ * A citation's source as History's link line names it: the source's title,
+ * and for a map the date its content is as of ("Trunk gas lines map, 1937,
+ * as of 31 December 1937").
+ */
+export function citationSourceWords(citation: Citation): string {
+  return citation.asOf === undefined
+    ? citation.source
+    : `${citation.source}, ${formatAsOf(citation.asOf)}`
+}
+
+/** Where a reader can open a citation's source: its page, else a captured copy. */
+export function citationHref(citation: Citation): string | undefined {
+  return citation.url ?? citation.archiveUrl
+}

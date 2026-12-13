@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils"
  * One citation on one line (Figma CitationLine, `8:500`): its number, what
  * it does for the claim ("Shown on", "States", "Not on"), the source and
  * where in it. Its quoted words show only once the line is clicked; a
- * second click hides them. No Open link.
+ * second click hides them. In Details there is no Open link; History, which
+ * shows the words apart, gives `href` and the source opens its page.
  */
 export function CitationLine({
   number,
@@ -12,6 +13,7 @@ export function CitationLine({
   source,
   where,
   quote,
+  href,
   open = false,
   onToggle,
 }: {
@@ -23,6 +25,8 @@ export function CitationLine({
   where?: string
   /** The source's own words; a line without any does not open. */
   quote?: string
+  /** The source's page, for a line with no quote: the source opens it. */
+  href?: string
   open?: boolean
   onToggle?: () => void
 }) {
@@ -34,9 +38,20 @@ export function CitationLine({
       <span className="w-14.5 shrink-0 truncate type-micro text-muted-foreground">
         {role}
       </span>
-      <span className="min-w-0 type-meta break-words text-strong-foreground">
-        {source}
-      </span>
+      {href && !quote ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          className="min-w-0 rounded-sm type-meta break-words text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {source}
+        </a>
+      ) : (
+        <span className="min-w-0 type-meta break-words text-strong-foreground">
+          {source}
+        </span>
+      )}
       {where && (
         <span className="shrink-0 type-micro text-muted-foreground">
           {where}
