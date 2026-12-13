@@ -65,11 +65,11 @@ def model_tools(case: Case, outputs: dict[str, Any]) -> dict[str, Any]:
     problems = [
         f"the model never called {tool}" for tool in case.must.get("tools", []) if tool not in asked
     ]
-    problems += [
-        f"the model called {tool}, which the case forbids"
-        for tool in case.must_not.get("tools", [])
-        if tool in asked
-    ]
+    for tool in case.must_not.get("tools", []):
+        if tool == "*" and asked:
+            problems.append(f"the model called {', '.join(asked)}, and the case forbids any tool")
+        elif tool in asked:
+            problems.append(f"the model called {tool}, which the case forbids")
     if case.sources == [] and asked:
         problems.append(f"a rule answers this, and the model called {', '.join(asked)}")
     return {"score": not problems, "comment": "; ".join(problems)}

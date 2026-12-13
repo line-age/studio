@@ -18,9 +18,12 @@ from tests.support import recording, scripted
 AGENT = Path(__file__).parents[2]
 
 
-def launch(tmp_path: Path, *args: str, module: str = "evals.suite") -> subprocess.CompletedProcess:
+def launch(
+    tmp_path: Path, *args: str, module: str = "evals.suite", extra: dict[str, str] | None = None
+) -> subprocess.CompletedProcess:
     env = {k: v for k, v in os.environ.items() if not k.startswith(("DEEPEVAL_", "STUDIO_EVALS_"))}
     env |= {"PYTHONPATH": str(AGENT), "DEEPEVAL_CACHE_FOLDER": str(tmp_path / "deepeval")}
+    env |= extra or {}
     command = [sys.executable, "-m", module, *args]
     return subprocess.run(command, cwd=AGENT, env=env, capture_output=True, text=True, check=False)
 
@@ -344,12 +347,45 @@ def test_a_live_run_with_yes_opens_the_models_host_only_and_is_one_process(comma
     from evals.suite import guard
 
     run, ran, state = command
-    assert run("--live", "--yes", "--scenario", "20", "--", "-n", "2") == 2
-    assert "A live run is one process" in capsys.readouterr().out and ran == []
+    for option in (["-n", "2"], ["--num-processes", "2"], ["--dist=load"], ["--repeat", "2"]):
+        assert run("--live", "--yes", "--scenario", "20", "--", *option) == 2
+        assert "A live run is one process" in capsys.readouterr().out and ran == []
+    os.environ["PYTEST_ADDOPTS"] = "-n 2"
     state["writes"] = {f"{cid}.0.json": a_record() for cid in ("B48-001", "B48-002")}
     assert run("--live", "--yes", "--scenario", "20") == 0
     assert ran[0]["STUDIO_EVALS_LIVE"] == "1"
     assert os.environ[guard.ALLOWED] == "api.anthropic.com"
+    assert "PYTEST_ADDOPTS" not in os.environ
+
+
+@pytest.mark.parametrize(
+    ("option", "worker", "stops"), [(None, False, False), (2, False, True), (None, True, True)]
+)
+def test_a_live_suite_refuses_to_start_with_workers(monkeypatch, option, worker, stops):
+    from types import SimpleNamespace
+
+    from evals.suite import conftest
+
+    monkeypatch.setenv("STUDIO_EVALS_LAUNCHED", str(os.getpid()))
+    monkeypatch.setenv("STUDIO_EVALS_LIVE", "1")
+    monkeypatch.delenv("PYTEST_XDIST_WORKER", raising=False)
+    if worker:
+        monkeypatch.setenv("PYTEST_XDIST_WORKER", "gw0")
+    session = SimpleNamespace(config=SimpleNamespace(getoption=lambda name, default: option))
+    if not stops:
+        return conftest.pytest_sessionstart(session)  # pyright: ignore[reportArgumentType] - a stand-in
+    with pytest.raises(pytest.exit.Exception, match="A live run is one process"):
+        conftest.pytest_sessionstart(session)  # pyright: ignore[reportArgumentType] - a stand-in
+    return None
+
+
+def test_a_launched_mark_left_in_the_shell_starts_nothing(tmp_path):
+    done = launch(
+        tmp_path, "evals/suite", "-p", "no:cacheprovider", module="pytest",
+        extra={"STUDIO_EVALS_LAUNCHED": "1", "STUDIO_EVALS_LIVE": "1"},
+    )  # fmt: skip
+    assert done.returncode == 4
+    assert "uv run python -m evals.suite" in done.stdout + done.stderr
 
 
 def test_a_paid_mode_is_never_taken_from_the_shell(command):
@@ -366,6 +402,7 @@ def test_a_paid_mode_is_never_taken_from_the_shell(command):
     [
         (["--case", "B99-999"], "no case B99-999."),
         (["--yes"], "--yes and --stale go with --live."),
+        (["--repeat", "0"], "--repeat is 1 or more."),
         (["--scenario", "37"], "No case fits: nothing was run."),
     ],
 )

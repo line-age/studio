@@ -168,3 +168,10 @@ def test_a_forbidden_tool_the_model_called_fails():
 def test_a_case_with_no_tool_expectation_passes_whatever_was_called():
     case = expecting("store")
     assert model_tools(case, ran(model_tools=["find_nearby", "find_sections"]))["score"]
+
+
+def test_a_case_that_forbids_any_tool_fails_on_one_model_call():
+    case = expecting("store", must_not={"tools": ["*"]})
+    assert model_tools(case, ran())["score"]
+    verdict = model_tools(case, ran(model_tools=["find_nearby"]))
+    assert verdict["comment"] == "the model called find_nearby, and the case forbids any tool"

@@ -38,6 +38,9 @@ RUNS = HERE.parent / "runs"
 LAUNCHED = "STUDIO_EVALS_LAUNCHED"
 # The one host a live run may reach.
 MODEL_HOST = "api.anthropic.com"
+# Options a live run refuses: workers each hold their own cap, and a repeat of pytest's
+# own asks every case again, past the count that was agreed to.
+ONE_PROCESS = ("-n", "--numprocesses", "--num-processes", "--dist", "--tx", "--repeat", "--count")
 # pytest's codes for a run that went wrong itself, apart from tests that failed.
 BROKEN = (2, 3, 4)
 
@@ -47,7 +50,7 @@ def _deepeval(targets: list[str], passed_on: list[str]) -> tuple[int, list[str]]
     os.environ["DEEPEVAL_DISABLE_DOTENV"] = "1"
     os.environ["DEEPEVAL_TELEMETRY_OPT_OUT"] = "1"
     os.environ["AGENT_TRACING"] = "false"
-    os.environ[LAUNCHED] = "1"
+    os.environ[LAUNCHED] = str(os.getpid())
     with tempfile.TemporaryDirectory() as folder:
         os.environ[guard.REFUSED] = str(Path(folder) / "refused")
         guard.install()
@@ -125,6 +128,9 @@ def main(argv: list[str] | None = None) -> int:
 
     from evals.suite import records, select
 
+    if args.repeat < 1:
+        print("--repeat is 1 or more.")
+        return 2
     if (args.yes or args.stale) and not args.live:
         print("--yes and --stale go with --live.")
         return 2
@@ -147,9 +153,10 @@ def main(argv: list[str] | None = None) -> int:
         if stop:
             print(stop)
             return 0 if stop.startswith("Nothing was run") else 2
-        if any(option.startswith(("-n", "--numprocesses")) for option in passed_on):
+        if any(option.startswith(ONE_PROCESS) for option in passed_on):
             print("A live run is one process: its cap of model calls is counted in one place.")
             return 2
+        os.environ.pop("PYTEST_ADDOPTS", None)  # options from the shell could add workers
         os.environ[guard.ALLOWED] = MODEL_HOST
         os.environ[select.LIVE] = "1"
     os.environ[select.CASES] = ",".join(c.id for c in cases)
