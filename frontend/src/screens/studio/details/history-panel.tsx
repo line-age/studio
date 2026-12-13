@@ -231,7 +231,7 @@ export function HistoryPanel({
         {grouped.length > days && (
           <button
             type="button"
-            className="pt-3 type-micro text-link hover:underline"
+            className="mt-1 rounded-sm type-micro text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
             onClick={() => setDays((n) => n + DAYS)}
           >
             Show older changes

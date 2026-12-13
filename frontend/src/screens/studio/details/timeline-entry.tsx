@@ -72,7 +72,7 @@ export function TimelineEntry({
     <span className="type-label text-muted-foreground">{words} </span>
   )
   const strong = (words: ReactNode) => (
-    <span className="type-body-strong">{words} </span>
+    <span className="type-label-strong">{words} </span>
   )
   const end = to !== undefined && (
     <>
@@ -111,21 +111,21 @@ export function TimelineEntry({
     </>
   )
   return (
-    <li className="flex items-start gap-2">
-      <div className="flex w-6 shrink-0 flex-col items-center self-stretch">
-        <span className="flex size-5 items-center justify-center rounded-full border bg-background">
-          <Icon name={ICON[kind]} className="size-3.5 text-foreground" />
+    <li className="flex items-start gap-1.5">
+      <div className="flex w-4 shrink-0 flex-col items-center self-stretch pt-0.5">
+        <span className="flex size-4 items-center justify-center rounded-full border bg-background">
+          <Icon name={ICON[kind]} className="size-2.5 text-foreground" />
         </span>
         {joined && <span className="w-px flex-1 bg-border" />}
       </div>
       <div
         className={
           joined
-            ? "flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5 pb-3"
-            : "flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5"
+            ? "flex min-w-0 flex-1 flex-col gap-0.5 pb-2"
+            : "flex min-w-0 flex-1 flex-col gap-0.5"
         }
       >
-        <p className="text-strong-foreground">{sentence}</p>
+        <p className="type-label text-strong-foreground">{sentence}</p>
         {(value || proposed || period) && (
           <p className="flex flex-wrap items-baseline gap-x-1.5">
             {value && (
