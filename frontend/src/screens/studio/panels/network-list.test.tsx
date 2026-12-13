@@ -134,6 +134,16 @@ describe("the left list", () => {
     expect(s.clicked).toEqual({ kind: "pipeline", id: "p-2" })
   })
 
+  it("opens a row's menu from the keyboard as well", async () => {
+    const user = userEvent.setup()
+    const list = await renderScreen()
+    list.getByRole("button", { name: "North line, 2 sections" }).focus()
+    await user.keyboard("{Shift>}{F10}{/Shift}")
+    expect(
+      await screen.findByRole("menuitem", { name: "Ask the Agent" })
+    ).toBeInTheDocument()
+  })
+
   it("hands a pipeline to the Agent from its right-click menu", async () => {
     const user = userEvent.setup()
     const list = await renderScreen()
@@ -181,7 +191,7 @@ describe("the left list", () => {
     ).toBeVisible()
     await user.clear(box)
     await user.type(box, "zzz")
-    expect(list.getByText("No pipeline matches.")).toBeVisible()
+    expect(list.getByText("Nothing matches “zzz”.")).toBeVisible()
     await user.keyboard("{Escape}")
     expect(screen.queryByRole("searchbox")).toBeNull()
     expect(

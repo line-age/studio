@@ -29,9 +29,8 @@ async function openNorthLine() {
     render(<StudioScreen />)
   })
   const list = within(screen.getByRole("navigation", { name: "Network" }))
+  // A pipeline clicked in the left list: Details shows its own rows.
   await user.click(list.getByRole("button", { name: "North line, 2 sections" }))
-  // Details shows a pipeline's own rows while its sections are selected.
-  act(() => useStudio.getState().select(["s-1", "s-2"]))
   const rows = await screen.findByRole("region", { name: "On the map" })
   return { user, list, rows: within(rows) }
 }

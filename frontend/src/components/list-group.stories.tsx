@@ -16,6 +16,17 @@ const meta = {
     onToggle: fn(),
     controls: "pipelines",
   },
+  // What it folds, so `aria-controls` names an element on the page.
+  decorators: [
+    (Story) => (
+      <div>
+        <Story />
+        <ul id="pipelines">
+          <li>North line</li>
+        </ul>
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof ListGroup>
 
 export default meta
