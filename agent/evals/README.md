@@ -173,7 +173,7 @@ Two things a case can say beyond its question:
 | 26 | Two claims disagree | Store | Both shown, neither chosen | 1 |
 | 27 | "What can you do?" / "What is a section?" / "How do I make a pipeline?" | Code | The help line or the glossary's meaning | 6 |
 | 28 | "Who traced this?" | Store | The tracer, filled in by code; the model never sees the name | 3 |
-| 29 | Store is down, the search is down, a section is gone | Code | A plain failure line; nothing invented | 3 |
+| 29 | Store is down, the search is down, a section is gone | Code | A plain failure line; nothing invented | 4 |
 | 30 | "What did I ask before?" / "Ask that again" | Store | The earlier questions; the answer read fresh | 3 |
 
 ## The checks
@@ -191,7 +191,8 @@ attribute and store really holds nothing there, and a fixed line is word for wor
 A change to the view (the map moved, a set handed to Studio to select or filter) is
 re-checked too: every section handed over is in the world, the count said is the count
 handed over, and the place said is the place the map goes to. Whether the rule picked the
-right sections is for the case to say, by the count it must hold.
+right sections is for the case to say: `view_sections` in `must` lists, by code, exactly
+the sections Studio must be told to act on.
 
 `tests/evals/mutations.py` seeds bad answers from good ones (an id never read, a changed year, a
 number or name typed in, an altered quote, an id in the text, a fact with no reference, a

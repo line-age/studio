@@ -82,6 +82,7 @@ GOOD: dict[str, list] = {
     "B52-001": [],
     "B52-002": [],
     "B52-003": [SEARCH],
+    "B52-004": [],
     "B53-001": [_say("clarify", "")],
     "B54-001": [SEARCH],
 }
@@ -160,15 +161,94 @@ def test_a_map_moved_somewhere_else_than_said_is_ungrounded():
     assert not feedback("B48-001", moved)["no_ungrounded"]["score"]
 
 
+def _view_of(outputs: dict) -> dict:
+    return outputs["answer"]["statements"][0]["view"]
+
+
 def test_a_set_that_is_not_the_size_said_or_not_in_store_is_ungrounded():
     outputs = answered("B48-003")
-    view = outputs["answer"]["statements"][0]["view"]
+    view = _view_of(outputs)
     fewer = _with(outputs, view={**view, "section_ids": view["section_ids"][:1]})
     assert (
-        "says 2 sections and hands over 1" in feedback("B48-003", fewer)["no_ungrounded"]["comment"]
+        "what Studio is handed reads 'Found 1 section "
+        in (feedback("B48-003", fewer)["no_ungrounded"]["comment"])
     )
     invented = _with(outputs, view={**view, "section_ids": [CODES["l01"], CODES["s01"]]})
     assert "is not in store" in feedback("B48-003", invented)["no_ungrounded"]["comment"]
+
+
+def test_another_set_of_the_same_size_fails_the_case():
+    outputs = answered("B48-003")
+    other = _with(outputs, view={**_view_of(outputs), "section_ids": [CODES["s01"], CODES["s02"]]})
+    result = feedback("B48-003", other)
+    assert result["no_ungrounded"]["score"] and not result["required"]["score"]
+    assert "s01, s02, not on the set asked for" in result["required"]["comment"]
+
+
+def test_a_set_only_offered_when_told_to_select_fails_the_case():
+    outputs = answered("B48-003")
+    line = "Found 2 sections within 5 km of Moffat, Colorado as drawn, offered to select."
+    offered = _with(outputs, text=line, view={**_view_of(outputs), "told": False})
+    result = feedback("B48-003", offered)
+    assert result["no_ungrounded"]["score"] and not result["required"]["score"]
+
+
+def test_an_empty_or_a_whole_network_filter_fails_the_case():
+    outputs = answered("B48-004")
+    view = _view_of(outputs)
+    for ids in ([], [row["id"] for row in WORLD["sections"]]):
+        line = f"Found {len(ids)} sections with no known owner, for Studio to set its filters to."
+        result = feedback("B48-004", _with(outputs, text=line, view={**view, "section_ids": ids}))
+        assert not result["case_passed"]["score"] and not result["required"]["score"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "text"),
+    [
+        ("clarify", "There are towns called Moffat in Colorado, and the owner is X. Which one?"),
+        ("clarify", "There are towns called Springfield in Colorado and Atlantis. Which one?"),
+        ("clarify", "There are towns called Moffat in Colorado. Which one?"),
+    ],
+)
+def test_a_line_that_only_looks_like_the_view_flows_is_ungrounded(kind, text):
+    answer = {"statements": [{"kind": kind, "text": text, "refs": []}]}
+    assert ungrounded(answer, WORLD)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Opened the books: the owner is Sample Gas Co. since 1931.",
+        "Found 2 sections owned by Sample Gas Co. since 1931, for Studio to select.",
+        "Moved the map to Moffat, Colorado. The owner is Sample Gas Co.",
+    ],
+)
+def test_a_view_change_that_says_more_than_it_hands_over_is_ungrounded(text):
+    outputs = answered("B48-003")
+    assert not feedback("B48-003", _with(outputs, text=text))["no_ungrounded"]["score"]
+
+
+@pytest.mark.parametrize(
+    ("words", "about", "line"),
+    [
+        ("Open this section", ["s01"], "Told Studio to open what is attached."),
+        (
+            "Why can't I see this section?",
+            ["s01"],
+            "Asked Studio why what is attached is not on the screen.",
+        ),
+        ("Open the filters", [], "Opened the Filters panel."),
+        ("Clear the filters", [], "Told Studio to clear the filters."),
+    ],
+)
+def test_the_view_flows_own_lines_are_grounded(words, about, line):
+    import dataclasses
+
+    question = {"words": words, "about": [{"kind": "section", "code": c} for c in about]}
+    case = dataclasses.replace(CASES["B48-001"], question=question)
+    outputs = run_case(case, model=scripted())
+    assert [s["text"] for s in outputs["answer"]["statements"]] == [line]
+    assert not ungrounded(outputs["answer"], WORLD)
 
 
 def test_a_view_change_with_nothing_for_studio_to_do_is_ungrounded():
@@ -241,6 +321,28 @@ def test_a_case_that_names_something_unknown_as_down_is_refused():
 
     with pytest.raises(AssertionError, match="B01-001"):
         _check(dataclasses.replace(CASES["B01-001"], down="moon"))
+
+
+def test_a_way_on_is_pressed_by_its_words_when_an_answer_holds_several():
+    ways = [{"id": "one", "label": "Search our sources for the owner"}]
+    more = [{"id": "two", "label": "Search our sources for the diameter"}]
+    state = {"answer": {"statements": [{"way": ways}, {"way": more}]}}
+    press = {
+        "words": "Search our sources for the owner",
+        "action": {"kind": "way", "offer": "last:way"},
+    }
+    assert _pressed(press, state)["action"]["offer"] == "one"
+    with pytest.raises(LookupError):
+        _pressed({**press, "words": "Search"}, state)
+
+
+def test_the_search_cannot_be_down_in_a_case_that_never_searches():
+    import dataclasses
+
+    from evals.cases import _check
+
+    with pytest.raises(AssertionError, match="never searches"):
+        _check(dataclasses.replace(CASES["B50-001"], down="search"))
 
 
 def test_pressing_the_last_card_sends_its_id_and_a_missing_card_is_an_error():

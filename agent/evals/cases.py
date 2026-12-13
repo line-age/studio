@@ -135,6 +135,9 @@ MUST_KEYS = {
     # the things of the person's last question (a follow-up).
     "max_statements",
     "carried",
+    # A change to the view the person told the Agent to make: the sections Studio is
+    # handed, by code, exactly.
+    "view_sections",
 }
 MUST_NOT_KEYS = {"kinds", "refs", "tools", "text", "cite"}
 
@@ -226,6 +229,11 @@ def _check(case: Case) -> None:
     assert case.split in SPLITS and case.labeled_by in LABELS, case.id
     assert case.kind is None or case.kind in KINDS, case.id
     assert case.down is None or case.down in DOWN, case.id
+    assert case.down != "search" or case.searches, (
+        f"{case.id} has the search down and never searches"
+    )
+    for code in case.must.get("view_sections", []):
+        assert code in world["codes"], case.id
     assert case.scenario in SCENARIOS, f"{case.id} names no scenario of SCENARIOS"
     assert case.sources is not None, f"{case.id} does not say which sources it expects"
     unknown = sorted(set(case.sources) - set(SOURCES))

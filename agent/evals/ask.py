@@ -38,18 +38,23 @@ def _key(case: Case) -> str:
 def _pressed(question: dict[str, Any], state: dict[str, Any] | None) -> dict[str, Any]:
     """The question with its button pointed at the answer before it. A card's id is made
     when the Agent answers, so a case names it `last:change` (or `view`, `search`, `way`):
-    the newest such thing in the last answer, as Studio sends the id of what was pressed."""
+    the newest such thing in the last answer, as Studio sends the id of what was pressed.
+    A way on is found by its label, which the question's words must be."""
     offer = (question.get("action") or {}).get("offer") or ""
     if not offer.startswith("last:"):
         return question
     what = offer.removeprefix("last:")
     statements = ((state or {}).get("answer") or {}).get("statements") or []
-    found = [
-        thing["id"]
+    things = [
+        thing
         for statement in statements
         for thing in (statement.get(what) if what == "way" else [statement.get(what)]) or []
         if thing
     ]
+    if what == "way":
+        # An answer may hold several buttons: the one pressed is the one whose words these are.
+        things = [thing for thing in things if thing.get("label") == question["words"]]
+    found = [thing["id"] for thing in things]
     if not found:
         raise LookupError(f"the answer before holds no {what} to press")
     return {**question, "action": {**question["action"], "offer": found[-1]}}
