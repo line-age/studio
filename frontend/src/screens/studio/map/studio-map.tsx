@@ -42,7 +42,7 @@ import { AgentBar } from "./selection-bar"
 import { ToolBar } from "./tool-bar"
 import { ZoomControl } from "./zoom-control"
 
-const MAP_STYLE = "mapbox://styles/mapbox/light-v11"
+const MAP_STYLE = "mapbox://styles/kapusta/cmwdfegcz00y501s49rbe606f"
 const HIT_LAYER = "sections-hit"
 /** How the map frames a selection it is asked to show. */
 const FIT_OPTIONS = { padding: 96, maxZoom: 11 }

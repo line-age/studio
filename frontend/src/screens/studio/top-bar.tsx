@@ -171,7 +171,7 @@ export function TopBar({
                 <IconButton
                   id={HELP_BUTTON_ID}
                   label="Help"
-                  className="text-topbar-foreground hover:bg-topbar-hover hover:text-topbar-foreground"
+                  className="text-topbar-foreground hover:bg-topbar-hover hover:text-topbar-foreground aria-expanded:bg-topbar-pressed aria-expanded:text-topbar-foreground"
                 />
               }
             >
@@ -196,7 +196,7 @@ export function TopBar({
           <IconButton
             id={HELP_BUTTON_ID}
             label="Help"
-            className="text-topbar-foreground hover:bg-topbar-hover hover:text-topbar-foreground"
+            className="text-topbar-foreground hover:bg-topbar-hover hover:text-topbar-foreground aria-expanded:bg-topbar-pressed aria-expanded:text-topbar-foreground"
           >
             <Icon name="help" />
           </IconButton>
