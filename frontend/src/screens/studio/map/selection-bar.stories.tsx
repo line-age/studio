@@ -4,14 +4,18 @@ import { expect, fn } from "storybook/test"
 import { barLabel, SelectionBar } from "./selection-bar"
 
 /**
- * What was just selected and the way to ask the Agent about it, at the top
- * centre of the map (Figma `SelectionBar`, `172:553`). Shown here inside a
- * strip of map, since it sits over the map.
+ * What is selected while several sections are, floating at the top centre
+ * of the map (Figma SelectionBar, `14:1519`). Shown inside a strip of map.
  */
 const meta = {
   title: "Studio/Map/SelectionBar",
   component: SelectionBar,
-  args: { label: "14 sections in 3 pipelines", onAsk: fn() },
+  args: {
+    count: "3 sections selected",
+    meta: "across 2 pipelines · 61 km",
+    onAsk: fn(),
+    onClear: fn(),
+  },
   parameters: { width: "chat-wide" },
   decorators: [
     (Story) => (
@@ -25,49 +29,50 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Several sections, counted by pipeline. */
-export const Several: Story = {}
-
-/** One section goes by its name. */
-export const OneSection: Story = {
-  name: "One section",
-  args: { label: "Alder to Birch S-0149" },
+/** Several sections across pipelines, with their length. */
+export const Several: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Ask the Agent" }))
+    await expect(args.onAsk).toHaveBeenCalled()
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }))
+    await expect(args.onClear).toHaveBeenCalled()
+  },
 }
 
-/** Selected from the chat: the count, then the rule that made it. */
+/** Selected from the chat: the rule that made it follows. */
 export const ChosenByTheChat: Story = {
   name: "Chosen by the chat",
   args: {
-    label: barLabel("131 sections", "in Calder County and in no pipeline"),
+    count: "131 sections selected",
+    meta: barLabel("in no pipeline · 412 km", "in Calder County"),
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("status")).toHaveTextContent(
-      "131 sections · in Calder County and in no pipeline"
+      "131 sections selected in no pipeline · 412 km · in Calder County"
     )
   },
 }
 
-/** A long rule is cut; the button always shows. */
+/** Some are on a hidden pipeline: still blue on the map, and Show. */
+export const OnAHiddenPipeline: Story = {
+  name: "On a hidden pipeline",
+  args: { hidden: { label: "2 on a hidden pipeline", onShow: fn() } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show" }))
+  },
+}
+
+/** A long rule is cut; the buttons always show. */
 export const LongLabel: Story = {
   name: "Long label cut",
   parameters: { width: "panel-right" },
   args: {
-    label: barLabel(
-      "131 sections",
-      "in Calder County, first shown by the 1937 edition, and in no pipeline"
+    meta: barLabel(
+      "across 2 pipelines · 61 km",
+      "in Calder County, first shown by the 1937 edition"
     ),
   },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole("button", { name: "Ask the Agent" })
-    ).toBeVisible()
-  },
-}
-
-/** Ask the Agent hands the selection to the chat. */
-export const Ask: Story = {
-  play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Ask the Agent" }))
-    await expect(args.onAsk).toHaveBeenCalledOnce()
+    await expect(canvas.getByRole("button", { name: "Clear" })).toBeVisible()
   },
 }

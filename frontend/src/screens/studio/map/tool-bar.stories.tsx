@@ -1,0 +1,59 @@
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { ComponentProps } from "react"
+import { expect, fn, screen } from "storybook/test"
+
+import { controlled } from "@/test/controlled"
+
+import type { MapTool } from "../studio-store"
+import { ToolBar } from "./tool-bar"
+
+/** The bar at the foot of the map (Figma ToolBar, `6:236`). */
+const meta = {
+  title: "Studio/Map/ToolBar",
+  component: ToolBar,
+  args: { tool: "select", onToolChange: fn() },
+  decorators: [
+    controlled<ComponentProps<typeof ToolBar>>(
+      "onToolChange",
+      (_current, tool: MapTool) => ({ tool })
+    ),
+    (Story) => (
+      <div className="flex min-h-48 items-end justify-center">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof ToolBar>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/** Select in hand, as the map opens. */
+export const SelectInHand: Story = {
+  name: "Select in hand",
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Select (V)" })
+    ).toHaveAttribute("aria-pressed", "true")
+    await expect(
+      canvas.getByRole("button", { name: "Undo: not built yet" })
+    ).toHaveAttribute("aria-disabled", "true")
+  },
+}
+
+/** The chevron changes the tool: the Lasso takes the first place. */
+export const LassoChosen: Story = {
+  name: "Lasso chosen",
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Change the tool" })
+    )
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: /Lasso/ })
+    )
+    await expect(args.onToolChange).toHaveBeenCalledWith("lasso")
+    await expect(
+      canvas.getByRole("button", { name: "Lasso (L)" })
+    ).toBeVisible()
+  },
+}
