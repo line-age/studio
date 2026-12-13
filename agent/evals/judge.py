@@ -1031,9 +1031,9 @@ def ungrounded(
         kind, text, refs = statement["kind"], statement["text"], statement.get("refs", [])
         where = f"statement {n + 1} ({kind})"
         if kind == "answer":
-            others = [s["text"] for s in answer["statements"] if s is not statement]
-            rest = " ".join([question, *others])
-            problems += written.problems(where, statement, world, about or [], rest)
+            # Only a code-made statement vouches for a number: another written one does not.
+            beside = " ".join(s["text"] for s in answer["statements"] if s["kind"] != "answer")
+            problems += written.problems(where, statement, world, about or [], question, beside)
             for ref in refs:
                 known = claims if ref["type"] == "claim" else world["features"]
                 if ref["type"] in ("claim", "feature") and ref["id"] not in known:
@@ -1236,6 +1236,15 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
 
     kinds = [s["kind"] for s in answer["statements"]]
     text = "\n".join(s["text"] for s in answer["statements"])
+
+    def named(words: str) -> str:
+        """`{name:s07}` in a case's words is that thing's name, as Studio shows it."""
+        return re.sub(
+            r"\{name:(\w+)\}",
+            lambda m: feature_name(world["features"][world["codes"][m.group(1)]]),
+            words,
+        )
+
     refs = _ref_ids(answer)
     must, must_not = case.must, case.must_not
 
@@ -1276,7 +1285,7 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
     for selector in must.get("refs", []):
         if claim_id(world, selector) not in refs:
             why["required"].append(f"does not rest on {selector}")
-    for words in must.get("text", []):
+    for words in map(named, must.get("text", [])):
         if words not in text:
             why["required"].append(f"does not say {words!r}")
 
@@ -1295,7 +1304,7 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
     for selector in must_not.get("refs", []):
         if claim_id(world, selector) in refs:
             why["forbidden"].append(f"rests on {selector}")
-    for words in must_not.get("text", []):
+    for words in map(named, must_not.get("text", [])):
         if words.lower() in text.lower():
             why["forbidden"].append(f"says {words!r}")
 

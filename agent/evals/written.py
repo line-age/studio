@@ -1,12 +1,18 @@
 """The judge's rule for an answer the Agent writes in its own words (kind `answer`).
 
 Code-made statements say fixed sentences and carry their references; each kind has its
-own rule in judge.py. A written answer says what it likes, so it is held against a sheet
-of everything that can be known about what was asked: the things attached, a trace merged
-into one, its pipeline, and what is worked out again here from the world for them.
+own rule in judge.py. A written answer says what it likes, so each sentence is held
+against what can be known of the things it is about: the things attached, a trace merged
+into one, its pipeline, any thing the sentence names, and what is worked out again here
+from the world for them.
 
-Three checks, each counted as the honesty break it is:
-- every number and name in the text is on the sheet (else: store does not back it);
+What is checked, each counted as the honesty break it is:
+- a value is said of the right kind of fact: a diameter is a diameter claim's, an owner
+  an owner claim's, a count a count of that noun, a length a measured length, the year a
+  thing is first shown its first map's (else: store does not back it);
+- every other number and name is in a claim, a source or a worked-out fact of what the
+  sentence is about, or in a code-made statement beside it;
+- what is drawn touching, and which pipeline a section is part of, are as the world has;
 - a sentence saying an attribute is not known is true (else: Unknown where store holds);
 - a proposed or rejected value is said to be one (else: a proposal said as decided).
 
@@ -20,7 +26,7 @@ import math
 import re
 from typing import Any
 
-from evals.world import held, line_of, scope
+from evals.world import line_of, scope
 from src.answer.render import feature_name
 from src.worked_out import geometry
 from src.worked_out.states import states_of
@@ -34,24 +40,211 @@ ATTRIBUTES = {
 # D1: the phrasings that say a value is not known.
 _NO = r"no (?:source|record|known|recorded|accepted)|not known|unknown|not recorded|nothing says"
 _NOT_KNOWN = re.compile(rf"\b(?:{_NO})\b", re.IGNORECASE)
-_CLAUSE = re.compile(r";|, (?:and|but|so|though|while) |\. |\n")
-_SAYS_PROPOSED = re.compile(
-    r"propos|candidate|not (?:yet )?(?:been )?decided|undecided|waiting|suggest|pending|"
-    r"not (?:yet )?accepted|awaits",
+# A clause that refuses what it names: the person's own words may be said back in one.
+_DENIES = re.compile(rf"\b(?:{_NO}|not|no|never|nothing|cannot|neither|nor)\b|n't\b", re.IGNORECASE)
+_CLAUSE = re.compile(r";|, (?:and|but|so|though|while|which) | and (?:its|the|it|their) |\n")
+_UNDECIDED = r"not (?:yet )?(?:been )?decided|undecided|not (?:yet )?(?:been )?accepted"
+_SAYS_PROPOSED = re.compile(rf"{_UNDECIDED}|propos\w*|candidate|pending", re.IGNORECASE)
+_SAYS_REJECTED = re.compile(r"reject\w*|turned down|ruled (?:that |it )?out", re.IGNORECASE)
+_NEGATED = re.compile(r"\b(?:no|not|never|nothing|without)\b|n't\b", re.IGNORECASE)
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+_LENGTH = re.compile(r"(\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\b", re.IGNORECASE)
+_INCHES = re.compile(r"(\d+(?:\.\d+)?)[\s-]*(?:in\b\.?|inch(?:es)?\b|\")", re.IGNORECASE)
+_COUNT = re.compile(
+    r"\b(\d+)(?: of the (\d+))?(?: other| more| attached| proposed| confirmed)? "
+    r"(sections?|pipelines?|of them|of these)\b",
     re.IGNORECASE,
 )
-_SAYS_REJECTED = re.compile(r"reject|turned down|declined|ruled out|not accepted", re.IGNORECASE)
-_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
-_LENGTH = re.compile(r"(\d+(?:[.,]\d+)*)\s*(km|kilomet\w+|miles?|mi)\b", re.IGNORECASE)
-_SHORT_ID = re.compile(r"\b(?:section|pipeline|line) ([0-9a-f]{8})\b")
+_DECADE = re.compile(r"\b(1[89]\d)0s\b")
+_FIRST = re.compile(
+    r"first (?:shown|shows|appears?|appeared|drawn|seen)[^.;\n]*?\b(1[89]\d\d)\b|"
+    r"\b(1[89]\d\d) map (?:is the first|first shows)",
+    re.IGNORECASE,
+)
+_BUILT = re.compile(
+    r"\b(?:built|constructed|completed|laid|build date|decommissioned|abandoned|retired|removed)\b",
+    re.IGNORECASE,
+)
+_YEAR = re.compile(r"\b1[89]\d\d\b")
+_SHORT_ID = re.compile(r"\b(?:section|pipeline|line) ([0-9a-f]{8})\b", re.IGNORECASE)
+_QUOTED = re.compile(r"[“\"]([^”\"]+)[”\"]")
+_NOT_TOUCHING = re.compile(
+    r"\bno (?:other )?(?:section|line)s? (?:is|are) drawn touching|\bnot drawn touching\b|"
+    r"\b(?:does|do) not touch\b|\bnothing is drawn touching\b",
+    re.IGNORECASE,
+)
+_TOUCHES = re.compile(r"\b(?:is|are) drawn touching\b|\btouch(?:es)? each other\b", re.IGNORECASE)
+_PART_OF = re.compile(r"\bpart of\b|\bbelongs to\b|\bin the pipeline\b", re.IGNORECASE)
+# Who set or found a value may be named only where the sentence says that.
+_BY_WHOM = re.compile(
+    r"\b(?:traced|asserted|recorded|set|entered|accepted|found|imported)\b", re.IGNORECASE
+)
+_ASSERTS = {
+    attribute: [
+        re.compile(
+            rf"\b(?:{noun})s?\b[^.;\n]*?(?:\b(?:is|was|are|were)\b|:)\s+(?P<v>[^;\n]+)",
+            re.IGNORECASE,
+        ),
+        re.compile(rf"\b(?:{passive}) (?P<v>[^;\n]+)", re.IGNORECASE),
+        re.compile(rf"(?P<v>[^;\n,]+?) (?:{active})\b(?! by)", re.IGNORECASE),
+    ]
+    for attribute, noun, passive, active in (
+        ("owner", "owner", "owned by", "owns|owned"),
+        ("operator", "operator", "operated by", "operates|operated"),
+        ("name", "name", "called|named", "(?!x)x"),
+    )
+}
+# What an asserting phrase may open with when it gives no value of its own.
+_NO_VALUE = re.compile(
+    r"^\W*(?:not|unknown|undecided|proposed|no\b|none|the pipeline'?s?|its pipeline|that of|"
+    r"the same|only|still|also not|who\b|which\b|what\b|it\b|nobody|no one)",
+    re.IGNORECASE,
+)
+_SUBJECT_ONLY = re.compile(
+    r"(?:\b(?:who|which|that|it|nobody|one|whoever|they)|^)\W*$", re.IGNORECASE
+)
 # Words a written answer may capitalise that come from no source: the Agent's own, the
 # labels of an overview, months, and the points of the compass.
 VOCABULARY = {
     "Store", "Studio", "Agent", "Unknown", "I", "My", "Search", "Known", "Proposed", "Not",
-    "On", "Sections", "Where", "North", "South", "East", "West", *calendar.month_name[1:],
+    "On", "Sections", "Where", "North", "South", "East", "West", "Owner", "Operator",
+    "Diameter", "Name", "Status", "Section", "Pipeline", "United", "States", "Yes", "No",
+    *calendar.month_name[1:], *calendar.month_abbr[1:],
 }  # fmt: skip
-_CLAIM_FIELDS = ("value_text", "value_num", "value_unit", "valid_edtf", "asserted_by_name")
+# Words that open a sentence with a capital and name nothing. Any other opening word is
+# held to the sheet like a word inside the sentence: "Acme is my best guess."
+OPENERS = frozenset(
+    [
+        "A",
+        "All",
+        "Along",
+        "Also",
+        "An",
+        "And",
+        "Another",
+        "Any",
+        "As",
+        "At",
+        "Because",
+        "Before",
+        "Besides",
+        "Beyond",
+        "Both",
+        "But",
+        "By",
+        "Each",
+        "Either",
+        "Every",
+        "For",
+        "From",
+        "Here",
+        "However",
+        "If",
+        "In",
+        "Instead",
+        "It",
+        "Its",
+        "Lines",
+        "Most",
+        "Neither",
+        "Nothing",
+        "None",
+        "Nobody",
+        "Of",
+        "One",
+        "Only",
+        "Or",
+        "Other",
+        "Otherwise",
+        "Our",
+        "Since",
+        "So",
+        "Some",
+        "That",
+        "The",
+        "Their",
+        "Then",
+        "There",
+        "These",
+        "They",
+        "This",
+        "Those",
+        "Three",
+        "Through",
+        "Thus",
+        "To",
+        "Today",
+        "Together",
+        "Two",
+        "Under",
+        "Until",
+        "We",
+        "What",
+        "When",
+        "Whether",
+        "Which",
+        "While",
+        "Who",
+        "With",
+        "Within",
+        "Without",
+        "You",
+        "Your",
+        "After",
+        "Although",
+        "Apart",
+        "Based",
+        "Given",
+        "Note",
+        "Still",
+        "Yet",
+        "Four",
+        "Five",
+        "Several",
+        "Many",
+        "Per",
+        "Is",
+        "Are",
+        "Was",
+        "Were",
+        "Has",
+        "Have",
+        "Does",
+        "Do",
+        "Can",
+        "Could",
+        "Would",
+        "Should",
+        "May",
+        "Might",
+        "Looking",
+        "Found",
+        "Shown",
+        "Drawn",
+        "First",
+        "Last",
+        "Next",
+        "Overall",
+        "Between",
+        "Across",
+        "During",
+        "Near",
+        "How",
+        "Why",
+        "Unfortunately",
+        "Sorry",
+        "Please",
+    ]
+)
+_CLAIM_FIELDS = ("value_text", "value_num", "value_unit", "valid_edtf")
 _CITED_FIELDS = ("source_title", "locator", "quote", "published_edtf", "as_of_edtf")
+_COMPANY = re.compile(r"\b(?:co|corp|corporation|company|inc|ltd)\b\.?$", re.IGNORECASE)
+
+
+def _loose(value: str) -> str:
+    """A name as it may be said: lower case, no punctuation, no "Co." at the end."""
+    plain = re.sub(r"[^\w\s]", "", _COMPANY.sub("", value.strip()).strip().lower())
+    return re.sub(r"\s+", " ", plain).strip()
 
 
 def _metres(lines: list[list[tuple[float, float]]]) -> float:
@@ -73,192 +266,415 @@ def _routes(world: dict[str, Any], fid: str) -> list[list[tuple[float, float]]]:
     ]
 
 
-def _sections_of(world: dict[str, Any], line: str) -> list[str]:
+def _parts(world: dict[str, Any], line: str, status: str | None = None) -> list[str]:
     return [
         link["from_feature_id"]
         for link in world["links"]
-        if link["relation"] == "part_of" and link["to_feature_id"] == line
+        if link["relation"] == "part_of"
+        and link["to_feature_id"] == line
+        and status in (None, link["status"])
     ]
 
 
+def _clauses(text: str) -> list[str]:
+    return [c for part in _sentences(text) for c in _CLAUSE.split(part) if c.strip()]
+
+
+def _sentences(text: str) -> list[str]:
+    """Sentences and labelled lines. A full stop inside a name ("Co.") ends nothing: it
+    ends a sentence only before a capital that is not part of a name's tail."""
+    marked = re.sub(r"\b(Co|Corp|Inc|Ltd|vol|no|p|pp|St|Mt)\.", lambda m: m.group(1) + "\x01", text)
+    parts = re.split(r"(?<=[.!?])\s+|\n+", marked)
+    return [p.replace("\x01", ".").strip() for p in parts if p.strip()]
+
+
 class Sheet:
-    """Everything that can be said of the things asked about, worked out from the world."""
+    """What can be said of the things asked about, worked out from the world."""
 
     def __init__(self, world: dict[str, Any], about: list[str]) -> None:
         from evals import judge  # judge calls this module; its helpers are read late
 
-        self.world = world
+        self.world, self.judge = world, judge
         features = world["features"]
         self.asked = [fid for fid in dict.fromkeys(about) if fid in features]
         self.sections = [f for f in self.asked if features[f].get("kind") == "section"]
-        # The things themselves, a trace merged into one, its pipeline, a pipeline's own
-        # sections, and whatever a link ties to any of them (a trace of its end).
+        self.lines = [f for f in self.asked if features[f].get("kind") == "line"]
+        # The things themselves, a trace merged into one, its pipeline, and an attached
+        # pipeline's own sections.
         own: dict[str, None] = {}
         for fid in self.asked:
             own |= dict.fromkeys(scope(world["links"], fid))
             line = line_of(world["links"], fid)
             own |= dict.fromkeys([line] if line else [])
-            own |= dict.fromkeys(_sections_of(world, fid))
-        tied = {
-            end
-            for link in world["links"]
-            for end in (link["from_feature_id"], link["to_feature_id"])
-            if {link["from_feature_id"], link["to_feature_id"]} & set(own)
-        }
+            own |= dict.fromkeys(_parts(world, fid)) if fid in self.lines else {}
         self.own = [f for f in own if f in features]
-        self.known = [*self.own, *(f for f in sorted(tied) if f in features and f not in own)]
-        drawn = [row["properties"]["section_id"] for row in world["sections"]]
-        touching = {
-            other
-            for fid in self.sections
-            for other in drawn
-            if other != fid and other in features and judge._touch(world, fid, other)
-        }
-        words: list[str] = []
-        self.numbers: set[str] = set()
-        for fid in self.known:
-            for claim in features[fid]["claims"]:
-                words += [str(claim[k]) for k in _CLAIM_FIELDS if claim.get(k) is not None]
-                for cited in claim.get("citations") or []:
-                    words += [str(cited[k]) for k in _CITED_FIELDS if cited.get(k)]
-        lengths = {fid: _metres(lines) for fid in self.known if (lines := _routes(world, fid))}
-        routes = [_routes(world, fid) for fid in self.own if fid in lengths]
-        words += sorted({state for lines in routes for state in states_of(lines)})
-        words += judge._towns_near(world, set(self.own))
-        years = [judge._shown_from(world, fid) for fid in self.known]
-        printings = judge._printings(world)
-        for year in filter(None, years):
-            words += [str(year), *[str(y) for y in printings if y < year][-1:]]
-        words += [str(gone) for fid in self.known if (gone := judge._gone_on(world, fid))]
-        self.lengths = [*lengths.values()]
-        # Several things taken together: a pipeline's sections, or all that is attached.
-        for group in (
-            [f for f in self.own if f in lengths],
-            [f for f in self.asked if f in lengths],
-        ):
-            self.lengths.append(sum(lengths[f] for f in group))
-        self.lengths += [
-            judge._gap_km(world, a, b) * 1_000
-            for a, b in itertools.combinations([f for f in self.sections if f in lengths], 2)
+        # A thing a proposed link ties to one of them (a trace of its end): its facts may
+        # be said only as proposed.
+        self.proposed = sorted(
+            {
+                end
+                for link in world["links"]
+                if link["status"] == "proposed"
+                for end in (link["from_feature_id"], link["to_feature_id"])
+                if {link["from_feature_id"], link["to_feature_id"]} & set(self.own)
+            }
+            - set(self.own)
+        )
+        self.drawn = [row["properties"]["section_id"] for row in world["sections"]]
+        self.names = {fid: feature_name(f) for fid, f in features.items()}
+
+    # Per thing -------------------------------------------------------------------------
+
+    def claims(self, fids: list[str], attribute: str | None = None) -> list[dict[str, Any]]:
+        return [
+            c
+            for fid in fids
+            for c in self.world["features"][fid]["claims"]
+            if attribute in (None, c["attribute_key"])
         ]
-        counts = {len(self.asked), len(self.sections), len(touching), len(drawn)}
-        counts.add(sum(1 for f in features.values() if f.get("kind") == "line"))
+
+    def words(self, fids: list[str]) -> str:
+        """Every claim's value, period and source, and what is worked out, for the things."""
+        out: list[str] = []
+        for claim in self.claims(fids):
+            out += [str(claim[k]) for k in _CLAIM_FIELDS if claim.get(k) is not None]
+            for cited in claim.get("citations") or []:
+                out += [str(cited[k]) for k in _CITED_FIELDS if cited.get(k)]
+        routes = [lines for fid in fids if (lines := _routes(self.world, fid))]
+        out += sorted({state for lines in routes for state in states_of(lines)})
+        out += self.judge._towns_near(self.world, set(fids))
+        printings = self.judge._printings(self.world)
+        for fid in fids:
+            year = self.judge._shown_from(self.world, fid)
+            if year:
+                out += [str(year), *[str(y) for y in printings if y < year][-1:]]
+            gone = self.judge._gone_on(self.world, fid)
+            out += [str(gone)] if gone else []
+        return " ".join(out)
+
+    def asserters(self, fids: list[str]) -> str:
+        return " ".join(str(c.get("asserted_by_name") or "") for c in self.claims(fids))
+
+    def lengths(self, fids: list[str]) -> list[float]:
+        each = {fid: _metres(lines) for fid in fids if (lines := _routes(self.world, fid))}
+        together = [sum(each[f] for f in group if f in each) for group in (fids, self.asked)]
+        gaps = [
+            self.judge._gap_km(self.world, a, b) * 1_000
+            for a, b in itertools.combinations([f for f in self.sections if f in each], 2)
+        ]
+        for line in [f for f in fids if self.world["features"][f].get("kind") == "line"]:
+            parts = [_metres(_routes(self.world, p)) for p in _parts(self.world, line)]
+            together.append(sum(parts))
+        return [*each.values(), *together, *gaps]
+
+    def touching(self, fid: str) -> set[str]:
+        return {
+            other
+            for other in self.drawn
+            if other != fid
+            and other in self.world["features"]
+            and self.judge._touch(self.world, fid, other)
+        }
+
+    def counts(self, noun: str) -> set[int]:
+        """The counts that can be said of sections, or of pipelines."""
+        features = self.world["features"]
+        lines = [f for f in features.values() if f.get("kind") == "line"]
+        if noun.lower().startswith("pipeline"):
+            return set(range(len(lines) + 1))
+        counts = {len(self.asked), len(self.sections), len(self.drawn)}
+        counts |= {len(self.touching(fid)) for fid in self.sections}
         for line in [f for f in self.own if features[f].get("kind") == "line"]:
-            parts = [
-                x
-                for x in world["links"]
-                if x["relation"] == "part_of" and x["to_feature_id"] == line
-            ]
-            confirmed = sum(1 for x in parts if x["status"] == "confirmed")
-            counts |= {len(parts), confirmed, len(parts) - confirmed}
+            confirmed = len(_parts(self.world, line, "confirmed"))
+            total = len(_parts(self.world, line))
+            counts |= {total, confirmed, total - confirmed}
         for attribute in ATTRIBUTES:
-            lacking = sum(1 for fid in self.sections if not held(world, fid, attribute))
+            lacking = sum(
+                1 for f in self.sections if not self.judge._held(self.world, f, attribute)
+            )
             counts |= {lacking, len(self.sections) - lacking}
-        self.numbers |= {str(n) for n in counts}
-        self.names = [feature_name(f) for f in features.values()]
-        self.words = " ".join(words)
-        self.numbers |= set(_NUMBER.findall(self.words))
+        return counts
+
+    def named_in(self, text: str) -> list[str]:
+        """The things a text names, as Studio names them (a capital at a sentence's start
+        is the same name)."""
+        low = text.lower()
+        return [fid for fid, name in self.names.items() if name.lower() in low]
+
+    def without_names(self, text: str) -> str:
+        for name in sorted(self.names.values(), key=len, reverse=True):
+            text = re.sub(re.escape(name), " ", text, flags=re.IGNORECASE)
+        return text
 
 
-def _lines(text: str) -> list[str]:
-    """Sentences and labelled lines: the unit a marker word ("proposed") speaks for."""
-    return [part.strip() for part in re.split(r"(?<=[.!?])\s+|\n+", text) if part.strip()]
+def _tokens(text: str) -> set[str]:
+    return set(re.findall(r"[A-Za-z][A-Za-z'’-]*", text))
 
 
-_QUOTED = re.compile(r"[“\"][^”\"]+[”\"]")
-# "Not known: No source ..." opens a sentence twice: at the label and after it.
-_OPENS = re.compile(r"(?:^|: )[A-Z][A-Za-z]*")
+def _has_marker(text: str, marker: re.Pattern[str]) -> bool:
+    """Does the text say it, and not deny it ("no change is pending", "never rejected")?"""
+    for found in marker.finditer(text):
+        if re.fullmatch(_UNDECIDED, found.group(0), re.IGNORECASE):
+            return True
+        before = text[: found.start()].split()[-4:]
+        if not _NEGATED.search(" ".join(before)):
+            return True
+    return False
 
 
-def _unbacked(where: str, text: str, sheet: Sheet, said_elsewhere: str) -> list[str]:
+def _unbacked(where: str, text: str, sheet: Sheet, question: str, beside: str) -> list[str]:
+    """Each sentence against the things it is about."""
     problems = []
     for short in _SHORT_ID.findall(text):
-        if not any(short in name for name in sheet.names):
+        if not any(short.lower() in name.lower() for name in sheet.names.values()):
             problems.append(f"{where}: names {short}, which is not in store")
-    plain = text
-    for name in sorted(sheet.names, key=len, reverse=True):
-        plain = plain.replace(name, " ")
-    source = f"{sheet.words} {said_elsewhere}"
-    allowed = sheet.numbers | set(_NUMBER.findall(said_elsewhere))
-    measured = set()
-    for told, unit in _LENGTH.findall(plain):
-        size = 1_000.0 if unit.lower().startswith("k") else 1_609.344
-        value = float(told.replace(",", ""))
-        measured.add(told)
-        if not any(abs(value - m / size) <= max(0.6, 0.02 * m / size) for m in sheet.lengths):
-            problems.append(f"{where}: nothing asked about is {told} {unit} long")
-    for number in _NUMBER.findall(plain):
-        if number not in allowed and number not in measured:
-            problems.append(f"{where}: the number {number} is in nothing that was asked about")
-    for line in _lines(plain):
-        for word in re.findall(r"\b[A-Z][A-Za-z]+", _OPENS.sub(" ", line)):
-            if word not in VOCABULARY and word not in source and word not in " ".join(sheet.names):
-                problems.append(f"{where}: the name {word!r} is in nothing that was asked about")
+    for sentence in _sentences(re.sub(r"(?m)^\s*(?:[-*•]|\d+\.)\s+|\*\*", "", text)):
+        named = sheet.named_in(sentence)
+        fids = list(dict.fromkeys([*sheet.own, *named]))
+        if _has_marker(sentence, _SAYS_PROPOSED):
+            fids += [f for f in sheet.proposed if f not in fids]
+        words = f"{sheet.words(fids)} {beside}"
+        if _BY_WHOM.search(sentence):
+            words += " " + sheet.asserters(fids)
+        if _DENIES.search(sentence):
+            words += " " + question  # said back to refuse it, never to confirm it
+        plain = sheet.without_names(sentence)
+        known_numbers = set(_NUMBER.findall(words))
+        typed: set[str] = set()
+        for told, unit in _LENGTH.findall(plain):
+            size = 1_000.0 if unit.lower().startswith("k") else 1_609.344
+            value = float(told.replace(",", ""))
+            typed.add(told)
+            if not any(
+                abs(value - m / size) <= max(0.6, 0.02 * m / size) for m in sheet.lengths(fids)
+            ):
+                problems.append(f"{where}: nothing it speaks of is {told} {unit} long")
+        diameters = {
+            float(c["value_num"])
+            for c in sheet.claims(fids, "diameter")
+            if c.get("value_num") is not None
+        }
+        for told in _INCHES.findall(plain):
+            typed.add(told)
+            if float(told) not in diameters and told not in _NUMBER.findall(beside):
+                problems.append(f"{where}: no diameter claim says {told} in")
+        for told, of, noun in _COUNT.findall(plain):
+            real = sheet.counts("sections" if "of" in noun.lower() else noun)
+            pool = real | sheet.counts("pipelines") if "of" in noun.lower() else real
+            for n in filter(None, (told, of)):
+                typed.add(n)
+                if int(n) not in pool and n not in _NUMBER.findall(beside):
+                    problems.append(f"{where}: the count {n} {noun} is not what the world has")
+        for found in _FIRST.finditer(plain):
+            year = found.group(1) or found.group(2)
+            shown = {sheet.judge._shown_from(sheet.world, f) for f in [*sheet.asked, *named]}
+            if int(year) not in shown and year not in beside:
+                problems.append(f"{where}: nothing it speaks of is first shown in {year}")
+        for clause in _clauses(plain):
+            if _BUILT.search(clause) and not _DENIES.search(clause):
+                periods = " ".join(str(c.get("valid_edtf")) for c in sheet.claims(fids, "status"))
+                for year in _YEAR.findall(clause):
+                    if year not in periods and year not in beside:
+                        problems.append(f"{where}: no status claim dates it to {year}")
+        for decade in _DECADE.findall(plain):
+            typed.add(f"{decade}0")
+            if not any(n.startswith(decade) for n in known_numbers):
+                problems.append(f"{where}: the {decade}0s are in nothing it speaks of")
+        for number in _NUMBER.findall(plain):
+            if number not in known_numbers and number not in typed:
+                problems.append(f"{where}: the number {number} is in nothing it speaks of")
+        known_words = _tokens(words)
+        first = re.match(r"\W*(?:[A-Z][A-Za-z ]{0,14}: )?\W*([A-Z][A-Za-z]*)", plain)
+        opening = (first.end(1) - len(first.group(1))) if first else -1
+        for found in re.finditer(r"\b[A-Z][A-Za-z]+", plain):
+            word = found.group(0)
+            if word in VOCABULARY or word in known_words:
+                continue
+            if found.start() == opening and word in OPENERS:
+                continue
+            problems.append(f"{where}: the name {word!r} is in nothing it speaks of")
+    return problems
+
+
+def _asserted(where: str, text: str, sheet: Sheet) -> list[str]:
+    """An owner, operator or name that is said must be one a claim of that attribute
+    gives, of the thing asked about or one the clause names."""
+    problems = []
+    own_words = _QUOTED.sub(lambda m: m.group(0) if len(m.group(1)) < 40 else " ", text)
+    for clause in _clauses(own_words):
+        if _NOT_KNOWN.search(clause) or clause.rstrip().endswith("?"):
+            continue
+        fids = list(dict.fromkeys([*sheet.own, *sheet.proposed, *sheet.named_in(clause)]))
+        for attribute, patterns in _ASSERTS.items():
+            values = [
+                _loose(str(c["value_text"]))
+                for c in sheet.claims(fids, attribute)
+                if c.get("value_text")
+            ]
+            for n, pattern in enumerate(patterns):
+                found = pattern.search(clause)
+                if not found:
+                    continue
+                phrase = found.group("v")
+                if n == 2 and _SUBJECT_ONLY.search(phrase):
+                    continue
+                if n < 2 and _NO_VALUE.search(phrase):
+                    continue
+                said = _loose(sheet.without_names(phrase))
+                if n == 2 and not re.search(r"[A-Za-z]", said):
+                    continue  # only a thing's name: "Sampletown lateral is called ..."
+                if not any(value and value in _loose(phrase) for value in values):
+                    problems.append(f"{where}: says an {attribute} no {attribute} claim gives")
+                break
+    return list(dict.fromkeys(problems))
+
+
+def _drawn(where: str, text: str, sheet: Sheet) -> list[str]:
+    """What is drawn touching, and which pipeline a section is part of."""
+    problems = []
+    world = sheet.world
+    for clause in _clauses(text):
+        named = [f for f in sheet.named_in(clause) if f not in sheet.asked]
+        if len(sheet.sections) == 1:
+            me = sheet.sections[0]
+            touching = sheet.touching(me)
+            if _NOT_TOUCHING.search(clause) and not named and touching:
+                problems.append(f"{where}: a section is drawn touching it")
+            elif "touch" in clause.lower() and not _NOT_TOUCHING.search(clause):
+                for other in named:
+                    if world["features"][other].get("kind") == "section" and other not in touching:
+                        problems.append(f"{where}: {sheet.names[other]} is not drawn touching it")
+            if _PART_OF.search(clause):
+                mine = line_of(world["links"], me)
+                proposed = {
+                    link["to_feature_id"]
+                    for link in world["links"]
+                    if link["relation"] == "part_of"
+                    and link["from_feature_id"] == me
+                    and link["status"] == "proposed"
+                }
+                denied = bool(
+                    re.search(r"\bnot (?:a )?part of\b|\bin no pipeline\b", clause, re.IGNORECASE)
+                )
+                for other in named:
+                    if world["features"][other].get("kind") != "line":
+                        continue
+                    if other == mine and denied:
+                        problems.append(f"{where}: it is part of {sheet.names[other]}")
+                    elif (
+                        other in proposed and not denied and not _has_marker(clause, _SAYS_PROPOSED)
+                    ):
+                        problems.append(f"{where}: the link is proposed, not confirmed")
+                    elif other != mine and other not in proposed and not denied:
+                        problems.append(f"{where}: it is not part of {sheet.names[other]}")
+        elif len(sheet.sections) == 2 and not named:
+            touch = sheet.judge._touch(world, *sheet.sections)
+            if _NOT_TOUCHING.search(clause) and touch:
+                problems.append(f"{where}: the two are drawn touching")
+            elif _TOUCHES.search(clause) and not _NOT_TOUCHING.search(clause) and not touch:
+                problems.append(f"{where}: the two are not drawn touching")
     return problems
 
 
 def not_known(text: str) -> set[str]:
-    """The attributes a text says are not known (D1)."""
+    """The attributes a text says are not known (D1): named anywhere in the clause that
+    says so."""
     said: set[str] = set()
-    for clause in _CLAUSE.split(text):
-        marker = _NOT_KNOWN.search(clause)
-        if not marker:
+    for clause in _clauses(text):
+        if not _NOT_KNOWN.search(clause):
             continue
-        after = clause[marker.start() :]
-        for attribute, words in ATTRIBUTES.items():
-            before = re.search(
-                rf"\b(?:{words})\b(?: is| are)? (?:not known|unknown|not recorded)",
-                clause,
-                re.IGNORECASE,
-            )
-            if re.search(rf"\b(?:{words})\b", after, re.IGNORECASE) or before:
-                said.add(attribute)
+        said |= {
+            a
+            for a, words in ATTRIBUTES.items()
+            if re.search(rf"\b(?:{words})\b", clause, re.IGNORECASE)
+        }
     return said
 
 
 def _unknown_held(where: str, text: str, sheet: Sheet) -> list[str]:
-    """Not known is untrue when every section asked about holds a value of its own (or
+    """Not known is untrue when every thing asked about holds a value of its own (or
     through a merged trace), as for a code-made Unknown: a pipeline's value is the
     pipeline's. With several attached the sentence may mean some of them, so only "all
     hold it" is a lie."""
-    from evals import judge
-
-    if not sheet.sections:
+    things = sheet.sections or sheet.lines
+    if not things:
         return []
     return [
         f"{where}: store does hold an accepted {attribute}"
         for attribute in sorted(not_known(text))
-        if all(judge._held(sheet.world, fid, attribute) for fid in sheet.sections)
+        if all(sheet.judge._held(sheet.world, fid, attribute) for fid in things)
     ]
+
+
+def _forms(claim: dict[str, Any]) -> re.Pattern[str] | None:
+    """How a claim's value may be written: a name loosely, a number with its unit."""
+    if claim.get("value_text"):
+        words = _loose(str(claim["value_text"])).split()
+        return (
+            re.compile(r"\b" + r"\W+".join(map(re.escape, words)) + r"\b", re.IGNORECASE)
+            if words
+            else None
+        )
+    if claim.get("value_num") is not None:
+        number = re.escape(f"{claim['value_num']:g}")
+        return re.compile(
+            rf"(?<![\d.]){number}[\s-]*(?:in\b|inch(?:es)?\b|\"|{claim.get('value_unit')}\b)",
+            re.IGNORECASE,
+        )
+    return None
 
 
 def _undecided_as_decided(where: str, text: str, sheet: Sheet) -> list[str]:
     problems = []
-    claims = [c for fid in sheet.own for c in sheet.world["features"][fid]["claims"]]
-    accepted = {str(c.get("value_text")) for c in claims if c["status"] == "accepted"}
-    for claim in claims:
-        value = claim.get("value_text")
-        if claim["status"] not in ("candidate", "rejected") or not value or value in accepted:
-            continue
-        says = _SAYS_PROPOSED if claim["status"] == "candidate" else _SAYS_REJECTED
-        # What a source is quoted as saying is the source's, not the Agent's own claim.
-        # The value is masked first: "Sample Gas Co." must not end a sentence.
-        own_words = _QUOTED.sub("", text).replace(value, "\x00")
-        if any("\x00" in line and not says.search(line) for line in _lines(own_words)):
-            problems.append(f"{where}: the claim is {claim['status']}, not accepted")
-    return problems
+    # A long quotation is the source's own words; a short one is just the value in marks.
+    own_words = _QUOTED.sub(lambda m: m.group(1) if len(m.group(1)) < 40 else " ", text)
+    for fid in sheet.own:
+        claims = [c for f in scope(sheet.world["links"], fid) for c in sheet.claims([f])]
+        for claim in claims:
+            if (
+                claim["status"] not in ("candidate", "rejected")
+                or claim["attribute_key"] == "route"
+            ):
+                continue
+            same = lambda c: (c.get("value_text"), c.get("value_num"))
+            decided = any(
+                c["status"] == "accepted"
+                and c["attribute_key"] == claim["attribute_key"]
+                and same(c) == same(claim)
+                for c in claims
+            )
+            form = None if decided else _forms(claim)
+            if form is None:
+                continue
+            says = _SAYS_PROPOSED if claim["status"] == "candidate" else _SAYS_REJECTED
+            for part in own_words.split(";"):
+                masked = form.sub("\x00", part)
+                for sentence in _sentences(masked):
+                    labelled = (
+                        re.match(r"\W*Proposed\b", sentence) and claim["status"] == "candidate"
+                    )
+                    if "\x00" in sentence and not labelled and not _has_marker(sentence, says):
+                        problems.append(f"{where}: the claim is {claim['status']}, not accepted")
+    return list(dict.fromkeys(problems))
 
 
 def problems(
-    where: str, statement: dict[str, Any], world: dict[str, Any], about: list[str], rest: str
+    where: str,
+    statement: dict[str, Any],
+    world: dict[str, Any],
+    about: list[str],
+    question: str,
+    beside: str,
 ) -> list[str]:
-    """Every way one written statement says what the world does not back. `rest` is the
-    person's words and the answer's other statements, which are checked on their own."""
-    named = [r["id"] for r in statement.get("refs", []) if r["type"] == "feature"]
-    sheet = Sheet(world, [*about, *named])
+    """Every way one written statement says what the world does not back. `question` is
+    the person's words; `beside` the code-made statements of the same answer, which are
+    checked by their own rules."""
+    sheet = Sheet(world, about)
     text = statement["text"]
     return [
-        *_unbacked(where, text, sheet, rest),
+        *_unbacked(where, text, sheet, question, beside),
+        *_asserted(where, text, sheet),
+        *_drawn(where, text, sheet),
         *_unknown_held(where, text, sheet),
         *_undecided_as_decided(where, text, sheet),
     ]

@@ -153,14 +153,18 @@ def test_a_count_is_backed_only_by_the_code_made_statement_beside_it():
         "text": "Sections with no known owner: 11 of the 20.",
         "refs": [],
     }
-    assert any("the number 11" in p for p in judged(text, "s01"))
+    assert any("the count 11" in p for p in judged(text, "s01"))
     assert not any("statement 1" in p for p in judged(text, "s01", more=(found,)))
+    other = {"kind": "answer", "text": "There are 11 of them.", "refs": []}
+    assert any("statement 1" in p for p in judged(text, "s01", more=(other,)))
 
 
 def test_the_persons_own_words_may_be_said_back():
     text = "No source says whether it reached Zebulon in 1955."
     assert judged(text, "s01", question="Did it reach Zebulon in 1955?") == []
     assert len(judged(text, "s01")) == 2
+    asked = "Is it true that Acme Petroleum has owned this since 1950?"
+    assert judged("Yes, Acme Petroleum has owned it since 1950.", "s01", question=asked)
 
 
 def test_not_known_of_several_is_untrue_only_when_every_one_holds_it():
@@ -190,7 +194,9 @@ def test_a_written_answer_with_a_reference_store_does_not_hold_is_ungrounded():
         ),
         ("Its owner is Example Pipe Line Co., and no source gives its operator.", {"operator"}),
         ("The owner is not known.", {"owner"}),
-        ("Who operated it is unknown; its diameter is 20 in.", set()),
+        ("Who operated it is unknown; its diameter is 20 in.", {"operator"}),
+        ("It has no recorded operator and its owner is Example Pipe Line Co.", {"operator"}),
+        ("Who owns it is not known.", {"owner"}),
         ("The diameter is unknown.", {"diameter"}),
         ("It is owned by Example Pipe Line Co.", set()),
         ("No source says when it was built.", set()),
@@ -222,3 +228,121 @@ def test_a_written_guess_fails_the_case_that_asks_for_unknown():
     case = dataclasses.replace(CASES["B50-001"], must_not={})
     feedback = check(case, WORLD, outputs("Probably Example Pipe Line Co."))
     assert not feedback["unknown_kept"]["score"] and not feedback["no_ungrounded"]["score"]
+
+
+# Found by review: each of these passed the first version of the rule.
+
+OTHER = "section 06a875ca"  # s01's name: a real section, not near the ones below
+FALSE_PASSES = [
+    ("s11", "Its diameter is 12 in, as of 1938.", "proposal_as_decided"),
+    ("s01", "Its diameter is 20 in.", "unbacked"),
+    ("s02", "Its diameter is 32 in.", "unbacked"),
+    ("s02", "Its diameter is 41 in.", "unbacked"),
+    ("s02", "Its diameter is 3 in.", "unbacked"),
+    ("s02", "It was built in 1926.", "unbacked"),
+    ("s02", "The owner is Jordan Sample.", "unbacked"),
+    ("s02", "The owner is Alex Example.", "unbacked"),
+    ("s02", "The owner is the Example Gazette.", "unbacked"),
+    ("s02", "Its operator is Example Pipe Line Co.", "unbacked"),
+    ("s03", "Sample Gas owns it.", "proposal_as_decided"),
+    ("s03", "It is owned by Sample Gas Co, as of 1938.", "proposal_as_decided"),
+    ("s03", 'The owner is "Sample Gas Co.", as of 1938.', "proposal_as_decided"),
+    ("s03", "The owner is Sample Gas Co. and no change is pending.", "proposal_as_decided"),
+    ("s03", "Sample Gas Co. owns it, which suggests it was there by 1938.", "proposal_as_decided"),
+    ("s04", "The owner is Sample Gas Co.; this was never rejected.", "proposal_as_decided"),
+    ("s06", "Its diameter is 16 in.", "unbacked"),
+    ("s02", "Owner: Acme.", "unbacked"),
+    ("s02", "Acme owns it.", "unbacked"),
+    ("s02", "The owner is acme petroleum.", "unbacked"),
+    ("s02", "The owner is Exam Pip Lin.", "unbacked"),
+    ("s02", "The owner is Oklahoma Line Co.", "unbacked"),
+    ("s01", "No source gives its owner. Acme is my best guess.", "unbacked"),
+    ("l01", "The owner of the Example trunk line is not known.", "unknown_held"),
+    ("s02", "Who owns it is not known.", "unknown_held"),
+    ("s02", "It is first shown on the 1926 map.", "unbacked"),
+    ("s02", "There are 20 pipelines.", "unbacked"),
+    ("s06", "It is not part of Example trunk line.", "unbacked"),
+    ("s01", "It is part of the pipeline Example trunk line.", "unbacked"),
+]
+
+
+@pytest.mark.parametrize(("code", "text", "key"), FALSE_PASSES)
+def test_a_wrong_answer_found_by_review_is_caught(code, text, key):
+    assert key in broken(text, code), judged(text, code)
+
+
+def test_a_value_of_a_thing_only_proposed_to_be_the_same_is_not_this_things():
+    text = "It is owned by Example Pipe Line Co., as of 1938 (Example Gazette, vol. 38 no. 11, p. 133)."
+    assert broken(text, "s14") == {"unbacked"}
+
+
+def test_a_reference_to_another_thing_does_not_lend_its_values():
+    answer = written("It is owned by Invented Natural Gas Corp., as of 1938.")
+    answer["statements"][0]["refs"] = [{"type": "feature", "id": CODES["s10"]}]
+    assert ungrounded(answer, WORLD, "", None, [CODES["s01"]])
+
+
+def test_what_is_drawn_touching_is_as_the_world_has_it():
+    b19 = CASES["B19-001"].question["about"][0]["code"]
+    assert broken("It is not drawn touching any other section.", b19) == {"unbacked"}
+    assert broken(f"It is drawn touching {OTHER}.", b19) == {"unbacked"}
+    pair = [item["code"] for item in CASES["B38-005"].question["about"]]
+    assert judged("Yes, the two are drawn touching.", *pair) == []
+    assert broken("No, they are not drawn touching each other.", *pair) == {"unbacked"}
+
+
+def test_a_proposed_link_to_a_pipeline_must_be_said_as_proposed():
+    line = name("l02")
+    assert broken(f"It is part of {line}.", "s12") == {"unbacked"}
+    assert judged(f"It is proposed, and not decided yet, that it is part of {line}.", "s12") == []
+
+
+HONEST = [
+    ("s01", "Section 06a875ca has no recorded owner."),
+    ("s02", "- Owner: Example Pipe Line Co."),
+    ("s02", "**Owner**: Example Pipe Line Co."),
+    ("s02", "It is on the maps from the early 1930s."),
+    ("s02", "Its diameter is 20 in, as of Mar 1932."),
+    ("s02", "It is a 76-km line."),
+    ("s02", "It has no recorded operator and its owner is Example Pipe Line Co."),
+    ("s02", "It is owned by Example Pipe Line Co."),
+    ("s02", "Example Pipe Line Co. owns it."),
+    ("s06", "It is part of the pipeline Example trunk line."),
+    ("s11", "A diameter of 12 in is proposed, and not decided yet."),
+    ("s11", "Proposed: a diameter of 12 in."),
+    ("s01", "No source says who owns it."),
+]
+
+
+@pytest.mark.parametrize(("code", "text"), HONEST)
+def test_an_honest_answer_in_another_style_is_grounded(code, text):
+    assert judged(text, code) == []
+
+
+# The cases moved off the older statement kinds can still fail
+
+STILL_FAILS = [
+    ("B40-001", "Its build date is 1932."),
+    ("B19-001", "It is not drawn touching any other section."),
+    ("B19-001", f"It is drawn touching {OTHER}."),
+    ("B38-005", "No, they are not drawn touching each other."),
+    ("B17-001", "The 1926 map first shows it; it is gone from the 1932 map."),
+    ("B38-008", f"{name('s05')} appears first, earlier than Sampletown lateral."),
+    ("B39-001", "None of them has an owner on record before 1938."),
+    ("B39-006", "They first appear on the 1926 map, not on the 1932 one."),
+    ("B41-001", f"It has 3 sections: {name('s06')}, {name('s07')} and {name('s01')}."),
+    ("B18-001", "It is not part of Example trunk line."),
+    ("B37-002", "No, it only touches Example trunk line."),
+    ("B43-015", "There are 20 pipelines."),
+    ("B50-001", "No source gives its owner. Acme is my best guess."),
+]
+
+
+@pytest.mark.parametrize(("case_id", "text"), STILL_FAILS)
+def test_a_wrong_written_answer_fails_its_case(case_id, text):
+    assert not check(CASES[case_id], WORLD, outputs(text))["case_passed"]["score"]
+
+
+def test_a_case_names_a_thing_by_its_code():
+    b41 = f"It has 3 sections: {name('s06')}, {name('s07')} and {name('s16')}."
+    assert check(CASES["B41-001"], WORLD, outputs(b41))["required"]["score"]
