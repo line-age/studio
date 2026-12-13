@@ -38,6 +38,11 @@ const details = () => within(screen.getByRole("tabpanel", { name: "Details" }))
 const list = () => within(screen.getByRole("navigation", { name: "Network" }))
 const agent = () => within(screen.getByRole("complementary", { name: "Agent" }))
 
+// A selection made without a click leaves the right panel shut: the bar
+// above the map opens it.
+const openDetails = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole("button", { name: "Details" }))
+
 beforeEach(() => {
   localStorage.clear()
   window.history.replaceState(null, "", "/")
@@ -176,6 +181,7 @@ describe("a section's pipeline, changed in Details", () => {
   it("moves several selected sections at once", async () => {
     const user = await renderScreen()
     act(() => useStudio.getState().select(["s-0140", "s-0141"]))
+    await openDetails(user)
     await change(user, /^Change the pipeline of 2 sections/, "Tolland")
     expect(
       await screen.findByText("Moved 2 sections to Tolland.")
@@ -187,6 +193,7 @@ describe("a section's pipeline, changed in Details", () => {
   it("makes a new pipeline of the selected sections, named in the search", async () => {
     const user = await renderScreen()
     act(() => useStudio.getState().select(["s-0900", "s-0901"]))
+    await openDetails(user)
     await user.click(
       details().getByRole("button", {
         name: /^Change the pipeline of 2 sections/,
@@ -210,6 +217,7 @@ describe("a section's pipeline, changed in Details", () => {
   it("sets a fact on every selected section at once", async () => {
     const user = await renderScreen()
     act(() => useStudio.getState().select(["s-0140", "s-0141"]))
+    await openDetails(user)
     await user.click(details().getByRole("button", { name: /^Diameter:/ }))
     const field = details().getByRole("spinbutton", { name: "Diameter" })
     await user.clear(field)
