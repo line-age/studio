@@ -1,5 +1,29 @@
+import { useState } from "react"
+
+import { ColourSwatch } from "@/components/colour-swatch"
+import { Icon } from "@/components/icons/icon"
+
 import { useWords } from "../words-context"
 import { MapLine } from "./map-line"
+
+/** Where this browser keeps whether the key is open. */
+const OPEN_KEY = "studio.map-key-open"
+
+const readOpen = () => {
+  try {
+    return localStorage.getItem(OPEN_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+
+const writeOpen = (open: boolean) => {
+  try {
+    localStorage.setItem(OPEN_KEY, open ? "1" : "0")
+  } catch {
+    // Storage refused (a private window): the key still opens and folds.
+  }
+}
 
 /** A colour the map gives a pipeline, and the name it stands for. */
 interface KeyColour {
@@ -14,7 +38,8 @@ const SHOWN = 2
  * The map key at the bottom left of the map, above the scale bar (Figma
  * MapKey, `14:1473`): how lines are drawn, and once pipelines have colours,
  * what the colours stand for. Colour only changes the hue: dash and weight
- * keep their meaning.
+ * keep their meaning. It starts folded to a "Map key" button (the owner,
+ * 2026-12-13; Figma draws it open only), and this browser remembers it open.
  */
 export function MapKey({
   colours = [],
@@ -23,12 +48,41 @@ export function MapKey({
   colours?: readonly KeyColour[]
 }) {
   const w = useWords()
+  const [open, setOpen] = useState(readOpen)
+  const toggle = (next: boolean) => {
+    setOpen(next)
+    writeOpen(next)
+  }
+  if (!open) {
+    return (
+      <button
+        type="button"
+        aria-expanded={false}
+        onClick={() => toggle(true)}
+        className="flex h-7.5 items-center gap-1.5 rounded-lg border bg-background px-2.5 type-micro-strong text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
+        <Icon name="layers" className="size-3.5" />
+        Map key
+      </button>
+    )
+  }
   return (
     <section
       aria-label="Map key"
       className="flex flex-col items-start gap-1.25 rounded-lg border bg-background px-2.5 py-2"
     >
-      <h2 className="type-micro-strong text-muted-foreground">Map key</h2>
+      <h2 className="flex w-full items-center justify-between gap-2 type-micro-strong text-muted-foreground">
+        Map key
+        <button
+          type="button"
+          aria-label="Fold the map key"
+          aria-expanded
+          onClick={() => toggle(false)}
+          className="-my-0.5 -mr-1 flex size-4 items-center justify-center rounded-sm hover:bg-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <Icon name="chevron-down" className="size-3" />
+        </button>
+      </h2>
       <ul className="flex flex-col gap-1.25">
         <Row kind="placed">{`In a ${w.line}`}</Row>
         <Row kind="unplaced">{`In no ${w.line}`}</Row>
@@ -46,11 +100,7 @@ export function MapKey({
                 key={colour.label}
                 className="flex min-w-0 items-center gap-1.25"
               >
-                <span
-                  aria-hidden="true"
-                  className="h-0.75 w-3.5 shrink-0 rounded-sm"
-                  style={{ backgroundColor: colour.color }}
-                />
+                <ColourSwatch color={colour.color} />
                 <span className="truncate type-meta text-foreground">
                   {colour.label}
                 </span>

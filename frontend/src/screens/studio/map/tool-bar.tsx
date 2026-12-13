@@ -20,13 +20,26 @@ const TOOLS: Record<MapTool, { icon: IconName; label: string; key: string }> = {
 const isTool = (value: unknown): value is MapTool =>
   value === "select" || value === "lasso"
 
-/** A tool drawn in the bar with nothing behind it yet. */
+/**
+ * A 30 square tool with its 20 icon, radius 7 (Figma `6:223`). `!`: the
+ * class merger does not know the button's `size-control-xs` is a size, so
+ * both would stay and the 24 would win.
+ */
+const TOOL = "size-7.5! rounded-lg [&_svg]:size-5"
+
+/**
+ * A tool drawn in the bar with nothing behind it yet: in the bar's normal
+ * icon colour, as Figma draws it, saying so in its tooltip and name.
+ */
 function NotYet({ icon, label }: { icon: IconName; label: string }) {
   return (
     <IconButton
       label={`${label}: not built yet`}
       aria-disabled
-      className="size-7.5 rounded-lg text-foreground aria-disabled:cursor-not-allowed aria-disabled:text-off-foreground [&_svg]:size-5"
+      className={cn(
+        TOOL,
+        "text-foreground hover:bg-transparent active:bg-transparent aria-disabled:cursor-not-allowed"
+      )}
     >
       <Icon name={icon} />
     </IconButton>
@@ -36,8 +49,9 @@ function NotYet({ icon, label }: { icon: IconName; label: string }) {
 /**
  * The bar that floats at the foot of the map (Figma ToolBar, `6:236`): the
  * tool in hand with the chevron to change it (Select, Lasso), then bookmark
- * and comment, a rule, undo and redo. The four after the chevron are drawn
- * and not built yet: they show, say so and do nothing.
+ * and comment, a rule, undo and redo; 204 by 50, padding 7, gaps of 3.5. The
+ * four after the chevron are drawn and not built yet: they show in the
+ * normal icon colour, say so in their tooltip and do nothing.
  */
 export function ToolBar({
   tool,
@@ -52,14 +66,14 @@ export function ToolBar({
     <div
       role="toolbar"
       aria-label="Map tools"
-      className="flex items-center gap-1 rounded-xl border bg-background p-1.75 shadow-float"
+      className="flex items-center gap-[3.5px] rounded-xl border bg-background p-1.75 shadow-float"
     >
       <IconButton
         label={`${current.label} (${current.key})`}
         on
         onClick={() => onToolChange(tool)}
         className={cn(
-          "size-7.5 rounded-lg [&_svg]:size-5",
+          TOOL,
           "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
         )}
       >
@@ -70,7 +84,7 @@ export function ToolBar({
           render={
             <IconButton
               label="Change the tool"
-              className="h-7.5 w-4 rounded-md text-foreground"
+              className="h-7.5! w-4! rounded-md text-foreground [&_svg]:size-4"
             />
           }
         >

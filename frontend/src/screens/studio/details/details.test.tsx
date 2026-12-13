@@ -196,9 +196,13 @@ describe("editing in Details", () => {
     const panel = within(details())
     await user.click(panel.getByRole("button", { name: /^Diameter: Unknown/ }))
     await user.click(panel.getByRole("button", { name: "Edit" }))
+    // A number, its unit beside it already the network's usual one.
+    expect(
+      panel.getByRole("combobox", { name: "Unit of Diameter" })
+    ).toHaveTextContent("in")
     await user.type(
-      panel.getByRole("textbox", { name: "Diameter" }),
-      "14 in{Enter}"
+      panel.getByRole("spinbutton", { name: "Diameter" }),
+      "14{Enter}"
     )
     expect(
       await screen.findByText("Set Diameter on Harlow to Brecken.")
@@ -226,10 +230,11 @@ describe("editing in Details", () => {
     const panel = within(details())
     await user.click(panel.getByRole("button", { name: /^Diameter:/ }))
     await user.click(panel.getByRole("button", { name: "Edit" }))
-    const field = panel.getByRole("textbox", { name: "Diameter" })
+    const field = panel.getByRole("spinbutton", { name: "Diameter" })
+    expect(field).toHaveValue(12)
     await user.clear(field)
-    await user.type(field, "16 in{Escape}")
-    expect(panel.queryByRole("textbox")).toBeNull()
+    await user.type(field, "16{Escape}")
+    expect(panel.queryByRole("spinbutton")).toBeNull()
     expect(
       panel.getByRole("button", { name: /^Diameter: 12 in/ })
     ).toBeVisible()
@@ -242,10 +247,11 @@ describe("editing in Details", () => {
     const panel = within(details())
     await user.click(panel.getByRole("button", { name: /^Diameter:/ }))
     await user.click(panel.getByRole("button", { name: "Edit" }))
-    const field = panel.getByRole("textbox", { name: "Diameter" })
+    const field = panel.getByRole("spinbutton", { name: "Diameter" })
     await user.clear(field)
-    await user.type(field, "sixteen{Enter}")
+    await user.type(field, "0{Enter}")
     expect(field).toHaveAttribute("aria-invalid", "true")
+    expect(field).toHaveAccessibleDescription("Must be more than 0.")
     expect(field).toHaveFocus()
   })
 
@@ -264,7 +270,8 @@ describe("editing in Details", () => {
     const panel = within(details())
     await user.click(panel.getByRole("button", { name: /^Owner:/ }))
     await user.click(panel.getByRole("button", { name: "Edit" }))
-    const field = panel.getByRole("textbox", { name: "Owner" })
+    // A name: the names already used are offered.
+    const field = panel.getByRole("combobox", { name: "Owner" })
     await user.clear(field)
     await user.type(field, "Calder Fuel Co.{Enter}")
     expect(await screen.findByText(/Set Owner on Calder Valley/)).toBeVisible()

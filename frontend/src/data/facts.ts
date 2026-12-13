@@ -213,13 +213,14 @@ function asWritten(c: Stated): number | null {
 /**
  * A row's value: what holds now. For a fact store allows several of at once,
  * every value together, latest first; otherwise the latest claim's value.
- * null when there is none.
+ * null when there is none, or none that says anything.
  */
 export function shownValue(
   key: string,
   claims: readonly Stated[]
 ): string | null {
-  const ordered = latest(claims)
+  // A blank value says nothing: the fact is Unknown, never an empty field.
+  const ordered = latest(claims.filter((c) => c.value.trim() !== ""))
   if (ordered.length === 0) return null
   if (!allowsSeveral(key)) return ordered[0].value
   return [...new Set(ordered.map((c) => c.value))].join(", ")

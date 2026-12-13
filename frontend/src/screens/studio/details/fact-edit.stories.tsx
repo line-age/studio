@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn } from "storybook/test"
+import { expect, fn, screen } from "storybook/test"
 
 import { FactEdit } from "./fact-edit"
 
@@ -17,10 +17,9 @@ const meta = {
   args: {
     label: "Diameter",
     initial: "12 in",
+    kind: { type: "quantity", units: ["in", "mm"], unit: "in" },
     errorOf: (text: string) =>
-      /^\d+(\.\d+)?\s*(in|mm)$/.test(text.trim())
-        ? undefined
-        : "Give the unit: in or mm.",
+      /^0+(\.0+)?\s/.test(text.trim()) ? "Must be more than 0." : undefined,
     onSave: fn(async () => {}),
     onCancel: fn(),
   },
@@ -29,34 +28,89 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Open with the value that holds now, the cursor in it. */
+/** A number fact: the number, the cursor in it, its unit beside it. */
 export const Filled: Story = {
   play: async ({ canvas }) => {
+    const field = canvas.getByRole("spinbutton", { name: "Diameter" })
+    await expect(field).toHaveFocus()
+    await expect(field).toHaveValue(12)
     await expect(
-      canvas.getByRole("textbox", { name: "Diameter" })
-    ).toHaveFocus()
+      canvas.getByRole("combobox", { name: "Unit of Diameter" })
+    ).toHaveTextContent("in")
   },
 }
 
-/** A value the rules refuse: why, under the field; Enter saves nothing. */
+/** A bare number saves in the unit chosen: never an error for a missing unit. */
+export const Saved: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    const field = canvas.getByRole("spinbutton", { name: "Diameter" })
+    await userEvent.clear(field)
+    await userEvent.type(field, "16{Enter}")
+    await expect(args.onSave).toHaveBeenCalledWith("16 in")
+  },
+}
+
+/** Another unit, picked beside the number. */
+export const OtherUnit: Story = {
+  name: "Other unit",
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole("combobox", { name: "Unit of Diameter" })
+    )
+    await userEvent.click(await screen.findByRole("option", { name: "mm" }))
+    const field = canvas.getByRole("spinbutton", { name: "Diameter" })
+    await userEvent.clear(field)
+    await userEvent.type(field, "300{Enter}")
+    await expect(args.onSave).toHaveBeenCalledWith("300 mm")
+  },
+}
+
+/** A value that truly cannot be: why, in plain words; Enter saves nothing. */
 export const NotValid: Story = {
   name: "Not valid",
   play: async ({ canvas, userEvent, args }) => {
-    const field = canvas.getByRole("textbox", { name: "Diameter" })
+    const field = canvas.getByRole("spinbutton", { name: "Diameter" })
     await userEvent.clear(field)
-    await userEvent.type(field, "16{Enter}")
-    await expect(canvas.getByText("Give the unit: in or mm.")).toBeVisible()
+    await userEvent.type(field, "0{Enter}")
+    await expect(canvas.getByText("Must be more than 0.")).toBeVisible()
     await expect(args.onSave).not.toHaveBeenCalled()
   },
 }
 
-/** Enter saves a valid value; Esc would cancel. */
-export const Saved: Story = {
+/** A year fact: four digits. */
+export const Year: Story = {
+  args: {
+    label: "Build date",
+    initial: "",
+    kind: { type: "year" },
+    errorOf: () => undefined,
+  },
   play: async ({ canvas, userEvent, args }) => {
-    const field = canvas.getByRole("textbox", { name: "Diameter" })
+    const field = canvas.getByRole("textbox", { name: "Build date" })
+    await userEvent.type(field, "47{Enter}")
+    await expect(canvas.getByText("Give a year, like 1947.")).toBeVisible()
     await userEvent.clear(field)
-    await userEvent.type(field, "16 in{Enter}")
-    await expect(args.onSave).toHaveBeenCalledWith("16 in")
+    await userEvent.type(field, "1947{Enter}")
+    await expect(args.onSave).toHaveBeenCalledWith("1947")
+  },
+}
+
+/** A name fact: the names already used are offered as it is typed. */
+export const Name: Story = {
+  args: {
+    label: "Operator",
+    initial: "",
+    kind: {
+      type: "name",
+      suggestions: ["Calder Valley Gas Co.", "Harlow Gas Company"],
+    },
+    errorOf: () => undefined,
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    const field = canvas.getByRole("combobox", { name: "Operator" })
+    await expect(field).toHaveAttribute("list")
+    await userEvent.type(field, "Harlow Gas Company{Enter}")
+    await expect(args.onSave).toHaveBeenCalledWith("Harlow Gas Company")
   },
 }
 
@@ -68,9 +122,9 @@ export const Failed: Story = {
     }),
   },
   play: async ({ canvas, userEvent }) => {
-    const field = canvas.getByRole("textbox", { name: "Diameter" })
+    const field = canvas.getByRole("spinbutton", { name: "Diameter" })
     await userEvent.clear(field)
-    await userEvent.type(field, "16 in{Enter}")
+    await userEvent.type(field, "16{Enter}")
     await expect(
       await canvas.findByText("Couldn't save. Nothing was changed.")
     ).toBeVisible()

@@ -6,7 +6,7 @@ import type { AgentTurn } from "@/data/agent/use-agent"
 import { parseNetwork } from "@/data/schema"
 import { testNetwork } from "@/test/network"
 
-import { barLabel, chatRule } from "./map/selection-bar"
+import { chatRule } from "./map/selection-bar"
 import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 
@@ -214,9 +214,9 @@ describe("the bar on the map", () => {
       select: ["s-1", "s-2", "s-4"],
       rule: "in Calder County",
     })
-    expect(barLabel("3 sections", rule())).toBe("3 sections · in Calder County")
+    expect(rule()).toBe("in Calder County")
 
     useStudio.getState().select(["s-1", "s-3"])
-    expect(barLabel("2 sections", rule())).toBe("2 sections")
+    expect(rule()).toBe("")
   })
 })

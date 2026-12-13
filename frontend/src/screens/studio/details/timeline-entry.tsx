@@ -1,17 +1,24 @@
-import { Icon, type IconName } from "@/components/icons/icon"
+import type { ReactNode } from "react"
 
-const ICON: Record<"person" | "agent" | "sections", IconName> = {
+import { Icon, type IconName } from "@/components/icons/icon"
+import { StatusWord } from "@/components/status-word"
+
+const ICON: Record<"person" | "agent" | "sections" | "recorded", IconName> = {
   person: "pencil",
   agent: "ask",
   sections: "section",
+  recorded: "source",
 }
 
 /**
- * One change in History (Figma TimelineEntry, `8:584`): a round icon on a
- * rail that joins it to the next change of the day, one sentence (who, the
+ * One line in History (Figma TimelineEntry, `8:584`): a round icon on a
+ * rail that joins it to the next line of the day, one sentence (who, the
  * verb in grey, the fact, the thing), the value under it where there is
- * one, and the time. Every sentence names its thing, so a line reads the
- * same under a section, a pipeline or the network.
+ * one, with its state and period, what it replaced and who accepted it,
+ * its citations (`children`), and the time. Every sentence names its thing,
+ * so a line reads the same under a section, a pipeline or the network.
+ * When the data does not say who, the sentence starts with the fact, or
+ * with the thing: "Diameter recorded on Harlow to Brecken".
  */
 export function TimelineEntry({
   kind,
@@ -20,34 +27,88 @@ export function TimelineEntry({
   fact,
   thing,
   to,
+  toVerb,
   value,
+  proposed = false,
+  period,
+  replaced = [],
+  accepted,
   time,
   joined = false,
+  children,
 }: {
-  /** A person set a fact, the Agent proposed one, or sections changed. */
-  kind: "person" | "agent" | "sections"
-  /** "You", "The Agent", a person's name. */
-  who: string
-  /** "set", "proposed", "added", "removed". */
+  /** A person set a fact, the Agent or a tool found one, sections changed, or no one is recorded. */
+  kind: "person" | "agent" | "sections" | "recorded"
+  /** "You", "The Agent", a person's or a tool's name; none when not recorded. */
+  who?: string
+  /** "set", "proposed", "found", "added", "traced", "overlaps". */
   verb: string
-  /** The fact changed; none when sections moved. */
+  /** The fact changed; none when sections changed. */
   fact?: string
   /** The thing changed, by name. */
   thing: string
-  /** Where sections went, by name: "added X to Y". */
-  to?: string
-  /** The value set or proposed. */
+  /** What the sentence ends on: a pipeline, an edition, a linked section. */
+  to?: ReactNode
+  /** The grey words before `to`: "to", "from the". */
+  toVerb?: string
+  /** The value set, found or proposed. */
   value?: string
-  /** "14:20". */
-  time: string
-  /** Another change of the same day follows: the rail runs on to it. */
+  /** Waiting for a person: the purple word Proposed. */
+  proposed?: boolean
+  /** The period the value holds for: "By 1936". */
+  period?: string
+  /** The values it took the place of. */
+  replaced?: readonly string[]
+  /** "Accepted by Reviewer One, 1 Dec 2026". */
+  accepted?: string
+  /** "14:20"; none when only the day is known. */
+  time?: string
+  /** Another line of the same day follows: the rail runs on to it. */
   joined?: boolean
+  /** The citations, as link lines. */
+  children?: ReactNode
 }) {
   const grey = (words: string) => (
     <span className="type-label text-muted-foreground">{words} </span>
   )
-  const strong = (words: string) => (
+  const strong = (words: ReactNode) => (
     <span className="type-body-strong">{words} </span>
+  )
+  const end = to !== undefined && (
+    <>
+      {toVerb && grey(toVerb)}
+      {strong(to)}
+    </>
+  )
+  const sentence = fact ? (
+    who ? (
+      <>
+        {strong(who)}
+        {grey(verb)}
+        {strong(fact)}
+        {grey("on")}
+        {strong(thing)}
+      </>
+    ) : (
+      <>
+        {strong(fact)}
+        {grey(`${verb} on`)}
+        {strong(thing)}
+      </>
+    )
+  ) : who ? (
+    <>
+      {strong(who)}
+      {grey(verb)}
+      {strong(thing)}
+      {end}
+    </>
+  ) : (
+    <>
+      {strong(thing)}
+      {grey(verb)}
+      {end}
+    </>
   )
   return (
     <li className="flex items-start gap-2">
@@ -64,33 +125,30 @@ export function TimelineEntry({
             : "flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5"
         }
       >
-        <p className="text-strong-foreground">
-          {strong(who)}
-          {grey(verb)}
-          {fact ? (
-            <>
-              {strong(fact)}
-              {grey("on")}
-              {strong(thing)}
-            </>
-          ) : (
-            <>
-              {strong(thing)}
-              {to && (
-                <>
-                  {grey("to")}
-                  {strong(to)}
-                </>
-              )}
-            </>
-          )}
-        </p>
-        {value && (
-          <p className="type-meta break-words text-strong-foreground">
-            {value}
+        <p className="text-strong-foreground">{sentence}</p>
+        {(value || proposed || period) && (
+          <p className="flex flex-wrap items-baseline gap-x-1.5">
+            {value && (
+              <span className="type-meta break-words text-strong-foreground">
+                {value}
+              </span>
+            )}
+            {proposed && <StatusWord kind="proposed" />}
+            {period && (
+              <span className="type-micro text-muted-foreground">{period}</span>
+            )}
           </p>
         )}
-        <p className="type-micro text-muted-foreground">{time}</p>
+        {replaced.length > 0 && (
+          <p className="type-micro text-muted-foreground">
+            Replaced {replaced.join(", ")}
+          </p>
+        )}
+        {accepted && (
+          <p className="type-micro text-muted-foreground">{accepted}</p>
+        )}
+        {children}
+        {time && <p className="type-micro text-muted-foreground">{time}</p>}
       </div>
     </li>
   )

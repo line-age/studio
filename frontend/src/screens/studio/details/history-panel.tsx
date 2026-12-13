@@ -1,18 +1,31 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import { emptyWords } from "@/components/empty-words"
+import { QuotedWords } from "@/components/quoted-words"
+import { Button } from "@/components/ui/button"
 import { pipelineLabel, sectionLabel } from "@/data/derive"
+import {
+  requestDetails,
+  useDetailLookup,
+  useDetails,
+} from "@/data/detail-store"
+import { citationHref, citationSourceWords, roleWords } from "@/data/evidence"
 import {
   byDay,
   editsBetween,
   historyOf,
+  recordOf,
+  timeline,
   timeWords,
   useVisitHistory,
   type HistoryOf,
+  type TimelineItem,
 } from "@/data/history"
-import type { HistoryEntry } from "@/data/schema"
+import type { Citation } from "@/data/schema"
 
 import { useStudioData } from "../studio-data"
+import { useStudio } from "../studio-store"
+import { CitationLine } from "./citation-line"
 import { DayHeading } from "./day-heading"
 import { PanelName } from "./panel-name"
 import { TimelineEntry } from "./timeline-entry"
@@ -20,11 +33,58 @@ import { TimelineEntry } from "./timeline-entry"
 /** Days shown at first, and added by each "Show older changes". */
 const DAYS = 2
 
+/** A claim's citations as link lines; a quote goes under its line, with where it is. */
+function Citations({ citations }: { citations: readonly Citation[] }) {
+  if (citations.length === 0) return null
+  return (
+    <ol aria-label="Citations" className="flex flex-col gap-0.75 py-0.5">
+      {citations.map((citation, n) => (
+        <CitationRow
+          key={citation.id ?? n}
+          number={n + 1}
+          citation={citation}
+        />
+      ))}
+    </ol>
+  )
+}
+
+function CitationRow({
+  number,
+  citation,
+}: {
+  number: number
+  citation: Citation
+}) {
+  return (
+    <>
+      <CitationLine
+        number={number}
+        role={roleWords(citation.role)}
+        source={citationSourceWords(citation)}
+        where={citation.quote ? undefined : citation.locator}
+        href={citationHref(citation)}
+      />
+      {citation.quote && (
+        <li>
+          <QuotedWords
+            quote={citation.quote.replace(/^"(.*)"$/, "$1")}
+            source={citation.locator}
+          />
+        </li>
+      )}
+    </>
+  )
+}
+
 /**
  * The right panel's History (Figma HistoryPanel `8:769`; R16): who changed
  * what, and when, about the thing Details reads, newest first and grouped
- * by day. A pipeline's History holds its sections' changes too. Only the
- * sample has a history yet: elsewhere it says so.
+ * by day. For a section, and for a pipeline with its sections, it holds
+ * every claim the data has, as the claim records who found, set or
+ * accepted it, with its citations, and the section's links to other
+ * sections; claims with no date come last, under "Undated". A set or a
+ * selection lists the changes only, which store does not keep yet.
  */
 export function HistoryPanel({
   of,
@@ -42,9 +102,31 @@ export function HistoryPanel({
 }) {
   const { network, source, sectionById } = useStudioData()
   const visit = useVisitHistory((s) => s.entries)
+  const details = useDetailLookup()
+  const entries = useDetails((s) => s.entries)
+  const setClicked = useStudio((s) => s.setClicked)
+  const setTab = useStudio((s) => s.setRightTab)
   const [days, setDays] = useState(DAYS)
+  const recorded = of.kind === "section" || of.kind === "pipeline"
+  // The sections whose detail the record needs: read when History opens.
+  const recordKind = recorded ? of.kind : null
+  const recordId = recorded ? of.id : null
+  const ids = useMemo(
+    () =>
+      recordKind === "section" && recordId
+        ? [recordId]
+        : recordKind === "pipeline"
+          ? network.sections
+              .filter((s) => s.pipelineId === recordId)
+              .map((s) => s.id)
+          : [],
+    [recordKind, recordId, network.sections]
+  )
+  useEffect(() => {
+    requestDetails(ids, { urgent: true })
+  }, [ids])
   const head = <PanelName name={name} kind={kind} />
-  if (source === "store") {
+  if (source === "store" && !recorded) {
     return (
       <>
         {head}
@@ -54,9 +136,16 @@ export function HistoryPanel({
       </>
     )
   }
-  const entries = historyOf([...network.history, ...visit], of, network)
-  const grouped = byDay(entries, now)
-  const nameOf = (thing: HistoryEntry["thing"]) => {
+  const reading = (id: string) => {
+    const status = entries[id]?.status
+    return status === "ready" ? undefined : status
+  }
+  const items = timeline(
+    historyOf([...network.history, ...visit], of, network),
+    recordOf(of, network, details, reading)
+  )
+  const grouped = byDay(items, now)
+  const nameOf = (thing: TimelineItem["thing"]) => {
     if (thing.kind === "section") {
       const section = sectionById.get(thing.id)
       return section ? sectionLabel(section) : thing.id
@@ -64,12 +153,23 @@ export function HistoryPanel({
     const pipeline = network.pipelines.find((p) => p.id === thing.id)
     return pipeline ? pipelineLabel(pipeline) : thing.id
   }
-  const whoOf = (who: HistoryEntry["who"]) =>
-    who.kind === "you"
-      ? "You"
-      : who.kind === "agent"
-        ? "The Agent"
-        : (who.name ?? "Someone")
+  const toOf = (to: TimelineItem["to"]) => {
+    if (to === undefined) return undefined
+    if ("words" in to) return to.words
+    if (to.kind === "pipeline") return nameOf(to)
+    return (
+      <button
+        type="button"
+        className="rounded-sm text-left text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        onClick={() => {
+          setClicked({ kind: "section", id: to.id })
+          setTab("details")
+        }}
+      >
+        {nameOf(to)}
+      </button>
+    )
+  }
   return (
     <>
       {head}
@@ -83,25 +183,47 @@ export function HistoryPanel({
           <section key={day.day} aria-label={day.day}>
             <DayHeading day={day.day} />
             <ol>
-              {day.entries.map((entry, i) => (
+              {day.entries.map((item, i) => (
                 <TimelineEntry
-                  key={entry.id}
-                  kind={
-                    entry.who.kind === "agent"
-                      ? "agent"
-                      : entry.fact
-                        ? "person"
-                        : "sections"
-                  }
-                  who={whoOf(entry.who)}
-                  verb={entry.verb}
-                  fact={entry.fact}
-                  thing={nameOf(entry.thing)}
-                  to={entry.to ? nameOf(entry.to) : undefined}
-                  value={entry.value}
-                  time={timeWords(new Date(entry.at))}
+                  key={item.id}
+                  kind={item.kind}
+                  who={item.who}
+                  verb={item.verb}
+                  fact={item.fact}
+                  thing={nameOf(item.thing)}
+                  to={toOf(item.to)}
+                  toVerb={item.toVerb}
+                  value={item.value}
+                  proposed={item.proposed}
+                  period={item.period}
+                  replaced={item.replaced}
+                  accepted={item.accepted}
+                  time={item.at && item.timed ? timeWords(item.at) : undefined}
                   joined={i < day.entries.length - 1}
-                />
+                >
+                  {item.citations && <Citations citations={item.citations} />}
+                  {item.reading === "loading" && (
+                    <p className="type-micro text-muted-foreground">
+                      Reading the sources
+                    </p>
+                  )}
+                  {item.reading === "failed" && (
+                    <div className="flex items-center gap-1.5">
+                      <p className="type-micro text-muted-foreground">
+                        Could not read the sources.
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() =>
+                          requestDetails([item.thing.id], { again: true })
+                        }
+                      >
+                        Try again
+                      </Button>
+                    </div>
+                  )}
+                </TimelineEntry>
               ))}
             </ol>
           </section>

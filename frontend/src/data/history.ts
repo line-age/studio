@@ -1,12 +1,32 @@
 import { create } from "zustand"
 
-import { BY_HAND_SOURCE, MONTHS } from "./evidence"
-import type { Claim, HistoryEntry, Network } from "./schema"
+import { BUILD_DATE_ATTRIBUTE } from "./derive"
+import type { DetailLookup } from "./detail"
+import {
+  BY_HAND_SOURCE,
+  formatValid,
+  MONTHS,
+  shortDay,
+  valueWords,
+} from "./evidence"
+import { entriesOf } from "./facts"
+import type {
+  Citation,
+  Claim,
+  ClaimEntry,
+  HistoryEntry,
+  Network,
+  Pipeline,
+  Section,
+  SectionLink,
+} from "./schema"
 
 /*
- * History: who changed what, and when. Store serves no history yet (the
- * Activity plan's store side comes later), so only the sample has one: the
- * invented changes in its file, then what a person changed in this visit.
+ * History: who changed what, and when. Two kinds of line. A change: the
+ * sample's invented ones and what a person changed in this visit (store
+ * serves no log of changes yet). And the record: every claim the data holds
+ * about the thing, as the claim says who found, set or accepted it and
+ * when, with its citations, and the section's links to other sections.
  * Pure, apart from the visit's own list.
  */
 
@@ -119,6 +139,271 @@ export function historyOf(
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
 }
 
+/** A thing a line is about, or points to. */
+type Thing = { kind: "section" | "pipeline"; id: string }
+
+/**
+ * One line of History, a change or a claim, before names are put to its
+ * things. `at` null: the data gives no date (the "Undated" group).
+ */
+export interface TimelineItem {
+  id: string
+  at: Date | null
+  /** Whether `at` carries a time of day; a claim has only its day. */
+  timed: boolean
+  /** Its mark: a person, the Agent or a tool, sections, or no one recorded. */
+  kind: "person" | "agent" | "sections" | "recorded"
+  /** Who, as recorded; none when the data does not say. */
+  who?: string
+  verb: string
+  fact?: string
+  thing: Thing
+  /** What the sentence ends on: a pipeline, a linked section, an edition. */
+  to?: { words: string } | Thing
+  /** The grey words before `to`: "to", "from the", "is the same section as". */
+  toVerb?: string
+  value?: string
+  proposed?: boolean
+  /** The period the claim holds for, in words. */
+  period?: string
+  /** Values this claim took the place of. */
+  replaced?: readonly string[]
+  /** "Accepted by Reviewer One, 1 Dec 2026". */
+  accepted?: string
+  citations?: readonly Citation[]
+  /** The sources are still being read, or could not be. */
+  reading?: "loading" | "failed"
+}
+
+/** A change as History shows it. */
+function changeItem(entry: HistoryEntry): TimelineItem {
+  const who =
+    entry.who.kind === "you"
+      ? "You"
+      : entry.who.kind === "agent"
+        ? "The Agent"
+        : (entry.who.name ?? "Someone")
+  return {
+    id: entry.id,
+    at: new Date(entry.at),
+    timed: true,
+    kind:
+      entry.who.kind === "agent" ? "agent" : entry.fact ? "person" : "sections",
+    who,
+    verb: entry.verb,
+    ...(entry.fact ? { fact: entry.fact } : {}),
+    thing: entry.thing,
+    ...(entry.to ? { to: entry.to, toVerb: "to" } : {}),
+    ...(entry.value ? { value: entry.value } : {}),
+  }
+}
+
+/** A day as the data gives it ("2026-11-13"), read as that local day. */
+function dayOf(day: string | undefined): Date | null {
+  const m = day?.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null
+}
+
+/** How a section's link reads between the two sections' names. */
+const RELATION_WORDS: Record<SectionLink["relation"], string> = {
+  same_as: "is the same section as",
+  overlaps: "overlaps",
+  cut_from: "was cut from",
+  cut_into: "was cut into",
+}
+
+/** One claim of a thing as a line: who found, set or accepted it, and when. */
+function claimItem(
+  thing: Thing,
+  attribute: string,
+  entry: ClaimEntry,
+  key: string
+): TimelineItem {
+  const proposed = entry.state === "proposed"
+  const who = entry.setBy ?? entry.foundBy
+  const verb = proposed
+    ? "proposed"
+    : entry.setBy
+      ? "set"
+      : entry.foundBy
+        ? "found"
+        : "recorded"
+  const accepted =
+    entry.acceptedBy === undefined
+      ? undefined
+      : entry.acceptedAt
+        ? `Accepted by ${entry.acceptedBy}, ${shortDay(entry.acceptedAt)}`
+        : `Accepted by ${entry.acceptedBy}`
+  return {
+    id: key,
+    at: dayOf(entry.madeAt),
+    timed: false,
+    kind: entry.setBy ? "person" : entry.foundBy ? "agent" : "recorded",
+    ...(who ? { who } : {}),
+    verb,
+    fact: attribute,
+    thing,
+    value: valueWords(attribute, entry.value),
+    ...(proposed ? { proposed } : {}),
+    ...(entry.valid ? { period: formatValid(entry.valid) } : {}),
+    ...(entry.replaced.length > 0
+      ? { replaced: entry.replaced.map((v) => valueWords(attribute, v)) }
+      : {}),
+    ...(accepted ? { accepted } : {}),
+    citations: entry.citations.filter((c) => c.source !== BY_HAND_SOURCE),
+  }
+}
+
+/** Every claim of one thing as lines; a row worked out or read elsewhere is not one. */
+function claimItems(thing: Thing, claims: readonly Claim[]): TimelineItem[] {
+  return claims.flatMap((claim) => {
+    if (claim.fromPipeline || claim.attribute === BUILD_DATE_ATTRIBUTE)
+      return []
+    return entriesOf(claim).flatMap((entry, i) =>
+      entry.fromPipeline
+        ? []
+        : [
+            claimItem(
+              thing,
+              claim.attribute,
+              entry,
+              `${thing.id}-${claim.id ?? claim.attribute}-${entry.id ?? i}`
+            ),
+          ]
+    )
+  })
+}
+
+/** The first edition that shows a section, in words: "1931 edition". */
+function firstEdition(
+  section: Section,
+  editions: Network["editions"]
+): string | undefined {
+  return editions
+    .filter((e) => section.editionIds.includes(e.id))
+    .sort((a, b) => a.year - b.year)[0]?.label
+}
+
+/**
+ * A section's record: its tracing, its claims and its links. While its
+ * detail is not read yet, its values show, saying the sources are on the
+ * way.
+ */
+function sectionRecord(
+  section: Section,
+  network: Pick<Network, "editions">,
+  details: DetailLookup,
+  reading: (id: string) => "loading" | "failed" | undefined
+): TimelineItem[] {
+  const thing: Thing = { kind: "section", id: section.id }
+  const edition = firstEdition(section, network.editions)
+  const traced: TimelineItem[] = section.addedAt
+    ? [
+        {
+          id: `${section.id}-traced`,
+          at: dayOf(section.addedAt),
+          timed: false,
+          kind: "sections",
+          ...(section.tracedBy ? { who: section.tracedBy.name } : {}),
+          verb: "traced",
+          thing,
+          ...(edition ? { to: { words: edition }, toVerb: "from the" } : {}),
+        },
+      ]
+    : []
+  const detail = details(section)
+  if (!detail) {
+    const state = reading(section.id) ?? "loading"
+    return [
+      ...traced,
+      ...section.values.flatMap((v): TimelineItem[] =>
+        v.value === null ||
+        v.fromPipeline ||
+        v.attribute === BUILD_DATE_ATTRIBUTE
+          ? []
+          : [
+              {
+                id: `${section.id}-${v.attribute}-value`,
+                at: null,
+                timed: false,
+                kind: "recorded",
+                verb: "recorded",
+                fact: v.attribute,
+                thing,
+                value: valueWords(v.attribute, v.value),
+                reading: state,
+              },
+            ]
+      ),
+    ]
+  }
+  const links = (detail.links ?? []).map((link): TimelineItem => ({
+    id: `${section.id}-link-${link.id}`,
+    at: null,
+    timed: false,
+    kind: "sections",
+    verb: RELATION_WORDS[link.relation],
+    thing,
+    to: { kind: "section", id: link.otherSectionId },
+    ...(link.status === "proposed" ? { proposed: true } : {}),
+  }))
+  return [...traced, ...claimItems(thing, detail.claims), ...links]
+}
+
+/**
+ * Every claim the data holds about a section, or a pipeline and its
+ * sections, as History's lines. Nothing for a set or a selection.
+ */
+export function recordOf(
+  of: HistoryOf,
+  network: Pick<Network, "editions" | "pipelines" | "sections">,
+  details: DetailLookup,
+  reading: (id: string) => "loading" | "failed" | undefined = () => undefined
+): TimelineItem[] {
+  if (of.kind === "section") {
+    const section = network.sections.find((s) => s.id === of.id)
+    return section ? sectionRecord(section, network, details, reading) : []
+  }
+  if (of.kind !== "pipeline") return []
+  const pipeline: Pipeline | undefined = network.pipelines.find(
+    (p) => p.id === of.id
+  )
+  return [
+    ...(pipeline
+      ? claimItems({ kind: "pipeline", id: pipeline.id }, pipeline.claims)
+      : []),
+    ...network.sections
+      .filter((s) => s.pipelineId === of.id)
+      .flatMap((s) => sectionRecord(s, network, details, reading)),
+  ]
+}
+
+/**
+ * The changes and the record as one timeline, newest first, undated last.
+ * A claim typed by hand that a change already tells of is left to the
+ * change, which has its time.
+ */
+export function timeline(
+  changes: readonly HistoryEntry[],
+  record: readonly TimelineItem[]
+): TimelineItem[] {
+  const told = new Set(
+    changes.map((c) => `${c.thing.kind}:${c.thing.id}:${c.fact}:${c.value}`)
+  )
+  const kept = record.filter(
+    (item) =>
+      !(
+        item.citations !== undefined &&
+        item.citations.length === 0 &&
+        told.has(
+          `${item.thing.kind}:${item.thing.id}:${item.fact}:${item.value}`
+        )
+      )
+  )
+  const time = (item: TimelineItem) => item.at?.getTime() ?? -Infinity
+  return [...changes.map(changeItem), ...kept].sort((a, b) => time(b) - time(a))
+}
+
 const dayKey = (date: Date) =>
   `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
 
@@ -137,14 +422,17 @@ export function timeWords(at: Date): string {
   return `${two(at.getHours())}:${two(at.getMinutes())}`
 }
 
-/** Entries, newest first, in one group per day. */
+/** The group of lines the data gives no date for. */
+export const UNDATED = "Undated"
+
+/** Lines, newest first, in one group per day; the undated ones last. */
 export function byDay(
-  entries: readonly HistoryEntry[],
+  entries: readonly TimelineItem[],
   now: Date
-): { day: string; entries: HistoryEntry[] }[] {
-  const days: { day: string; entries: HistoryEntry[] }[] = []
+): { day: string; entries: TimelineItem[] }[] {
+  const days: { day: string; entries: TimelineItem[] }[] = []
   for (const entry of entries) {
-    const day = dayWords(new Date(entry.at), now)
+    const day = entry.at ? dayWords(entry.at, now) : UNDATED
     const last = days.at(-1)
     if (last?.day === day) last.entries.push(entry)
     else days.push({ day, entries: [entry] })

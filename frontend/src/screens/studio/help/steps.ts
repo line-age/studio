@@ -65,7 +65,7 @@ export function helpSteps(w: NetworkWords): readonly HelpStep[] {
     {
       id: "select",
       title: "Selecting",
-      body: `Click a line to select it. Hold ${addKeyName()} and click to add more, or draw a loop with the Lasso. A bar then says how many you selected, with Ask the Agent and Clear.`,
+      body: `Click a line to select it. Hold ${addKeyName()} and click to add more, or draw a loop with the Lasso. A bar then says how many you selected, with Ask. Esc or a click on empty map clears it.`,
       targets: ["tools", "map"],
     },
     {
@@ -92,7 +92,7 @@ export function helpSteps(w: NetworkWords): readonly HelpStep[] {
     {
       id: "agent",
       title: "Ask the Agent",
-      body: 'The Agent button at the top left opens the Agent beside the list. Or select sections and press "Ask the Agent". The Agent answers on saved data; on this sample it cannot yet.',
+      body: 'The Agent button at the top left opens the Agent beside the list. Or select sections and press "Ask" in the bar over the map. The Agent answers on saved data; on this sample it cannot yet.',
       targets: ["agent"],
     },
     {

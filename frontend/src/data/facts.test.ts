@@ -133,6 +133,12 @@ describe("contradiction", () => {
 })
 
 describe("shownValue", () => {
+  it("is Unknown when every value is blank, never an empty field", () => {
+    expect(shownValue("operator", [c("")])).toBeNull()
+    expect(shownValue("operator", [c("  ")])).toBeNull()
+    expect(shownValue("owner", [c(" "), c("A")])).toBe("A")
+  })
+
   it("is the latest claim's value for a one-at-a-time fact", () => {
     expect(
       shownValue("operator", [c("A", "1929/1935"), c("B", "1936/1940")])

@@ -1,4 +1,12 @@
+import type { KeyboardEvent } from "react"
+
+import { Icon } from "@/components/icons/icon"
 import { StatusWord } from "@/components/status-word"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { WarningMark } from "@/components/warning-mark"
 import { cn } from "@/lib/utils"
 
@@ -10,7 +18,10 @@ import { cn } from "@/lib/utils"
  * (purple), or one blue action ("Search", "Hide · 2 claims"). A row with
  * claims opens in place (`onOpen`, `open`): the whole field is its button.
  * A value that is a link (`onLink`, a section's Pipeline) is blue and goes
- * there. Values are never cut: a long one wraps.
+ * there. Values are never cut: a long one wraps. With `onFind`, a sparkle
+ * button, "Find a source", takes the word's place while the row is pointed
+ * at or holds keyboard focus (always on a touch screen), and the key F in
+ * the row does the same.
  */
 export function AttributeRow({
   label,
@@ -22,6 +33,7 @@ export function AttributeRow({
   open = false,
   onLink,
   notice,
+  onFind,
   className,
 }: {
   label: string
@@ -41,6 +53,8 @@ export function AttributeRow({
   onLink?: () => void
   /** Why the value needs checking, in one sentence: shows the warning icon. */
   notice?: string
+  /** Asks the Agent to find a source for this fact. */
+  onFind?: () => void
   className?: string
 }) {
   const word = meta ? (
@@ -49,7 +63,9 @@ export function AttributeRow({
         "shrink-0 type-micro whitespace-nowrap",
         tone === "muted" && "text-muted-foreground",
         tone === "proposed" && "text-state-proposed",
-        tone === "action" && "type-micro-strong text-link"
+        tone === "action" && "text-link",
+        onFind &&
+          "group-hover/row:hidden group-has-[:focus-visible]/row:hidden [@media(hover:none)]:hidden"
       )}
     >
       {meta}
@@ -62,7 +78,7 @@ export function AttributeRow({
       <button
         type="button"
         onClick={onLink}
-        className="min-w-0 rounded-sm text-left type-label break-words text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-w-0 rounded-sm text-left type-label break-words text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         {value}
       </button>
@@ -82,10 +98,18 @@ export function AttributeRow({
       {!onMeta && word}
     </>
   )
+  const find = (event: KeyboardEvent) => {
+    if (!onFind || event.key.toLowerCase() !== "f") return
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    if (event.target instanceof HTMLInputElement) return
+    event.preventDefault()
+    onFind()
+  }
   return (
     <div
       data-open={open || undefined}
-      className={cn("flex min-h-6 items-start gap-1.5", className)}
+      onKeyDown={onFind ? find : undefined}
+      className={cn("group/row flex min-h-6 items-start gap-1.5", className)}
     >
       <span className="flex min-h-6 w-16 shrink-0 items-center type-label text-foreground">
         {label}
@@ -103,7 +127,7 @@ export function AttributeRow({
               .filter(Boolean)
               .join(" ")}
             onClick={onOpen}
-            className="-my-1 -ml-1.75 flex min-h-6 min-w-0 flex-1 items-center gap-1.5 rounded-lg py-1 pl-1.75 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="-my-1 -ml-1.75 flex min-h-6 min-w-0 flex-1 items-center gap-1.5 rounded-lg py-1 pl-1.75 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             {body}
           </button>
@@ -114,10 +138,32 @@ export function AttributeRow({
           <button
             type="button"
             onClick={onMeta}
-            className="shrink-0 rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(
+              "shrink-0 rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50",
+              onFind &&
+                "group-hover/row:hidden group-has-[:focus-visible]/row:hidden [@media(hover:none)]:hidden"
+            )}
           >
             {word}
           </button>
+        )}
+        {onFind && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label={`Find a source for ${label}`}
+                  aria-keyshortcuts="F"
+                  onClick={onFind}
+                  className="-my-0.5 -mr-1 hidden size-5 shrink-0 items-center justify-center rounded-md text-state-proposed outline-none group-hover/row:flex group-has-[:focus-visible]/row:flex hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50 [@media(hover:none)]:flex"
+                />
+              }
+            >
+              <Icon name="ask" className="size-3.5" />
+            </TooltipTrigger>
+            <TooltipContent>Find a source (F)</TooltipContent>
+          </Tooltip>
         )}
       </div>
     </div>

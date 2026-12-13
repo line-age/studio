@@ -3,7 +3,6 @@ import "mapbox-gl/dist/mapbox-gl.css"
 import type { ExpressionSpecification } from "mapbox-gl"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { flushSync } from "react-dom"
 import MapGL, {
   Layer,
   Source,
@@ -15,18 +14,25 @@ import { pipelineLabel, unionBounds, type Bounds } from "@/data/derive"
 import { useSectionDetail } from "@/data/detail-store"
 import { proposedEndsFor } from "@/data/evidence"
 
-import { AddToAgentMenu, useSelectionAttachments } from "../add-to-agent"
-import { useSectionChanges } from "../pipeline-actions"
 import { useRegions } from "../left-panel-context"
 import { useCriteria, useSelectionGroups, useStudioData } from "../studio-data"
 import { agentBarShown, useCamera, useStudio } from "../studio-store"
 import { cardFacts } from "./card-facts"
-import { holdsAddKey, mapClick, mapRightClick } from "./click-selection"
+import { holdsAddKey, mapClick } from "./click-selection"
 import { linesInLoop, type Point } from "./lasso"
 import { MapAttribution } from "./map-attribution"
 import { solidStateBoundaries } from "./map-basemap"
 import { readMapColors } from "./map-colors"
 import { MapKey } from "./map-key"
+import {
+  addPoint,
+  endMeasure,
+  measuredPath,
+  measureWords,
+  startMeasure,
+  type LngLat,
+  type Measure,
+} from "./measure"
 import { usePipelineStyles } from "./pipeline-style"
 import { LINE_WIDTH } from "./map-line"
 import { MapTile } from "./map-tile"
@@ -42,7 +48,7 @@ import { AgentBar } from "./selection-bar"
 import { ToolBar } from "./tool-bar"
 import { ZoomControl } from "./zoom-control"
 
-const MAP_STYLE = "mapbox://styles/mapbox/light-v11"
+const MAP_STYLE = "mapbox://styles/kapusta/cmwdfegcz00y501s49rbe606f"
 const HIT_LAYER = "sections-hit"
 /** How the map frames a selection it is asked to show. */
 const FIT_OPTIONS = { padding: 96, maxZoom: 11 }
@@ -112,15 +118,23 @@ export function StudioMap({ token }: { token: string }) {
 
   /**
    * The section whose card is open at the top right: set by a click on its
-   * line, cleared by Close or Dock. The card shows while that section is
-   * the one selected; with it closed, a tile brings it back.
+   * line while the right panel is closed, cleared by Close or Dock. The card
+   * shows while that section is the one selected and the right panel is
+   * closed (with it open, Details shows the section: never both); with the
+   * card closed, a tile brings it back.
    */
   const [cardId, setCardId] = useState<string | null>(null)
+  const rightShown = regions.shown.right
   const only = selected.size === 1 ? [...selected][0] : null
   const cardSection =
-    only !== null && only === cardId
+    only !== null && only === cardId && !rightShown
       ? network.sections.find((s) => s.id === only)
       : undefined
+
+  // A measurement on the map (Measure tile), and where the pointer is.
+  const [measure, setMeasure] = useState<Measure | null>(null)
+  const [pointer, setPointer] = useState<LngLat | null>(null)
+  const measuring = measure !== null && !measure.done
 
   // The loop being drawn with the Lasso, in screen pixels.
   const [loop, setLoop] = useState<Point[] | null>(null)
@@ -134,9 +148,6 @@ export function StudioMap({ token }: { token: string }) {
   const setView = useStudio((s) => s.setView)
   const setCamera = useCamera((s) => s.setCamera)
 
-  const selection = useSelectionAttachments()
-  const sectionChanges = useSectionChanges()
-  const edit = useStudio((s) => s.edit)
   const boxRef = useRef<HTMLDivElement>(null)
   /** The last move asked for, so a resize right after can redo it. */
   const lastFit = useRef<{
@@ -398,6 +409,7 @@ export function StudioMap({ token }: { token: string }) {
   // V and L pick the tool; Esc drops a loop, then the card, then the bar,
   // then the Lasso. A release outside the map still ends the loop.
   const cardOpen = cardSection !== undefined
+  const measureOn = measure !== null
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
@@ -407,8 +419,13 @@ export function StudioMap({ token }: { token: string }) {
       ) {
         return
       }
-      if (event.key === "Escape") {
+      if (event.key === "Enter" && measuring) {
+        // Enter ends the line, and does not also press the focused tile.
+        event.preventDefault()
+        setMeasure((m) => (m ? endMeasure(m) : m))
+      } else if (event.key === "Escape") {
         if (loopRef.current) cancelLoop()
+        else if (measureOn) setMeasure(null)
         else if (useStudio.getState().editing?.kind === "sections") return
         else if (cardOpen) setCardId(null)
         else if (barShown) dismissAgentBar()
@@ -423,7 +440,7 @@ export function StudioMap({ token }: { token: string }) {
       window.removeEventListener("keydown", onKeyDown)
       window.removeEventListener("mouseup", onMouseUp)
     }
-  }, [barShown, cardOpen, dismissAgentBar, setTool])
+  }, [barShown, cardOpen, dismissAgentBar, setTool, measuring, measureOn])
 
   const onMouseDown = (event: MapMouseEvent) => {
     const { button, ctrlKey } = event.originalEvent
@@ -444,9 +461,15 @@ export function StudioMap({ token }: { token: string }) {
         togglePick(section.id, section.pipelineId === draft.pipelineId)
       return
     }
+    if (measuring) {
+      setMeasure(addPoint(measure, [event.lngLat.lng, event.lngLat.lat]))
+      return
+    }
     if (skipClick.current || tool === "lasso") return
-    // A click selects one section, marks it blue, opens its card and shows
-    // it in Details. With Shift (or Cmd, Ctrl off a Mac) held it adds one,
+    // A click selects one section, marks it blue and shows it in Details;
+    // with the right panel closed, its card opens instead and the right
+    // panel stays closed (the orchestrator's recommendation to the owner,
+    // 2026-12-13, in place of the plan's decision 3). With Shift (or Cmd, Ctrl off a Mac) held it adds one,
     // or takes a selected one off.
     const action = mapClick({
       onSection: id !== null,
@@ -459,8 +482,9 @@ export function StudioMap({ token }: { token: string }) {
       return
     }
     if (action === "select-one") {
+      if (!rightShown) regions.quiet()
       selectSection(id)
-      setCardId(id)
+      setCardId(rightShown ? null : id)
       setClicked({ kind: "section", id })
       return
     }
@@ -478,6 +502,7 @@ export function StudioMap({ token }: { token: string }) {
   }
 
   const onMouseMove = (event: MapMouseEvent) => {
+    if (measuring) setPointer([event.lngLat.lng, event.lngLat.lat])
     const points = loopRef.current
     if (points) {
       const last = points[points.length - 1]
@@ -546,224 +571,218 @@ export function StudioMap({ token }: { token: string }) {
 
   return (
     <div ref={boxRef} className="absolute inset-0">
-      {/* Right click on the map offers what is selected to the Agent. */}
-      <AddToAgentMenu
-        items={selection}
-        changes={sectionChanges([...selected])}
-        edit={
-          selected.size > 0
-            ? {
-                name: "",
-                count: selected.size,
-                // On the map no row was clicked: one is Edit, several are
-                // Edit selected (n) alone, never more than the menu says.
-                ...(selected.size === 1
-                  ? {
-                      onEditOne: () =>
-                        edit({
-                          kind: "edit-sections",
-                          sectionIds: [...selected],
-                        }),
-                    }
-                  : {}),
-                onEditAll: () =>
-                  edit({ kind: "edit-sections", sectionIds: [...selected] }),
-              }
-            : undefined
-        }
-      >
-        <div className="absolute inset-0">
-          {/* On a Mac, Ctrl and click is a right click: the map must not
-              open the menu then. */}
-          <div
-            className="absolute inset-0"
-            onContextMenu={(event) => {
-              if (event.ctrlKey) {
-                event.stopPropagation()
-                return
-              }
-              if (draft || tool === "lasso") return
-              const action = mapRightClick({
-                onSection: hoveredId !== null,
-                selected: hoveredId !== null && selected.has(hoveredId),
-              })
-              if (action !== "select-then-menu" || hoveredId === null) return
-              // The menu offers what is selected as it opens, so the line
-              // pointed at is selected first and the menu opened again on it.
-              event.preventDefault()
-              event.stopPropagation()
-              const { clientX, clientY } = event
-              const target = event.currentTarget
-              flushSync(() => selectSection(hoveredId))
-              target.dispatchEvent(
-                new MouseEvent("contextmenu", {
-                  bubbles: true,
-                  cancelable: true,
-                  clientX,
-                  clientY,
-                })
-              )
-            }}
-          >
-            <MapGL
-              ref={mapRef}
-              mapboxAccessToken={token}
-              mapStyle={MAP_STYLE}
-              initialViewState={initialView}
-              interactiveLayerIds={[HIT_LAYER]}
-              cursor={
-                tool === "lasso" ? "crosshair" : hoveredId ? "pointer" : "grab"
-              }
-              dragPan={tool !== "lasso"}
-              boxZoom={false}
-              onMouseDown={onMouseDown}
-              logoPosition="bottom-left"
-              attributionControl={false}
-              // The map never turns or tilts: there is no north to reset.
-              dragRotate={false}
-              touchPitch={false}
-              pitchWithRotate={false}
-              trackResize={false}
-              onLoad={(event) => {
-                event.target.touchZoomRotate.disableRotation()
-                solidStateBoundaries(event.target)
-                report(event)
+      {/* No right-click menu: a section's changes are in Details. */}
+      <div className="absolute inset-0">
+        <MapGL
+          ref={mapRef}
+          mapboxAccessToken={token}
+          mapStyle={MAP_STYLE}
+          initialViewState={initialView}
+          interactiveLayerIds={[HIT_LAYER]}
+          cursor={
+            tool === "lasso" || measuring
+              ? "crosshair"
+              : hoveredId
+                ? "pointer"
+                : "grab"
+          }
+          // While measuring, a double click ends the line, not a zoom.
+          doubleClickZoom={!measuring}
+          onDblClick={() => {
+            if (measuring) setMeasure(endMeasure(measure))
+          }}
+          dragPan={tool !== "lasso"}
+          boxZoom={false}
+          onMouseDown={onMouseDown}
+          logoPosition="bottom-left"
+          attributionControl={false}
+          // The map never turns or tilts: there is no north to reset.
+          dragRotate={false}
+          touchPitch={false}
+          pitchWithRotate={false}
+          trackResize={false}
+          onLoad={(event) => {
+            event.target.touchZoomRotate.disableRotation()
+            solidStateBoundaries(event.target)
+            report(event)
+          }}
+          onMoveEnd={report}
+          onMove={(event) => {
+            setCamera(event.viewState.zoom, [
+              event.viewState.longitude,
+              event.viewState.latitude,
+            ])
+          }}
+          onClick={onClick}
+          onMouseMove={onMouseMove}
+          onMouseLeave={() => {
+            setHoveredId(null)
+          }}
+          onError={(event) => {
+            console.error(event.error)
+            if (!mapRef.current?.isStyleLoaded()) setFailed(true)
+          }}
+          style={{ width: "100%", height: "100%" }}
+        >
+          <Source id="sections" type="geojson" data={lines}>
+            {/* A line pointed at, here or in a panel: a wide pale halo. */}
+            <Layer
+              id="sections-pointed"
+              type="line"
+              filter={[
+                "in",
+                ["get", "id"],
+                [
+                  "literal",
+                  [...(pointedIds ?? []), pointedId ?? "", hoveredId ?? ""],
+                ],
+              ]}
+              layout={{ "line-cap": "round", "line-join": "round" }}
+              paint={{
+                "line-color": colors.selected,
+                "line-width": LINE_WIDTH.halo,
+                "line-opacity": HALO_OPACITY,
               }}
-              onMoveEnd={report}
-              onMove={(event) => {
-                setCamera(event.viewState.zoom, [
-                  event.viewState.longitude,
-                  event.viewState.latitude,
-                ])
+            />
+            <Layer
+              id="sections-faint"
+              type="line"
+              filter={["==", ["get", "faint"], true]}
+              layout={{ "line-join": "round", "line-cap": "round" }}
+              paint={{
+                "line-color": colors.faint,
+                "line-width": lineWidth,
               }}
-              onClick={onClick}
-              onMouseMove={onMouseMove}
-              onMouseLeave={() => {
-                setHoveredId(null)
+            />
+            <Layer
+              id="sections-solid"
+              type="line"
+              filter={[
+                "all",
+                ["==", ["get", "faint"], false],
+                ["==", ["get", "unknown"], false],
+              ]}
+              layout={{ "line-join": "round", "line-cap": "round" }}
+              paint={{
+                "line-opacity": lineOpacity,
+                "line-color": lineColor,
+                "line-width": lineWidth,
               }}
-              onError={(event) => {
-                console.error(event.error)
-                if (!mapRef.current?.isStyleLoaded()) setFailed(true)
+            />
+            <Layer
+              id="sections-dotted"
+              type="line"
+              filter={[
+                "all",
+                ["==", ["get", "faint"], false],
+                ["==", ["get", "unknown"], true],
+              ]}
+              layout={{ "line-join": "round", "line-cap": "round" }}
+              paint={{
+                "line-opacity": lineOpacity,
+                "line-color": lineColor,
+                "line-width": lineWidth,
+                "line-dasharray": DOTTED,
               }}
-              style={{ width: "100%", height: "100%" }}
+            />
+            {/* A pipeline's name along its line, when Label is on. */}
+            <Layer
+              id="sections-label"
+              type="symbol"
+              filter={["!=", ["get", "label"], ""]}
+              layout={{
+                "symbol-placement": "line",
+                "text-field": ["get", "label"],
+                "text-size": 11,
+                "text-font": ["DIN Pro Medium", "Arial Unicode MS Regular"],
+                "symbol-spacing": 320,
+              }}
+              paint={{
+                "text-color": ["get", "color"],
+                "text-halo-color": colors.halo,
+                "text-halo-width": 1.5,
+              }}
+            />
+            <Layer
+              id={HIT_LAYER}
+              type="line"
+              paint={{
+                "line-color": colors.line,
+                "line-width": 14,
+                "line-opacity": 0,
+              }}
+            />
+          </Source>
+
+          <Source id="selected" type="geojson" data={selectedLines}>
+            <Layer
+              id="sections-selected"
+              type="line"
+              layout={{ "line-cap": "round", "line-join": "round" }}
+              paint={{
+                "line-color": colors.selected,
+                "line-width": LINE_WIDTH.selected,
+              }}
+            />
+          </Source>
+
+          {measure && (
+            <Source
+              id="measure"
+              type="geojson"
+              data={{
+                type: "FeatureCollection",
+                features: [
+                  {
+                    type: "Feature",
+                    properties: {},
+                    geometry: {
+                      type: "LineString",
+                      coordinates: measuredPath(measure, pointer),
+                    },
+                  },
+                  ...measure.points.map((point) => ({
+                    type: "Feature" as const,
+                    properties: {},
+                    geometry: { type: "Point" as const, coordinates: point },
+                  })),
+                ],
+              }}
             >
-              <Source id="sections" type="geojson" data={lines}>
-                {/* A line pointed at, here or in a panel: a wide pale halo. */}
-                <Layer
-                  id="sections-pointed"
-                  type="line"
-                  filter={[
-                    "in",
-                    ["get", "id"],
-                    [
-                      "literal",
-                      [...(pointedIds ?? []), pointedId ?? "", hoveredId ?? ""],
-                    ],
-                  ]}
-                  layout={{ "line-cap": "round", "line-join": "round" }}
-                  paint={{
-                    "line-color": colors.selected,
-                    "line-width": LINE_WIDTH.halo,
-                    "line-opacity": HALO_OPACITY,
-                  }}
-                />
-                <Layer
-                  id="sections-faint"
-                  type="line"
-                  filter={["==", ["get", "faint"], true]}
-                  layout={{ "line-join": "round", "line-cap": "round" }}
-                  paint={{
-                    "line-color": colors.faint,
-                    "line-width": lineWidth,
-                  }}
-                />
-                <Layer
-                  id="sections-solid"
-                  type="line"
-                  filter={[
-                    "all",
-                    ["==", ["get", "faint"], false],
-                    ["==", ["get", "unknown"], false],
-                  ]}
-                  layout={{ "line-join": "round", "line-cap": "round" }}
-                  paint={{
-                    "line-opacity": lineOpacity,
-                    "line-color": lineColor,
-                    "line-width": lineWidth,
-                  }}
-                />
-                <Layer
-                  id="sections-dotted"
-                  type="line"
-                  filter={[
-                    "all",
-                    ["==", ["get", "faint"], false],
-                    ["==", ["get", "unknown"], true],
-                  ]}
-                  layout={{ "line-join": "round", "line-cap": "round" }}
-                  paint={{
-                    "line-opacity": lineOpacity,
-                    "line-color": lineColor,
-                    "line-width": lineWidth,
-                    "line-dasharray": DOTTED,
-                  }}
-                />
-                {/* A pipeline's name along its line, when Label is on. */}
-                <Layer
-                  id="sections-label"
-                  type="symbol"
-                  filter={["!=", ["get", "label"], ""]}
-                  layout={{
-                    "symbol-placement": "line",
-                    "text-field": ["get", "label"],
-                    "text-size": 11,
-                    "text-font": ["DIN Pro Medium", "Arial Unicode MS Regular"],
-                    "symbol-spacing": 320,
-                  }}
-                  paint={{
-                    "text-color": ["get", "color"],
-                    "text-halo-color": colors.halo,
-                    "text-halo-width": 1.5,
-                  }}
-                />
-                <Layer
-                  id={HIT_LAYER}
-                  type="line"
-                  paint={{
-                    "line-color": colors.line,
-                    "line-width": 14,
-                    "line-opacity": 0,
-                  }}
-                />
-              </Source>
+              <Layer
+                id="measure-line"
+                type="line"
+                filter={["==", ["geometry-type"], "LineString"]}
+                layout={{ "line-cap": "round", "line-join": "round" }}
+                paint={{ "line-color": colors.line, "line-width": 2 }}
+              />
+              <Layer
+                id="measure-points"
+                type="circle"
+                filter={["==", ["geometry-type"], "Point"]}
+                paint={{
+                  "circle-radius": 3.5,
+                  "circle-color": colors.halo,
+                  "circle-stroke-color": colors.line,
+                  "circle-stroke-width": 2,
+                }}
+              />
+            </Source>
+          )}
 
-              <Source id="selected" type="geojson" data={selectedLines}>
-                <Layer
-                  id="sections-selected"
-                  type="line"
-                  layout={{ "line-cap": "round", "line-join": "round" }}
-                  paint={{
-                    "line-color": colors.selected,
-                    "line-width": LINE_WIDTH.selected,
-                  }}
-                />
-              </Source>
-
-              <Source id="proposed" type="geojson" data={proposed}>
-                <Layer
-                  id="proposed-paths"
-                  type="line"
-                  paint={{
-                    "line-color": colors.proposed,
-                    "line-width": LINE_WIDTH.proposed,
-                    "line-dasharray": DASHED,
-                  }}
-                />
-              </Source>
-            </MapGL>
-          </div>
-        </div>
-      </AddToAgentMenu>
+          <Source id="proposed" type="geojson" data={proposed}>
+            <Layer
+              id="proposed-paths"
+              type="line"
+              paint={{
+                "line-color": colors.proposed,
+                "line-width": LINE_WIDTH.proposed,
+                "line-dasharray": DASHED,
+              }}
+            />
+          </Source>
+        </MapGL>
+      </div>
 
       {loop && loop.length > 1 && (
         <svg
@@ -782,7 +801,8 @@ export function StudioMap({ token }: { token: string }) {
 
       <AgentBar />
 
-      {/* The section card at the top right; closed, a tile brings it back. */}
+      {/* The section card at the top right while the right panel is closed;
+          closed, a tile brings it back. */}
       <div className="absolute top-3 right-3">
         {card && cardSection ? (
           <SectionCard
@@ -798,7 +818,8 @@ export function StudioMap({ token }: { token: string }) {
           />
         ) : (
           only !== null &&
-          !picking && (
+          !picking &&
+          !rightShown && (
             <MapTile tool="reopen the card" onClick={() => setCardId(only)} />
           )
         )}
@@ -807,7 +828,32 @@ export function StudioMap({ token }: { token: string }) {
       <div className="pointer-events-none absolute bottom-9 left-3 flex flex-col items-start gap-2">
         <div className="pointer-events-auto flex flex-col gap-1.5">
           <MapTile tool="search a place" />
-          <MapTile tool="measure" />
+          <div className="flex items-start gap-1.5">
+            <MapTile
+              tool="measure"
+              on={measureOn}
+              onClick={() => {
+                setPointer(null)
+                setMeasure(measureOn ? null : startMeasure())
+              }}
+            />
+            {measure && (
+              <div
+                role="status"
+                aria-label="Measurement"
+                className="flex flex-col rounded-lg border bg-background px-2.5 py-1.5"
+              >
+                <span className="type-label-strong text-strong-foreground">
+                  {measureWords(measure, pointer)}
+                </span>
+                <span className="type-meta text-muted-foreground">
+                  {measure.done
+                    ? "Press Measure again to clear it"
+                    : "Double click or Enter ends it; Esc cancels"}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
         {/* One area of the Help tour. */}
         <div data-tour="layers" className="pointer-events-auto">

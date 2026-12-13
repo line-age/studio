@@ -8,17 +8,19 @@ export function QuotedWords({
 }: {
   /** The source's words, as the page has them; quoted here. */
   quote: string
-  /** Where they are: "Trade journal, 1952 · p. 31 · how sure 0.41". */
-  source: string
+  /** Where they are: "Trade journal, 1952 · p. 31 · how sure 0.41"; none when the line above says it. */
+  source?: string
 }) {
   return (
     <figure className="flex flex-col gap-0.5 py-0.5 pl-6">
       <blockquote className="type-meta text-strong-foreground">
         “{quote}”
       </blockquote>
-      <figcaption className="type-micro text-muted-foreground">
-        {source}
-      </figcaption>
+      {source && (
+        <figcaption className="type-micro text-muted-foreground">
+          {source}
+        </figcaption>
+      )}
     </figure>
   )
 }

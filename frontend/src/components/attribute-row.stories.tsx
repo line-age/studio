@@ -104,3 +104,26 @@ export const LongValue: Story = {
     ).toBeVisible()
   },
 }
+
+/**
+ * Pointed at, or reached by keyboard: "Find a source" takes the source
+ * word's place (the sparkle, "Find a source (F)"); the key F in the row
+ * does the same. The play reaches it by Tab, as a pointer cannot be faked.
+ */
+export const FindASource: Story = {
+  name: "Find a source (hover or focus)",
+  args: { onFind: fn(), onOpen: fn() },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.tab()
+    await expect(canvas.getByRole("button", { name: /^Owner:/ })).toHaveFocus()
+    const find = canvas.getByRole("button", {
+      name: "Find a source for Owner",
+    })
+    await expect(find).toBeVisible()
+    await expect(canvas.getByText("2 sources")).not.toBeVisible()
+    await userEvent.keyboard("f")
+    await expect(args.onFind).toHaveBeenCalledTimes(1)
+    await userEvent.click(find)
+    await expect(args.onFind).toHaveBeenCalledTimes(2)
+  },
+}

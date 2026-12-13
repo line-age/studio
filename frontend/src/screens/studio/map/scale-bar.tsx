@@ -1,21 +1,28 @@
-/** The ground length of one step of the bar: 1, 2 or 5 of a power of ten. */
+/**
+ * The ground length of one step of the bar: the smallest 1, 2 or 5 of a
+ * power of ten at least `metres` long, so a step is never drawn narrower
+ * than asked.
+ */
 function niceStep(metres: number): number {
   const power = 10 ** Math.floor(Math.log10(metres))
   const lead = metres / power
-  return (lead >= 5 ? 5 : lead >= 2 ? 2 : 1) * power
+  return (lead <= 1 ? 1 : lead <= 2 ? 2 : lead <= 5 ? 5 : 10) * power
 }
 
 function words(metres: number): string {
   return metres >= 1000 ? `${metres / 1000} km` : `${metres} m`
 }
 
-/** About how wide one of the bar's two steps is drawn, in pixels. */
+/** The least width of one of the bar's two steps, in pixels: 40 to 100. */
 const STEP_PX = 40
 
 /**
  * The scale bar at the bottom left of the map (Figma ScaleBar, `14:1488`):
- * two steps, dark then white, with 0 and each step's distance under them.
- * The steps are a round distance, so their width follows the map's scale.
+ * two steps, dark then white, with 0 under the start and the whole
+ * distance ending at the bar's end. Figma also labels the middle; at a
+ * round step that label ran into the last one (the owner, 2026-12-13), so
+ * only the two ends are said. The steps are a round distance, so their
+ * width follows the map's scale.
  */
 export function ScaleBar({
   metresPerPixel,
@@ -44,12 +51,7 @@ export function ScaleBar({
         style={{ width: width * 2 }}
       >
         <span className="absolute left-0">0</span>
-        <span className="absolute -translate-x-1/2" style={{ left: width }}>
-          {words(step)}
-        </span>
-        <span className="absolute -translate-x-1/2" style={{ left: width * 2 }}>
-          {words(step * 2)}
-        </span>
+        <span className="absolute right-0">{words(step * 2)}</span>
       </div>
     </div>
   )

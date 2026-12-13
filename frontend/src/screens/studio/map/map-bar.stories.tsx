@@ -61,7 +61,8 @@ export const WithATrail: Story = {
 
 /**
  * The table closed: the left list's choice and the filter rows on still
- * show, and "Filter · 2" opens the table to them.
+ * show, and "Filter · 2", on (blue, with the filter icon), opens the table
+ * to them.
  */
 export const TableClosed: Story = {
   name: "Table closed",
@@ -71,7 +72,10 @@ export const TableClosed: Story = {
     filters: 2,
   },
   play: async ({ canvas, args, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Filter · 2" }))
+    const filter = canvas.getByRole("button", { name: "Filter · 2" })
+    await expect(filter.querySelector("svg")).not.toBeNull()
+    await expect(filter).toHaveClass("text-primary")
+    await userEvent.click(filter)
     await expect(args.table.onToggle).toHaveBeenCalled()
     await userEvent.click(
       canvas.getByRole("button", {

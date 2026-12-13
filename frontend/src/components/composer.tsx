@@ -9,8 +9,10 @@ import { cn } from "@/lib/utils"
 import { useTypedPlaceholder } from "./use-typed-placeholder"
 
 /**
- * The message box of the Agent panel (Figma Composer, `8:919`): what the
- * Agent is looking at as chips, the message, then the promise line and send.
+ * The message box of the Agent panel (Figma Composer, `8:919`, in the soft
+ * filled look it had before the redesign, the owner 2026-12-13): what the
+ * Agent is looking at as chips, the message, then attach, the promise line
+ * and send.
  * "@" or "#" at the start of a word picks a section to attach. While the
  * Agent works, send is Stop (a filled square).
  */
@@ -72,7 +74,7 @@ export function Composer({
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <form
-        className="flex flex-col gap-2.5 rounded-lg border border-border bg-input p-2.5 transition-shadow duration-100 focus-within:shadow-focus-ring"
+        className="flex flex-col gap-3 rounded-2xl bg-muted p-3 transition-shadow duration-100 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
         onSubmit={(event) => {
           event.preventDefault()
           if (empty || !onSend) return
@@ -140,42 +142,54 @@ export function Composer({
             placeholder={typed ? "" : placeholder}
             aria-placeholder={placeholder}
             aria-describedby={typed ? `${id}-tab` : undefined}
-            className="field-sizing-content max-h-40 min-h-12 w-full resize-none bg-transparent type-body outline-none placeholder:text-muted-foreground"
+            className="field-sizing-content max-h-40 min-h-10 w-full resize-none bg-transparent type-ui-sm outline-none placeholder:text-muted-foreground"
           />
           {typed && (
             // The example being written. A screen reader hears the plain
             // placeholder once, never each letter.
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 top-0 truncate type-body text-muted-foreground"
+              className="pointer-events-none absolute inset-x-0 top-0 truncate type-ui-sm text-muted-foreground"
             >
               {typed.shown}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1.5">
-          <p className="min-w-0 flex-1 truncate type-label text-muted-foreground">
+        <div className="flex items-center gap-2">
+          {onAttach && (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Attach a section"
+              className="rounded-full"
+              onClick={onAttach}
+            >
+              <Icon name="plus" />
+            </Button>
+          )}
+          <p className="min-w-0 flex-1 truncate type-ui-xs text-muted-foreground">
             {promise}
           </p>
           {onStop ? (
             <Button
               type="button"
-              variant="outline"
+              size="icon"
               aria-label="Stop"
-              className="w-7 px-0"
+              className="rounded-full"
               onClick={onStop}
             >
-              <SquareIcon className="size-2.5 fill-current" />
+              <SquareIcon className="size-3 fill-current" />
             </Button>
           ) : (
             <Button
               type="submit"
-              variant="outline"
+              size="icon"
               aria-label="Send"
               disabled={empty}
-              className="w-7 px-0 disabled:text-muted-foreground disabled:opacity-100"
+              className="rounded-full"
             >
-              <Icon name="arrow-right" className="size-4" />
+              <Icon name="arrow-up" />
             </Button>
           )}
         </div>

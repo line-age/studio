@@ -265,7 +265,9 @@ function valueOf(c: Stated): string | null {
   if (c.num !== null) {
     return [String(c.num), c.unit].filter(Boolean).join(" ")
   }
-  return c.text ? c.text : null
+  // Store keeps text as written: one of only spaces says nothing.
+  const text = c.text?.trim()
+  return text ? text : null
 }
 
 /**

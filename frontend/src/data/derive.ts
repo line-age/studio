@@ -840,6 +840,15 @@ function haversineKm(a: readonly number[], b: readonly number[]): number {
   return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
+/** How long a path of points is along the ground, longitude first, in km. */
+export function pathKm(points: readonly (readonly number[])[]): number {
+  let km = 0
+  for (let i = 1; i < points.length; i += 1) {
+    km += haversineKm(points[i - 1], points[i])
+  }
+  return km
+}
+
 const lengths = new WeakMap<Section["geometry"], number>()
 
 /**
@@ -851,11 +860,7 @@ export function lengthKm(section: Pick<Section, "geometry">): number {
   const known = lengths.get(section.geometry)
   if (known !== undefined) return known
   let km = 0
-  for (const part of lines(section.geometry)) {
-    for (let i = 1; i < part.length; i += 1) {
-      km += haversineKm(part[i - 1], part[i])
-    }
-  }
+  for (const part of lines(section.geometry)) km += pathKm(part)
   lengths.set(section.geometry, km)
   return km
 }

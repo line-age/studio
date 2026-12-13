@@ -22,7 +22,11 @@ vi.mock("@/data/load-network", async (original) => ({
   ...(await original<typeof import("@/data/load-network")>()),
   loadNetwork: () => Promise.resolve(testNetwork()),
 }))
-vi.mock("./map/map-area", () => ({ MapArea: () => null }))
+// The map is not drawn; the bar over it, which offers the Agent, is.
+vi.mock("./map/map-area", async () => {
+  const { AgentBar } = await import("./map/selection-bar")
+  return { MapArea: () => <AgentBar /> }
+})
 
 async function open() {
   await act(async () => {
@@ -37,12 +41,9 @@ const setRow = (name: RegExp) => within(list()).getByRole("button", { name })
 /** North line ticked whole, as a pick of the pipeline does. */
 const selectNorthLine = () =>
   act(() => useStudio.getState().selectPipeline("p-1", ["s-1", "s-2"]))
-const rowOf = (section: string, attribute: string) =>
-  within(claimsOf(section))
-    .getAllByRole("treeitem")
-    .find((row) => row.textContent?.startsWith(attribute))!
-const claimsOf = (section: string) =>
-  screen.getByRole("group", { name: `Claims of ${section}` })
+/** The right panel's Details, reading the thing clicked last. */
+const details = () => within(screen.getByRole("tabpanel", { name: "Details" }))
+const heading = () => details().getByRole("heading", { level: 2 })
 
 beforeEach(() => {
   localStorage.clear()
@@ -55,13 +56,20 @@ describe("reviewing", () => {
   it("looks one section up and reads its claims", async () => {
     await open()
     act(() => useStudio.getState().select(["s-1"]))
-    const claims = within(claimsOf("Alder to Birch")).getAllByRole("treeitem")
-    expect(claims[0]).toHaveTextContent("PipelineNorth line")
+    expect(heading()).toHaveTextContent("Alder to Birch")
+    expect(details().getByRole("button", { name: "North line" })).toBeVisible()
     // No owner of its own: its pipeline's owners, as a plain value.
-    expect(claims[1]).toHaveTextContent("OwnerYew Fuel Co., Alder Gas Co.")
-    expect(claims[2]).toHaveTextContent("OperatorUnknown")
-    expect(claims[3]).toHaveTextContent("Diameter12 in")
-    expect(claims[3]).toHaveTextContent("Cited by1source")
+    expect(
+      details().getByRole("button", {
+        name: "Owner: Yew Fuel Co., Alder Gas Co. from pipeline",
+      })
+    ).toBeVisible()
+    expect(
+      details().getByRole("button", { name: "Operator: Unknown" })
+    ).toBeVisible()
+    expect(
+      details().getByRole("button", { name: "Diameter: 12 in 1 source" })
+    ).toBeVisible()
     // The link now points at this section.
     expect(window.location.search).toContain("sel=s-1")
   })
@@ -69,80 +77,71 @@ describe("reviewing", () => {
   it("opens the source behind a value, and puts it away", async () => {
     const user = await open()
     act(() => useStudio.getState().select(["s-1"]))
-    await user.click(rowOf("Alder to Birch", "Diameter"))
-    // A click on the value opens where it comes from, and Done puts it away.
-    expect(screen.getByRole("dialog", { name: "Diameter" })).toBeInTheDocument()
-    const detail = screen.getByRole("region", {
-      name: "Diameter of Alder to Birch",
-    })
-    const sources = within(detail).getByRole("list", { name: "Sources" })
-    expect(sources).toHaveTextContent("1937 edition")
-    await user.click(screen.getByRole("button", { name: "Done" }))
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    // The section stays open above.
-    expect(claimsOf("Alder to Birch")).toBeVisible()
+    // A click on the value opens where it comes from in place.
+    await user.click(
+      details().getByRole("button", { name: /^Diameter: 12 in/ })
+    )
+    const claims = details().getByRole("group", { name: "Claims of Diameter" })
+    expect(claims).toHaveTextContent("12 in")
+    expect(claims).toHaveTextContent("1937 edition")
+    // A second click puts it away; the section stays open above.
+    await user.click(
+      details().getByRole("button", { name: /^Diameter: 12 in/ })
+    )
+    expect(
+      details().queryByRole("group", { name: "Claims of Diameter" })
+    ).toBeNull()
+    expect(heading()).toHaveTextContent("Alder to Birch")
   })
 
   it("reads who owned a pipeline, and when, from one of its sections", async () => {
     const user = await open()
-    // Selected whole, a pipeline shows its own claims at the top of the
-    // right panel, each with its period (B6).
-    selectNorthLine()
-    const own = screen.getByRole("group", { name: "Claims about North line" })
+    // Clicked in the left list, a pipeline shows its own facts.
+    await user.click(setRow(/^North line,/))
+    expect(heading()).toHaveTextContent("North line")
+    await user.click(details().getByRole("button", { name: /^Owner:/ }))
+    const owners = within(
+      details().getByRole("group", { name: "Claims of Owner" })
+    )
     // The period stands apart from the value, never read as part of the name.
-    expect(within(own).getByText("Alder Gas Co.")).toBeVisible()
-    expect(within(own).getByText("by 1931")).toBeVisible()
-    expect(within(own).getByText("Yew Fuel Co.")).toBeVisible()
-    expect(within(own).getByText("from 1936")).toBeVisible()
-    // No source names it or its operator: both Unknown, in words.
-    expect(own).toHaveTextContent("NameUnknown")
-    expect(own).toHaveTextContent("OperatorUnknown")
-
-    // From a section, Owner's window says the owners are the pipeline's
-    // and leads back to it as a whole, its claims on top again.
-    // A lone selected section opens by itself.
-    act(() => useStudio.getState().select(["s-1"]))
-    await user.click(rowOf("Alder to Birch", "Owner"))
-    const facts = screen.getByRole("dialog", { name: "Owner" })
+    expect(owners.getByText("Alder Gas Co.")).toBeVisible()
+    expect(owners.getByText("by 1931")).toBeVisible()
+    expect(owners.getByText("Yew Fuel Co.")).toBeVisible()
+    expect(owners.getByText("from 1936")).toBeVisible()
+    // No source names its operator: Unknown, in words.
     expect(
-      within(facts).getByRole("listitem", { name: "Yew Fuel Co." })
-    ).toHaveTextContent("Period")
-    const [toPipeline] = within(facts).getAllByRole("button", {
-      name: "From the pipeline North line",
-    })
-    await user.click(toPipeline)
-    expect(useStudio.getState().selection).toEqual(new Set(["s-1", "s-2"]))
-    expect(
-      screen.getByRole("group", { name: "Claims about North line" })
+      details().getByRole("button", { name: "Operator: Unknown" })
     ).toBeVisible()
-    expect(window.location.search).toContain("p=p-1")
+
+    // From a section, Owner says the owners are the pipeline's, and its
+    // Pipeline row leads back to the pipeline.
+    act(() => useStudio.getState().select(["s-1"]))
+    await user.click(details().getByRole("button", { name: /^Owner:/ }))
+    expect(details().getByText("Owner is set on the pipeline.")).toBeVisible()
+    await user.click(details().getByRole("button", { name: "North line" }))
+    expect(heading()).toHaveTextContent("North line")
+    expect(details().getByRole("button", { name: /^Owner:/ })).toBeVisible()
   })
 
   it("finds the proposal that waits for a decision", async () => {
     const user = await open()
-    selectNorthLine()
-    await user.click(screen.getByRole("treeitem", { name: /Birch to Cedar/ }))
-    const diameter = rowOf("Birch to Cedar", "Diameter")
-    expect(diameter).toHaveTextContent("Diameter")
-    expect(diameter).toHaveTextContent("1 proposal")
+    act(() => useStudio.getState().select(["s-2"]))
+    const diameter = details().getByRole("button", { name: /^Diameter:/ })
+    expect(diameter).toHaveTextContent("1 proposed")
     // The proposed value is not shown as if it were cited.
     expect(diameter).toHaveTextContent("Unknown")
     expect(diameter).not.toHaveTextContent("8 in")
 
-    // Opening the claim shows what is proposed and on what evidence.
+    // Opening the fact shows what is proposed and on what evidence.
     await user.click(diameter)
-    const detail = screen.getByRole("region", {
-      name: "Diameter of Birch to Cedar",
-    })
-    const proposal = within(
-      within(detail).getByRole("list", { name: "Proposed · 1" })
-    ).getByRole("listitem", { name: "8 in" })
-    expect(proposal).toHaveTextContent("Proposed")
-    expect(proposal).toHaveTextContent("1937 edition")
-    expect(detail).toHaveTextContent("No accepted claim yet.")
+    const claims = details().getByRole("group", { name: "Claims of Diameter" })
+    expect(
+      within(claims).getByRole("button", { name: /8 in/ })
+    ).toHaveTextContent("Proposed")
+    expect(claims).toHaveTextContent("1937 edition")
     // Deciding is not built: nothing here pretends to accept or reject.
     expect(
-      within(detail).queryByRole("button", { name: /Accept|Reject/ })
+      within(claims).queryByRole("button", { name: /Accept|Reject/ })
     ).toBeNull()
   })
 
@@ -152,28 +151,15 @@ describe("reviewing", () => {
     await user.click(setRow(/^Unplaced/))
     expect(window.location.search).toContain("c=u")
     act(() => useStudio.getState().select(["s-4"]))
-    const section = screen.getByRole("treeitem", { name: /Unnamed section/ })
-    expect(section).not.toHaveTextContent("cited")
-    // A lone section: it is open to its claims already.
+    expect(heading()).toHaveTextContent("Unnamed section")
     // In no pipeline, one proposed: the Pipeline row says so; no owner of
     // its own and no pipeline to read one from, so Owner is Unknown.
-    const pipeline = rowOf("Unnamed section", "Pipeline")
-    expect(pipeline).toHaveTextContent("Not yet P-003's")
-    expect(pipeline).toHaveTextContent("1 proposal")
-    expect(rowOf("Unnamed section", "Owner")).toHaveTextContent("Unknown")
-    await user.click(pipeline)
-    const detail = screen.getByRole("region", {
-      name: "Pipeline of Unnamed section",
-    })
-    expect(detail).toHaveTextContent(
-      "The stitch tool proposes that this section is part of P-003, whose name is Unknown. Score 0.70."
-    )
-    // Nothing decides: the one button here only asks the Agent.
+    const pipeline = details().getByText("Pipeline").parentElement!
+    expect(pipeline).toHaveTextContent("P-003")
+    expect(pipeline).toHaveTextContent("proposed")
     expect(
-      within(detail)
-        .getAllByRole("button")
-        .map((button) => button.textContent)
-    ).toEqual(["Ask the Agent about this"])
+      details().getByRole("button", { name: "Owner: Unknown" })
+    ).toBeVisible()
   })
 
   it("looks at only the unplaced sections, and keeps what was selected", async () => {
@@ -187,8 +173,8 @@ describe("reviewing", () => {
     expect(setRow(/^Unplaced/)).toHaveAttribute("aria-current", "true")
     expect([...useStudio.getState().selection]).toEqual(selected)
     expect(window.location.search).toContain("c=u")
-    // The pipeline's sections are still read on the right, though not chosen.
-    expect(screen.getByRole("heading", { name: "North line" })).toBeVisible()
+    // Details reads the thing clicked last: Unplaced, as a summary.
+    expect(heading()).toHaveTextContent("Unplaced")
     // There is no edition to choose: no edition is in force.
     expect(screen.queryByRole("combobox", { name: /Edition/ })).toBeNull()
   })
@@ -197,18 +183,13 @@ describe("reviewing", () => {
     const user = await open()
     // Both pipelines ticked whole.
     act(() => useStudio.getState().select(["s-1", "s-2", "s-3", "s-5", "s-6"]))
-    expect(screen.getByRole("heading", { name: "2 pipelines" })).toBeVisible()
-
-    // A right click on a ticked row acts on the whole selection.
-    await user.pointer({
-      keys: "[MouseRight]",
-      target: screen.getByRole("treeitem", { name: /Alder to Birch/ }),
-    })
-    await user.click(await screen.findByRole("menuitem", { name: "Ask" }))
+    const bar = within(screen.getByRole("group", { name: "Selection" }))
+    await user.click(bar.getByRole("button", { name: "Ask the Agent" }))
 
     const agent = screen.getByRole("complementary", { name: "Agent" })
-    expect(within(agent).getByText("North line")).toBeVisible()
-    expect(within(agent).getByText("South line")).toBeVisible()
+    // Each pipeline is one chip, whole.
+    expect(within(agent).getByText("North line · whole pipeline")).toBeVisible()
+    expect(within(agent).getByText("South line · whole pipeline")).toBeVisible()
     expect(
       within(agent).getByRole("textbox", { name: "Message to the Agent" })
     ).toHaveFocus()

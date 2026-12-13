@@ -112,7 +112,7 @@ describe("the left list", () => {
     expect(useStudio.getState().hiddenPipelines.size).toBe(0)
   })
 
-  it("offers exactly Zoom to, History and Ask the Agent in a row's menu", async () => {
+  it("offers exactly Zoom to, History and Ask the Agent in a row's menu, each with its icon and a rule before asking", async () => {
     const user = userEvent.setup()
     const list = await renderScreen()
     await user.click(list.getByRole("button", { name: "More for North line" }))
@@ -122,6 +122,9 @@ describe("the left list", () => {
       "History",
       "Ask the Agent",
     ])
+    for (const item of items) expect(item.querySelector("svg")).not.toBeNull()
+    const rule = within(screen.getByRole("menu")).getByRole("separator")
+    expect(rule.nextElementSibling).toBe(items[2])
   })
 
   it("opens the pipeline's History from its menu", async () => {
@@ -132,6 +135,16 @@ describe("the left list", () => {
     const s = useStudio.getState()
     expect(s.rightTab).toBe("history")
     expect(s.clicked).toEqual({ kind: "pipeline", id: "p-2" })
+  })
+
+  it("opens a row's menu from the keyboard as well", async () => {
+    const user = userEvent.setup()
+    const list = await renderScreen()
+    list.getByRole("button", { name: "North line, 2 sections" }).focus()
+    await user.keyboard("{Shift>}{F10}{/Shift}")
+    expect(
+      await screen.findByRole("menuitem", { name: "Ask the Agent" })
+    ).toBeInTheDocument()
   })
 
   it("hands a pipeline to the Agent from its right-click menu", async () => {
@@ -181,7 +194,7 @@ describe("the left list", () => {
     ).toBeVisible()
     await user.clear(box)
     await user.type(box, "zzz")
-    expect(list.getByText("No pipeline matches.")).toBeVisible()
+    expect(list.getByText("Nothing matches “zzz”.")).toBeVisible()
     await user.keyboard("{Escape}")
     expect(screen.queryByRole("searchbox")).toBeNull()
     expect(

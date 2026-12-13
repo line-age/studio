@@ -27,7 +27,7 @@ export function ListGroup({
       aria-expanded={open}
       aria-controls={controls}
       onClick={onToggle}
-      className="flex h-7 w-full items-center gap-1.5 rounded-lg px-1.75 text-left text-muted-foreground outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex h-7 w-full items-center gap-1.5 rounded-lg px-1.75 text-left text-muted-foreground outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <Icon
         name="chevron-down"
