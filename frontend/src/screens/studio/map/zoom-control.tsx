@@ -1,9 +1,14 @@
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
+import { cn } from "@/lib/utils"
+
+import { MAP_BUTTON, MAP_SURFACE, releaseAfterPointer } from "./map-control"
 
 /**
- * In, the level, out (Figma ZoomControl, `6:214`), at the right of the map.
- * There is no gear under it and no north: the map never turns.
+ * In, the level, out (Figma ZoomControl, `6:214`), at the right of the map:
+ * one surface, its buttons the size of every map tile (`map-control.ts`) and
+ * the level between them in the same width. There is no gear under it and
+ * no north: the map never turns.
  */
 export function ZoomControl({
   level,
@@ -19,16 +24,19 @@ export function ZoomControl({
     <div
       role="group"
       aria-label="Zoom"
-      className="flex flex-col items-center overflow-hidden rounded-lg border bg-background"
+      className={cn(MAP_SURFACE, "flex flex-col items-center")}
     >
       <IconButton
         label="Zoom in"
-        onClick={onZoomIn}
-        className="size-7.5 rounded-none text-strong-foreground [&_svg]:size-4.5"
+        onClick={(event) => {
+          onZoomIn()
+          releaseAfterPointer(event)
+        }}
+        className={cn(MAP_BUTTON, "text-strong-foreground")}
       >
         <Icon name="plus" />
       </IconButton>
-      <span className="flex h-5 w-8.75 items-center justify-center type-micro text-foreground">
+      <span className="flex h-5 w-7.5 items-center justify-center type-micro text-foreground">
         {level !== null && (
           <>
             <span className="sr-only">Zoom level </span>
@@ -38,8 +46,11 @@ export function ZoomControl({
       </span>
       <IconButton
         label="Zoom out"
-        onClick={onZoomOut}
-        className="size-7.5 rounded-none text-strong-foreground [&_svg]:size-4.5"
+        onClick={(event) => {
+          onZoomOut()
+          releaseAfterPointer(event)
+        }}
+        className={cn(MAP_BUTTON, "text-strong-foreground")}
       >
         <Icon name="minus" />
       </IconButton>

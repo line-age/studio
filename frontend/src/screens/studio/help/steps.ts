@@ -28,7 +28,7 @@ export interface HelpStep {
 /*
  * The areas, by their `data-tour` names, in the redesign's regions: the left
  * list (`sections`), the table's bar (`table-bar`), the map (`map`) with its
- * tools (`tools`) and a section's card (`map-card`), the right panel's
+ * tools (`tools`), the right panel's
  * Details (`details`) and its History tab (`history`), the Agent button
  * (`agent`) and the Agent (`agent-panel`), and Help (`help`). Where an area
  * may not be drawn (the map without a token, a test without the map), the
@@ -59,7 +59,7 @@ export function helpSteps(w: NetworkWords): readonly HelpStep[] {
     {
       id: "map",
       title: "The map",
-      body: `Each line is a section: heavy in a ${w.line}, thin in none, dotted where a claim is Unknown. Click one to open its card at the top right of the map.`,
+      body: `Each line is a section: heavy in a ${w.line}, thin in none, dotted where a claim is Unknown. Click one to open it in Details on the right.`,
       targets: ["map"],
     },
     {
@@ -67,13 +67,6 @@ export function helpSteps(w: NetworkWords): readonly HelpStep[] {
       title: "Selecting",
       body: `Click a line to select it. Hold ${addKeyName()} and click to add more, or draw a loop with the Lasso. A bar then says how many you selected, with Ask. Esc or a click on empty map clears it.`,
       targets: ["tools", "map"],
-    },
-    {
-      id: "map-card",
-      title: "The section's card",
-      body: "The section you clicked, at the top right of the map: its name and code, then each claim, a label over its value. Close it, or move it into the right panel.",
-      targets: ["map-card", "map"],
-      needs: "details",
     },
     {
       id: "details",

@@ -60,9 +60,9 @@ export const WithATrail: Story = {
 }
 
 /**
- * The table closed: the left list's choice and the filter rows on still
- * show, and "Filter · 2", on (blue, with the filter icon), opens the table
- * to them.
+ * The table closed: the left list's choice and the filter rows on show,
+ * and "Filter · 2", on (blue, with the filter icon), opens the table with
+ * its filter open; the chip's cross alone takes the choice off.
  */
 export const TableClosed: Story = {
   name: "Table closed",
@@ -70,19 +70,43 @@ export const TableClosed: Story = {
     table: { on: false, onToggle: fn() },
     chosen: "Harlow to Dunmere trunk",
     filters: 2,
+    onFilter: fn(),
   },
   play: async ({ canvas, args, userEvent }) => {
     const filter = canvas.getByRole("button", { name: "Filter · 2" })
     await expect(filter.querySelector("svg")).not.toBeNull()
     await expect(filter).toHaveClass("text-primary")
     await userEvent.click(filter)
-    await expect(args.table.onToggle).toHaveBeenCalled()
+    await expect(args.onFilter).toHaveBeenCalled()
+    await expect(args.table.onToggle).not.toHaveBeenCalled()
+    await expect(args.onAllSections).not.toHaveBeenCalled()
     await userEvent.click(
       canvas.getByRole("button", {
         name: "Show all sections, not only Harlow to Dunmere trunk",
       })
     )
     await expect(args.onAllSections).toHaveBeenCalled()
+  },
+}
+
+/** The table open: the chip and "Filter · 1" stay in the bar. */
+export const TableOpen: Story = {
+  name: "Table open, filters on",
+  args: {
+    table: { on: true, onToggle: fn() },
+    chosen: "Harlow to Dunmere trunk",
+    filters: 1,
+    onFilter: fn(),
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Filter · 1" })
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole("button", {
+        name: "Show all sections, not only Harlow to Dunmere trunk",
+      })
+    ).toBeVisible()
   },
 }
 

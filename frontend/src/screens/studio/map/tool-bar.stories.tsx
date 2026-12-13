@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import type { ComponentProps } from "react"
-import { expect, fn, screen } from "storybook/test"
+import { expect, fn, screen, waitFor } from "storybook/test"
 
 import { controlled } from "@/test/controlled"
 
@@ -29,8 +29,9 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * Select in hand, as the map opens. Bookmark, comment, undo and redo are not
- * built yet: drawn in the normal icon colour, and their tooltip says so.
+ * Select in hand, as the map opens. Comment, undo and redo are not built
+ * yet: drawn in the normal icon colour, and their tooltip says so. Bookmark
+ * is left out for now.
  */
 export const SelectInHand: Story = {
   name: "Select in hand",
@@ -41,22 +42,26 @@ export const SelectInHand: Story = {
     await expect(
       canvas.getByRole("button", { name: "Undo: not built yet" })
     ).toHaveAttribute("aria-disabled", "true")
-    const bookmark = canvas.getByRole("button", {
-      name: "Bookmark: not built yet",
+    await expect(canvas.queryByRole("button", { name: /^Bookmark/ })).toBeNull()
+    const comment = canvas.getByRole("button", {
+      name: "Comment: not built yet",
     })
-    await userEvent.hover(bookmark)
+    await userEvent.hover(comment)
     await expect(
-      await screen.findByText("Bookmark: not built yet")
+      await screen.findByText("Comment: not built yet")
     ).toBeVisible()
     // Not washed out: the same colour as the chevron beside the tool.
-    await expect(getComputedStyle(bookmark).color).toBe(
+    await expect(getComputedStyle(comment).color).toBe(
       getComputedStyle(canvas.getByRole("button", { name: "Change the tool" }))
         .color
     )
   },
 }
 
-/** The chevron changes the tool: the Lasso takes the first place. */
+/**
+ * The chevron changes the tool: the Lasso takes the first place and the
+ * menu closes, so the next press on the map draws.
+ */
 export const LassoChosen: Story = {
   name: "Lasso chosen",
   play: async ({ canvas, userEvent, args }) => {
@@ -70,5 +75,6 @@ export const LassoChosen: Story = {
     await expect(
       canvas.getByRole("button", { name: "Lasso (L)" })
     ).toBeVisible()
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
   },
 }

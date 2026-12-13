@@ -28,7 +28,7 @@ export function AgentSources({
               <button
                 type="button"
                 onClick={() => open(ref)}
-                className="rounded-sm text-left type-meta text-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="rounded-sm text-left type-meta text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 {source}
               </button>

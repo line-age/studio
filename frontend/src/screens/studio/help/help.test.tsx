@@ -45,7 +45,7 @@ describe("the Help tour", () => {
     const user = userEvent.setup()
     await renderScreen()
     expect(await cardTitle()).toBe("Welcome to Studio")
-    expect(within(await card()).getByText("1 of 12")).toBeVisible()
+    expect(within(await card()).getByText("1 of 11")).toBeVisible()
 
     await user.click(screen.getByRole("button", { name: "Skip" }))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -225,7 +225,7 @@ describe("the Help dialog", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Show me" }))
     await waitFor(async () => expect(await cardTitle()).toBe("The map"))
-    expect(within(await card()).getByText("4 of 12")).toBeVisible()
+    expect(within(await card()).getByText("4 of 11")).toBeVisible()
   })
 
   it("lists the words", async () => {

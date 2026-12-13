@@ -10,6 +10,13 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
+import {
+  MAP_BUTTON,
+  MAP_GAP,
+  MAP_SURFACE,
+  releaseAfterPointer,
+} from "./map-control"
+
 import type { MapTool } from "../studio-store"
 
 const TOOLS: Record<MapTool, { icon: IconName; label: string; key: string }> = {
@@ -21,13 +28,6 @@ const isTool = (value: unknown): value is MapTool =>
   value === "select" || value === "lasso"
 
 /**
- * A 30 square tool with its 20 icon, radius 7 (Figma `6:223`). `!`: the
- * class merger does not know the button's `size-control-xs` is a size, so
- * both would stay and the 24 would win.
- */
-const TOOL = "size-7.5! rounded-lg [&_svg]:size-5"
-
-/**
  * A tool drawn in the bar with nothing behind it yet: in the bar's normal
  * icon colour, as Figma draws it, saying so in its tooltip and name.
  */
@@ -37,7 +37,7 @@ function NotYet({ icon, label }: { icon: IconName; label: string }) {
       label={`${label}: not built yet`}
       aria-disabled
       className={cn(
-        TOOL,
+        MAP_BUTTON,
         "text-foreground hover:bg-transparent active:bg-transparent aria-disabled:cursor-not-allowed"
       )}
     >
@@ -48,9 +48,10 @@ function NotYet({ icon, label }: { icon: IconName; label: string }) {
 
 /**
  * The bar that floats at the foot of the map (Figma ToolBar, `6:236`): the
- * tool in hand with the chevron to change it (Select, Lasso), then bookmark
- * and comment, a rule, undo and redo; 204 by 50, padding 7, gaps of 3.5. The
- * four after the chevron are drawn and not built yet: they show in the
+ * tool in hand with the chevron to change it (Select, Lasso), then comment,
+ * a rule, undo and redo; tools in the map's one size system
+ * (`map-control.ts`). Bookmark is left out for now (the owner, 2026-12-13).
+ * The three after the chevron are drawn and not built yet: they show in the
  * normal icon colour, say so in their tooltip and do nothing.
  */
 export function ToolBar({
@@ -66,14 +67,17 @@ export function ToolBar({
     <div
       role="toolbar"
       aria-label="Map tools"
-      className="flex items-center gap-[3.5px] rounded-xl border bg-background p-1.75 shadow-float"
+      className={cn(MAP_SURFACE, MAP_GAP, "flex items-center p-1")}
     >
       <IconButton
         label={`${current.label} (${current.key})`}
         on
-        onClick={() => onToolChange(tool)}
+        onClick={(event) => {
+          onToolChange(tool)
+          releaseAfterPointer(event)
+        }}
         className={cn(
-          TOOL,
+          MAP_BUTTON,
           "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
         )}
       >
@@ -84,7 +88,7 @@ export function ToolBar({
           render={
             <IconButton
               label="Change the tool"
-              className="h-7.5! w-4! rounded-md text-foreground [&_svg]:size-4"
+              className="-mx-1 h-7.5! w-4! rounded-md text-foreground [&_svg]:size-4"
             />
           }
         >
@@ -98,7 +102,9 @@ export function ToolBar({
             }}
           >
             {(["select", "lasso"] as const).map((id) => (
-              <DropdownMenuRadioItem key={id} value={id}>
+              // Picking a tool closes the menu: left open, it would catch
+              // the first press on the map, and a Lasso drawn then drew nothing.
+              <DropdownMenuRadioItem key={id} value={id} closeOnClick>
                 <Icon name={TOOLS[id].icon} />
                 {TOOLS[id].label}
                 <DropdownMenuShortcut>{TOOLS[id].key}</DropdownMenuShortcut>
@@ -107,9 +113,8 @@ export function ToolBar({
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-      <NotYet icon="bookmark" label="Bookmark" />
       <NotYet icon="comment" label="Comment" />
-      <div aria-hidden="true" className="h-8.5 w-px bg-input" />
+      <div aria-hidden="true" className="h-6 w-px bg-input" />
       <NotYet icon="undo" label="Undo" />
       <NotYet icon="redo" label="Redo" />
     </div>

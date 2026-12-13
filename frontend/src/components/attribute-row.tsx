@@ -78,7 +78,7 @@ export function AttributeRow({
       <button
         type="button"
         onClick={onLink}
-        className="min-w-0 rounded-sm text-left type-label break-words text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="min-w-0 rounded-sm text-left type-label break-words text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         {value}
       </button>
@@ -127,7 +127,7 @@ export function AttributeRow({
               .filter(Boolean)
               .join(" ")}
             onClick={onOpen}
-            className="-my-1 -ml-1.75 flex min-h-6 min-w-0 flex-1 items-center gap-1.5 rounded-lg py-1 pl-1.75 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="-my-1 -ml-1.75 flex min-h-6 min-w-0 flex-1 items-center gap-1.5 rounded-lg py-1 pl-1.75 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             {body}
           </button>
@@ -139,7 +139,7 @@ export function AttributeRow({
             type="button"
             onClick={onMeta}
             className={cn(
-              "shrink-0 rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50",
+              "shrink-0 rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50",
               onFind &&
                 "group-hover/row:hidden group-has-[:focus-visible]/row:hidden [@media(hover:none)]:hidden"
             )}
@@ -156,7 +156,7 @@ export function AttributeRow({
                   aria-label={`Find a source for ${label}`}
                   aria-keyshortcuts="F"
                   onClick={onFind}
-                  className="-my-0.5 -mr-1 hidden size-5 shrink-0 items-center justify-center rounded-md text-state-proposed outline-none group-hover/row:flex group-has-[:focus-visible]/row:flex hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50 [@media(hover:none)]:flex"
+                  className="-my-0.5 -mr-1 hidden size-5 shrink-0 items-center justify-center rounded-md text-state-proposed outline-none group-hover/row:flex group-has-[:focus-visible]/row:flex hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 [@media(hover:none)]:flex"
                 />
               }
             >
