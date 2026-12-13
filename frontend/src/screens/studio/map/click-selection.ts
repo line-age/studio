@@ -11,13 +11,14 @@ const onMac = () =>
 export const addKeyName = (mac = onMac()) => (mac ? "Cmd" : "Ctrl")
 
 /**
- * Whether the add key is held. On a Mac Ctrl is not it: Ctrl and click is a
- * right click there, and Ctrl and drag turns the map.
+ * Whether the add key is held: Shift, as the redesign's click table has it,
+ * or Cmd (Ctrl off a Mac). On a Mac Ctrl is not it: Ctrl and click is a
+ * right click there.
  */
 export const holdsAddKey = (
-  event: { metaKey: boolean; ctrlKey: boolean },
+  event: { metaKey: boolean; ctrlKey: boolean; shiftKey?: boolean },
   mac = onMac()
-) => (mac ? event.metaKey : event.ctrlKey)
+) => event.shiftKey === true || (mac ? event.metaKey : event.ctrlKey)
 
 type MapClick = "select-one" | "toggle" | "step-back" | "nothing"
 

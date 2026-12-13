@@ -58,7 +58,7 @@ beforeEach(() => {
 })
 
 describe("Tab on the map", () => {
-  it("reaches the controls at the top right before the tools at the bottom", async () => {
+  it("reaches the tiles at the left, then the zoom, then the tools at the foot", async () => {
     const user = userEvent.setup()
     await renderMap()
     const reached: Element[] = []
@@ -69,8 +69,8 @@ describe("Tab on the map", () => {
     }
     const at = (name: RegExp) =>
       reached.indexOf(screen.getByRole("button", { name }))
-    expect(at(/^Search the list$/)).toBeGreaterThanOrEqual(0)
-    expect(at(/^Reset north$/)).toBeGreaterThan(at(/^Search the list$/))
-    expect(at(/^Select/)).toBeGreaterThan(at(/^Reset north$/))
+    expect(at(/^Search a place/)).toBeGreaterThanOrEqual(0)
+    expect(at(/^Zoom in$/)).toBeGreaterThan(at(/^Measure/))
+    expect(at(/^Select \(V\)$/)).toBeGreaterThan(at(/^Zoom out$/))
   })
 })

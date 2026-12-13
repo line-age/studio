@@ -19,6 +19,7 @@ import { useWords } from "../words-context"
 import { ClaimsBlock } from "./claims-block"
 import { FactEdit } from "./fact-edit"
 import { GroupHead } from "./group-head"
+import { PipelineOnTheMap } from "./pipeline-on-the-map"
 import { PanelName } from "./panel-name"
 import { SectionsSummary, sectionsWords } from "./set-summary"
 
@@ -29,13 +30,11 @@ const OWN = ["Owner", "Operator"]
  * A pipeline's Details (Figma DetailsPanel for a pipeline; R14): its name,
  * then its own facts (Owner, Operator), each opening in place to its
  * claims and editing there; then Its sections, worked out from them; then
- * On the map, whether its lines are drawn.
+ * On the map: its colour, its label and whether its lines are drawn.
  */
 export function PipelineDetails({ row }: { row: PipelineSummary }) {
   const w = useWords()
   const { undoable } = useStudioData()
-  const hidden = useStudio((s) => s.hiddenPipelines.has(row.id))
-  const toggleHidden = useStudio((s) => s.toggleHidden)
   const requestFit = useStudio((s) => s.requestFit)
   const [open, setOpen] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
@@ -156,15 +155,7 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
       />
       <GroupHead title="Attributes">{OWN.map(fact)}</GroupHead>
       <SectionsSummary title="Its sections" sections={row.sections} />
-      <GroupHead title="On the map">
-        <AttributeRow
-          label="Lines"
-          value={hidden ? "Hidden" : "Shown"}
-          meta={hidden ? "Show" : "Hide"}
-          tone="action"
-          onMeta={() => toggleHidden(row.id)}
-        />
-      </GroupHead>
+      <PipelineOnTheMap pipelineId={row.id} />
     </>
   )
 }
