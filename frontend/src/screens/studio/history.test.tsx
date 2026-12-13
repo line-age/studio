@@ -67,10 +67,7 @@ describe("a claim from a section's history", () => {
       render(<StudioScreen />)
     })
     const user = userEvent.setup()
-    await user.type(
-      screen.getByRole("combobox", { name: "Search name or code" }),
-      "fir to{Enter}"
-    )
+    act(() => useStudio.getState().selectSection("s-6"))
     const claims = screen.getByRole("group", { name: "Claims of Fir to Gale" })
     const row = within(claims)
       .getAllByRole("treeitem")

@@ -24,10 +24,8 @@ async function openClaim(attribute: string) {
     render(<StudioScreen />)
   })
   const user = userEvent.setup()
-  await user.type(
-    screen.getByRole("combobox", { name: "Search name or code" }),
-    "elm to{Enter}"
-  )
+  // A lone selected section opens to its claims in the right panel.
+  act(() => useStudio.getState().select(["s-1"]))
   const claims = screen.getByRole("group", { name: "Claims of Elm to Fir" })
   const row = within(claims)
     .getAllByRole("treeitem")

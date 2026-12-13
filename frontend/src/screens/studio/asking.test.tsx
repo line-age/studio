@@ -69,8 +69,12 @@ async function open() {
 const agent = () => screen.getByRole("complementary", { name: "Agent" })
 const message = () => within(agent()).getByRole("textbox")
 
+/** North line selected whole, as a person does on the map or in the table. */
+const selectNorthLine = () =>
+  act(() => useStudio.getState().selectPipeline("p-1", ["s-1", "s-2"]))
+
 async function openSection(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+  selectNorthLine()
   await user.click(screen.getByRole("treeitem", { name: /Birch to Cedar/ }))
   return within(screen.getByRole("group", { name: "Claims of Birch to Cedar" }))
 }
@@ -93,7 +97,7 @@ beforeEach(() => {
 describe("asking the Agent", () => {
   it("offers Edit, then Edit selected, then Ask, on a section row", async () => {
     const user = await open()
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    selectNorthLine()
     const section = screen.getByRole("treeitem", { name: /Birch to Cedar/ })
     // The row is ticked with its pipeline, so the changes are the selection's,
     // under the Edit items (Figma 472:17496); one of several can be picked
@@ -110,7 +114,7 @@ describe("asking the Agent", () => {
 
   it("opens the same menu from a row's ⋮ as from a right-click", async () => {
     const user = await open()
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    selectNorthLine()
     const section = screen.getByRole("treeitem", { name: /Birch to Cedar/ })
     const byRightClick = await menu(user, section)
     await user.keyboard("{Escape}")
@@ -124,7 +128,7 @@ describe("asking the Agent", () => {
     await user.keyboard("{Escape}")
     // The list's pipeline rows have one too.
     expect(
-      within(screen.getByRole("treeitem", { name: /North line/ })).getByRole(
+      within(screen.getByRole("navigation", { name: "Network" })).getByRole(
         "button",
         { name: "More for North line" }
       )
@@ -159,29 +163,14 @@ describe("asking the Agent", () => {
     expect(within(agent()).getByRole("combobox")).toBeInTheDocument()
   })
 
-  it("offers the Agent for a selection made in the list", async () => {
-    const user = await open()
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
-    const s = useStudio.getState()
-    expect(s.selection.size).toBeGreaterThan(0)
-    expect(agentBarShown(s)).toBe(true)
-  })
-
   it("offers the Agent for a selection made with the boxes", async () => {
     const user = await open()
     // A section's box in the properties panel.
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    selectNorthLine()
     await user.click(
       screen.getByRole("checkbox", { name: "Select Birch to Cedar" })
     )
     expect([...useStudio.getState().selection]).toEqual(["s-1"])
-    expect(agentBarShown(useStudio.getState())).toBe(true)
-    // A row's box in the list.
-    useStudio.getState().dismissAgentBar()
-    await user.click(
-      screen.getByRole("checkbox", { name: "Select South line" })
-    )
-    expect(useStudio.getState().selection.has("s-3")).toBe(true)
     expect(agentBarShown(useStudio.getState())).toBe(true)
   })
 
@@ -281,7 +270,7 @@ describe("asking the Agent", () => {
 
   it("attaches a pipeline's own claim and a source by right click", async () => {
     const user = await open()
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    selectNorthLine()
     const own = screen.getByRole("group", { name: "Claims about North line" })
     const owner = within(own).getAllByText("Owner")[1].closest("div")!
     await menu(user, owner)

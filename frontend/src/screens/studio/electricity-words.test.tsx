@@ -15,19 +15,19 @@ import { useCamera, useStudio } from "./studio-store"
  * speaks of lines and Voltage, and of no pipeline, pipe, diameter or inch,
  * in what is shown or in what a screen reader is told.
  */
+const electricity = () =>
+  parseNetwork(
+    JSON.parse(
+      readFileSync(
+        resolve(__dirname, "../../../public/fixtures/sample-electric.json"),
+        "utf8"
+      )
+    )
+  )
+
 vi.mock("@/data/load-network", async (original) => ({
   ...(await original<typeof import("@/data/load-network")>()),
-  loadNetwork: () =>
-    Promise.resolve(
-      parseNetwork(
-        JSON.parse(
-          readFileSync(
-            resolve(__dirname, "../../../public/fixtures/sample-electric.json"),
-            "utf8"
-          )
-        )
-      )
-    ),
+  loadNetwork: () => Promise.resolve(electricity()),
 }))
 vi.mock("./map/map-area", () => ({ MapArea: () => null }))
 
@@ -59,7 +59,18 @@ async function open() {
   return userEvent.setup()
 }
 
-const line = () => screen.getByRole("treeitem", { name: /Northgate/ })
+const list = () => within(screen.getByRole("navigation", { name: "Network" }))
+
+/** Northgate selected whole, as on the map or in the table. */
+const selectNorthgate = () =>
+  act(() =>
+    useStudio.getState().selectPipeline(
+      "l-001",
+      electricity()
+        .sections.filter((s) => s.pipelineId === "l-001")
+        .map((s) => s.id)
+    )
+  )
 const menuOf = async (
   user: ReturnType<typeof userEvent.setup>,
   target: HTMLElement
@@ -76,27 +87,38 @@ const close = async (user: ReturnType<typeof userEvent.setup>) => {
 describe("on electricity", () => {
   it("lists lines, in the list", async () => {
     await open()
-    expect(screen.getByRole("button", { name: "Lines" })).toBeVisible()
-    expect(screen.getByText("Proposed lines")).toBeVisible()
-    expect(screen.getByText("Not in a line")).toBeVisible()
+    expect(list().getByRole("button", { name: /^Lines\s*\d+$/ })).toBeVisible()
+    expect(
+      list().getByRole("button", { name: "Northgate, 6 sections" })
+    ).toBeVisible()
+    expect(list().getByRole("button", { name: /^Unplaced/ })).toBeVisible()
     expect(screen.getByRole("complementary", { name: "List" })).toBeVisible()
     expect(gasWords()).toEqual([])
   })
 
   it("changes a line through Edit line and Sections", async () => {
     const user = await open()
-    expect(await menuOf(user, line())).toEqual(
-      expect.arrayContaining(["Edit line", "Sections"])
-    )
-    await user.click(screen.getByRole("menuitem", { name: "Edit line" }))
+    // Edit line, from a claim of the line's own in the right panel.
+    selectNorthgate()
+    const own = screen.getByRole("group", { name: "Claims about Northgate" })
+    await menuOf(user, within(own).getAllByText("Name")[0].closest("div")!)
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }))
     expect(
       await screen.findByRole("dialog", { name: "Edit line" })
     ).toBeVisible()
     expect(gasWords()).toEqual([])
     await close(user)
 
-    await menuOf(user, line())
-    await user.click(screen.getByRole("menuitem", { name: "Sections" }))
+    // No control opens the Sections window now (the windows go in U21).
+    act(() =>
+      useStudio.getState().edit({
+        kind: "sections",
+        pipelineId: "l-001",
+        add: [],
+        remove: [],
+        picking: null,
+      })
+    )
     expect(await screen.findByRole("dialog")).toHaveTextContent(
       "Sections of Northgate"
     )
@@ -105,7 +127,7 @@ describe("on electricity", () => {
 
   it("makes a line, and moves sections to one, in those words", async () => {
     const user = await open()
-    await user.click(line())
+    selectNorthgate()
     const section = await screen.findByRole("treeitem", {
       name: /Northgate to Ferris/,
     })
@@ -129,9 +151,9 @@ describe("on electricity", () => {
     expect(gasWords()).toEqual([])
   })
 
-  it("edits Voltage where natural gas edits Diameter, and filters by it", async () => {
+  it("edits Voltage where natural gas edits Diameter", async () => {
     const user = await open()
-    await user.click(line())
+    selectNorthgate()
     const section = await screen.findByRole("treeitem", {
       name: /Northgate to Ferris/,
     })
@@ -140,19 +162,11 @@ describe("on electricity", () => {
     const edit = await screen.findByRole("dialog")
     expect(within(edit).getByText("Voltage")).toBeVisible()
     expect(gasWords()).toEqual([])
-    await close(user)
-
-    await user.click(screen.getByRole("button", { name: /^Filter/ }))
-    const voltage = await screen.findByRole("group", { name: "Voltage" })
-    expect(within(voltage).getByText("132 kV")).toBeVisible()
-    await user.click(within(voltage).getByRole("checkbox", { name: /66 kV/ }))
-    expect(useStudio.getState().diameters).toEqual(["66 kV"])
-    expect(gasWords()).toEqual([])
   })
 
   it("says which line a section is in, in the fact window", async () => {
     const user = await open()
-    await user.click(line())
+    selectNorthgate()
     await user.click(
       await screen.findByRole("treeitem", { name: /Northgate to Ferris/ })
     )
@@ -178,7 +192,7 @@ describe("on electricity", () => {
     expect(gasWords()).toEqual([])
     await user.click(within(help).getByRole("button", { name: "Close" }))
 
-    await user.click(line())
+    selectNorthgate()
     expect(await screen.findByText("Whole line")).toBeVisible()
     // The example questions are natural gas's: none is written here.
     expect(gasWords()).toEqual([])
@@ -195,8 +209,14 @@ describe("on electricity", () => {
   })
 
   it("says how sure the tool is of a proposed line, beside its name", async () => {
-    const user = await open()
-    await user.click(screen.getByRole("treeitem", { name: /Proposed/ }))
+    await open()
+    // The sections a tool proposes for one line, selected together.
+    const proposed = electricity()
+      .sections.filter((s) =>
+        s.proposedMemberships?.some((m) => m.pipelineId === "l-031")
+      )
+      .map((s) => s.id)
+    act(() => useStudio.getState().select(proposed))
     expect(await screen.findByText("Scores 0.84 to 0.90")).toBeVisible()
     expect(screen.getByText("2 of 2 selected")).toBeVisible()
   })

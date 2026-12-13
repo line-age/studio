@@ -32,9 +32,16 @@ async function pickFromSections() {
     render(<StudioScreen />)
   })
   const user = userEvent.setup()
-  const row = screen.getByRole("treeitem", { name: /North line/ })
-  await user.pointer({ keys: "[MouseRight]", target: row })
-  await user.click(await screen.findByRole("menuitem", { name: "Sections" }))
+  // No control opens the Sections modal now (the windows go in U21).
+  act(() =>
+    useStudio.getState().edit({
+      kind: "sections",
+      pipelineId: "p-1",
+      add: [],
+      remove: [],
+      picking: null,
+    })
+  )
   await user.click(
     within(await screen.findByRole("dialog")).getByRole("button", {
       name: "Pick on the map",

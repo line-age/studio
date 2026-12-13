@@ -69,8 +69,9 @@ describe("Tab on the map", () => {
     }
     const at = (name: RegExp) =>
       reached.indexOf(screen.getByRole("button", { name }))
-    expect(at(/^Search the list$/)).toBeGreaterThanOrEqual(0)
-    expect(at(/^Reset north$/)).toBeGreaterThan(at(/^Search the list$/))
+    expect(at(/^Map key$/)).toBeGreaterThanOrEqual(0)
+    expect(at(/^Zoom in$/)).toBeGreaterThan(at(/^Map key$/))
+    expect(at(/^Reset north$/)).toBeGreaterThan(at(/^Zoom in$/))
     expect(at(/^Select/)).toBeGreaterThan(at(/^Reset north$/))
   })
 })

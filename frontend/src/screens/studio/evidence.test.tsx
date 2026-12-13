@@ -4,8 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { evidenceNetwork } from "@/test/network"
 
-import { statusCount } from "@/test/status-filter"
-
 import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 
@@ -26,17 +24,13 @@ async function openClaim(attribute: string) {
     render(<StudioScreen />)
   })
   const user = userEvent.setup()
-  await user.type(
-    screen.getByRole("combobox", { name: "Search name or code" }),
-    "fir to{Enter}"
-  )
+  act(() => useStudio.getState().selectSection("s-6"))
   const claims = screen.getByRole("group", { name: "Claims of Fir to Gale" })
   const row = within(claims)
     .getAllByRole("treeitem")
     .find((item) => item.textContent?.startsWith(attribute))!
   await user.click(row)
   return {
-    user,
     row,
     detail: screen.getByRole("region", { name: `${attribute} of Fir to Gale` }),
   }
@@ -80,11 +74,5 @@ describe("evidence in the right panel", () => {
         .getAllByRole("button")
         .map((button) => button.textContent)
     ).toEqual(["Ask the Agent about this"])
-  })
-
-  it("marks a section with a proposed end as waiting for a decision", async () => {
-    const { user } = await openClaim("Last seen")
-    await user.keyboard("{Escape}")
-    expect(await statusCount("Proposals waiting")).toBe(3)
   })
 })

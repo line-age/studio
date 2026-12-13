@@ -1,5 +1,4 @@
 import { act, render, screen } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { testNetwork } from "@/test/network"
@@ -54,13 +53,12 @@ describe("The SelectionBar shows for every selection, whatever made it", () => {
   })
 
   it("stays away once dismissed, until the selection changes", async () => {
-    const user = userEvent.setup()
     await renderScreen()
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    act(() => useStudio.getState().selectPipeline("p-1", ["s-1", "s-2"]))
     expect(bar()).toBeVisible()
     act(() => useStudio.getState().dismissAgentBar())
     expect(bar()).toBeNull()
-    await user.click(screen.getByRole("treeitem", { name: /South line/ }))
+    act(() => useStudio.getState().selectPipeline("p-2", ["s-3", "s-6"]))
     expect(bar()).toBeVisible()
     // Nothing selected, nothing to offer.
     act(() => useStudio.getState().select([]))

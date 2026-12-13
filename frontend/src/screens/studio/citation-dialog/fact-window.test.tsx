@@ -33,10 +33,8 @@ async function openFact(attribute: string) {
     render(<StudioScreen />)
   })
   const user = userEvent.setup()
-  await user.type(
-    screen.getByRole("combobox", { name: "Search name or code" }),
-    "ash to{Enter}"
-  )
+  // A lone selected section opens to its claims in the right panel.
+  act(() => useStudio.getState().select([SECTION]))
   const claims = screen.getByRole("group", { name: "Claims of Ash to Oak" })
   const row = within(claims)
     .getAllByRole("treeitem")
@@ -127,11 +125,8 @@ describe("the fact window", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
-    const user = userEvent.setup()
-    await user.type(
-      screen.getByRole("combobox", { name: "Search name or code" }),
-      "ash to{Enter}"
-    )
+    // A lone selected section opens to its claims in the right panel.
+    act(() => useStudio.getState().select([SECTION]))
     const row = within(
       screen.getByRole("group", { name: "Claims of Ash to Oak" })
     )
@@ -166,10 +161,8 @@ describe("the fact window", () => {
       render(<StudioScreen />)
     })
     const user = userEvent.setup()
-    await user.type(
-      screen.getByRole("combobox", { name: "Search name or code" }),
-      "ash to{Enter}"
-    )
+    // A lone selected section opens to its claims in the right panel.
+    act(() => useStudio.getState().select([SECTION]))
     const row = within(
       screen.getByRole("group", { name: "Claims of Ash to Oak" })
     )

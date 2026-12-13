@@ -64,10 +64,7 @@ describe("other sections", () => {
       render(<StudioScreen />)
     })
     const user = userEvent.setup()
-    await user.type(
-      screen.getByRole("combobox", { name: "Search name or code" }),
-      "ash to{Enter}"
-    )
+    act(() => useStudio.getState().selectSection(ASH))
     const group = screen.getByRole("group", { name: "Other sections" })
     const row = within(group).getByRole("treeitem")
     expect(row).toHaveTextContent("Same asOak to Elm")
