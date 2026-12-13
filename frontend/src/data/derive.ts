@@ -1030,7 +1030,7 @@ function claimRowOf(
  * compare. Facts Studio works out read from their own place; any other is
  * the section's claim row.
  */
-function heldOf(
+export function heldOf(
   section: ListedSection,
   fact: string,
   criteria: SectionCriteria
@@ -1063,6 +1063,14 @@ function heldOf(
       return texts(section.changedSinceReview ? ["yes"] : [])
     case "state":
       return texts(criteria.statesOf?.get(section.id) ?? [])
+    case "pipeline":
+      // A section in no pipeline is in none of them.
+      return texts(section.pipelineId === null ? [] : [section.pipelineId])
+    case "name_or_code":
+      // The table's search: a section's name and its code.
+      return texts(
+        section.name === null ? [section.code] : [section.name, section.code]
+      )
   }
   const own = claimRowOf(section, fact, criteria)
   if (fact === "size" || own?.attribute === criteria.words?.size?.attribute) {
@@ -1086,6 +1094,8 @@ const WORKED_OUT = new Set([
   "traced_by",
   "changed_since_review",
   "state",
+  "pipeline",
+  "name_or_code",
 ])
 
 /** Whether one row holds for a section; the lookups come with the criteria. */

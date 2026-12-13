@@ -122,7 +122,8 @@ describe("the regions", () => {
         name: "Show all sections, not only North line",
       })
     ).toBeVisible()
-    expect(screen.getByRole("button", { name: "Filter · 2" })).toBeVisible()
+    // R9: every applied row counts, the left choice's included.
+    expect(screen.getByRole("button", { name: "Filter · 3" })).toBeVisible()
   })
 
   it("shows one side region on a narrow window, and a new selection brings Details in front", async () => {

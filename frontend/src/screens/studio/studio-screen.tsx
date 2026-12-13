@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/button"
 import {
   attributeNames,
   geometryBounds,
-  rowState,
   summarise,
   groupsLabel,
   sectionLabel,
@@ -44,7 +43,8 @@ import { RegionsContext, useRegions, type Region } from "./left-panel-context"
 import { MapArea } from "./map/map-area"
 import { preloadMap } from "./map/map-code"
 import { MapBar, type Crumb } from "./map/map-bar"
-import { TableDrawer } from "./table/table-drawer"
+import { SectionTable } from "./table/section-table"
+import { useFilterCount } from "./table/use-shown-sections"
 import { AgentPanel } from "./panels/agent-panel"
 import { NetworkList } from "./panels/network-list"
 import { DetailsPanel } from "./details/details-panel"
@@ -627,9 +627,7 @@ function Loaded({ linked }: { linked: UrlView }) {
   const { trail, home } = useTrail()
   const attributes = useMemo(() => attributeNames(summaries), [summaries])
   const chosen = useChosenLabel()
-  const filters = useStudio(
-    (s) => s.rows.filter((r) => rowState(r) === "whole").length
-  )
+  const filters = useFilterCount()
   const setTableOpen = useStudio((s) => s.setTableOpen)
   return (
     <Frame
@@ -648,7 +646,7 @@ function Loaded({ linked }: { linked: UrlView }) {
       }
       list={<NetworkList />}
       right={<DetailsPanel />}
-      table={<TableDrawer onClose={() => setTableOpen(false)} />}
+      table={<SectionTable onClose={() => setTableOpen(false)} />}
     >
       <MapArea />
       <EditingModals />
