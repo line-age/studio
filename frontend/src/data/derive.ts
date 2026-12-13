@@ -897,86 +897,154 @@ export function hasCriteria(criteria: SectionCriteria): boolean {
   )
 }
 
-/** One section against every part of the criteria at once. */
+/**
+ * One condition on a section: a fact, how it is compared, and what with.
+ * Every row must hold, except the rows `inAnyGroup`, of which any one is
+ * enough. `from` names what made the row (a filter's key), never shown.
+ */
+interface FilterRow {
+  fact: string
+  comparison: "is" | "any-of" | "between" | "unknown" | "proposal-waiting"
+  values: readonly string[]
+  low: number | string | null
+  high: number | string | null
+  inAnyGroup: boolean
+  from: RowSource
+}
+
+/** What made a row: one of today's filters. */
+type RowSource =
+  | "status"
+  | "needs-decision"
+  | "unknown-in"
+  | "companies"
+  | "built"
+  | "added"
+  | "first-shown-by"
+  | "length"
+  | "proposed-end"
+  | "traced-by"
+  | "changed"
+  | "diameters"
+  | "states"
+
+const row = (
+  from: RowSource,
+  fact: string,
+  comparison: FilterRow["comparison"],
+  values: readonly string[] = [],
+  low: number | string | null = null,
+  high: number | string | null = null,
+  inAnyGroup = false
+): FilterRow => ({ fact, comparison, values, low, high, inAnyGroup, from })
+
+/** The rows a set of criteria asks for; none for a filter that is off. */
+function rowsOf(criteria: SectionCriteria): FilterRow[] {
+  const rows: FilterRow[] = []
+  const anyOf = (from: RowSource, fact: string, values: readonly string[]) => {
+    if (values.length > 0) rows.push(row(from, fact, "any-of", values))
+  }
+  const between = (
+    from: RowSource,
+    fact: string,
+    low: number | string | null,
+    high: number | string | null
+  ) => {
+    if (low !== null || high !== null)
+      rows.push(row(from, fact, "between", [], low, high))
+  }
+  if (criteria.status !== "all")
+    rows.push(row("status", "section_status", "is", [criteria.status]))
+  if (criteria.needsDecision)
+    rows.push(row("needs-decision", "*", "proposal-waiting"))
+  for (const attribute of criteria.unknownIn)
+    rows.push(row("unknown-in", attribute, "unknown", [], null, null, true))
+  anyOf("companies", "owner", criteria.companies)
+  between("built", "build_date", criteria.builtFrom, criteria.builtTo)
+  between("added", "added", criteria.addedFrom, criteria.addedTo)
+  anyOf("first-shown-by", "first_seen", criteria.firstSeenEditions)
+  between("length", "length", criteria.lengthFrom, criteria.lengthTo)
+  anyOf("proposed-end", "proposed_end", criteria.proposedEnd)
+  anyOf("traced-by", "traced_by", criteria.tracers)
+  if (criteria.changedOnly)
+    rows.push(row("changed", "changed_since_review", "is", ["yes"]))
+  // The network's size fact (Diameter, Voltage), read through its words.
+  anyOf("diameters", "size", criteria.diameters)
+  anyOf("states", "state", criteria.states)
+  return rows
+}
+
+const within = (
+  value: number | string,
+  low: number | string | null,
+  high: number | string | null
+) => (low === null || value >= low) && (high === null || value <= high)
+
+/** Whether one row holds for a section; the lookups come with the criteria. */
+function rowHolds(
+  section: ListedSection,
+  r: FilterRow,
+  criteria: SectionCriteria
+): boolean {
+  const some = (held: readonly string[]) =>
+    held.some((value) => r.values.includes(value))
+  switch (r.from) {
+    case "status":
+      return sectionStatus(section, criteria.rule) === r.values[0]
+    case "needs-decision":
+      return needsDecision(section)
+    case "unknown-in":
+      return section.values.some(
+        (claim) => claim.value === null && claim.attribute === r.fact
+      )
+    case "companies":
+      return some(companiesOf(section, criteria.owners))
+    case "built": {
+      // An Unknown build date is not in any range. "In service by 1940" is
+      // 1940 or earlier: in any range that reaches back to 1940.
+      const span = buildSpanOf(buildDateOf(section))
+      if (span === null) return false
+      return (
+        (r.low === null || span.to >= Number(r.low)) &&
+        (r.high === null || span.from <= Number(r.high))
+      )
+    }
+    case "added":
+      // ISO days sort as text. A record with no added day is in no range.
+      return !!section.addedAt && within(section.addedAt, r.low, r.high)
+    case "first-shown-by": {
+      // A section no sheet is cited for is first shown by none.
+      const first = firstSeenEditionId(section, criteria.editionYears)
+      return first !== null && r.values.includes(first)
+    }
+    case "length":
+      return within(lengthKm(section), r.low, r.high)
+    case "proposed-end":
+      return some(section.proposedEnds.map((end) => end.kind))
+    case "traced-by":
+      // A section nobody is named for was traced by none of them.
+      return some(tracerOf(section))
+    case "changed":
+      return !!section.changedSinceReview
+    case "diameters":
+      // An Unknown diameter is none of these; one of several cited is enough.
+      return some(diameterOf(section, criteria.words))
+    case "states":
+      return some(criteria.statesOf?.get(section.id) ?? [])
+  }
+}
+
+/** One section against every row of the criteria at once. */
 export function sectionMatches(
   section: ListedSection,
   criteria: SectionCriteria
 ): boolean {
-  const { unknownIn, companies, builtFrom, builtTo, addedFrom, addedTo } =
-    criteria
-  if (
-    criteria.status !== "all" &&
-    sectionStatus(section, criteria.rule) !== criteria.status
-  ) {
-    return false
-  }
-  if (criteria.needsDecision && !needsDecision(section)) return false
-  if (
-    unknownIn.length > 0 &&
-    !section.values.some(
-      (claim) => claim.value === null && unknownIn.includes(claim.attribute)
-    )
-  ) {
-    return false
-  }
-  if (companies.length > 0) {
-    const owned = companiesOf(section, criteria.owners)
-    if (!owned.some((company) => companies.includes(company))) return false
-  }
-  if (builtFrom !== null || builtTo !== null) {
-    // An Unknown build date is not in any range. "In service by 1940" is
-    // 1940 or earlier: in any range that reaches back to 1940.
-    const span = buildSpanOf(buildDateOf(section))
-    if (span === null) return false
-    if (builtFrom !== null && span.to < builtFrom) return false
-    if (builtTo !== null && span.from > builtTo) return false
-  }
-  if (addedFrom !== null || addedTo !== null) {
-    // ISO days sort as text. A record with no added day is in no range.
-    const added = section.addedAt
-    if (!added) return false
-    if (addedFrom !== null && added < addedFrom) return false
-    if (addedTo !== null && added > addedTo) return false
-  }
-  if (criteria.firstSeenEditions.length > 0) {
-    // A section no sheet is cited for is first shown by none.
-    const first = firstSeenEditionId(section, criteria.editionYears)
-    if (first === null || !criteria.firstSeenEditions.includes(first))
-      return false
-  }
-  if (criteria.lengthFrom !== null || criteria.lengthTo !== null) {
-    const km = lengthKm(section)
-    if (criteria.lengthFrom !== null && km < criteria.lengthFrom) return false
-    if (criteria.lengthTo !== null && km > criteria.lengthTo) return false
-  }
-  if (
-    criteria.proposedEnd.length > 0 &&
-    !section.proposedEnds.some((end) => criteria.proposedEnd.includes(end.kind))
-  ) {
-    return false
-  }
-  if (
-    criteria.tracers.length > 0 &&
-    // A section nobody is named for was traced by none of them.
-    !tracerOf(section).some((id) => criteria.tracers.includes(id))
-  ) {
-    return false
-  }
-  if (criteria.changedOnly && !section.changedSinceReview) return false
-  if (criteria.diameters.length > 0) {
-    // An Unknown diameter is none of these; one of several cited is enough.
-    if (
-      !diameterOf(section, criteria.words).some((d) =>
-        criteria.diameters.includes(d)
-      )
-    )
-      return false
-  }
-  if (criteria.states.length > 0) {
-    const through = criteria.statesOf?.get(section.id) ?? []
-    if (!through.some((state) => criteria.states.includes(state))) return false
-  }
-  return true
+  const rows = rowsOf(criteria)
+  const group = rows.filter((r) => r.inAnyGroup)
+  return (
+    rows.every((r) => r.inAnyGroup || rowHolds(section, r, criteria)) &&
+    (group.length === 0 || group.some((r) => rowHolds(section, r, criteria)))
+  )
 }
 
 /**
