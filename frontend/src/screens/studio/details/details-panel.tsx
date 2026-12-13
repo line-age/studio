@@ -139,7 +139,12 @@ export function DetailsPanel() {
       onValueChange={(value: RightTab) => setTab(value)}
       className="min-h-0 flex-1 gap-0"
     >
-      <TabsList variant="line" className="h-8 shrink-0">
+      {/* As high as the map bar and the list's heading (36, `size/bar`), so
+          the rules under all three run in one line across the screen. */}
+      <TabsList
+        variant="line"
+        className="shrink-0 group-data-horizontal/tabs:h-bar"
+      >
         <TabsTrigger value="details">Details</TabsTrigger>
         <TabsTrigger value="history">History</TabsTrigger>
       </TabsList>
