@@ -49,7 +49,7 @@ export function OnTheMap({
         <div
           role="radiogroup"
           aria-labelledby={`${id}-colour`}
-          className="flex flex-wrap items-center gap-1"
+          className="flex flex-wrap items-center gap-0.5"
         >
           <Swatch
             name="None"
@@ -109,14 +109,16 @@ function Swatch({
       aria-label={name}
       title={name}
       onClick={onPick}
-      className={cn(
-        "flex size-5 items-center justify-center rounded-sm border outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        checked ? "border-strong-foreground" : "border-transparent"
-      )}
+      className="flex size-6 items-center justify-center rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <span
         aria-hidden="true"
-        className={cn("h-1 w-3.5 rounded-sm", !color && "bg-foreground")}
+        className={cn(
+          "size-4 rounded-sm",
+          !color && "border border-border bg-foreground",
+          checked &&
+            "ring-2 ring-strong-foreground ring-offset-2 ring-offset-background"
+        )}
         style={color ? { backgroundColor: color } : undefined}
       />
     </button>

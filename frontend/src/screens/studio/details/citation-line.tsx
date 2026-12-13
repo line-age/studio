@@ -43,7 +43,7 @@ export function CitationLine({
           href={href}
           target="_blank"
           rel="noreferrer"
-          className="min-w-0 rounded-sm type-meta break-words text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-w-0 rounded-sm type-meta break-words text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {source}
         </a>
@@ -69,7 +69,7 @@ export function CitationLine({
         onClick={onToggle}
         className={cn(
           lineClass,
-          "text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring",
+          "text-left outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50",
           open && "bg-background hover:bg-background"
         )}
       >
