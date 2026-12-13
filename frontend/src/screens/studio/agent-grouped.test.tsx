@@ -187,7 +187,7 @@ describe("an answer about the chat, with sections attached", () => {
 })
 
 describe("a source under a statement", () => {
-  it("opens its citation in the citation pop-up at once", async () => {
+  it("opens its section in Details at once", async () => {
     turn.answer.statements = [
       {
         kind: "fact",
@@ -216,8 +216,13 @@ describe("a source under a statement", () => {
       sectionId: "s-6",
       attribute: "Geometry",
     })
-    expect(await screen.findByRole("dialog")).toBeInTheDocument()
-    // The screen behind is left as it was: nothing selected, no claim opened.
+    expect(
+      within(screen.getByRole("tabpanel", { name: "Details" })).getByRole(
+        "heading",
+        { level: 2 }
+      )
+    ).toHaveTextContent("Fir to Gale")
+    // Reading is not selecting: nothing is selected.
     expect(useStudio.getState().selection.size).toBe(0)
   })
 })
