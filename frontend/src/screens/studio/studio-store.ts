@@ -99,19 +99,21 @@ export interface ChatView {
   rule: string
   /** Found, and not on the screen when it was made: "Show them". */
   hidden: readonly string[]
-  /**
-   * The selection and the filters as the change left them, by identity: once
-   * the person changes either, its Undo would throw that away, so it goes.
-   */
-  after: { selection: ReadonlySet<string>; filters: FilterState }
-  before: Pick<
-    StudioState,
-    | keyof FilterState
-    | "selection"
-    | "selectedSectionId"
-    | "selectedPipelineId"
-    | "view"
-  >
+  /** What the change touched, part by part; Undo puts back every one. */
+  parts: readonly ChatPart[]
+}
+
+/**
+ * One part of the view a chat change touched: the state before it, for
+ * Undo, and the state it left, by identity. A part that `stands` is
+ * compared: once the person changes it, Undo would throw that away, so it
+ * goes. The map's place never counts.
+ */
+export interface ChatPart {
+  name: "filters" | "selection" | "pipeline" | "view"
+  before: Partial<StudioState>
+  after: Partial<StudioState>
+  stands: boolean
 }
 
 /** What this visit made of a view change: its line, or why not yet. */
@@ -725,18 +727,38 @@ export const useStudio = create<StudioState>((set) => ({
   }) =>
     set((s) => {
       const settled = select ? selected(select) : null
+      const made: ChatPart[] = [
+        {
+          name: "filters",
+          before: filterState(s),
+          after: { ...filterState(s), ...show },
+          stands: true,
+        },
+        {
+          name: "selection",
+          before: {
+            selection: s.selection,
+            selectedSectionId: s.selectedSectionId,
+          },
+          after: { selection: settled?.selection ?? s.selection },
+          stands: true,
+        },
+        {
+          name: "pipeline",
+          before: { selectedPipelineId: s.selectedPipelineId },
+          after: {},
+          stands: true,
+        },
+        { name: "view", before: { view: s.view }, after: {}, stands: false },
+      ]
       // A second move of the same answer ("Show them") keeps the first
       // "before": its Undo goes back to the view before the answer.
-      const before =
-        s.chatView?.id === id
-          ? s.chatView.before
-          : {
-              ...filterState(s),
-              selection: s.selection,
-              selectedSectionId: s.selectedSectionId,
-              selectedPipelineId: s.selectedPipelineId,
-              view: s.view,
-            }
+      const earlier = s.chatView?.id === id ? s.chatView.parts : []
+      const parts = made.map((part) => ({
+        ...part,
+        before:
+          earlier.find((old) => old.name === part.name)?.before ?? part.before,
+      }))
       return {
         ...show,
         ...(settled && {
@@ -754,18 +776,17 @@ export const useStudio = create<StudioState>((set) => ({
             (s.chatView?.id === id ? s.chatView.selection : null),
           rule: rule || (s.chatView?.id === id ? s.chatView.rule : ""),
           hidden: settled || s.chatView?.id !== id ? hidden : s.chatView.hidden,
-          before,
-          after: {
-            selection: settled?.selection ?? s.selection,
-            filters: { ...filterState(s), ...show },
-          },
+          parts,
         },
       }
     }),
   undoChatView: () =>
     set((s) => {
       if (!s.chatView) return {}
-      const { view, ...before } = s.chatView.before
+      const { view, ...before }: Partial<StudioState> = Object.assign(
+        {},
+        ...s.chatView.parts.map((part) => part.before)
+      )
       return {
         ...before,
         selectedAttribute: null,
@@ -882,10 +903,10 @@ export function chatViewStands(
   s: Pick<StudioState, "chatView" | "selection"> & FilterState
 ): boolean {
   if (s.chatView === null) return false
-  const { selection, filters } = s.chatView.after
-  const now = filterState(s)
-  return (
-    selection === s.selection &&
-    keysOf(filters).every((key) => filters[key] === now[key])
+  const now: Partial<StudioState> = s
+  return s.chatView.parts.every(
+    (part) =>
+      !part.stands ||
+      keysOf(part.after).every((key) => part.after[key] === now[key])
   )
 }

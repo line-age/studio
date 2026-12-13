@@ -3,7 +3,7 @@ import type { Looking } from "@/data/question"
 import type { Network } from "@/data/schema"
 
 import { filtersInForce, type FilterState } from "./filters"
-import type { StudioState } from "./studio-store"
+import type { ChatView, StudioState } from "./studio-store"
 
 /**
  * What the screen shows, for the Agent, with a question (plan 2026-12-06-004):
@@ -11,7 +11,11 @@ import type { StudioState } from "./studio-store"
  * screen and goes nowhere else, so that filter is told without the name.
  */
 export function lookingOf(
-  state: FilterState & Pick<StudioState, "query" | "selection" | "chatView">,
+  state: FilterState &
+    Pick<StudioState, "query" | "selection"> & {
+      /** Only which selection the chat made, and by which rule. */
+      chatView: Pick<ChatView, "selection" | "rule"> | null
+    },
   network: Pick<Network, "editions">,
   size: SizeFact | null
 ): Looking {
