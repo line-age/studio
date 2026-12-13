@@ -6,9 +6,10 @@ import { Icon } from "@/components/icons/icon"
 import { Button } from "./button"
 
 /**
- * shadcn's Button, base-nova (Figma `Button`, `58:102`; `IconButton`,
- * `58:152`). Six variants and four sizes, plus the icon sizes. Hover and
- * pressed are CSS states, seen by pointing in the story.
+ * shadcn's Button, base-nova, in the redesign's look (Figma Button, `3:59`):
+ * 24 high, 12 medium. The redesign's kinds are outline, ghost, ghost on
+ * (`aria-pressed`) and primary (`default`); `tile` is an icon on a panel
+ * heading. Hover and pressed are CSS states, seen by pointing in the story.
  */
 const meta = {
   title: "UI/Button",
@@ -27,6 +28,7 @@ const VARIANTS = [
   "ghost",
   "destructive",
   "link",
+  "tile",
 ] as const
 const SIZES = ["xs", "sm", "default", "lg"] as const
 
@@ -35,6 +37,18 @@ export const Default: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Save" }))
     await expect(args.onClick).toHaveBeenCalledOnce()
+  },
+}
+
+/** Ghost on: a toggle whose thing is open (`aria-pressed`). */
+export const GhostOn: Story = {
+  name: "Ghost on",
+  args: { variant: "ghost", "aria-pressed": true, children: "Table" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Table" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
   },
 }
 

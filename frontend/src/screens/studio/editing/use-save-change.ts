@@ -1,7 +1,7 @@
 import { useState } from "react"
-import { toast } from "sonner"
 
 import type { EditModalFailure } from "@/components/edit-modal"
+import { toastDone, toastFailed, toastPlain } from "@/components/toast"
 import type { Change } from "@/data/changes"
 import { GAS_WORDS, type NetworkWords } from "@/data/network-words"
 import { NOT_SAVED, reasonWords, WriteError } from "@/data/store/write"
@@ -37,22 +37,17 @@ export function toastSaved(
   undo?: () => Promise<void>,
   w: NetworkWords = GAS_WORDS
 ) {
-  toast.success(
+  toastDone(
     saved,
     undo
-      ? {
-          action: {
-            label: "Undo",
-            onClick: () => {
-              undo().then(
-                () => toast.success(`Undone: ${saved}`),
-                (error: unknown) => {
-                  const failure = failureOf(error, w)
-                  toast.error(failure.title, { description: failure.reason })
-                }
-              )
-            },
-          },
+      ? () => {
+          undo().then(
+            () => toastPlain(`Undone: ${saved}`),
+            (error: unknown) => {
+              const failure = failureOf(error, w)
+              toastFailed(failure.title, failure.reason)
+            }
+          )
         }
       : undefined
   )

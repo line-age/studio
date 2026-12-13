@@ -29,8 +29,9 @@ import { cn } from "@/lib/utils"
  * A date field for First seen, Last seen and Build date: a trigger that
  * reads like the other fields, opening a calendar. Old map dates are often
  * known only to the year or month, so a person picks which to the Day,
- * Month or Year precision before picking the date itself. Not in Figma yet
- * (the owner asked for date pickers, 2026-11-15; see the brief).
+ * Month or Year precision before picking the date itself. The redesign's
+ * DateField (`21:2458`): the same filled box as an Input, blue edge while
+ * open. "1947", "May 1947" and "31 May 1947" are all whole dates.
  */
 
 const PRECISIONS = ["day", "month", "year"] as const
@@ -110,9 +111,7 @@ export function DateField({
               disabled={disabled}
               autoFocus={autoFocus}
               aria-invalid={!!error}
-              className={cn(
-                "flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-input bg-background px-2.5 text-left type-ui-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
-              )}
+              className="flex h-control-xs w-full min-w-0 items-center justify-between gap-1.5 rounded-lg border border-transparent bg-input pr-1.5 pl-2 text-left type-label text-strong-foreground transition-colors outline-none focus-visible:border-ring focus-visible:bg-background disabled:cursor-not-allowed disabled:opacity-50 aria-expanded:border-ring aria-expanded:bg-background aria-invalid:border-destructive aria-invalid:bg-background"
             />
           }
         >
@@ -124,7 +123,11 @@ export function DateField({
             className="size-3 shrink-0 text-muted-foreground"
           />
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-auto p-2">
+        <PopoverContent
+          align="start"
+          aria-label="Pick a date"
+          className="w-auto p-2"
+        >
           <ToggleGroup
             aria-label="How precisely the date is known"
             value={[precision]}
@@ -198,9 +201,9 @@ export function DateField({
         </PopoverContent>
       </Popover>
       {showOriginal && (
-        <Hint className="type-ui-xs">Originally: {original}</Hint>
+        <Hint className="type-meta">Originally: {original}</Hint>
       )}
-      {error && <p className="type-ui-xs text-destructive">{error}</p>}
+      {error && <p className="type-micro text-destructive">{error}</p>}
     </div>
   )
 }

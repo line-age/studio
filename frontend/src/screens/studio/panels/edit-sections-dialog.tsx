@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react"
-import { toast } from "sonner"
 
 import { Icon } from "@/components/icons/icon"
 import { GroupLabel } from "@/components/group-label"
@@ -30,8 +29,9 @@ import { WriteError, messageWords } from "@/data/store/write"
 import { typedError, writableOnStore } from "@/data/store/write-edits"
 import { cn } from "@/lib/utils"
 
-import { DateField } from "./date-field"
+import { DateField } from "@/components/date-field"
 import { toastSaved } from "../editing/use-save-change"
+import { toastFailed } from "@/components/toast"
 import { savedWords, useSaveSectionEdits } from "./section-edits"
 import type { NetworkWords } from "@/data/network-words"
 import { useWords } from "../words-context"
@@ -227,9 +227,9 @@ function EditSectionsForm({
             : "Could not save the edit."
       // Store's own reason, when it gave one, so the person can act on it.
       if (error instanceof WriteError && error.detail) {
-        toast.error(message, { description: error.detail })
+        toastFailed(message, error.detail)
       } else {
-        toast.error(message)
+        toastFailed(message)
       }
     } finally {
       setSaving(false)

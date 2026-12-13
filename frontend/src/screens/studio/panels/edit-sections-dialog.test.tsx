@@ -237,7 +237,7 @@ describe("EditSectionsDialog", () => {
       await user.click(screen.getByRole("button", { name: "Save" }))
       expect(toast.error).toHaveBeenCalledWith(
         "Couldn't save. Nothing was changed. The change was not accepted.",
-        { description: "diameter must be positive" }
+        expect.objectContaining({ description: "diameter must be positive" })
       )
       expect(toast.success).not.toHaveBeenCalled()
       expect(screen.getByRole("dialog")).toBeInTheDocument()
@@ -251,7 +251,8 @@ describe("EditSectionsDialog", () => {
       await user.clear(screen.getByLabelText("Diameter"))
       await user.click(screen.getByRole("button", { name: "Save" }))
       expect(toast.error).toHaveBeenCalledWith(
-        "Studio cannot clear Diameter on the store yet."
+        "Studio cannot clear Diameter on the store yet.",
+        expect.anything()
       )
       expect(toast.success).not.toHaveBeenCalled()
       expect(fetchMock).not.toHaveBeenCalled()
