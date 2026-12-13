@@ -28,7 +28,7 @@ const BANDS = [
   { below: Infinity, label: "100 km and over" },
 ]
 
-export const UNKNOWN_GROUP = "unknown"
+const UNKNOWN_GROUP = "unknown"
 
 const GROUP_KEYS: readonly GroupKey[] = [
   {
