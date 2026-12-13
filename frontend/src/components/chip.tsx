@@ -45,7 +45,7 @@ export function Chip({
           type="button"
           aria-label={removeLabel}
           onClick={onRemove}
-          className="-my-0.5 flex size-4 shrink-0 items-center justify-center rounded-sm hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="-my-0.5 flex size-4 shrink-0 items-center justify-center rounded-sm hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <Icon name="close" className="size-3" />
         </button>

@@ -26,7 +26,7 @@ export function SetRow({
       type="button"
       aria-current={current || undefined}
       className={cn(
-        "flex h-7 w-full items-center gap-1.5 rounded-lg px-1.75 text-left outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50",
+        "flex h-7 w-full items-center gap-1.5 rounded-lg px-1.75 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50",
         current && "bg-primary-subtle hover:bg-primary-subtle",
         className
       )}

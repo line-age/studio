@@ -19,7 +19,7 @@ export function ProposalLink({
     <button
       type="button"
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-lg border bg-background px-3 py-2.5 text-left transition-colors duration-100 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+        "flex w-full items-center gap-2.5 rounded-lg border bg-background px-3 py-2.5 text-left transition-colors duration-100 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50",
         className
       )}
       {...props}

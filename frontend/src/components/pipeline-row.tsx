@@ -44,7 +44,7 @@ export function PipelineRow({
         type="button"
         aria-current={current || undefined}
         className={cn(
-          "flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-lg pl-1.25 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+          "flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-lg pl-1.25 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
           className
         )}
         {...props}

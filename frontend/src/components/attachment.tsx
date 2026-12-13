@@ -41,7 +41,7 @@ export function Attachment({
           type="button"
           aria-label={`Remove ${typeof title === "string" ? title : "attachment"}`}
           onClick={onRemove}
-          className="-mr-1 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-100 hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="-mr-1 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-100 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <Icon name="close" className="size-3" />
         </button>
