@@ -1,0 +1,193 @@
+"""Asking a case: the Agent on its invented world, answered live, from a recording or by a
+given model, and the record kept of what it did."""
+
+import datetime as dt
+import hashlib
+import json
+import os
+import subprocess
+import time
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from langchain_core.callbacks import BaseCallbackHandler
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import HumanMessage
+from langchain_core.runnables import RunnableConfig
+
+from evals import replay
+from evals.cases import Case, question_for
+from evals.world import FakeCite, FakeStore, load_world
+
+HERE = Path(__file__).parent
+
+
+def _message(question: dict[str, Any], n: int) -> HumanMessage:
+    return HumanMessage(
+        content=question["words"], id=f"q{n}", additional_kwargs={"question": question}
+    )
+
+
+def _key(case: Case) -> str:
+    return replay.key_of(json.dumps([case.id, case.world, case.question, case.turns, case.cite]))
+
+
+def _ready_offer(state: dict[str, Any]) -> dict[str, Any] | None:
+    for st in (state.get("answer") or {}).get("statements") or []:
+        if st["kind"] == "search_offer" and st["search"]["ready"]:
+            return st
+    return None
+
+
+def run_case(
+    case: Case,
+    budget: "replay.Budget | None" = None,
+    *,
+    model: "BaseChatModel | None" = None,
+    callbacks: "Sequence[BaseCallbackHandler]" = (),
+) -> dict[str, Any]:
+    """Ask one case's question of the Agent on its world. Returns what the checks read.
+
+    With a `budget` the model is called and what it said is recorded; without one the
+    case is answered from its recording, and a case with none, or a stale one, is said
+    to be stale and not run. A `model` given here answers in the recording's place, and
+    `callbacks` watch every graph run.
+
+    A case that searches runs its turns on one thread, with the fake cite and a proposal
+    client into the fake store; it is timed from its last question."""
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    from src.agent.graph import build_graph
+
+    world = load_world(case.world)
+    store = FakeStore(world)
+    cite = FakeCite(*case.cite, polls=1) if case.searches else None
+    key = _key(case)
+    recorder = replay.Recorder(budget) if budget is not None else None
+    if budget is None and model is None:
+        model = replay.load(case.id, key)
+    if budget is None and model is None:
+        return {
+            "answer": None,
+            "tools": [],
+            "stale": True,
+            "error": "no recording for it as it is now",
+        }
+    try:
+        if case.searches:
+            graph = build_graph(
+                store=store.client(), model=model, cite=cite, writer=store.writer(), cite_poll=0.05
+            )
+            graph.checkpointer = InMemorySaver()
+        elif case.acts:
+            graph = build_graph(store=store.client(), model=model, cite=None, writer=store.writer())
+            graph.checkpointer = InMemorySaver()
+        else:
+            graph = build_graph(store=store.client(), model=model, cite=None, writer=None)
+        config: RunnableConfig = {"configurable": {"thread_id": "case"}}
+        watching = [*([recorder] if recorder is not None else []), *callbacks]
+        if watching:
+            config["callbacks"] = watching
+        for n, turn in enumerate(case.turns, 1):
+            graph.invoke({"messages": [_message(question_for(case, world, turn), n)]}, config)
+        start = time.perf_counter()
+        last = _message(question_for(case, world), len(case.turns) + 1)
+        state = graph.invoke({"messages": [last]}, config)
+        pressed = False
+        offer = _ready_offer(state)
+        if offer is not None and case.press_search and case.searches:
+            # Search pressed, as Studio does: the search runs in its own turn, and the
+            # case is judged on what the person reads, the offer's place taken by it.
+            press = {
+                "words": "Search",
+                "about": [],
+                "network": "gas",
+                "action": {"kind": "search", "offer": offer["search"]["id"]},
+            }
+            after = graph.invoke({"messages": [_message(press, len(case.turns) + 2)]}, config)
+            before = state["answer"]["statements"]
+            i = before.index(offer)
+            merged = [*before[:i], *after["answer"]["statements"], *before[i + 1 :]]
+            state = {**after, "answer": {**after["answer"], "statements": merged}}
+            pressed = True
+    except Exception as exc:  # noqa: BLE001 - a crash is a failed case, not a failed run
+        return {"answer": None, "tools": [], "error": f"{type(exc).__name__}: {exc}"[:500]}
+    if recorder is not None:
+        replay.save(case.id, key, recorder.calls)
+    return {
+        "calls": len(recorder.calls) if recorder else 0,
+        "tokens_in": sum(c["tokens_in"] for c in recorder.calls) if recorder else 0,
+        "tokens_out": sum(c["tokens_out"] for c in recorder.calls) if recorder else 0,
+        "tokens_cached": sum(c.get("tokens_cached", 0) for c in recorder.calls) if recorder else 0,
+        # What the fake cite was asked and gave, and what store took: for the checks.
+        "cite_inputs": cite.inputs if cite else [],
+        "cite_results": [r.result() for r in cite.runs.values() if r.result()] if cite else [],
+        "writes": len(store.bundles),
+        "world_after": store.world if store.bundles else None,
+        "words": [t["words"] for t in case.turns],
+        # From the question in to the checked answer out, as a person waits for it.
+        "seconds": round(time.perf_counter() - start, 2),
+        **(_timing(recorder.times, start) if recorder else {}),
+        "answer": state.get("answer"),
+        "pressed": pressed,
+        "tools": state.get("tools") or [],
+        "blocked": state.get("blocked") or [],
+        "store_reads": len(store.requests),
+    }
+
+
+def _meta(name: str, repeat: int, mode: str) -> dict[str, Any]:
+    from src.prompts.system import SYSTEM
+
+    commit = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"],
+        capture_output=True,
+        text=True,
+        cwd=HERE,
+        check=False,
+    ).stdout.strip()
+    return {
+        "name": name,
+        "at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
+        "model": os.environ.get("AGENT_MODEL", "anthropic:claude-sonnet-5-5"),
+        "commit": commit,
+        "prompt": hashlib.sha256(SYSTEM.encode()).hexdigest()[:12],
+        "repeat": repeat,
+        "mode": mode,
+    }
+
+
+def _entry(case: Case) -> dict[str, Any]:
+    return {
+        "behaviour": case.behaviour,
+        "split": case.split,
+        "labeled_by": case.labeled_by,
+        "kind": case.kind,
+        "scenario": case.scenario,
+        # A case that asks for a fixed line: that line is its answer, not a fallback.
+        "fixed_line": case.must.get("fixed_line"),
+        "attached": len(case.question.get("about", [])),
+        "cite": case.searches,
+        "questions": 1 + len(case.turns),
+        "asked": case.question["words"],
+        "repeats": [],
+    }
+
+
+def _text(outputs: dict[str, Any]) -> str:
+    answer = outputs.get("answer") or {"statements": []}
+    return "\n".join(s["text"] for s in answer["statements"]) or outputs.get("error", "")
+
+
+def _timing(times: list[tuple[float, float]], start: float) -> dict[str, Any]:
+    """The last question's model calls, timed: when the first one came back (the first
+    step Studio shows), and how long each took."""
+    calls = sorted((a, b) for a, b in times if a >= start)
+    if not calls:
+        return {}
+    return {
+        "first_step": round(calls[0][1] - start, 2),
+        "model_seconds": round(sum(b - a for a, b in calls), 2),
+        "call_seconds": [round(b - a, 2) for a, b in calls],
+    }
