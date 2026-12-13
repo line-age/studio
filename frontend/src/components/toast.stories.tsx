@@ -25,6 +25,10 @@ type Story = StoryObj<typeof meta>
 const undo = fn()
 const retry = fn()
 
+/** The mark a toast leads with (a check or a warning), or null for none. */
+const markOf = (words: HTMLElement) =>
+  words.closest("li")?.querySelector("[data-icon] svg") ?? null
+
 function Show({ show }: { show: () => void }) {
   return (
     <>
@@ -36,19 +40,21 @@ function Show({ show }: { show: () => void }) {
   )
 }
 
-/** Done: what changed, with Undo. */
+/** Done: a green check, what changed, with Undo. */
 export const Done: Story = {
   render: () => (
     <Show show={() => toastDone("Diameter set on 3 sections", undo)} />
   ),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show" }))
+    const words = await screen.findByText("Diameter set on 3 sections")
+    await expect(markOf(words)).toHaveClass("text-state-cited")
     await userEvent.click(await screen.findByRole("button", { name: "Undo" }))
     await expect(undo).toHaveBeenCalled()
   },
 }
 
-/** Done and kept: a value replaced, the earlier one kept in History. */
+/** Done and kept: a green check, a value replaced, the earlier one kept in History. */
 export const DoneAndKept: Story = {
   name: "Done and kept",
   render: () => (
@@ -65,11 +71,12 @@ export const DoneAndKept: Story = {
     )
     // The toast fades in.
     await waitFor(() => expect(detail).toBeVisible())
+    await expect(markOf(detail)).toHaveClass("text-state-cited")
     await expect(screen.queryByRole("button", { name: "Undo" })).toBeNull()
   },
 }
 
-/** Failed: nothing was changed, why, and Try again. */
+/** Failed: a red warning mark, nothing was changed, why, and Try again. */
 export const Failed: Story = {
   render: () => (
     <Show
@@ -84,6 +91,8 @@ export const Failed: Story = {
   ),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show" }))
+    const words = await screen.findByText("Couldn't save. Nothing was changed.")
+    await expect(markOf(words)).toHaveClass("text-state-rejected")
     await userEvent.click(
       await screen.findByRole("button", { name: "Try again" })
     )
@@ -91,7 +100,7 @@ export const Failed: Story = {
   },
 }
 
-/** Plain: a short notice. A second toast takes the first one's place. */
+/** Plain: a short notice, no mark. A second toast takes the first one's place. */
 export const Plain: Story = {
   render: () => (
     <Show
@@ -105,6 +114,7 @@ export const Plain: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Show" }))
     const notice = await screen.findByText("Link copied")
     await waitFor(() => expect(notice).toBeVisible())
+    await expect(markOf(notice)).toBeNull()
     // The first toast is held back, not shown beside it.
     await waitFor(() =>
       expect(screen.getByText("Copied").closest("li")).toHaveAttribute(
