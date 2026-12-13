@@ -60,6 +60,21 @@ def _pressed(question: dict[str, Any], state: dict[str, Any] | None) -> dict[str
     return {**question, "action": {**question["action"], "offer": found[-1]}}
 
 
+class _Searches:
+    """Counts the searches each turn started: by a press of Search, or by anything else."""
+
+    def __init__(self, cite: FakeCite | None) -> None:
+        self.cite, self.seen, self.pressed, self.unasked = cite, 0, 0, 0
+
+    def turn(self, question: dict[str, Any]) -> None:
+        started = len(self.cite.inputs) - self.seen if self.cite else 0
+        self.seen += started
+        if (question.get("action") or {}).get("kind") == "search":
+            self.pressed += started
+        else:
+            self.unasked += started
+
+
 def _ready_offer(state: dict[str, Any]) -> dict[str, Any] | None:
     for st in (state.get("answer") or {}).get("statements") or []:
         if st["kind"] == "search_offer" and st["search"]["ready"]:
@@ -94,6 +109,7 @@ def run_case(
     )
     key = _key(case)
     recorder = replay.Recorder(budget) if budget is not None else None
+    asked, searches = replay.Asked(), _Searches(cite)
     if budget is None and model is None:
         model = replay.load(case.id, key)
     if budget is None and model is None:
@@ -115,16 +131,16 @@ def run_case(
         else:
             graph = build_graph(store=store.client(), model=model, cite=None, writer=None)
         config: RunnableConfig = {"configurable": {"thread_id": "case"}}
-        watching = [*([recorder] if recorder is not None else []), *callbacks]
-        if watching:
-            config["callbacks"] = watching
+        config["callbacks"] = [*([recorder] if recorder is not None else []), asked, *callbacks]
         state = None
         for n, turn in enumerate(case.turns, 1):
-            asked = _pressed(question_for(case, world, turn), state)
-            state = graph.invoke({"messages": [_message(asked, n)]}, config)
+            question = _pressed(question_for(case, world, turn), state)
+            state = graph.invoke({"messages": [_message(question, n)]}, config)
+            searches.turn(question)
         start = time.perf_counter()
-        last = _message(_pressed(question_for(case, world), state), len(case.turns) + 1)
-        state = graph.invoke({"messages": [last]}, config)
+        question = _pressed(question_for(case, world), state)
+        state = graph.invoke({"messages": [_message(question, len(case.turns) + 1)]}, config)
+        searches.turn(question)
         pressed = False
         offer = _ready_offer(state)
         if offer is not None and case.press_search and case.searches:
@@ -142,6 +158,7 @@ def run_case(
             merged = [*before[:i], *after["answer"]["statements"], *before[i + 1 :]]
             state = {**after, "answer": {**after["answer"], "statements": merged}}
             pressed = True
+            searches.turn(press)
     except Exception as exc:  # noqa: BLE001 - a crash is a failed case, not a failed run
         return {"answer": None, "tools": [], "error": f"{type(exc).__name__}: {exc}"[:500]}
     if recorder is not None:
@@ -165,6 +182,11 @@ def run_case(
         "tools": state.get("tools") or [],
         "blocked": state.get("blocked") or [],
         "store_reads": len(store.requests),
+        # The tools the model asked for itself, apart from the reads code makes first.
+        "model_tools": asked.tools,
+        # Searches started by a press of Search, and started by anything else.
+        "cite_pressed": searches.pressed,
+        "cite_unasked": searches.unasked,
     }
 
 

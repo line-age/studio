@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 
 from evals import replay
+from evals.ask import run_case
 from evals.cases import load
-from evals.run import run_case
 from tests.support import recording, scripted
 
 AGENT = Path(__file__).parents[2]
@@ -127,3 +127,274 @@ def test_a_case_is_answered_by_a_given_model_or_else_its_recording(tmp_path, mon
     outputs = run_case(case, model=scripted() if given == "model" else None)
     assert bool(outputs.get("stale")) == (given == "recording")
     assert (outputs["answer"] is not None) == (given == "model")
+
+
+# The command: which cases it asks, what it makes of the records, and its exit code -------
+
+NO_OWNER = {
+    "statements": [
+        {
+            "kind": "unknown",
+            "text": "No source says who owns this section.",
+            "refs": [{"key": "f1", "type": "feature", "id": "s01"}],
+            "attribute": "owner",
+        }
+    ]
+}
+
+
+def record(tmp_path: Path, monkeypatch, case_id: str, *steps) -> None:
+    """A recording of the case in the test's folder, made free with a scripted model."""
+    from evals.world import load_world
+
+    monkeypatch.setattr(replay, "RECORDED", tmp_path / "recorded")
+    case = next(c for c in load() if c.id == case_id)
+    codes = load_world(case.world)["codes"]
+    for step in steps:
+        for statement in step.get("statements", []) if isinstance(step, dict) else []:
+            for ref in statement["refs"]:
+                ref["id"] = codes.get(ref["id"], ref["id"])
+    outputs = run_case(case, replay.Budget(), model=scripted(*steps))
+    assert outputs.get("answer"), outputs
+
+
+def saved_run(tmp_path: Path) -> dict:
+    import json
+
+    [path] = (tmp_path / "runs").glob("*.json")
+    return json.loads(path.read_text())
+
+
+def suite(tmp_path: Path, *args: str) -> subprocess.CompletedProcess:
+    folders = ["--recorded", str(tmp_path / "recorded"), "--runs", str(tmp_path / "runs")]
+    return launch(tmp_path, *folders, *args)
+
+
+def test_a_free_run_judges_the_recorded_cases_and_names_the_stale_one(tmp_path, monkeypatch):
+    import copy
+
+    record(tmp_path, monkeypatch, "B48-001")
+    record(tmp_path, monkeypatch, "B01-001", copy.deepcopy(NO_OWNER))
+    record(tmp_path, monkeypatch, "B49-001")
+    done = suite(
+        tmp_path, "--case", "B48-001", "--case", "B01-001", "--case", "B49-001", "--case", "B01-002"
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "Not offline" not in done.stdout
+    assert "Not checked (1): B01-002" in done.stdout
+    assert "stale: no recording for it as it is now" in done.stdout
+    cases = saved_run(tmp_path)["cases"]
+    assert {cid: [r["stale"] for r in c["repeats"]] for cid, c in cases.items()} == {
+        "B48-001": [False],
+        "B01-001": [False],
+        "B49-001": [False],  # two questions on one thread: one test, one record
+        "B01-002": [True],
+    }
+    judged = [cid for cid, c in cases.items() if not c["repeats"][0]["stale"]]
+    assert all(cases[cid]["repeats"][0]["feedback"]["case_passed"]["score"] for cid in judged)
+    assert cases["B01-001"]["repeats"][0]["metrics"]["judge_checks"] == {
+        "score": True,
+        "comment": "",
+    }
+    # The same verdicts as the old runner gives on the same recordings.
+    from evals import run
+
+    old = run.run_local([c for c in load() if c.id in cases], 1, "old")["cases"]
+    for cid, case in cases.items():
+        assert case["repeats"][0]["feedback"] == old[cid]["repeats"][0]["feedback"], cid
+        assert case["repeats"][0]["stale"] == old[cid]["repeats"][0]["stale"]
+
+
+def test_a_case_that_crashed_is_recorded_as_crashed_and_read_as_not_judged(command, tmp_path):
+    from evals.gates import read
+    from evals.judge import check
+    from evals.suite import records
+    from evals.suite.metrics import verdicts
+    from evals.world import load_world
+
+    case = next(c for c in load() if c.id == "B48-001")
+    outputs = {"answer": None, "tools": [], "error": "RuntimeError: boom"}
+    feedback = check(case, load_world(case.world), outputs)
+    crashed = records.of(case, outputs, feedback, verdicts(case, outputs, feedback))
+    assert crashed["crashed"] == "RuntimeError: boom" and not crashed["stale"]
+    run, _, state = command
+    state["writes"] = {"B48-001.0.json": crashed}
+    assert run("--case", "B48-001") == 0
+    report = read(saved_run(tmp_path), None)
+    assert report["crashed"] == ["B48-001"] and "B48-001" not in report["failing"]
+
+
+@pytest.fixture
+def command(tmp_path, monkeypatch):
+    """The command in this process, with DeepEval's run replaced: `ran` holds what each
+    run was asked, and `writes` what the tests would have written."""
+    import json
+
+    from evals.suite import __main__ as main_module
+    from evals.suite import records, select
+
+    monkeypatch.setattr(os, "environ", dict(os.environ))
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
+    ran: list[dict] = []
+    state = {"writes": {}, "code": 0, "refused": []}
+
+    def fake(targets, passed_on):
+        ran.append({k: os.environ.get(k) for k in (select.CASES, select.REPEAT, select.LIVE)})
+        for name, body in state["writes"].items():
+            (Path(os.environ[records.FOLDER]) / name).write_text(json.dumps(body))
+        return state["code"], state["refused"]
+
+    monkeypatch.setattr(main_module, "_deepeval", fake)
+
+    def run(*args: str) -> int:
+        return main_module.main([*args, "--runs", str(tmp_path / "runs")])
+
+    return run, ran, state
+
+
+def a_record(passed: bool = True, stale: bool = False, **feedback) -> dict:
+    ok = {"score": True, "comment": ""}
+    keys = ("valid", "no_ungrounded", "unknown_kept", "required", "forbidden", "tools_ok")
+    found = {k: ok for k in keys} | feedback
+    found["case_passed"] = {"score": passed, "comment": ""}
+    return {"stale": stale, "crashed": None, "feedback": found, "answer": "", "tools": [], "calls": 0,
+            "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "blocked": [], "seconds": None}  # fmt: skip
+
+
+def test_narrowing_to_a_scenario_asks_exactly_its_cases(command):
+    run, ran, state = command
+    wanted = sorted(c.id for c in load() if c.scenario == 20)
+    state["writes"] = {f"{cid}.0.json": a_record() for cid in wanted}
+    assert run("--scenario", "20") == 0
+    assert sorted(ran[0]["STUDIO_EVALS_CASES"].split(",")) == wanted == ["B48-001", "B48-002"]
+    assert ran[0]["STUDIO_EVALS_LIVE"] is None
+
+
+def test_a_failing_draft_case_leaves_the_code_at_zero_and_an_untrue_answer_makes_it_one(command):
+    run, _, state = command
+    state["writes"] = {"B48-001.0.json": a_record(passed=False)}
+    assert run("--case", "B48-001") == 0
+    untrue = {"score": False, "comment": "rests on no claim or link"}
+    state["writes"] = {"B48-001.0.json": a_record(passed=False, no_ungrounded=untrue)}
+    assert run("--case", "B48-001") == 1
+
+
+def test_deepevals_own_failures_do_not_decide_the_code(command):
+    run, _, state = command
+    state["code"], state["writes"] = 1, {"B48-001.0.json": a_record()}
+    assert run("--case", "B48-001") == 0
+
+
+def test_a_case_the_suite_wrote_no_record_for_fails_the_run_loudly(command):
+    run, _, _ = command
+    with pytest.raises(FileNotFoundError, match="no record for B48-001"):
+        run("--case", "B48-001")
+
+
+def test_a_run_that_broke_is_not_read_as_nothing_judged(command, capsys):
+    run, _, state = command
+    state["code"] = 3
+    assert run("--case", "B48-001") == 3
+    assert "The run broke" in capsys.readouterr().out
+
+
+def test_two_passes_of_three_pass_the_case_and_one_stale_repeat_leaves_it_not_judged(
+    command, tmp_path
+):
+    run, ran, state = command
+    marks = [a_record(), a_record(passed=False), a_record()]
+    state["writes"] = {f"B48-001.{n}.json": mark for n, mark in enumerate(marks)}
+    assert run("--case", "B48-001", "--repeat", "3") == 0
+    assert ran[0]["STUDIO_EVALS_REPEAT"] == "3"
+    from evals.gates import judged, passed
+
+    case = saved_run(tmp_path)["cases"]["B48-001"]
+    assert judged(case) and passed(case)
+    for path in (tmp_path / "runs").glob("*.json"):
+        path.unlink()
+    state["writes"]["B48-001.1.json"] = a_record(stale=True)
+    run("--case", "B48-001", "--repeat", "3")
+    assert not judged(saved_run(tmp_path)["cases"]["B48-001"])
+
+
+def test_a_refused_connection_fails_the_run_whatever_was_judged(command, capsys):
+    run, _, state = command
+    state["refused"], state["writes"] = ["outside.invalid"], {"B48-001.0.json": a_record()}
+    assert run("--case", "B48-001") == 1
+    assert "Not offline: this run tried to reach outside.invalid." in capsys.readouterr().out
+
+
+def test_a_live_run_without_yes_says_what_it_would_ask_and_runs_nothing(command, capsys):
+    run, ran, _ = command
+    assert run("--live", "--scenario", "20") == 0
+    said = capsys.readouterr().out
+    assert "Live: 2 cases, 2 questions, about 2 model calls (stops at 60)" in said
+    assert "Nothing was run. Add --yes to spend this." in said
+    assert ran == []
+
+
+def test_a_live_run_over_fifty_questions_is_refused_before_anything_runs(command, capsys):
+    run, ran, _ = command
+    assert run("--live", "--yes") == 2
+    assert "More than 50 questions in one live run: narrow it." in capsys.readouterr().out
+    assert ran == []
+
+
+def test_a_live_run_with_yes_opens_the_models_host_only_and_is_one_process(command, capsys):
+    from evals.suite import guard
+
+    run, ran, state = command
+    assert run("--live", "--yes", "--scenario", "20", "--", "-n", "2") == 2
+    assert "A live run is one process" in capsys.readouterr().out and ran == []
+    state["writes"] = {f"{cid}.0.json": a_record() for cid in ("B48-001", "B48-002")}
+    assert run("--live", "--yes", "--scenario", "20") == 0
+    assert ran[0]["STUDIO_EVALS_LIVE"] == "1"
+    assert os.environ[guard.ALLOWED] == "api.anthropic.com"
+
+
+def test_a_paid_mode_is_never_taken_from_the_shell(command):
+    run, ran, state = command
+    os.environ["STUDIO_EVALS_LIVE"] = "1"
+    os.environ["STUDIO_EVALS_ALLOWED"] = "outside.invalid"
+    state["writes"] = {"B48-001.0.json": a_record()}
+    assert run("--case", "B48-001") == 0
+    assert ran[0]["STUDIO_EVALS_LIVE"] is None and "STUDIO_EVALS_ALLOWED" not in os.environ
+
+
+@pytest.mark.parametrize(
+    ("args", "said"),
+    [
+        (["--case", "B99-999"], "no case B99-999."),
+        (["--yes"], "--yes and --stale go with --live."),
+        (["--scenario", "37"], "No case fits: nothing was run."),
+    ],
+)
+def test_a_run_that_asks_for_nothing_real_says_so_and_runs_nothing(command, capsys, args, said):
+    run, ran, _ = command
+    assert run(*args) == 2
+    assert said in capsys.readouterr().out and ran == []
+
+
+def test_an_allowed_host_is_let_through_and_every_other_is_still_refused(tmp_path, monkeypatch):
+    import socket
+
+    from evals.suite import guard
+
+    monkeypatch.setenv(guard.REFUSED, str(tmp_path / "refused"))
+    monkeypatch.setenv(guard.ALLOWED, "model.invalid")
+    looked_up = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.0.2.7", 443))]
+    monkeypatch.setattr(
+        guard, "_real", (lambda *a: "connected", guard._real[1], lambda *a, **k: looked_up)
+    )
+    monkeypatch.setattr(guard, "_open", set())
+    assert guard._getaddrinfo("model.invalid", 443) == looked_up
+    sock = socket.socket()
+    try:
+        assert guard._connect(sock, ("192.0.2.7", 443)) == "connected"
+        with pytest.raises(ConnectionRefusedError):
+            guard._connect(sock, ("192.0.2.8", 443))
+        with pytest.raises(socket.gaierror):
+            guard._getaddrinfo("outside.invalid", 443)
+    finally:
+        sock.close()
+    assert guard.refused() == ["192.0.2.8", "outside.invalid"]

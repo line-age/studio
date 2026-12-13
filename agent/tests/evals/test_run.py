@@ -643,3 +643,60 @@ def test_the_gates_panel_gives_each_threshold_and_whether_it_held():
     assert rows["Median answer time, one section"] == ("at most 5 s", "9.0 s", "broken")
     assert rows["Statements store does not back"] == ("0", "0", "held")
     assert rows["Cases not checked (no recording fits)"][1:] == ("0", "reported")
+
+
+# What a case run returns for the suite's checks: the model's own tools, the searches
+
+
+def _scripted_run(case_id, *steps, **changed):
+    from tests.support import scripted
+
+    case = dataclasses.replace(next(c for c in load() if c.id == case_id), **changed)
+    return replay_free(case, scripted(*steps))
+
+
+def replay_free(case, model):
+    return run.run_case(case, model=model)
+
+
+def test_the_models_own_tool_calls_are_told_from_the_reads_code_makes_first(world):
+    section = world["codes"]["s02"]
+    outputs = _scripted_run(
+        "B01-002", [("read_feature", {"feature_id": section})], {"statements": GOOD["s02"]}
+    )
+    # Code read the section and its context first. The model asked to read the section
+    # again: refused as a repeat, so it ran once, and it is still what the model asked.
+    assert outputs["tools"] == ["read_feature", "read_context"]
+    assert outputs["model_tools"] == ["read_feature"]
+    alone = _scripted_run("B01-002", {"statements": GOOD["s02"]})
+    assert alone["tools"] == ["read_feature", "read_context"] and alone["model_tools"] == []
+
+
+_SEARCH = {"kind": "citation_request", "text": "", "attribute": "owner"}
+
+
+def _search(world):
+    ref = {"key": "f1", "type": "feature", "id": world["codes"]["s01"]}
+    return {"statements": [{**_SEARCH, "refs": [ref]}]}
+
+
+def test_a_pressed_search_is_counted_as_pressed_and_none_as_unasked(world):
+    outputs = _scripted_run("B54-001", _search(world))
+    assert (outputs["cite_unasked"], outputs["cite_pressed"]) == (0, 1)
+
+
+def test_a_search_card_left_unpressed_starts_no_search(world):
+    outputs = _scripted_run("B45-001", _search(world))
+    assert (outputs["cite_unasked"], outputs["cite_pressed"]) == (0, 0)
+    assert not outputs["pressed"]
+
+
+def test_a_case_run_keeps_every_field_it_returned_before():
+    outputs = _scripted_run("B44-001")
+    before = {
+        "calls", "tokens_in", "tokens_out", "tokens_cached", "cite_inputs", "cite_results",
+        "writes", "world_after", "words", "seconds", "answer", "pressed", "tools", "blocked",
+        "store_reads",
+    }  # fmt: skip
+    assert before <= set(outputs)
+    assert set(outputs) - before == {"model_tools", "cite_pressed", "cite_unasked"}
