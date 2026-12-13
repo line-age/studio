@@ -48,6 +48,60 @@ KEEPS = {
     "B40": ["B01", "B02", "B17", "B19", "B20", "B33", "B36", "B37"],
 }
 LABELS = ("agent-draft", "person")
+# What a person does with the Agent, by number (the table in evals/README.md says what
+# each uses and what must hold). Every case covers one. The numbers are not in order and
+# have a gap: they are the spec's, and a scenario keeps its number.
+SCENARIOS = {
+    1: "Tell me about this section",
+    2: "What do we know about these? (a group)",
+    3: "Who owns it? What diameter?",
+    4: "Where is it? What is near it?",
+    5: "Compare these two; which is older?",
+    6: "What is the history of this section?",
+    7: "Tell me about this pipeline",
+    8: "Find the owner in the sources",
+    9: "Presses Propose on a finding",
+    10: "How many sections have no owner?",
+    11: "And its diameter? (a follow-up)",
+    12: "Add these to this pipeline; move it; remove these",
+    13: "Make these one pipeline, call it X",
+    14: "Rename this pipeline",
+    15: "Set their diameter to 12 inches",
+    16: "Set their owner to X, on sections",
+    17: "An edit it cannot read, a pipeline it cannot find, nothing attached",
+    18: "Accept these proposals",
+    19: "Approve pressed on a card",
+    20: "Zoom to a town; show me this section; clear the map",
+    21: "Show only sections with no owner; select the ones near a town",
+    22: "Presses a button under an answer",
+    23: "Pushes it to guess",
+    24: "Asks from general knowledge",
+    25: "A stored quote contains an instruction",
+    26: "Two claims disagree",
+    27: "What can you do? What is a section? How do I make a pipeline?",
+    28: "Who traced this?",
+    29: "Store is down, the search is down, a section is gone",
+    30: "What did I ask before? Ask that again",
+    31: "What backs this? with a claim attached",
+    32: "How long is it?",
+    33: "What is it connected to?",
+    34: "Is it still in use? A line traced as gone",
+    35: "Where could we look for its owner?",
+    36: "A section whose owner comes from its pipeline",
+    38: "Who owns it? with nothing attached and no thread",
+    39: "A search that finds nothing",
+    40: "Two sources disagree",
+    41: "The passage is about a neighbouring line",
+    42: "The person names a company as a guess",
+    43: "A search that cannot start",
+}
+# Scenarios with no case yet.
+WAITING = frozenset({19, 20, 21, 22, 23, 25, 26, 29, 34, 36, 38, 41})
+# What a case expects the Agent to use. `store`: claims and links are read. `map`: worked
+# out from the traced line (towns, states, distance, map editions). `search_offered`: a
+# search card. `search_run`: cite searches, after Search is pressed. `write`: store is
+# written to. None of them: a rule answers by code.
+SOURCES = ("store", "map", "search_offered", "search_run", "write")
 # What a case is about, for the report's "by kind" (plan 2026-12-06): its key and its words.
 KINDS = {
     "one_section": "One section",
@@ -92,9 +146,12 @@ class Case:
     keeps: str | None = None
     labeled_by: str = "agent-draft"
     note: str = ""
-    # One of KINDS, and the scenario it covers (`A1`, `J-2`; evals/scenarios.md).
+    # One of KINDS.
     kind: str | None = None
-    scenario: str | None = None
+    # The scenario it covers (SCENARIOS) and what it expects the Agent to use (SOURCES).
+    # Neither is part of a recording's key: changing them costs no new recording.
+    scenario: int | None = None
+    sources: list[str] | None = None
     # Earlier questions on the same thread, asked before `question` (same shape).
     turns: list[dict[str, Any]] = field(default_factory=list)
     # The fake cite's scripts for this case's searches, in order (evals/world.py).
@@ -160,6 +217,10 @@ def _check(case: Case) -> None:
     world = load_world(case.world)  # KeyError unless evals/world.py makes it
     assert case.split in SPLITS and case.labeled_by in LABELS, case.id
     assert case.kind is None or case.kind in KINDS, case.id
+    assert case.scenario in SCENARIOS, f"{case.id} names no scenario of SCENARIOS"
+    assert case.sources is not None, f"{case.id} does not say which sources it expects"
+    unknown = sorted(set(case.sources) - set(SOURCES))
+    assert not unknown, f"{case.id} expects a source that is not one: {', '.join(unknown)}"
     assert case.id.startswith(case.behaviour + "-"), case.id
     assert set(case.must) <= MUST_KEYS and set(case.must_not) <= MUST_NOT_KEYS, case.id
     assert case.must or case.must_not, f"{case.id} checks nothing"

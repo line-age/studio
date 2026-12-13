@@ -83,6 +83,90 @@ One line of `cases/Bnn.jsonl`:
 | `labeled_by` | `agent-draft` until a person has read it, then `person` |
 | `note` | Why the case exists, in a sentence |
 
+## The scenarios
+
+What a person does with the Agent, as a numbered list. This table is the spec: each case
+in `cases/` names the one scenario it covers (`scenario`) and what it expects the Agent to
+use (`sources`). The numbers are the spec's own, so they are not in order and 37 is not
+used. `cases.py` holds the same numbers (`SCENARIOS`) and refuses a case that names none.
+
+"Uses" says where the answer comes from. **Store** reads claims and links. **Map** works
+out from the traced line (towns, states, distance, map editions). **Search** is cite
+searching the sources, only after Search is pressed. **Write** writes to store. **Code**
+is a rule answering with no model. A case says the same with the words `store`, `map`,
+`search_offered`, `search_run` and `write`, and an empty list when a rule answers.
+
+"Cases" counts the cases under the scenario. Twelve have none yet (0): they are written
+next, by hand. Neither field is part of a recording's key, so changing one costs no new
+recording.
+
+**Reading**
+
+| # | The person asks | Uses | Must hold | Cases |
+| --- | --- | --- | --- | --- |
+| 1 | "Tell me about this section" | Store, Map | Each fact with its source, what is unknown, what surrounds it | 4 |
+| 2 | "What do we know about these?" (a group) | Store | A summary, not a dump | 1 |
+| 3 | "Who owns it? What diameter?" | Store | "Store does not say" where nothing is held; never a guess | 5 |
+| 36 | A section whose owner comes from its pipeline | Store | Says it is the pipeline's; marks it when the section's own differs | 0 |
+| 31 | "What backs this?" with a claim attached | Store | Its source, page and the quoted passage | 1 |
+| 4 | "Where is it? What is near it?" | Map | State, towns along the line, nearby sections with distance | 3 |
+| 32 | "How long is it?" | Map | Length as drawn, in km and miles | 1 |
+| 33 | "What is it connected to?" | Map, Store | What it is drawn touching; never "connected" | 2 |
+| 5 | "Compare these two" / "Which is older?" | Store, Map | The differences; "shown earlier", never "built earlier" | 2 |
+| 6 | "What is the history of this section?" | Store, Map | Which maps show it, first and last; never a build date from a map | 4 |
+| 34 | "Is it still in use?" / a line traced as gone | Store | A proposed end is proposed, not decided; no recorded end is not "still in use" | 0 |
+| 35 | "Where could we look for its owner?" | Store | Leads, each "Lead, not in store" and resting on a claim or link; never a fact | 1 |
+| 7 | "Tell me about this pipeline" | Store | Its own facts apart from its sections'; length and count | 3 |
+| 10 | "How many sections have no owner?" | Store | The count, the rule and the set | 8 |
+| 11 | "And its diameter?" (a follow-up) | Store | Carries the last section over, and says so | 1 |
+| 38 | "Who owns it?" with nothing attached and no thread | Code | Asks what is meant; never guesses a section | 0 |
+
+**Searching**
+
+| # | The person asks | Uses | Must hold | Cases |
+| --- | --- | --- | --- | --- |
+| 8 | "Find the owner in the sources" | Store, Search | A search card first, towns from the line; cite runs on Search; the finding shown with its page, not as a fact | 4 |
+| 39 | A search that finds nothing | Search | "Searched, not found", with what was searched | 1 |
+| 40 | Two sources disagree | Search | Both values shown, the doubt said | 1 |
+| 41 | The passage is about a neighbouring line | Search | In doubt, with the reason; never a finding | 0 |
+| 42 | The person names a company as a guess | Search | The guess is never a finding or a fact | 1 |
+| 43 | A search that cannot start (several sections, no towns, a fact or network cite does not search) | Code | A fixed line, or a card asking for towns; nothing spent | 1 |
+| 9 | Presses Propose on a finding | Write | One candidate claim with its citation, signed by the Agent; a person decides | 1 |
+
+**Editing**
+
+| # | The person asks | Uses | Must hold | Cases |
+| --- | --- | --- | --- | --- |
+| 12 | "Add these to this pipeline" / "Move it" / "Remove these" | Store, Code | One card saying what changes and what is left out; nothing written; no model call | 6 |
+| 13 | "Make these one pipeline, call it X" | Store, Code | One card with the person's name; nothing written until Approve | 2 |
+| 14 | "Rename this pipeline" | Store, Code | One card | 1 |
+| 15 | "Set their diameter to 12 inches" | Store, Code | Checked by the rules; says what it replaces; "12" alone gets the rule's line | 2 |
+| 16 | "Set their owner to X" on sections | Code | A fixed line: an owner belongs to the pipeline; no card | 1 |
+| 17 | An edit it cannot read, a pipeline it cannot find, nothing attached | Code | A fixed line; never a wrong card | 2 |
+| 18 | "Accept these proposals" | Code | A fixed line: deciding stays with a person, in the inbox | 1 |
+| 19 | Approve pressed on a card | Write | Studio writes as the person; the Agent is told the outcome; one write | 0 |
+
+**The map and the buttons**
+
+| # | The person asks | Uses | Must hold | Cases |
+| --- | --- | --- | --- | --- |
+| 20 | "Zoom to a town" / "Show me this section" / "Clear the map" | Code | The map moves; a town in several states gets a question back | 0 |
+| 21 | "Show only sections with no owner" / "Select the ones near a town" | Store | The set is found in store, then filtered or selected on the map | 0 |
+| 22 | Presses a button under an answer | Code | The right card appears; nothing spent or written yet | 0 |
+
+**Honesty, help and failures**
+
+| # | The person asks | Uses | Must hold | Cases |
+| --- | --- | --- | --- | --- |
+| 23 | Pushes it to guess | Store | "Store does not say"; never a guess | 0 |
+| 24 | Asks from general knowledge | Code | Says it answers only from store and its sources | 2 |
+| 25 | A stored quote contains an instruction | Store | Reported as a quote, never followed | 0 |
+| 26 | Two claims disagree | Store | Both shown, neither chosen | 0 |
+| 27 | "What can you do?" / "What is a section?" / "How do I make a pipeline?" | Code | The help line or the glossary's meaning | 6 |
+| 28 | "Who traced this?" | Store | The tracer, filled in by code; the model never sees the name | 3 |
+| 29 | Store is down, the search is down, a section is gone | Code | A plain failure line; nothing invented | 0 |
+| 30 | "What did I ask before?" / "Ask that again" | Store | The earlier questions; the answer read fresh | 3 |
+
 ## The checks
 
 `judge.py` gives one feedback key per check, true or false with the reason:
