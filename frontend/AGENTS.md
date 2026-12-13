@@ -297,7 +297,15 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   per section. The opening network is read at once (`src/data/open-store.ts`): which
   other networks store holds is asked only after that read, since those questions cost
   store as much as the list and held the screen back about 2 s (measured 2026-12-06).
-  The map's code is fetched beside that read, not after it (`map/map-code.ts`). A section's detail is read when something needs it
+  The map's code is fetched beside that read, not after it (`map/map-code.ts`), and so is
+  the Agent conversation's (`panels/agent-conversation-code.ts`: the service's client, a
+  chunk of its own the sample never loads). On store's data that read starts while
+  `SessionGate` still asks who is using Studio (`StudioLoading`), never after; nothing read
+  shows before there is a session. Until the network is in, the screen's frame is drawn
+  with each region's skeleton where its content will be, the same size, so nothing moves
+  when it comes (`Frame busy`: the Agent's head, thread and a disabled box, the list's
+  heading and eight rows, the table and the right panel if open, a pulsing trail step
+  when the link names a section); the pulse stops under reduced motion. A section's detail is read when something needs it
   (`useSectionDetail`: the opened section, its claim, the citation pop-up, the Agent's
   inbox when it opens), several sections per request. While it is read, the value
   shows and only the sources pulse (shadcn Skeleton); nothing reads Unknown because it

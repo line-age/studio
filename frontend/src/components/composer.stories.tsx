@@ -88,3 +88,17 @@ export const Working: Story = {
     await expect(args.onStop).toHaveBeenCalled()
   },
 }
+
+/** While the screen loads: the box is drawn where it will be, and off. */
+export const Disabled: Story = {
+  args: { disabled: true, onSend: undefined, onAttach: undefined },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("textbox", { name: "Message to the Agent" })
+    ).toBeDisabled()
+    await expect(
+      canvas.getByRole("button", { name: "Attach a section" })
+    ).toBeDisabled()
+    await expect(canvas.getByRole("button", { name: "Send" })).toBeDisabled()
+  },
+}

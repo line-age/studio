@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react"
+import { act, render, screen, within, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -91,6 +91,11 @@ describe("an answer about several sections", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
+    // The conversation's code comes in its own chunk.
+    await waitFor(
+      () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+      { timeout: 10_000 }
+    )
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     expect(
       within(answer).getByRole("button", { name: /Read 3 things/ })
@@ -122,6 +127,11 @@ describe("a line saying what the Agent cannot do yet", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
+    // The conversation's code comes in its own chunk.
+    await waitFor(
+      () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+      { timeout: 10_000 }
+    )
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     // A fixed line is a done line: one grey line, what happened and what it means.
     expect(
@@ -146,6 +156,11 @@ describe("an answer about the chat, with sections attached", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
+    // The conversation's code comes in its own chunk.
+    await waitFor(
+      () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+      { timeout: 10_000 }
+    )
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     expect(
       within(answer)
@@ -172,6 +187,11 @@ describe("an answer about the chat, with sections attached", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
+    // The conversation's code comes in its own chunk.
+    await waitFor(
+      () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+      { timeout: 10_000 }
+    )
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     expect(answer).toHaveTextContent(
       /Asked again, and read now: “Who traced this section\?”.*Birch to Cedar was traced by Jordan Sample\./
@@ -202,6 +222,11 @@ describe("a source under a statement", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
+    // The conversation's code comes in its own chunk.
+    await waitFor(
+      () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+      { timeout: 10_000 }
+    )
     await userEvent.click(
       screen.getByRole("button", {
         name: "Open the citation, from Example Gazette, p. 41",
@@ -240,6 +265,11 @@ describe("an answer to a follow-up", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
+    // The conversation's code comes in its own chunk.
+    await waitFor(
+      () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+      { timeout: 10_000 }
+    )
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     expect(answer).toHaveTextContent(
       "About Alder to Birch, from your last question."

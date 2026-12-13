@@ -46,6 +46,11 @@ import { MapBar, type Crumb } from "./map/map-bar"
 import { SectionTable } from "./table/section-table"
 import { useFilterCount } from "./table/use-shown-sections"
 import { AgentPanel } from "./panels/agent-panel"
+import { AgentLoading } from "./panels/agent-loading"
+import { loadAgentConversation } from "./panels/agent-conversation-code"
+import { ListLoading } from "./panels/list-loading"
+import { DetailsLoading } from "./details/details-loading"
+import { TableLoading } from "./table/table-loading"
 import { NetworkList } from "./panels/network-list"
 import { DetailsPanel } from "./details/details-panel"
 import { networkKey, wordsOf } from "@/data/network-words"
@@ -80,20 +85,33 @@ import { useWords, WordsContext } from "./words-context"
  * store is read at once and asked for its networks after (`openStore`).
  */
 let started: Opening | null = null
-function firstOpen(asked: string | null): Opening {
-  if (started === null) {
-    // The map's code comes down while the data is read, not after it.
-    preloadMap()
-    const chosen = (key: string) => useStudio.setState({ networkKey: key })
-    if (dataSource() === "store") {
-      started = openStore(asked, chosen)
-    } else {
-      const offered = sampleNetworks()
-      const key = pickNetwork(asked, offered)
-      chosen(key)
-      started = { offered: Promise.resolve(offered), network: loadNetwork(key) }
-    }
+function begin(asked: string | null): Opening {
+  // The map's code comes down while the data is read, not after it.
+  preloadMap()
+  const chosen = (key: string) => useStudio.setState({ networkKey: key })
+  if (dataSource() === "store") {
+    // So does the Agent conversation's, which only store's data shows.
+    void loadAgentConversation().catch(() => undefined)
+    return openStore(asked, chosen)
   }
+  const offered = sampleNetworks()
+  const key = pickNetwork(asked, offered)
+  chosen(key)
+  return { offered: Promise.resolve(offered), network: loadNetwork(key) }
+}
+
+/**
+ * Starts the first read before the screen mounts: while the person's
+ * session is still being asked for, so the two answers come side by side.
+ * Nothing read shows before the screen does, and it shows only once there
+ * is a session.
+ */
+function openEarly(asked: string | null): void {
+  started ??= begin(asked)
+}
+
+function firstOpen(asked: string | null): Opening {
+  started ??= begin(asked)
   const opening = started
   // The next screen mounted (a test, a remount) reads again.
   queueMicrotask(() => {
@@ -101,6 +119,43 @@ function firstOpen(asked: string | null): Opening {
   })
   return opening
 }
+
+/**
+ * The screen's frame, as it loads, for the moment before there is a session
+ * (`SessionGate`): the top bar, the regions and their skeletons. It starts
+ * the first read too, so the data is on its way while the session is asked
+ * for.
+ */
+export function StudioLoading() {
+  const [linked] = useState(() => {
+    const view = applyUrl(window.location.search)
+    openEarly(view.network)
+    return view
+  })
+  const networkKey = useStudio((s) => s.networkKey)
+  const regions = useRegionState()
+  // The top bar names the network as it will; nothing to switch to yet.
+  const networks = useMemo<NetworkSwitch>(
+    () => ({ current: networkKey, offered: [], switchTo: () => undefined }),
+    [networkKey]
+  )
+  return (
+    <RegionsContext value={regions}>
+      <NetworkSwitchContext value={networks}>
+        <WordsContext value={wordsOf({ network: networkKey })}>
+          <div className="relative flex h-svh flex-col overflow-hidden">
+            <LoadBar loading />
+            <Frame busy trailPending={pointsAtOne(linked)} />
+          </div>
+        </WordsContext>
+      </NetworkSwitchContext>
+    </RegionsContext>
+  )
+}
+
+/** The link opens on one section or pipeline: the trail will name it. */
+const pointsAtOne = (linked: UrlView) =>
+  linked.section !== null || linked.pipeline !== null
 
 /*
  * Studio: the map desk. The top bar, then four regions with one job each:
@@ -233,7 +288,9 @@ export function StudioScreen() {
                 </Frame>
               )}
             >
-              <Suspense fallback={<Frame busy />}>
+              <Suspense
+                fallback={<Frame busy trailPending={pointsAtOne(linked)} />}
+              >
                 <StudioDataProvider
                   key={networkKey}
                   network={network}
@@ -366,6 +423,7 @@ function Frame({
   chosen,
   filters,
   busy = false,
+  trailPending = false,
   shown,
   children,
 }: {
@@ -387,7 +445,13 @@ function Frame({
   chosen?: string | null
   /** How many filter rows are on. */
   filters?: number
+  /**
+   * The network is being read: each region shows its skeleton where its
+   * content will be, and the top bar shows what it will hold.
+   */
   busy?: boolean
+  /** While busy: the trail will name a section or pipeline the link opens on. */
+  trailPending?: boolean
   /** The centre: the map, or a message. */
   children?: ReactNode
 }) {
@@ -443,6 +507,7 @@ function Frame({
     }
     document.getElementById("map")?.focus()
   }, [on])
+  const tableSlot = table ?? (busy ? <TableLoading /> : null)
   const askInAgent = () => {
     regions.show("agent")
     // After the region has opened, so the cursor ends up in the message box.
@@ -465,7 +530,7 @@ function Frame({
             : undefined
         }
         agent={
-          attributes
+          attributes || busy
             ? {
                 open: on.agent,
                 onToggle: () => {
@@ -503,7 +568,7 @@ function Frame({
           className="bg-sidebar"
         >
           <div ref={agentRef} className="flex min-h-0 flex-1 flex-col">
-            {agent}
+            {agent ?? (busy && <AgentLoading />)}
           </div>
         </SidePanel>
         <SidePanel
@@ -515,7 +580,7 @@ function Frame({
           className="border-sidebar-border bg-sidebar"
         >
           <div ref={listRef} className="flex min-h-0 flex-1 flex-col">
-            {list}
+            {list ?? (busy && <ListLoading />)}
           </div>
         </SidePanel>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -523,6 +588,7 @@ function Frame({
             network={w.name}
             trail={trail}
             onRoot={onHome}
+            trailPending={busy && trailPending}
             list={{ on: on.list, onToggle: () => regions.toggle("list") }}
             table={{ on: tableOpen, onToggle: () => setTableOpen(!tableOpen) }}
             right={{ on: on.right, onToggle: () => regions.toggle("right") }}
@@ -535,16 +601,16 @@ function Frame({
             tabIndex={-1}
             aria-label="Map"
             data-tour="map"
-            aria-hidden={short && tableOpen && table ? true : undefined}
-            inert={short && tableOpen && table ? true : undefined}
+            aria-hidden={short && tableOpen && tableSlot ? true : undefined}
+            inert={short && tableOpen && tableSlot ? true : undefined}
             className={cn(
               "relative min-h-0 min-w-0 overflow-hidden bg-map-basemap outline-none",
-              short && tableOpen && table ? "h-0" : "flex-1"
+              short && tableOpen && tableSlot ? "h-0" : "flex-1"
             )}
           >
             {children}
           </main>
-          {tableOpen && table && (
+          {tableOpen && tableSlot && (
             <section
               aria-label="Table"
               data-tour="table"
@@ -553,7 +619,7 @@ function Frame({
                 short ? "flex-1" : "h-table shrink-0"
               )}
             >
-              {table}
+              {tableSlot}
             </section>
           )}
         </div>
@@ -570,7 +636,7 @@ function Frame({
             data-tour="claims"
             className="flex min-h-0 flex-1 flex-col"
           >
-            {right}
+            {right ?? (busy && <DetailsLoading />)}
           </div>
         </SidePanel>
       </div>

@@ -32,10 +32,16 @@ import { SignInScreen } from "./sign-in-screen"
  */
 export function SessionGate({
   children,
+  pending,
   load = loadSession,
 }: {
   /** Studio, shown once there is a session. */
   children: ReactNode
+  /**
+   * What shows while the session is asked for: Studio's frame as it loads,
+   * with nothing of store's in it. Without it, only the load bar.
+   */
+  pending?: ReactNode
   /** Who is using Studio. Tests pass their own. */
   load?: () => Promise<Session>
 }) {
@@ -68,6 +74,7 @@ export function SessionGate({
   }, [])
 
   if (!session) {
+    if (pending) return pending
     return (
       <div className="relative h-svh">
         <LoadBar loading />

@@ -27,6 +27,7 @@ export function Composer({
   draft,
   examples = [],
   promise = "Changes nothing until you approve",
+  disabled = false,
   className,
 }: {
   /** What the box says while empty; a screen reader hears this, never an example. */
@@ -55,6 +56,11 @@ export function Composer({
   examples?: readonly string[]
   /** The promise line at the foot. */
   promise?: string
+  /**
+   * Shown, but not to be used: while the screen is still loading. The box,
+   * attach and send are all off, so nothing typed is lost when it opens.
+   */
+  disabled?: boolean
   className?: string
 }) {
   const id = useId()
@@ -98,6 +104,7 @@ export function Composer({
             name="message"
             rows={1}
             autoComplete="off"
+            disabled={disabled}
             value={message}
             onChange={(event) => {
               setTouched(true)
@@ -142,7 +149,7 @@ export function Composer({
             placeholder={typed ? "" : placeholder}
             aria-placeholder={placeholder}
             aria-describedby={typed ? `${id}-tab` : undefined}
-            className="field-sizing-content max-h-40 min-h-10 w-full resize-none bg-transparent type-ui-sm outline-none placeholder:text-muted-foreground"
+            className="field-sizing-content max-h-40 min-h-10 w-full resize-none bg-transparent type-ui-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
           />
           {typed && (
             // The example being written. A screen reader hears the plain
@@ -156,13 +163,14 @@ export function Composer({
           )}
         </div>
         <div className="flex items-center gap-2">
-          {onAttach && (
+          {(onAttach || disabled) && (
             <Button
               type="button"
               variant="outline"
               size="icon"
               aria-label="Attach a section"
               className="rounded-full"
+              disabled={disabled}
               onClick={onAttach}
             >
               <Icon name="plus" />
@@ -186,7 +194,7 @@ export function Composer({
               type="submit"
               size="icon"
               aria-label="Send"
-              disabled={empty}
+              disabled={empty || disabled}
               className="rounded-full"
             >
               <Icon name="arrow-up" />

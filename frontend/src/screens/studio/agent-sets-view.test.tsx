@@ -95,6 +95,11 @@ async function open() {
   await act(async () => {
     render(<StudioScreen />)
   })
+  // The conversation's code comes in its own chunk.
+  await waitFor(
+    () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+    { timeout: 10_000 }
+  )
   const user = userEvent.setup()
   const agent = screen.getByRole("complementary", { name: "Agent" })
   return { user, agent, box: within(agent).getByRole("textbox") }

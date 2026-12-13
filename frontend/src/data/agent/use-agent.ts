@@ -308,6 +308,8 @@ export function useAgent() {
     stop,
     clear,
     working: stream.isLoading,
+    /** The thread's saved messages are still being read. */
+    reading: stream.isThreadLoading,
     error: stream.error ? String(stream.error) : null,
   }
 }

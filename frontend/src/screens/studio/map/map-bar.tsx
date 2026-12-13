@@ -4,6 +4,7 @@ import { Chip } from "@/components/chip"
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 
 /** One step of the trail after the network's name. */
 export interface Crumb {
@@ -35,6 +36,7 @@ export function MapBar({
   chosen,
   onAllSections,
   filters = 0,
+  trailPending = false,
 }: {
   /** The network's name: the trail's first step. */
   network: string
@@ -51,6 +53,8 @@ export function MapBar({
   onAllSections?: () => void
   /** How many filter rows are on. */
   filters?: number
+  /** The trail's next step is still being read: it pulses where it will be. */
+  trailPending?: boolean
 }) {
   return (
     <div className="flex h-9 shrink-0 items-center gap-1.5 border-b bg-background px-1.5">
@@ -113,6 +117,16 @@ export function MapBar({
               </Fragment>
             )
           })}
+          {trailPending && (
+            <>
+              <li aria-hidden="true" className="shrink-0 text-muted-foreground">
+                <Icon name="chevron-right" className="size-3" />
+              </li>
+              <li aria-hidden="true" className="flex">
+                <Skeleton className="h-3 w-32" />
+              </li>
+            </>
+          )}
         </ol>
       </nav>
       {!table.on && chosen && (
