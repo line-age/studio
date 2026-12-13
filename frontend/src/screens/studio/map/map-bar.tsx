@@ -1,6 +1,5 @@
 import { Fragment } from "react"
 
-import { Chip } from "@/components/chip"
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { Button } from "@/components/ui/button"
@@ -21,10 +20,9 @@ interface Toggle {
 /**
  * The bar above the map (Figma MapBar, `6:157`): the list's toggle, the
  * trail (the only trail on the screen), and the toggles of the table and
- * the right panel. What narrows the screen always shows here: the left
- * list's choice as a chip, whose cross alone takes it off, and "Filter · n"
- * while n filter rows are on, which opens the table with its filter open
- * (the owner, 2026-12-13). Neither goes when the table opens.
+ * the right panel. "Filter · n" shows while n filter rows are on and opens
+ * the table with its filter open (the owner, 2026-12-13). The left list's
+ * choice is not repeated here as a chip: the list and the trail say it.
  */
 export function MapBar({
   network,
@@ -33,8 +31,6 @@ export function MapBar({
   list,
   table,
   right,
-  chosen,
-  onAllSections,
   filters = 0,
   onFilter,
 }: {
@@ -47,10 +43,6 @@ export function MapBar({
   list: Toggle
   table: Toggle
   right: Toggle
-  /** The left list's choice, when it is not All sections. */
-  chosen?: string | null
-  /** Takes the choice off: the list goes back to All sections. */
-  onAllSections?: () => void
   /** How many filter rows are on. */
   filters?: number
   /** Opens the table, if it is closed, with its filter open. */
@@ -123,16 +115,6 @@ export function MapBar({
           })}
         </ol>
       </nav>
-      {chosen && (
-        <Chip
-          kind="filter"
-          onRemove={onAllSections}
-          removeLabel={`Show all sections, not only ${chosen}`}
-          className="max-w-48 shrink"
-        >
-          {chosen}
-        </Chip>
-      )}
       {filters > 0 && (
         // On, as the table bar's Filter is while a filter is set: blue,
         // with the filter icon.

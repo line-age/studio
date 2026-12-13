@@ -57,7 +57,7 @@ import {
   useSelectionGroups,
   useStudioData,
 } from "./studio-data"
-import { ALL_SECTIONS, useCamera, useStudio } from "./studio-store"
+import { useCamera, useStudio } from "./studio-store"
 import { TopBar } from "./top-bar"
 import { cn } from "@/lib/utils"
 import {
@@ -360,7 +360,6 @@ function Frame({
   list,
   right,
   table,
-  chosen,
   filters,
   busy = false,
   shown,
@@ -380,8 +379,6 @@ function Frame({
   right?: ReactNode
   /** The table under the map, while it is open. */
   table?: ReactNode
-  /** The left list's choice, named, when it is not All sections. */
-  chosen?: string | null
   /** How many filter rows are on. */
   filters?: number
   busy?: boolean
@@ -407,7 +404,6 @@ function Frame({
   const askAgent = useStudio((s) => s.askAgent)
   const tableOpen = useStudio((s) => s.tableOpen)
   const setTableOpen = useStudio((s) => s.setTableOpen)
-  const choose = useStudio((s) => s.choose)
   // A short window has no room for the map above the table: the table takes
   // the centre while it is open, and the map comes back when it closes.
   const short = useWindow(
@@ -527,8 +523,6 @@ function Frame({
             list={{ on: on.list, onToggle: () => regions.toggle("list") }}
             table={{ on: tableOpen, onToggle: () => setTableOpen(!tableOpen) }}
             right={{ on: on.right, onToggle: () => regions.toggle("right") }}
-            chosen={chosen}
-            onAllSections={() => choose(ALL_SECTIONS)}
             filters={filters}
             onFilter={() => {
               setTableOpen(true)
@@ -622,22 +616,12 @@ function useTrail(): { trail: Crumb[]; home: () => void } {
   return { trail, home }
 }
 
-/** The left list's choice in words, for the map bar; null on All sections. */
-function useChosenLabel(): string | null {
-  const chosen = useStudio((s) => s.chosen)
-  const { summaries } = useStudioData()
-  if (chosen.kind === "all") return null
-  if (chosen.kind === "unplaced") return "Unplaced"
-  return summaries.find((row) => row.id === chosen.id)?.label ?? null
-}
-
 function Loaded({ linked }: { linked: UrlView }) {
   const { network, everySection: summaries } = useStudioData()
   useLinkedView(linked)
   const agentWaiting = summaries.some((s) => s.needsDecision)
   const { trail, home } = useTrail()
   const attributes = useMemo(() => attributeNames(summaries), [summaries])
-  const chosen = useChosenLabel()
   const filters = useFilterCount()
   const setTableOpen = useStudio((s) => s.setTableOpen)
   return (
@@ -648,7 +632,6 @@ function Loaded({ linked }: { linked: UrlView }) {
       onHome={home}
       agentWaiting={agentWaiting}
       attributes={attributes}
-      chosen={chosen}
       filters={filters}
       agent={
         <div data-tour="agent-panel" className="flex min-h-0 flex-1 flex-col">

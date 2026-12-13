@@ -116,7 +116,7 @@ describe("the regions", () => {
     expect(window.location.search).toBe("")
   })
 
-  it("shows the left choice and the rows on, on the map bar, while the table is closed", async () => {
+  it("shows the rows on, and no chip for the left choice, on the map bar while the table is closed", async () => {
     window.history.replaceState(
       null,
       "",
@@ -124,15 +124,15 @@ describe("the regions", () => {
     )
     await renderScreen()
     expect(
-      screen.getByRole("button", {
+      screen.queryByRole("button", {
         name: "Show all sections, not only North line",
       })
-    ).toBeVisible()
+    ).toBeNull()
     // R9: every applied row counts, the left choice's included.
     expect(screen.getByRole("button", { name: "Filter · 3" })).toBeVisible()
   })
 
-  it("opens the table with its filter from the map bar's Filter, and the chips stay in the bar", async () => {
+  it("opens the table with its filter from the map bar's Filter, and Filter stays in the bar", async () => {
     window.history.replaceState(
       null,
       "",
@@ -145,11 +145,6 @@ describe("the regions", () => {
     expect(screen.getByRole("region", { name: "Table" })).toBeVisible()
     expect(await screen.findByRole("dialog", { name: "Filter" })).toBeVisible()
     expect(bar.getByRole("button", { name: "Filter · 2" })).toBeVisible()
-    expect(
-      bar.getByRole("button", {
-        name: "Show all sections, not only North line",
-      })
-    ).toBeVisible()
     // Nothing was taken off by opening it.
     expect(useStudio.getState().chosen).toEqual({ kind: "pipeline", id: "p-1" })
     expect(useStudio.getState().rows).toHaveLength(1)

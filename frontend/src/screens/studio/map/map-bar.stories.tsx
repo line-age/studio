@@ -17,7 +17,6 @@ const meta = {
     table: { on: true, onToggle: fn() },
     right: { on: true, onToggle: fn() },
     onRoot: fn(),
-    onAllSections: fn(),
   },
 } satisfies Meta<typeof MapBar>
 
@@ -60,15 +59,13 @@ export const WithATrail: Story = {
 }
 
 /**
- * The table closed: the left list's choice and the filter rows on show,
- * and "Filter · 2", on (blue, with the filter icon), opens the table with
- * its filter open; the chip's cross alone takes the choice off.
+ * The table closed: "Filter · 2", on (blue, with the filter icon), opens
+ * the table with its filter open. No chip repeats the left list's choice.
  */
 export const TableClosed: Story = {
   name: "Table closed",
   args: {
     table: { on: false, onToggle: fn() },
-    chosen: "Harlow to Dunmere trunk",
     filters: 2,
     onFilter: fn(),
   },
@@ -79,13 +76,7 @@ export const TableClosed: Story = {
     await userEvent.click(filter)
     await expect(args.onFilter).toHaveBeenCalled()
     await expect(args.table.onToggle).not.toHaveBeenCalled()
-    await expect(args.onAllSections).not.toHaveBeenCalled()
-    await userEvent.click(
-      canvas.getByRole("button", {
-        name: "Show all sections, not only Harlow to Dunmere trunk",
-      })
-    )
-    await expect(args.onAllSections).toHaveBeenCalled()
+    await expect(canvas.queryByText("Harlow to Dunmere trunk")).toBeNull()
   },
 }
 
@@ -94,7 +85,6 @@ export const TableOpen: Story = {
   name: "Table open, filters on",
   args: {
     table: { on: true, onToggle: fn() },
-    chosen: "Harlow to Dunmere trunk",
     filters: 1,
     onFilter: fn(),
   },
