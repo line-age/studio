@@ -20,7 +20,8 @@ components use the `shadcn` skill in this directory.
 
 ## The file
 
-- File key: `hbofXZlZNRK4L1MbG7wQsf`. The person signs in to Figma themselves; never ask
+- File key: `hbofXZlZNRK4L1MbG7wQsf` (the first file; the redesign file
+  `JKCKbCn6zXgauIJMBfSC4I` wins where they differ, see Tokens). The person signs in to Figma themselves; never ask
   for or store a token.
 - Node ids below were recorded on 2026-11-12; the library tables were checked against the
   file on 2026-12-06. An id can go stale. If a lookup fails, find
@@ -39,34 +40,53 @@ Do not build from them.
 
 ## Tokens
 
-- Source: Figma variable collections `Color` and `Scale`, text styles `ui/*`, and the
-  effect styles. Not exported: `Primitives` (resolved through), the old `Size` collection,
-  the old `text/*` styles.
+- Source since 2026-12-13: the **redesign file** `JKCKbCn6zXgauIJMBfSC4I` (line-age/studio#86),
+  collections `Color` and `Scale`, text styles `text/*` and the effect style
+  `shadow/float`. Its variables have semantic names of their own (`text/muted`,
+  `surface/band`, `accent/default`); Studio keeps its CSS names where the meaning
+  matches, so components did not need renaming.
 - In code: `tokens/figma-tokens.json` (what was read) and `src/styles/tokens.css`
-  (generated). Never edit `tokens.css` by hand.
-- Naming rule: a CSS variable is named exactly as the Figma variable's web code syntax.
-  `state/ai-subtle` is `--state-ai-subtle`; `spacing/0-5` is `--spacing-0_5`.
+  (generated). Never edit `tokens.css` by hand. Each entry's `from` names the redesign
+  variable it takes its value from; an entry that says `kept` has no redesign
+  variable yet and keeps the first file's value (`hbofXZlZNRK4L1MbG7wQsf`).
+- Muted text is `#5a6e83`, darker than the file's `#7c91a5`, so it reads at 4.5:1 on
+  white, the band, a field's fill and the blue tint (the owner, 2026-12-13). The
+  word Unknown (`#c2570c`) is 4.5:1 on white only and is never text on the band.
+  `contrast.guard.test.ts` checks both.
+- Fields are filled: `--input` is the fill (`surface/input`), not an edge. The focus
+  ring (`--ring`, the accent) is what must reach 3:1.
+- New roles: `band`, `hover`, `off-foreground`, `dark`, `dark-raised`,
+  `state-proposed`, `agent-working`, `agent-working-subtle`.
 - Tailwind names derived from them:
-  - colour: `bg-primary`, `text-state-unknown-foreground`, `border-border-subtle`
-  - radius: `rounded-sm` 4, `-md` 6, `-lg` 8, `-xl` 12, `-2xl` 16
-  - control and layout sizes: `h-control-xs` 24, `h-control-sm` 28, `h-control` 32,
-    `h-control-lg` 36, `size-icon` 16, `h-topbar` 42, `w-rail` 64, `w-panel-left` 300,
-    `w-panel-right` 361, `h-panel-header` 44
-  - text styles: `ui/sm-medium` is `type-ui-sm-medium`. Use the `type-ui-*` utility, not
-    a size class plus a weight class. They are `type-*` and not `text-*` on purpose:
-    `cn()` would merge `text-*` with a text colour and drop one
-  - shadows: `shadow-panel`, `shadow-popover`, `shadow-map-control`, `shadow-focus-ring`
+  - colour: `bg-primary`, `bg-band`, `text-state-unknown-foreground`, `border-border-subtle`
+  - radius: `rounded-sm` 3.5, `-md` 6, `-lg` 7, `-xl` 10.5, `-2xl` 14 (the bubble and
+    the choice pill)
+  - sizes: `h-control-2xs` 20, `h-control-xs` 24, `h-row` 28, `h-table-row` 30,
+    `h-table-head` 32, `h-bar` 36, `h-topbar` 40; widths `w-agent` 360,
+    `w-panel-left` 264 (the left list), `w-panel-right` 320, `h-table` 300 (the
+    table drawer), `w-card` 232. The older `control-sm` 28, `control` 32,
+    `control-lg` 36, `rail` and `panel-header` stay until the parts using them go.
+  - text styles: the redesign's `text/heading` is `type-heading` (also `type-title`,
+    `type-body`, `type-body-strong`, `type-label`, `type-label-strong`, `type-meta`,
+    `type-micro`, `type-micro-strong`, `type-badge`, `type-display`). The older
+    `type-ui-*` names stay, sized to the redesign (`type-ui-sm` is 13/18 like
+    `type-body`). Use a `type-*` utility, not a size class plus a weight class. They
+    are `type-*` and not `text-*` on purpose: `cn()` would merge `text-*` with a text
+    colour and drop one
+  - shadows: `shadow-float` (the redesign's), `shadow-panel`, `shadow-popover`,
+    `shadow-map-control`, `shadow-focus-ring`
 - Tints are their own tokens with alpha in the value (`destructive-subtle`,
   `topbar-hover`). Do not build a tint with an opacity modifier when a token exists.
 
 ### Refreshing tokens
 
-1. Read the variables with a read-only `use_figma` script: every variable in `Color` and
-   `Scale` (name, type, value resolved through aliases, alias target, WEB code syntax),
-   every `ui/*` text style, every effect style.
-2. Write the result to `tokens/figma-tokens.json` in the existing shape; set `readAt`.
+1. Read the variables with a read-only `use_figma` script on the redesign file: every
+   variable in `Color` and `Scale` (name, type, value resolved through aliases), every
+   `text/*` text style, every effect style.
+2. Write the values into `tokens/figma-tokens.json` against the CSS names their
+   `from` names; set `readAt`. A new redesign variable with no CSS name yet gets one
+   named after it (`surface/band` is `--band`).
 3. `pnpm tokens:build`, then `pnpm tokens:check`.
-4. A variable with no WEB code syntax is a Figma problem. Report it; do not invent a name.
 
 ## Components: Figma name to code
 

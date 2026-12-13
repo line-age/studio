@@ -76,7 +76,7 @@ for (const v of numbers) {
 lines.push("}", "")
 
 lines.push(
-  "/* Figma text styles ui/*. Use these, not text-sm plus font-medium. Named type-* and not text-*, because cn() would merge text-* with a text colour and drop one. */"
+  "/* Figma text styles: the redesign's text/* as type-heading, type-body and so on, and the older ui/* names as type-ui-*. Use these, not text-sm plus font-medium. Named type-* and not text-*, because cn() would merge text-* with a text colour and drop one. */"
 )
 for (const s of tokens.textStyles) {
   const family = FAMILIES[s.family]
@@ -85,7 +85,7 @@ for (const s of tokens.textStyles) {
     throw new Error(`Text style ${s.name}: unknown family or weight`)
   }
   lines.push(
-    `@utility type-${s.name.replace("/", "-")} {`,
+    `@utility type-${s.name.replace(/^text\//, "").replace("/", "-")} {`,
     decl("font-family", family),
     decl("font-size", `${s.size}px`),
     decl("line-height", `${s.lineHeight}px`),

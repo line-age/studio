@@ -4,7 +4,7 @@ import { readSource, sourceFiles } from "./source-files"
 
 /*
  * The design guide's rules a machine can check (docs/design-system.md, "How
- * things look"): colour only through tokens, shadows only the four shadow
+ * things look"): colour only through tokens, shadows only the shadow
  * tokens, and no italic (Unknown has one mark, never an italic placeholder);
  * in our own parts, weight only through a type-ui-* style and radius only on
  * the scale ("Type"; "Space, size, radius, depth"); a duration only on the
@@ -28,7 +28,7 @@ const RULES: { rule: string; pattern: RegExp; oursOnly?: true }[] = [
     pattern: /\[#[0-9a-fA-F]{3,8}\]/,
   },
   {
-    rule: "a stock shadow (use shadow-panel, -popover, -map-control or -focus-ring)",
+    rule: "a stock shadow (use shadow-panel, -popover, -map-control, -float or -focus-ring)",
     pattern: /\bshadow-(?:2xs|xs|sm|md|lg|xl|2xl)\b/,
   },
   { rule: "italic (Unknown has one mark)", pattern: /\bitalic\b/ },
@@ -39,9 +39,9 @@ const RULES: { rule: string; pattern: RegExp; oursOnly?: true }[] = [
     oursOnly: true,
   },
   {
-    rule: "a radius off the scale (rounded-sm, -md, -lg, -xl or -full)",
+    rule: "a radius off the scale (rounded-sm, -md, -lg, -xl, -2xl or -full)",
     pattern:
-      /\brounded(?:-(?:t|r|b|l|s|e|tl|tr|br|bl|ss|se|es|ee))?-(?:xs|2xl|3xl|4xl|\[[^\]]*\])/,
+      /\brounded(?:-(?:t|r|b|l|s|e|tl|tr|br|bl|ss|se|es|ee))?-(?:xs|3xl|4xl|\[[^\]]*\])/,
     oursOnly: true,
   },
   {
@@ -61,9 +61,6 @@ const ALLOWED: Record<string, string> = {
   // The pressed pill of the scope switch; no shadow token fits a pill on a
   // track, and section 35 means to replace the switch.
   "screens/studio/panels/scope-switch.tsx: shadow-sm": "replaced by section 35",
-  // The chat composer follows shadcn's AI Elements chat, radius included
-  // (workspace AGENTS.md, "Standard controls").
-  "components/composer.tsx: rounded-2xl": "AI Elements composer",
   // The sign-in load bar's leading edge: a 3 px bar, rounded to its height.
   "screens/sign-in/sign-in-screen.tsx: rounded-r-xs": "load bar edge",
   // shadcn's date-picker pattern: an outline Button set back to normal weight so

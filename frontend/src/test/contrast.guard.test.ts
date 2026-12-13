@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest"
 
-import { readSource } from "./source-files"
+import { readSource, sourceFiles } from "./source-files"
 
 /*
- * A control's edge and the focus ring need 3:1 against what they sit on
- * (WCAG 1.4.11 and 2.4.11; plan 008, 4.1). The tokens come from Figma, so a
- * value changed there and built here is checked here. Dividers (`border`) are
- * not controls and are left light on purpose.
+ * The focus ring needs 3:1 against what it sits on (WCAG 2.4.11), and small
+ * text 4.5:1 (WCAG 1.4.3). The tokens come from Figma, so a value changed
+ * there and built here is checked here. Fields are filled (`--input` is the
+ * fill), so their edge is not a control edge; the focus ring is. Dividers
+ * (`border`) are not controls and are left light on purpose.
  */
 
-const CONTROL_EDGES = ["--input", "--ring"]
+const CONTROL_EDGES = ["--ring"]
 const SURFACES = ["--background", "--sidebar", "--muted", "--card", "--popover"]
 
 function tokens(css: string): Map<string, string> {
@@ -45,7 +46,7 @@ function contrast(fg: string, bg: string): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }
 
-describe("control edges and the focus ring", () => {
+describe("the focus ring", () => {
   const values = tokens(readSource("styles/tokens.css"))
 
   for (const edge of CONTROL_EDGES) {
@@ -63,5 +64,54 @@ describe("control edges and the focus ring", () => {
   it("fails the old focus ring and input edge (planted)", () => {
     expect(contrast("#89c7d8a6", "#ffffff")).toBeLessThan(3)
     expect(contrast("#bccbd7", "#ffffff")).toBeLessThan(3)
+  })
+})
+
+/* Where muted text is read: white, the band, a field's fill, the blue tint. */
+const TEXT_SURFACES = ["--background", "--band", "--input", "--primary-subtle"]
+
+describe("small text", () => {
+  const values = tokens(readSource("styles/tokens.css"))
+  const ratio = (fg: string, bg: string) => {
+    expect(values.get(fg), `${fg} in tokens.css`).toBeDefined()
+    expect(values.get(bg), `${bg} in tokens.css`).toBeDefined()
+    return contrast(values.get(fg)!, values.get(bg)!)
+  }
+
+  for (const surface of TEXT_SURFACES) {
+    it(`muted text is at least 4.5:1 on ${surface}`, () => {
+      expect(ratio("--muted-foreground", surface)).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+
+  it("the word Unknown is at least 4.5:1 on white", () => {
+    expect(
+      ratio("--state-unknown-foreground", "--background")
+    ).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it("fails the lighter muted the issue suggested, on a field (planted)", () => {
+    expect(contrast("#5f7388", "#edf2f6")).toBeLessThan(4.5)
+  })
+
+  /*
+   * Unknown is 4.5:1 on white only, 4.19 on the band: it is never text on a
+   * band. A line that sets both is caught here.
+   */
+  it("never sets the word Unknown on the band", () => {
+    const UNKNOWN_TEXT = /\btext-state-unknown(?:-foreground)?\b/
+    const BAND = /\bbg-(?:band|muted|statusbar)\b/
+    const found = sourceFiles()
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .flatMap((file) =>
+        readSource(file)
+          .split("\n")
+          .flatMap((line, i) =>
+            UNKNOWN_TEXT.test(line) && BAND.test(line)
+              ? [`${file}:${i + 1}`]
+              : []
+          )
+      )
+    expect(found).toEqual([])
   })
 })

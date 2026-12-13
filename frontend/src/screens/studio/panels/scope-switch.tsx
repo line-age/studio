@@ -35,7 +35,7 @@ export function ScopeSwitch() {
         <ToggleGroupItem
           key={value}
           value={value}
-          className="h-full flex-1 rounded-md border border-transparent px-1.5 text-foreground/70 hover:bg-transparent hover:text-foreground active:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm aria-pressed:active:bg-background"
+          className="h-full flex-1 rounded-md border border-transparent px-1.5 text-muted-foreground hover:bg-transparent hover:text-foreground active:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm aria-pressed:active:bg-background"
         >
           {labels[value].label}
         </ToggleGroupItem>
