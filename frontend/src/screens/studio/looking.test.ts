@@ -13,7 +13,7 @@ describe("lookingOf", () => {
   it("says how many are selected, the switch and nothing else by default", () => {
     expect(lookingOf(state(), testNetwork(), null)).toEqual({
       selected: 0,
-      scope: "all",
+      chosen: "All sections",
       filters: [],
     })
   })
@@ -41,7 +41,7 @@ describe("lookingOf", () => {
     const looking = lookingOf(
       {
         ...state(),
-        scope: "unplaced",
+        chosen: { kind: "unplaced" },
         firstSeenEditions: ["ed-1931"],
         lengthFrom: 5,
         lengthTo: 50,
@@ -50,7 +50,7 @@ describe("lookingOf", () => {
       testNetwork(),
       null
     )
-    expect(looking.scope).toBe("unplaced")
+    expect(looking.chosen).toBe("Unplaced")
     expect(looking.query).toBe("alder")
     expect(looking.filters).toHaveLength(2)
     expect(looking.filters.join(" ")).toContain("1931 edition")

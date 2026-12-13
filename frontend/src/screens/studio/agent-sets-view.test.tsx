@@ -117,7 +117,9 @@ beforeEach(() => {
 describe("the Agent sets the view", () => {
   it("tells the Agent what the screen shows, in counts and words", async () => {
     const { user, box } = await open()
-    act(() => useStudio.setState({ scope: "unplaced", lengthFrom: 5 }))
+    act(() =>
+      useStudio.setState({ chosen: { kind: "unplaced" }, lengthFrom: 5 })
+    )
 
     await user.type(box, `${WORDS}{Enter}`)
 
@@ -127,7 +129,7 @@ describe("the Agent sets the view", () => {
     ]
     expect(question).toMatchObject({
       words: WORDS,
-      view: { selected: 0, scope: "unplaced" },
+      view: { selected: 0, chosen: "Unplaced" },
     })
     expect(question.view.filters).toHaveLength(1)
     expect(JSON.stringify(question.view)).not.toMatch(/s-\d/)

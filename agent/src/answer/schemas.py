@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.config import CITE_PAGE_READS, CITE_WEB_SEARCHES
 
-CONTRACT_VERSION = 3
+CONTRACT_VERSION = 4
 
 StatementKind = Literal[
     # The answer in the model's own words; every value in it was read this turn
@@ -116,7 +116,9 @@ class Action(_Strict):
     written to store; a change was made by Studio, as the person, before this is sent.
     fresh_start: drop the conversation's messages, keep what cite found.
     way: a way on under an answer (Figma section 34), by its id: the Agent answers with
-    the card that acts, a search card or a change card. Nothing is spent or written."""
+    the card that acts, a search card or a change card. Nothing is spent or written. Or,
+    with no id, a section's fact to search for (`section_id`, `attribute`): the search
+    card for it, as a way on to search would bring."""
 
     kind: Literal["propose", "search", "outcome", "fresh_start", "way"]
     # For propose: the finding's handle in this thread (F1).
@@ -130,6 +132,10 @@ class Action(_Strict):
     # For outcome: what came of it, and Studio's words for why when it failed.
     state: OutcomeState | None = None
     detail: str | None = None
+    # For way with no offer: a fact of a section to search for, pressed in Details on
+    # an Unknown fact. The answer is the search card, as for a way on.
+    section_id: str | None = None
+    attribute: str | None = None
 
 
 # Store's networks (`lineage_model.shapes.Network`). A question is read in one of them.
@@ -143,8 +149,16 @@ class Looking(_Strict):
     # How many sections are selected, and the rule that selected them when the chat did.
     selected: int = 0
     selected_by: str | None = None
-    # The switch above the list.
+    # The switch above the list, before the redesign. Still read, so a question from a
+    # tab opened before the deploy is not refused; Studio now sends `chosen`.
     scope: Literal["all", "pipelines", "unplaced"] | None = None
+    # What the left list chose, in Studio's words: "All sections", "Unplaced" or the
+    # pipeline's name.
+    chosen: str | None = None
+    # The fact the table groups by, in Studio's words ("First seen"); None for none.
+    grouped_by: str | None = None
+    # The pipelines the map does not draw, by name.
+    hidden: list[str] = Field(default_factory=list)
     # Each filter in force, as the Filters panel words it ("State: New York").
     filters: list[str] = Field(default_factory=list)
     # What is typed in the search box.
@@ -523,10 +537,26 @@ class FoundPart(_Strict):
     section_ids: list[str]
 
 
+# How a filter row compares, spelled as Studio's rows spell it (`FilterRow`).
+Comparison = Literal[
+    "is",
+    "is-not",
+    "any-of",
+    "contains",
+    "between",
+    "at-least",
+    "at-most",
+    "unknown",
+    "cited",
+    "proposal-waiting",
+]
+
+
 class Setting(_Strict):
-    """One part of a rule as a setting of Studio's Filters panel or its switch. The
-    closed list of what the chat may set there. `filter` None: Studio has no filter that
-    says this. Studio sets one only where its own count agrees with the found set."""
+    """One part of a rule as a filter row of Studio's, or as the setting of its Filters
+    panel it was before (`filter`, still sent and read for a thread kept from version
+    3). `fact` None: no row says this, and `kept` says why in Studio's words. Studio
+    sets a row only where its own count agrees with the found set."""
 
     words: str
     filter: (
@@ -547,8 +577,18 @@ class Setting(_Strict):
     # as store spells it.
     value: str | None = None
     # first_shown: years of the map, either end open. length: km, either end open.
+    # For a row: the number or year compared.
     low: float | None = None
     high: float | None = None
+    # The row: the fact by the catalogue's key ("owner", "state", "first_seen",
+    # "length", "*" for any fact), how it compares and the words it compares with.
+    fact: str | None = None
+    comparison: Comparison | None = None
+    values: list[str] = Field(default_factory=list)
+    # The row sits in the "Any of these" group.
+    any_group: bool = False
+    # Why no row says this part ("Studio has no filter for a known value").
+    kept: str | None = None
 
 
 class Fit(_Strict):
@@ -578,6 +618,32 @@ class Look(_Strict):
     said: str | None = None
 
 
+# The map's colours for a pipeline: the palette leaves out the state colours and the
+# selection's blue.
+PipelineColour = Literal["teal", "slate", "brown", "pink", "olive", "navy"]
+
+
+class Choose(_Strict):
+    """What the left list shows: every section, those in no pipeline, or a pipeline,
+    by id when attached or by the person's words for it, which Studio finds by name."""
+
+    kind: Literal["all", "unplaced", "pipeline"]
+    pipeline_id: str | None = None
+    named: str | None = None
+
+
+class Style(_Strict):
+    """How the map draws one pipeline: its colour, shown or hidden, its name on its
+    lines. Only the parts given change. The pipeline is the attached one, by id, or
+    the person's words for it."""
+
+    pipeline_id: str | None = None
+    named: str | None = None
+    colour: PipelineColour | None = None
+    hidden: bool | None = None
+    label: bool | None = None
+
+
 class ViewChange(_Strict):
     """A change to the view, for Studio to make as a click would. Nothing in store
     changes. The sections are the set a rule found across the network; Studio selects
@@ -604,6 +670,12 @@ class ViewChange(_Strict):
     # Each part of the rule, in order, as a filter or as none.
     settings: list[Setting] = Field(default_factory=list)
     look: Look | None = None
+    # What the left list shows.
+    choose: Choose | None = None
+    # The fact the table groups by, by the catalogue's key ("state"); "none" for no
+    # grouping.
+    group: str | None = None
+    style: Style | None = None
 
 
 class WayOn(_Strict):

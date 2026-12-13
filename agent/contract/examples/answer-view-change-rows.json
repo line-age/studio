@@ -1,0 +1,69 @@
+{
+  "version": 4,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "view_change",
+      "text": "Found 2 sections whose owner contains \"Gas\", for Studio to set its filters to.",
+      "refs": [],
+      "attribute": null,
+      "request": null,
+      "rule": null,
+      "finding": null,
+      "pipeline": null,
+      "edit": null,
+      "change": null,
+      "search": null,
+      "view": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "told": true,
+        "select": null,
+        "section_ids": [
+          "00000000-0000-4000-8000-000000000001",
+          "00000000-0000-4000-8000-000000000002"
+        ],
+        "rule": "whose owner contains \"Gas\"",
+        "cut_short": false,
+        "parts": [],
+        "fit": null,
+        "filter": "set",
+        "settings": [
+          {
+            "words": "whose owner contains \"Gas\"",
+            "filter": null,
+            "value": null,
+            "low": null,
+            "high": null,
+            "fact": "owner",
+            "comparison": "contains",
+            "values": [
+              "Gas"
+            ],
+            "any_group": false,
+            "kept": null
+          },
+          {
+            "words": "with a diameter of at least 20 in",
+            "filter": null,
+            "value": null,
+            "low": 20,
+            "high": null,
+            "fact": "diameter",
+            "comparison": "at-least",
+            "values": [],
+            "any_group": false,
+            "kept": null
+          }
+        ],
+        "look": null,
+        "choose": null,
+        "group": null,
+        "style": null
+      },
+      "queries": [],
+      "way": [],
+      "note": null
+    }
+  ],
+  "carried": []
+}

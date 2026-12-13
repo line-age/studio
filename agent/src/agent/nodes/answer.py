@@ -323,6 +323,15 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
         return finish(Answer(statements=[view_flow.look(question, intent)]), message, [], seen)
     if intent is not None and intent.kind == "clear":
         return finish(Answer(statements=[view_flow.clear()]), message, [], seen)
+    if intent is not None and intent.kind in ("choose", "group", "style"):
+        statement = (
+            view_flow.choose(question, intent)
+            if intent.kind == "choose"
+            else view_flow.group(intent)
+            if intent.kind == "group"
+            else view_flow.style(question, intent)
+        )
+        return finish(Answer(statements=[statement]), message, [], seen)
     if intent is None and (
         change_flow.sounds_like_a_change(question.words)
         or view_flow.changes_the_data(question.words)

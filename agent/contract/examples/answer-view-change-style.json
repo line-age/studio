@@ -1,0 +1,45 @@
+{
+  "version": 4,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "view_change",
+      "text": "Told Studio to colour \"Sample trunk\" teal on the map.",
+      "refs": [],
+      "attribute": null,
+      "request": null,
+      "rule": null,
+      "finding": null,
+      "pipeline": null,
+      "edit": null,
+      "change": null,
+      "search": null,
+      "view": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "told": true,
+        "select": null,
+        "section_ids": [],
+        "rule": "",
+        "cut_short": false,
+        "parts": [],
+        "fit": null,
+        "filter": null,
+        "settings": [],
+        "look": null,
+        "choose": null,
+        "group": null,
+        "style": {
+          "pipeline_id": null,
+          "named": "Sample trunk",
+          "colour": "teal",
+          "hidden": null,
+          "label": null
+        }
+      },
+      "queries": [],
+      "way": [],
+      "note": null
+    }
+  ],
+  "carried": []
+}

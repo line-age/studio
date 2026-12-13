@@ -690,3 +690,167 @@ def test_the_filters_panel_is_opened_with_no_model(world):
 
     look, text = look_of(answer)
     assert look.what == "filters" and text == "Opened the Filters panel."
+
+
+# Choosing, grouping and styling (the redesign, contract version 4) ----------------------
+
+
+@pytest.mark.parametrize(
+    ("words", "group"),
+    [
+        ("Group by state", "state"),
+        ("please group the table by first seen", "first_seen"),
+        ("Group by who traced them", "traced_by"),
+        ("Ungroup", "none"),
+        ("Stop grouping", "none"),
+    ],
+)
+def test_grouping_is_read_by_code_with_no_model_call(world, words, group):
+    answer, _, _ = ask(world, scripted(), words)
+
+    [statement] = answer.statements
+    assert statement.kind == "view_change"
+    assert (statement.view.told, statement.view.group) == (True, group)
+    assert statement.view.section_ids == []
+
+
+def test_a_fact_the_table_cannot_group_by_gets_the_fixed_line(world):
+    answer, _, _ = ask(world, scripted(), "Group by colour of the pipe")
+
+    assert [(s.kind, s.text) for s in answer.statements] == [
+        ("refusal", view_flow.LINES["no_group"])
+    ]
+
+
+@pytest.mark.parametrize(
+    ("words", "kind", "named"),
+    [
+        ("Show unplaced", "unplaced", None),
+        ("Choose all sections", "all", None),
+        ("Choose the pipeline Sample trunk", "pipeline", "Sample trunk"),
+    ],
+)
+def test_choosing_in_the_left_list_is_read_by_code(world, words, kind, named):
+    answer, _, _ = ask(world, scripted(), words)
+
+    [statement] = answer.statements
+    assert statement.view.choose is not None
+    assert (statement.view.choose.kind, statement.view.choose.named) == (kind, named)
+    # A choice never touches the selection.
+    assert statement.view.select is None
+
+
+def test_pick_out_still_selects():
+    intent = read_intent("pick out the sections in Ohio")
+    assert intent is not None and intent.kind == "replace"
+
+
+@pytest.mark.parametrize(
+    ("words", "colour", "hidden", "label"),
+    [
+        ("Colour Sample trunk teal", "teal", None, None),
+        ("hide the pipeline Sample trunk on the map", None, True, None),
+        ("Show Sample trunk on the map again", None, False, None),
+        ("Label Sample trunk on the map", None, None, True),
+        ("Remove the label of Sample trunk", None, None, False),
+    ],
+)
+def test_styling_a_pipeline_is_read_by_code(world, words, colour, hidden, label):
+    answer, _, _ = ask(world, scripted(), words)
+
+    [statement] = answer.statements
+    style = statement.view.style
+    assert style is not None and style.named == "Sample trunk"
+    assert (style.colour, style.hidden, style.label) == (colour, hidden, label)
+
+
+def test_a_colour_outside_the_palette_gets_the_fixed_line(world):
+    answer, _, _ = ask(world, scripted(), "Colour Sample trunk red")
+
+    assert [(s.kind, s.text) for s in answer.statements] == [
+        ("refusal", view_flow.LINES["no_colour"])
+    ]
+
+
+def test_styling_with_nothing_attached_or_named_asks_which(world):
+    answer, _, _ = ask(world, scripted(), "Hide this")
+
+    assert [(s.kind, s.text) for s in answer.statements] == [
+        ("refusal", view_flow.LINES["no_pipeline"])
+    ]
+
+
+def test_a_rule_on_an_attribute_comes_as_its_filter_row(world):
+    model = scripted(
+        [
+            (
+                "find_sections",
+                {"where": [{"attribute": "owner", "comparison": "contains", "value": "Gas"}]},
+            )
+        ],
+        WORKED_OUT,
+    )
+
+    answer, _, _ = ask(world, model, "Filter to sections whose owner contains Gas")
+
+    [setting] = answer.statements[0].view.settings
+    assert (setting.fact, setting.comparison, setting.values) == ("owner", "contains", ["Gas"])
+
+
+def test_a_filter_of_the_panel_comes_with_its_row_too(world):
+    model = scripted([("find_sections", {"state": "Oklahoma", "in_pipeline": False})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "Filter to sections in Oklahoma in no pipeline")
+
+    state, unplaced = answer.statements[0].view.settings
+    assert (state.fact, state.comparison, state.values) == ("state", "is", ["Oklahoma"])
+    assert unplaced.fact is None and unplaced.kept
+
+
+def test_a_kept_version_3_answer_with_a_company_filter_still_reads():
+    old = {
+        "version": 3,
+        "checked": True,
+        "statements": [
+            {
+                "kind": "view_change",
+                "text": "Found 1 section whose owner is Sample Gas, for Studio to set its filters to.",
+                "view": {
+                    "id": "v1",
+                    "told": True,
+                    "section_ids": ["s1"],
+                    "filter": "set",
+                    "settings": [
+                        {
+                            "words": "whose owner is Sample Gas",
+                            "filter": "company",
+                            "value": "Sample Gas",
+                        }
+                    ],
+                },
+            }
+        ],
+    }
+    answer = Answer.model_validate(old)
+    assert answer.statements[0].view.settings[0].filter == "company"
+
+
+@pytest.mark.parametrize(
+    "view",
+    [
+        {"selected": 0, "chosen": "Unplaced", "grouped_by": "State", "hidden": ["Sample trunk"]},
+        {"selected": 0, "scope": "pipelines", "filters": ["State: Ohio"]},
+    ],
+)
+def test_the_view_is_read_with_chosen_and_with_the_old_scope(view):
+    from src.answer.schemas import Question
+
+    question = Question.model_validate({"words": "what am I looking at", "view": view})
+    intent = read_intent("what am I looking at")
+    assert intent is not None
+    said = view_flow.look(question, intent)
+
+    assert said.view.look.said
+    if "chosen" in view:
+        assert "The list shows Unplaced." in said.text
+        assert "grouped by State" in said.text

@@ -199,6 +199,9 @@ def way(deps: Deps, state: AgentState) -> Json:
     seen = len(state["messages"])
     cite_state = dict(object_in(state, "cite"))
     kept = object_in(cite_state, "ways").get(action.offer or "")
+    if kept is None and action.offer is None and action.section_id and action.attribute:
+        # Search pressed on an Unknown fact in Studio's Details: a way on to search.
+        kept = {"kind": "search", "section_id": action.section_id, "attribute": action.attribute}
 
     def say(statement: Statement) -> Json:
         return {**finish(Answer(statements=[statement]), message, [], seen), "cite": cite_state}
@@ -224,8 +227,16 @@ def way(deps: Deps, state: AgentState) -> Json:
         )
     if deps.cite is None:
         return say(Statement(kind="refusal", text=cite_flow.CITE_LINES["search_off"]))
-    if cite_network(section.get("network")) is None:
+    searched = cite_network(section.get("network"))
+    if searched is None:
         return say(Statement(kind="refusal", text=cite_flow.CITE_LINES["network_not_searched"]))
+    if kept["attribute"] not in searched.facts:
+        what = str(kept["attribute"]).replace("_", " ")
+        return say(
+            Statement(
+                kind="refusal", text=cite_flow.CITE_LINES["not_implemented"].format(what=what)
+            )
+        )
     attributes = [kept["attribute"]]
     places = towns_along(route_lines(section))
     if not places:

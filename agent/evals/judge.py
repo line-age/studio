@@ -938,6 +938,9 @@ def _view_problems(where: str, statement: dict[str, Any], world: dict[str, Any])
         expected = _looked_line(look)
     elif view.get("filter") == "clear":
         expected = "Told Studio to clear the filters."
+    elif view.get("choose") or view.get("group") or view.get("style"):
+        # Choosing, grouping and styling are code's lines from the person's words.
+        expected = text if re.match(r"^Told Studio to .+\.$", text) else "Told Studio to ..."
     elif fit and not ids:
         place = fit.get("place") or (
             "the selection" if fit.get("selection") else "what is attached"
