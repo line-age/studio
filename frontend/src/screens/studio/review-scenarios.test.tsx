@@ -187,8 +187,9 @@ describe("reviewing", () => {
     await user.click(bar.getByRole("button", { name: "Ask the Agent" }))
 
     const agent = screen.getByRole("complementary", { name: "Agent" })
-    expect(within(agent).getByText("North line")).toBeVisible()
-    expect(within(agent).getByText("South line")).toBeVisible()
+    // Each pipeline is one chip, whole.
+    expect(within(agent).getByText("North line · whole pipeline")).toBeVisible()
+    expect(within(agent).getByText("South line · whole pipeline")).toBeVisible()
     expect(
       within(agent).getByRole("textbox", { name: "Message to the Agent" })
     ).toHaveFocus()
