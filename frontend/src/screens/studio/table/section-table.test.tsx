@@ -227,7 +227,10 @@ describe("the table", { timeout: 30_000 }, () => {
     const { table } = await openTable()
     const cells = within(table.getAllByRole("row").at(-1) ?? document.body)
       .getAllByRole("cell")
-      .map((cell: HTMLElement) => cell.textContent)
+      // What shows, without what a click on an Unknown count says to a screen reader.
+      .map((cell: HTMLElement) =>
+        (cell.textContent ?? "").replace(/, show only .*$/, "")
+      )
     // Row number, Section, Code, Pipeline, Owner, Operator, Diameter, First seen.
     expect(cells.slice(0, 8)).toEqual([
       "",
@@ -246,7 +249,7 @@ describe("the table", { timeout: 30_000 }, () => {
     const { user, table } = await openTable()
     await user.click(
       table.getByRole("button", {
-        name: /^3 Unknown,? show only the 3 sections whose Diameter is Unknown$/,
+        name: /^3 Unknown ?, show only the 3 sections whose Diameter is Unknown$/,
       })
     )
     expect(table.getByText("3 of 5")).toBeVisible()

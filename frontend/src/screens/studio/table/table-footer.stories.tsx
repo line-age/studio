@@ -48,7 +48,7 @@ export const Default: Story = {
     await expect(canvas.getByText("Sum: 164 km")).toBeVisible()
     await userEvent.click(
       canvas.getByRole("button", {
-        name: /^2 Unknown,? show only the 2 sections whose Owner is Unknown$/,
+        name: /^2 Unknown ?, show only the 2 sections whose Owner is Unknown$/,
       })
     )
     const owner = args.sums[2]

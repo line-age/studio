@@ -58,19 +58,14 @@ export const Sorted: Story = {
   },
 }
 
-/** Too narrow for its name: focus shows the whole name in a tooltip. */
+/**
+ * Too narrow for its name: it is cut short, and pointing at it or keyboard
+ * focus shows it whole in a tooltip. Hover in a story is flaky (see
+ * WarningMark), so the tooltip is tested in `head-cell.test.tsx`.
+ */
 export const CutShort: Story = {
   name: "Cut short",
   args: { label: "First seen", type: "number", width: 70 },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.tab()
-    await expect(
-      canvas.getByRole("button", { name: "First seen" })
-    ).toHaveFocus()
-    await expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      "First seen"
-    )
-  },
 }
 
 /** Its right edge: the arrow keys make the column wider or narrower. */
