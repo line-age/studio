@@ -21,9 +21,9 @@
       "collection": "Color",
       "name": "foreground",
       "type": "COLOR",
-      "value": "#374b5e",
+      "value": "#39495a",
       "css": "--foreground",
-      "from": "Color/text/body"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
@@ -37,9 +37,9 @@
       "collection": "Color",
       "name": "card-foreground",
       "type": "COLOR",
-      "value": "#374b5e",
+      "value": "#39495a",
       "css": "--card-foreground",
-      "from": "Color/text/body"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
@@ -53,17 +53,17 @@
       "collection": "Color",
       "name": "popover-foreground",
       "type": "COLOR",
-      "value": "#374b5e",
+      "value": "#39495a",
       "css": "--popover-foreground",
-      "from": "Color/text/body"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "primary",
       "type": "COLOR",
-      "value": "#0e58ff",
+      "value": "#2463df",
       "css": "--primary",
-      "from": "Color/accent/default"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
@@ -77,153 +77,153 @@
       "collection": "Color",
       "name": "primary-hover",
       "type": "COLOR",
-      "value": "#0f38bf",
+      "value": "#134ec1",
       "css": "--primary-hover",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "secondary",
       "type": "COLOR",
-      "value": "#f1f4f8",
+      "value": "#e9f1f9",
       "css": "--secondary",
-      "from": "Color/surface/hover"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "secondary-foreground",
       "type": "COLOR",
-      "value": "#374b5e",
+      "value": "#39495a",
       "css": "--secondary-foreground",
-      "from": "Color/text/body"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "secondary-hover",
       "type": "COLOR",
-      "value": "#d3dde3",
+      "value": "#dee5ee",
       "css": "--secondary-hover",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "muted",
       "type": "COLOR",
-      "value": "#f4f7fa",
+      "value": "#f2f7fd",
       "css": "--muted",
-      "from": "Color/surface/band"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "muted-foreground",
       "type": "COLOR",
-      "value": "#5a6e83",
+      "value": "#57687a",
       "css": "--muted-foreground",
-      "from": "Color/text/muted, darkened from #7c91a5 to 4.5:1 on every surface (owner, 2026-12-13)"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "accent",
       "type": "COLOR",
-      "value": "#f1f4f8",
+      "value": "#e9f1f9",
       "css": "--accent",
-      "from": "Color/surface/hover"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "accent-foreground",
       "type": "COLOR",
-      "value": "#242c38",
+      "value": "#1b2835",
       "css": "--accent-foreground",
-      "from": "Color/text/strong"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "selected",
       "type": "COLOR",
-      "value": "#e7eeff",
+      "value": "#e7f1ff",
       "css": "--selected",
-      "from": "Color/accent/subtle"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "selected-foreground",
       "type": "COLOR",
-      "value": "#242c38",
+      "value": "#1b2835",
       "css": "--selected-foreground",
-      "from": "Color/text/strong"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "border",
       "type": "COLOR",
-      "value": "#d3dce4",
+      "value": "#cfdbe7",
       "css": "--border",
-      "from": "Color/border/default"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "border-subtle",
       "type": "COLOR",
-      "value": "#e9ecef",
+      "value": "#e3eaf3",
       "css": "--border-subtle",
-      "from": "Color/border/subtle"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "input",
       "type": "COLOR",
-      "value": "#edf2f6",
+      "value": "#e9f1f9",
       "css": "--input",
-      "from": "Color/surface/input"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "input-focus",
       "type": "COLOR",
-      "value": "#617889",
+      "value": "#627486",
       "css": "--input-focus",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "ring",
       "type": "COLOR",
-      "value": "#0e58ff",
+      "value": "#2463df",
       "css": "--ring",
-      "from": "Color/accent/default"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "link",
       "type": "COLOR",
-      "value": "#0e58ff",
+      "value": "#2463df",
       "css": "--link",
-      "from": "Color/accent/default"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "strong-foreground",
       "type": "COLOR",
-      "value": "#242c38",
+      "value": "#1b2835",
       "css": "--strong-foreground",
-      "from": "Color/text/strong"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "disabled-foreground",
       "type": "COLOR",
-      "value": "#91a5b4bf",
+      "value": "#b8c6d4bf",
       "css": "--disabled-foreground",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "disabled-foreground-strong",
       "type": "COLOR",
-      "value": "#0e212740",
+      "value": "#0a1a2840",
       "css": "--disabled-foreground-strong",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
@@ -237,33 +237,33 @@
       "collection": "Color",
       "name": "sidebar-foreground",
       "type": "COLOR",
-      "value": "#374b5e",
+      "value": "#39495a",
       "css": "--sidebar-foreground",
-      "from": "Color/text/body"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "sidebar-accent",
       "type": "COLOR",
-      "value": "#f1f4f8",
+      "value": "#e9f1f9",
       "css": "--sidebar-accent",
-      "from": "Color/surface/hover"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "sidebar-border",
       "type": "COLOR",
-      "value": "#d3dce4",
+      "value": "#cfdbe7",
       "css": "--sidebar-border",
-      "from": "Color/border/default"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "topbar",
       "type": "COLOR",
-      "value": "#0e2127",
+      "value": "#0a1a28",
       "css": "--topbar",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
@@ -285,9 +285,9 @@
       "collection": "Color",
       "name": "statusbar",
       "type": "COLOR",
-      "value": "#f4f7fa",
+      "value": "#f2f7fd",
       "css": "--statusbar",
-      "from": "Color/surface/band"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
@@ -413,33 +413,33 @@
       "collection": "Color",
       "name": "primary-subtle",
       "type": "COLOR",
-      "value": "#e7eeff",
+      "value": "#e7f1ff",
       "css": "--primary-subtle",
-      "from": "Color/accent/subtle"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "map/basemap",
       "type": "COLOR",
-      "value": "#eef1f4",
+      "value": "#ebeff4",
       "css": "--map-basemap",
-      "from": "Color/surface/map"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "map/line",
       "type": "COLOR",
-      "value": "#0e2127",
+      "value": "#192a3c",
       "css": "--map-line",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "map/ghost",
       "type": "COLOR",
-      "value": "#617889",
+      "value": "#627486",
       "css": "--map-ghost",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
@@ -453,17 +453,17 @@
       "collection": "Color",
       "name": "map/proposed",
       "type": "COLOR",
-      "value": "#0e2127",
+      "value": "#192a3c",
       "css": "--map-proposed",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "map/selected",
       "type": "COLOR",
-      "value": "#0e58ff",
+      "value": "#2463df",
       "css": "--map-selected",
-      "from": "Color/accent/default"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
@@ -485,17 +485,17 @@
       "collection": "Color",
       "name": "map/pin-foreground",
       "type": "COLOR",
-      "value": "#0e2127",
+      "value": "#192a3c",
       "css": "--map-pin-foreground",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Scale",
       "name": "radius/sm",
       "type": "FLOAT",
-      "value": 3.5,
+      "value": 4,
       "css": "--radius-sm",
-      "from": "Scale/radius/xs"
+      "from": "Lineage scale: 4, 6, 8, 12, 16 (2026-12-13)"
     },
     {
       "collection": "Scale",
@@ -503,23 +503,23 @@
       "type": "FLOAT",
       "value": 6,
       "css": "--radius-md",
-      "from": "Scale/radius/sm"
+      "from": "Lineage scale: 4, 6, 8, 12, 16 (2026-12-13)"
     },
     {
       "collection": "Scale",
       "name": "radius/lg",
       "type": "FLOAT",
-      "value": 7,
+      "value": 8,
       "css": "--radius-lg",
-      "from": "Scale/radius/md"
+      "from": "Lineage scale: 4, 6, 8, 12, 16 (2026-12-13)"
     },
     {
       "collection": "Scale",
       "name": "radius/xl",
       "type": "FLOAT",
-      "value": 10.5,
+      "value": 12,
       "css": "--radius-xl",
-      "from": "Scale/radius/lg"
+      "from": "Lineage scale: 4, 6, 8, 12, 16 (2026-12-13)"
     },
     {
       "collection": "Scale",
@@ -717,17 +717,17 @@
       "collection": "Color",
       "name": "primary-pressed",
       "type": "COLOR",
-      "value": "#0b2a91",
+      "value": "#093da1",
       "css": "--primary-pressed",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "secondary-pressed",
       "type": "COLOR",
-      "value": "#bccbd7",
+      "value": "#c7d2de",
       "css": "--secondary-pressed",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
@@ -765,65 +765,65 @@
       "collection": "Color",
       "name": "selected-hover",
       "type": "COLOR",
-      "value": "#edf2fd",
+      "value": "#ddeaff",
       "css": "--selected-hover",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "overlay",
       "type": "COLOR",
-      "value": "#0e212766",
+      "value": "#0a1a2866",
       "css": "--overlay",
-      "from": "kept: no redesign variable yet"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Scale",
       "name": "radius/2xl",
       "type": "FLOAT",
-      "value": 14,
+      "value": 16,
       "css": "--radius-2xl",
-      "from": "Scale/radius/pill"
+      "from": "Lineage scale: 4, 6, 8, 12, 16 (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "band",
       "type": "COLOR",
-      "value": "#f4f7fa",
+      "value": "#f2f7fd",
       "css": "--band",
-      "from": "Color/surface/band"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "hover",
       "type": "COLOR",
-      "value": "#f1f4f8",
+      "value": "#e9f1f9",
       "css": "--hover",
-      "from": "Color/surface/hover"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "off-foreground",
       "type": "COLOR",
-      "value": "#b6c6d6",
+      "value": "#b8c6d4",
       "css": "--off-foreground",
-      "from": "Color/text/off"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "dark",
       "type": "COLOR",
-      "value": "#0e101a",
+      "value": "#06131e",
       "css": "--dark",
-      "from": "Color/dark/default"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "dark-raised",
       "type": "COLOR",
-      "value": "#242c38",
+      "value": "#1d2d3c",
       "css": "--dark-raised",
-      "from": "Color/dark/raised"
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
@@ -1097,7 +1097,7 @@
       "name": "shadow/panel",
       "layers": [
         {
-          "color": "#0e21271a",
+          "color": "#0a1a281a",
           "x": 0,
           "y": 2,
           "blur": 10,
@@ -1109,7 +1109,7 @@
       "name": "shadow/popover",
       "layers": [
         {
-          "color": "#0e212740",
+          "color": "#0a1a2840",
           "x": 0,
           "y": 2,
           "blur": 10,
@@ -1133,7 +1133,7 @@
       "name": "focus/ring",
       "layers": [
         {
-          "color": "#3c9bb5",
+          "color": "#2463df",
           "x": 0,
           "y": 0,
           "blur": 0,
@@ -1145,7 +1145,7 @@
       "name": "shadow/float",
       "layers": [
         {
-          "color": "#0d0f1a24",
+          "color": "#0a1a2824",
           "x": 0,
           "y": 6,
           "blur": 18,

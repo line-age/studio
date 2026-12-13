@@ -45,9 +45,10 @@ export const SelectInHand: Story = {
       name: "Comment: not built yet",
     })
     await userEvent.hover(comment)
-    await expect(
-      await screen.findByText("Comment: not built yet")
-    ).toBeVisible()
+    // Once its fade in has run: at its start it is still transparent.
+    await waitFor(() =>
+      expect(screen.getByText("Comment: not built yet")).toBeVisible()
+    )
     // Not washed out: the same colour as the chevron beside the tool.
     await expect(getComputedStyle(comment).color).toBe(
       getComputedStyle(canvas.getByRole("button", { name: "Change the tool" }))

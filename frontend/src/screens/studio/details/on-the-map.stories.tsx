@@ -63,6 +63,11 @@ export const ChosenAndFocused: Story = {
   name: "Chosen and focused",
   args: { color: "#0d9488" },
   play: async ({ canvas, userEvent }) => {
+    // The group's fold button first, then the colours.
+    await userEvent.tab()
+    await expect(
+      canvas.getByRole("button", { name: "On the map" })
+    ).toHaveFocus()
     await userEvent.tab()
     await expect(canvas.getByRole("radio", { name: "None" })).toHaveFocus()
     await expect(canvas.getByRole("radio", { name: "Teal" })).toHaveAttribute(

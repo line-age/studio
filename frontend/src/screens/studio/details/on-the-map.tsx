@@ -1,5 +1,7 @@
 import { useId } from "react"
 
+import { GroupHead } from "./group-head"
+
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
@@ -32,14 +34,8 @@ export function OnTheMap({
 }) {
   const id = useId()
   return (
-    <section aria-labelledby={`${id}-head`} className="flex flex-col">
-      <h3
-        id={`${id}-head`}
-        className="px-3 py-2 type-micro-strong text-muted-foreground"
-      >
-        On the map
-      </h3>
-      <div className="flex min-h-6 items-center gap-2 px-3 py-1">
+    <GroupHead title="On the map">
+      <div className="flex min-h-6 items-center gap-2 py-1">
         <span
           id={`${id}-colour`}
           className="w-20 shrink-0 type-meta text-muted-foreground"
@@ -67,7 +63,7 @@ export function OnTheMap({
           ))}
         </div>
       </div>
-      <label className="flex min-h-6 items-center gap-2 px-3 py-1">
+      <label className="flex min-h-6 items-center gap-2 py-1">
         <span className="w-20 shrink-0 type-meta text-muted-foreground">
           Label
         </span>
@@ -76,7 +72,7 @@ export function OnTheMap({
           {label ? "Name along the line" : "No name"}
         </span>
       </label>
-      <label className="flex min-h-6 items-center gap-2 px-3 py-1">
+      <label className="flex min-h-6 items-center gap-2 py-1">
         <span className="w-20 shrink-0 type-meta text-muted-foreground">
           Lines
         </span>
@@ -85,7 +81,7 @@ export function OnTheMap({
           {shown ? "Shown" : "Hidden"}
         </span>
       </label>
-    </section>
+    </GroupHead>
   )
 }
 

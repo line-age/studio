@@ -9,40 +9,40 @@
 :root {
   /* Color: base */
   --background: #ffffff;
-  --foreground: #374b5e;
+  --foreground: #39495a;
   --card: #ffffff;
-  --card-foreground: #374b5e;
+  --card-foreground: #39495a;
   --popover: #ffffff;
-  --popover-foreground: #374b5e;
-  --primary: #0e58ff;
+  --popover-foreground: #39495a;
+  --primary: #2463df;
   --primary-foreground: #ffffff;
-  --primary-hover: #0f38bf;
-  --secondary: #f1f4f8;
-  --secondary-foreground: #374b5e;
-  --secondary-hover: #d3dde3;
-  --muted: #f4f7fa;
-  --muted-foreground: #5a6e83;
-  --accent: #f1f4f8;
-  --accent-foreground: #242c38;
-  --selected: #e7eeff;
-  --selected-foreground: #242c38;
-  --border: #d3dce4;
-  --border-subtle: #e9ecef;
-  --input: #edf2f6;
-  --input-focus: #617889;
-  --ring: #0e58ff;
-  --link: #0e58ff;
-  --strong-foreground: #242c38;
-  --disabled-foreground: #91a5b4bf;
-  --disabled-foreground-strong: #0e212740;
+  --primary-hover: #134ec1;
+  --secondary: #e9f1f9;
+  --secondary-foreground: #39495a;
+  --secondary-hover: #dee5ee;
+  --muted: #f2f7fd;
+  --muted-foreground: #57687a;
+  --accent: #e9f1f9;
+  --accent-foreground: #1b2835;
+  --selected: #e7f1ff;
+  --selected-foreground: #1b2835;
+  --border: #cfdbe7;
+  --border-subtle: #e3eaf3;
+  --input: #e9f1f9;
+  --input-focus: #627486;
+  --ring: #2463df;
+  --link: #2463df;
+  --strong-foreground: #1b2835;
+  --disabled-foreground: #b8c6d4bf;
+  --disabled-foreground-strong: #0a1a2840;
   --sidebar: #ffffff;
-  --sidebar-foreground: #374b5e;
-  --sidebar-accent: #f1f4f8;
-  --sidebar-border: #d3dce4;
-  --topbar: #0e2127;
+  --sidebar-foreground: #39495a;
+  --sidebar-accent: #e9f1f9;
+  --sidebar-border: #cfdbe7;
+  --topbar: #0a1a28;
   --topbar-foreground: #ffffff;
   --topbar-hover: #ffffff1a;
-  --statusbar: #f4f7fa;
+  --statusbar: #f2f7fd;
 
   /* Color: state */
   --state-ai: #7c3aed;
@@ -62,34 +62,34 @@
   --state-note-subtle: #fdf7e7;
 
   /* Color: base */
-  --primary-subtle: #e7eeff;
+  --primary-subtle: #e7f1ff;
 
   /* Color: map */
-  --map-basemap: #eef1f4;
-  --map-line: #0e2127;
-  --map-ghost: #617889;
+  --map-basemap: #ebeff4;
+  --map-line: #192a3c;
+  --map-ghost: #627486;
   --map-removed: #eb1414;
-  --map-proposed: #0e2127;
-  --map-selected: #0e58ff;
+  --map-proposed: #192a3c;
+  --map-selected: #2463df;
   --map-handle: #ffffff;
   --map-pin: #f3d844;
-  --map-pin-foreground: #0e2127;
+  --map-pin-foreground: #192a3c;
 
   /* Color: base */
   --destructive: #b60d18;
-  --primary-pressed: #0b2a91;
-  --secondary-pressed: #bccbd7;
+  --primary-pressed: #093da1;
+  --secondary-pressed: #c7d2de;
   --destructive-subtle: #b60d181a;
   --destructive-subtle-hover: #b60d1833;
   --destructive-subtle-pressed: #b60d184d;
   --topbar-pressed: #ffffff33;
-  --selected-hover: #edf2fd;
-  --overlay: #0e212766;
-  --band: #f4f7fa;
-  --hover: #f1f4f8;
-  --off-foreground: #b6c6d6;
-  --dark: #0e101a;
-  --dark-raised: #242c38;
+  --selected-hover: #ddeaff;
+  --overlay: #0a1a2866;
+  --band: #f2f7fd;
+  --hover: #e9f1f9;
+  --off-foreground: #b8c6d4;
+  --dark: #06131e;
+  --dark-raised: #1d2d3c;
 
   /* Color: state */
   --state-proposed: #7c3aed;
@@ -143,18 +143,18 @@
 
 /* Figma names that are also Tailwind theme keys, plus the shadow styles. */
 @theme static {
-  --radius-sm: 3.5px;
+  --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 7px;
-  --radius-xl: 10.5px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
   --radius-full: 9999px;
-  --radius-2xl: 14px;
+  --radius-2xl: 16px;
 
-  --shadow-panel: 0px 2px 10px 0px #0e21271a;
-  --shadow-popover: 0px 2px 10px 0px #0e212740;
+  --shadow-panel: 0px 2px 10px 0px #0a1a281a;
+  --shadow-popover: 0px 2px 10px 0px #0a1a2840;
   --shadow-map-control: 0px 0px 10px 2px #0000001a;
-  --shadow-focus-ring: 0px 0px 0px 3px #3c9bb5;
-  --shadow-float: 0px 6px 18px 0px #0d0f1a24;
+  --shadow-focus-ring: 0px 0px 0px 3px #2463df;
+  --shadow-float: 0px 6px 18px 0px #0a1a2824;
 }
 
 /* Tailwind utilities for the variables above: bg-primary, text-state-ai,

@@ -65,6 +65,12 @@ export default defineConfig(({ mode }) => {
         ].map((part) => `@base-ui/react/${part}`),
         "react-day-picker",
         "sonner",
+        // Found late otherwise, mid-run: Vite then reloads and a story file
+        // fails at random ("did not become ready", "failed to find the
+        // current suite").
+        "@tanstack/react-table",
+        "mapbox-gl",
+        "react-map-gl/mapbox",
       ],
     },
     server: {
