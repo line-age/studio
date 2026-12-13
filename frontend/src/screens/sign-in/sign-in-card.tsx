@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { Icon } from "@/components/icons/icon"
+import { AppMark } from "@/components/app-mark"
 import { cn } from "@/lib/utils"
 
 /**
@@ -33,7 +33,7 @@ export function SignInCard({
   return (
     <div className={cn("flex w-95 flex-col gap-4 rounded-xl p-6", className)}>
       <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <Icon name="section" className="size-[21.333px]" />
+        <AppMark state="grow" className="size-full" />
       </span>
       <div className="flex flex-col gap-2">
         <h1 id={headingId} className="type-ui-sm-semibold text-foreground">
