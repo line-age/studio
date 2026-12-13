@@ -96,12 +96,18 @@ SCENARIOS = {
     43: "A search that cannot start",
 }
 # Scenarios with no case yet.
-WAITING = frozenset({19, 20, 21, 22, 23, 25, 26, 29, 34, 36, 38, 41})
+WAITING: frozenset[int] = frozenset()
 # What a case expects the Agent to use. `store`: claims and links are read. `map`: worked
 # out from the traced line (towns, states, distance, map editions). `search_offered`: a
 # search card. `search_run`: cite searches, after Search is pressed. `write`: store is
 # written to. None of them: a rule answers by code.
 SOURCES = ("store", "map", "search_offered", "search_run", "write")
+# What a case may have out of order, and what the fake store does then (evals/world.py).
+DOWN = {
+    "store_unreachable": {"store": "unreachable"},
+    "store_refused": {"store": "refused"},
+    "search": {},
+}
 # What a case is about, for the report's "by kind" (plan 2026-12-06): its key and its words.
 KINDS = {
     "one_section": "One section",
@@ -160,6 +166,8 @@ class Case:
     # A search offered in an answer is started as Studio does when its Search is pressed
     # (the action search), and the case is judged on both turns. False: judge the offer.
     press_search: bool = True
+    # One of DOWN: store cannot be reached or refuses, or the search cannot be reached.
+    down: str | None = None
 
     @property
     def searches(self) -> bool:
@@ -217,6 +225,7 @@ def _check(case: Case) -> None:
     world = load_world(case.world)  # KeyError unless evals/world.py makes it
     assert case.split in SPLITS and case.labeled_by in LABELS, case.id
     assert case.kind is None or case.kind in KINDS, case.id
+    assert case.down is None or case.down in DOWN, case.id
     assert case.scenario in SCENARIOS, f"{case.id} names no scenario of SCENARIOS"
     assert case.sources is not None, f"{case.id} does not say which sources it expects"
     unknown = sorted(set(case.sources) - set(SOURCES))

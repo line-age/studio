@@ -25,7 +25,7 @@ from src.answer.render import FIXED_LINES, feature_name
 from src.answer.schemas import Answer
 from src.clients import value_rules
 from src.clients.value_rules import in_base_unit
-from src.flows import change_flow
+from src.flows import change_flow, view_flow
 from src.flows.cite_flow import CITE_LINES
 from src.worked_out import geometry, places
 from src.worked_out.places import END_M, all_places
@@ -886,6 +886,50 @@ _CHANGE_LINES = [
 ]
 
 
+# A change to the view asked for in words: code's lines, and the set re-checked against
+# the world. Whether the rule picked the right sections is the case's to say, by the count
+# it must hold; this checks that what Studio is handed exists and is what the line says.
+_VIEW_LINES = [re.compile("^" + _slots(line) + "$") for line in view_flow.LINES.values()] + [
+    re.compile(r"^There are towns called .+ in .+\. Which one\?$"),
+]
+_VIEW_SAID = [
+    re.compile(r"^Opened .+\.$"),
+    re.compile(r"^Told Studio to clear the filters\.$"),
+]
+
+
+def _view_line(text: str) -> bool:
+    return any(p.match(text) for p in _VIEW_LINES)
+
+
+def _view_problems(where: str, statement: dict[str, Any], world: dict[str, Any]) -> list[str]:
+    view, text = statement.get("view"), statement["text"]
+    if not view:
+        return [f"{where}: a view change with no change for Studio to make"]
+    problems = [f"{where}: a view change carries a reference"] if statement.get("refs") else []
+    ids = view.get("section_ids") or []
+    for sid in ids:
+        if world["features"].get(sid, {}).get("kind") != "section":
+            problems.append(f"{where}: section {sid} is not in store")
+    fit = view.get("fit") or {}
+    found = re.match(r"^Found (\d+) sections? .+", text)
+    moved = re.match(r"^Moved the map to (.+)\.$", text)
+    if found:
+        if int(found.group(1)) != len(ids):
+            problems.append(f"{where}: says {found.group(1)} sections and hands over {len(ids)}")
+    elif moved:
+        place = fit.get("place") or (
+            "the selection" if fit.get("selection") else "what is attached"
+        )
+        if moved.group(1) != place:
+            problems.append(f"{where}: says {moved.group(1)!r} and moves the map to {place!r}")
+        if fit.get("place") and not fit.get("bounds"):
+            problems.append(f"{where}: a place with no bounds to move the map to")
+    elif not any(p.match(text) for p in _VIEW_SAID):
+        problems.append(f"{where}: not code's line")
+    return problems
+
+
 def _change_line(text: str) -> bool:
     return any(p.match(text) for p in _CHANGE_LINES)
 
@@ -961,6 +1005,13 @@ def ungrounded(
             continue
         if kind == "change_offer":
             problems += _change_problems(where, statement, world)
+            continue
+        if kind == "view_change":
+            problems += _view_problems(where, statement, world)
+            continue
+        if kind in ("refusal", "clarify") and _view_line(text):
+            if refs:
+                problems.append(f"{where}: a fixed line carries a reference")
             continue
         if kind in ("refusal", "changed") and _change_line(text):
             if refs:
