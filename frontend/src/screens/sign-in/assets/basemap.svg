@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784 624" width="784" height="624">
+  <!-- An invented plain basemap for the sign-in page: land, a few faint
+       roads, two lakes and one boundary. No map provider's data. -->
+  <rect width="784" height="624" fill="#f4f5f3"/>
+  <g fill="#dfe6ec">
+    <path d="M150 360c18-10 40-6 46 8s-8 30-28 30-34-28-18-38z"/>
+    <path d="M610 250c14-6 30 0 32 12s-10 22-24 20-22-26-8-32z"/>
+    <path d="M300 520c22-8 52-4 58 10s-16 26-40 24-38-26-18-34z"/>
+  </g>
+  <g fill="none" stroke="#e4e6e3" stroke-width="2">
+    <path d="M0 300C120 290 240 330 380 320S640 270 784 280"/>
+    <path d="M120 0C130 140 100 280 140 420S170 560 160 624"/>
+    <path d="M520 0C510 120 560 240 540 380S500 540 520 624"/>
+    <path d="M0 470C160 450 300 480 460 470S700 440 784 450"/>
+  </g>
+  <g fill="none" stroke="#ebedea" stroke-width="1">
+    <path d="M0 210C200 230 420 190 784 200"/>
+    <path d="M330 0C340 200 300 400 320 624"/>
+    <path d="M660 0C650 180 690 420 670 624"/>
+  </g>
+  <path d="M0 168H784" fill="none" stroke="#c9cfd4" stroke-width="1" stroke-dasharray="4 3"/>
+</svg>

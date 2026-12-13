@@ -19,6 +19,11 @@ describe("the words of Help", () => {
     for (const text of texts) expect(text).not.toMatch(/\bfacts?\b/i)
   })
 
+  it("names nothing the redesigned screen no longer has", () => {
+    for (const text of texts)
+      expect(text).not.toMatch(/switch|pop-?up|window|right.click/i)
+  })
+
   it("uses no dash as a separator", () => {
     for (const text of texts) expect(text).not.toMatch(/[–—]| - /)
   })

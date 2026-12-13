@@ -1,26 +1,29 @@
 import type { ReactNode } from "react"
 
-import { cn } from "@/lib/utils"
-
-/** A boxed message on the sign-in card: muted for what is so, red tint for what failed. */
+/**
+ * A refusal on the sign-in form, in plain words in a grey block (Figma
+ * "notice", `24:2615`): what happened, then what to do. A failure is
+ * announced as an alert; not being in a team is said, not alarmed.
+ */
 export function SignInMessage({
-  tone,
+  title,
   children,
+  alert = false,
 }: {
-  /** `muted` says what is so; `failed` is announced as an alert. */
-  tone: "muted" | "failed"
-  /** The message, one or two sentences. */
+  /** What happened, in one sentence. */
+  title: string
+  /** What to do, or what did not change. */
   children: ReactNode
+  /** Announced at once: a sign-in that failed. */
+  alert?: boolean
 }) {
   return (
-    <p
-      role={tone === "failed" ? "alert" : undefined}
-      className={cn(
-        "rounded-md p-3 type-ui-sm text-foreground",
-        tone === "failed" ? "bg-destructive-subtle" : "bg-muted"
-      )}
+    <div
+      role={alert ? "alert" : undefined}
+      className="flex w-full flex-col gap-0.75 rounded-lg border border-border bg-band px-3 py-2.5"
     >
-      {children}
-    </p>
+      <p className="type-body-strong text-strong-foreground">{title}</p>
+      <p className="type-label text-foreground">{children}</p>
+    </div>
   )
 }
