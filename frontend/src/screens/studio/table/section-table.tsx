@@ -1,4 +1,6 @@
 import { Fragment, useMemo, useState } from "react"
+
+import { spreadWidths } from "./spread-widths"
 import {
   columnGroupingFeature,
   columnSizingFeature,
@@ -174,9 +176,18 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
     onColumnSizingChange: () => {},
   })
   // Each shown column at the width TanStack resolves: the kept one, or its own.
-  const visible = all
-    .filter((c) => columnVisibility[c.id] !== false)
-    .map((c) => ({ ...c, width: table.getColumn(c.id)?.getSize() ?? c.width }))
+  // Narrower than the drawer, they spread to fill it (the row number does not).
+  const [room, setRoom] = useState(0)
+  const roomOf = useMemo(() => measure(setRoom), [])
+  const visible = spreadWidths(
+    all
+      .filter((c) => columnVisibility[c.id] !== false)
+      .map((c) => ({
+        ...c,
+        width: table.getColumn(c.id)?.getSize() ?? c.width,
+      })),
+    room - 32
+  )
   const rows = table.getRowModel().rows
 
   const chosenLabel =
@@ -273,12 +284,12 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
           <Icon name="close" className="size-4" />
         </IconButton>
       </TableBar>
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div ref={roomOf} className="min-h-0 flex-1 overflow-auto">
         <table
           className="table-fixed border-separate border-spacing-0"
-          // Each column keeps its width. Narrower than the drawer, the filler
-          // column after the last takes the rest, so the head, the rows and the
-          // footer reach the edge; wider, the drawer scrolls.
+          // Each column keeps at least its width; spread, they reach the edge.
+          // Wider than the drawer, it scrolls. The filler column after the
+          // last takes any pixel left (before the drawer is measured).
           style={{
             width: `max(100%, ${32 + visible.reduce((sum, c) => sum + c.width, 0)}px)`,
           }}
@@ -536,4 +547,17 @@ function showUnknown(fact: string) {
   const { rows, setRows } = useStudio.getState()
   if (rows.some((r) => r.fact === fact && r.comparison === "unknown")) return
   setRows([...rows, unknownRow(fact)])
+}
+
+/**
+ * A ref that reports the element's inner width as it changes, so the
+ * columns can spread to it. Nothing is measured where nothing lays out.
+ */
+function measure(set: (width: number) => void) {
+  return (element: HTMLDivElement | null) => {
+    if (!element || typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(() => set(element.clientWidth))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }
 }
