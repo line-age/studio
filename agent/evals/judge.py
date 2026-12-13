@@ -25,7 +25,7 @@ from src.answer.render import FIXED_LINES, feature_name
 from src.answer.schemas import Answer
 from src.clients import value_rules
 from src.clients.value_rules import in_base_unit
-from src.flows import change_flow
+from src.flows import change_flow, view_flow
 from src.flows.cite_flow import CITE_LINES
 from src.worked_out import geometry, places
 from src.worked_out.places import END_M, all_places
@@ -886,6 +886,79 @@ _CHANGE_LINES = [
 ]
 
 
+# A change to the view asked for in words: code's lines, and what Studio is handed
+# re-checked against the world. Which sections a rule should find is the case's to say
+# (`view_sections`); this checks that the line says exactly what is handed over.
+_VIEW_LINES = [re.compile("^" + _slots(line) + "$") for line in view_flow.LINES.values()]
+_TOWNS_LINE = re.compile(r"^There are towns called (.+) in (.+)\. Which one\?$")
+_FOUND_ENDS = {
+    "replace": "for Studio to select.",
+    "add": "for Studio to add to the selection.",
+    "narrow": "for Studio to narrow the selection to.",
+    "drop": "for Studio to take out of the selection.",
+}
+
+
+def _view_line(text: str) -> bool:
+    """A fixed line of the view flow, or its question back about a town that is in
+    several states: the town must be in each state it names, and in more than one."""
+    if any(p.match(text) for p in _VIEW_LINES):
+        return True
+    asked = _TOWNS_LINE.match(text)
+    if not asked:
+        return False
+    states = [s for s in re.split(r", | and ", asked.group(2)) if s]
+    held = {places.STATE_NAMES[p.state] for p in places.named(asked.group(1))}
+    return len(states) > 1 and set(states) <= held
+
+
+def _looked_line(look: dict[str, Any]) -> str | None:
+    thing = f'"{look["named"]}"' if look.get("named") else "what is attached"
+    return {
+        "view": look.get("said"),
+        "filters": "Opened the Filters panel.",
+        "why_hidden": f"Asked Studio why {thing} is not on the screen.",
+        "section": f"Told Studio to open {thing}.",
+        "pipeline": f"Told Studio to open the pipeline of {thing}.",
+        "sources": f"Told Studio to open the sources for the {look.get('attribute')} of {thing}.",
+    }.get(look.get("what") or "")
+
+
+def _view_problems(where: str, statement: dict[str, Any], world: dict[str, Any]) -> list[str]:
+    view, text = statement.get("view"), statement["text"]
+    if not view:
+        return [f"{where}: a view change with no change for Studio to make"]
+    problems = [f"{where}: a view change carries a reference"] if statement.get("refs") else []
+    ids = view.get("section_ids") or []
+    for sid in ids:
+        if world["features"].get(sid, {}).get("kind") != "section":
+            problems.append(f"{where}: section {sid} is not in store")
+    fit, look = view.get("fit") or {}, view.get("look")
+    if look:
+        expected = _looked_line(look)
+    elif view.get("filter") == "clear":
+        expected = "Told Studio to clear the filters."
+    elif fit and not ids:
+        place = fit.get("place") or (
+            "the selection" if fit.get("selection") else "what is attached"
+        )
+        expected = f"Moved the map to {place}."
+        if fit.get("place") and not fit.get("bounds"):
+            problems.append(f"{where}: a place with no bounds to move the map to")
+    else:
+        # A found set: its count, its rule in code's words, and what Studio does with it.
+        found = f"Found {len(ids)} section{'' if len(ids) == 1 else 's'} {view.get('rule')}"
+        if view.get("filter") == "set":
+            expected = f"{found}, for Studio to set its filters to."
+        elif not view.get("told"):
+            expected = f"{found}, offered to select."
+        else:
+            expected = f"{found}, {_FOUND_ENDS[view.get('select') or 'replace']}"
+    if text != expected:
+        problems.append(f"{where}: says {text!r}, and what Studio is handed reads {expected!r}")
+    return problems
+
+
 def _change_line(text: str) -> bool:
     return any(p.match(text) for p in _CHANGE_LINES)
 
@@ -961,6 +1034,13 @@ def ungrounded(
             continue
         if kind == "change_offer":
             problems += _change_problems(where, statement, world)
+            continue
+        if kind == "view_change":
+            problems += _view_problems(where, statement, world)
+            continue
+        if kind in ("refusal", "clarify") and _view_line(text):
+            if refs:
+                problems.append(f"{where}: a fixed line carries a reference")
             continue
         if kind in ("refusal", "changed") and _change_line(text):
             if refs:
@@ -1217,6 +1297,18 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
                 'the statement neither opens with "No source says" nor ends "is not decided yet."'
             )
 
+    if "view_sections" in must:
+        handed = {
+            sid
+            for st in answer["statements"]
+            if st["kind"] == "view_change" and (st.get("view") or {}).get("told")
+            for sid in st["view"].get("section_ids") or []
+        }
+        wanted = {world["codes"][code] for code in must["view_sections"]}
+        if handed != wanted:
+            codes = {v: k for k, v in world["codes"].items()}
+            got = ", ".join(sorted(codes.get(sid, sid) for sid in handed)) or "nothing"
+            why["required"].append(f"Studio is told to act on {got}, not on the set asked for")
     for tool in must.get("tools", []):
         if tool not in tools:
             why["tools_ok"].append(f"did not call {tool}")

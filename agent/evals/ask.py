@@ -17,7 +17,7 @@ from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableConfig
 
 from evals import replay
-from evals.cases import Case, question_for
+from evals.cases import DOWN, Case, question_for
 from evals.world import FakeCite, FakeStore, load_world
 
 HERE = Path(__file__).parent
@@ -30,7 +30,34 @@ def _message(question: dict[str, Any], n: int) -> HumanMessage:
 
 
 def _key(case: Case) -> str:
-    return replay.key_of(json.dumps([case.id, case.world, case.question, case.turns, case.cite]))
+    parts = [case.id, case.world, case.question, case.turns, case.cite]
+    # Only when set, so every recording made before the field existed keeps its key.
+    return replay.key_of(json.dumps([*parts, case.down] if case.down else parts))
+
+
+def _pressed(question: dict[str, Any], state: dict[str, Any] | None) -> dict[str, Any]:
+    """The question with its button pointed at the answer before it. A card's id is made
+    when the Agent answers, so a case names it `last:change` (or `view`, `search`, `way`):
+    the newest such thing in the last answer, as Studio sends the id of what was pressed.
+    A way on is found by its label, which the question's words must be."""
+    offer = (question.get("action") or {}).get("offer") or ""
+    if not offer.startswith("last:"):
+        return question
+    what = offer.removeprefix("last:")
+    statements = ((state or {}).get("answer") or {}).get("statements") or []
+    things = [
+        thing
+        for statement in statements
+        for thing in (statement.get(what) if what == "way" else [statement.get(what)]) or []
+        if thing
+    ]
+    if what == "way":
+        # An answer may hold several buttons: the one pressed is the one whose words these are.
+        things = [thing for thing in things if thing.get("label") == question["words"]]
+    found = [thing["id"] for thing in things]
+    if not found:
+        raise LookupError(f"the answer before holds no {what} to press")
+    return {**question, "action": {**question["action"], "offer": found[-1]}}
 
 
 def _ready_offer(state: dict[str, Any]) -> dict[str, Any] | None:
@@ -61,8 +88,10 @@ def run_case(
     from src.agent.graph import build_graph
 
     world = load_world(case.world)
-    store = FakeStore(world)
-    cite = FakeCite(*case.cite, polls=1) if case.searches else None
+    store = FakeStore(world, fail=DOWN[case.down].get("store") if case.down else None)
+    cite = (
+        FakeCite(*case.cite, polls=1, unreachable=case.down == "search") if case.searches else None
+    )
     key = _key(case)
     recorder = replay.Recorder(budget) if budget is not None else None
     if budget is None and model is None:
@@ -89,10 +118,12 @@ def run_case(
         watching = [*([recorder] if recorder is not None else []), *callbacks]
         if watching:
             config["callbacks"] = watching
+        state = None
         for n, turn in enumerate(case.turns, 1):
-            graph.invoke({"messages": [_message(question_for(case, world, turn), n)]}, config)
+            asked = _pressed(question_for(case, world, turn), state)
+            state = graph.invoke({"messages": [_message(asked, n)]}, config)
         start = time.perf_counter()
-        last = _message(question_for(case, world), len(case.turns) + 1)
+        last = _message(_pressed(question_for(case, world), state), len(case.turns) + 1)
         state = graph.invoke({"messages": [last]}, config)
         pressed = False
         offer = _ready_offer(state)
