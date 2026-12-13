@@ -44,6 +44,7 @@ import { MapArea } from "./map/map-area"
 import { preloadMap } from "./map/map-code"
 import { MapBar, type Crumb } from "./map/map-bar"
 import { SectionTable } from "./table/section-table"
+import { TableDrawer } from "./table/table-drawer"
 import { useFilterCount } from "./table/use-shown-sections"
 import { AgentPanel } from "./panels/agent-panel"
 import { NetworkList } from "./panels/network-list"
@@ -411,6 +412,10 @@ function Frame({
       window.innerHeight <
       token("--layout-topbar") + 36 + token("--layout-table") + MAP_MIN_HEIGHT
   )
+  // The table may grow until the map has only its least height left.
+  const tableMax = useWindow(
+    () => window.innerHeight - token("--layout-topbar") - 36 - MAP_MIN_HEIGHT
+  )
   const agentRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
@@ -538,16 +543,9 @@ function Frame({
             {children}
           </main>
           {tableOpen && table && (
-            <section
-              aria-label="Table"
-              data-tour="table"
-              className={cn(
-                "flex min-h-0 flex-col border-t bg-background",
-                short ? "flex-1" : "h-table shrink-0"
-              )}
-            >
+            <TableDrawer max={tableMax} fill={short}>
               {table}
-            </section>
+            </TableDrawer>
           )}
         </div>
         <SidePanel

@@ -2,15 +2,20 @@ import {
   firstSeenEditionId,
   formatCount,
   lengthKm,
+  plural,
   type ListedSection,
 } from "@/data/derive"
 import type { NetworkWords } from "@/data/network-words"
 import type { Network } from "@/data/schema"
 import type { StatesLookup } from "@/data/us-states"
 
+import type { FilterFactType } from "./filter-facts"
+
 /*
  * The table's columns (Figma Table, `6:686`): one per fact a section has,
- * in the order the Figma table lists them. A column says what its cell
+ * in the order the Figma table lists them. This is the one catalogue of a
+ * section's facts in the table: the filter's fact menu and the Group menu
+ * are made from it, so a new fact shows in all three at once. A column says what its cell
  * shows, how it sorts, what its footer sums up, and whether a person may
  * edit it where it is. Unknown is null here and the orange word on the
  * screen, never a blank.
@@ -24,8 +29,14 @@ export interface ColumnContext {
   statesOf: StatesLookup
 }
 
-/** What a column's footer sums up (Figma TableFooter, `6:410`). */
-type Footer = "unique" | "unknown" | "sum-km" | "years"
+/**
+ * What a column's footer says (Figma TableFooter, `6:410`), each a figure a
+ * person acts on: how many sections (once, under Section), how many are
+ * Unknown (a click filters to them), the range of years, the length in all.
+ * Figma's "Unique values" is left out: it gave the same number under every
+ * name and code and told nobody what to do next (the owner, 2026-12-13).
+ */
+type Footer = "count" | "none" | "unknown" | "sum-km" | "years"
 
 export interface TableColumn {
   /** The fact's key: the sort and the address name it so. */
@@ -34,7 +45,10 @@ export interface TableColumn {
   label: (w: NetworkWords) => string
   /** The head's badge: text, or a number or year. */
   type: "text" | "number"
-  /** Width in pixels, as Figma draws it. */
+  /**
+   * Width in pixels at first: Figma's, or wider where the head's name would
+   * not fit in it. A person may drag it wider or narrower.
+   */
   width: number
   /** The name column: tinted head, the section's name, a click goes to it. */
   name?: boolean
@@ -54,28 +68,87 @@ export interface TableColumn {
   proposals?: (s: ListedSection, w: NetworkWords) => number
   /** A column a set already says: gone on Unplaced and on one pipeline. */
   onAllOnly?: boolean
+  /**
+   * The fact as a filter row asks about it: its type (which comparisons)
+   * and its values in a sentence. A column with one is a fact: the filter
+   * and the Group menu offer it. Section and Code have none (the search
+   * finds both, and each section has its own).
+   */
+  filter?: {
+    type: FilterFactType
+    plural: (w: NetworkWords) => string
+    /** The unit a typed number is in, as the cells write it ("km", "in"). */
+    unit?: (w: NetworkWords) => string | undefined
+  }
+  /**
+   * The group a section is in, grouped by this fact; null for Unknown.
+   * Without it, its cell's value, in the order the column sorts.
+   */
+  group?: (s: ListedSection, ctx: ColumnContext) => Group | null
+}
+
+/** One group of the table, grouped: its id, its words and its place. */
+export interface Group {
+  id: string
+  label: string
+  order: number | string
+}
+
+/** Lengths fall into these bands, in km. */
+const BANDS = [
+  { below: 10, label: "Under 10 km" },
+  { below: 50, label: "10 to 50 km" },
+  { below: 100, label: "50 to 100 km" },
+  { below: Infinity, label: "100 km and over" },
+]
+
+/** The group a section is in by a column's fact; null for Unknown. */
+export function groupOfColumn(
+  column: TableColumn,
+  s: ListedSection,
+  ctx: ColumnContext
+): Group | null {
+  if (column.group) return column.group(s, ctx)
+  const text = column.text(s, ctx)
+  if (text === null) return null
+  return { id: text, label: text, order: column.sortValue(s, ctx) ?? text }
 }
 
 const rowOf = (s: ListedSection, attribute: string | null | undefined) =>
   attribute ? s.values.find((v) => v.attribute === attribute) : undefined
+
+/** The first year a value names ("1931 edition, not on 1937" is 1931). */
+function yearIn(text: string): number | undefined {
+  const year = /\b(1[6-9]\d\d|2\d\d\d)\b/.exec(text)
+  return year ? Number(year[1]) : undefined
+}
+
+/**
+ * How a claim row sorts: as words, by its quantity's number (a diameter in
+ * inches, so 8 before 10), or by the year it names (Last seen).
+ */
+type SortBy = "text" | "number" | "year"
 
 /** A column for one of a section's claim rows, by its name. */
 function claimColumn(
   id: string,
   attribute: (w: NetworkWords) => string | null,
   width: number,
-  type: "text" | "number" = "text"
+  sortBy: SortBy = "text"
 ): TableColumn {
   return {
     id,
     label: (w) => attribute(w) ?? id,
-    type,
+    type: sortBy === "text" ? "text" : "number",
     width,
     text: (s, { words }) => rowOf(s, attribute(words))?.value ?? null,
     sortValue: (s, { words }) => {
       const row = rowOf(s, attribute(words))
+      // Unknown and sources that disagree have no place: last, both ways.
       if (!row?.value || row.conflict) return undefined
-      return type === "number" ? row.num : row.value.toLocaleLowerCase()
+      if (sortBy === "number") return row.num
+      if (sortBy === "year") return yearIn(row.value)
+      return row.value.toLocaleLowerCase()
     },
     footer: "unknown",
     attribute,
@@ -103,7 +176,7 @@ const COLUMNS: readonly TableColumn[] = [
     // A section no source names goes by its code (the issue's decision 15).
     text: (s) => s.name ?? s.code,
     sortValue: (s) => (s.name ?? s.code).toLocaleLowerCase(),
-    footer: "unique",
+    footer: "count",
     fixed: "A click on the name goes to the section on the map.",
   },
   {
@@ -113,7 +186,7 @@ const COLUMNS: readonly TableColumn[] = [
     width: 116,
     text: (s) => s.code,
     sortValue: (s) => s.code,
-    footer: "unique",
+    footer: "none",
     fixed: "A code is given by Lineage, not by a source.",
   },
   {
@@ -125,33 +198,66 @@ const COLUMNS: readonly TableColumn[] = [
     text: (s, { network }) => pipelineName(s, network),
     sortValue: (s, { network }) =>
       pipelineName(s, network)?.toLocaleLowerCase() ?? undefined,
-    footer: "unique",
+    footer: "unknown",
+    filter: { type: "enum", plural: (w) => w.lines },
+    // Two pipelines may share a name: a group is one pipeline.
+    group: (s, { network }) => {
+      const name = pipelineName(s, network)
+      return s.pipelineId === null || name === null
+        ? null
+        : { id: s.pipelineId, label: name, order: name.toLocaleLowerCase() }
+    },
   },
-  claimColumn("owner", () => "Owner", 176),
-  claimColumn("operator", () => "Operator", 150),
-  claimColumn("size", (w) => w.size?.attribute ?? null, 100, "number"),
+  {
+    ...claimColumn("owner", () => "Owner", 176),
+    filter: { type: "text", plural: () => "owners" },
+  },
+  {
+    ...claimColumn("operator", () => "Operator", 150),
+    filter: { type: "text", plural: () => "operators" },
+  },
+  {
+    ...claimColumn("size", (w) => w.size?.attribute ?? null, 124, "number"),
+    filter: {
+      type: "number",
+      plural: (w) => w.size?.words ?? "sizes",
+      unit: (w) => w.size?.unit,
+    },
+  },
   {
     id: "first_seen",
     label: () => "First seen",
     type: "number",
-    width: 110,
+    width: 128,
     text: (s, ctx) => {
       const year = firstYear(s, ctx)
       return year === undefined ? null : String(year)
     },
     sortValue: firstYear,
     footer: "years",
+    filter: { type: "year", plural: () => "years" },
     fixed: "First seen is worked out from the maps that show the section.",
   },
-  claimColumn("last_seen", () => "Last seen", 110, "number"),
+  {
+    ...claimColumn("last_seen", () => "Last seen", 140, "year"),
+    footer: "years",
+    filter: { type: "text", plural: () => "values" },
+  },
   {
     id: "length",
     label: () => "Length",
     type: "number",
-    width: 100,
+    width: 110,
     text: (s) => `${formatCount(Math.round(lengthKm(s)))} km`,
     sortValue: (s) => lengthKm(s),
     footer: "sum-km",
+    filter: { type: "number", plural: () => "lengths", unit: () => "km" },
+    // Grouped in bands: every length is a group of its own otherwise.
+    group: (s) => {
+      const km = lengthKm(s)
+      const i = BANDS.findIndex((band) => km < band.below)
+      return { id: String(i), label: BANDS[i].label, order: i }
+    },
     fixed: "Length is worked out from the line as traced.",
   },
   {
@@ -164,7 +270,8 @@ const COLUMNS: readonly TableColumn[] = [
       return states.length === 0 ? null : states.join(", ")
     },
     sortValue: (s, { statesOf }) => statesOf.get(s.id)?.[0],
-    footer: "unique",
+    footer: "unknown",
+    filter: { type: "text", plural: () => "states" },
     fixed: "State is worked out from where the line runs.",
   },
   {
@@ -174,7 +281,13 @@ const COLUMNS: readonly TableColumn[] = [
     width: 140,
     text: (s) => s.tracedBy?.name ?? null,
     sortValue: (s) => s.tracedBy?.name.toLocaleLowerCase(),
-    footer: "unique",
+    footer: "unknown",
+    filter: { type: "text", plural: () => "tracers" },
+    // By who, not by name: two people may share one.
+    group: (s) =>
+      s.tracedBy
+        ? { id: s.tracedBy.id, label: s.tracedBy.name, order: s.tracedBy.name }
+        : null,
     fixed: "Who traced a section comes with its line.",
   },
 ]
@@ -183,18 +296,22 @@ const COLUMNS: readonly TableColumn[] = [
 export const columnsFor = (w: NetworkWords) =>
   COLUMNS.filter((column) => column.id !== "size" || w.size !== null)
 
-/** One column's footer over the sections shown, in words. */
+/**
+ * One column's footer over the sections shown, in words; null for none.
+ * An "unknown" footer is counted by the filter itself (`is Unknown`), so
+ * its figure and the rows a click leaves always agree: not here.
+ */
 export function footerOf(
   column: TableColumn,
   sections: readonly ListedSection[],
   ctx: ColumnContext
-): string {
-  const texts = sections.map((s) => column.text(s, ctx))
+): string | null {
   switch (column.footer) {
-    case "unique":
-      return `Unique values: ${formatCount(new Set(texts.filter((t) => t !== null)).size)}`
+    case "count":
+      return plural(sections.length, "section")
+    case "none":
     case "unknown":
-      return `Unknown: ${formatCount(texts.filter((t) => t === null).length)}`
+      return null
     case "sum-km": {
       const km = sections.reduce((sum, s) => sum + lengthKm(s), 0)
       return `Sum: ${formatCount(Math.round(km))} km`
@@ -204,7 +321,7 @@ export function footerOf(
         const value = column.sortValue(s, ctx)
         return typeof value === "number" ? [value] : []
       })
-      if (years.length === 0) return `Unknown: ${formatCount(sections.length)}`
+      if (years.length === 0) return null
       const low = Math.min(...years)
       const high = Math.max(...years)
       return low === high ? String(low) : `${low} to ${high}`

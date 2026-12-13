@@ -8,8 +8,8 @@ const meta = {
   title: "Studio/Table/HeadCell",
   component: HeadCell,
   decorators: [
-    (Story) => (
-      <table>
+    (Story, { args }) => (
+      <table className="table-fixed" style={{ width: args.width }}>
         <thead>
           <tr>
             <Story />
@@ -55,5 +55,33 @@ export const Sorted: Story = {
       "aria-sort",
       "descending"
     )
+  },
+}
+
+/** Too narrow for its name: focus shows the whole name in a tooltip. */
+export const CutShort: Story = {
+  name: "Cut short",
+  args: { label: "First seen", type: "number", width: 70 },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab()
+    await expect(
+      canvas.getByRole("button", { name: "First seen" })
+    ).toHaveFocus()
+    await expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "First seen"
+    )
+  },
+}
+
+/** Its right edge: the arrow keys make the column wider or narrower. */
+export const Resized: Story = {
+  args: { onResize: fn(), onResetWidth: fn() },
+  play: async ({ canvas, userEvent, args }) => {
+    const edge = canvas.getByRole("separator", { name: "Owner column width" })
+    edge.focus()
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(args.onResize).toHaveBeenLastCalledWith(166)
+    await userEvent.keyboard("{Home}")
+    await expect(args.onResetWidth).toHaveBeenCalled()
   },
 }

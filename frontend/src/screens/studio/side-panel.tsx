@@ -121,7 +121,7 @@ export function SidePanel({
       <ResizeHandle
         edge={side === "left" ? "right" : "left"}
         label={`${label} width`}
-        width={width}
+        size={width}
         min={min}
         max={max}
         onResize={value.setWidth}

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { useId, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons/icon"
 import { rowState, type Comparison, type FilterRow } from "@/data/derive"
@@ -30,7 +30,7 @@ const numberOf = (text: string): number | null => {
 }
 
 /**
- * One condition of the filter (Figma FilterRow, `13:1253`): its lead
+ * One condition of the filter (Figma FilterRow, `13:810`): its lead
  * (Where, And, Or), the fact, the comparison and the values, then why it
  * does not apply yet and who made it, and a cross. A row applies once it is
  * whole; until then it asks nothing of a section.
@@ -59,6 +59,7 @@ export function FilterLine({
   onChange: (row: FilterRow) => void
   onRemove: () => void
 }) {
+  const id = useId()
   const state = rowState(row)
   const note = rowNote(state)
   const setComparison = (comparison: Comparison) =>
@@ -79,7 +80,7 @@ export function FilterLine({
     value = (
       <ValueMenu
         trigger={
-          <FilterField>
+          <FilterField empty={row.comparison !== "unknown" && !chosen}>
             {row.comparison === "unknown" ? "Unknown" : chosen || "Choose"}
           </FilterField>
         }
@@ -103,18 +104,37 @@ export function FilterLine({
       />
     )
   } else if (typesNumbers(row.comparison)) {
-    const box = (end: "low" | "high", label: string) => (
-      <input
-        type="number"
-        aria-label={`${fact.label} ${label}`}
-        placeholder="Type a number"
-        value={row[end] ?? ""}
-        onChange={(event) =>
-          onChange({ ...row, [end]: numberOf(event.target.value) })
-        }
-        className="h-control-xs w-20 rounded-lg bg-input px-2 type-label text-strong-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-      />
-    )
+    // Figma's value box: white, bordered, red when the range cannot be
+    // true; the unit after the number, as the cells write it.
+    const box = (end: "low" | "high", label: string) => {
+      const unitId = `${id}-${end}-unit`
+      return (
+        <label
+          className={cn(
+            "inline-flex h-control-xs shrink-0 items-center gap-1 rounded-lg border bg-background px-2 focus-within:ring-3 focus-within:ring-ring/50",
+            state === "cannot-be-true" ? "border-destructive" : "border-border"
+          )}
+        >
+          <input
+            type="number"
+            aria-label={`${fact.label} ${label}`}
+            aria-describedby={fact.unit ? unitId : undefined}
+            placeholder="Type a number"
+            value={row[end] ?? ""}
+            onChange={(event) =>
+              onChange({ ...row, [end]: numberOf(event.target.value) })
+            }
+            // As wide as what it holds: the prompt, or the number typed.
+            className="field-sizing-content min-w-4 [appearance:textfield] bg-transparent type-label text-strong-foreground outline-none placeholder:text-muted-foreground [&::-webkit-inner-spin-button]:appearance-none"
+          />
+          {fact.unit && (
+            <span id={unitId} className="type-label text-muted-foreground">
+              {fact.unit}
+            </span>
+          )}
+        </label>
+      )
+    }
     value = (
       <>
         {row.comparison !== "at-most" && box("low", "from")}
@@ -131,7 +151,7 @@ export function FilterLine({
         placeholder="Type words"
         value={row.values[0] ?? ""}
         onChange={(event) => onChange({ ...row, values: [event.target.value] })}
-        className="h-control-xs w-36 rounded-lg bg-input px-2 type-label text-strong-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-control-xs w-36 rounded-lg bg-input px-2 type-label text-strong-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
       />
     )
   }
@@ -179,7 +199,7 @@ export function FilterLine({
         type="button"
         aria-label={`Remove the ${fact.label} filter`}
         onClick={onRemove}
-        className="flex size-5 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="flex size-5 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <Icon name="close" className="size-3" />
       </button>

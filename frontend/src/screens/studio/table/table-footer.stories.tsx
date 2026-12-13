@@ -1,20 +1,22 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect } from "storybook/test"
+import { expect, fn } from "storybook/test"
 
 import { TableFooter } from "./table-footer"
 
-/** The table's footer (Figma TableFooter, `6:410`): one summary a column. */
+/** The table's footer (Figma TableFooter, `6:410`): one figure a column. */
 const meta = {
   title: "Studio/Table/TableFooter",
   component: TableFooter,
   decorators: [
     (Story) => (
-      <table className="table-fixed">
+      <table className="table-fixed border-separate border-spacing-0">
         <colgroup>
           <col style={{ width: 32 }} />
           <col style={{ width: 214 }} />
+          <col style={{ width: 116 }} />
           <col style={{ width: 150 }} />
-          <col style={{ width: 100 }} />
+          <col style={{ width: 128 }} />
+          <col style={{ width: 110 }} />
         </colgroup>
         <Story />
       </table>
@@ -22,8 +24,15 @@ const meta = {
   ],
   args: {
     sums: [
-      { id: "name", text: "Unique values: 5" },
-      { id: "owner", text: "Unknown: 1" },
+      { id: "name", text: "5 sections" },
+      { id: "code", text: null },
+      {
+        id: "owner",
+        fact: "Owner",
+        unknown: 2,
+        onShowUnknown: fn(),
+      },
+      { id: "first_seen", text: "1931 to 1947" },
       { id: "length", text: "Sum: 164 km" },
     ],
   },
@@ -32,9 +41,33 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Unique values, Unknown and a sum, each under its column. */
+/** The count once, nothing under Code, Unknown under a fact, a range, a sum. */
 export const Default: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
+    await expect(canvas.getByText("5 sections")).toBeVisible()
     await expect(canvas.getByText("Sum: 164 km")).toBeVisible()
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: /^2 Unknown,? show only the 2 sections whose Owner is Unknown$/,
+      })
+    )
+    const owner = args.sums[2]
+    if (!("onShowUnknown" in owner)) throw new Error("not a fact's sum")
+    await expect(owner.onShowUnknown).toHaveBeenCalled()
+  },
+}
+
+/** No section is Unknown on the fact: nothing to act on, nothing shown. */
+export const NoneUnknown: Story = {
+  name: "None Unknown",
+  args: {
+    sums: [
+      { id: "name", text: "5 sections" },
+      { id: "code", text: null },
+      { id: "owner", fact: "Owner", unknown: 0, onShowUnknown: fn() },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button")).toBeNull()
   },
 }

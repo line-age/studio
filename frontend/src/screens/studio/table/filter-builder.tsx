@@ -143,16 +143,14 @@ export function FilterBuilder() {
             onPick={(f) => add(f, true)}
             trigger={
               <Button variant="ghost" size="xs">
-                <Icon name="rows" />
+                <Icon name="plus" />
                 Any of these
               </Button>
             }
           />
-          <span className="flex-1" />
           <Button
             variant="ghost"
             size="xs"
-            className="text-state-ai-foreground"
             onClick={() => {
               useStudio
                 .getState()
@@ -191,7 +189,7 @@ export function FilterBuilder() {
             />
           }
         >
-          {group.map((r, i) => line(r, i === 0 ? "" : "Or"))}
+          {group.map((r, i) => line(r, i === 0 ? "And" : "Or"))}
         </FilterGroup>
       )}
     </FilterCard>
@@ -240,7 +238,7 @@ function ChosenLine({
         type="button"
         aria-label={`Show all sections, not only ${value ?? fact}`}
         onClick={onRemove}
-        className="flex size-5 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="flex size-5 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <Icon name="close" className="size-3" />
       </button>

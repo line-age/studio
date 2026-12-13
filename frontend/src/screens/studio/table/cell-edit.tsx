@@ -40,7 +40,7 @@ export function CellEdit({
     }
   }
   return (
-    <div className="relative flex h-table-row items-center">
+    <div className="relative flex h-[calc(var(--spacing-table-row)-1px)] items-center">
       <input
         // Opened by a click on the cell: the cursor goes in at once.
         autoFocus

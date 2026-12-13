@@ -45,17 +45,49 @@ beforeEach(() => {
 
 // The whole screen renders for each: slow on a busy machine.
 describe("grouping the table", { timeout: 30_000 }, () => {
-  it("offers only facts that split the sections, with how many groups each makes", async () => {
+  it("offers every fact a column shows, with how many groups each makes, one group too", async () => {
     const { user, table } = await openTable()
     await user.click(table.getByRole("button", { name: "Group" }))
+    const items = (await screen.findAllByRole("menuitem")).map(
+      (item) => item.textContent
+    )
+    // The same facts as the columns, in their order, then Proposed pipeline.
+    expect(items).toEqual([
+      "None",
+      "Pipeline3 groups",
+      "Owner2 groups",
+      "Operator1 group",
+      "Diameter3 groups",
+      "First seen2 groups",
+      "Last seen1 group",
+      "Length1 group",
+      "State1 group",
+      "Traced by1 group",
+      "Proposed pipeline2 groups",
+    ])
+  })
+
+  it("groups by Owner, a section with none in the Unknown group, last", async () => {
+    const { user, table } = await openTable()
+    await groupBy(user, table, /^Owner/)
+    expect(window.location.search).toContain("g=owner")
+    const heads = table
+      .getAllByRole("checkbox", { name: /^Select every section of / })
+      .map((box: HTMLElement) => box.getAttribute("aria-label"))
+    expect(heads.at(-1)).toBe("Select every section of Unknown")
+    expect(heads).toEqual([
+      // Every owner a section had, as its cell shows them.
+      "Select every section of Yew Fuel Co., Alder Gas Co.",
+      "Select every section of Unknown",
+    ])
+  })
+
+  it("groups by a fact that makes one group, all in it", async () => {
+    const { user, table } = await openTable()
+    await groupBy(user, table, /^Length/)
     expect(
-      await screen.findByRole("menuitem", { name: /First seen\s*2 groups/ })
-    ).toBeVisible()
-    expect(
-      screen.getByRole("menuitem", { name: /Proposed pipeline\s*2 groups/ })
-    ).toBeVisible()
-    // Every section of the sample is over 100 km: length makes one group.
-    expect(screen.queryByRole("menuitem", { name: /Length/ })).toBeNull()
+      table.getAllByRole("checkbox", { name: /^Select every section of / })
+    ).toHaveLength(1)
   })
 
   it("groups by First seen, each group with its count and length, kept in the address", async () => {

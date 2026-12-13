@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState } from "react"
 import {
   columnGroupingFeature,
+  columnSizingFeature,
   columnVisibilityFeature,
   createColumnHelper,
   createGroupedRowModel,
@@ -8,6 +9,7 @@ import {
   rowSortingFeature,
   tableFeatures,
   useTable,
+  type ColumnSizingState,
   type ColumnVisibilityState,
   type Row,
 } from "@tanstack/react-table"
@@ -23,12 +25,17 @@ import {
 import {
   formatCount,
   lengthKm,
+  NO_CRITERIA,
   plural,
+  sectionMatches,
+  type FilterRow,
   type ListedSection,
+  type SectionCriteria,
 } from "@/data/derive"
+import { networkKey } from "@/data/network-words"
 import { cn } from "@/lib/utils"
 
-import { useStudioData } from "../studio-data"
+import { useCriteria, useStudioData } from "../studio-data"
 import { ALL_SECTIONS, useStudio } from "../studio-store"
 import { useWords } from "../words-context"
 import { columnsFor, footerOf, type TableColumn } from "./columns"
@@ -37,12 +44,14 @@ import { FilterBuilder } from "./filter-builder"
 import { byGroupOrder, groupChoices, groupIdOf, groupKeyOf } from "./group-keys"
 import { GroupMenu } from "./group-menu"
 import { GroupRow } from "./group-row"
-import { HeadCell } from "./head-cell"
+import { COLUMN_MAX, COLUMN_MIN, HeadCell } from "./head-cell"
+import { keep, keptSizes } from "./kept"
+import { Filler } from "./cell"
 import { SectionRow } from "./section-row"
 import { ShowMore } from "./show-more"
 import { SearchField } from "./search-field"
 import { TableBar } from "./table-bar"
-import { TableFooter } from "./table-footer"
+import { TableFooter, type ColumnSum } from "./table-footer"
 import {
   useColumnContext,
   useFilterCount,
@@ -52,14 +61,17 @@ import {
 /*
  * The table under the map (Figma Table, `6:686`): the one list of
  * sections. It lists what the left list chose, narrowed by the filter rows
- * and the search: the same sections the map draws. TanStack Table sorts and
- * hides columns (KTD13); which sections show is Studio's, not TanStack's.
+ * and the search: the same sections the map draws. TanStack Table sorts,
+ * hides and sizes columns (KTD13); which sections show is Studio's, not
+ * TanStack's. Column widths a person drags are kept in this browser, one
+ * set per network.
  */
 
 const features = tableFeatures({
   rowSortingFeature,
   columnVisibilityFeature,
   columnGroupingFeature,
+  columnSizingFeature,
   sortedRowModel: createSortedRowModel(),
   groupedRowModel: createGroupedRowModel(),
 })
@@ -87,17 +99,39 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
   const selection = useStudio((s) => s.selection)
   const group = useStudio((s) => s.group)
   const setGroup = useStudio((s) => s.setGroup)
-  const groupKey = groupKeyOf(group)
+  const groupKey = groupKeyOf(group, w)
   const [searching, setSearching] = useState(query.trim() !== "")
   const [hidden, setHidden] = useState<ColumnVisibilityState>({})
+  const sizesKey = `studio.table-columns.${networkKey(network)}`
+  const [sized, setSized] = useState(() => ({
+    key: sizesKey,
+    sizes: keptSizes(sizesKey),
+  }))
+  // Another network keeps its own widths.
+  const sizes: ColumnSizingState =
+    sized.key === sizesKey ? sized.sizes : keptSizes(sizesKey)
+  const resizeColumn = (id: string, width: number | null) => {
+    const next = { ...sizes }
+    if (width === null) delete next[id]
+    else next[id] = width
+    setSized({ key: sizesKey, sizes: next })
+    keep(sizesKey, Object.keys(next).length > 0 ? next : null)
+  }
 
   const all = useMemo(() => columnsFor(w), [w])
+  const unknownIn = useUnknownCounts(
+    shown,
+    all.filter((c) => c.footer === "unknown").map((c) => c.id)
+  )
   const columns = useMemo(
     () =>
       helper.columns([
         ...all.map((column) =>
           helper.accessor((s) => column.sortValue(s, ctx), {
             id: column.id,
+            size: column.width,
+            minSize: COLUMN_MIN,
+            maxSize: COLUMN_MAX,
             sortUndefined: "last",
             sortFn: (a, b, id) => compare(a.getValue(id), b.getValue(id)),
           })
@@ -133,12 +167,16 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
     columns,
     data: shown,
     getRowId: (s) => s.id,
-    state: { sorting, columnVisibility, grouping },
+    state: { sorting, columnVisibility, grouping, columnSizing: sizes },
     onSortingChange: () => {},
     onGroupingChange: () => {},
     onColumnVisibilityChange: setHidden,
+    onColumnSizingChange: () => {},
   })
-  const visible = all.filter((c) => columnVisibility[c.id] !== false)
+  // Each shown column at the width TanStack resolves: the kept one, or its own.
+  const visible = all
+    .filter((c) => columnVisibility[c.id] !== false)
+    .map((c) => ({ ...c, width: table.getColumn(c.id)?.getSize() ?? c.width }))
   const rows = table.getRowModel().rows
 
   const chosenLabel =
@@ -186,7 +224,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
             <FilterBuilder />
           </PopoverContent>
         </Popover>
-        {(choices.length > 0 || groupKey) && (
+        {(shown.length > 0 || groupKey) && (
           <GroupMenu
             choices={choices}
             chosen={groupKey ? group : null}
@@ -238,14 +276,19 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
       <div className="min-h-0 flex-1 overflow-auto">
         <table
           className="table-fixed border-separate border-spacing-0"
-          // As wide as its columns: each keeps Figma's width and the drawer scrolls.
-          style={{ width: 32 + visible.reduce((sum, c) => sum + c.width, 0) }}
+          // Each column keeps its width. Narrower than the drawer, the filler
+          // column after the last takes the rest, so the head, the rows and the
+          // footer reach the edge; wider, the drawer scrolls.
+          style={{
+            width: `max(100%, ${32 + visible.reduce((sum, c) => sum + c.width, 0)}px)`,
+          }}
         >
           <colgroup>
             <col style={{ width: 32 }} />
             {visible.map((c) => (
               <col key={c.id} style={{ width: c.width }} />
             ))}
+            <col />
           </colgroup>
           <thead className="sticky top-0 z-10">
             <tr>
@@ -271,14 +314,17 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
                       ? undefined
                       : () => setHidden((was) => ({ ...was, [c.id]: false }))
                   }
+                  onResize={(width) => resizeColumn(c.id, width)}
+                  onResetWidth={() => resizeColumn(c.id, null)}
                 />
               ))}
+              <Filler head />
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <NothingMatches
-                columns={visible.length + 1}
+                columns={visible.length + 2}
                 leftOut={total - shown.length}
                 filters={filterCount}
                 onClear={clearAll}
@@ -303,10 +349,16 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
           </tbody>
           {rows.length > 0 && (
             <TableFooter
-              sums={visible.map((c) => ({
-                id: c.id,
-                text: footerOf(c, shown, ctx),
-              }))}
+              sums={visible.map((c): ColumnSum =>
+                c.footer === "unknown"
+                  ? {
+                      id: c.id,
+                      fact: c.label(w),
+                      unknown: unknownIn.get(c.id) ?? 0,
+                      onShowUnknown: () => showUnknown(c.id),
+                    }
+                  : { id: c.id, text: footerOf(c, shown, ctx) }
+              )}
             />
           )}
         </table>
@@ -372,7 +424,7 @@ function GroupedRows({
     return (
       <Fragment key={id}>
         <GroupRow
-          columns={columns.length + 1}
+          columns={columns.length + 2}
           label={label}
           meta={`${plural(leaves.length, "section")} · ${formatCount(km)} km`}
           open={open}
@@ -394,7 +446,7 @@ function GroupedRows({
           ))}
         {open && leaves.length > shownRows.length && (
           <ShowMore
-            columns={columns.length + 1}
+            columns={columns.length + 2}
             more={leaves.length - shownRows.length}
             onShow={() => setOpened((was) => flip(was, id))}
           />
@@ -436,4 +488,52 @@ function NothingMatches({
       </td>
     </tr>
   )
+}
+
+/** A filter row that keeps the sections Unknown on one fact. */
+const unknownRow = (fact: string): FilterRow => ({
+  fact,
+  comparison: "unknown",
+  values: [],
+  low: null,
+  high: null,
+  inAnyGroup: false,
+  from: "person",
+})
+
+/**
+ * How many of `sections` are Unknown on a fact, by the filter row's own
+ * test: the footer's figure is what a click on it leaves in the table.
+ */
+function useUnknownCounts(
+  sections: readonly ListedSection[],
+  facts: readonly string[]
+): ReadonlyMap<string, number> {
+  const { owners, editionYears, statesOf, rule, words } = useCriteria()
+  const key = facts.join(" ")
+  return useMemo(
+    () =>
+      new Map(
+        key.split(" ").map((fact) => {
+          const only: SectionCriteria = {
+            ...NO_CRITERIA,
+            owners,
+            editionYears,
+            statesOf,
+            rule,
+            words,
+            rows: [unknownRow(fact)],
+          }
+          return [fact, sections.filter((s) => sectionMatches(s, only)).length]
+        })
+      ),
+    [sections, key, owners, editionYears, statesOf, rule, words]
+  )
+}
+
+/** Adds "<fact> is Unknown" to the filter, once. */
+function showUnknown(fact: string) {
+  const { rows, setRows } = useStudio.getState()
+  if (rows.some((r) => r.fact === fact && r.comparison === "unknown")) return
+  setRows([...rows, unknownRow(fact)])
 }

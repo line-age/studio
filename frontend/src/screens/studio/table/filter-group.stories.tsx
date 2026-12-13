@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 
 import { FilterGroup } from "./filter-group"
 
-/** Rows of which any one is enough (Figma FilterGroup, `13:1301`). */
+/** Rows of which any one is enough (Figma FilterGroup, `20:1928`). */
 const meta = {
   title: "Studio/Table/FilterGroup",
   component: FilterGroup,
@@ -32,6 +32,6 @@ type Story = StoryObj<typeof meta>
 export const TwoRows: Story = {
   name: "Two rows",
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("And any of these")).toBeVisible()
+    await expect(canvas.getByText("any of these")).toBeVisible()
   },
 }
