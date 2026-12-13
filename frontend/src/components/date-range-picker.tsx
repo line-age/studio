@@ -80,7 +80,7 @@ export function DateRangePicker({
             type="button"
             aria-label={text ? `${label}: ${text}` : label}
             className={cn(
-              "group/range flex w-full items-center gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring",
+              "group/range flex w-full items-center gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               className
             )}
           />

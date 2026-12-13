@@ -157,7 +157,7 @@ function AnswerBody({
           <button
             type="button"
             onClick={() => open(ref)}
-            className="rounded-sm text-primary underline-offset-2 outline-none hover:underline focus-visible:shadow-focus-ring"
+            className="rounded-sm text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             {name(ref.id) ?? ref.label ?? "a section"}
           </button>
@@ -206,7 +206,7 @@ function AnswerBody({
               <button
                 type="button"
                 onClick={() => id && openSection(id)}
-                className="flex items-center gap-1 self-start rounded-sm type-ui-sm-medium text-primary outline-none hover:underline focus-visible:shadow-focus-ring"
+                className="flex items-center gap-1 self-start rounded-sm type-ui-sm-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <Icon name="line" className="size-3.5" />
                 {name(group.id) ?? shortId(group.id)}
@@ -237,7 +237,7 @@ function AnswerBody({
                 key={id}
                 type="button"
                 onClick={() => openSection(id)}
-                className="rounded-full outline-none focus-visible:shadow-focus-ring"
+                className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <Badge variant="outline">{name(id) ?? shortId(id)}</Badge>
               </button>

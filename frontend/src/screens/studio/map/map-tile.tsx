@@ -12,19 +12,24 @@ const TILE: Record<MapTool, { icon: IconName; label: string }> = {
 }
 
 /**
- * A single floating tool, 30 square (Figma MapTile, `14:1505`). Search a
- * place and Measure sit at the left; "reopen the card" sits at the top right
- * while the section card is closed. A tile with nothing behind it yet still
- * shows, as drawn, says so in its name and does nothing.
+ * A single floating tool, 30 square with a 16 icon, radius 7, a border and
+ * no shadow (Figma MapTile, `14:1505`). Search a place and Measure sit at
+ * the left; "reopen the card" sits at the top right while the section card
+ * is closed. A tile with nothing behind it yet still shows, as drawn, in
+ * its normal colour, says so in its name and does nothing. Measure is a
+ * toggle: `on` while measuring.
  */
 export function MapTile({
   tool,
   onClick,
+  on,
   className,
 }: {
   tool: MapTool
   /** What a press does. Left out: the tool is not built yet. */
   onClick?: () => void
+  /** For a toggle: whether the tool is in use. */
+  on?: boolean
   className?: string
 }) {
   const { icon, label } = TILE[tool]
@@ -32,9 +37,12 @@ export function MapTile({
     <IconButton
       label={onClick ? label : `${label}: not built yet`}
       aria-disabled={onClick ? undefined : true}
+      on={on}
       onClick={onClick}
       className={cn(
-        "size-7.5 rounded-lg border-border bg-background text-strong-foreground shadow-float aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground",
+        // `!`: the class merger keeps the button's 24 beside it otherwise.
+        "size-7.5! rounded-lg border-border bg-background text-strong-foreground [&_svg]:size-4",
+        "aria-disabled:cursor-not-allowed aria-disabled:hover:bg-background",
         className
       )}
     >

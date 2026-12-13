@@ -28,6 +28,11 @@ interface RegionsValue {
    * range in the list builds a selection; it does not swap regions.
    */
   keep: () => void
+  /**
+   * The next click or selection leaves the right panel as it is: a click on
+   * a line while the right panel is closed opens the map's card instead.
+   */
+  quiet: () => void
 }
 
 export const RegionsContext = createContext<RegionsValue | null>(null)

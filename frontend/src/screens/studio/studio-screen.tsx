@@ -297,10 +297,13 @@ function useRegionState() {
   const selection = useStudio((s) => s.selection)
   const clicked = useStudio((s) => s.clicked)
   const [seen, setSeen] = useState({ clicked, selection })
+  // Set by the map when its card shows the click: the right panel stays shut.
+  const [quiet, setQuiet] = useState(false)
   if (seen.clicked !== clicked || seen.selection !== selection) {
     setSeen({ clicked, selection })
     const something = clicked !== null || selection.size > 0
-    if (something && !open.right) setOpen({ ...open, right: true })
+    if (quiet) setQuiet(false)
+    else if (something && !open.right) setOpen({ ...open, right: true })
   }
   const [front, setFront] = useState<{
     region: Region
@@ -311,7 +314,7 @@ function useRegionState() {
   // A new selection brings the right panel in front, unless the list made it.
   if (front.selection !== selection) {
     now = {
-      region: front.kept ? front.region : "right",
+      region: front.kept || quiet ? front.region : "right",
       selection,
       kept: false,
     }
@@ -341,6 +344,7 @@ function useRegionState() {
       restore: (next: Readonly<Record<Region, boolean>>) =>
         setOpen({ ...next }),
       keep: () => setFront({ ...now, region: "list", kept: true }),
+      quiet: () => setQuiet(true),
     }
   }, [open, narrow, now])
 }

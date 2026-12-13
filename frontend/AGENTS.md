@@ -17,6 +17,19 @@
 >   Figma file.
 > - Studio opens with the Agent and the left list; the table and the right panel start
 >   closed, and the right panel opens on the first click (the owner, 2026-12-13).
+> - The right-click menu on a section is gone, on the map and in the menus below
+>   (the owner, 2026-12-13): which pipeline a section is in is changed in Details'
+>   Pipeline row, and changes to several sections in Details' set view. The map has no
+>   right-click menu; the SelectionBar has no Change menu and no Clear: it reads "n
+>   sections selected" (with the chat's rule or the hidden note) and a blue "Ask" (Esc
+>   or a click on empty map clears). `pipeline-actions.ts` is gone.
+> - A click on a line with the right panel open shows the section in Details and opens
+>   no card; with the right panel closed the map's card opens and the right panel stays
+>   closed (`quiet` on the regions). Dock opens Details and closes the card; the tile
+>   that brings the card back shows only while the right panel is closed.
+> - The map key starts folded to a "Map key" button; this browser remembers it open
+>   (`studio.map-key-open`). Measure works: clicks add points, the distance runs in km,
+>   a double click or Enter ends it, Esc cancels, a second press of the tile drops it.
 
 The web app for reviewing traced pipelines: a map desk where a person checks sections,
 attaches cited claims and decides on what the AI proposes. This directory is the React
@@ -531,7 +544,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   menu, so it can be found by looking (plan 008, A4).
   Every change opens a modal (Figma section 20, `469:17256`; the owner, 2026-11-22):
   nothing changes in a panel, a dock or the list itself. Menu items carry no dots. The
-  menus are the same in the list and on the map (`pipeline-actions.ts`): a pipeline row
+  menus are the same in the list and on the map: a pipeline row
   offers Edit pipeline and Sections, never Make pipeline (`472:17456`); one section in a
   pipeline Edit, Move to a pipeline and "Remove from <pipeline>" (`472:17474`); one in
   none Edit, Add to a pipeline and Make pipeline; several "N sections selected", Edit

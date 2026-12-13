@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react"
 
 import { Icon } from "@/components/icons/icon"
+import { ColourSwatch } from "@/components/colour-swatch"
 import { cn } from "@/lib/utils"
 
 /**
@@ -43,7 +44,7 @@ export function PipelineRow({
         type="button"
         aria-current={current || undefined}
         className={cn(
-          "flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-lg pl-1.25 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-lg pl-1.25 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
           className
         )}
         {...props}
@@ -52,13 +53,16 @@ export function PipelineRow({
           aria-hidden="true"
           className="flex h-2.5 w-4 shrink-0 items-center"
         >
-          <span
-            className={cn(
-              "h-0.5 w-4 rounded-xs",
-              hidden ? "bg-off-foreground" : !colour && "bg-foreground"
-            )}
-            style={!hidden && colour ? { backgroundColor: colour } : undefined}
-          />
+          {colour ? (
+            <ColourSwatch color={colour} faint={hidden} />
+          ) : (
+            <span
+              className={cn(
+                "h-0.5 w-4 rounded-xs",
+                hidden ? "bg-off-foreground" : "bg-foreground"
+              )}
+            />
+          )}
         </span>
         <span
           className={cn(

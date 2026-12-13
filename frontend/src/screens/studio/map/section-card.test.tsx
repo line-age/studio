@@ -55,16 +55,33 @@ const clickLine = (id: string | null, keys: { shiftKey?: boolean } = {}) =>
     })
   )
 
-const shown: Region[] = []
+/** A click on the map at a place, as Mapbox reports it, over no line. */
+const clickAt = (lng: number, lat: number) =>
+  act(() =>
+    map.click?.({
+      features: [],
+      lngLat: { lng, lat },
+      point: { x: 0, y: 0 },
+      originalEvent: { metaKey: false, ctrlKey: false, shiftKey: false },
+    })
+  )
 
-async function renderMap() {
+const shown: Region[] = []
+let quieted = 0
+
+/** The map inside the screen's regions; the right panel closed, as Studio opens. */
+async function renderMap({ right = false }: { right?: boolean } = {}) {
   const network = Promise.resolve(testNetwork())
   await act(async () => {
     render(
       <Suspense fallback="Loading">
         <TooltipProvider>
           <RegionsContext
-            value={everyRegion({ show: (region) => shown.push(region) })}
+            value={everyRegion({
+              right,
+              show: (region) => shown.push(region),
+              quiet: () => quieted++,
+            })}
           >
             <StudioDataProvider network={network}>
               <StudioMap token="pk.test" />
@@ -88,13 +105,14 @@ beforeEach(() => {
     }
   )
   shown.length = 0
+  quieted = 0
   localStorage.clear()
   useStudio.setState(useStudio.getInitialState(), true)
   useCamera.setState(useCamera.getInitialState(), true)
 })
 
 describe("a click on a section's line", () => {
-  it("selects it, opens its card with each fact, and shows it in Details", async () => {
+  it("with the right panel closed, selects it and opens its card with each fact, leaving the right panel closed", async () => {
     await renderMap()
     expect(card()).toBeNull()
     clickLine("s-1")
@@ -118,6 +136,21 @@ describe("a click on a section's line", () => {
     expect(opened.getByText("12 in")).toBeVisible()
     expect(useStudio.getState().selection).toEqual(new Set(["s-1"]))
     expect(useStudio.getState().clicked).toEqual({ kind: "section", id: "s-1" })
+    // The right panel is told to stay as it is.
+    expect(quieted).toBe(1)
+    expect(shown).not.toContain("right")
+  })
+
+  it("with the right panel open, shows it in Details and opens no card and no tile", async () => {
+    await renderMap({ right: true })
+    clickLine("s-1")
+    expect(useStudio.getState().selection).toEqual(new Set(["s-1"]))
+    expect(useStudio.getState().clicked).toEqual({ kind: "section", id: "s-1" })
+    expect(card()).toBeNull()
+    expect(
+      screen.queryByRole("button", { name: "Show the section's card" })
+    ).toBeNull()
+    expect(quieted).toBe(0)
   })
 
   it("says Unknown for a fact nothing cites", async () => {
@@ -191,24 +224,25 @@ describe("selecting several on the map", () => {
     clickLine("s-3", { shiftKey: true })
     expect(useStudio.getState().selection).toEqual(new Set(["s-1", "s-3"]))
     expect(card()).toBeNull()
+    expect(
+      screen.getByRole("button", { name: "Ask the Agent about 2 sections" })
+    ).toBeVisible()
     const bar = screen.getByRole("group", { name: "Selection" })
     expect(within(bar).getByRole("status")).toHaveTextContent(
       "2 sections selected"
     )
-    expect(within(bar).getByRole("status")).toHaveTextContent(
-      "across 2 pipelines"
-    )
     expect(useStudio.getState().clicked).toEqual({ kind: "selection" })
   })
 
-  it("empties the selection with Clear, and Details falls back", async () => {
-    const user = userEvent.setup()
+  it("has no Clear: clicks on empty map step back to none, and the bar goes", async () => {
     await renderMap()
     clickLine("s-1")
     clickLine("s-3", { shiftKey: true })
-    await user.click(screen.getByRole("button", { name: "Clear" }))
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull()
+    // The first widens to every section in view, the second empties.
+    clickLine(null)
+    clickLine(null)
     expect(useStudio.getState().selection.size).toBe(0)
-    expect(useStudio.getState().clicked).toBeNull()
     expect(screen.queryByRole("group", { name: "Selection" })).toBeNull()
   })
 
@@ -232,12 +266,13 @@ describe("the tools on the map, as drawn", () => {
     expect(screen.getByRole("button", { name: "Zoom in" })).toBeVisible()
     expect(screen.getByRole("button", { name: "Zoom out" })).toBeVisible()
     expect(screen.getByRole("toolbar", { name: "Map tools" })).toBeVisible()
-    expect(screen.getByRole("region", { name: "Map key" })).toBeVisible()
+    // The key starts folded to its button.
+    expect(screen.getByRole("button", { name: "Map key" })).toBeVisible()
+    expect(screen.queryByRole("region", { name: "Map key" })).toBeNull()
     expect(
       screen.getByRole("button", { name: "Search a place: not built yet" })
     ).toBeVisible()
     expect(screen.queryByRole("button", { name: "Reset north" })).toBeNull()
-    expect(screen.queryByRole("button", { name: "Map key" })).toBeNull()
     expect(
       screen.queryByRole("button", { name: "List follows the map" })
     ).toBeNull()
@@ -252,5 +287,52 @@ describe("the tools on the map, as drawn", () => {
     )
     expect(useStudio.getState().tool).toBe("lasso")
     expect(screen.getByRole("button", { name: "Lasso (L)" })).toBeVisible()
+  })
+})
+
+describe("measuring", () => {
+  const measurement = () =>
+    screen.queryByRole("status", { name: "Measurement" })
+
+  it("adds a point per click and says the distance, without selecting", async () => {
+    const user = userEvent.setup()
+    await renderMap()
+    const tile = screen.getByRole("button", { name: "Measure" })
+    await user.click(tile)
+    expect(tile).toHaveAttribute("aria-pressed", "true")
+    expect(measurement()).toHaveTextContent("Click the map to start measuring")
+    clickAt(-90, 35)
+    clickAt(-90, 36)
+    expect(measurement()).toHaveTextContent("111 km")
+    expect(useStudio.getState().selection.size).toBe(0)
+  })
+
+  it("ends with Enter, then clicks select again; a second press drops it", async () => {
+    const user = userEvent.setup()
+    await renderMap()
+    await user.click(screen.getByRole("button", { name: "Measure" }))
+    clickAt(-90, 35)
+    clickAt(-90, 36)
+    await user.keyboard("{Enter}")
+    expect(measurement()).toHaveTextContent("Press Measure again to clear it")
+    clickAt(-89, 36)
+    expect(measurement()).toHaveTextContent("111 km")
+    clickLine("s-1")
+    expect(useStudio.getState().selection).toEqual(new Set(["s-1"]))
+    await user.click(screen.getByRole("button", { name: "Measure" }))
+    expect(measurement()).toBeNull()
+  })
+
+  it("cancels with Esc", async () => {
+    const user = userEvent.setup()
+    await renderMap()
+    await user.click(screen.getByRole("button", { name: "Measure" }))
+    clickAt(-90, 35)
+    await user.keyboard("{Escape}")
+    expect(measurement()).toBeNull()
+    expect(screen.getByRole("button", { name: "Measure" })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    )
   })
 })

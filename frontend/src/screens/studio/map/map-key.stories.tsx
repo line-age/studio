@@ -7,10 +7,31 @@ import { MapKey } from "./map-key"
 const meta = {
   title: "Studio/Map/MapKey",
   component: MapKey,
+  // Open, as this browser would remember it; Folded starts it folded.
+  beforeEach: () => {
+    localStorage.setItem("studio.map-key-open", "1")
+  },
 } satisfies Meta<typeof MapKey>
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+/** As Studio first opens: folded to a button; it opens, and stays open. */
+export const Folded: Story = {
+  beforeEach: () => {
+    localStorage.removeItem("studio.map-key-open")
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.queryByRole("region", { name: "Map key" })).toBeNull()
+    await userEvent.click(canvas.getByRole("button", { name: "Map key" }))
+    await expect(canvas.getByRole("region", { name: "Map key" })).toBeVisible()
+    await expect(localStorage.getItem("studio.map-key-open")).toBe("1")
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Fold the map key" })
+    )
+    await expect(canvas.getByRole("button", { name: "Map key" })).toBeVisible()
+  },
+}
 
 /** No colours given: how lines are drawn. */
 export const ColourNone: Story = {

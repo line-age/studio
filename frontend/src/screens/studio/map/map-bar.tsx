@@ -69,7 +69,7 @@ export function MapBar({
               <button
                 type="button"
                 onClick={onRoot}
-                className="rounded-sm type-label text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="rounded-sm type-label text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
                 {network}
               </button>
@@ -104,7 +104,7 @@ export function MapBar({
                     <button
                       type="button"
                       onClick={crumb.onClick}
-                      className="block max-w-full truncate rounded-sm type-label text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      className="block max-w-full truncate rounded-sm type-label text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
                       {crumb.label}
                     </button>
@@ -126,7 +126,15 @@ export function MapBar({
         </Chip>
       )}
       {!table.on && filters > 0 && (
-        <Button variant="ghost" size="xs" onClick={table.onToggle}>
+        // On, as the table bar's Filter is while a filter is set: blue,
+        // with the filter icon.
+        <Button
+          variant="ghost"
+          size="xs"
+          onClick={table.onToggle}
+          className="text-primary hover:text-primary"
+        >
+          <Icon name="filter" />
           Filter · {filters}
         </Button>
       )}

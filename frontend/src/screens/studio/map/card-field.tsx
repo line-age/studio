@@ -27,7 +27,7 @@ export function CardField({
           <button
             type="button"
             onClick={onOpen}
-            className="max-w-full truncate rounded-sm text-left type-label-strong text-link hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="max-w-full truncate rounded-sm text-left type-label-strong text-link hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {value}
           </button>

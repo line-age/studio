@@ -37,7 +37,7 @@ export function WorkingLine({
           type="button"
           aria-label={stopLabel}
           onClick={onStop}
-          className="shrink-0 rounded-sm type-label text-off-foreground outline-none hover:text-muted-foreground focus-visible:shadow-focus-ring"
+          className="shrink-0 rounded-sm type-label text-off-foreground outline-none hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           (esc to cancel)
         </button>

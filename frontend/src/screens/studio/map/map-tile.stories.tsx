@@ -35,7 +35,23 @@ export const SearchAPlace: Story = {
   },
 }
 
-/** Drawn, not built yet. */
+/** Measure, off: a press starts measuring. */
 export const Measure: Story = {
-  args: { tool: "measure", onClick: undefined },
+  args: { tool: "measure", on: false },
+  play: async ({ canvas, userEvent, args }) => {
+    const tile = canvas.getByRole("button", { name: "Measure" })
+    await expect(tile).toHaveAttribute("aria-pressed", "false")
+    await userEvent.click(tile)
+    await expect(args.onClick).toHaveBeenCalled()
+  },
+}
+
+/** Measure, on: a line is being measured; a press drops it. */
+export const Measuring: Story = {
+  args: { tool: "measure", on: true },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Measure" })
+    ).toHaveAttribute("aria-pressed", "true")
+  },
 }

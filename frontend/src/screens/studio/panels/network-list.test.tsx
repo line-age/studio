@@ -112,7 +112,7 @@ describe("the left list", () => {
     expect(useStudio.getState().hiddenPipelines.size).toBe(0)
   })
 
-  it("offers exactly Zoom to, History and Ask the Agent in a row's menu", async () => {
+  it("offers exactly Zoom to, History and Ask the Agent in a row's menu, each with its icon and a rule before asking", async () => {
     const user = userEvent.setup()
     const list = await renderScreen()
     await user.click(list.getByRole("button", { name: "More for North line" }))
@@ -122,6 +122,9 @@ describe("the left list", () => {
       "History",
       "Ask the Agent",
     ])
+    for (const item of items) expect(item.querySelector("svg")).not.toBeNull()
+    const rule = within(screen.getByRole("menu")).getByRole("separator")
+    expect(rule.nextElementSibling).toBe(items[2])
   })
 
   it("opens the pipeline's History from its menu", async () => {

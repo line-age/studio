@@ -27,7 +27,24 @@ export const Close: Story = {
   args: { metresPerPixel: 4 },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("img", { name: "Scale: 100 m for each step" })
+      canvas.getByRole("img", { name: "Scale: 200 m for each step" })
     ).toBeVisible()
+  },
+}
+
+/**
+ * Zoomed out to the whole country, where the labels are longest: 0 and the
+ * whole distance only, standing apart.
+ */
+export const LabelsApart: Story = {
+  name: "Labels apart",
+  args: { metresPerPixel: 9000 },
+  play: async ({ canvasElement }) => {
+    const labels = [...canvasElement.querySelectorAll("[aria-hidden] span")]
+    await expect(labels.map((l) => l.textContent)).toEqual(["0", "1000 km"])
+    const boxes = labels.map((l) => l.getBoundingClientRect())
+    for (let i = 1; i < boxes.length; i += 1) {
+      await expect(boxes[i].left).toBeGreaterThanOrEqual(boxes[i - 1].right)
+    }
   },
 }

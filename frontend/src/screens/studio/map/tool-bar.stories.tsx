@@ -28,16 +28,31 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Select in hand, as the map opens. */
+/**
+ * Select in hand, as the map opens. Bookmark, comment, undo and redo are not
+ * built yet: drawn in the normal icon colour, and their tooltip says so.
+ */
 export const SelectInHand: Story = {
   name: "Select in hand",
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await expect(
       canvas.getByRole("button", { name: "Select (V)" })
     ).toHaveAttribute("aria-pressed", "true")
     await expect(
       canvas.getByRole("button", { name: "Undo: not built yet" })
     ).toHaveAttribute("aria-disabled", "true")
+    const bookmark = canvas.getByRole("button", {
+      name: "Bookmark: not built yet",
+    })
+    await userEvent.hover(bookmark)
+    await expect(
+      await screen.findByText("Bookmark: not built yet")
+    ).toBeVisible()
+    // Not washed out: the same colour as the chevron beside the tool.
+    await expect(getComputedStyle(bookmark).color).toBe(
+      getComputedStyle(canvas.getByRole("button", { name: "Change the tool" }))
+        .color
+    )
   },
 }
 
