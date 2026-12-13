@@ -4,16 +4,14 @@ import type { ReactNode } from "react"
  * Rows of which any one is enough (Figma FilterGroup, `20:1928`): a band
  * headed "And any of these", the lead "And" in the rows' own lead column
  * so the group's words line up with the facts; its first row led by "And",
- * every other by "Or"; then Add to the group, under the facts.
+ * every other by "Or". Only the Agent makes a group; a person can take its
+ * rows off, not add to it.
  */
 export function FilterGroup({
   children,
-  add,
 }: {
   /** The group's rows, each a FilterLine with its lead. */
   children: ReactNode
-  /** What adds a row to the group: Add to the group, in a fact menu. */
-  add: ReactNode
 }) {
   return (
     <div
@@ -30,8 +28,6 @@ export function FilterGroup({
         </span>
       </div>
       {children}
-      {/* Under the facts: the lead column and the gap after it. */}
-      <div className="pl-12.5">{add}</div>
     </div>
   )
 }

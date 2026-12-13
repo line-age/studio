@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect } from "storybook/test"
 
-import { Button } from "@/components/ui/button"
-
 import { FilterGroup } from "./filter-group"
 
 /** Rows of which any one is enough (Figma FilterGroup, `20:1928`). */
@@ -17,18 +15,13 @@ const meta = {
         <p className="type-label">Or Owner is Unknown</p>
       </>
     ),
-    add: (
-      <Button variant="ghost" size="xs">
-        Add to the group
-      </Button>
-    ),
   },
 } satisfies Meta<typeof FilterGroup>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Two rows on the band, and the way to add a third. */
+/** Two rows the Agent made, on the band. */
 export const TwoRows: Story = {
   name: "Two rows",
   play: async ({ canvas }) => {

@@ -126,21 +126,23 @@ describe("the filter", { timeout: 30_000 }, () => {
     expect(names(table)).toEqual(["Dale to Elm"])
   })
 
-  it("lets any one row of a group be enough", async () => {
-    const { user, table } = await openFilter()
-    await addFact(user, "Any of these", "Pipeline")
-    const pick = async (index: number, value: string) => {
-      const rows = screen.getAllByRole("group", { name: "Pipeline filter" })
-      await user.click(
-        within(rows[index]).getByRole("button", { name: "Choose" })
-      )
-      await user.click(await screen.findByRole("checkbox", { name: value }))
-      await user.keyboard("{Escape}")
-    }
-    await pick(0, "North line")
-    expect(names(table)).toHaveLength(2)
-    await addFact(user, "Add to the group", "Pipeline")
-    await pick(1, "South line")
+  it("shows a group the Agent made, any one row of it enough, and offers no way to make one", async () => {
+    const { table } = await openFilter()
+    expect(screen.queryByRole("button", { name: "Any of these" })).toBeNull()
+    const either = (value: string) => ({
+      fact: "pipeline",
+      comparison: "is" as const,
+      values: [value],
+      low: null,
+      high: null,
+      inAnyGroup: true,
+      from: "agent" as const,
+    })
+    act(() => useStudio.setState({ rows: [either("p-1"), either("p-2")] }))
+    expect(screen.getByRole("group", { name: "Any of these" })).toBeVisible()
+    expect(
+      screen.queryByRole("button", { name: "Add to the group" })
+    ).toBeNull()
     expect(names(table)).toEqual([
       "Alder to Birch",
       "Old route",

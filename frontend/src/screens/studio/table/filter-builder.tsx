@@ -29,7 +29,7 @@ import { useShownSections } from "./use-shown-sections"
  * The table's filter (Figma Table / filter open, `13:1405`), wired to the
  * store's rows: the left list's choice first, as a row a cross puts back on
  * All sections; then each row, applied once whole; then the group of rows
- * of which any one is enough. Asking the Agent puts words in its box and
+ * of which any one is enough, when the Agent made one. Asking the Agent puts words in its box and
  * sends nothing.
  */
 export function FilterBuilder() {
@@ -91,8 +91,7 @@ export function FilterBuilder() {
   const change = (r: FilterRow, next: FilterRow) =>
     setRows(rows.map((o) => (o === r ? next : o)))
   const remove = (r: FilterRow) => setRows(rows.filter((o) => o !== r))
-  const add = (fact: FilterFact, inAnyGroup = false) =>
-    setRows([...rows, newRow(fact, inAnyGroup)])
+  const add = (fact: FilterFact) => setRows([...rows, newRow(fact)])
   const factsFor = (r: FilterRow) =>
     offered.some((f) => f.key === r.fact) ? offered : [factOfRow(r), ...offered]
 
@@ -138,16 +137,6 @@ export function FilterBuilder() {
               </Button>
             }
           />
-          <FactMenu
-            facts={offered}
-            onPick={(f) => add(f, true)}
-            trigger={
-              <Button variant="ghost" size="xs">
-                <Icon name="plus" />
-                Any of these
-              </Button>
-            }
-          />
           <Button
             variant="ghost"
             size="xs"
@@ -175,20 +164,10 @@ export function FilterBuilder() {
       )}
       {plain.map((r, i) => line(r, i === 0 && !leftChoice ? "Where" : "And"))}
       {group.length > 0 && (
-        <FilterGroup
-          add={
-            <FactMenu
-              facts={offered}
-              onPick={(f) => add(f, true)}
-              trigger={
-                <Button variant="ghost" size="xs">
-                  <Icon name="plus" />
-                  Add to the group
-                </Button>
-              }
-            />
-          }
-        >
+        // Only the Agent makes one (its filter's `any_group`); a person
+        // has "is any of" within a fact, and no button for a group across
+        // facts (the owner, 2026-12-13). Shown so its filter reads true.
+        <FilterGroup>
           {group.map((r, i) => line(r, i === 0 ? "And" : "Or"))}
         </FilterGroup>
       )}
