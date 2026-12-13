@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, fn } from "storybook/test"
 
+import { AppMark } from "@/components/app-mark"
 import { controlled } from "@/test/controlled"
 
 import { RailItem } from "./rail-item"
@@ -85,5 +86,20 @@ export const Focused: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.tab()
     await expect(canvas.getByRole("button")).toHaveFocus()
+  },
+}
+
+/** The Agent at work: its mark moves, and the item says it is busy. */
+export const Working: Story = {
+  args: {
+    icon: <AppMark fit="icon" state="thinking" />,
+    label: "Agent",
+    "aria-busy": true,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Agent" })).toHaveAttribute(
+      "aria-busy",
+      "true"
+    )
   },
 }

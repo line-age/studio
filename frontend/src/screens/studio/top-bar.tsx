@@ -1,5 +1,6 @@
 import { Fragment } from "react"
 
+import { AppMark } from "@/components/app-mark"
 import { Icon } from "@/components/icons/icon"
 import { TopbarButton } from "@/components/topbar-button"
 import {
@@ -132,7 +133,7 @@ export function TopBar({
       </h1>
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-          <Icon name="section" />
+          <AppMark className="size-full" />
         </span>
         <Breadcrumb className="min-w-0 px-2">
           <BreadcrumbList className="flex-nowrap type-ui-sm text-topbar-foreground">

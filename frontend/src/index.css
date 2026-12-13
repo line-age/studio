@@ -60,3 +60,89 @@
     animation: none !important;
   }
 }
+
+/*
+ * The app mark's motion (`components/app-mark.tsx`; logo canvas boards H and
+ * I). Settle and grow play once on the motion scale. Thinking and searching
+ * loop while the Agent works: with the LoadBar, the guide's exceptions to the
+ * scale ("Motion"). Under reduced motion the mark stays still.
+ */
+.app-mark[data-state="thinking"] path {
+  animation: app-mark-breathe 1800ms ease-in-out infinite;
+}
+.app-mark[data-state="searching"] path {
+  stroke-dasharray: 1;
+  animation: app-mark-trace 2600ms ease-out infinite;
+}
+.app-mark[data-state="settle"] path {
+  animation: app-mark-settle 200ms ease-out both;
+}
+.app-mark[data-state="grow"] path {
+  animation: app-mark-grow 200ms ease-out both;
+}
+/* Thinking, searching and settling start from the line as it is now. */
+.app-mark:is(
+    [data-state="thinking"],
+    [data-state="searching"],
+    [data-state="settle"]
+  )
+  path:nth-child(2) {
+  animation-delay: 200ms;
+}
+.app-mark:is(
+    [data-state="thinking"],
+    [data-state="searching"],
+    [data-state="settle"]
+  )
+  path:nth-child(1) {
+  animation-delay: 400ms;
+}
+/* Growing goes the other way: the earliest edition first, as history did. */
+.app-mark[data-state="grow"] path:nth-child(2) {
+  animation-delay: 150ms;
+}
+.app-mark[data-state="grow"] path:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+@keyframes app-mark-breathe {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes app-mark-trace {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  45%,
+  85% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes app-mark-settle {
+  from {
+    opacity: 0;
+    transform: translate(-1.5px, 1.5px);
+  }
+}
+@keyframes app-mark-grow {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-mark path {
+    animation: none !important;
+    stroke-dasharray: none;
+  }
+}

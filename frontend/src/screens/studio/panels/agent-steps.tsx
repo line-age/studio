@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { AppMark } from "@/components/app-mark"
 import { Icon } from "@/components/icons/icon"
 import {
   Trace,
@@ -82,7 +83,11 @@ export function AgentSteps({
       <TraceCollapsibleTrigger>
         <TraceLine status={working ? "running" : undefined}>
           <TraceIcon>
-            <Icon name="search" />
+            {working ? (
+              <AppMark fit="icon" state="thinking" />
+            ) : (
+              <Icon name="search" />
+            )}
           </TraceIcon>
           <TraceTitle>{label}</TraceTitle>
         </TraceLine>

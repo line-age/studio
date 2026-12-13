@@ -27,6 +27,13 @@ const DOT: Record<DecisionBy, string> = {
   closed: "bg-muted-foreground",
 }
 
+/** The dot's colour, for a mark drawn in its place. */
+const TEXT: Record<DecisionBy, string> = {
+  you: "text-primary",
+  agent: "text-state-ai",
+  closed: "text-muted-foreground",
+}
+
 /** The card. `label` names it for a screen reader: its title is a good one. */
 export function DecisionCard({
   by,
@@ -61,6 +68,7 @@ export function DecisionCardHead({
   title,
   who,
   aside,
+  mark,
 }: {
   by: DecisionBy
   /** The change in plain words: "Add 4 sections to Tolland lateral". */
@@ -69,12 +77,26 @@ export function DecisionCardHead({
   who: string
   /** A link beside the title, such as Open page. */
   aside?: ReactNode
+  /**
+   * Drawn in the dot's place, in its colour: the Agent's mark while it
+   * searches (logo canvas, board I). Decoration; the title says what goes on.
+   */
+  mark?: ReactNode
 }) {
   return (
     <div className="flex items-start gap-2">
-      <span aria-hidden className="flex h-5 w-2 shrink-0 items-center">
-        <span className={cn("size-2 rounded-full", DOT[by])} />
-      </span>
+      {mark ? (
+        <span
+          aria-hidden
+          className={cn("flex h-5 shrink-0 items-center", TEXT[by])}
+        >
+          {mark}
+        </span>
+      ) : (
+        <span aria-hidden className="flex h-5 w-2 shrink-0 items-center">
+          <span className={cn("size-2 rounded-full", DOT[by])} />
+        </span>
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 break-words">
         <h3 className="type-ui-sm-medium">{title}</h3>
         <p className="type-ui-xs text-muted-foreground">{who}</p>

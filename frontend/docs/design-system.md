@@ -197,8 +197,16 @@ Sentence case everywhere: titles, buttons, menu items, labels.
 - Something arriving (a card, a line in the chat, a popup): 150 to 200 ms, ease out,
   moving at most 8 px.
 - The section hover card shows after 150 ms.
-- Durations are 100, 150 or 200 ms and nothing else. The one exception is the LoadBar
-  (fills over 700 ms, fades out over 300 ms). The design-rules guard checks this.
+- Durations are 100, 150 or 200 ms and nothing else. Two exceptions: the LoadBar
+  (fills over 700 ms, fades out over 300 ms) and the app mark while the Agent works
+  (below). The design-rules guard checks this.
+- The app mark (`AppMark`; logo canvas, boards A, H and I) is the only drawing of the
+  logo. It is still everywhere but where the Agent works: on the rail and the step
+  line its editions light in turn while the Agent reads (1800 ms loop), and in the
+  search card's dot each line is traced while cite searches (2600 ms loop); the tab
+  then reads "Searching · " and its icon moves. It settles once as the empty chat
+  opens and grows line by line on the sign-in card (200 ms each). It is decoration:
+  the words beside it say what goes on. Under reduced motion it stays still.
 - Under reduced motion every movement becomes a plain fade (`motion-reduce:`).
 - In Figma prototypes a plain dissolve; Smart Animate only for the LoadBar.
 
