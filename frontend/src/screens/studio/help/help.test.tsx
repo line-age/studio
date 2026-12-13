@@ -183,7 +183,7 @@ describe("the Help menu", () => {
     const items = await screen.findAllByRole("menuitem")
     expect(items.map((item) => item.textContent)).toEqual([
       "Take the tour",
-      "Ask the Agent",
+      "Ask",
       "Help topics",
     ])
   })
@@ -205,7 +205,7 @@ describe("the Help menu", () => {
     await renderScreen()
     await user.click(screen.getByRole("button", { name: "Help" }))
     await user.click(
-      await screen.findByRole("menuitem", { name: "Ask the Agent" })
+      await screen.findByRole("menuitem", { name: "Ask" })
     )
     await waitFor(() =>
       expect(document.activeElement?.tagName).toBe("TEXTAREA")

@@ -86,7 +86,7 @@ export const Hidden: Story = {
   },
 }
 
-/** Given a colour on the map: a small square of it before the name. */
+/** Given a colour on the map: a small circle of it before the name. */
 export const Coloured: Story = {
   args: { name: "Harlow lateral", colour: "#0d9488" },
   play: async ({ canvas }) => {

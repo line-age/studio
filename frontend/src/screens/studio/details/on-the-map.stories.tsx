@@ -58,7 +58,7 @@ export const LabelledAndHidden: Story = {
   },
 }
 
-/** The chosen colour: a ring with a white gap round its square; a soft ring on keyboard focus. */
+/** The chosen colour: a ring with a white gap round its circle; a soft ring on keyboard focus. */
 export const ChosenAndFocused: Story = {
   name: "Chosen and focused",
   args: { color: "#0d9488" },

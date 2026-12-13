@@ -278,11 +278,11 @@ function PipelineListRow({
   }
   const ask = () => askAgent([{ pipelineId: row.id, sectionIds: "all" }])
   // Figma's row menu (Menu `3:133`): each item with its icon, a rule
-  // before Ask the Agent.
+  // before Ask.
   const items: readonly RowMenuItem[] = [
     { label: "Zoom to", icon: "focus", run: zoomTo },
     { label: "History", icon: "history", run: history },
-    { label: "Ask the Agent", icon: "ask", run: ask, ruled: true },
+    { label: "Ask", icon: "ask", run: ask, ruled: true },
   ]
   const tab = active ? 0 : -1
 

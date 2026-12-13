@@ -112,7 +112,7 @@ describe("the left list", () => {
     expect(useStudio.getState().hiddenPipelines.size).toBe(0)
   })
 
-  it("offers exactly Zoom to, History and Ask the Agent in a row's menu, each with its icon and a rule before asking", async () => {
+  it("offers exactly Zoom to, History and Ask in a row's menu, each with its icon and a rule before asking", async () => {
     const user = userEvent.setup()
     const list = await renderScreen()
     await user.click(list.getByRole("button", { name: "More for North line" }))
@@ -120,7 +120,7 @@ describe("the left list", () => {
     expect(items.map((item) => item.textContent)).toEqual([
       "Zoom to",
       "History",
-      "Ask the Agent",
+      "Ask",
     ])
     for (const item of items) expect(item.querySelector("svg")).not.toBeNull()
     const rule = within(screen.getByRole("menu")).getByRole("separator")
@@ -143,7 +143,7 @@ describe("the left list", () => {
     list.getByRole("button", { name: "North line, 2 sections" }).focus()
     await user.keyboard("{Shift>}{F10}{/Shift}")
     expect(
-      await screen.findByRole("menuitem", { name: "Ask the Agent" })
+      await screen.findByRole("menuitem", { name: "Ask" })
     ).toBeInTheDocument()
   })
 
@@ -155,7 +155,7 @@ describe("the left list", () => {
       target: list.getByRole("button", { name: "North line, 2 sections" }),
     })
     await user.click(
-      await screen.findByRole("menuitem", { name: "Ask the Agent" })
+      await screen.findByRole("menuitem", { name: "Ask" })
     )
     expect(useStudio.getState().agentAttachments).toEqual([
       { pipelineId: "p-1", sectionIds: "all" },

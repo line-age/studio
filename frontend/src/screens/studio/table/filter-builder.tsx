@@ -148,7 +148,7 @@ export function FilterBuilder() {
             }}
           >
             <Icon name="ask" />
-            Ask the Agent
+            Ask
           </Button>
         </>
       }

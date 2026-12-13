@@ -163,7 +163,7 @@ describe("the filter", { timeout: 30_000 }, () => {
 
   it("asks the Agent with words in its box and sends nothing", async () => {
     const { user } = await openFilter()
-    await user.click(screen.getByRole("button", { name: "Ask the Agent" }))
+    await user.click(screen.getByRole("button", { name: "Ask" }))
     expect(screen.getByDisplayValue("Filter the table to")).toBeVisible()
     expect(useStudio.getState().sentQuestions).toHaveLength(0)
   })

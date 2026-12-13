@@ -161,7 +161,6 @@ export function TopBar({
         </>
       )}
       <span className="flex-1" />
-      <AccountMenu />
       {/* One area of the Help tour. */}
       <div data-tour="help" className="flex items-center">
         {help ? (
@@ -184,7 +183,7 @@ export function TopBar({
               </DropdownMenuItem>
               <DropdownMenuItem onClick={help.ask}>
                 <Icon name="ask" />
-                Ask the Agent
+                Ask
               </DropdownMenuItem>
               <DropdownMenuItem onClick={help.topics}>
                 <Icon name="help" />
@@ -202,6 +201,8 @@ export function TopBar({
           </IconButton>
         )}
       </div>
+      {/* Who is using Studio, at the far right (the owner, 2026-12-13). */}
+      <AccountMenu />
     </header>
   )
 }

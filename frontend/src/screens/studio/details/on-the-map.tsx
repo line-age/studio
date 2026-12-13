@@ -109,12 +109,12 @@ function Swatch({
       aria-label={name}
       title={name}
       onClick={onPick}
-      className="flex size-6 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="flex size-6 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       <span
         aria-hidden="true"
         className={cn(
-          "size-4 rounded-sm",
+          "size-4 rounded-full",
           !color && "border border-border bg-foreground",
           checked &&
             "ring-2 ring-strong-foreground ring-offset-2 ring-offset-background"

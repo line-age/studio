@@ -5,7 +5,6 @@ import {
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
@@ -107,7 +106,6 @@ export function ToolBar({
               <DropdownMenuRadioItem key={id} value={id} closeOnClick>
                 <Icon name={TOOLS[id].icon} />
                 {TOOLS[id].label}
-                <DropdownMenuShortcut>{TOOLS[id].key}</DropdownMenuShortcut>
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>

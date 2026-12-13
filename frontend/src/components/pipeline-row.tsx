@@ -5,8 +5,8 @@ import { ColourSwatch } from "@/components/colour-swatch"
 import { cn } from "@/lib/utils"
 
 /**
- * One pipeline in the left list (Figma PipelineRow, `4:172`): a line in its
- * map colour, its name, its section count. Pointing at it, or focus in it,
+ * One pipeline in the left list (Figma PipelineRow, `4:172`): a circle in
+ * its map colour, its name, its section count. Pointing at it, or focus in it,
  * puts its actions in the count's place; they stay while its menu is open. Hidden on the map, it keeps a
  * crossed eye and a grey name, and stays in the list. No sections under it.
  */
@@ -28,7 +28,7 @@ export function PipelineRow({
   current?: boolean
   /** Its lines are hidden on the map. */
   hidden?: boolean
-  /** Its colour on the map, when the map colours by pipeline. */
+  /** Its colour on the map; none, the map's own line colour. */
   colour?: string
   /** Zoom to, Hide on map and the menu, shown on pointing or focus. */
   actions?: ReactNode
@@ -53,16 +53,7 @@ export function PipelineRow({
           aria-hidden="true"
           className="flex h-2.5 w-4 shrink-0 items-center"
         >
-          {colour ? (
-            <ColourSwatch color={colour} faint={hidden} />
-          ) : (
-            <span
-              className={cn(
-                "h-0.5 w-4 rounded-xs",
-                hidden ? "bg-off-foreground" : "bg-foreground"
-              )}
-            />
-          )}
+          <ColourSwatch color={colour} faint={hidden} />
         </span>
         <span
           className={cn(

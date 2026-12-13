@@ -3,6 +3,8 @@ import "@testing-library/jest-dom/vitest"
 import { cleanup } from "@testing-library/react"
 import { afterEach, beforeEach } from "vitest"
 
+import { HIDDEN_KEY } from "@/screens/studio/studio-store"
+
 import { useHelp } from "@/screens/studio/help/help-store"
 
 // jsdom has no layout, so it has neither of these.
@@ -18,6 +20,8 @@ if (!("CSS" in globalThis) || typeof CSS.escape !== "function") {
 // Tests run as someone who has seen it; a tour test says otherwise.
 beforeEach(() => {
   useHelp.setState({ ...useHelp.getInitialState(), seen: true }, true)
+  // A pipeline hidden in one test is not hidden in the next.
+  localStorage.removeItem(HIDDEN_KEY)
 })
 
 afterEach(cleanup)

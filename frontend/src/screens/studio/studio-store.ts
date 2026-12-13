@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { z } from "zod"
 
 import type { Bounds, FilterRow, ProposedEndKind, Scope } from "@/data/derive"
 import {
@@ -489,6 +490,36 @@ const defaultLayers: Record<LayerId, boolean> = {
 
 const LAYERS_KEY = "studio.map-key"
 
+/** Where this browser keeps the pipelines hidden on the map, by network. */
+export const HIDDEN_KEY = "studio.map-hidden"
+
+/** By network, the ids of the pipelines hidden. */
+const HIDDEN_HELD = z.record(z.string(), z.array(z.string()))
+
+/** The pipelines this browser last hid in a network. */
+function readHidden(network: string): ReadonlySet<string> {
+  try {
+    const held = HIDDEN_HELD.safeParse(
+      JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "{}")
+    )
+    return new Set(held.success ? (held.data[network] ?? []) : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function writeHidden(network: string, hidden: ReadonlySet<string>) {
+  try {
+    const held = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "{}")
+    localStorage.setItem(
+      HIDDEN_KEY,
+      JSON.stringify({ ...held, [network]: [...hidden] })
+    )
+  } catch {
+    // Storage blocked or full: hidden holds for this visit only.
+  }
+}
+
 /** The two switches as this browser last left them. */
 function readLayers(): Record<LayerId, boolean> {
   try {
@@ -550,7 +581,9 @@ export const useStudio = create<StudioState>((set) => ({
   sort: null,
   clicked: null,
   rightTab: "details",
-  hiddenPipelines: new Set(),
+  // Kept in this browser per network, as a pipeline's colour is (the
+  // owner, 2026-12-13).
+  hiddenPipelines: readHidden(openingNetwork()),
   selectedPipelineId: null,
   selection: new Set(),
   agentBarDismissed: null,
@@ -584,6 +617,7 @@ export const useStudio = create<StudioState>((set) => ({
       layers: s.layers,
       tool: s.tool,
       tableOpen: s.tableOpen,
+      hiddenPipelines: readHidden(networkKey),
       networkKey,
     })),
   setStatus: (status) =>
@@ -933,6 +967,16 @@ export const useStudio = create<StudioState>((set) => ({
     }),
   closeCitation: () => set({ openedCitation: null }),
 }))
+
+// However they change (the eye, Details, the Agent, an Undo), the hidden
+// pipelines are kept for the network they were hidden in.
+useStudio.subscribe((now, before) => {
+  if (
+    now.hiddenPipelines !== before.hiddenPipelines &&
+    now.networkKey === before.networkKey
+  )
+    writeHidden(now.networkKey, now.hiddenPipelines)
+})
 
 /** Zoom and centre change on every frame of a pan, so they get their own store. */
 interface CameraState {

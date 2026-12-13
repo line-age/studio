@@ -31,11 +31,11 @@ export function TableFooter({
     <tfoot className="sticky bottom-0 z-10 bg-background">
       <tr>
         {/* The row number's column has no summary. */}
-        <td className="h-6.25 border-t border-r border-t-border border-r-border-subtle" />
+        <td className="h-6.25 border-t border-r border-b border-t-border border-r-border-subtle border-b-border" />
         {sums.map((sum) => (
           <td
             key={sum.id}
-            className="h-6.25 max-w-0 truncate border-t border-r border-t-border border-r-border-subtle px-2 type-micro text-muted-foreground"
+            className="h-6.25 max-w-0 truncate border-t border-r border-b border-t-border border-r-border-subtle border-b-border px-2 type-micro text-muted-foreground"
           >
             {"text" in sum ? (
               sum.text
@@ -57,7 +57,10 @@ export function TableFooter({
           </td>
         ))}
         {/* Under the filler column: the line goes on to the edge. */}
-        <td aria-hidden className="h-6.25 border-t border-t-border" />
+        <td
+          aria-hidden
+          className="h-6.25 border-t border-b border-t-border border-b-border"
+        />
       </tr>
     </tfoot>
   )
