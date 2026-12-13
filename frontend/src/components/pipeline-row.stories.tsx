@@ -85,3 +85,13 @@ export const Hidden: Story = {
     ).toBeVisible()
   },
 }
+
+/** Given a colour on the map: a small square of it before the name. */
+export const Coloured: Story = {
+  args: { name: "Harlow lateral", colour: "#0d9488" },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: /Harlow lateral/ })
+    ).toBeVisible()
+  },
+}
