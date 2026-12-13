@@ -12,6 +12,7 @@ import {
 
 import { toast } from "sonner"
 
+import { AppMark } from "@/components/app-mark"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { Hint } from "@/components/hint"
 import { LoadBar } from "@/components/load-bar"
@@ -37,6 +38,7 @@ import { openStore, type Opening } from "@/data/open-store"
 import { FixtureError, type Network } from "@/data/schema"
 import { StoreError } from "@/data/store/client"
 
+import { useAgentActivity } from "./agent-activity"
 import { CitationDialog } from "./citation-dialog/citation-dialog"
 import { HelpDialog } from "./help/help-dialog"
 import { useHelp } from "./help/help-store"
@@ -416,6 +418,7 @@ function Frame({
   // No switching in the middle of a change: Pick on the map folds its window
   // into a bar, and the top bar is in reach again.
   const changing = useStudio((s) => s.editing !== null)
+  const agentActivity = useAgentActivity((s) => s.activity)
   const setHelpOpen = useHelp((s) => s.setDialogOpen)
   const startTour = useHelp((s) => s.start)
   const askAgent = useStudio((s) => s.askAgent)
@@ -490,7 +493,13 @@ function Frame({
             onClick={() => togglePanel("pipelines")}
           />
           <RailItem
-            icon="ask"
+            icon={
+              <AppMark
+                fit="icon"
+                state={agentActivity === "idle" ? "still" : agentActivity}
+              />
+            }
+            aria-busy={agentActivity !== "idle"}
             label="Agent"
             indicator={
               agentWaiting ? { label: "waiting for you", tone: "ai" } : null

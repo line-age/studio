@@ -1,5 +1,6 @@
 import { use, useState } from "react"
 
+import { AppMark } from "@/components/app-mark"
 import {
   DecisionCard,
   DecisionCardActions,
@@ -264,6 +265,7 @@ export function AgentSearchCard({
           by="agent"
           title={working}
           who="cite is reading the pages. The answer comes here when it is done."
+          mark={<AppMark fit="icon" state="searching" />}
         />
         {rows}
         <SearchDoing

@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react"
+import type { ComponentProps, ReactElement } from "react"
 
 import { Icon, type IconName } from "@/components/icons/icon"
 import { cn } from "@/lib/utils"
@@ -12,7 +12,8 @@ export function RailItem({
   className,
   ...props
 }: {
-  icon: IconName
+  /** An icon of the set by name, or a drawing of its own (the Agent's mark). */
+  icon: IconName | ReactElement
   label: string
   active?: boolean
   /**
@@ -45,7 +46,7 @@ export function RailItem({
           active && "bg-sidebar-accent text-sidebar-foreground"
         )}
       >
-        <Icon name={icon} />
+        {typeof icon === "string" ? <Icon name={icon} /> : icon}
         {indicator && (
           <span
             className={cn(

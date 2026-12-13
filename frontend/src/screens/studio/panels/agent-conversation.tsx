@@ -36,6 +36,7 @@ import {
 import { networkKey } from "@/data/network-words"
 import type { Question } from "@/data/question"
 
+import { useReportAgentActivity } from "../agent-activity"
 import { useRevealSection, useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { AgentSources } from "./agent-sources"
@@ -429,6 +430,9 @@ function Conversation({
   composer: (agent: Agent) => React.ReactNode
 }) {
   const agent = useAgent()
+  useReportAgentActivity(
+    agent.searching ? "searching" : agent.working ? "thinking" : "idle"
+  )
   const { network, sectionById, reload } = useStudioData()
   const [confirmClear, setConfirmClear] = useState(false)
   // A hint, not a warning: the Agent reads no earlier turn, so a long chat does
