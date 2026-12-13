@@ -101,7 +101,7 @@ export function AgentFindingCard({
       href={finding.url}
       target="_blank"
       rel="noreferrer"
-      className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       Open page<span className="sr-only"> (opens in a new tab)</span>
     </a>

@@ -94,7 +94,7 @@ export function WaitingRow({
                 type="button"
                 onClick={onRefuse}
                 disabled={refuseDisabled}
-                className="shrink-0 rounded-sm type-label text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+                className="shrink-0 rounded-sm type-label text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
               >
                 {refuse}
               </button>

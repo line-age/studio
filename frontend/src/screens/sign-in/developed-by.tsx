@@ -14,7 +14,7 @@ export function DevelopedBy() {
         href={TIGHT_LINE_URL}
         target="_blank"
         rel="noreferrer"
-        className="rounded-sm type-body-strong text-strong-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+        className="rounded-sm type-body-strong text-strong-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
       >
         Tight Line
         <span className="sr-only"> (opens in a new tab)</span>

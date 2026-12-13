@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, within, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -130,6 +130,29 @@ describe("the regions", () => {
     ).toBeVisible()
     // R9: every applied row counts, the left choice's included.
     expect(screen.getByRole("button", { name: "Filter · 3" })).toBeVisible()
+  })
+
+  it("opens the table with its filter from the map bar's Filter, and the chips stay in the bar", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?c=p-1&r=owner,any-of,Alder%2520Gas%2520Co.,,,"
+    )
+    const user = userEvent.setup()
+    await renderScreen()
+    const bar = within(screen.getByRole("group", { name: "Map bar" }))
+    await user.click(bar.getByRole("button", { name: "Filter · 2" }))
+    expect(screen.getByRole("region", { name: "Table" })).toBeVisible()
+    expect(await screen.findByRole("dialog", { name: "Filter" })).toBeVisible()
+    expect(bar.getByRole("button", { name: "Filter · 2" })).toBeVisible()
+    expect(
+      bar.getByRole("button", {
+        name: "Show all sections, not only North line",
+      })
+    ).toBeVisible()
+    // Nothing was taken off by opening it.
+    expect(useStudio.getState().chosen).toEqual({ kind: "pipeline", id: "p-1" })
+    expect(useStudio.getState().rows).toHaveLength(1)
   })
 
   it("shows one side region on a narrow window, and a new selection brings Details in front", async () => {

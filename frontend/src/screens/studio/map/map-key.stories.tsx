@@ -11,24 +11,36 @@ const meta = {
   beforeEach: () => {
     localStorage.setItem("studio.map-key-open", "1")
   },
+  // Open, the key stands above its tile: room for it above.
+  decorators: [
+    (Story) => (
+      <div className="flex min-h-64 items-end">
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof MapKey>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** As Studio first opens: folded to a button; it opens, and stays open. */
+/** As Studio first opens: folded to its tile; it opens, and stays open. */
 export const Folded: Story = {
   beforeEach: () => {
     localStorage.removeItem("studio.map-key-open")
   },
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.queryByRole("region", { name: "Map key" })).toBeNull()
-    await userEvent.click(canvas.getByRole("button", { name: "Map key" }))
+    const tile = canvas.getByRole("button", { name: "Map key" })
+    await expect(tile).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(tile)
+    await expect(tile).toHaveAttribute("aria-expanded", "true")
     await expect(canvas.getByRole("region", { name: "Map key" })).toBeVisible()
     await expect(localStorage.getItem("studio.map-key-open")).toBe("1")
     await userEvent.click(
       canvas.getByRole("button", { name: "Fold the map key" })
     )
+    await expect(canvas.queryByRole("region", { name: "Map key" })).toBeNull()
     await expect(canvas.getByRole("button", { name: "Map key" })).toBeVisible()
   },
 }

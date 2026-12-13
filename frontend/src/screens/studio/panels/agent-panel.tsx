@@ -98,7 +98,7 @@ function Reference({ value }: { value: AgentRef }) {
       type="button"
       aria-label={`Open ${title}, ${meta}`}
       onClick={() => open(value)}
-      className="self-start rounded-xl text-left transition-colors duration-100 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 hover:[&>div]:bg-muted"
+      className="self-start rounded-xl text-left transition-colors duration-100 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 hover:[&>div]:bg-muted"
     >
       <Attachment icon={ICON[value.kind]} title={title} meta={meta} />
     </button>

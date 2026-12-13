@@ -12,12 +12,13 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The wordmark, then each credit as a link to its terms. */
+/** Each credit as a link to its terms, and no wordmark. */
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("link", { name: "© Mapbox" })).toBeVisible()
     await expect(
       canvas.getByRole("link", { name: "© OpenStreetMap" })
     ).toBeVisible()
+    await expect(canvas.queryByText("Lineage")).toBeNull()
   },
 }

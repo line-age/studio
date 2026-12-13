@@ -109,7 +109,7 @@ function Swatch({
       aria-label={name}
       title={name}
       onClick={onPick}
-      className="flex size-6 items-center justify-center rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex size-6 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       <span
         aria-hidden="true"

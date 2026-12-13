@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { Suspense, type ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -7,7 +7,6 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { everyRegion } from "@/test/regions"
 import { testNetwork } from "@/test/network"
 
-import type { Region } from "../left-panel-context"
 import { RegionsContext } from "../left-panel-context"
 import { StudioDataProvider } from "../studio-data"
 import { useCamera, useStudio } from "../studio-store"
@@ -21,7 +20,11 @@ import { StudioMap } from "./studio-map"
  */
 
 const map = vi.hoisted(() => {
-  const holder: { click?: (event: object) => void } = {}
+  const holder: {
+    click?: (event: object) => void
+    down?: (event: object) => void
+    move?: (event: object) => void
+  } = {}
   return holder
 })
 
@@ -30,11 +33,17 @@ vi.mock("react-map-gl/mapbox", () => ({
   default: ({
     children,
     onClick,
+    onMouseDown,
+    onMouseMove,
   }: {
     children?: ReactNode
     onClick?: (event: object) => void
+    onMouseDown?: (event: object) => void
+    onMouseMove?: (event: object) => void
   }) => {
     map.click = onClick
+    map.down = onMouseDown
+    map.move = onMouseMove
     return <div>{children}</div>
   },
   Layer: () => null,
@@ -66,9 +75,6 @@ const clickAt = (lng: number, lat: number) =>
     })
   )
 
-const shown: Region[] = []
-let quieted = 0
-
 /** The map inside the screen's regions; the right panel closed, as Studio opens. */
 async function renderMap({ right = false }: { right?: boolean } = {}) {
   const network = Promise.resolve(testNetwork())
@@ -79,8 +85,6 @@ async function renderMap({ right = false }: { right?: boolean } = {}) {
           <RegionsContext
             value={everyRegion({
               right,
-              show: (region) => shown.push(region),
-              quiet: () => quieted++,
             })}
           >
             <StudioDataProvider network={network}>
@@ -104,107 +108,30 @@ beforeEach(() => {
       disconnect() {}
     }
   )
-  shown.length = 0
-  quieted = 0
   localStorage.clear()
   useStudio.setState(useStudio.getInitialState(), true)
   useCamera.setState(useCamera.getInitialState(), true)
 })
 
 describe("a click on a section's line", () => {
-  it("with the right panel closed, selects it and opens its card with each fact, leaving the right panel closed", async () => {
+  it("with the right panel closed, selects it and opens it in Details, with no card on the map", async () => {
     await renderMap()
-    expect(card()).toBeNull()
-    clickLine("s-1")
-    const opened = within(card()!)
-    expect(
-      opened.getByRole("heading", { name: "Alder to Birch" })
-    ).toBeVisible()
-    for (const label of [
-      "Code",
-      "Pipeline",
-      "Owner",
-      "Operator",
-      "Diameter",
-      "First seen",
-      "Last seen",
-      "Length",
-    ]) {
-      expect(opened.getByText(label)).toBeVisible()
-    }
-    expect(opened.getByText("S-0001")).toBeVisible()
-    expect(opened.getByText("12 in")).toBeVisible()
-    expect(useStudio.getState().selection).toEqual(new Set(["s-1"]))
-    expect(useStudio.getState().clicked).toEqual({ kind: "section", id: "s-1" })
-    // The right panel is told to stay as it is.
-    expect(quieted).toBe(1)
-    expect(shown).not.toContain("right")
-  })
-
-  it("with the right panel open, shows it in Details and opens no card and no tile", async () => {
-    await renderMap({ right: true })
     clickLine("s-1")
     expect(useStudio.getState().selection).toEqual(new Set(["s-1"]))
     expect(useStudio.getState().clicked).toEqual({ kind: "section", id: "s-1" })
+    expect(useStudio.getState().rightTab).toBe("details")
     expect(card()).toBeNull()
     expect(
       screen.queryByRole("button", { name: "Show the section's card" })
     ).toBeNull()
-    expect(quieted).toBe(0)
   })
 
-  it("says Unknown for a fact nothing cites", async () => {
-    await renderMap()
-    clickLine("s-4")
-    expect(within(card()!).getAllByText("Unknown").length).toBeGreaterThan(0)
-    expect(within(card()!).getByText("In no pipeline")).toBeVisible()
-  })
-
-  it("closes with Close, and the map tile brings it back", async () => {
-    const user = userEvent.setup()
-    await renderMap()
-    clickLine("s-1")
-    await user.click(within(card()!).getByRole("button", { name: "Close" }))
-    expect(card()).toBeNull()
-    // Still selected: only the card went.
-    expect(useStudio.getState().selection).toEqual(new Set(["s-1"]))
-    await user.click(
-      screen.getByRole("button", { name: "Show the section's card" })
-    )
-    expect(card()).not.toBeNull()
-  })
-
-  it("docks into the right panel: the card closes and Details shows it", async () => {
-    const user = userEvent.setup()
-    await renderMap()
+  it("with the right panel on History, turns it to Details", async () => {
+    await renderMap({ right: true })
+    act(() => useStudio.getState().setRightTab("history"))
     clickLine("s-2")
-    await user.click(
-      within(card()!).getByRole("button", { name: "Dock in the right panel" })
-    )
-    expect(card()).toBeNull()
-    expect(shown).toContain("right")
+    expect(useStudio.getState().rightTab).toBe("details")
     expect(useStudio.getState().clicked).toEqual({ kind: "section", id: "s-2" })
-  })
-
-  it("opens the pipeline in Details from its link, without choosing it", async () => {
-    const user = userEvent.setup()
-    await renderMap()
-    clickLine("s-1")
-    await user.click(
-      within(card()!).getByRole("button", { name: "North line" })
-    )
-    expect(useStudio.getState().clicked).toEqual({
-      kind: "pipeline",
-      id: "p-1",
-    })
-    expect(useStudio.getState().chosen).toEqual({ kind: "all" })
-  })
-
-  it("closes with Esc", async () => {
-    const user = userEvent.setup()
-    await renderMap()
-    clickLine("s-1")
-    await user.keyboard("{Escape}")
     expect(card()).toBeNull()
   })
 
@@ -213,17 +140,15 @@ describe("a click on a section's line", () => {
     act(() => useStudio.getState().choose({ kind: "pipeline", id: "p-1" }))
     clickLine("s-3")
     expect(useStudio.getState().selection).toEqual(new Set(["s-3"]))
-    expect(card()).not.toBeNull()
   })
 })
 
 describe("selecting several on the map", () => {
-  it("adds with Shift and shows the selection bar in place of the card", async () => {
+  it("adds with Shift and shows the selection bar", async () => {
     await renderMap()
     clickLine("s-1")
     clickLine("s-3", { shiftKey: true })
     expect(useStudio.getState().selection).toEqual(new Set(["s-1", "s-3"]))
-    expect(card()).toBeNull()
     expect(
       screen.getByRole("button", { name: "Ask the Agent about 2 sections" })
     ).toBeVisible()
@@ -269,9 +194,8 @@ describe("the tools on the map, as drawn", () => {
     // The key starts folded to its button.
     expect(screen.getByRole("button", { name: "Map key" })).toBeVisible()
     expect(screen.queryByRole("region", { name: "Map key" })).toBeNull()
-    expect(
-      screen.getByRole("button", { name: "Search a place: not built yet" })
-    ).toBeVisible()
+    expect(screen.getByRole("button", { name: "Search a place" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: /^Bookmark/ })).toBeNull()
     expect(screen.queryByRole("button", { name: "Reset north" })).toBeNull()
     expect(
       screen.queryByRole("button", { name: "List follows the map" })
@@ -287,6 +211,72 @@ describe("the tools on the map, as drawn", () => {
     )
     expect(useStudio.getState().tool).toBe("lasso")
     expect(screen.getByRole("button", { name: "Lasso (L)" })).toBeVisible()
+    // The menu closes: left open, it caught the first press on the map and
+    // the Lasso drew nothing.
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+  })
+
+  it("leaves no focus on a tile pressed with the mouse, so a key after it draws no ring", async () => {
+    const user = userEvent.setup()
+    await renderMap()
+    const measure = screen.getByRole("button", { name: "Measure" })
+    await user.click(measure)
+    expect(measure).not.toHaveFocus()
+    const zoomIn = screen.getByRole("button", { name: "Zoom in" })
+    await user.click(zoomIn)
+    expect(zoomIn).not.toHaveFocus()
+    // From the keyboard the focus stays where the person put it.
+    zoomIn.focus()
+    await user.keyboard("{Enter}")
+    expect(zoomIn).toHaveFocus()
+  })
+})
+
+describe("the Lasso", () => {
+  const at = (x: number, y: number) => ({
+    point: { x, y },
+    lngLat: { lng: 0, lat: 0 },
+    features: [],
+    originalEvent: { button: 0, ctrlKey: false },
+    preventDefault: () => {},
+  })
+  const loop = () => document.querySelector("svg polygon")
+
+  it("draws a loop while the mouse drags, and Esc drops it", async () => {
+    const user = userEvent.setup()
+    await renderMap()
+    act(() => useStudio.getState().setTool("lasso"))
+    act(() => map.down?.(at(10, 10)))
+    act(() => map.move?.(at(60, 10)))
+    act(() => map.move?.(at(60, 60)))
+    expect(loop()).not.toBeNull()
+    await user.keyboard("{Escape}")
+    expect(loop()).toBeNull()
+    expect(useStudio.getState().tool).toBe("lasso")
+  })
+
+  it("draws nothing with the Select tool in hand", async () => {
+    await renderMap()
+    act(() => map.down?.(at(10, 10)))
+    act(() => map.move?.(at(60, 60)))
+    expect(loop()).toBeNull()
+  })
+})
+
+describe("searching a place", () => {
+  it("opens a search box beside its tile; Esc or a second press closes it", async () => {
+    const user = userEvent.setup()
+    await renderMap()
+    const tile = screen.getByRole("button", { name: "Search a place" })
+    await user.click(tile)
+    expect(tile).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByRole("combobox", { name: "Place" })).toHaveFocus()
+    await user.keyboard("{Escape}")
+    expect(screen.queryByRole("search", { name: "Search a place" })).toBeNull()
+    await user.click(tile)
+    expect(screen.getByRole("search", { name: "Search a place" })).toBeVisible()
+    await user.click(tile)
+    expect(screen.queryByRole("search", { name: "Search a place" })).toBeNull()
   })
 })
 

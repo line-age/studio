@@ -13,14 +13,14 @@ import MapGL, {
 import { pipelineLabel, unionBounds, type Bounds } from "@/data/derive"
 import { useSectionDetail } from "@/data/detail-store"
 import { proposedEndsFor } from "@/data/evidence"
+import { cn } from "@/lib/utils"
 
-import { useRegions } from "../left-panel-context"
 import { useCriteria, useSelectionGroups, useStudioData } from "../studio-data"
 import { agentBarShown, useCamera, useStudio } from "../studio-store"
-import { cardFacts } from "./card-facts"
 import { holdsAddKey, mapClick } from "./click-selection"
 import { linesInLoop, type Point } from "./lasso"
 import { MapAttribution } from "./map-attribution"
+import { MAP_GAP, MAP_SURFACE } from "./map-control"
 import { solidStateBoundaries } from "./map-basemap"
 import { readMapColors } from "./map-colors"
 import { MapKey } from "./map-key"
@@ -36,8 +36,9 @@ import {
 import { usePipelineStyles } from "./pipeline-style"
 import { LINE_WIDTH } from "./map-line"
 import { MapTile } from "./map-tile"
+import { PlaceSearch } from "./place-search"
+import type { Place } from "./places"
 import { ScaleBar } from "./scale-bar"
-import { SectionCard } from "./section-card"
 import {
   everyFeature,
   sectionFeatures,
@@ -84,7 +85,6 @@ function toBounds(map: MapRef): Bounds | null {
 
 export function StudioMap({ token }: { token: string }) {
   const { network, everySection, shows } = useStudioData()
-  const regions = useRegions()
   const mapRef = useRef<MapRef>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   /** The section whose row the pointer is on, in the right panel. */
@@ -106,6 +106,7 @@ export function StudioMap({ token }: { token: string }) {
   const stepBack = useStudio((s) => s.stepBack)
   const select = useStudio((s) => s.select)
   const setClicked = useStudio((s) => s.setClicked)
+  const setRightTab = useStudio((s) => s.setRightTab)
   const tool = useStudio((s) => s.tool)
   // Picking a pipeline's sections on the map (Figma 475:17477): clicks
   // change the Sections modal's draft, never the selection.
@@ -116,25 +117,35 @@ export function StudioMap({ token }: { token: string }) {
   const zoom = useCamera((s) => s.zoom)
   const center = useCamera((s) => s.center)
 
-  /**
-   * The section whose card is open at the top right: set by a click on its
-   * line while the right panel is closed, cleared by Close or Dock. The card
-   * shows while that section is the one selected and the right panel is
-   * closed (with it open, Details shows the section: never both); with the
-   * card closed, a tile brings it back.
-   */
-  const [cardId, setCardId] = useState<string | null>(null)
-  const rightShown = regions.shown.right
-  const only = selected.size === 1 ? [...selected][0] : null
-  const cardSection =
-    only !== null && only === cardId && !rightShown
-      ? network.sections.find((s) => s.id === only)
-      : undefined
-
   // A measurement on the map (Measure tile), and where the pointer is.
   const [measure, setMeasure] = useState<Measure | null>(null)
   const [pointer, setPointer] = useState<LngLat | null>(null)
   const measuring = measure !== null && !measure.done
+
+  // The place search beside its tile, open or not.
+  const [searching, setSearching] = useState(false)
+  /** A place picked in the search: the map goes there, quietly. */
+  const goToPlace = (place: Place) => {
+    setSearching(false)
+    const map = mapRef.current
+    if (!map) return
+    const duration = reducedMotion() ? 0 : 800
+    // Quiet, read back in report(): going to a place changes neither the
+    // list nor the selection.
+    if (place.bbox) {
+      const [west, south, east, north] = place.bbox
+      map.fitBounds(
+        [
+          [west, south],
+          [east, north],
+        ],
+        { padding: 64, maxZoom: 12, duration },
+        { quiet: true }
+      )
+    } else {
+      map.flyTo({ center: place.center, zoom: 12, duration }, { quiet: true })
+    }
+  }
 
   // The loop being drawn with the Lasso, in screen pixels.
   const [loop, setLoop] = useState<Point[] | null>(null)
@@ -406,9 +417,9 @@ export function StudioMap({ token }: { token: string }) {
     finishRef.current = finishLoop
   })
 
-  // V and L pick the tool; Esc drops a loop, then the card, then the bar,
+  // V and L pick the tool; Esc drops a loop, then the place search, then
+  // a measurement, then the bar,
   // then the Lasso. A release outside the map still ends the loop.
-  const cardOpen = cardSection !== undefined
   const measureOn = measure !== null
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -425,9 +436,9 @@ export function StudioMap({ token }: { token: string }) {
         setMeasure((m) => (m ? endMeasure(m) : m))
       } else if (event.key === "Escape") {
         if (loopRef.current) cancelLoop()
+        else if (searching) setSearching(false)
         else if (measureOn) setMeasure(null)
         else if (useStudio.getState().editing?.kind === "sections") return
-        else if (cardOpen) setCardId(null)
         else if (barShown) dismissAgentBar()
         else setTool("select")
       } else if (event.key === "v" || event.key === "V") setTool("select")
@@ -440,7 +451,7 @@ export function StudioMap({ token }: { token: string }) {
       window.removeEventListener("keydown", onKeyDown)
       window.removeEventListener("mouseup", onMouseUp)
     }
-  }, [barShown, cardOpen, dismissAgentBar, setTool, measuring, measureOn])
+  }, [barShown, dismissAgentBar, setTool, measuring, measureOn, searching])
 
   const onMouseDown = (event: MapMouseEvent) => {
     const { button, ctrlKey } = event.originalEvent
@@ -466,11 +477,10 @@ export function StudioMap({ token }: { token: string }) {
       return
     }
     if (skipClick.current || tool === "lasso") return
-    // A click selects one section, marks it blue and shows it in Details;
-    // with the right panel closed, its card opens instead and the right
-    // panel stays closed (the orchestrator's recommendation to the owner,
-    // 2026-12-13, in place of the plan's decision 3). With Shift (or Cmd, Ctrl off a Mac) held it adds one,
-    // or takes a selected one off.
+    // A click selects one section, marks it blue and opens it in Details in
+    // the right panel, open or not (the owner, 2026-12-13: the section card
+    // is not used for now). With Shift (or Cmd, Ctrl off a Mac) held it adds
+    // one, or takes a selected one off.
     const action = mapClick({
       onSection: id !== null,
       addKey: holdsAddKey(event.originalEvent),
@@ -482,9 +492,8 @@ export function StudioMap({ token }: { token: string }) {
       return
     }
     if (action === "select-one") {
-      if (!rightShown) regions.quiet()
       selectSection(id)
-      setCardId(rightShown ? null : id)
+      setRightTab("details")
       setClicked({ kind: "section", id })
       return
     }
@@ -566,8 +575,6 @@ export function StudioMap({ token }: { token: string }) {
   if (failed) {
     throw new Error("The map could not load its style.")
   }
-
-  const card = cardSection ? cardFacts(cardSection, network) : null
 
   return (
     <div ref={boxRef} className="absolute inset-0">
@@ -801,70 +808,81 @@ export function StudioMap({ token }: { token: string }) {
 
       <AgentBar />
 
-      {/* The section card at the top right while the right panel is closed;
-          closed, a tile brings it back. */}
-      <div className="absolute top-3 right-3">
-        {card && cardSection ? (
-          <SectionCard
-            title={card.title}
-            facts={card.facts}
-            onClose={() => setCardId(null)}
-            onDock={() => {
-              setClicked({ kind: "section", id: cardSection.id })
-              regions.show("right")
-              setCardId(null)
-            }}
-            onOpenPipeline={(id) => setClicked({ kind: "pipeline", id })}
-          />
-        ) : (
-          only !== null &&
-          !picking &&
-          !rightShown && (
-            <MapTile tool="reopen the card" onClick={() => setCardId(only)} />
-          )
+      {/* Every control on the map shares one size system and one inset
+          (`map-control.ts`): 12 from the sides, and their feet on one line
+          36 above the foot of the map, over the credits. What a tile opens
+          stands beside it, so nothing in the column moves. */}
+      <div
+        className={cn(
+          MAP_GAP,
+          "pointer-events-none absolute bottom-9 left-3 flex flex-col items-start *:pointer-events-auto"
         )}
-      </div>
-
-      <div className="pointer-events-none absolute bottom-9 left-3 flex flex-col items-start gap-2">
-        <div className="pointer-events-auto flex flex-col gap-1.5">
-          <MapTile tool="search a place" />
-          <div className="flex items-start gap-1.5">
-            <MapTile
-              tool="measure"
-              on={measureOn}
-              onClick={() => {
-                setPointer(null)
-                setMeasure(measureOn ? null : startMeasure())
-              }}
-            />
-            {measure && (
-              <div
-                role="status"
-                aria-label="Measurement"
-                className="flex flex-col rounded-lg border bg-background px-2.5 py-1.5"
-              >
-                <span className="type-label-strong text-strong-foreground">
-                  {measureWords(measure, pointer)}
-                </span>
-                <span className="type-meta text-muted-foreground">
-                  {measure.done
-                    ? "Press Measure again to clear it"
-                    : "Double click or Enter ends it; Esc cancels"}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
+      >
         {/* One area of the Help tour. */}
-        <div data-tour="layers" className="pointer-events-auto">
+        <div data-tour="layers">
           <MapKey colours={keyColours} />
         </div>
-        {zoom !== null && center !== null && (
-          <ScaleBar metresPerPixel={metresPerPixel(zoom, center[1])} />
-        )}
+        <div className="relative">
+          <MapTile
+            tool="search a place"
+            on={searching}
+            expanded={searching}
+            onClick={() => setSearching((open) => !open)}
+          />
+          {searching && (
+            <div className="absolute top-0 left-full z-10 ml-1.5">
+              <PlaceSearch
+                token={token}
+                near={() => {
+                  const at = mapRef.current?.getCenter()
+                  return { center: at ? [at.lng, at.lat] : [0, 0] }
+                }}
+                onPick={goToPlace}
+                onClose={() => setSearching(false)}
+              />
+            </div>
+          )}
+        </div>
+        <div className="relative">
+          <MapTile
+            tool="measure"
+            on={measureOn}
+            onClick={() => {
+              setPointer(null)
+              setMeasure(measureOn ? null : startMeasure())
+            }}
+          />
+          {measure && (
+            <div
+              role="status"
+              aria-label="Measurement"
+              className={cn(
+                MAP_SURFACE,
+                "absolute bottom-0 left-full ml-1.5 flex w-max flex-col px-2.5 py-1.5"
+              )}
+            >
+              <span className="type-label-strong text-strong-foreground">
+                {measureWords(measure, pointer)}
+              </span>
+              <span className="type-meta text-muted-foreground">
+                {measure.done
+                  ? "Press Measure again to clear it"
+                  : "Double click or Enter ends it; Esc cancels"}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="absolute right-3 bottom-16">
+      {/* The credits line along the foot: Mapbox's logo (bottom left, drawn
+          by Mapbox), the scale beside it, the attribution at the right. */}
+      {zoom !== null && center !== null && (
+        <div className="pointer-events-none absolute bottom-2 left-27">
+          <ScaleBar metresPerPixel={metresPerPixel(zoom, center[1])} />
+        </div>
+      )}
+
+      <div className="absolute right-3 bottom-9">
         <ZoomControl
           level={zoom}
           onZoomIn={() => mapRef.current?.zoomIn()}
@@ -872,13 +890,13 @@ export function StudioMap({ token }: { token: string }) {
         />
       </div>
 
-      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
+      <div className="pointer-events-none absolute inset-x-3 bottom-9 flex justify-center">
         <div data-tour="tools" className="pointer-events-auto">
           <ToolBar tool={tool} onToolChange={setTool} />
         </div>
       </div>
 
-      <div className="absolute right-3 bottom-1">
+      <div className="absolute right-1 bottom-1">
         <MapAttribution />
       </div>
     </div>

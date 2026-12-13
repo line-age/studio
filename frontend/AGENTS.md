@@ -23,13 +23,21 @@
 >   right-click menu; the SelectionBar has no Change menu and no Clear: it reads "n
 >   sections selected" (with the chat's rule or the hidden note) and a blue "Ask" (Esc
 >   or a click on empty map clears). `pipeline-actions.ts` is gone.
-> - A click on a line with the right panel open shows the section in Details and opens
->   no card; with the right panel closed the map's card opens and the right panel stays
->   closed (`quiet` on the regions). Dock opens Details and closes the card; the tile
->   that brings the card back shows only while the right panel is closed.
-> - The map key starts folded to a "Map key" button; this browser remembers it open
->   (`studio.map-key-open`). Measure works: clicks add points, the distance runs in km,
->   a double click or Enter ends it, Esc cancels, a second press of the tile drops it.
+> - A click on a section opens Details in the right panel (the owner, 2026-12-13); the
+>   SectionCard is not used for now.
+> - The map's controls share one size system (`map/map-control.ts`): 30 square buttons,
+>   18 icons, radius 8, a border and the map control shadow, 6 apart; 12 from the sides,
+>   their feet on one line 36 above the map's foot, over the credits (Mapbox logo, scale,
+>   attribution with no wordmark). A map control pressed with the mouse gives its focus
+>   back, so a key after it draws no ring; the focus ring everywhere is 2 px, keyboard only.
+> - The left column of tiles: Map key (folded to its tile; open, the key stands above it;
+>   this browser remembers it open, `studio.map-key-open`), Search a place (a box beside
+>   the tile; Mapbox Geocoding v6 forward, five places near the map's centre; a pick
+>   moves the map quietly) and Measure (clicks add points, the distance runs in km, a
+>   double click or Enter ends it, Esc cancels, a second press drops it; its readout
+>   stands beside the tile). What a tile opens never moves the column.
+> - The map bar's chip and "Filter · n" always show; Filter opens the table with its
+>   filter open (`filtersOpen` in the store). The ToolBar has no Bookmark for now.
 
 The web app for reviewing traced pipelines: a map desk where a person checks sections,
 attaches cited claims and decides on what the AI proposes. This directory is the React

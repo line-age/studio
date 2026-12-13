@@ -147,7 +147,7 @@ export function AgentInbox() {
         render={
           <button
             type="button"
-            className="flex items-center gap-2 px-3 py-2 text-left type-ui-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex items-center gap-2 px-3 py-2 text-left type-ui-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
           />
         }
       >

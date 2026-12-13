@@ -114,7 +114,7 @@ export function PipelinePick({
           }
           value={text}
           onChange={(event) => setText(event.target.value)}
-          className="h-control-xs rounded-lg bg-input px-2 type-label text-strong-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-control-xs rounded-lg bg-input px-2 type-label text-strong-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         />
         <ul
           aria-label="Choices"

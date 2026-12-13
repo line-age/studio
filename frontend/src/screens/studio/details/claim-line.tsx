@@ -28,7 +28,7 @@ export function ClaimLine({
       type="button"
       aria-expanded={open}
       onClick={onToggle}
-      className="flex w-full items-center gap-1.5 rounded-sm text-left outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex w-full items-center gap-1.5 rounded-sm text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       <Icon
         name={open ? "chevron-down" : "chevron-right"}

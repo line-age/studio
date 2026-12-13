@@ -40,11 +40,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
           title: "type-label-strong",
           description: "type-meta text-off-foreground",
           actionButton:
-            "shrink-0 rounded-sm type-label-strong text-primary-foreground underline underline-offset-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+            "shrink-0 rounded-sm type-label-strong text-primary-foreground underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
           cancelButton:
             "shrink-0 rounded-sm type-label text-off-foreground hover:text-primary-foreground",
           closeButton:
-            "absolute top-1/2 right-2.5 flex size-4 -translate-y-1/2 items-center justify-center rounded-sm text-primary-foreground hover:bg-dark-raised focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+            "absolute top-1/2 right-2.5 flex size-4 -translate-y-1/2 items-center justify-center rounded-sm text-primary-foreground hover:bg-dark-raised focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
         },
       }}
       style={{ "--width": "320px" } as React.CSSProperties}

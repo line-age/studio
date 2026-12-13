@@ -160,7 +160,7 @@ export function HistoryPanel({
     return (
       <button
         type="button"
-        className="rounded-sm text-left text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="rounded-sm text-left text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
         onClick={() => {
           setClicked({ kind: "section", id: to.id })
           setTab("details")
