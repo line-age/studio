@@ -93,7 +93,7 @@ export function helpSteps(w: NetworkWords): readonly HelpStep[] {
     {
       id: "agent-cards",
       title: "The Agent's cards",
-      body: "The Agent changes nothing by itself. A change or a search comes back as a card, and it waits for your press.",
+      body: "The Agent changes nothing by itself. A change or a search waits in a row for your press.",
       targets: ["agent-panel"],
       needs: "agent",
     },

@@ -36,8 +36,6 @@ import { useMadeOnArrival, useViewChange } from "./use-view-change"
 /** What a line holds (FoundSet). */
 const MAX_ACTIONS = 3
 
-const HELD = "Not made: a window is open. Close it, then press the button."
-
 const cap = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
 
 export function AgentFoundSet({ change }: { change: ViewChange }) {
@@ -71,8 +69,7 @@ function AgentFilters({ change }: { change: ViewChange }) {
 
 function AgentSelectSet({ change }: { change: ViewChange }) {
   const chat = useChatFilters(change)
-  const { made, recorded, fresh, undone, held, hold, done, undo } =
-    useViewChange(change)
+  const { made, recorded, fresh, undone, done, undo } = useViewChange(change)
   const { sectionById, shows, network } = useStudioData()
   const criteria = useCriteria()
   const filters = useStudio(useShallow(filterState))
@@ -107,7 +104,6 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
     const state = useStudio.getState()
     // The button that lit the lines may go with the press: put the light out.
     pointAtMany(null)
-    if (state.editing !== null) return hold()
     const planned = planSelect(
       mode,
       ids,
@@ -134,7 +130,6 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
   const move = (fit: NonNullable<ViewChange["fit"]>) => {
     const state = useStudio.getState()
     pointAtMany(null)
-    if (state.editing !== null) return hold()
     const bounds = fitBounds(fit, sectionById, state.selection, (pipelineId) =>
       network.sections
         .filter((section) => section.pipelineId === pipelineId)
@@ -275,15 +270,11 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
   return (
     <FoundSet
       line={
-        held
-          ? HELD
-          : made
-            ? made.line
-            : visible.length === 0 &&
-                !change.fit &&
-                change.section_ids.length > 0
-              ? waiting.line
-              : undefined
+        made
+          ? made.line
+          : visible.length === 0 && !change.fit && change.section_ids.length > 0
+            ? waiting.line
+            : undefined
       }
       note={
         [

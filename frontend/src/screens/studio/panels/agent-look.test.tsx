@@ -257,23 +257,16 @@ describe("opening a thing to read", () => {
     expect(state().filtersOpen).toBe(true)
   })
 
-  it("opens nothing while a window is open, until pressed after it closes", async () => {
-    const user = userEvent.setup()
+  it("opens while a change waits in the Agent: no window holds it back", async () => {
     act(() =>
       useStudio.setState({
         editing: { kind: "edit-sections", sectionIds: ["s-1"] },
       })
     )
     await show(look({ what: "section", section_id: "s-4" }))
-    expect(screen.getByText(/^Not opened: a window is open/)).toBeVisible()
-    expect(state().selectedSectionId).toBeNull()
-
-    act(() => useStudio.setState({ editing: null }))
-    await user.click(screen.getByRole("button", { name: "Open it" }))
 
     expect(state().selectedSectionId).toBe("s-4")
   })
-
   it("opens nothing for an answer the thread already held", async () => {
     await show(
       look({ what: "section", section_id: "s-4" }),

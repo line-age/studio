@@ -276,10 +276,10 @@ describe("a source pill", () => {
 })
 
 describe("an edit the Agent prepared", () => {
-  it("shows no Open the Edit window on any other kind of statement", () => {
+  it("shows no Fill in the edit on any other kind of statement", () => {
     render(<AgentStatementView statement={lead} name={name} open={vi.fn()} />)
     expect(
-      screen.queryByRole("button", { name: "Open the Edit window" })
+      screen.queryByRole("button", { name: "Fill in the edit" })
     ).not.toBeInTheDocument()
   })
 })

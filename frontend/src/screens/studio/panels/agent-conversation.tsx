@@ -53,6 +53,7 @@ import { AgentSteps } from "./agent-steps"
 import { useOutcomeQueue } from "./use-outcome-queue"
 import { EmptyChat } from "./empty-chat"
 import { STATEMENT_KINDS } from "./statement-kinds"
+import { StudioWaitingRows } from "./studio-waiting-rows"
 
 /*
  * The conversation with the Agent service, on store's data. Every answer shown
@@ -606,6 +607,7 @@ function Conversation({
         {agent.error && (
           <DoneLine sentence="The Agent could not answer. Send the question again to retry." />
         )}
+        <StudioWaitingRows />
       </div>
       {composer(agent)}
     </div>

@@ -17,7 +17,7 @@ import { MapControl } from "@/components/map-control"
 import { ToolPalette } from "@/components/tool-palette"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
-import { pipelineLabel, unionBounds, type Bounds } from "@/data/derive"
+import { unionBounds, type Bounds } from "@/data/derive"
 import { useSectionDetail } from "@/data/detail-store"
 import { proposedEndsFor } from "@/data/evidence"
 import { cn } from "@/lib/utils"
@@ -37,8 +37,6 @@ import {
 } from "./click-selection"
 import { FollowMapToggle } from "./follow-map-toggle"
 import { LINE_WEIGHT } from "@/components/line-key"
-import { MapPickLabel } from "./map-pick-label"
-import { PickingBar } from "./pick-bar"
 import {
   everyFeature,
   sectionFeatures,
@@ -46,7 +44,6 @@ import {
 } from "./section-features"
 import { MapKey } from "./map-key"
 import { AgentBar } from "./selection-bar"
-import { useWords } from "../words-context"
 
 const MAP_STYLE = "mapbox://styles/mapbox/light-v11"
 const HIT_LAYER = "sections-hit"
@@ -79,7 +76,6 @@ function toBounds(map: MapRef): Bounds | null {
 }
 
 export function StudioMap({ token }: { token: string }) {
-  const w = useWords()
   const {
     network,
     everySection,
@@ -88,8 +84,6 @@ export function StudioMap({ token }: { token: string }) {
   } = useStudioData()
   const mapRef = useRef<MapRef>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
-  /** Where the pointer is, for the label beside it while picking. */
-  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
   /** The section whose row the pointer is on, in the right panel. */
   const pointedId = useStudio((s) => s.pointedSectionId)
   // Sections a button in the chat would select, lit before it is pressed.
@@ -421,7 +415,6 @@ export function StudioMap({ token }: { token: string }) {
     }
     const id = event.features?.[0]?.properties?.id
     setHoveredId(id ? String(id) : null)
-    setPointer(id ? { x: event.point.x, y: event.point.y } : null)
   }
 
   // While picking, blue is what the clicks added and faint red what they
@@ -462,37 +455,6 @@ export function StudioMap({ token }: { token: string }) {
   const lineOpacity: ExpressionSpecification | number = draft
     ? ["case", removedFilter, REMOVED_OPACITY, focusFilter, 1, 0.35]
     : 1
-  const hoverLabel = (() => {
-    if (!draft || !hoveredId || !pointer) return null
-    const section = network.sections.find((s) => s.id === hoveredId)
-    if (!section) return null
-    const nameOf = (id: string | null) => {
-      const p = network.pipelines.find((x) => x.id === id)
-      return p ? pipelineLabel(p) : null
-    }
-    const own = section.pipelineId === draft.pipelineId
-    const where = draft.add.includes(section.id)
-      ? "Picked"
-      : draft.remove.includes(section.id)
-        ? "Will be removed"
-        : own
-          ? `In ${nameOf(section.pipelineId)}`
-          : section.pipelineId
-            ? `In ${nameOf(section.pipelineId)}`
-            : `In no ${w.line}`
-    const click =
-      draft.add.includes(section.id) || draft.remove.includes(section.id)
-        ? "click to undo"
-        : own
-          ? "click to remove"
-          : "click to add"
-    return {
-      section: [section.code, section.name].filter(Boolean).join(" · "),
-      where,
-      click,
-      ...pointer,
-    }
-  })()
   const visibility = (on: boolean) => (on ? "visible" : "none")
 
   if (failed) {
@@ -594,7 +556,6 @@ export function StudioMap({ token }: { token: string }) {
               onMouseMove={onMouseMove}
               onMouseLeave={() => {
                 setHoveredId(null)
-                setPointer(null)
               }}
               onError={(event) => {
                 console.error(event.error)
@@ -743,8 +704,7 @@ export function StudioMap({ token }: { token: string }) {
         </svg>
       )}
 
-      {picking ? <PickingBar /> : <AgentBar />}
-      {hoverLabel && <MapPickLabel {...hoverLabel} />}
+      <AgentBar />
 
       {/* How to select several: said while exactly one section is selected
           and the Select tool is in hand. At the top centre, under the

@@ -17,8 +17,6 @@ import { hiding, lookedAt, sayHidden, showing } from "../view-change"
 import { useWords } from "../words-context"
 import { useMadeOnArrival, useViewChange } from "./use-view-change"
 
-const HELD = "Not opened: a window is open. Close it, then press the button."
-
 /**
  * Something the chat was told to look at (R54, R55; Figma section 33): what
  * the screen shows said back, why a section is not on it with "Show it", or
@@ -34,8 +32,7 @@ export function AgentLook({
   /** The change's look: shown here only when it has one. */
   look: NonNullable<ViewChange["look"]>
 }) {
-  const { made, recorded, fresh, undone, held, hold, done, undo } =
-    useViewChange(change)
+  const { made, recorded, fresh, undone, done, undo } = useViewChange(change)
   const { network, shows } = useStudioData()
   const criteria = useCriteria()
   const filters = useStudio(useShallow(filterState))
@@ -103,7 +100,6 @@ export function AgentLook({
   }
 
   const make = () => {
-    if (useStudio.getState().editing !== null) return hold()
     done({ line: open() })
   }
   const opens = look.what !== "view" && look.what !== "why_hidden"
@@ -125,7 +121,7 @@ export function AgentLook({
       return <FoundSet line={`I found no section called ${named}.`} />
     return (
       <FoundSet
-        line={held ? HELD : sayHidden(name, by, filters, chipWords)}
+        line={sayHidden(name, by, filters, chipWords)}
         actions={
           onScreen
             ? []
@@ -134,7 +130,6 @@ export function AgentLook({
                   label: "Show it",
                   onPress: () => {
                     const state = useStudio.getState()
-                    if (state.editing !== null) return hold()
                     state.applyChatView({
                       id: change.id,
                       show: showing(by),
@@ -150,10 +145,5 @@ export function AgentLook({
   }
 
   if (made) return <FoundSet line={made.line} state="past" />
-  return (
-    <FoundSet
-      line={held ? HELD : undefined}
-      actions={[{ label: "Open it", onPress: make }]}
-    />
-  )
+  return <FoundSet actions={[{ label: "Open it", onPress: make }]} />
 }

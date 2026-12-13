@@ -9,7 +9,7 @@ import { AgentCards } from "./agent-cards"
 /**
  * What every change to the view the Agent sent shares (Figma section 33):
  * what this visit or the thread says came of it, and the ways to say it was
- * made, held or undone. What was made is recorded in the thread, so the line
+ * made or undone. What was made is recorded in the thread, so the line
  * reads the same after a reload, where it is past: Undo lives in this visit.
  */
 export function useViewChange(change: ViewChange) {
@@ -26,9 +26,6 @@ export function useViewChange(change: ViewChange) {
     /** Its answer arrived in this visit: a change told to may be made. */
     fresh: cards.fresh?.(change.id) ?? false,
     undone: (local?.undone ?? false) || recorded?.state === "undone",
-    /** Not made, since a window was open. */
-    held: local?.held ?? false,
-    hold: () => useStudio.getState().sayView(change.id, { held: true }),
     /** Say what was made, here and in the thread. */
     done: (words: Said) => {
       useStudio.getState().sayView(change.id, words)

@@ -58,7 +58,6 @@ import {
   useStudioData,
 } from "./studio-data"
 import { ALL_SECTIONS, useCamera, useStudio } from "./studio-store"
-import { EditingModals } from "./panels/editing-modals"
 import { TopBar } from "./top-bar"
 import { cn } from "@/lib/utils"
 import {
@@ -392,6 +391,13 @@ function Frame({
   // No switching in the middle of a change: Pick on the map folds its window
   // into a bar, and the top bar is in reach again.
   const changing = useStudio((s) => s.editing !== null)
+  // A change from a menu waits in the Agent (no windows): bring it in view.
+  const { show } = regions
+  const wasChanging = useRef(false)
+  useEffect(() => {
+    if (changing && !wasChanging.current) show("agent")
+    wasChanging.current = changing
+  }, [changing, show])
   const agentActivity = useAgentActivity((s) => s.activity)
   const setHelpOpen = useHelp((s) => s.setDialogOpen)
   const startTour = useHelp((s) => s.start)
@@ -652,7 +658,6 @@ function Loaded({ linked }: { linked: UrlView }) {
       table={<TableDrawer onClose={() => setTableOpen(false)} />}
     >
       <MapArea />
-      <EditingModals />
     </Frame>
   )
 }

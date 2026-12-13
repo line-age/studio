@@ -28,6 +28,7 @@ import { dataSource } from "@/data/load-network"
 import { useSelectionAttachments } from "../add-to-agent"
 import { RegionsContext } from "../left-panel-context"
 import { AgentConversation, type Agent } from "./agent-conversation"
+import { StudioWaitingRows } from "./studio-waiting-rows"
 import { AgentInbox } from "./agent-inbox"
 import { INBOX_SHOWN } from "./inbox-shown"
 import { AttachPicker } from "./attach-picker"
@@ -539,6 +540,7 @@ export function AgentPanel() {
             {network.agentThread.length === 0 && sent.length === 0 && (
               <EmptyChat />
             )}
+            <StudioWaitingRows />
           </div>
           {composer(null)}
         </>
