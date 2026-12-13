@@ -40,7 +40,11 @@ vi.mock("@/data/load-network", async (original) => ({
     )
   },
 }))
-vi.mock("./map/map-area", () => ({ MapArea: () => null }))
+// The map is not drawn; the bar over it, which offers the changes, is.
+vi.mock("./map/map-area", async () => {
+  const { AgentBar } = await import("./map/selection-bar")
+  return { MapArea: () => <AgentBar /> }
+})
 
 beforeEach(() => {
   loaded.keys = []
@@ -199,24 +203,22 @@ describe("the network in the top bar", () => {
     expect(window.location.search).not.toContain("net=")
   })
 
-  it("cannot be used in the middle of a change: Pick on the map", async () => {
+  it("cannot be used while a change waits in the Agent", async () => {
     const user = await open()
-    // No control opens the Sections window now (the windows go in U21).
-    act(() =>
-      useStudio.getState().edit({
-        kind: "sections",
-        pipelineId: "p-1",
-        add: [],
-        remove: [],
-        picking: null,
-      })
-    )
+    // A change from the selection bar waits in the Agent as a row.
+    act(() => useStudio.getState().select(["s-1", "s-2"]))
+    const bar = within(screen.getByRole("group", { name: "Selection" }))
+    await user.click(bar.getByRole("button", { name: "Change the selection" }))
     await user.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Pick on the map",
-      })
+      await screen.findByRole("menuitem", { name: "Make pipeline" })
+    )
+    const row = within(
+      screen.getByRole("article", { name: "Make a pipeline from 2 sections" })
     )
     expect(select()).toBeDisabled()
+    // Declined, the network can be switched again.
+    await user.click(row.getByRole("button", { name: "Decline" }))
+    expect(select()).toBeEnabled()
   })
 
   it("takes what was said about the network left with it: its toast and its Undo", async () => {
