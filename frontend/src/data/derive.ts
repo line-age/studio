@@ -1030,7 +1030,7 @@ function claimRowOf(
  * compare. Facts Studio works out read from their own place; any other is
  * the section's claim row.
  */
-function heldOf(
+export function heldOf(
   section: ListedSection,
   fact: string,
   criteria: SectionCriteria

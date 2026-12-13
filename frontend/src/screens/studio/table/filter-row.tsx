@@ -1,0 +1,188 @@
+import type { ReactNode } from "react"
+
+import { Icon } from "@/components/icons/icon"
+import { rowState, type Comparison, type FilterRow } from "@/data/derive"
+import { cn } from "@/lib/utils"
+
+import { ComparisonMenu } from "./comparison-menu"
+import { FactMenu } from "./fact-menu"
+import {
+  COMPARISON_WORDS,
+  comparisonsFor,
+  newRow,
+  picksValues,
+  rowNote,
+  typesNumbers,
+  type FilterFact,
+  type ValueOption,
+} from "./filter-facts"
+import { FilterField } from "./filter-field"
+import { ValueMenu } from "./value-menu"
+
+const badgeOf = (fact: FilterFact) =>
+  fact.type === "number" || fact.type === "year" ? "number" : "text"
+
+/** A typed number, or nothing while the box is empty or not a number. */
+const numberOf = (text: string): number | null => {
+  if (text.trim() === "") return null
+  const n = Number(text)
+  return Number.isFinite(n) ? n : null
+}
+
+/**
+ * One condition of the filter (Figma FilterRow, `13:1253`): its lead
+ * (Where, And, Or), the fact, the comparison and the values, then why it
+ * does not apply yet and who made it, and a cross. A row applies once it is
+ * whole; until then it asks nothing of a section.
+ */
+export function FilterLine({
+  lead,
+  row,
+  fact,
+  facts,
+  values,
+  labelOf,
+  onChange,
+  onRemove,
+}: {
+  /** "Where" first, then "And", or "Or" inside a group. */
+  lead: string
+  row: FilterRow
+  /** The row's fact. */
+  fact: FilterFact
+  /** The facts its fact can change to. */
+  facts: readonly FilterFact[]
+  /** The values its fact holds, with counts, and how many hold none. */
+  values: { options: readonly ValueOption[]; unknown: number }
+  /** How a value reads: a pipeline's name for its id. */
+  labelOf: (value: string) => string
+  onChange: (row: FilterRow) => void
+  onRemove: () => void
+}) {
+  const state = rowState(row)
+  const note = rowNote(state)
+  const setComparison = (comparison: Comparison) =>
+    onChange({
+      ...row,
+      comparison,
+      // Values are kept while the new comparison still picks among them.
+      values:
+        picksValues(comparison) && picksValues(row.comparison)
+          ? row.values
+          : [],
+      low: typesNumbers(comparison) ? row.low : null,
+      high: typesNumbers(comparison) ? row.high : null,
+    })
+  let value: ReactNode = null
+  if (picksValues(row.comparison) || row.comparison === "unknown") {
+    const chosen = row.values.map(labelOf).join(", ")
+    value = (
+      <ValueMenu
+        trigger={
+          <FilterField>
+            {row.comparison === "unknown" ? "Unknown" : chosen || "Choose"}
+          </FilterField>
+        }
+        noun={fact.plural}
+        options={values.options}
+        unknown={values.unknown}
+        chosen={row.values}
+        unknownChosen={row.comparison === "unknown"}
+        onChange={(picked) =>
+          onChange({
+            ...row,
+            comparison: picksValues(row.comparison) ? row.comparison : "any-of",
+            values: picked,
+          })
+        }
+        onUnknown={() =>
+          row.comparison === "unknown"
+            ? setComparison("any-of")
+            : setComparison("unknown")
+        }
+      />
+    )
+  } else if (typesNumbers(row.comparison)) {
+    const box = (end: "low" | "high", label: string) => (
+      <input
+        type="number"
+        aria-label={`${fact.label} ${label}`}
+        placeholder="Type a number"
+        value={row[end] ?? ""}
+        onChange={(event) =>
+          onChange({ ...row, [end]: numberOf(event.target.value) })
+        }
+        className="h-control-xs w-20 rounded-lg bg-input px-2 type-label text-strong-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      />
+    )
+    value = (
+      <>
+        {row.comparison !== "at-most" && box("low", "from")}
+        {row.comparison === "between" && (
+          <span className="type-label text-muted-foreground">and</span>
+        )}
+        {row.comparison !== "at-least" && box("high", "to")}
+      </>
+    )
+  } else if (row.comparison === "contains") {
+    value = (
+      <input
+        aria-label={`${fact.label} contains`}
+        placeholder="Type words"
+        value={row.values[0] ?? ""}
+        onChange={(event) => onChange({ ...row, values: [event.target.value] })}
+        className="h-control-xs w-36 rounded-lg bg-input px-2 type-label text-strong-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      />
+    )
+  }
+  return (
+    <div
+      role="group"
+      aria-label={`${fact.label} filter`}
+      className="flex h-7 items-center gap-1.5"
+    >
+      <span className="w-11 shrink-0 type-label text-muted-foreground">
+        {lead}
+      </span>
+      <FactMenu
+        facts={facts}
+        onPick={(picked) => onChange(newRow(picked, row.inAnyGroup))}
+        trigger={<FilterField badge={badgeOf(fact)}>{fact.label}</FilterField>}
+      />
+      <ComparisonMenu
+        groups={comparisonsFor(fact.type)}
+        chosen={row.comparison}
+        onPick={setComparison}
+        trigger={<FilterField>{COMPARISON_WORDS[row.comparison]}</FilterField>}
+      />
+      {value}
+      {note && (
+        <span
+          className={cn(
+            "truncate type-micro",
+            state === "cannot-be-true"
+              ? "text-destructive"
+              : "text-muted-foreground"
+          )}
+        >
+          {note}
+        </span>
+      )}
+      <span className="flex-1" />
+      {row.from === "agent" && (
+        <span className="inline-flex shrink-0 items-center gap-1 type-micro text-state-ai-foreground">
+          <Icon name="ask" className="size-3" />
+          from the Agent
+        </span>
+      )}
+      <button
+        type="button"
+        aria-label={`Remove the ${fact.label} filter`}
+        onClick={onRemove}
+        className="flex size-5 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <Icon name="close" className="size-3" />
+      </button>
+    </div>
+  )
+}

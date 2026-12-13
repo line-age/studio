@@ -1,0 +1,40 @@
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import { expect, fn, screen, waitFor } from "storybook/test"
+
+import { Button } from "@/components/ui/button"
+
+import { FactMenu } from "./fact-menu"
+
+/** The facts a row can ask about (Figma FactMenu, `13:1199`). */
+const meta = {
+  title: "Studio/Table/FactMenu",
+  component: FactMenu,
+  args: {
+    trigger: <Button variant="ghost">Add filter</Button>,
+    facts: [
+      { key: "pipeline", label: "Line", type: "enum", plural: "lines" },
+      { key: "owner", label: "Owner", type: "text", plural: "owners" },
+      { key: "size", label: "Voltage", type: "number", plural: "voltages" },
+      { key: "first_seen", label: "First seen", type: "year", plural: "years" },
+    ],
+    onPick: fn(),
+  },
+} satisfies Meta<typeof FactMenu>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/** Open, searched: only the facts whose name holds the words. */
+export const Searched: Story = {
+  play: async ({ canvas, args, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Add filter" }))
+    await userEvent.type(
+      await screen.findByRole("searchbox", { name: "Search facts" }),
+      "own"
+    )
+    await expect(screen.queryByRole("button", { name: /Line/ })).toBeNull()
+    await userEvent.click(screen.getByRole("button", { name: /Owner/ }))
+    await expect(args.onPick).toHaveBeenCalled()
+    await waitFor(() => expect(screen.queryByRole("list")).toBeNull())
+  },
+}

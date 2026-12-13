@@ -38,9 +38,12 @@ export const SortOnly: Story = {
   args: { onHide: undefined },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Owner" }))
-    await expect(
-      await screen.findByRole("menuitem", { name: "Sort A to Z" })
-    ).toBeVisible()
+    // The menu fades in.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("menuitem", { name: "Sort A to Z" })
+      ).toBeVisible()
+    )
     await expect(
       screen.queryByRole("menuitem", { name: "Hide column" })
     ).toBeNull()

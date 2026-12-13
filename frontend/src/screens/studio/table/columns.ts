@@ -93,7 +93,7 @@ const pipelineName = (s: ListedSection, network: Network) => {
   return line ? (line.name ?? line.code) : null
 }
 
-export const COLUMNS: readonly TableColumn[] = [
+const COLUMNS: readonly TableColumn[] = [
   {
     id: "name",
     label: () => "Section",

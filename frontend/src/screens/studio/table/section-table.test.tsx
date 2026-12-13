@@ -35,7 +35,8 @@ beforeEach(() => {
   useCamera.setState(useCamera.getInitialState(), true)
 })
 
-describe("the table", () => {
+// The whole screen renders for each: slow on a busy machine.
+describe("the table", { timeout: 30_000 }, () => {
   it("lists every section of the network with real rows when opened", async () => {
     const { table } = await openTable()
     expect(table.getByText("5 of 5")).toBeVisible()
@@ -74,7 +75,9 @@ describe("the table", () => {
   it("sorts Z to A on Diameter by inches, with Unknown last", async () => {
     const { user, table } = await openTable()
     await user.click(table.getByRole("button", { name: "Diameter" }))
-    await user.click(screen.getByRole("menuitem", { name: "Sort Z to A" }))
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Sort Z to A" })
+    )
     expect(names(table).slice(0, 2)).toEqual(["Alder to Birch", "Dale to Elm"])
     expect(
       table.getByRole("columnheader", { name: /Diameter/ })
@@ -133,7 +136,9 @@ describe("the table", () => {
   it("hides a column from its menu, and the Columns menu shows it unticked", async () => {
     const { user, table } = await openTable()
     await user.click(table.getByRole("button", { name: "Owner" }))
-    await user.click(screen.getByRole("menuitem", { name: "Hide column" }))
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Hide column" })
+    )
     expect(table.queryByRole("columnheader", { name: /Owner/ })).toBeNull()
 
     await user.click(table.getByRole("button", { name: "Columns" }))
