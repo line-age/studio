@@ -536,6 +536,7 @@ function Frame({
           {tableOpen && table && (
             <section
               aria-label="Table"
+              data-tour="table"
               className={cn(
                 "flex min-h-0 flex-col border-t bg-background",
                 short ? "flex-1" : "h-table shrink-0"
