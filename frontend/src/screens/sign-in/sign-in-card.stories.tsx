@@ -5,46 +5,37 @@ import { Button } from "@/components/ui/button"
 import { SignInCard } from "./sign-in-card"
 import { SignInMessage } from "./sign-in-message"
 
-/** The card every sign-in state is drawn in (Figma section 19, `425:15687`). */
+/** The form every sign-in state is drawn in (Figma "Signing in", `24:2744`). */
 const meta = {
   title: "Sign in/SignInCard",
   component: SignInCard,
+  parameters: { width: "fit" },
   args: {
     heading: "Sign in to Lineage Studio",
-    children: <Button size="lg">Sign in with GitHub</Button>,
+    description:
+      "Review traced pipelines, attach cited facts and decide on what the Agent proposes.",
+    children: <Button size="lg">Continue with GitHub</Button>,
   },
-  // The card is wider than the left panel the stories sit in.
-  decorators: [
-    (Story) => (
-      <div className="w-max">
-        <Story />
-      </div>
-    ),
-  ],
 } satisfies Meta<typeof SignInCard>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
 /** On the sign-in page: a heading, a line, the button. */
-export const OnThePage: Story = {
-  name: "On the page",
-  args: {
-    description:
-      "Studio uses your GitHub account. You need to be in one of the project's GitHub teams.",
-  },
-}
+export const OnThePage: Story = { name: "On the page" }
 
-/** With a message: a sign-in that failed. */
+/** With a refusal in its grey block. */
 export const WithAMessage: Story = {
   name: "With a message",
   args: {
     children: (
       <>
-        <SignInMessage tone="failed">
-          Could not sign in: GitHub did not answer. Nothing was changed.
+        <SignInMessage title="GitHub did not answer." alert>
+          You are not signed in. Nothing was changed.
         </SignInMessage>
-        <Button size="lg">Try again</Button>
+        <Button size="lg" className="self-start">
+          Try again
+        </Button>
       </>
     ),
   },
@@ -56,7 +47,6 @@ export const OverTheScreen: Story = {
   args: {
     heading: "Sign in again",
     description: "Your sign-in ended. What is on the screen stays as it is.",
-    className: "border border-border bg-card shadow-panel",
-    children: <Button size="lg">Sign in with GitHub</Button>,
+    className: "w-95 rounded-xl border border-border bg-card p-6 shadow-panel",
   },
 }

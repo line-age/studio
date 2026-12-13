@@ -95,38 +95,46 @@ describe("SessionGate", () => {
 })
 
 describe("SignInScreen", () => {
+  /** The page's buttons, by name. */
+  const buttons = () =>
+    screen.queryAllByRole("button").map((button) => button.textContent)
+
   it("leaves for GitHub and back to the same view, saying it is signing in", async () => {
-    window.history.replaceState(null, "", "/?sc=pipelines")
+    window.history.replaceState(null, "", "/?c=u")
     const go = vi.fn()
     render(<SignInScreen session={{ kind: "signed-out" }} go={go} />)
-    await userEvent.click(
-      screen.getByRole("button", { name: "Sign in with GitHub" })
-    )
-    expect(go).toHaveBeenCalledWith("/auth/login?next=%2F%3Fsc%3Dpipelines")
+    expect(buttons()).toEqual(["Continue with GitHub"])
     expect(
-      screen.getByRole("heading", { name: "Signing in" })
+      screen.getByText(/Only members of the team can open Studio\./)
     ).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole("button", { name: "Continue with GitHub" })
+    )
+    expect(go).toHaveBeenCalledWith("/auth/login?next=%2F%3Fc%3Du")
+    expect(screen.getByRole("status")).toHaveTextContent("Signing in")
     expect(
-      screen.getByRole("button", { name: "Sign in with GitHub" })
-    ).toBeDisabled()
+      screen.getByText("Waiting for GitHub. This takes a few seconds.")
+    ).toBeInTheDocument()
+    // Nothing to press twice while it signs in.
+    expect(buttons()).toEqual([])
   })
 
   it("starts over when the browser comes back to it from GitHub", async () => {
     render(<SignInScreen session={{ kind: "signed-out" }} go={vi.fn()} />)
     await userEvent.click(
-      screen.getByRole("button", { name: "Sign in with GitHub" })
+      screen.getByRole("button", { name: "Continue with GitHub" })
     )
-    expect(screen.getByRole("heading", { name: "Signing in" })).toBeVisible()
+    expect(screen.getByRole("status")).toBeVisible()
     const back = Object.assign(new Event("pageshow"), { persisted: true })
     act(() => {
       window.dispatchEvent(back)
     })
     expect(
-      screen.getByRole("button", { name: "Sign in with GitHub" })
+      screen.getByRole("button", { name: "Continue with GitHub" })
     ).toBeEnabled()
   })
 
-  it("says which account is in no team, and offers another", async () => {
+  it("says which account is in no team, in a grey block, and offers another", async () => {
     const go = vi.fn()
     render(
       <SignInScreen
@@ -135,34 +143,26 @@ describe("SignInScreen", () => {
       />
     )
     expect(
-      screen.getByRole("heading", { name: "You don't have access yet" })
+      screen.getByRole("heading", { name: "Sign in to Lineage Studio" })
     ).toBeInTheDocument()
     expect(
-      screen.getByText(/Signed in to GitHub as ada-example\./)
+      screen.getByText("ada-example is not in a team that can open Studio.")
     ).toBeInTheDocument()
+    // Said, not alarmed.
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(buttons()).toEqual(["Use another account"])
     await userEvent.click(
-      screen.getByRole("button", { name: "Use another GitHub account" })
+      screen.getByRole("button", { name: "Use another account" })
     )
     expect(go).toHaveBeenCalledWith("/auth/login?next=%2F&account=choose")
-  })
-
-  it("tries the same account again", async () => {
-    const go = vi.fn()
-    render(
-      <SignInScreen
-        session={{ kind: "not-in-team", login: "ada-example" }}
-        go={go}
-      />
-    )
-    await userEvent.click(screen.getByRole("button", { name: "Try again" }))
-    expect(go).toHaveBeenCalledWith("/auth/login?next=%2F")
   })
 
   it("says GitHub did not answer, and that nothing changed", () => {
     render(<SignInScreen session={{ kind: "signed-out", failure: "github" }} />)
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Could not sign in: GitHub did not answer. Nothing was changed."
+      "GitHub did not answer.You are not signed in. Nothing was changed."
     )
+    expect(buttons()).toEqual(["Try again"])
   })
 
   it("tries again after a failed sign-in", async () => {
@@ -182,8 +182,26 @@ describe("SignInScreen", () => {
       <SignInScreen session={{ kind: "signed-out", failure: "unreachable" }} />
     )
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Studio's sign-in did not answer"
+      "Studio's sign-in did not answer."
     )
+  })
+
+  it("credits Tight Line, with a link to its site", () => {
+    render(<SignInScreen session={{ kind: "signed-out" }} />)
+    expect(screen.getByText("Developed by")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /^Tight Line/ })).toHaveAttribute(
+      "href",
+      "https://tightlinesoftware.com/"
+    )
+  })
+
+  it("names what Studio is beside the form", () => {
+    render(<SignInScreen session={{ kind: "signed-out" }} />)
+    expect(
+      screen.getByRole("heading", {
+        name: "The studio for traced network data.",
+      })
+    ).toBeInTheDocument()
   })
 })
 
@@ -225,7 +243,7 @@ describe("Coming back from the gate", () => {
       </StrictMode>
     )
     expect(
-      screen.getByRole("heading", { name: "You don't have access yet" })
+      screen.getByText("ada-example is not in a team that can open Studio.")
     ).toBeInTheDocument()
     expect(window.location.search).toBe("?sc=all")
     expect(fetchMock).not.toHaveBeenCalled()

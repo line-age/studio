@@ -39,7 +39,7 @@ export function SignInAgain({
             headingId={heading}
             description="Your sign-in ended. The map and what you selected stay as they are behind this window."
             descriptionId={text}
-            className="border border-border bg-card shadow-panel"
+            className="w-95 rounded-xl border border-border bg-card p-6 shadow-panel"
           >
             <Button
               size="lg"

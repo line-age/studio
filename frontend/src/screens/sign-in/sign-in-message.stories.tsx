@@ -1,24 +1,40 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { expect } from "storybook/test"
 
 import { SignInMessage } from "./sign-in-message"
 
-/** A boxed message on the sign-in card (Figma section 19, `425:15687`). */
+/** A refusal on the sign-in form, in a grey block (Figma "notice", `24:2615`). */
 const meta = {
   title: "Sign in/SignInMessage",
   component: SignInMessage,
-  args: { tone: "muted", children: "Signed in as ada-example." },
+  parameters: { width: "chat" },
+  args: {
+    title: "ada-example is not in a team that can open Studio.",
+    children: "Ask an owner of the project to add you, then sign in again.",
+  },
 } satisfies Meta<typeof SignInMessage>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** What is so: the account that was used. */
-export const Muted: Story = {}
+/** Not in a team: said, not alarmed. */
+export const NotInATeam: Story = {
+  name: "Not in a team",
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument()
+  },
+}
 
-/** What failed, announced to a screen reader. */
+/** A sign-in that failed, announced to a screen reader. */
 export const Failed: Story = {
   args: {
-    tone: "failed",
-    children: "Could not sign in: GitHub did not answer. Nothing was changed.",
+    title: "GitHub did not answer.",
+    children: "You are not signed in. Nothing was changed.",
+    alert: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("alert")).toHaveTextContent(
+      "GitHub did not answer."
+    )
   },
 }
