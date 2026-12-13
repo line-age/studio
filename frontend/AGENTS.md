@@ -26,18 +26,29 @@
 > - A click on a section opens Details in the right panel (the owner, 2026-12-13); the
 >   SectionCard is not used for now.
 > - The map's controls share one size system (`map/map-control.ts`): 30 square buttons,
->   18 icons, radius 8, a border and the map control shadow, 6 apart; 12 from the sides,
->   their feet on one line 36 above the map's foot, over the credits (Mapbox logo, scale,
->   attribution with no wordmark). A map control pressed with the mouse gives its focus
+>   18 icons, radius 8, a border and the map control shadow, 6 apart; 12 from the sides.
+>   The credits run along the foot (Mapbox logo, scale, attribution); the ToolBar sits 12
+>   above the foot, with Select, Lasso and Comment only (no Undo, Redo or Bookmark while
+>   nothing stands behind them). A map control pressed with the mouse gives its focus
 >   back, so a key after it draws no ring; the focus ring everywhere is 2 px, keyboard only.
-> - The left column of tiles: Map key (folded to its tile; open, the key stands above it;
->   this browser remembers it open, `studio.map-key-open`), Search a place (a box beside
->   the tile; Mapbox Geocoding v6 forward, five places near the map's centre; a pick
->   moves the map quietly) and Measure (clicks add points, the distance runs in km, a
+> - The column of tiles at the map's top right (the owner, 2026-12-13): Search a place (a
+>   box to its left; Mapbox Geocoding v6 forward, five places near the map's centre; a
+>   pick moves the map quietly), Measure (clicks add points, the distance runs in km, a
 >   double click or Enter ends it, Esc cancels, a second press drops it; its readout
->   stands beside the tile). What a tile opens never moves the column.
-> - The map bar's chip and "Filter · n" always show; Filter opens the table with its
->   filter open (`filtersOpen` in the store). The ToolBar has no Bookmark for now.
+>   stands to its left) and the Map key last (how lines are drawn, no pipeline colours;
+>   open, it stands under the tile; this browser remembers it open, `studio.map-key-open`).
+>   What a tile opens never moves the column.
+> - The map bar shows "Filter · n" while filters are on, and it opens the table with its
+>   filter open (`filtersOpen` in the store); the left list's choice is not repeated there
+>   as a chip. The filter has no "Any of these" for a person; a group the Agent sends
+>   (`any_group`) still shows. A number with units filters in the attribute's base unit.
+> - Every way to hand something to the Agent reads "Ask", with the sparkle.
+> - A pipeline's colour is a circle (in its line colour when none is set), and its colour,
+>   label and hidden state are kept in this browser per network (`studio.map-style`,
+>   `studio.map-hidden`).
+> - The palette is Lineage's own (2026-12-13): the logo's electric blue, moved off
+>   Mapbox's `#4264fb`, to `#2463df`, a slate ramp leaning to it, and radii 4, 6, 8, 12,
+>   16. No colour or radius is taken from another product.
 
 The web app for reviewing traced pipelines: a map desk where a person checks sections,
 attaches cited claims and decides on what the AI proposes. This directory is the React
