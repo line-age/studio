@@ -680,6 +680,46 @@ const network = {
     },
     { kind: "marker", text: "Nothing has been changed." },
   ],
+  // History: invented changes by invented reviewers, for the right panel's
+  // History tab. Times are midday UTC, so they fall on the same day in
+  // every time zone a test runs in.
+  history: [
+    {
+      id: "h-001",
+      at: "2026-12-12T12:40:00Z",
+      who: { kind: "person", name: "Reviewer One" },
+      verb: "set",
+      fact: "Owner",
+      thing: { kind: "pipeline", id: "p-012" },
+      value: "Calder Valley Gas Co.",
+    },
+    {
+      id: "h-002",
+      at: "2026-12-12T11:05:00Z",
+      who: { kind: "agent" },
+      verb: "proposed",
+      fact: "Diameter",
+      thing: { kind: "section", id: harlowBrecken.id },
+      value: "18 in",
+    },
+    {
+      id: "h-003",
+      at: "2026-12-10T12:30:00Z",
+      who: { kind: "person", name: "Reviewer Two" },
+      verb: "added",
+      thing: { kind: "section", id: "s-0904" },
+      to: { kind: "pipeline", id: "p-012" },
+    },
+    {
+      id: "h-004",
+      at: "2026-11-28T12:10:00Z",
+      who: { kind: "person", name: "Reviewer One" },
+      verb: "set",
+      fact: "Diameter",
+      thing: { kind: "section", id: "s-0140" },
+      value: "12 in",
+    },
+  ],
 }
 
 const out = resolve(import.meta.dirname, "../public/fixtures/sample.json")

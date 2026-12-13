@@ -584,6 +584,30 @@ const threadItem = z.discriminatedUnion("kind", [
   }),
 ])
 
+/**
+ * One change in a network's History: who made it, when, what it did to
+ * which thing. Only the sample holds a history yet; store serves none.
+ */
+const historyEntry = z.object({
+  id: z.string().min(1),
+  at: z.iso.datetime({ offset: true }),
+  who: z.object({
+    kind: z.enum(["person", "agent", "you"]),
+    name: z.string().min(1).optional(),
+  }),
+  verb: z.enum(["set", "proposed", "added", "removed"]),
+  fact: z.string().min(1).optional(),
+  thing: z.object({
+    kind: z.enum(["section", "pipeline"]),
+    id: z.string().min(1),
+  }),
+  /** Where a section was added or removed: its pipeline. */
+  to: z
+    .object({ kind: z.literal("pipeline"), id: z.string().min(1) })
+    .optional(),
+  value: z.string().min(1).optional(),
+})
+
 export const networkSchema = z
   .object({
     version: z.union([z.literal(1), z.literal(2)]),
@@ -596,6 +620,7 @@ export const networkSchema = z
     proposedPaths: z.array(proposedPath).default([]),
     notes: z.array(note).default([]),
     agentThread: z.array(threadItem).default([]),
+    history: z.array(historyEntry).default([]),
   })
   .superRefine((n, ctx) => {
     const unique = (items: { id: string }[], path: string) => {
@@ -702,6 +727,7 @@ export type ClaimEntry = z.infer<typeof claimEntry>
 export type ProposedEnd = Section["proposedEnds"][number]
 export type CitationRole = (typeof citationRoles)[number]
 export type ThreadItem = Network["agentThread"][number]
+export type HistoryEntry = Network["history"][number]
 export type AgentRef = z.infer<typeof agentRef>
 export type Geometry = Section["geometry"]
 export type Position = z.infer<typeof position>
