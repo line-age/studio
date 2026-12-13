@@ -34,6 +34,15 @@
 @layer base {
   * {
     @apply border-border outline-ring;
+    /* A scrolling panel shows a thin bar only while the pointer is over it,
+       also where the system draws scroll bars always (a mouse on a Mac,
+       Windows, Linux). */
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  *:hover,
+  *:focus-within {
+    scrollbar-color: var(--color-border) transparent;
   }
   html {
     @apply font-sans;
