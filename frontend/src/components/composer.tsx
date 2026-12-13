@@ -22,6 +22,7 @@ export function Composer({
   picker,
   inputRef,
   draft,
+  disabled = false,
   className,
 }: {
   /** What the box says while empty. */
@@ -43,6 +44,11 @@ export function Composer({
    * `nonce` puts them in again; the person can change them before sending.
    */
   draft?: { text: string; nonce: number }
+  /**
+   * Shown, but not to be used: while the screen is still loading. The box,
+   * attach and send are all off, so nothing typed is lost when it opens.
+   */
+  disabled?: boolean
   className?: string
 }) {
   const id = useId()
@@ -83,6 +89,7 @@ export function Composer({
             name="message"
             rows={1}
             autoComplete="off"
+            disabled={disabled}
             value={message}
             onChange={(event) => setMessage(event.target.value)}
             // Enter sends, Shift+Enter starts a new line. Not while an input
@@ -109,17 +116,18 @@ export function Composer({
               event.currentTarget.form?.requestSubmit()
             }}
             placeholder={placeholder}
-            className="field-sizing-content max-h-40 min-h-10 w-full resize-none bg-transparent type-ui-sm outline-none placeholder:text-muted-foreground"
+            className="field-sizing-content max-h-40 min-h-10 w-full resize-none bg-transparent type-ui-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
           />
         </div>
         <div className="flex items-center gap-2">
-          {onAttach && (
+          {(onAttach || disabled) && (
             <Button
               type="button"
               variant="outline"
               size="icon"
               aria-label="Attach a section"
               className="rounded-full"
+              disabled={disabled}
               onClick={onAttach}
             >
               <Icon name="plus" />
@@ -141,7 +149,7 @@ export function Composer({
               type="submit"
               size="icon"
               aria-label="Send"
-              disabled={empty}
+              disabled={empty || disabled}
               className="rounded-full"
             >
               <Icon name="arrow-up" />

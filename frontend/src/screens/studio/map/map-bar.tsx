@@ -3,6 +3,7 @@ import { Fragment } from "react"
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 
 /** One step of the trail after the network's name. */
 export interface Crumb {
@@ -33,6 +34,7 @@ export function MapBar({
   right,
   filters = 0,
   onFilter,
+  trailPending = false,
 }: {
   /** The network's name: the trail's first step. */
   network: string
@@ -47,6 +49,8 @@ export function MapBar({
   filters?: number
   /** Opens the table, if it is closed, with its filter open. */
   onFilter?: () => void
+  /** The trail's next step is still being read: it pulses where it will be. */
+  trailPending?: boolean
 }) {
   return (
     <div
@@ -113,6 +117,16 @@ export function MapBar({
               </Fragment>
             )
           })}
+          {trailPending && (
+            <>
+              <li aria-hidden="true" className="shrink-0 text-muted-foreground">
+                <Icon name="chevron-right" className="size-3" />
+              </li>
+              <li aria-hidden="true" className="flex">
+                <Skeleton className="h-3 w-32" />
+              </li>
+            </>
+          )}
         </ol>
       </nav>
       {filters > 0 && (

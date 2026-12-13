@@ -1,6 +1,7 @@
-import { use, useEffect, useRef, useState } from "react"
+import { Suspense, lazy, use, useEffect, useRef, useState } from "react"
 
 import { AgentHeader } from "@/components/agent-header"
+import { SkeletonThread } from "@/components/skeleton-thread"
 import { Attachment } from "@/components/attachment"
 import { Chip } from "@/components/chip"
 import { Composer } from "@/components/composer"
@@ -26,16 +27,27 @@ import { dataSource } from "@/data/load-network"
 
 import { useSelectionAttachments } from "../add-to-agent"
 import { RegionsContext } from "../left-panel-context"
-import { AgentConversation, type Agent } from "./agent-conversation"
+import type { Agent } from "./agent-conversation"
+import { loadAgentConversation } from "./agent-conversation-code"
 import { StudioWaitingRows } from "./studio-waiting-rows"
 import { AgentInbox } from "./agent-inbox"
 import { INBOX_SHOWN } from "./inbox-shown"
+import { AGENT_PLACEHOLDER } from "./agent-placeholder"
 import { AttachPicker } from "./attach-picker"
 import { SendWhenFree } from "./send-when-free"
 import { useRevealSection, useStudioData } from "../studio-data"
 import { lookingOf } from "../looking"
 import { useStudio, type SentQuestion } from "../studio-store"
 import { useWords } from "../words-context"
+
+/*
+ * The conversation with the Agent service, on store's data only, with the
+ * service's client: a large chunk the sample never needs, fetched beside the
+ * first read (`firstOpen`) and drawn as pulsing lines until it is here.
+ */
+const AgentConversation = lazy(() =>
+  loadAgentConversation().then((m) => ({ default: m.AgentConversation }))
+)
 
 /** A message sent while the Agent answers, with what was attached to it. */
 interface Waiting {
@@ -426,7 +438,7 @@ export function AgentPanel() {
         <DoneLine sentence="The Agent is not running. Your message waits here." />
       )}
       <Composer
-        placeholder="Ask anything, @ for a section"
+        placeholder={AGENT_PLACEHOLDER}
         attachments={<PendingAttachments />}
         onAttach={() => setPicking(true)}
         picker={
@@ -501,18 +513,30 @@ export function AgentPanel() {
       )}
       {INBOX_SHOWN && <AgentInbox />}
       {fromStore ? (
-        <AgentConversation
-          onCollapse={collapse}
-          composer={(agent) => composer(agent)}
-          // A message waiting to be sent goes back to the box, not into a
-          // chat being cleared.
-          onClear={() => {
-            if (!waiting) return
-            const { attachments, refs, words } = waiting
-            setWaiting(null)
-            useStudio.getState().askAgent(attachments, { refs, words })
-          }}
-        />
+        <Suspense
+          fallback={
+            <>
+              <AgentHeader title={null} onCollapse={collapse} />
+              <div className="flex min-h-0 flex-1 flex-col px-3 pt-2 pb-3">
+                <SkeletonThread />
+              </div>
+              {composer(null)}
+            </>
+          }
+        >
+          <AgentConversation
+            onCollapse={collapse}
+            composer={(agent) => composer(agent)}
+            // A message waiting to be sent goes back to the box, not into a
+            // chat being cleared.
+            onClear={() => {
+              if (!waiting) return
+              const { attachments, refs, words } = waiting
+              setWaiting(null)
+              useStudio.getState().askAgent(attachments, { refs, words })
+            }}
+          />
+        </Suspense>
       ) : (
         <>
           <div

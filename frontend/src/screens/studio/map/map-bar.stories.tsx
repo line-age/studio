@@ -113,3 +113,17 @@ export const AllClosed: Story = {
     await expect(args.right.onToggle).toHaveBeenCalled()
   },
 }
+
+/** Loading a link that opens on a section: its step pulses after the network. */
+export const TrailLoading: Story = {
+  name: "Trail loading",
+  args: { trailPending: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Natural gas")).toBeVisible()
+    await expect(
+      canvas
+        .getByRole("navigation", { name: "Trail" })
+        .querySelector("[data-slot=skeleton]")
+    ).not.toBeNull()
+  },
+}

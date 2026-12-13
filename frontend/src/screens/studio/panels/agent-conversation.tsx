@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { AgentHeader } from "@/components/agent-header"
 import { Chip } from "@/components/chip"
 import { DoneLine } from "@/components/done-line"
+import { SkeletonThread } from "@/components/skeleton-thread"
 import { WaitingRow } from "@/components/waiting-row"
 import { YourMessage } from "@/components/your-message"
 import {
@@ -603,7 +604,8 @@ function Conversation({
             </PipelineOfSection>
           </ProposeFinding>
         </AgentCards>
-        {agent.turns.length === 0 && <EmptyChat />}
+        {agent.turns.length === 0 &&
+          (agent.reading ? <SkeletonThread /> : <EmptyChat />)}
         {agent.error && (
           <DoneLine sentence="The Agent could not answer. Send the question again to retry." />
         )}
@@ -630,15 +632,16 @@ export function AgentConversation({
   if (thread !== "ready") {
     return (
       <>
-        <AgentHeader title="New chat" onCollapse={onCollapse} />
+        <AgentHeader
+          title={thread === "starting" ? null : "New chat"}
+          onCollapse={onCollapse}
+        />
         <div className="flex min-h-0 flex-1 flex-col px-3 pt-2 pb-3">
-          <DoneLine
-            sentence={
-              thread === "starting"
-                ? "Opening the conversation…"
-                : "The Agent service is not running. Start it with uv run python serve.py in studio/agent."
-            }
-          />
+          {thread === "starting" ? (
+            <SkeletonThread label="Opening the conversation" />
+          ) : (
+            <DoneLine sentence="The Agent service is not running. Start it with uv run python serve.py in studio/agent." />
+          )}
         </div>
         {composer(null)}
       </>

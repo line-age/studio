@@ -44,3 +44,14 @@ export const LongTitle: Story = {
       "Which sections first seen on the 1937 map have no owner and run through two states",
   },
 }
+
+/** While the chat is read: its title pulses where it will be; no heading yet. */
+export const Loading: Story = {
+  args: { title: null, onNewChat: undefined },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("heading")).toBeNull()
+    await expect(
+      canvas.getByRole("button", { name: "Close the Agent" })
+    ).toBeVisible()
+  },
+}

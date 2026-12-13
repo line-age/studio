@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react"
+import { act, render, screen, within, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -80,6 +80,11 @@ async function open() {
   await act(async () => {
     render(<StudioScreen />)
   })
+  // The conversation's code comes in its own chunk.
+  await waitFor(
+    () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+    { timeout: 10_000 }
+  )
   return {
     user: userEvent.setup(),
     panel: within(screen.getByRole("complementary", { name: "Agent" })),
