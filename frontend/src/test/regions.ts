@@ -10,7 +10,6 @@ export function everyRegion(
   overrides: Partial<{
     show: (region: Region) => void
     keep: () => void
-    quiet: () => void
     right: boolean
   }> = {}
 ) {
@@ -23,7 +22,6 @@ export function everyRegion(
     toggle: () => {},
     restore: () => {},
     keep: () => {},
-    quiet: () => {},
     ...handlers,
   }
 }

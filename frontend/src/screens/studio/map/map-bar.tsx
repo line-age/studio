@@ -21,9 +21,10 @@ interface Toggle {
 /**
  * The bar above the map (Figma MapBar, `6:157`): the list's toggle, the
  * trail (the only trail on the screen), and the toggles of the table and
- * the right panel. With the table closed, what narrows the screen still
- * shows here: the left list's choice as a chip, and "Filter · n" while n
- * filter rows are on, which opens the table to them.
+ * the right panel. What narrows the screen always shows here: the left
+ * list's choice as a chip, whose cross alone takes it off, and "Filter · n"
+ * while n filter rows are on, which opens the table with its filter open
+ * (the owner, 2026-12-13). Neither goes when the table opens.
  */
 export function MapBar({
   network,
@@ -35,6 +36,7 @@ export function MapBar({
   chosen,
   onAllSections,
   filters = 0,
+  onFilter,
 }: {
   /** The network's name: the trail's first step. */
   network: string
@@ -51,9 +53,15 @@ export function MapBar({
   onAllSections?: () => void
   /** How many filter rows are on. */
   filters?: number
+  /** Opens the table, if it is closed, with its filter open. */
+  onFilter?: () => void
 }) {
   return (
-    <div className="flex h-9 shrink-0 items-center gap-1.5 border-b bg-background px-1.5">
+    <div
+      role="group"
+      aria-label="Map bar"
+      className="flex h-9 shrink-0 items-center gap-1.5 border-b bg-background px-1.5"
+    >
       <IconButton
         label="List"
         on={list.on}
@@ -69,7 +77,7 @@ export function MapBar({
               <button
                 type="button"
                 onClick={onRoot}
-                className="rounded-sm type-label text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="rounded-sm type-label text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
                 {network}
               </button>
@@ -104,7 +112,7 @@ export function MapBar({
                     <button
                       type="button"
                       onClick={crumb.onClick}
-                      className="block max-w-full truncate rounded-sm type-label text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      className="block max-w-full truncate rounded-sm type-label text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
                       {crumb.label}
                     </button>
@@ -115,7 +123,7 @@ export function MapBar({
           })}
         </ol>
       </nav>
-      {!table.on && chosen && (
+      {chosen && (
         <Chip
           kind="filter"
           onRemove={onAllSections}
@@ -125,13 +133,13 @@ export function MapBar({
           {chosen}
         </Chip>
       )}
-      {!table.on && filters > 0 && (
+      {filters > 0 && (
         // On, as the table bar's Filter is while a filter is set: blue,
         // with the filter icon.
         <Button
           variant="ghost"
           size="xs"
-          onClick={table.onToggle}
+          onClick={onFilter}
           className="text-primary hover:text-primary"
         >
           <Icon name="filter" />

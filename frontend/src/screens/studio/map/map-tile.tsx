@@ -1,48 +1,55 @@
+import type { MouseEvent } from "react"
+
 import { Icon, type IconName } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { cn } from "@/lib/utils"
 
-/** The tiles the redesign draws (Figma MapTile, `14:1505`). */
-type MapTool = "search a place" | "measure" | "reopen the card"
+import { MAP_BUTTON, MAP_SURFACE, releaseAfterPointer } from "./map-control"
+
+/** The tiles the redesign draws (Figma MapTile, `14:1505`), and the map key's. */
+type MapTool = "search a place" | "measure" | "map key"
 
 const TILE: Record<MapTool, { icon: IconName; label: string }> = {
   "search a place": { icon: "search", label: "Search a place" },
   measure: { icon: "measure", label: "Measure" },
-  "reopen the card": { icon: "section-card", label: "Show the section's card" },
+  "map key": { icon: "layers", label: "Map key" },
 }
 
 /**
- * A single floating tool, 30 square with a 16 icon, radius 7, a border and
- * no shadow (Figma MapTile, `14:1505`). Search a place and Measure sit at
- * the left; "reopen the card" sits at the top right while the section card
- * is closed. A tile with nothing behind it yet still shows, as drawn, in
- * its normal colour, says so in its name and does nothing. Measure is a
- * toggle: `on` while measuring.
+ * A single floating tool, 30 square with an 18 icon, in the map's one size
+ * system (`map-control.ts`; Figma MapTile, `14:1505`). Search a place,
+ * Measure and the map key sit at the left, in one column. A tool that is in use or open is
+ * `on`; one that opens something beside it says whether it is `expanded`.
  */
 export function MapTile({
   tool,
   onClick,
   on,
+  expanded,
   className,
 }: {
   tool: MapTool
-  /** What a press does. Left out: the tool is not built yet. */
-  onClick?: () => void
+  onClick: () => void
   /** For a toggle: whether the tool is in use. */
   on?: boolean
+  /** For a tile that opens something beside it: whether it is open. */
+  expanded?: boolean
   className?: string
 }) {
   const { icon, label } = TILE[tool]
   return (
     <IconButton
-      label={onClick ? label : `${label}: not built yet`}
-      aria-disabled={onClick ? undefined : true}
+      label={label}
       on={on}
-      onClick={onClick}
+      aria-expanded={expanded}
+      onClick={(event: MouseEvent<HTMLButtonElement>) => {
+        onClick()
+        releaseAfterPointer(event)
+      }}
       className={cn(
-        // `!`: the class merger keeps the button's 24 beside it otherwise.
-        "size-7.5! rounded-lg border-border bg-background text-strong-foreground [&_svg]:size-4",
-        "aria-disabled:cursor-not-allowed aria-disabled:hover:bg-background",
+        MAP_SURFACE,
+        MAP_BUTTON,
+        "text-strong-foreground",
         className
       )}
     >

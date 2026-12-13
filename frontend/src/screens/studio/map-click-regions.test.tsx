@@ -8,11 +8,11 @@ import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 
 /*
- * A click on a line while the right panel is closed opens the map's card
- * and leaves the right panel closed (`map/section-card.test.tsx` has the
- * card). The map draws no WebGL in jsdom, so it is a button here that does
- * what the map's click does: it asks the regions to stay quiet, then
- * selects the section and makes it the one clicked.
+ * A click on a line opens the section in Details in the right panel, open
+ * or not (the owner, 2026-12-13; `map/studio-map.test.tsx` has the map's
+ * side). The map draws no WebGL in jsdom, so it is a button here that does
+ * what the map's click does: it selects the section, puts the right panel
+ * on Details and makes the section the one clicked.
  */
 
 vi.mock("@/data/load-network", async (original) => ({
@@ -20,16 +20,14 @@ vi.mock("@/data/load-network", async (original) => ({
   loadNetwork: () => Promise.resolve(testNetwork()),
 }))
 vi.mock("./map/map-area", async () => {
-  const { useRegions } = await import("./left-panel-context")
   const { useStudio: store } = await import("./studio-store")
   return {
     MapArea: () => {
-      const regions = useRegions()
       return (
         <button
           onClick={() => {
-            if (!regions.shown.right) regions.quiet()
             store.getState().selectSection("s-1")
+            store.getState().setRightTab("details")
             store.getState().setClicked({ kind: "section", id: "s-1" })
           }}
         >
@@ -49,20 +47,15 @@ beforeEach(() => {
   useCamera.setState(useCamera.getInitialState(), true)
 })
 
-describe("a click on a line with the right panel closed", () => {
-  it("leaves the right panel closed; the next click elsewhere opens it", async () => {
+describe("a click on a line", () => {
+  it("opens the right panel on Details for that section", async () => {
     const user = userEvent.setup()
     await act(async () => {
       render(<StudioScreen />)
     })
+    expect(details()).toHaveAttribute("aria-hidden", "true")
     await user.click(screen.getByRole("button", { name: "Click a line" }))
     expect(useStudio.getState().selection).toEqual(new Set(["s-1"]))
-    expect(details()).toHaveAttribute("aria-hidden", "true")
-
-    // Quiet holds for that one click only: a row in the list still opens it.
-    await user.click(
-      screen.getByRole("button", { name: "North line, 2 sections" })
-    )
     expect(details()).not.toHaveAttribute("aria-hidden", "true")
   })
 })

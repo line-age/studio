@@ -80,6 +80,8 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
   const filterCount = useFilterCount()
   const chosen = useStudio((s) => s.chosen)
   const choose = useStudio((s) => s.choose)
+  const filtersOpen = useStudio((s) => s.filtersOpen)
+  const setFiltersOpen = useStudio((s) => s.setFiltersOpen)
   const sort = useStudio((s) => s.sort)
   const setSort = useStudio((s) => s.setSort)
   const query = useStudio((s) => s.query)
@@ -166,7 +168,8 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
         chosen={chosenLabel}
         onRemoveChosen={() => choose(ALL_SECTIONS)}
       >
-        <Popover>
+        {/* Open from here, from the map bar's Filter or from the Agent. */}
+        <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
           <PopoverTrigger
             render={
               <Button
