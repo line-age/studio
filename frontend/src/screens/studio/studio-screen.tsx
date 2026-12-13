@@ -37,7 +37,6 @@ import { FixtureError, type Network } from "@/data/schema"
 import { StoreError } from "@/data/store/client"
 
 import { useAgentActivity } from "./agent-activity"
-import { CitationDialog } from "./citation-dialog/citation-dialog"
 import { HelpDialog } from "./help/help-dialog"
 import { useHelp } from "./help/help-store"
 import { Tour } from "./help/tour"
@@ -48,7 +47,7 @@ import { MapBar, type Crumb } from "./map/map-bar"
 import { TableDrawer } from "./table/table-drawer"
 import { AgentPanel } from "./panels/agent-panel"
 import { NetworkList } from "./panels/network-list"
-import { PropertiesPanel } from "./panels/properties-panel"
+import { DetailsPanel } from "./details/details-panel"
 import { networkKey, wordsOf } from "@/data/network-words"
 import { requiredFor } from "@/data/status"
 import { SidePanel } from "./side-panel"
@@ -479,7 +478,6 @@ function Frame({
         <>
           <HelpDialog />
           <Tour />
-          <CitationDialog />
         </>
       )}
       <div className="flex min-h-0 flex-1" aria-busy={busy}>
@@ -648,7 +646,7 @@ function Loaded({ linked }: { linked: UrlView }) {
         </div>
       }
       list={<NetworkList />}
-      right={<PropertiesPanel />}
+      right={<DetailsPanel />}
       table={<TableDrawer onClose={() => setTableOpen(false)} />}
     >
       <MapArea />

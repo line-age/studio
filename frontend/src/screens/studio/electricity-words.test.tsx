@@ -188,8 +188,8 @@ describe("on electricity", () => {
     await open()
     // E-0010 has no name.
     act(() => useStudio.getState().openCitation("e-0010", "Voltage"))
-    expect(await screen.findByRole("dialog")).toHaveTextContent(
-      "Unnamed electricity section · E-0010"
+    expect(screen.getByRole("tabpanel", { name: "Details" })).toHaveTextContent(
+      "Unnamed electricity section"
     )
     expect(gasWords()).toEqual([])
   })

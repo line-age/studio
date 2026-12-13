@@ -1,8 +1,10 @@
 import { assertNever } from "@/lib/assert-never"
 
 import { claimsWith, ownDetail, type DetailLookup } from "./detail"
+import { wordsOf } from "./network-words"
 import {
   withClaims,
+  withDerivedRows,
   type Claim,
   type Network,
   type Pipeline,
@@ -222,24 +224,32 @@ export function applyChange(
       // Only store's claims have ids; the sample's Undo puts back the
       // network as it was instead.
       return network
-    case "edit-pipeline":
+    case "edit-pipeline": {
+      const pipelines = network.pipelines.map((p) => {
+        if (p.id !== change.pipelineId) return p
+        let claims = p.claims
+        for (const edit of change.edits) {
+          const claim = personClaim(edit.attribute, edit.value, change.note)
+          const at = claims.findIndex((c) => c.attribute === edit.attribute)
+          claims =
+            at === -1
+              ? [...claims, claim]
+              : claims.map((c, i) => (i === at ? claim : c))
+        }
+        const name = change.edits.find((e) => e.attribute === "Name")
+        return { ...p, claims, ...(name ? { name: name.value.trim() } : {}) }
+      })
+      // Its sections read their Owner and Operator from it again.
       return {
         ...network,
-        pipelines: network.pipelines.map((p) => {
-          if (p.id !== change.pipelineId) return p
-          let claims = p.claims
-          for (const edit of change.edits) {
-            const claim = personClaim(edit.attribute, edit.value, change.note)
-            const at = claims.findIndex((c) => c.attribute === edit.attribute)
-            claims =
-              at === -1
-                ? [...claims, claim]
-                : claims.map((c, i) => (i === at ? claim : c))
-          }
-          const name = change.edits.find((e) => e.attribute === "Name")
-          return { ...p, claims, ...(name ? { name: name.value.trim() } : {}) }
-        }),
+        pipelines,
+        sections: network.sections.map((s) =>
+          s.pipelineId === change.pipelineId
+            ? withDerivedRows(s, pipelines, wordsOf(network))
+            : s
+        ),
       }
+    }
     case "decide-pipeline": {
       const decision = pipelineDecision(network, change.pipelineId)
       if (!decision) return network

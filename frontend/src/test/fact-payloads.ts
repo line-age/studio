@@ -21,7 +21,7 @@ export const map = (year: number) => ({
   as_of_edtf: String(year),
 })
 
-export const page = (id: string, title = `Invented Gas Journal ${id}`) => ({
+const page = (id: string, title = `Invented Gas Journal ${id}`) => ({
   id: `page-${id}`,
   role: "states",
   locator: "p. 7",
@@ -66,7 +66,7 @@ export function factClaim(
   }
 }
 
-export const routeClaim = (id = "route") =>
+const routeClaim = (id = "route") =>
   factClaim(
     id,
     "route",
@@ -82,7 +82,7 @@ export const routeClaim = (id = "route") =>
     { citations: [map(1931)] }
   )
 
-export const SECTION = "60000000-0000-4000-8000-000000000001"
+const SECTION = "60000000-0000-4000-8000-000000000001"
 
 /** Ash to Oak: two diameters that overlap in years, a proposal, an uncited one. */
 export function factFeatures(): StoreFeature[] {

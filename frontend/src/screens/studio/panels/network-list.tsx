@@ -74,6 +74,7 @@ export function NetworkList() {
   const { network, pipelines } = useStudioData()
   const chosen = useStudio((s) => s.chosen)
   const choose = useStudio((s) => s.choose)
+  const setClicked = useStudio((s) => s.setClicked)
   const hidden = useStudio((s) => s.hiddenPipelines)
   const [open, setOpen] = useState(true)
   const [searching, setSearching] = useState(false)
@@ -174,14 +175,20 @@ export function NetworkList() {
           label="All sections"
           count={network.sections.length}
           current={same(chosen, ALL_SECTIONS)}
-          onClick={() => choose(ALL_SECTIONS)}
+          onClick={() => {
+            choose(ALL_SECTIONS)
+            setClicked({ kind: "set", id: "all" })
+          }}
           {...roving("all")}
         />
         <SetRow
           label="Unplaced"
           count={unplaced}
           current={chosen.kind === "unplaced"}
-          onClick={() => choose({ kind: "unplaced" })}
+          onClick={() => {
+            choose({ kind: "unplaced" })
+            setClicked({ kind: "set", id: "unplaced" })
+          }}
           {...roving("unplaced")}
         />
         <ListGroup

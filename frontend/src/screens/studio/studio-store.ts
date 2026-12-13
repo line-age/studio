@@ -154,7 +154,7 @@ const NO_PIPELINE: string | null = null
 
 export type MapTool = "select" | "lasso"
 
-/** The citation pop-up's open claim. */
+/** The fact open in place in Details: which section, which fact. */
 export interface OpenCitation {
   sectionId: string
   attribute: string
@@ -233,15 +233,6 @@ export interface StudioState {
    */
   agentBarDismissed: ReadonlySet<string> | null
   /**
-   * The sections the right panel keeps listed after its own boxes took
-   * them off, and the selection that left (B4: reading is not selecting).
-   * It holds only while the selection is that one; see `keptReading`.
-   */
-  reading: {
-    ids: ReadonlySet<string>
-    selection: ReadonlySet<string>
-  } | null
-  /**
    * The section whose row the pointer is on, so the map can mark its line.
    * Looking only: never the selection, never in the link.
    */
@@ -289,7 +280,7 @@ export interface StudioState {
   inboxAsked: number
   /** Questions sent in this visit, each with what was attached to it. */
   sentQuestions: SentQuestion[]
-  /** The citation pop-up: null while closed. */
+  /** The fact open in Details: null while none is. */
   openedCitation: OpenCitation | null
   /** The modal a change is being made in; null while none is open. */
   editing: Editing | null
@@ -381,8 +372,6 @@ export interface StudioState {
   agentAskTaken: () => void
   /** Put the "Ask the Agent" bar away for the selection as it is now. */
   dismissAgentBar: () => void
-  /** The right panel keeps these sections listed, ticked or not. */
-  keepReading: (sectionIds: readonly string[]) => void
   /** Open the Agent's inbox, where what a tool proposed is decided. */
   openInbox: () => void
   pointAt: (sectionId: string | null) => void
@@ -435,7 +424,7 @@ export interface StudioState {
    * for removal, or kept; any other is added, or taken off again.
    */
   togglePick: (sectionId: string, member: boolean) => void
-  /** Open the citation pop-up at one claim of a section. */
+  /** Open one fact of a section in place in Details, showing that section. */
   openCitation: (sectionId: string, attribute: string) => void
   closeCitation: () => void
 }
@@ -474,16 +463,6 @@ function mergeAttachments(
   }
   return next
 }
-
-/**
- * The sections the right panel still lists though not all are selected:
- * only while the selection is the one its own boxes left. Any other change
- * of the selection (the list, the map, a link) ends it.
- */
-export const keptReading = (
-  s: Pick<StudioState, "selection" | "reading">
-): ReadonlySet<string> | null =>
-  s.reading && s.reading.selection === s.selection ? s.reading.ids : null
 
 /** The "Ask the Agent" bar shows: something is selected, and not put away. */
 export const agentBarShown = (
@@ -573,7 +552,6 @@ export const useStudio = create<StudioState>((set) => ({
   selectedPipelineId: null,
   selection: new Set(),
   agentBarDismissed: null,
-  reading: null,
   pointedSectionId: null,
   pointedIds: null,
   filtersOpen: false,
@@ -670,15 +648,23 @@ export const useStudio = create<StudioState>((set) => ({
     set((s) => {
       const settled = selected(sectionIds)
       const only = settled.selectedSectionId
+      // Details reads what was selected: one section, the selection, or,
+      // cleared, the left list's choice again.
+      const clicked: Clicked | null = only
+        ? { kind: "section", id: only }
+        : settled.selection.size > 1
+          ? { kind: "selection" }
+          : null
       // A lone section (a lasso that caught one) opens, as a click does.
       return only
         ? {
             ...settled,
+            clicked,
             selectedAttribute: null,
             expandedSectionIds: new Set(s.expandedSectionIds).add(only),
             sectionPicked: s.sectionPicked + 1,
           }
-        : { ...settled, selectedAttribute: null }
+        : { ...settled, clicked, selectedAttribute: null }
     }),
   selectPipeline: (pipelineId, sectionIds) =>
     set({
@@ -716,6 +702,7 @@ export const useStudio = create<StudioState>((set) => ({
   selectSection: (sectionId) =>
     set((s) => ({
       ...selected([sectionId]),
+      clicked: { kind: "section", id: sectionId },
       selectedAttribute: null,
       expandedSectionIds: new Set(s.expandedSectionIds).add(sectionId),
       sectionPicked: s.sectionPicked + 1,
@@ -755,10 +742,6 @@ export const useStudio = create<StudioState>((set) => ({
   // widens that attachment.
   agentAskTaken: () => set((s) => ({ agentAskFocused: s.agentAsked })),
   dismissAgentBar: () => set((s) => ({ agentBarDismissed: s.selection })),
-  keepReading: (sectionIds) =>
-    set((s) => ({
-      reading: { ids: new Set(sectionIds), selection: s.selection },
-    })),
   openInbox: () => set((s) => ({ inboxAsked: s.inboxAsked + 1 })),
   pointAt: (pointedSectionId) => set({ pointedSectionId }),
   pointAtMany: (pointedIds) => set({ pointedIds }),
@@ -925,8 +908,13 @@ export const useStudio = create<StudioState>((set) => ({
         (a) => a.pipelineId !== pipelineId
       ),
     })),
+  // A fact opens in place in Details, on its section.
   openCitation: (sectionId, attribute) =>
-    set({ openedCitation: { sectionId, attribute } }),
+    set({
+      openedCitation: { sectionId, attribute },
+      clicked: { kind: "section", id: sectionId },
+      rightTab: "details",
+    }),
   closeCitation: () => set({ openedCitation: null }),
 }))
 

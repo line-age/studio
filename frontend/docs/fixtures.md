@@ -274,6 +274,16 @@ filter is a from-to range of days over it; a section without `addedAt` is left o
 while that filter is set. This is not the build date and not the edition a line first
 appears in; those are claims with sources.
 
+## History
+
+`history` is optional: the changes the right panel's History tab lists, invented in the
+sample. Each has an `id`, `at` (an ISO time with its zone), `who` (`kind` `person` with
+a `name`, or `agent`), a `verb` (`set`, `proposed`, `added`, `removed`), the `thing`
+changed (`kind` `section` or `pipeline` and its `id`), and, as they apply, the `fact`,
+the `value` and `to` (the pipeline a section was added to or removed from). A
+pipeline's History holds its sections' changes too. What a person changes in a visit is
+added to it until the page is read again. Store serves no history yet.
+
 ## No pipelines yet
 
 Data that has only sections leaves `pipelines` empty and every `pipelineId` null. Studio

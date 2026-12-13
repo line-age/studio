@@ -263,22 +263,6 @@ describe("asking the Agent", () => {
     expect(log).not.toHaveTextContent(/Asked about/)
   })
 
-  it("asks about a proposal from under it, and decides nothing", async () => {
-    const user = await open()
-    act(() => useStudio.getState().openCitation("s-6", "Last seen"))
-    await user.click(
-      screen.getByRole("button", { name: /Ask the Agent about this/ })
-    )
-    expect(message()).toHaveValue("What is proposed here, and why?")
-    expect(agent()).toHaveTextContent("Proposed end")
-    expect(agent()).toHaveTextContent("Proposal · Fir to Gale")
-    // The section's Last seen is as it was.
-    const lastSeen = evidenceNetwork()
-      .sections.find((s) => s.id === "s-6")!
-      .claims!.find((c) => c.attribute === "Last seen")
-    expect(lastSeen?.value).toBeNull()
-  })
-
   it("attaches a pipeline's own claim and a source by right click", async () => {
     const user = await open()
     await user.click(screen.getByRole("treeitem", { name: /North line/ }))
