@@ -23,11 +23,30 @@ const ada: Session = {
 }
 
 describe("the account in the top bar", () => {
-  it("shows who is signed in", () => {
+  it("shows who is signed in, as their initials", () => {
     account(ada)
     expect(
-      screen.getByRole("button", { name: "Account: Ada Example" })
-    ).toHaveTextContent("Ada Example")
+      screen
+        .getByRole("button", { name: "Account: Ada Example" })
+        .querySelector("[data-initials]")
+    ).toHaveAttribute("data-initials", "AE")
+  })
+
+  it("names the person and their GitHub login in the menu", async () => {
+    account(ada)
+    await userEvent.click(screen.getByRole("button", { name: /Account/ }))
+    expect(await screen.findByText("@ada-example")).toBeInTheDocument()
+  })
+
+  it("shows Local developer, with nothing to sign out of", async () => {
+    account({ kind: "local" })
+    await userEvent.click(
+      screen.getByRole("button", { name: "Account: Local developer" })
+    )
+    expect(
+      await screen.findByText("No sign-in on this machine")
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("menuitem")).not.toBeInTheDocument()
   })
 
   // What the open menu shows is in its stories; here, what Sign out does.
@@ -40,9 +59,17 @@ describe("the account in the top bar", () => {
     expect(onSignOut).toHaveBeenCalledOnce()
   })
 
-  it("shows nobody on the sample", () => {
+  it("shows an invented person on the sample, and says there is no sign-in", async () => {
     account({ kind: "sample" })
-    expect(screen.queryByRole("button")).not.toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole("button", { name: "Account: Sample person" })
+    )
+    expect(
+      await screen.findByText(
+        "This is the invented sample. There is no sign-in."
+      )
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("menuitem")).not.toBeInTheDocument()
   })
 
   it("shows nobody with no session above it", () => {

@@ -1,4 +1,4 @@
-import { AppMark } from "@/components/app-mark"
+import { AppMarkTile } from "@/components/app-mark-tile"
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import {
@@ -19,7 +19,8 @@ import { HELP_BUTTON_ID } from "./help/help-store"
 
 /*
  * The dark bar across the top (Figma TopBar, `4:97`): the app's tile, the
- * Agent button, the network in force, then who is signed in and Help. The
+ * Agent button, the network in force, then who is using Studio (the
+ * Avatar, on every data source) and Help. The
  * trail is on the bar above the map, the only trail on the screen. Help is a
  * menu (the owner, 2026-11-13): take the tour, ask the Agent, or read the
  * help topics.
@@ -148,9 +149,7 @@ export function TopBar({
       <h1 className="sr-only">
         Lineage Studio{networkName ? `: ${networkName}` : ""}
       </h1>
-      <span className="flex size-5.5 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-        <AppMark className="size-4.5" />
-      </span>
+      <AppMarkTile />
       {agent && <AgentButton {...agent} />}
       {networks && (
         <>
