@@ -225,19 +225,18 @@ function ThreadEntry({ item }: { item: ThreadItem }) {
 }
 
 /**
- * What the Agent is looking at, as chips (Figma Composer, `8:919`): the
- * network on screen, then what is attached to the question being written;
- * each attachment can come off.
+ * What is attached to the question being written, as chips (Figma Composer,
+ * `8:919`); each can come off. The network is not a chip: the top bar names
+ * it, and a chip that cannot come off only repeated it (the owner,
+ * 2026-12-13).
  */
 function PendingAttachments() {
-  const { network } = useStudioData()
   const items = useStudio((s) => s.agentAttachments)
   const refs = useStudio((s) => s.agentRefs)
   const detach = useStudio((s) => s.detachFromAgent)
   const detachRef = useStudio((s) => s.detachRef)
   return (
     <>
-      <Chip kind="context">@ {network.name}</Chip>
       <AttachmentChips
         items={items}
         refs={refs}
