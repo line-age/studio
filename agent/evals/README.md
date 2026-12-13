@@ -188,6 +188,30 @@ resolves with the status it claims, every number, quotation and name is in what 
 statement cites, no id is written in the text, an "unknown" names the feature and
 attribute and store really holds nothing there, and a fixed line is word for word.
 
+An answer the Agent writes in its own words (kind `answer`) carries no fixed sentence to
+compare, so each of its sentences is held against what can be known of the things it is
+about (`written.py`): the things attached in any turn, a trace merged into one, its
+pipeline, and any thing the sentence names.
+
+- A value is of the right kind of fact. A diameter is a diameter claim's; an owner,
+  operator or name is one a claim of that attribute gives; a count is a count of that
+  noun; a length is measured again; the year a thing is "first shown" is its first map's;
+  a year beside "built" is in a status claim.
+- Every other number and name is in a claim, a source or a worked-out fact (states,
+  today's towns, the printing before) of those things, or in a code-made statement of the
+  same answer. Another written statement does not vouch. The person's own words may be
+  said back only in a sentence that refuses them.
+- What is drawn touching, and which pipeline a section is part of, are as the world has.
+- A sentence that says an attribute is not known ("no source", "not known", "unknown",
+  "not recorded") is untrue when every thing asked about holds a value of its own.
+- A proposed or rejected value, a number as well as a name, must be said to be one in
+  its own sentence, and not by a denied word ("no change is pending"). What a source is
+  quoted as saying at length is the source's.
+
+A case's `unknown` is met by such a sentence as well as by an `unknown` statement. In a
+case's words `{name:s07}` stands for that thing's name. Not checked: a number written as
+a word, and a not-known said in other phrasings than the four.
+
 A change to the view (the map moved, a set handed to Studio to select or filter) is
 re-checked too: every section handed over is in the world, the count said is the count
 handed over, and the place said is the place the map goes to. Whether the rule picked the

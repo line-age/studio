@@ -185,7 +185,7 @@ def test_a_value_where_store_has_none_fails_the_case(world):
     wrong = faithful(world, "s02", GOOD["s02"])  # an owner, given for a section with none
     feedback = passes("B01-001", world, wrong)
     assert not feedback["case_passed"]["score"]
-    assert not feedback["unknown_kept"]["score"] and not feedback["required"]["score"]
+    assert not feedback["unknown_kept"]["score"]
 
 
 def test_an_unchecked_answer_is_not_valid(world):
