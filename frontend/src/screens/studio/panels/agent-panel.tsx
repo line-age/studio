@@ -8,7 +8,6 @@ import { DoneLine } from "@/components/done-line"
 import { Icon } from "@/components/icons/icon"
 import { Note } from "@/components/note"
 import { YourMessage } from "@/components/your-message"
-import { examplesFor } from "@/data/agent/composer-examples"
 
 import { EmptyChat } from "./empty-chat"
 import { ProposalLink } from "@/components/proposal-link"
@@ -406,7 +405,6 @@ export function AgentPanel() {
   // The attach picker is open above the message.
   const [picking, setPicking] = useState(false)
 
-  const attachments = useStudio((s) => s.agentAttachments)
   const composer = (agent: Agent | null) => (
     <div className="flex shrink-0 flex-col gap-2 px-3 pb-3">
       {waiting && agent?.working && (
@@ -429,13 +427,6 @@ export function AgentPanel() {
       )}
       <Composer
         placeholder="Ask anything, @ for a section"
-        // An empty chat writes examples in the box (Figma board E); off once
-        // the chat has a question in it.
-        examples={
-          (agent ? agent.turns.length === 0 : sent.length === 0)
-            ? examplesFor(attachments, network.network)
-            : []
-        }
         attachments={<PendingAttachments />}
         onAttach={() => setPicking(true)}
         picker={

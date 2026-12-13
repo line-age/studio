@@ -6,12 +6,12 @@ import { cn } from "@/lib/utils"
 /**
  * What the Agent did (Figma DoneLine, `8:861`): an icon, one grey sentence,
  * at most one word on the right. A line with `details` opens to them (what a
- * search was given, what it read, a passage). Icons: the branch for what it
+ * search was given, what it read, a passage). Icons: the sparkle for what it
  * read or changed in the view, the map for a search. Never the app mark.
  */
 export function DoneLine({
   sentence,
-  icon = "branch",
+  icon = "ask",
   word,
   details,
   defaultOpen = false,
@@ -19,8 +19,8 @@ export function DoneLine({
 }: {
   /** One sentence, in grey: "Showing Unplaced · 41 sections". */
   sentence: ReactNode
-  /** branch: read or changed the view; map: a search. */
-  icon?: "branch" | "map"
+  /** ask (the sparkle): read or changed the view; map: a search. */
+  icon?: "ask" | "map"
   /** At most one word on the right: a `DoneAction` or a `DoneMark`. */
   word?: ReactNode
   /** What the line opens to; with it the sentence is a button. */

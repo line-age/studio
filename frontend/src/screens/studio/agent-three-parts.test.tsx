@@ -145,9 +145,9 @@ describe("the Agent panel", () => {
     expect(agent.stop).toHaveBeenCalledOnce()
   })
 
-  it("says in the composer what the Agent looks at: the network", async () => {
+  it("shows only what is attached in the composer: no network chip, no example", async () => {
     const { panel } = await open()
-    expect(panel.getByText(/^@ /)).toBeVisible()
-    expect(panel.getByText("Changes nothing until you approve")).toBeVisible()
+    expect(panel.queryByText(/^@ /)).toBeNull()
+    expect(panel.queryByText(/to use this example/)).toBeNull()
   })
 })

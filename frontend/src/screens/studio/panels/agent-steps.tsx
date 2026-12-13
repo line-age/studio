@@ -77,7 +77,7 @@ export function AgentSteps({
   return (
     <DoneLine
       sentence={sentence}
-      icon={cite > 0 ? "map" : "branch"}
+      icon={cite > 0 ? "map" : "ask"}
       details={rows.length > 0 ? <StepDetails rows={rows} /> : undefined}
     />
   )

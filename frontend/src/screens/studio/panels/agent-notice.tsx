@@ -28,7 +28,7 @@ export function AgentNotice({ statement }: { statement: AgentStatement }) {
   return (
     <div data-kind={statement.kind}>
       <DoneLine
-        icon={statement.kind === "searched" ? "map" : "branch"}
+        icon={statement.kind === "searched" ? "map" : "ask"}
         sentence={statement.text}
         word={
           statement.kind === "failure" && question && cards.ask ? (
