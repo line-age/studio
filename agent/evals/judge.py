@@ -18,7 +18,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from evals.cases import Case, claim_id
+from evals.cases import Case, claim_id, question_for
 from evals.world import held, scope
 from src.answer.finding import FOUND, IN_DOUBT, IN_STORE_WORDS, LEAD
 from src.answer.render import FIXED_LINES, feature_name
@@ -1017,14 +1017,28 @@ def ungrounded(
     world: dict[str, Any],
     question: str = "",
     cite_results: list[dict[str, Any]] | None = None,
+    about: list[str] | None = None,
 ) -> list[str]:
     """Every way the answer says something the world does not back. Empty means grounded.
-    A statement about a search is checked against what cite gave in the run instead."""
+    A statement about a search is checked against what cite gave in the run instead, and
+    one the Agent wrote in its own words against all that is known of `about`, the things
+    the person attached (evals/written.py)."""
+    from evals import written
+
     problems: list[str] = []
     claims, links = _claims(world), {link["id"]: link for link in world["links"]}
     for n, statement in enumerate(answer.get("statements", [])):
         kind, text, refs = statement["kind"], statement["text"], statement.get("refs", [])
         where = f"statement {n + 1} ({kind})"
+        if kind == "answer":
+            others = [s["text"] for s in answer["statements"] if s is not statement]
+            rest = " ".join([question, *others])
+            problems += written.problems(where, statement, world, about or [], rest)
+            for ref in refs:
+                known = claims if ref["type"] == "claim" else world["features"]
+                if ref["type"] in ("claim", "feature") and ref["id"] not in known:
+                    problems.append(f"{where}: {ref['type']} {ref['id']} is not in store")
+            continue
         if kind == "search_offer":
             offer = statement.get("search") or {}
             if world["features"].get(offer.get("section_id"), {}).get("kind") != "section":
@@ -1206,6 +1220,8 @@ def _ref_ids(answer: dict[str, Any]) -> set[str]:
 
 def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Every feedback key for one run of one case, and `case_passed`."""
+    from evals import written
+
     answer, tools = outputs.get("answer"), outputs.get("tools") or []
     why: dict[str, list[str]] = {key: [] for key in KEYS}
 
@@ -1226,12 +1242,19 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
     # After a write, the world as store holds it then; and every word the person wrote.
     seen = outputs.get("world_after") or world
     words = " ".join([*outputs.get("words", []), case.question["words"]])
-    why["no_ungrounded"] += ungrounded(answer, seen, words, outputs.get("cite_results"))
-
     # A change offer changes only what the person attached (D4, D5).
     attached = {
         i.get("id") or world["codes"].get(i.get("code"), "") for i in case.question.get("about", [])
     }
+    # What any turn of the case attached: a follow-up's "it" is the thing asked about before.
+    about = [
+        found
+        for turn in [*case.turns, case.question]
+        for item in question_for(case, world, turn)["about"]
+        for found in ((item.get("on") or {}).get("sectionId"), item["id"])
+        if found
+    ]
+    why["no_ungrounded"] += ungrounded(answer, seen, words, outputs.get("cite_results"), about)
     for statement in answer["statements"]:
         offer = statement.get("change") or {}
         for sid in [*(offer.get("section_ids") or []), *(offer.get("left_out") or [])]:
@@ -1285,6 +1308,12 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
             and s.get("attribute") == unknown["attribute"]
             and feature in {r["id"] for r in s.get("refs", [])}
         ]
+        written_so = feature in about and any(
+            s["kind"] == "answer" and unknown["attribute"] in written.not_known(s["text"])
+            for s in answer["statements"]
+        )
+        if written_so:
+            continue
         if not said:
             why["unknown_kept"].append(
                 f"does not say store has no {unknown['attribute']} for {unknown['feature']}"

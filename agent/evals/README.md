@@ -188,6 +188,18 @@ resolves with the status it claims, every number, quotation and name is in what 
 statement cites, no id is written in the text, an "unknown" names the feature and
 attribute and store really holds nothing there, and a fixed line is word for word.
 
+An answer the Agent writes in its own words (kind `answer`) carries no fixed sentence to
+compare, so it is held against a sheet of everything that can be known of what was
+asked about (`written.py`): the things attached in any turn, a trace merged into one, its
+pipeline, and what is worked out again from the world for them (the first map and the one
+before, an end, length, states, today's towns, what is drawn touching, a pipeline's
+sections). Every number and name in the text must be on the sheet, in the person's own
+words, or in a code-made statement of the same answer. A sentence that says an attribute
+is not known ("no source", "not known", "unknown", "not recorded") is untrue when every
+section asked about holds a value of its own. A proposed or rejected value must be said to
+be one in its own sentence; what a source is quoted as saying is the source's. A case's
+`unknown` is met by such a sentence as well as by an `unknown` statement.
+
 A change to the view (the map moved, a set handed to Studio to select or filter) is
 re-checked too: every section handed over is in the world, the count said is the count
 handed over, and the place said is the place the map goes to. Whether the rule picked the
