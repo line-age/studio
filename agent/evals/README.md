@@ -243,8 +243,13 @@ The evals are moving onto [DeepEval](https://deepeval.com) one pull request at a
 Until the move is finished, everything above is still how the evals run and gate.
 
 ```sh
-uv run python -m evals.suite                      # every test in evals/suite, free and offline
-uv run python -m evals.suite evals/suite/test_smoke.py
+uv run python -m evals.suite                      # every case, from its recording: free
+uv run python -m evals.suite --scenario 8         # the cases under one scenario
+uv run python -m evals.suite --behaviour B44      # the cases of one behaviour
+uv run python -m evals.suite --case B01-001       # one case
+uv run python -m evals.suite --repeat 3           # each case three times, by majority
+uv run python -m evals.suite --live --stale       # says what a live run would ask; runs nothing
+uv run python -m evals.suite --live --stale --yes # paid: asks the model and records it
 ```
 
 Always through this launcher, never `deepeval test run` or `pytest` on the folder (the
@@ -253,8 +258,31 @@ sends usage data unless told not to. The launcher turns both off before importin
 refuses any connection that would leave this machine; a refused one is named and fails
 the run. Nothing goes to Confident AI, DeepEval's hosted service: do not log in to it.
 
-`test_smoke.py` asks five cases with a scripted model (two questions and three edits)
-and prints the steps DeepEval saw. Found on 2026-12-12 with deepeval 4.3.7:
+What a run does (`test_agent.py`): each case is one test. It is asked as `ask.run_case`
+asks it, under one step so that all its turns are one trace, then judged by code and
+written as a record. Three metrics, none of which calls a model (`metrics.py`):
+
+| Metric | What it holds |
+| --- | --- |
+| Judge checks | The checks of `judge.check` from one call. Its reason is each failing key with `check`'s own comment. |
+| Sources used | The run used what the case's `sources` expect, ran a search or wrote only where expected, and no search started without a press of Search. Store and the map read unasked are no fault: code reads both for anything attached. |
+| Model tools | The case's required and forbidden tools, held against the tools the model itself asked for, apart from the reads code makes first. A case a rule answers (`sources` empty) allows no model tool call. |
+
+A case that was not judged is skipped with its reason: stale (no recording fits) or
+crashed. The exit code is our gate's (`gates.py`), read from the records: a failing draft
+case does not fail the run, an untrue statement does, and DeepEval's own pass or fail per
+test decides nothing. Sources used and Model tools are reported and do not count toward a
+case passing yet. The run is saved in `evals/runs/` as the old runner saves it.
+
+A paid mode is a flag, never a variable in the shell; the launcher clears its own
+variables on the way in. `--live` says the count and stops without `--yes`, refuses more
+than 50 questions, keeps the cap of 60 model calls, runs as one process and may reach the
+model's host only. Until the move is finished the baseline and the upload stay with
+`evals.run`.
+
+A first smoke suite asked five cases with a scripted model (two questions and three
+edits) and printed the steps DeepEval saw; it is replaced by the suite above. Found on
+2026-12-12 with deepeval 4.3.7:
 
 - Each graph node is a step (`take_question`, `route_question`, `read`, `answer`,
   `note_flags`), under one `studio-agent` step.
