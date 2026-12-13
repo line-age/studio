@@ -47,8 +47,7 @@
 >   label and hidden state are kept in this browser per network (`studio.map-style`,
 >   `studio.map-hidden`).
 > - The palette is Lineage's own (2026-12-13): the logo's electric blue, moved off
->   Mapbox's `#4264fb`, to `#2463df`, a slate ramp leaning to it, and radii 4, 6, 8, 12,
->   16. No colour or radius is taken from another product.
+>   Mapbox's `#4264fb`, to `#2463df`, a slate ramp leaning to it, and radii 4, 6, 8, 12, 16. No colour or radius is taken from another product.
 
 The web app for reviewing traced pipelines: a map desk where a person checks sections,
 attaches cited claims and decides on what the AI proposes. This directory is the React
