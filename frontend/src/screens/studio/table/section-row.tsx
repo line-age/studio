@@ -1,6 +1,7 @@
 import { useState } from "react"
 
 import { toastFailed, toastKept } from "@/components/toast"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Popover,
   PopoverContent,
@@ -64,6 +65,7 @@ export function SectionRow({
   const save = useSaveSectionEdits()
   const { undoable, network } = useStudioData()
   const [editing, setEditing] = useState<string | null>(null)
+  const selecting = useStudio((s) => s.selection.size > 0)
   const name = section.name ?? section.code
 
   const saveText = (attribute: string) => async (text: string) => {
@@ -200,12 +202,44 @@ export function SectionRow({
     )
   }
 
+  const boxShown = selected || selecting
   return (
     <tr
       aria-selected={selected}
-      className={cn(selected ? "bg-primary-subtle" : "hover:bg-hover")}
+      className={cn(
+        "group/row",
+        selected ? "bg-primary-subtle" : "hover:bg-hover"
+      )}
     >
-      <Cell kind="index" value={String(index)} />
+      {/* The row's number gives way to its box on hover, on focus and while
+          anything is selected: ticking several rows selects several. */}
+      <Cell kind="index" value={String(index)}>
+        <div className="relative flex h-[calc(var(--spacing-table-row)-1px)] items-center justify-center">
+          <span
+            aria-hidden
+            className={cn(
+              "type-micro text-muted-foreground",
+              boxShown
+                ? "invisible"
+                : "group-focus-within/row:invisible group-hover/row:invisible"
+            )}
+          >
+            {index}
+          </span>
+          <Checkbox
+            aria-label={`Select ${name}`}
+            checked={selected}
+            onCheckedChange={() =>
+              useStudio.getState().toggleSelected([section.id])
+            }
+            className={cn(
+              "absolute",
+              !boxShown &&
+                "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100"
+            )}
+          />
+        </div>
+      </Cell>
       {columns.map(cellOf)}
       <Filler />
     </tr>

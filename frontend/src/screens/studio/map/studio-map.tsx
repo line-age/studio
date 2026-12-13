@@ -224,14 +224,6 @@ export function StudioMap({ token }: { token: string }) {
       }
     }
   }, [colors, styles, network])
-  const keyColours = useMemo(
-    () =>
-      network.pipelines.flatMap((p) => {
-        const color = styles[p.id]?.color
-        return color ? [{ label: pipelineLabel(p), color }] : []
-      }),
-    [styles, network]
-  )
 
   // Every section that passes the filters: what the left list chose at full
   // strength, the rest faint. A hidden pipeline is not drawn; it stays listed.
@@ -820,7 +812,7 @@ export function StudioMap({ token }: { token: string }) {
       >
         {/* One area of the Help tour. */}
         <div data-tour="layers">
-          <MapKey colours={keyColours} />
+          <MapKey />
         </div>
         <div className="relative">
           <MapTile
@@ -890,7 +882,7 @@ export function StudioMap({ token }: { token: string }) {
         />
       </div>
 
-      <div className="pointer-events-none absolute inset-x-3 bottom-9 flex justify-center">
+      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
         <div data-tour="tools" className="pointer-events-auto">
           <ToolBar tool={tool} onToolChange={setTool} />
         </div>

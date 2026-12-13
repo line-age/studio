@@ -1,6 +1,5 @@
 import { useState } from "react"
 
-import { ColourSwatch } from "@/components/colour-swatch"
 import { Icon } from "@/components/icons/icon"
 import { cn } from "@/lib/utils"
 
@@ -28,31 +27,17 @@ const writeOpen = (open: boolean) => {
   }
 }
 
-/** A colour the map gives a pipeline, and the name it stands for. */
-interface KeyColour {
-  label: string
-  color: string
-}
-
-/** How many colours the key names before "n more". */
-const SHOWN = 2
-
 /**
  * The map key at the bottom left of the map, above the scale bar (Figma
- * MapKey, `14:1473`): how lines are drawn, and once pipelines have colours,
- * what the colours stand for. Colour only changes the hue: dash and weight
- * keep their meaning. It starts folded to a "Map key" tile, an icon like the
+ * MapKey, `14:1473`): how lines are drawn. It does not list the pipelines'
+ * colours: the left list's squares say them (the owner, 2026-12-13). Colour
+ * only changes the hue: dash and weight keep their meaning. It starts folded to a "Map key" tile, an icon like the
  * other tiles (the owner, 2026-12-13; Figma draws it open only); open, the
  * key stands above the tile, the top one of the column, so nothing in the
  * column moves and it never covers what the tiles below open beside them, and this browser
  * remembers it open.
  */
-export function MapKey({
-  colours = [],
-}: {
-  /** The pipelines given a colour, in the list's order. None: "Colour=none". */
-  colours?: readonly KeyColour[]
-}) {
+export function MapKey() {
   const w = useWords()
   const [open, setOpen] = useState(readOpen)
   const toggle = (next: boolean) => {
@@ -92,31 +77,6 @@ export function MapKey({
             <Row kind="unknown">A fact is Unknown</Row>
             <Row kind="proposed">Proposed</Row>
           </ul>
-          {colours.length > 0 && (
-            <>
-              <h3 className="type-micro-strong text-muted-foreground">
-                Colour: the {w.line}
-              </h3>
-              <ul className="flex max-w-56 flex-wrap gap-x-2 gap-y-1">
-                {colours.slice(0, SHOWN).map((colour) => (
-                  <li
-                    key={colour.label}
-                    className="flex min-w-0 items-center gap-1.25"
-                  >
-                    <ColourSwatch color={colour.color} />
-                    <span className="truncate type-meta text-foreground">
-                      {colour.label}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {colours.length > SHOWN && (
-                <p className="type-micro text-muted-foreground">
-                  {colours.length - SHOWN} more
-                </p>
-              )}
-            </>
-          )}
         </section>
       )}
     </div>
