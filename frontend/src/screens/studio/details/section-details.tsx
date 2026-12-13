@@ -13,13 +13,11 @@ import { useSectionDetail } from "@/data/detail-store"
 import { citedCount, featureIdentity, valueWords } from "@/data/evidence"
 import { entriesOf } from "@/data/facts"
 import { dataSource } from "@/data/load-network"
-import { STARTERS } from "@/data/question"
 import type { ClaimValue, Section } from "@/data/schema"
 import { formatLength } from "@/data/section-facts"
 import { NOT_EDITABLE_ON_SECTION } from "@/data/status"
 import { typedError, writableOnStore } from "@/data/store/write-edits"
 
-import { useAskAgent } from "../add-to-agent"
 import { toastSaved } from "../use-save-change"
 import { savedWords, useSaveSectionEdits } from "../panels/section-edits"
 import { useStudioData } from "../studio-data"
@@ -29,6 +27,10 @@ import { emptyWords } from "@/components/empty-words"
 import { AttributeRow } from "@/components/attribute-row"
 import { ClaimsBlock } from "./claims-block"
 import { FactEdit } from "./fact-edit"
+import { factEditKind, usedValues } from "./fact-edit-kind"
+import { useFindSource } from "./find-source"
+import { PipelineFactRow } from "./pipeline-fact-row"
+import { usePlace } from "./pipeline-pick"
 import { GroupHead } from "./group-head"
 import { PanelName } from "./panel-name"
 
@@ -60,7 +62,8 @@ export function SectionDetails({ section }: { section: Section }) {
   const closeCitation = useStudio((s) => s.closeCitation)
   const setClicked = useStudio((s) => s.setClicked)
   const requestFit = useStudio((s) => s.requestFit)
-  const askAgent = useAskAgent()
+  const findSource = useFindSource()
+  const place = usePlace()
   const saveEdits = useSaveSectionEdits()
   const [editing, setEditing] = useState<string | null>(null)
   const openAttribute =
@@ -117,6 +120,7 @@ export function SectionDetails({ section }: { section: Section }) {
           key={attribute}
           label={attribute}
           initial={shown ?? ""}
+          kind={factEditKind(attribute, w, usedValues(network, attribute))}
           errorOf={(text) => typedError(attribute, text)}
           onSave={(text) => save(attribute, text)}
           onCancel={() => setEditing(null)}
@@ -154,20 +158,10 @@ export function SectionDetails({ section }: { section: Section }) {
           }
           onMeta={
             searching
-              ? () =>
-                  askAgent([], {
-                    refs: [
-                      {
-                        kind: "claim",
-                        owner: "section",
-                        ownerId: section.id,
-                        attribute,
-                      },
-                    ],
-                    words: STARTERS.find,
-                  })
+              ? () => findSource({ kind: "section", section }, attribute)
               : undefined
           }
+          onFind={() => findSource({ kind: "section", section }, attribute)}
           notice={value?.notice}
           open={open}
           onOpen={() => toggle(attribute)}
@@ -228,28 +222,46 @@ export function SectionDetails({ section }: { section: Section }) {
         }
       />
       <GroupHead title="Attributes">
-        <AttributeRow
-          label={w.Line}
+        <PipelineFactRow
           value={
-            pipeline
-              ? pipelineLabel(pipeline)
-              : proposedIn[0]
-                ? pipelineLabel(proposedIn[0])
-                : null
+            pipeline ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setClicked({ kind: "pipeline", id: pipeline.id })
+                }
+                className="min-w-0 rounded-sm text-left type-label break-words text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {pipelineLabel(pipeline)}
+              </button>
+            ) : proposedIn[0] ? (
+              <span className="type-label text-state-proposed">
+                Proposed for {pipelineLabel(proposedIn[0])}
+              </span>
+            ) : (
+              <span className="type-label text-muted-foreground">
+                In no {w.line}
+              </span>
+            )
           }
-          meta={
-            pipeline
-              ? undefined
-              : proposedIn.length > 0
-                ? "proposed"
+          current={section.pipelineId}
+          count={1}
+          name={name}
+          onPick={(target) => {
+            const to =
+              target.kind === "pipeline"
+                ? network.pipelines.find((p) => p.id === target.pipelineId)
                 : undefined
-          }
-          tone="proposed"
-          onLink={
-            pipeline
-              ? () => setClicked({ kind: "pipeline", id: pipeline.id })
-              : undefined
-          }
+            void place(
+              [section.id],
+              target,
+              target.kind === "none"
+                ? `${name} is in no ${w.line} now.`
+                : target.kind === "new"
+                  ? `Made a ${w.line} of ${name}.`
+                  : `Moved ${name} to ${to ? pipelineLabel(to) : w.line}.`
+            )
+          }}
         />
         {facts.map(row)}
         <AttributeRow

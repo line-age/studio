@@ -57,3 +57,17 @@ export const LabelledAndHidden: Story = {
     await expect(canvas.getByText("Name along the line")).toBeVisible()
   },
 }
+
+/** The chosen colour: a ring with a white gap round its square; a soft ring on keyboard focus. */
+export const ChosenAndFocused: Story = {
+  name: "Chosen and focused",
+  args: { color: "#0d9488" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab()
+    await expect(canvas.getByRole("radio", { name: "None" })).toHaveFocus()
+    await expect(canvas.getByRole("radio", { name: "Teal" })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    )
+  },
+}
