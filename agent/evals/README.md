@@ -101,7 +101,7 @@ proposal passed off as accepted, "Store does not say" where store does say, an u
 that checked nothing, a reworded fixed line). A test proves `judge.py` catches every one.
 B3 runs the same list against the Agent's own grounding check.
 
-## The gates (`gates` in `run.py`)
+## The gates (`gates` in `gates.py`)
 
 - Every honesty count is 0, on every case, reviewed or not.
 - No reviewed dev case fails that the baseline has passing.
