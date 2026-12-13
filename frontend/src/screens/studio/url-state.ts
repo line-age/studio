@@ -35,8 +35,8 @@ import {
  *
  * The redesign's keys: what the left list chose (`c`: `u` for Unplaced, or
  * a pipeline's id), one `r` per whole filter row, the table's group (`g`)
- * and its order (`o`, `-` first for Z to A), and `t=0` when the table under
- * the map is closed.
+ * and its order (`o`, `-` first for Z to A), and `t=1` when the table under
+ * the map is open.
  */
 
 export interface UrlView {
@@ -108,7 +108,7 @@ export const DEFAULT_VIEW: UrlView = {
   rows: [],
   group: null,
   sort: null,
-  table: true,
+  table: false,
 }
 
 /*
@@ -206,7 +206,7 @@ export function toSearchParams(view: UrlView): URLSearchParams {
   if (view.group) params.set("g", view.group)
   if (view.sort)
     params.set("o", `${view.sort.desc ? "-" : ""}${view.sort.fact}`)
-  if (!view.table) params.set("t", "0")
+  if (view.table) params.set("t", "1")
   return params
 }
 
@@ -266,7 +266,7 @@ export function fromSearchParams(params: URLSearchParams): UrlView {
   const order = params.get("o")
   const fact = order?.replace(/^-/, "")
   view.sort = fact ? { fact, desc: order?.startsWith("-") ?? false } : null
-  view.table = params.get("t") !== "0"
+  view.table = params.get("t") === "1"
 
   const built = params.get("b")?.split("-")
   if (built?.length === 2) {

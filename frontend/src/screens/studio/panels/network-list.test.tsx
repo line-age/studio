@@ -1,0 +1,204 @@
+import { act, render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { testNetwork } from "@/test/network"
+
+import { StudioScreen } from "../studio-screen"
+import { useCamera, useStudio } from "../studio-store"
+
+vi.mock("@/data/load-network", async (original) => ({
+  ...(await original<typeof import("@/data/load-network")>()),
+  loadNetwork: () => Promise.resolve(testNetwork()),
+}))
+vi.mock("../map/map-area", () => ({ MapArea: () => null }))
+
+async function renderScreen() {
+  await act(async () => {
+    render(<StudioScreen />)
+  })
+  return within(screen.getByRole("navigation", { name: "Network" }))
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  window.history.replaceState(null, "", "/")
+  useStudio.setState(useStudio.getInitialState(), true)
+  useCamera.setState(useCamera.getInitialState(), true)
+})
+
+describe("the left list", () => {
+  it("lists All sections and Unplaced with their counts, then each pipeline", async () => {
+    const list = await renderScreen()
+    expect(
+      list.getByRole("button", { name: /All sections/ })
+    ).toHaveTextContent("All sections5")
+    expect(list.getByRole("button", { name: /Unplaced/ })).toHaveTextContent(
+      "Unplaced1"
+    )
+    expect(
+      list.getByRole("button", { name: "North line, 2 sections" })
+    ).toBeVisible()
+    expect(
+      list.getByRole("button", { name: "South line, 2 sections" })
+    ).toBeVisible()
+  })
+
+  it("opens on All sections, marked as the set in force", async () => {
+    const list = await renderScreen()
+    expect(list.getByRole("button", { name: /All sections/ })).toHaveAttribute(
+      "aria-current",
+      "true"
+    )
+  })
+
+  it("chooses Unplaced without touching the selection, and keeps it in the address", async () => {
+    const user = userEvent.setup()
+    const list = await renderScreen()
+    act(() => useStudio.getState().select(["s-1"]))
+    await user.click(list.getByRole("button", { name: /Unplaced/ }))
+    expect(list.getByRole("button", { name: /Unplaced/ })).toHaveAttribute(
+      "aria-current",
+      "true"
+    )
+    expect([...useStudio.getState().selection]).toEqual(["s-1"])
+    expect(window.location.search).toContain("c=u")
+  })
+
+  it("chooses a pipeline and shows it in Details", async () => {
+    const user = userEvent.setup()
+    const list = await renderScreen()
+    await user.click(
+      list.getByRole("button", { name: "South line, 2 sections" })
+    )
+    expect(
+      list.getByRole("button", { name: "South line, 2 sections" })
+    ).toHaveAttribute("aria-current", "true")
+    expect(window.location.search).toContain("c=p-2")
+    expect(useStudio.getState().clicked).toEqual({
+      kind: "pipeline",
+      id: "p-2",
+    })
+    expect(useStudio.getState().selection.size).toBe(0)
+  })
+
+  it("folds the pipelines under their heading and opens them again", async () => {
+    const user = userEvent.setup()
+    const list = await renderScreen()
+    const heading = list.getByRole("button", { name: /^Pipelines/ })
+    await user.click(heading)
+    expect(heading).toHaveAttribute("aria-expanded", "false")
+    expect(
+      list.queryByRole("button", { name: "North line, 2 sections" })
+    ).toBeNull()
+    await user.click(heading)
+    expect(
+      list.getByRole("button", { name: "North line, 2 sections" })
+    ).toBeVisible()
+  })
+
+  it("hides a pipeline on the map: a crossed eye, and the row stays", async () => {
+    const user = userEvent.setup()
+    const list = await renderScreen()
+    await user.click(list.getAllByRole("button", { name: "Hide on map" })[0])
+    expect(useStudio.getState().hiddenPipelines.has("p-1")).toBe(true)
+    expect(
+      list.getByRole("img", { name: "Hidden on the map" })
+    ).toBeInTheDocument()
+    expect(
+      list.getByRole("button", { name: "North line, 2 sections" })
+    ).toBeVisible()
+    await user.click(list.getByRole("button", { name: "Show on map" }))
+    expect(useStudio.getState().hiddenPipelines.size).toBe(0)
+  })
+
+  it("offers exactly Zoom to, History and Ask the Agent in a row's menu", async () => {
+    const user = userEvent.setup()
+    const list = await renderScreen()
+    await user.click(list.getByRole("button", { name: "More for North line" }))
+    const items = await screen.findAllByRole("menuitem")
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Zoom to",
+      "History",
+      "Ask the Agent",
+    ])
+  })
+
+  it("opens the pipeline's History from its menu", async () => {
+    const user = userEvent.setup()
+    const list = await renderScreen()
+    await user.click(list.getByRole("button", { name: "More for South line" }))
+    await user.click(await screen.findByRole("menuitem", { name: "History" }))
+    const s = useStudio.getState()
+    expect(s.rightTab).toBe("history")
+    expect(s.clicked).toEqual({ kind: "pipeline", id: "p-2" })
+  })
+
+  it("hands a pipeline to the Agent from its right-click menu", async () => {
+    const user = userEvent.setup()
+    const list = await renderScreen()
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: list.getByRole("button", { name: "North line, 2 sections" }),
+    })
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Ask the Agent" })
+    )
+    expect(useStudio.getState().agentAttachments).toEqual([
+      { pipelineId: "p-1", sectionIds: "all" },
+    ])
+  })
+
+  it("moves between rows with the arrow keys and chooses with Enter", async () => {
+    const user = userEvent.setup()
+    const list = await renderScreen()
+    const all = list.getByRole("button", { name: /All sections/ })
+    act(() => all.focus())
+    await user.keyboard("{ArrowDown}")
+    expect(list.getByRole("button", { name: /Unplaced/ })).toHaveFocus()
+    await user.keyboard("{End}")
+    expect(
+      list.getByRole("button", { name: "South line, 2 sections" })
+    ).toHaveFocus()
+    await user.keyboard("{Enter}")
+    expect(window.location.search).toContain("c=p-2")
+    await user.keyboard("{Home}")
+    expect(all).toHaveFocus()
+  })
+
+  it("finds a pipeline by its name and says so when none matches", async () => {
+    const user = userEvent.setup()
+    const list = await renderScreen()
+    await user.click(screen.getByRole("button", { name: "Search pipelines" }))
+    const box = screen.getByRole("searchbox", { name: "Search pipelines" })
+    expect(box).toHaveFocus()
+    await user.type(box, "south")
+    expect(
+      list.queryByRole("button", { name: "North line, 2 sections" })
+    ).toBeNull()
+    expect(
+      list.getByRole("button", { name: "South line, 2 sections" })
+    ).toBeVisible()
+    await user.clear(box)
+    await user.type(box, "zzz")
+    expect(list.getByText("No pipeline matches.")).toBeVisible()
+    await user.keyboard("{Escape}")
+    expect(screen.queryByRole("searchbox")).toBeNull()
+    expect(
+      list.getByRole("button", { name: "North line, 2 sections" })
+    ).toBeVisible()
+  })
+
+  it("points at a pipeline's lines while the pointer is on its row", async () => {
+    const user = userEvent.setup()
+    const list = await renderScreen()
+    await user.hover(
+      list.getByRole("button", { name: "North line, 2 sections" })
+    )
+    expect(useStudio.getState().pointedIds).toEqual(["s-1", "s-2"])
+    await user.unhover(
+      list.getByRole("button", { name: "North line, 2 sections" })
+    )
+    expect(useStudio.getState().pointedIds).toBeNull()
+  })
+})

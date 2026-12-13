@@ -47,7 +47,7 @@ import { preloadMap } from "./map/map-code"
 import { MapBar, type Crumb } from "./map/map-bar"
 import { TableDrawer } from "./table/table-drawer"
 import { AgentPanel } from "./panels/agent-panel"
-import { PipelinesPanel, SEARCH_INPUT_ID } from "./panels/pipelines-panel"
+import { NetworkList } from "./panels/network-list"
 import { PropertiesPanel } from "./panels/properties-panel"
 import { networkKey, wordsOf } from "@/data/network-words"
 import { requiredFor } from "@/data/status"
@@ -219,24 +219,6 @@ export function StudioScreen() {
     }
   }, [network])
 
-  // "/" jumps to the pipeline search from anywhere outside a text field.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) {
-        return
-      }
-      const target = event.target instanceof Element ? event.target : null
-      if (target?.closest("input, textarea, select, [contenteditable]")) return
-      event.preventDefault()
-      regions.show("list")
-      requestAnimationFrame(() =>
-        document.getElementById(SEARCH_INPUT_ID)?.focus()
-      )
-    }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [regions])
-
   return (
     <RegionsContext value={regions}>
       <NetworkSwitchContext value={networkSwitch}>
@@ -302,10 +284,12 @@ function useWindow<T>(measure: () => T): T {
  * a new selection.
  */
 function useRegionState() {
+  // The table and the right panel start closed (the owner, 2026-12-13):
+  // the right panel opens when something is clicked or selected.
   const [open, setOpen] = useState<Record<Region, boolean>>({
     agent: true,
     list: true,
-    right: true,
+    right: false,
   })
   const needed = REGIONS.reduce(
     (sum, r) => sum + (open[r] ? token(WIDTH_TOKEN[r]) : 0),
@@ -313,6 +297,13 @@ function useRegionState() {
   )
   const narrow = useWindow(() => window.innerWidth < needed)
   const selection = useStudio((s) => s.selection)
+  const clicked = useStudio((s) => s.clicked)
+  const [seen, setSeen] = useState({ clicked, selection })
+  if (seen.clicked !== clicked || seen.selection !== selection) {
+    setSeen({ clicked, selection })
+    const something = clicked !== null || selection.size > 0
+    if (something && !open.right) setOpen({ ...open, right: true })
+  }
   const [front, setFront] = useState<{
     region: Region
     selection: typeof selection
@@ -656,11 +647,7 @@ function Loaded({ linked }: { linked: UrlView }) {
           <AgentPanel />
         </div>
       }
-      list={
-        <div data-tour="sections" className="flex min-h-0 flex-1 flex-col">
-          <PipelinesPanel />
-        </div>
-      }
+      list={<NetworkList />}
       right={<PropertiesPanel />}
       table={<TableDrawer onClose={() => setTableOpen(false)} />}
     >

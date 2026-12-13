@@ -22,10 +22,8 @@ import { useSectionDetail } from "@/data/detail-store"
 import { proposedEndsFor } from "@/data/evidence"
 import { cn } from "@/lib/utils"
 
-import { SEARCH_INPUT_ID } from "../panels/pipelines-panel"
 import { AddToAgentMenu, useSelectionAttachments } from "../add-to-agent"
 import { useSectionChanges } from "../pipeline-actions"
-import { useRegions } from "../left-panel-context"
 import { useCriteria, useSelectionGroups, useStudioData } from "../studio-data"
 import { agentBarShown, useCamera, useStudio } from "../studio-store"
 import { linesInLoop, type Point } from "./lasso"
@@ -41,8 +39,6 @@ import { FollowMapToggle } from "./follow-map-toggle"
 import { LINE_WEIGHT } from "@/components/line-key"
 import { MapPickLabel } from "./map-pick-label"
 import { PickingBar } from "./pick-bar"
-import { SectionPeek } from "../peek/section-peek"
-import { usePeek, type PeekAnchor } from "../peek/use-peek"
 import {
   everyFeature,
   sectionFeatures,
@@ -84,17 +80,16 @@ function toBounds(map: MapRef): Bounds | null {
 
 export function StudioMap({ token }: { token: string }) {
   const w = useWords()
-  const { network, everySection, scoped: summaries } = useStudioData()
-  const { show } = useRegions()
+  const {
+    network,
+    everySection,
+    pipelines,
+    scoped: summaries,
+  } = useStudioData()
   const mapRef = useRef<MapRef>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   /** Where the pointer is, for the label beside it while picking. */
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
-  /** The same, in the window's pixels, for the hover card. */
-  const peekAnchor = useRef<PeekAnchor | null>(null)
-  /** The map is being dragged or zoomed, or its right-click menu is open. */
-  const [moving, setMoving] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
   /** The section whose row the pointer is on, in the right panel. */
   const pointedId = useStudio((s) => s.pointedSectionId)
   // Sections a button in the chat would select, lit before it is pressed.
@@ -187,6 +182,7 @@ export function StudioMap({ token }: { token: string }) {
   // The sections the switch shows, sorted by the filters. What the switch
   // leaves out is in neither source: see sectionFeatures.
   const picking = draft !== null
+  const hidden = useStudio((s) => s.hiddenPipelines)
   const [current, faint] = useMemo(() => {
     if (picking)
       return [
@@ -194,8 +190,20 @@ export function StudioMap({ token }: { token: string }) {
         collection([]),
       ]
     const features = sectionFeatures(summaries, criteria)
-    return [collection(features.drawn), collection(features.faint)]
-  }, [picking, network, summaries, criteria])
+    // A pipeline hidden from the left list is not drawn; it stays listed.
+    // By its sections: on All the map's rows are editions, not pipelines.
+    const hiddenIds = new Set(
+      pipelines
+        .filter((row) => hidden.has(row.id))
+        .flatMap((row) => row.sections.map((section) => section.id))
+    )
+    const unhidden = (f: { properties: { id: string } }) =>
+      !hiddenIds.has(f.properties.id)
+    return [
+      collection(features.drawn.filter(unhidden)),
+      collection(features.faint.filter(unhidden)),
+    ]
+  }, [picking, network, summaries, criteria, hidden, pipelines])
 
   // The lines traced as gone behind the proposal being read: an end on Last
   // seen, a cut on Geometry. Drawn only while that claim is open.
@@ -414,26 +422,7 @@ export function StudioMap({ token }: { token: string }) {
     const id = event.features?.[0]?.properties?.id
     setHoveredId(id ? String(id) : null)
     setPointer(id ? { x: event.point.x, y: event.point.y } : null)
-    const box = boxRef.current?.getBoundingClientRect()
-    peekAnchor.current = box
-      ? {
-          kind: "pointer",
-          x: event.originalEvent.clientX,
-          y: event.originalEvent.clientY,
-          within: box,
-        }
-      : null
   }
-
-  // Pointing at a section shows its card (Figma 524:23541). Not while a
-  // loop is drawn or sections are picked, the map moves, or a menu or a
-  // modal is open: then the pointer is doing something else.
-  const peek = usePeek(
-    tool === "select" && !picking && !moving && !menuOpen && editing === null
-      ? hoveredId
-      : null,
-    peekAnchor
-  )
 
   // While picking, blue is what the clicks added and faint red what they
   // will remove (B13: grey was the dimmed rest; never dashed, which means
@@ -516,7 +505,6 @@ export function StudioMap({ token }: { token: string }) {
       <AddToAgentMenu
         items={selection}
         changes={sectionChanges([...selected])}
-        onOpenChange={setMenuOpen}
         edit={
           selected.size > 0
             ? {
@@ -595,11 +583,7 @@ export function StudioMap({ token }: { token: string }) {
                 solidStateBoundaries(event.target)
                 report(event)
               }}
-              onMoveStart={() => setMoving(true)}
-              onMoveEnd={(event) => {
-                setMoving(false)
-                report(event)
-              }}
+              onMoveEnd={report}
               onMove={(event) => {
                 setCamera(event.viewState.zoom, [
                   event.viewState.longitude,
@@ -761,7 +745,6 @@ export function StudioMap({ token }: { token: string }) {
 
       {picking ? <PickingBar /> : <AgentBar />}
       {hoverLabel && <MapPickLabel {...hoverLabel} />}
-      <SectionPeek peek={peek} />
 
       {/* How to select several: said while exactly one section is selected
           and the Select tool is in hand. At the top centre, under the
@@ -779,21 +762,6 @@ export function StudioMap({ token }: { token: string }) {
       )}
 
       <div className="absolute top-3 right-3 flex flex-col gap-2">
-        <MapControl>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Search the list"
-            onClick={() => {
-              show("list")
-              requestAnimationFrame(() =>
-                document.getElementById(SEARCH_INPUT_ID)?.focus()
-              )
-            }}
-          >
-            <Icon name="search" />
-          </Button>
-        </MapControl>
         {/* One area of the Help tour. */}
         <div data-tour="layers" className="flex flex-col gap-2">
           <MapKey />

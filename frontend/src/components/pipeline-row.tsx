@@ -1,86 +1,92 @@
 import type { ComponentProps, ReactNode } from "react"
 
-import { CheckMark } from "@/components/check-mark"
-import { MoreButton } from "@/components/more-button"
+import { Icon } from "@/components/icons/icon"
 import { cn } from "@/lib/utils"
 
 /**
- * One row of the left list: a pipeline, or a group of sections that are in
- * no pipeline. Its sections and its own claims are in the right panel, not
- * under it (B6): the row does not open. A flush one-line row with a divider. After the
- * name come whatever cells the list has room for (`cells`, a row of
- * ListCells), then how far the work has come and the status in words.
+ * One pipeline in the left list (Figma PipelineRow, `4:172`): a line in its
+ * map colour, its name, its section count. Pointing at it, or focus in it,
+ * puts its actions in the count's place; they stay while its menu is open. Hidden on the map, it keeps a
+ * crossed eye and a grey name, and stays in the list. No sections under it.
  */
 export function PipelineRow({
   name,
-  cells,
-  progress,
-  status,
-  statusWide = false,
-  selected = false,
-  checked = selected ? "checked" : "unchecked",
-  onCheck,
-  checkLabel,
-  more,
+  count,
+  current = false,
+  hidden = false,
+  colour,
+  actions,
   className,
   ...props
-}: {
+}: Omit<ComponentProps<"button">, "children" | "name"> & {
+  /** Its name, or the Unknown mark when no source names it. */
   name: ReactNode
-  /** The columns between the name and the progress, as ListCells. */
-  cells?: ReactNode
-  /** "4/6": sections done, or required attributes cited. */
-  progress: ReactNode
-  /** In the table, a StatusBadge after the split by status; else a proposed pipeline's badge, or nothing. */
-  status?: ReactNode
-  /** Room for the bar beside the badge. */
-  statusWide?: boolean
-  selected?: boolean
-  /** How much of the row's sections is selected. Defaults to `selected`. */
-  checked?: "unchecked" | "checked" | "indeterminate"
-  /** Makes the box a real checkbox that adds or removes this row. */
-  onCheck?: () => void
-  /** Accessible name of the box, needed with `onCheck`. */
-  checkLabel?: string
-  /** Name of the ⋮ that opens the row's menu: "More for Calder Valley". */
-  more?: string
-} & Omit<ComponentProps<"div">, "children">) {
+  /** How many sections it holds. */
+  count: number
+  /** It is the set the centre shows. */
+  current?: boolean
+  /** Its lines are hidden on the map. */
+  hidden?: boolean
+  /** Its colour on the map, when the map colours by pipeline. */
+  colour?: string
+  /** Zoom to, Hide on map and the menu, shown on pointing or focus. */
+  actions?: ReactNode
+}) {
   return (
     <div
-      data-selected={selected || undefined}
       className={cn(
-        "group/row flex h-8 cursor-default items-center gap-1.5 border-b border-border-subtle pr-3 transition-colors duration-100 select-none [contain-intrinsic-size:auto_32px] [content-visibility:auto] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid",
-        "pl-3",
-        selected
-          ? // Muted words turn strong on the fill, to stay at AA (plan 008, 4.1).
-            "bg-selected [--muted-foreground:var(--strong-foreground)] hover:bg-selected-hover"
-          : "hover:bg-muted active:bg-accent",
-        className
+        "group/row flex h-7 items-center gap-1.5 rounded-lg pr-1.75 hover:bg-hover has-aria-expanded:bg-hover",
+        current && "bg-primary-subtle hover:bg-primary-subtle"
       )}
-      {...props}
     >
-      <CheckMark value={checked} label={checkLabel} onChange={onCheck} />
-      <span
-        // A name cut short can still be read in full.
-        title={typeof name === "string" ? name : undefined}
-        className="min-w-0 flex-1 truncate type-ui-sm-medium"
+      <button
+        type="button"
+        aria-current={current || undefined}
+        className={cn(
+          "flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-lg pl-1.25 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          className
+        )}
+        {...props}
       >
-        {name}
-      </span>
-      {cells}
-      <span className="shrink-0 text-right type-ui-xs whitespace-nowrap text-muted-foreground tabular-nums">
-        {progress}
-      </span>
-      {status != null && status !== false && (
+        <span
+          aria-hidden="true"
+          className="flex h-2.5 w-4 shrink-0 items-center"
+        >
+          <span
+            className={cn(
+              "h-0.5 w-4 rounded-xs",
+              hidden ? "bg-off-foreground" : !colour && "bg-foreground"
+            )}
+            style={!hidden && colour ? { backgroundColor: colour } : undefined}
+          />
+        </span>
         <span
           className={cn(
-            "flex shrink-0 items-center justify-end",
-            statusWide ? "w-52 gap-2.5 pl-3" : "w-21"
+            "min-w-0 flex-1 truncate",
+            current ? "type-label-strong text-strong-foreground" : "type-label",
+            hidden ? "text-off-foreground" : !current && "text-foreground"
           )}
         >
-          {status}
+          {name}
+        </span>
+      </button>
+      {hidden && (
+        <span
+          role="img"
+          aria-label="Hidden on the map"
+          className="shrink-0 text-muted-foreground group-focus-within/row:hidden group-hover/row:hidden group-has-aria-expanded/row:hidden"
+        >
+          <Icon name="eye-off" className="size-3.75" />
         </span>
       )}
-      {more && <MoreButton label={more} />}
+      <span className="shrink-0 type-meta text-muted-foreground group-focus-within/row:hidden group-hover/row:hidden group-has-aria-expanded/row:hidden">
+        {count}
+      </span>
+      {actions && (
+        <span className="hidden shrink-0 items-center group-focus-within/row:flex group-hover/row:flex group-has-aria-expanded/row:flex">
+          {actions}
+        </span>
+      )}
     </div>
   )
 }

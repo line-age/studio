@@ -186,15 +186,6 @@ export const isScope = (value: unknown): value is Scope =>
   SCOPES.some((scope) => scope === value)
 
 /** Each scope in words: on the switch, as the panel's title, as the column. */
-export function scopeWords(
-  w: NetworkWords = GAS_WORDS
-): Record<Scope, { label: string; title: string; column: string }> {
-  return {
-    all: { label: "All", title: "Network", column: `${w.Line} or edition` },
-    pipelines: { label: w.Lines, title: w.Lines, column: w.Line },
-    unplaced: { label: "Unplaced", title: "Unplaced", column: "Edition" },
-  }
-}
 
 /**
  * What a section in no pipeline is attached to the Agent chat under: it has
@@ -1443,7 +1434,7 @@ export function visiblePipelines(
   )
 }
 
-export type SearchMatch =
+type SearchMatch =
   | { kind: "pipeline"; sections: number }
   | { kind: "section"; sectionId: string; name: string; code: string | null }
   | { kind: "sections"; count: number }
@@ -1451,7 +1442,7 @@ export type SearchMatch =
   | { kind: "unknown"; attributes: string[]; sections: number }
 
 /** One section a search found, and why when it was not its own name. */
-export interface SectionMatch {
+interface SectionMatch {
   sectionId: string
   /** The section's name, or its code when it has none. */
   name: string
@@ -1461,7 +1452,7 @@ export interface SectionMatch {
   reason: string | null
 }
 
-export interface SearchHit {
+interface SearchHit {
   summary: PipelineSummary
   matches: SearchMatch[]
   /** Every section that matched, in the pipeline's order. */

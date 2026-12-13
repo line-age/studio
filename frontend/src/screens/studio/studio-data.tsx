@@ -18,15 +18,12 @@ import {
   inScope,
   isPlaced,
   groupSelection,
-  inView,
   narrowRows,
   NO_CRITERIA,
   ownersBySection,
-  search,
   summarise,
   type Scope,
   type PipelineSummary,
-  type SearchHit,
   type SectionCriteria,
   type SelectionGroup,
 } from "@/data/derive"
@@ -472,29 +469,4 @@ export function useCriteria(): SectionCriteria {
     }),
     [parts, owners, editionYears, statesOf, rule, words]
   )
-}
-
-/**
- * Search hits inside the filters in force, or through the whole network when
- * the person asked for that. `outside` is how many more pipelines match
- * beyond the filters. Hits in the map view are listed first.
- */
-export function useSearchHits(): { hits: SearchHit[]; outside: number } {
-  const { summaries } = useStudioData()
-  const visible = useVisiblePipelines()
-  const query = useStudio((s) => s.query)
-  const whole = useStudio((s) => s.searchPastFilters)
-  const view = useStudio((s) => s.view)
-  return useMemo(() => {
-    const all = search(summaries, query)
-    const inside = new Set(visible.map((s) => s.id))
-    const hits = whole ? all : all.filter((hit) => inside.has(hit.summary.id))
-    return {
-      hits: [
-        ...hits.filter((hit) => inView(hit.summary, view)),
-        ...hits.filter((hit) => !inView(hit.summary, view)),
-      ],
-      outside: all.length - hits.length,
-    }
-  }, [summaries, visible, query, whole, view])
 }

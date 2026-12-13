@@ -59,29 +59,3 @@ export function useSectionChanges(): (
     return ids.length === 1 ? [...add, make] : [make, ...add]
   }
 }
-
-/**
- * A pipeline row's menu (Figma `472:17456`): Edit pipeline and Sections. A
- * pipeline is edited, never made again: no Make pipeline here.
- */
-export function usePipelineRowChanges(): (pipelineId: string) => MenuChange[] {
-  const edit = useStudio((s) => s.edit)
-  const w = useWords()
-  return (pipelineId) => [
-    {
-      label: `Edit ${w.line}`,
-      onSelect: () => edit({ kind: "edit-pipeline", pipelineId }),
-    },
-    {
-      label: "Sections",
-      onSelect: () =>
-        edit({
-          kind: "sections",
-          pipelineId,
-          add: [],
-          remove: [],
-          picking: null,
-        }),
-    },
-  ]
-}

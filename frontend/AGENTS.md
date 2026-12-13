@@ -15,6 +15,8 @@
 > - The fact window: a fact's claims and sources show in Details and History.
 > - "Not designed means not built" is read against the redesign file, not the first
 >   Figma file.
+> - Studio opens with the Agent and the left list; the table and the right panel start
+>   closed, and the right panel opens on the first click (the owner, 2026-12-13).
 
 The web app for reviewing traced pipelines: a map desk where a person checks sections,
 attaches cited claims and decides on what the AI proposes. This directory is the React
@@ -390,21 +392,10 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   nor a proposed cut has a button anywhere (store would take a confirm of a cut with its
   default cut). Last seen stays Unknown until a person confirms the link in store; then it is
   cited to both maps (Figma `213:8036`).
-- Pointing at a section on the map shows its hover card beside the pointer
-  (`screens/studio/peek/`, Figma section 27, `524:23541`; the owner, 2026-11-23). On
-  the map only (the owner, 2026-11-30): a row in the right panel shows no card, since
-  it opens to every fact. `sectionFacts` (`src/data/section-facts.ts`) says what is in
-  it: name and code, the pipeline or "In no pipeline", then Owner (as its row reads),
-  Diameter, First seen, Last seen and Length (worked out, in km). No counts of cited
-  facts; a proposed value is never the value, the card says a proposal waits.
-  `usePeek` holds the timing (150 ms before it shows, 100 ms to fade out) and
-  `placePeek` where it sits. It takes no pointer and changes nothing: not the
-  selection, the right panel or the link. Not shown while a loop is drawn, sections
-  are picked, the map moves, or a menu or a modal is open, nor for a touch. A line
-  traced as gone has no card: it is not a section. While the pointer is on a row in
-  the right panel, the map marks that section's line with a wide halo
-  (`pointedSectionId` in the store; never the selection, never in the link). Pointing
-  at a line does not mark its row: the owner left that out.
+- There is no hover card on the map (the owner, 2026-12-13): a click on a section
+  opens its card at the top right of the map (Figma SectionCard, `6:204`). While the
+  pointer is on a row in the right panel, the map marks that section's line with a
+  wide halo (`pointedSectionId` in the store; never the selection, never in the link).
 - The right panel's heading for a pipeline no source names reads "Unknown name"
   (the orange word) with its code beside it, as its row in the list does; never the
   code in the name's place.

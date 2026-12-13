@@ -79,7 +79,7 @@ export interface EditTarget {
  * into a context menu by itself, so without this a keyboard could not reach
  * any change. The menu opens at the row's lower left.
  */
-function openFromKeyboard(event: KeyboardEvent<HTMLElement>) {
+export function openFromKeyboard(event: KeyboardEvent<HTMLElement>) {
   if (event.key !== "F10" || !event.shiftKey) return
   event.preventDefault()
   const row = event.currentTarget.getBoundingClientRect()

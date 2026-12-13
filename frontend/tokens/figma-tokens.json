@@ -893,7 +893,7 @@
       "collection": "Scale",
       "name": "layout/agent",
       "type": "FLOAT",
-      "value": 360,
+      "value": 420,
       "css": "--layout-agent",
       "from": "Scale/layout/agent"
     },

@@ -1,6 +1,3 @@
-import { useMemo } from "react"
-import { useShallow } from "zustand/react/shallow"
-
 import {
   addedSpan,
   attributeNames,
@@ -25,9 +22,7 @@ import {
 } from "@/data/derive"
 import type { Network } from "@/data/schema"
 
-import { filterState, sectionFiltersPaused, type FilterState } from "../filters"
-import { useCriteria, useStudioData } from "../studio-data"
-import { useStudio } from "../studio-store"
+import { sectionFiltersPaused, type FilterState } from "../filters"
 import { recordOf } from "@/lib/records"
 
 /** What the Filters panel's options are counted from. */
@@ -40,31 +35,6 @@ export interface FilterOptionsFrom {
   editionYears: ReadonlyMap<string, number>
   criteria: SectionCriteria
   s: FilterState
-}
-
-/**
- * What the Filters panel offers: each group's options with their counts, and
- * which groups show. Counted over what the switch shows, after every filter
- * but the group's own, and never following the map.
- */
-export function useFilterOptions() {
-  const { scoped, owners, network, statesOf, editionYears } = useStudioData()
-  const criteria = useCriteria()
-  const s = useStudio(useShallow(filterState))
-  // Counted once for what is shown, not on every redraw.
-  return useMemo(
-    () =>
-      filterOptions({
-        summaries: scoped,
-        network,
-        owners,
-        statesOf,
-        editionYears,
-        criteria,
-        s,
-      }),
-    [scoped, network, owners, statesOf, editionYears, criteria, s]
-  )
 }
 
 /** The Filters panel's options, counted; see useFilterOptions. */

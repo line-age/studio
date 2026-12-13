@@ -9,13 +9,7 @@ import {
 } from "@/data/question"
 import type { SectionStatus } from "@/data/status"
 
-import {
-  ALL_OFF,
-  FILTERS,
-  filtersInForce,
-  filterState,
-  type FilterState,
-} from "./filters"
+import { ALL_OFF, FILTERS, filterState, type FilterState } from "./filters"
 import { openingNetwork } from "@/data/load-network"
 import { keysOf } from "@/lib/records"
 
@@ -125,6 +119,9 @@ export type Chosen =
 
 export const ALL_SECTIONS: Chosen = { kind: "all" }
 
+/** The right panel's two tabs. */
+export type RightTab = "details" | "history"
+
 /**
  * The thing clicked last, which the right panel's Details shows: a section,
  * a pipeline, a set (a left row's summary) or the selection. A cell edit, a
@@ -217,6 +214,10 @@ export interface StudioState {
   sort: Sort | null
   /** The thing clicked last; null falls back to the chosen set. */
   clicked: Clicked | null
+  /** Which tab of the right panel shows. */
+  rightTab: RightTab
+  /** Pipelines whose lines the map does not draw; they stay listed. */
+  hiddenPipelines: ReadonlySet<string>
   /**
    * The pipeline picked as a whole in the list; null once the
    * selection is changed any other way. Kept so a link can name it.
@@ -331,6 +332,9 @@ export interface StudioState {
   setGroup: (group: string | null) => void
   setSort: (sort: Sort | null) => void
   setClicked: (clicked: Clicked | null) => void
+  setRightTab: (tab: RightTab) => void
+  /** Hide a pipeline's lines on the map, or show them again. */
+  toggleHidden: (pipelineId: string) => void
   /** Bring the pipelines into the list, where the switch leaves them out. */
   showPipelines: () => void
   /** Select exactly these sections; none clears the selection. */
@@ -531,13 +535,6 @@ function writeLayers(layers: Record<LayerId, boolean>) {
 let nonce = 0
 
 /**
- * True when one of the filters behind the filter button is on, a status or
- * "Proposals waiting" among them. "List follows the map" has its own
- * control and does not count.
- */
-export const filtersApplied = (s: StudioState) => filtersInForce(s).length > 0
-
-/**
  * The list holds only what is in the map view right now: the person wants
  * it. The status counts never follow the map.
  */
@@ -547,7 +544,7 @@ export const useStudio = create<StudioState>((set) => ({
   status: "all",
   needsDecisionOnly: false,
   onlyInView: false,
-  tableOpen: true,
+  tableOpen: false,
   unknownIn: [],
   companies: [],
   builtFrom: null,
@@ -571,6 +568,8 @@ export const useStudio = create<StudioState>((set) => ({
   group: null,
   sort: null,
   clicked: null,
+  rightTab: "details",
+  hiddenPipelines: new Set(),
   selectedPipelineId: null,
   selection: new Set(),
   agentBarDismissed: null,
@@ -658,6 +657,13 @@ export const useStudio = create<StudioState>((set) => ({
   setGroup: (group) => set({ group }),
   setSort: (sort) => set({ sort }),
   setClicked: (clicked) => set({ clicked }),
+  setRightTab: (rightTab) => set({ rightTab }),
+  toggleHidden: (pipelineId) =>
+    set((s) => {
+      const hidden = new Set(s.hiddenPipelines)
+      if (!hidden.delete(pipelineId)) hidden.add(pipelineId)
+      return { hiddenPipelines: hidden }
+    }),
   showPipelines: () =>
     set((s) => (s.scope === "unplaced" ? { scope: "all" } : {})),
   select: (sectionIds) =>
