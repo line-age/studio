@@ -52,12 +52,16 @@ describe("editing a cell", { timeout: 30_000 }, () => {
         name: "12 in, edit Diameter",
       })
     )
-    const box = table.getByRole("textbox", {
+    // The same field Details edits Diameter in: the number, its unit beside.
+    const box = table.getByRole("spinbutton", {
       name: "Diameter of Alder to Birch",
     })
-    expect(box).toHaveValue("12 in")
+    expect(box).toHaveValue(12)
+    expect(
+      table.getByRole("combobox", { name: "Unit of Diameter" })
+    ).toHaveTextContent("in")
     await user.clear(box)
-    await user.type(box, "14 in{Enter}")
+    await user.type(box, "14{Enter}")
     expect(
       rowOf(table, "Alder to Birch").getByRole("button", {
         name: "14 in, edit Diameter",
@@ -79,7 +83,8 @@ describe("editing a cell", { timeout: 30_000 }, () => {
       })
     )
     await user.type(
-      table.getByRole("textbox", { name: "Owner of Dale to Elm" }),
+      // A name, with the names already used offered: a combobox.
+      table.getByRole("combobox", { name: "Owner of Dale to Elm" }),
       "Elm Gas Co.{Enter}"
     )
     expect(rowOf(table, "Dale to Elm").getByText("Elm Gas Co.")).toBeVisible()
@@ -104,10 +109,10 @@ describe("editing a cell", { timeout: 30_000 }, () => {
       })
     )
     await user.type(
-      table.getByRole("textbox", { name: "Diameter of Alder to Birch" }),
+      table.getByRole("spinbutton", { name: "Diameter of Alder to Birch" }),
       "0{Escape}"
     )
-    expect(table.queryByRole("textbox")).toBeNull()
+    expect(table.queryByRole("spinbutton")).toBeNull()
     expect(
       rowOf(table, "Alder to Birch").getByRole("button", {
         name: "12 in, edit Diameter",
@@ -115,22 +120,47 @@ describe("editing a cell", { timeout: 30_000 }, () => {
     ).toBeVisible()
   })
 
-  it("refuses a value the rules do not take, saying why", async () => {
+  it("saves a bare number in the network's usual unit, as Details does", async () => {
+    const { user, table } = await openTable()
+    await user.click(
+      rowOf(table, "Dale to Elm").getByRole("button", {
+        name: /, edit Diameter$/,
+      })
+    )
+    const box = table.getByRole("spinbutton", {
+      name: "Diameter of Dale to Elm",
+    })
+    await user.clear(box)
+    await user.type(box, "50{Enter}")
+    expect(table.queryByRole("alert")).toBeNull()
+    expect(
+      await rowOf(table, "Dale to Elm").findByRole("button", {
+        name: "50 in, edit Diameter",
+      })
+    ).toBeVisible()
+  })
+
+  it("saves in the unit chosen beside the number", async () => {
     const { user, table } = await openTable()
     await user.click(
       rowOf(table, "Alder to Birch").getByRole("button", {
         name: "12 in, edit Diameter",
       })
     )
-    const box = table.getByRole("textbox", {
+    const box = table.getByRole("spinbutton", {
       name: "Diameter of Alder to Birch",
     })
-    await user.clear(box)
-    await user.type(box, "14{Enter}")
-    expect(table.getByRole("alert")).toHaveTextContent(
-      "Not valid. Give the unit: in or mm."
-    )
+    await user.click(table.getByRole("combobox", { name: "Unit of Diameter" }))
+    await user.click(await screen.findByRole("option", { name: "mm" }))
+    // Choosing the unit keeps the cell open, the number as it was.
     expect(box).toBeVisible()
+    await user.clear(box)
+    await user.type(box, "300{Enter}")
+    expect(
+      await rowOf(table, "Alder to Birch").findByRole("button", {
+        name: "300 mm, edit Diameter",
+      })
+    ).toBeVisible()
   })
 
   it("says why a worked-out fact does not edit", async () => {
