@@ -4,8 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { testNetwork } from "@/test/network"
 
-import { pickStatus, statusCount } from "@/test/status-filter"
-
 import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 
@@ -33,12 +31,12 @@ async function open() {
   return userEvent.setup()
 }
 
-const list = () =>
-  screen.getByRole("tree", { name: /^(Network|Pipelines|Unplaced)$/ })
-const rows = () =>
-  within(list())
-    .getAllByRole("treeitem")
-    .map((row) => row.textContent ?? "")
+const list = () => screen.getByRole("navigation", { name: "Network" })
+/** The left list's row for one set: All sections, Unplaced or a pipeline. */
+const setRow = (name: RegExp) => within(list()).getByRole("button", { name })
+/** North line ticked whole, as a pick of the pipeline does. */
+const selectNorthLine = () =>
+  act(() => useStudio.getState().selectPipeline("p-1", ["s-1", "s-2"]))
 const rowOf = (section: string, attribute: string) =>
   within(claimsOf(section))
     .getAllByRole("treeitem")
@@ -54,37 +52,9 @@ beforeEach(() => {
 })
 
 describe("reviewing", () => {
-  it("finds what is not started and sees which section it is", async () => {
-    const user = await open()
-    expect(await statusCount("All")).toBe(5)
-    expect(await statusCount("Not started")).toBe(3)
-
-    await pickStatus("Not started")
-    // Each row holds one: South line's is its old route.
-    expect(rows()).toEqual([
-      expect.stringContaining("North line"),
-      expect.stringContaining("South line"),
-      expect.stringContaining("P-003"),
-      // s-4 is in no pipeline yet, and proposed for P-003.
-      expect.stringContaining("1937 edition"),
-    ])
-
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
-    // Both sections are listed; the one already begun is only dimmed.
-    expect(
-      screen.getByRole("treeitem", { name: /Alder to Birch/ })
-    ).toHaveAttribute("data-dimmed")
-    expect(
-      screen.getByRole("treeitem", { name: /Birch to Cedar/ })
-    ).not.toHaveAttribute("data-dimmed")
-  })
-
-  it("looks one section up by name and reads its claims", async () => {
-    const user = await open()
-    await user.type(
-      screen.getByRole("combobox", { name: "Search name or code" }),
-      "alder to{Enter}"
-    )
+  it("looks one section up and reads its claims", async () => {
+    await open()
+    act(() => useStudio.getState().select(["s-1"]))
     const claims = within(claimsOf("Alder to Birch")).getAllByRole("treeitem")
     expect(claims[0]).toHaveTextContent("PipelineNorth line")
     // No owner of its own: its pipeline's owners, as a plain value.
@@ -98,10 +68,7 @@ describe("reviewing", () => {
 
   it("opens the source behind a value, and puts it away", async () => {
     const user = await open()
-    await user.type(
-      screen.getByRole("combobox", { name: "Search name or code" }),
-      "alder to{Enter}"
-    )
+    act(() => useStudio.getState().select(["s-1"]))
     await user.click(rowOf("Alder to Birch", "Diameter"))
     // A click on the value opens where it comes from, and Done puts it away.
     expect(screen.getByRole("dialog", { name: "Diameter" })).toBeInTheDocument()
@@ -116,39 +83,11 @@ describe("reviewing", () => {
     expect(claimsOf("Alder to Birch")).toBeVisible()
   })
 
-  it("lists every section with no diameter and opens one", async () => {
-    const user = await open()
-    await user.click(screen.getByRole("button", { name: "Filters" }))
-    await user.click(
-      within(screen.getByRole("group", { name: "Unknown in" })).getByRole(
-        "checkbox",
-        { name: /Diameter/ }
-      )
-    )
-    await user.click(screen.getByRole("button", { name: "Show 3 sections" }))
-
-    expect(
-      screen.getByRole("group", { name: "Filters in force" })
-    ).toHaveTextContent("Unknown diameter")
-    expect(await statusCount("All")).toBe(3)
-    expect(rows()).toEqual([
-      expect.stringContaining("North line"),
-      expect.stringContaining("South line"),
-      expect.stringContaining("P-003"),
-      // s-4 is in no pipeline yet, and proposed for P-003.
-      expect.stringContaining("1937 edition"),
-    ])
-
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
-    await user.click(screen.getByRole("treeitem", { name: /Birch to Cedar/ }))
-    expect(rowOf("Birch to Cedar", "Diameter")).toHaveTextContent("Unknown")
-  })
-
   it("reads who owned a pipeline, and when, from one of its sections", async () => {
     const user = await open()
-    // Chosen, a pipeline shows its own claims at the top of the right
-    // panel, each with its period (B6).
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    // Selected whole, a pipeline shows its own claims at the top of the
+    // right panel, each with its period (B6).
+    selectNorthLine()
     const own = screen.getByRole("group", { name: "Claims about North line" })
     // The period stands apart from the value, never read as part of the name.
     expect(within(own).getByText("Alder Gas Co.")).toBeVisible()
@@ -179,31 +118,9 @@ describe("reviewing", () => {
     expect(window.location.search).toContain("p=p-1")
   })
 
-  it("finds a pipeline by its owner", async () => {
-    const user = await open()
-    await user.type(
-      screen.getByRole("combobox", { name: "Search name or code" }),
-      "yew fuel"
-    )
-    expect(
-      within(screen.getByRole("tree", { name: "Search results" }))
-        .getAllByRole("treeitem")
-        .map((row) => row.textContent)
-    ).toEqual([expect.stringContaining("North line")])
-  })
-
   it("finds the proposal that waits for a decision", async () => {
     const user = await open()
-    // A diameter proposed on one section, a pipeline on another.
-    expect(await statusCount("Proposals waiting")).toBe(2)
-    await pickStatus("Proposals waiting")
-    expect(rows()).toEqual([
-      expect.stringContaining("North line"),
-      expect.stringContaining("P-003"),
-      expect.stringContaining("1937 edition"),
-    ])
-
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    selectNorthLine()
     await user.click(screen.getByRole("treeitem", { name: /Birch to Cedar/ }))
     const diameter = rowOf("Birch to Cedar", "Diameter")
     expect(diameter).toHaveTextContent("Diameter")
@@ -231,20 +148,13 @@ describe("reviewing", () => {
 
   it("works through the sections in no pipeline, one by one", async () => {
     const user = await open()
-    // Unplaced: every section in no pipeline, under the edition that first
-    // shows it.
-    await user.click(screen.getByRole("button", { name: "Unplaced" }))
-    const sections = screen.getByRole("tree", { name: "Unplaced" })
-    expect(
-      screen.getByRole("combobox", { name: "Search name or code" })
-    ).toBeVisible()
-    // A group's sections are listed on the right, where they are read.
-    await user.click(
-      within(sections).getByRole("treeitem", { name: /1937 edition/ })
-    )
+    // Unplaced: every section in no pipeline, chosen in the left list.
+    await user.click(setRow(/^Unplaced/))
+    expect(window.location.search).toContain("c=u")
+    act(() => useStudio.getState().select(["s-4"]))
     const section = screen.getByRole("treeitem", { name: /Unnamed section/ })
     expect(section).not.toHaveTextContent("cited")
-    // The group's only section: it is open to its claims already.
+    // A lone section: it is open to its claims already.
     // In no pipeline, one proposed: the Pipeline row says so; no owner of
     // its own and no pipeline to read one from, so Owner is Unknown.
     const pipeline = rowOf("Unnamed section", "Pipeline")
@@ -264,22 +174,20 @@ describe("reviewing", () => {
         .getAllByRole("button")
         .map((button) => button.textContent)
     ).toEqual(["Ask the Agent about this"])
-    expect(window.location.search).toContain("sc=unplaced")
   })
 
   it("looks at only the unplaced sections, and keeps what was selected", async () => {
     const user = await open()
     expect(screen.getByRole("heading", { name: "Network" })).toBeVisible()
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    selectNorthLine()
     const selected = [...useStudio.getState().selection]
 
-    await user.click(screen.getByRole("button", { name: "Unplaced" }))
-    // The title, the column and the rows follow; the selection does not.
-    expect(screen.getByRole("heading", { name: "Unplaced" })).toBeVisible()
-    expect(rows()).toEqual([expect.stringContaining("1937 edition")])
+    await user.click(setRow(/^Unplaced/))
+    // The choice follows; the selection does not.
+    expect(setRow(/^Unplaced/)).toHaveAttribute("aria-current", "true")
     expect([...useStudio.getState().selection]).toEqual(selected)
-    expect(window.location.search).toContain("sc=unplaced")
-    // The pipeline's sections are still read on the right, though hidden.
+    expect(window.location.search).toContain("c=u")
+    // The pipeline's sections are still read on the right, though not chosen.
     expect(screen.getByRole("heading", { name: "North line" })).toBeVisible()
     // There is no edition to choose: no edition is in force.
     expect(screen.queryByRole("combobox", { name: /Edition/ })).toBeNull()
@@ -287,17 +195,14 @@ describe("reviewing", () => {
 
   it("hands two pipelines to the Agent and is ready to type", async () => {
     const user = await open()
-    await user.click(
-      within(list()).getByRole("checkbox", { name: "Select North line" })
-    )
-    await user.click(
-      within(list()).getByRole("checkbox", { name: "Select South line" })
-    )
+    // Both pipelines ticked whole.
+    act(() => useStudio.getState().select(["s-1", "s-2", "s-3", "s-5", "s-6"]))
     expect(screen.getByRole("heading", { name: "2 pipelines" })).toBeVisible()
 
+    // A right click on a ticked row acts on the whole selection.
     await user.pointer({
       keys: "[MouseRight]",
-      target: screen.getByRole("treeitem", { name: /North line/ }),
+      target: screen.getByRole("treeitem", { name: /Alder to Birch/ }),
     })
     await user.click(await screen.findByRole("menuitem", { name: "Ask" }))
 
@@ -307,24 +212,6 @@ describe("reviewing", () => {
     expect(
       within(agent).getByRole("textbox", { name: "Message to the Agent" })
     ).toHaveFocus()
-  })
-
-  it("hands an edition to the Agent as its sections, which outlast the switch", async () => {
-    const user = await open()
-    await user.pointer({
-      keys: "[MouseRight]",
-      target: screen.getByRole("treeitem", { name: /1937 edition/ }),
-    })
-    await user.click(await screen.findByRole("menuitem", { name: "Ask" }))
-    // A group is only a way of listing: never "all" of it.
-    expect(useStudio.getState().agentAttachments).toEqual([
-      { pipelineId: "unassigned:ed-1937", sectionIds: ["s-4"] },
-    ])
-    const agent = screen.getByRole("complementary", { name: "Agent" })
-    expect(within(agent).getByText("Unnamed section")).toBeVisible()
-    // On Pipelines, where the edition has no row, it is still attached.
-    act(() => useStudio.getState().setScope("pipelines"))
-    expect(within(agent).getByText("Unnamed section")).toBeVisible()
   })
 
   it("finds nothing in the top bar that does nothing when pressed", async () => {

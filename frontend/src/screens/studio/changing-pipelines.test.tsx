@@ -186,9 +186,17 @@ async function rightClick(user: User, target: Element, item: string) {
   return within(await screen.findByRole("dialog"))
 }
 
+/**
+ * North line selected whole, as a click on its row in the old list did; the
+ * right panel opens on the selection and lists its sections.
+ */
+function selectNorthLine() {
+  act(() => useStudio.getState().selectPipeline("p-1", ["s-1", "s-2"]))
+}
+
 /** Alder to Birch, ticked alone in North line, right-clicked. */
 async function oneSection(user: User, item: string) {
-  await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+  selectNorthLine()
   // Leave one section ticked: the menu then changes that section alone.
   await user.click(
     screen.getByRole("checkbox", { name: "Select Birch to Cedar" })
@@ -197,12 +205,35 @@ async function oneSection(user: User, item: string) {
   return rightClick(user, row, item)
 }
 
-const pipelineRow = () => screen.getByRole("treeitem", { name: /North line/ })
+/**
+ * Edit pipeline, from the menu on one of North line's own claims in the
+ * right panel; the list's row no longer has it.
+ */
+async function editNorthLine(user: User) {
+  selectNorthLine()
+  const own = screen.getByRole("group", { name: "Claims about North line" })
+  const [claim] = within(own).getAllByRole("button", { name: /^More for / })
+  return rightClick(user, claim, "Edit")
+}
+
+/** The Sections modal of North line. No control opens it now (the windows go in U21). */
+async function sectionsOfNorthLine() {
+  act(() =>
+    useStudio.getState().edit({
+      kind: "sections",
+      pipelineId: "p-1",
+      add: [],
+      remove: [],
+      picking: null,
+    })
+  )
+  return within(await screen.findByRole("dialog"))
+}
 
 describe("a section's menu", () => {
   it("offers Edit, Move to a pipeline and Remove from its pipeline, no dots", async () => {
     const user = await open()
-    await user.click(pipelineRow())
+    selectNorthLine()
     await user.click(
       screen.getByRole("checkbox", { name: "Select Birch to Cedar" })
     )
@@ -279,8 +310,11 @@ describe("a section's menu", () => {
     ).toBeTruthy()
     // Back in North line: its row counts both sections again.
     expect(
-      screen.getByRole("treeitem", { name: /North line/ })
-    ).toHaveTextContent(/\/2 done$/)
+      within(screen.getByRole("navigation", { name: "Network" })).getByRole(
+        "button",
+        { name: "North line, 2 sections" }
+      )
+    ).toBeVisible()
   })
 
   it("stays open when not saved, and Try again sends the same change with the same key", async () => {
@@ -320,33 +354,12 @@ describe("a section's menu", () => {
   })
 })
 
-describe("a pipeline row's menu", () => {
-  it("edits the pipeline and its sections, and never makes one again", async () => {
-    const user = await open()
-    await user.click(pipelineRow())
-    await user.pointer({ keys: "[MouseRight]", target: pipelineRow() })
-    const items = (await screen.findAllByRole("menuitem")).map(
-      (item) => item.textContent
-    )
-    expect(items).toEqual(["Edit pipeline", "Sections", "Ask"])
-  })
-
-  it("opens from the keyboard too, with Shift+F10 on the focused row", async () => {
-    const user = await open()
-    await user.click(pipelineRow())
-    pipelineRow().focus()
-    await user.keyboard("{Shift>}{F10}{/Shift}")
-    const items = (await screen.findAllByRole("menuitem")).map(
-      (item) => item.textContent
-    )
-    expect(items).toEqual(["Edit pipeline", "Sections", "Ask"])
-  })
-
+describe("a pipeline's changes", () => {
   it("opens a section row's menu from the keyboard as well", async () => {
-    const user = await open()
-    await user.click(pipelineRow())
+    await open()
+    selectNorthLine()
     screen.getByRole("treeitem", { name: /Alder to Birch/ }).focus()
-    await user.keyboard("{Shift>}{F10}{/Shift}")
+    await userEvent.keyboard("{Shift>}{F10}{/Shift}")
     expect(
       await screen.findByRole("menuitem", { name: "Ask" })
     ).toBeInTheDocument()
@@ -354,7 +367,7 @@ describe("a pipeline row's menu", () => {
 
   it("edits a pipeline's name: Save waits for a change, then the list shows it", async () => {
     const user = await open()
-    const modal = await rightClick(user, pipelineRow(), "Edit pipeline")
+    const modal = await editNorthLine(user)
     expect(modal.getByText(/P-001 · 2 sections/)).toBeTruthy()
     const name = modal.getByRole("textbox", { name: "Name" })
     expect(name).toHaveValue("North line")
@@ -372,12 +385,17 @@ describe("a pipeline row's menu", () => {
     expect(
       await screen.findByText("Updated Name on Calder Valley.")
     ).toBeTruthy()
-    expect(screen.getByRole("treeitem", { name: /Calder Valley/ })).toBeTruthy()
+    expect(
+      within(screen.getByRole("navigation", { name: "Network" })).getByRole(
+        "button",
+        { name: "Calder Valley, 2 sections" }
+      )
+    ).toBeTruthy()
   })
 
   it("adds an owner to a pipeline, with why, and says so", async () => {
     const user = await open()
-    const modal = await rightClick(user, pipelineRow(), "Edit pipeline")
+    const modal = await editNorthLine(user)
     const owner = modal.getByRole("textbox", { name: "Owner" })
     await user.clear(owner)
     await user.type(owner, "Birch Gas Co.")
@@ -392,7 +410,7 @@ describe("a pipeline row's menu", () => {
 
   it("leaves a pipeline as it was when a field is emptied: emptying is not a change", async () => {
     const user = await open()
-    const modal = await rightClick(user, pipelineRow(), "Edit pipeline")
+    const modal = await editNorthLine(user)
     await user.clear(modal.getByRole("textbox", { name: "Name" }))
     expect(modal.getByText("No changes yet")).toBeTruthy()
     expect(modal.getByRole("button", { name: "Save" })).toBeDisabled()
@@ -400,7 +418,7 @@ describe("a pipeline row's menu", () => {
 
   it("changes a pipeline's sections in one save: one removed, one found and added", async () => {
     const user = await open()
-    const modal = await rightClick(user, pipelineRow(), "Sections")
+    const modal = await sectionsOfNorthLine()
     await user.click(
       modal.getByRole("button", { name: /^Remove .*Alder to Birch/ })
     )
@@ -421,7 +439,7 @@ describe("a pipeline row's menu", () => {
 
   it("lists a section already in the pipeline as found but greyed", async () => {
     const user = await open()
-    const modal = await rightClick(user, pipelineRow(), "Sections")
+    const modal = await sectionsOfNorthLine()
     await user.type(
       modal.getByRole("combobox", { name: "Add a section: code or name" }),
       "Birch"
@@ -433,7 +451,7 @@ describe("a pipeline row's menu", () => {
 
   it("folds into the bar to pick on the map, and Cancel there keeps the draft as it was", async () => {
     const user = await open()
-    const modal = await rightClick(user, pipelineRow(), "Sections")
+    const modal = await sectionsOfNorthLine()
     await user.click(
       modal.getByRole("button", { name: /Remove .*Alder to Birch/ })
     )
@@ -449,7 +467,7 @@ describe("a pipeline row's menu", () => {
 describe("several sections' menu", () => {
   it("makes a pipeline with a name, in one change", async () => {
     const user = await open()
-    await user.click(pipelineRow())
+    selectNorthLine()
     const row = screen.getByRole("treeitem", { name: /Alder to Birch/ })
     const modal = await rightClick(user, row, "Make pipeline")
     expect(modal.getByText("2 sections")).toBeTruthy()

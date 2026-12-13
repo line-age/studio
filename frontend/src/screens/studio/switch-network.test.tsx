@@ -67,7 +67,25 @@ async function pick(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.click(await screen.findByRole("menuitemradio", { name }))
   // The other network is read and shown.
   await screen.findByRole("button", { name: `Network: ${name}` })
-  await screen.findByRole("tree", { name: "Network" })
+  await screen.findByRole("navigation", { name: "Network" })
+}
+
+const list = () => within(screen.getByRole("navigation", { name: "Network" }))
+
+/** North line selected whole, as on the map or in the table. */
+const selectNorthLine = () =>
+  act(() => useStudio.getState().selectPipeline("p-1", ["s-1", "s-2"]))
+
+/** North line's Edit window, from a claim of its own in the right panel. */
+async function editNorthLine(user: ReturnType<typeof userEvent.setup>) {
+  selectNorthLine()
+  const own = screen.getByRole("group", { name: "Claims about North line" })
+  await user.pointer({
+    keys: "[MouseRight]",
+    target: within(own).getAllByText("Name")[0].closest("div")!,
+  })
+  await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
+  return screen.findByRole("dialog", { name: "Edit pipeline" })
 }
 
 describe("the network in the top bar", () => {
@@ -88,15 +106,24 @@ describe("the network in the top bar", () => {
 
   it("shows the other network in its own words: lines and Voltage, no pipeline, no Diameter", async () => {
     const user = await open()
-    expect(screen.getByRole("button", { name: "Pipelines" })).toBeVisible()
+    expect(
+      list().getByRole("button", { name: /^Pipelines\s*\d+$/ })
+    ).toBeVisible()
     await pick(user, "Electricity")
 
-    expect(screen.getByRole("button", { name: "Lines" })).toBeVisible()
-    expect(screen.getByText("22 sections")).toBeVisible()
-    expect(screen.getByRole("treeitem", { name: /Northgate/ })).toBeVisible()
-    expect(screen.queryByRole("treeitem", { name: /North line/ })).toBeNull()
+    expect(list().getByRole("button", { name: /^Lines\s*\d+$/ })).toBeVisible()
+    expect(
+      list().getByRole("button", { name: /^All sections\s*22$/ })
+    ).toBeVisible()
+    expect(
+      list().getByRole("button", { name: "Northgate, 6 sections" })
+    ).toBeVisible()
+    expect(list().queryByRole("button", { name: /North line/ })).toBeNull()
 
-    await user.click(screen.getByRole("treeitem", { name: /Northgate/ }))
+    const northgate = electricity()
+      .sections.filter((s) => s.pipelineId === "l-001")
+      .map((s) => s.id)
+    act(() => useStudio.getState().selectPipeline("l-001", northgate))
     await user.click(
       await screen.findByRole("treeitem", { name: /Northgate to Ferris/ })
     )
@@ -108,9 +135,9 @@ describe("the network in the top bar", () => {
 
   it("takes nothing of the view along: no selection, no filter, no search, All", async () => {
     const user = await open()
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    selectNorthLine()
     act(() => {
-      useStudio.getState().setScope("pipelines")
+      useStudio.getState().choose({ kind: "pipeline", id: "p-1" })
       useStudio.getState().setDiameters(["6 in"])
       useStudio.getState().setQuery("north")
     })
@@ -118,39 +145,33 @@ describe("the network in the top bar", () => {
 
     await pick(user, "Electricity")
     const s = useStudio.getState()
-    expect([s.selection.size, s.diameters, s.query, s.scope]).toEqual([
+    expect([s.selection.size, s.diameters, s.query, s.chosen]).toEqual([
       0,
       [],
       "",
-      "all",
+      { kind: "all" },
     ])
-    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    )
+    expect(
+      list().getByRole("button", { name: /^All sections/ })
+    ).toHaveAttribute("aria-current", "true")
     expect(window.location.search).toBe("?net=electric")
   })
 
   it("keeps an edit made on the sample for when the person comes back", async () => {
     const user = await open()
-    await user.pointer({
-      keys: "[MouseRight]",
-      target: screen.getByRole("treeitem", { name: /North line/ }),
-    })
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Edit pipeline" })
-    )
-    const modal = await screen.findByRole("dialog", { name: "Edit pipeline" })
+    const modal = await editNorthLine(user)
     const name = within(modal).getByRole("textbox", { name: "Name" })
     await user.clear(name)
     await user.type(name, "North trunk")
     await user.click(within(modal).getByRole("button", { name: "Save" }))
-    await screen.findByRole("treeitem", { name: /North trunk/ })
+    await list().findByRole("button", { name: "North trunk, 2 sections" })
 
     await pick(user, "Electricity")
-    expect(screen.queryByRole("treeitem", { name: /North trunk/ })).toBeNull()
+    expect(list().queryByRole("button", { name: /North trunk/ })).toBeNull()
     await pick(user, "Natural gas")
-    expect(screen.getByRole("treeitem", { name: /North trunk/ })).toBeVisible()
+    expect(
+      list().getByRole("button", { name: "North trunk, 2 sections" })
+    ).toBeVisible()
     // Natural gas was read once: coming back shows what was kept.
     expect(loaded.keys).toEqual(["gas", "electric"])
     expect(window.location.search).toBe("")
@@ -159,24 +180,33 @@ describe("the network in the top bar", () => {
   it("opens the network a link names", async () => {
     await open("/?net=electric")
     expect(select()).toHaveTextContent("Electricity")
-    expect(screen.getByRole("treeitem", { name: /Northgate/ })).toBeVisible()
+    expect(
+      list().getByRole("button", { name: "Northgate, 6 sections" })
+    ).toBeVisible()
   })
 
   it("opens natural gas for a network that has no sections, and drops it from the address", async () => {
     const user = await open("/?net=water")
     expect(select()).toHaveTextContent("Natural gas")
     expect(loaded.keys).toEqual(["gas"])
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    await user.click(
+      list().getByRole("button", { name: "North line, 2 sections" })
+    )
     expect(window.location.search).not.toContain("net=")
   })
 
   it("cannot be used in the middle of a change: Pick on the map", async () => {
     const user = await open()
-    await user.pointer({
-      keys: "[MouseRight]",
-      target: screen.getByRole("treeitem", { name: /North line/ }),
-    })
-    await user.click(await screen.findByRole("menuitem", { name: "Sections" }))
+    // No control opens the Sections window now (the windows go in U21).
+    act(() =>
+      useStudio.getState().edit({
+        kind: "sections",
+        pipelineId: "p-1",
+        add: [],
+        remove: [],
+        picking: null,
+      })
+    )
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
         name: "Pick on the map",
@@ -195,14 +225,7 @@ describe("the network in the top bar", () => {
       )
     })
     const user = userEvent.setup()
-    await user.pointer({
-      keys: "[MouseRight]",
-      target: screen.getByRole("treeitem", { name: /North line/ }),
-    })
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Edit pipeline" })
-    )
-    const modal = await screen.findByRole("dialog", { name: "Edit pipeline" })
+    const modal = await editNorthLine(user)
     const name = within(modal).getByRole("textbox", { name: "Name" })
     await user.clear(name)
     await user.type(name, "North trunk")

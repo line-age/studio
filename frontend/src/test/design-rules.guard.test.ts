@@ -58,11 +58,10 @@ const ALLOWED: Record<string, string> = {
   // shadcn's modal backdrop; the `overlay` token is the tour's, much darker.
   // Whether modals dim like the tour is the owner's call.
   "components/ui/dialog.tsx: bg-black": "owner decides",
-  // The pressed pill of the scope switch; no shadow token fits a pill on a
-  // track, and section 35 means to replace the switch.
-  "screens/studio/panels/scope-switch.tsx: shadow-sm": "replaced by section 35",
   // The sign-in load bar's leading edge: a 3 px bar, rounded to its height.
   "screens/sign-in/sign-in-screen.tsx: rounded-r-xs": "load bar edge",
+  // A pipeline row's line key: a 2 px stroke, rounded to its height.
+  "components/pipeline-row.tsx: rounded-xs": "line key stroke",
   // shadcn's date-picker pattern: an outline Button set back to normal weight so
   // it reads as a field (a type-ui-* style would also change the button's size).
   "components/year-picker.tsx: font-normal": "shadcn date-picker trigger",
