@@ -45,7 +45,7 @@ def _is_address(host: object) -> bool:
 def _getaddrinfo(host: object, *args: object, **kwargs: object) -> list:
     """Looking a name up asks a name server, so only an address or this machine passes."""
     if host is None or host in ("localhost", b"localhost") or _is_address(host):
-        return _real[2](host, *args, **kwargs)  # pyright: ignore[reportArgumentType, reportCallIssue] - passed through
+        return _real[2](host, *args, **kwargs)  # pyright: ignore[reportArgumentType] - passed through
     raise socket.gaierror(_refuse(host))
 
 

@@ -113,6 +113,7 @@ ignore-names = [
     "_offline",  # autouse fixtures in tests/conftest.py and tests/cite/conftest.py
     "request_queue_size",  # sets the standard library's ThreadingHTTPServer backlog
     "pytest_sessionstart",  # a pytest hook in evals/suite/conftest.py, called by name
+    "pytest_configure",  # a pytest hook in evals/suite/guard.py, called by name
     "_trace_dict",  # where DeepEval's trace metrics read a test case's steps from
 ]
 
