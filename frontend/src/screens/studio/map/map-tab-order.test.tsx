@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { testNetwork } from "@/test/network"
 
-import { LeftPanelContext } from "../left-panel-context"
+import { RegionsContext } from "../left-panel-context"
+import { everyRegion } from "@/test/regions"
 import { StudioDataProvider } from "../studio-data"
 import { useCamera, useStudio } from "../studio-store"
 import { StudioMap } from "./studio-map"
@@ -30,22 +31,11 @@ async function renderMap() {
     render(
       <Suspense fallback="Loading">
         <TooltipProvider>
-          <LeftPanelContext
-            value={{
-              panel: "pipelines",
-              open: true,
-              openPanel: () => {},
-              togglePanel: () => {},
-              toggleOpen: () => {},
-              shown: true,
-              rightShown: true,
-              keep: () => {},
-            }}
-          >
+          <RegionsContext value={everyRegion()}>
             <StudioDataProvider network={network}>
               <StudioMap token="pk.test" />
             </StudioDataProvider>
-          </LeftPanelContext>
+          </RegionsContext>
         </TooltipProvider>
       </Suspense>
     )

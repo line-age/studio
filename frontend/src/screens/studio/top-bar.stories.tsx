@@ -14,7 +14,7 @@ const meta = {
   // Wider than the panel a part is shown in: the bar spans the screen.
   decorators: [
     (Story) => (
-      <div className="w-[448px]">
+      <div className="w-[640px]">
         <Story />
       </div>
     ),
@@ -113,14 +113,37 @@ export const Disabled: Story = {
   },
 }
 
-/** With a pipeline and a section selected: the select, then where the person is. */
-export const WithATrail: Story = {
-  name: "With a trail",
-  args: {
-    trail: [
-      { label: "Calder Valley", onClick: fn() },
-      { label: "Marsh Fork to Harlow" },
-    ],
-    onRoot: fn(),
+/** The Agent open: its button pressed, in the blue edge. */
+export const AgentOpen: Story = {
+  name: "Agent open",
+  args: { agent: { open: true, onToggle: fn() } },
+  play: async ({ canvas, args, userEvent }) => {
+    const agent = canvas.getByRole("button", { name: "Agent" })
+    await expect(agent).toHaveAttribute("aria-pressed", "true")
+    await userEvent.click(agent)
+    await expect(args.agent?.onToggle).toHaveBeenCalled()
+  },
+}
+
+/** The Agent closed: the button is plain until pressed. */
+export const AgentClosed: Story = {
+  name: "Agent closed",
+  args: { agent: { open: false, onToggle: fn() } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Agent" })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    )
+  },
+}
+
+/** Something waits for the person in the Agent: a purple dot, and said. */
+export const AgentWaiting: Story = {
+  name: "Agent waiting",
+  args: { agent: { open: false, onToggle: fn(), waiting: true } },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Agent, waiting for you" })
+    ).toBeInTheDocument()
   },
 }

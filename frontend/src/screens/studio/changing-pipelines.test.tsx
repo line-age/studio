@@ -80,7 +80,6 @@ const agent = () => screen.getByRole("complementary", { name: "Agent" })
 describe("deciding proposals in the Agent", () => {
   it("lists what tools proposed, and a confirm places the section", async () => {
     const user = await open()
-    await user.click(screen.getByRole("button", { name: /Agent/ }))
     const inbox = within(agent())
     await user.click(inbox.getByRole("button", { name: /proposals? waiting/ }))
     const proposals = inbox.getByRole("list", { name: "Proposals waiting" })
@@ -103,7 +102,6 @@ describe("deciding proposals in the Agent", () => {
 
   it("confirms a candidate claim", async () => {
     const user = await open()
-    await user.click(screen.getByRole("button", { name: /Agent/ }))
     const inbox = within(agent())
     await user.click(inbox.getByRole("button", { name: /proposals? waiting/ }))
     const item = inbox.getByRole("article", {
@@ -121,7 +119,6 @@ describe("deciding proposals in the Agent", () => {
 describe("a decision pressed twice", () => {
   it("is made once", async () => {
     const user = await open()
-    await user.click(screen.getByRole("button", { name: /Agent/ }))
     const inbox = within(agent())
     await user.click(inbox.getByRole("button", { name: /proposals? waiting/ }))
     const item = inbox.getByRole("article", {
@@ -142,7 +139,6 @@ describe("a decision pressed twice", () => {
 describe("a proposal someone else decided first", () => {
   it("says so and reads the network again", async () => {
     const user = await open()
-    await user.click(screen.getByRole("button", { name: /Agent/ }))
     const inbox = within(agent())
     await user.click(inbox.getByRole("button", { name: /proposals? waiting/ }))
     const item = inbox.getByRole("article", {
@@ -165,7 +161,6 @@ describe("a proposal someone else decided first", () => {
 describe("a decision that could not be saved", () => {
   it("says so on the card and keeps its buttons, so it can be pressed again", async () => {
     const user = await open()
-    await user.click(screen.getByRole("button", { name: /Agent/ }))
     const inbox = within(agent())
     await user.click(inbox.getByRole("button", { name: /proposals? waiting/ }))
     const item = inbox.getByRole("article", {

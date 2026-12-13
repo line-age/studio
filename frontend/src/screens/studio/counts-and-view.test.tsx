@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { testNetwork } from "@/test/network"
 
-import { LeftPanelContext } from "./left-panel-context"
+import { RegionsContext } from "./left-panel-context"
+import { everyRegion } from "@/test/regions"
 import { FollowMapToggle } from "./map/follow-map-toggle"
 import { PanelWidthContext } from "./panel-width-context"
 import { PipelinesPanel } from "./panels/pipelines-panel"
@@ -41,18 +42,7 @@ function Screen({
   return (
     <Suspense fallback="Loading">
       <TooltipProvider>
-        <LeftPanelContext
-          value={{
-            panel: "pipelines",
-            open: true,
-            openPanel: () => {},
-            togglePanel: () => {},
-            toggleOpen: () => {},
-            shown: true,
-            rightShown: true,
-            keep: () => {},
-          }}
-        >
+        <RegionsContext value={everyRegion()}>
           <PanelWidthContext
             value={{
               width: wide ? 760 : 300,
@@ -66,7 +56,7 @@ function Screen({
               <FollowMapToggle />
             </StudioDataProvider>
           </PanelWidthContext>
-        </LeftPanelContext>
+        </RegionsContext>
       </TooltipProvider>
     </Suspense>
   )
@@ -138,32 +128,6 @@ describe("Counts and the map view", () => {
     expect(rows()).toHaveLength(4)
     act(() => useStudio.getState().setScope("unplaced"))
     expect(screen.getByText("1 section")).toBeInTheDocument()
-  })
-
-  it("holds everything while the list is a table, and shows following as paused", async () => {
-    await renderList({ wide: true })
-    act(() => useStudio.getState().setView(NORTH_ONLY))
-
-    expect(rows()).toHaveLength(4)
-    const toggle = screen.getByRole("button", { name: "List follows the map" })
-    // The person's choice stands; it only waits.
-    expect(toggle).toHaveAttribute("aria-pressed", "true")
-    expect(toggle).toHaveAttribute("data-paused")
-    expect(useStudio.getState().onlyInView).toBe(true)
-  })
-
-  it("follows the map again when the table goes back to a list", async () => {
-    const setWide = await renderList({ wide: true })
-    act(() => useStudio.getState().setView(NORTH_ONLY))
-    expect(rows()).toHaveLength(4)
-
-    setWide(false)
-
-    expect(useStudio.getState().tableOpen).toBe(false)
-    expect(rows()).toHaveLength(1)
-    expect(
-      screen.getByRole("button", { name: "List follows the map" })
-    ).not.toHaveAttribute("data-paused")
   })
 
   it("does not change the status counts when the person filters by a status", async () => {

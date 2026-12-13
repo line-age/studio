@@ -42,6 +42,7 @@ const ICON_NAMES = [
   "help",
   "panel-left",
   "panel-right",
+  "rows",
   "sign-out",
   "more",
 ] as const satisfies readonly IconName[]

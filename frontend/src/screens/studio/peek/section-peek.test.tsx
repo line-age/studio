@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it } from "vitest"
 
 import { testNetwork } from "@/test/network"
 
-import { LeftPanelContext } from "../left-panel-context"
+import { RegionsContext } from "../left-panel-context"
+import { everyRegion } from "@/test/regions"
 import { PropertiesPanel } from "../panels/properties-panel"
 import { SectionPeek } from "./section-peek"
 import { StudioDataProvider } from "../studio-data"
@@ -18,22 +19,11 @@ async function renderTree() {
   await act(async () => {
     render(
       <Suspense fallback="Loading">
-        <LeftPanelContext
-          value={{
-            panel: "pipelines",
-            open: true,
-            openPanel: () => {},
-            togglePanel: () => {},
-            toggleOpen: () => {},
-            shown: true,
-            rightShown: true,
-            keep: () => {},
-          }}
-        >
+        <RegionsContext value={everyRegion()}>
           <StudioDataProvider network={network}>
             <PropertiesPanel />
           </StudioDataProvider>
-        </LeftPanelContext>
+        </RegionsContext>
       </Suspense>
     )
   })

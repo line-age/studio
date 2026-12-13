@@ -133,7 +133,6 @@ describe("asking the Agent", () => {
 
   it("picks a section to attach with # or the attach button", async () => {
     const user = await open()
-    await user.click(screen.getByRole("button", { name: /^Agent/ }))
     await user.click(message())
     await user.keyboard("#")
     // "#" opened the picker and did not go into the message.
@@ -243,6 +242,8 @@ describe("asking the Agent", () => {
     expect(question).toEqual({
       words: "Why is this Unknown?",
       about: [
+        // The Agent opens open: what was selected goes with the question.
+        { kind: "pipeline", id: "p-1" },
         {
           kind: "claim",
           id: null,
@@ -255,7 +256,6 @@ describe("asking the Agent", () => {
 
   it("says nothing about what was asked about when nothing was attached", async () => {
     const user = await open()
-    await user.click(screen.getByRole("button", { name: /Agent/ }))
     await user.type(message(), "What is a section?")
     await user.click(within(agent()).getByRole("button", { name: "Send" }))
     const log = within(agent()).getByRole("log")
@@ -310,12 +310,6 @@ describe("asking the Agent", () => {
 
   it("shows an answer's statements with what each rests on; a click opens it", async () => {
     const user = await open()
-    await user.click(
-      within(screen.getByRole("navigation", { name: "Panels" })).getByRole(
-        "button",
-        { name: /^Agent/ }
-      )
-    )
     const log = within(agent()).getByRole("log")
     expect(log).toHaveTextContent("No source says when it was built.")
 
@@ -336,7 +330,6 @@ describe("asking the Agent", () => {
 describe("what is selected while the Agent is open", () => {
   it("is what a question is about, and is let go once the question is sent", async () => {
     const user = await open()
-    await user.click(screen.getByRole("button", { name: /^Agent/ }))
     // Selected with the Agent already open: no "Ask the Agent" needed.
     act(() => useStudio.getState().selectSection("s-2"))
     expect(useStudio.getState().agentAttachments).toEqual([
@@ -354,8 +347,7 @@ describe("what is selected while the Agent is open", () => {
   })
 
   it("stays off once the person takes it off", async () => {
-    const user = await open()
-    await user.click(screen.getByRole("button", { name: /^Agent/ }))
+    await open()
     act(() => useStudio.getState().selectSection("s-2"))
     expect(useStudio.getState().agentAttachments).toHaveLength(1)
     act(() => useStudio.getState().detachFromAgent("p-1"))

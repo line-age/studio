@@ -19,7 +19,6 @@ import {
 } from "@/data/derive"
 import { isSectionStatus, STATUSES, STATUS_LABEL } from "@/data/status"
 
-import { HidePanels } from "../panel-toggle"
 import { filtersApplied, useStudio } from "../studio-store"
 import { filtersInForce } from "../filters"
 import {
@@ -149,9 +148,7 @@ export function FiltersPanel({ onBack }: { onBack: () => void }) {
             <Icon name="arrow-left" />
           </Button>
         }
-      >
-        <HidePanels />
-      </PanelHeader>
+      ></PanelHeader>
 
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
         <Group

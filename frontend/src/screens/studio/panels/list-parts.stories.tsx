@@ -5,7 +5,8 @@ import { expect, fn } from "storybook/test"
 import type { SearchHit } from "@/data/derive"
 import { testNetwork } from "@/test/network"
 
-import { LeftPanelContext } from "../left-panel-context"
+import { RegionsContext } from "../left-panel-context"
+import { everyRegion } from "@/test/regions"
 import { StudioDataProvider } from "../studio-data"
 import { FoundSections } from "./list-parts"
 
@@ -44,20 +45,9 @@ const meta = {
       return (
         <Suspense fallback={null}>
           <StudioDataProvider network={loaded} source="fixture">
-            <LeftPanelContext
-              value={{
-                panel: "pipelines",
-                open: true,
-                openPanel: () => {},
-                togglePanel: () => {},
-                toggleOpen: () => {},
-                shown: true,
-                rightShown: true,
-                keep: () => {},
-              }}
-            >
+            <RegionsContext value={everyRegion()}>
               <Story />
-            </LeftPanelContext>
+            </RegionsContext>
           </StudioDataProvider>
         </Suspense>
       )

@@ -24,7 +24,7 @@ import { usePanelWidth } from "../panel-width-context"
 import { usePipelineRowChanges, useSectionChanges } from "../pipeline-actions"
 import { requiredFor } from "@/data/status"
 import { useSelectionGroups, useStudioData } from "../studio-data"
-import { useLeftPanel } from "../left-panel-context"
+import { useRegions } from "../left-panel-context"
 import { listFollowsMap, useStudio } from "../studio-store"
 import { EmptyList, FoundSections } from "./list-parts"
 import { listColumns } from "./list-columns"
@@ -90,7 +90,7 @@ export function PipelineList({
   const addToSelection = useStudio((s) => s.addToSelection)
   const toggleSelected = useStudio((s) => s.toggleSelected)
   // Ticks and ranges build a selection here: the list stays in front.
-  const { keep } = useLeftPanel()
+  const { keep } = useRegions()
   const requestFit = useStudio((s) => s.requestFit)
   const selection = useStudio((s) => s.selection)
   const [descending, setDescending] = useState(false)

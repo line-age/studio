@@ -6,7 +6,7 @@ import { FollowMapToggle } from "./follow-map-toggle"
 
 /** The store as Studio opens, then what the story needs on top. */
 const set =
-  (state: { onlyInView?: boolean; tableOpen?: boolean } = {}) =>
+  (state: { onlyInView?: boolean } = {}) =>
   () => {
     useStudio.setState(useStudio.getInitialState(), true)
     useStudio.setState(state)
@@ -14,7 +14,7 @@ const set =
 
 /**
  * "List follows the map", on the map: on, the list holds only what is in
- * view; off, the whole network. While the list is a table, following waits.
+ * view; off, the whole network.
  */
 const meta = {
   title: "Studio/Map/FollowMapToggle",
@@ -42,16 +42,6 @@ export const On: Story = {
   beforeEach: set({ onlyInView: true }),
   play: async ({ canvas }) => {
     await expect(toggle(canvas)).toHaveAttribute("aria-pressed", "true")
-  },
-}
-
-/** On, but the list is a table: paused, dashed, and it says why. */
-export const Paused: Story = {
-  beforeEach: set({ onlyInView: true, tableOpen: true }),
-  play: async ({ canvas }) => {
-    await expect(toggle(canvas)).toHaveAccessibleDescription(
-      "Paused while the table is open"
-    )
   },
 }
 

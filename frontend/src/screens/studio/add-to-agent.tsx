@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/context-menu"
 import type { AgentRef } from "@/data/question"
 
-import { useLeftPanel } from "./left-panel-context"
+import { useRegions } from "./left-panel-context"
 import type { MenuChange } from "./pipeline-actions"
 import { useSelectionGroups } from "./studio-data"
 import { useStudio, type AgentAttachment } from "./studio-store"
@@ -40,10 +40,10 @@ export function useAskAgent(): (
   more?: { refs?: readonly AgentRef[]; words?: string }
 ) => void {
   const ask = useStudio((s) => s.askAgent)
-  const { openPanel } = useLeftPanel()
+  const { show } = useRegions()
   return (items, more) => {
     ask(items, more)
-    openPanel("agent")
+    show("agent")
   }
 }
 

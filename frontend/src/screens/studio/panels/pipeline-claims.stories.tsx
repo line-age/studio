@@ -5,7 +5,8 @@ import { expect } from "storybook/test"
 import { parseNetwork, type Pipeline } from "@/data/schema"
 import { testNetwork } from "@/test/network"
 
-import { LeftPanelContext } from "../left-panel-context"
+import { RegionsContext } from "../left-panel-context"
+import { everyRegion } from "@/test/regions"
 import { StudioDataProvider } from "../studio-data"
 import { PipelineClaims } from "./pipeline-claims"
 
@@ -51,20 +52,9 @@ const meta = {
       return (
         <Suspense fallback={null}>
           <StudioDataProvider network={loaded} source="fixture">
-            <LeftPanelContext
-              value={{
-                panel: "pipelines",
-                open: true,
-                openPanel: () => {},
-                togglePanel: () => {},
-                toggleOpen: () => {},
-                shown: true,
-                rightShown: true,
-                keep: () => {},
-              }}
-            >
+            <RegionsContext value={everyRegion()}>
               <Story />
-            </LeftPanelContext>
+            </RegionsContext>
           </StudioDataProvider>
         </Suspense>
       )

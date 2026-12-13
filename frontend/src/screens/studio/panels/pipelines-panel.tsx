@@ -14,7 +14,6 @@ import {
   scopeWords,
 } from "@/data/derive"
 
-import { HidePanels } from "../panel-toggle"
 import { usePanelWidth } from "../panel-width-context"
 import { TABLE_SHOWN } from "./table-shown"
 import {
@@ -43,7 +42,6 @@ export function PipelinesPanel() {
   const query = useStudio((s) => s.query)
   const setQuery = useStudio((s) => s.setQuery)
   const onlyInView = useStudio(listFollowsMap)
-  const setTableOpen = useStudio((s) => s.setTableOpen)
   const view = useStudio((s) => s.view)
   const criteria = useCriteria()
   const openHit = useOpenHit()
@@ -74,14 +72,6 @@ export function PipelinesPanel() {
     }
   }
   const filtered = useStudio(filtersApplied)
-
-  // A list widened into a table holds everything: the map beside it is
-  // narrower, and following it would take rows away.
-  const wide = panelWidth?.wide ?? false
-  useEffect(() => {
-    setTableOpen(wide)
-    return () => setTableOpen(false)
-  }, [wide, setTableOpen])
 
   // Sections the filters leave: in the map view, of the whole network.
   const shown = useMemo(() => {
@@ -165,7 +155,6 @@ export function PipelinesPanel() {
             <Icon name="table" />
           </Button>
         )}
-        <HidePanels />
       </PanelHeader>
 
       <div className="flex shrink-0 flex-col gap-2 border-b px-3 pb-2.5">

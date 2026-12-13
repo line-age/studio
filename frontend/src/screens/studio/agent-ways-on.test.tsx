@@ -116,7 +116,6 @@ async function open() {
     render(<StudioScreen />)
   })
   const user = userEvent.setup()
-  await user.click(screen.getByRole("button", { name: /^Agent/ }))
   return { user, agent: screen.getByRole("complementary", { name: "Agent" }) }
 }
 

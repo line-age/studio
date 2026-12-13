@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { withClaims, type Network } from "@/data/schema"
 import { testNetwork } from "@/test/network"
 
-import { LeftPanelContext } from "./left-panel-context"
+import { RegionsContext } from "./left-panel-context"
+import { everyRegion } from "@/test/regions"
 import { PipelinesPanel } from "./panels/pipelines-panel"
 import { PropertiesPanel } from "./panels/properties-panel"
 import { pickStatus, statusCount } from "@/test/status-filter"
@@ -19,18 +20,7 @@ async function renderPanels(data: Network = testNetwork()) {
   await act(async () => {
     render(
       <Suspense fallback="Loading">
-        <LeftPanelContext
-          value={{
-            panel: "pipelines",
-            open: true,
-            openPanel: () => {},
-            togglePanel: () => {},
-            toggleOpen: () => {},
-            shown: true,
-            rightShown: true,
-            keep: () => {},
-          }}
-        >
+        <RegionsContext value={everyRegion()}>
           <StudioDataProvider network={network}>
             <div>
               <PipelinesPanel />
@@ -39,7 +29,7 @@ async function renderPanels(data: Network = testNetwork()) {
               <PropertiesPanel />
             </div>
           </StudioDataProvider>
-        </LeftPanelContext>
+        </RegionsContext>
       </Suspense>
     )
   })

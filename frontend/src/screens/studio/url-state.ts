@@ -35,7 +35,8 @@ import {
  *
  * The redesign's keys: what the left list chose (`c`: `u` for Unplaced, or
  * a pipeline's id), one `r` per whole filter row, the table's group (`g`)
- * and its order (`o`, `-` first for Z to A).
+ * and its order (`o`, `-` first for Z to A), and `t=0` when the table under
+ * the map is closed.
  */
 
 export interface UrlView {
@@ -75,6 +76,8 @@ export interface UrlView {
   rows: FilterRow[]
   group: string | null
   sort: Sort | null
+  /** The table under the map is open. */
+  table: boolean
 }
 
 export const DEFAULT_VIEW: UrlView = {
@@ -105,6 +108,7 @@ export const DEFAULT_VIEW: UrlView = {
   rows: [],
   group: null,
   sort: null,
+  table: true,
 }
 
 /*
@@ -202,6 +206,7 @@ export function toSearchParams(view: UrlView): URLSearchParams {
   if (view.group) params.set("g", view.group)
   if (view.sort)
     params.set("o", `${view.sort.desc ? "-" : ""}${view.sort.fact}`)
+  if (!view.table) params.set("t", "0")
   return params
 }
 
@@ -261,6 +266,7 @@ export function fromSearchParams(params: URLSearchParams): UrlView {
   const order = params.get("o")
   const fact = order?.replace(/^-/, "")
   view.sort = fact ? { fact, desc: order?.startsWith("-") ?? false } : null
+  view.table = params.get("t") !== "0"
 
   const built = params.get("b")?.split("-")
   if (built?.length === 2) {
@@ -316,6 +322,7 @@ export function currentView(): UrlView {
     rows: [...s.rows],
     group: s.group,
     sort: s.sort,
+    table: s.tableOpen,
   }
 }
 
@@ -350,6 +357,7 @@ export function applyUrl(search: string): UrlView {
     rows: view.rows,
     group: view.group,
     sort: view.sort,
+    tableOpen: view.table,
     // As asked; the screen opens another when this one has no sections.
     networkKey: view.network ?? openingNetwork(),
   })

@@ -335,8 +335,8 @@ describe("reviewing", () => {
     expect(
       within(bar)
         .getAllByRole("button")
-        .map((b) => b.textContent)
-    ).toEqual(["Natural gas", "Help"])
+        .map((b) => b.getAttribute("aria-label") ?? b.textContent)
+    ).toEqual(["Agent, waiting for you", "Network: Natural gas", "Help"])
     for (const name of ["Menu", "Undo", "Redo", "Export", "Review changes"]) {
       expect(
         within(bar).queryByRole("button", { name })

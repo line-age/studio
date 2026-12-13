@@ -91,7 +91,6 @@ describe("an answer about several sections", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
-    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     expect(
       within(answer).getByRole("button", { name: /Read 3 things/ })
@@ -123,7 +122,6 @@ describe("a line saying what the Agent cannot do yet", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
-    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     // A fixed line is a notice: what happened, then what it means.
     expect(
@@ -153,7 +151,6 @@ describe("an answer about the chat, with sections attached", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
-    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     expect(
       within(answer)
@@ -180,7 +177,6 @@ describe("an answer about the chat, with sections attached", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
-    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     expect(answer).toHaveTextContent(
       /Asked again, and read now: “Who traced this section\?”.*Birch to Cedar was traced by Jordan Sample\./
@@ -211,7 +207,6 @@ describe("a source under a statement", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
-    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
     await userEvent.click(
       screen.getByRole("button", {
         name: "Open the citation, from Example Gazette, p. 41",
@@ -243,7 +238,6 @@ describe("an answer to a follow-up", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
-    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     expect(answer).toHaveTextContent(
       "About Alder to Birch, from your last question."

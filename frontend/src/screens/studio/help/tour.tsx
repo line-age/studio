@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
-import { useLeftPanel } from "../left-panel-context"
+import { useRegions, type Region } from "../left-panel-context"
 import { useStudioData } from "../studio-data"
-import { useStudio, type LeftPanel } from "../studio-store"
+import { useStudio } from "../studio-store"
 
 import { HELP_BUTTON_ID, useHelp } from "./help-store"
 import { cardPosition, ringBox, type Box } from "./place"
@@ -57,17 +57,16 @@ export function Tour() {
 
   // What the tour changed to show its steps, put back when it ends.
   const before = useRef<{
-    open: boolean
-    panel: LeftPanel
+    open: Readonly<Record<Region, boolean>>
     borrowed: string | null
   } | null>(null)
-  const { open, shown, panel, openPanel, toggleOpen } = useLeftPanel()
+  const { open, shown, show, restore } = useRegions()
   const { everySection: summaries } = useStudioData()
   const running = step !== null
 
   useEffect(() => {
     if (running) {
-      before.current = { open, panel, borrowed: null }
+      before.current = { open, borrowed: null }
       return
     }
     const was = before.current
@@ -81,8 +80,8 @@ export function Tour() {
     ) {
       studio.select([])
     }
-    if (was.open && was.panel !== panel) openPanel(was.panel)
-    else if (!was.open && open) toggleOpen()
+    // Each region as the person left it.
+    restore(was.open)
     requestAnimationFrame(() =>
       document.getElementById(HELP_BUTTON_ID)?.focus()
     )
@@ -94,13 +93,11 @@ export function Tour() {
   useEffect(() => {
     if (step === null) return
     const needs = HELP_STEPS[step].needs
-    // `shown`, not `open`: on a narrow screen the Selection may be in front.
-    if (needs === "list" && (!shown || panel !== "pipelines")) {
-      openPanel("pipelines")
-    }
-    if (needs === "agent" && (!shown || panel !== "agent")) openPanel("agent")
+    // `shown`, not `open`: on a narrow screen another region may be in front.
+    if (needs === "list" && !shown.list) show("list")
+    if (needs === "agent" && !shown.agent) show("agent")
     if (needs === "selection") {
-      if (!open) openPanel(panel)
+      if (!shown.right) show("right")
       const studio = useStudio.getState()
       const first = summaries.flatMap((s) => s.sections)[0]
       if (studio.selection.size === 0 && first) {

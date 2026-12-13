@@ -59,6 +59,7 @@ const full: UrlView = {
   ],
   group: "first_seen",
   sort: { fact: "diameter", desc: true },
+  table: false,
 }
 
 const parse = (search: string) => fromSearchParams(new URLSearchParams(search))

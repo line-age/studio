@@ -1,6 +1,6 @@
-import { act, render, screen } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { testNetwork } from "@/test/network"
 
@@ -35,45 +35,104 @@ beforeEach(() => {
   useCamera.setState(useCamera.getInitialState(), true)
 })
 
-describe("Studio side panels", () => {
-  it("hides both side panels with one button and brings both back", async () => {
-    const user = userEvent.setup()
-    await renderScreen()
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
-    expect(sidePanels()).toEqual([
-      { name: "Network", open: true },
-      { name: "Selection", open: true },
+describe("the regions", () => {
+  afterEach(() => {
+    for (const name of [
+      "--layout-agent",
+      "--layout-panel-left",
+      "--layout-panel-right",
     ])
-
-    await user.click(
-      screen.getByRole("button", { name: "Hide the side panels" })
-    )
-    expect(sidePanels().map((panel) => panel.open)).toEqual([false, false])
-    expect(screen.getByRole("navigation", { name: "Panels" })).toBeVisible()
-
-    await user.click(
-      screen.getByRole("button", { name: "Show the side panels" })
-    )
-    expect(sidePanels().map((panel) => panel.open)).toEqual([true, true])
-    expect(
-      screen.queryByRole("button", { name: "Show the side panels" })
-    ).not.toBeInTheDocument()
+      document.documentElement.style.removeProperty(name)
+    window.innerWidth = 1024
   })
 
-  it("keeps the panels hidden when the selection changes, until a rail item is pressed", async () => {
-    const user = userEvent.setup()
+  it("opens the Agent at the far left, every region open", async () => {
     await renderScreen()
-    await user.click(
-      screen.getByRole("button", { name: "Hide the side panels" })
-    )
-
-    act(() => useStudio.getState().select(["s-1"]))
-    expect(sidePanels().map((panel) => panel.open)).toEqual([false, false])
-
-    await user.click(screen.getByRole("button", { name: /Agent/ }))
     expect(sidePanels()).toEqual([
       { name: "Agent", open: true },
-      { name: "Selection", open: true },
+      { name: "List", open: true },
+      { name: "Details", open: true },
+    ])
+  })
+
+  it("closes and opens the Agent with its button; opened, the cursor is in it", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    const agent = screen.getByRole("button", { name: /^Agent/ })
+    await user.click(agent)
+    expect(agent).toHaveAttribute("aria-pressed", "false")
+    expect(sidePanels()[0]).toEqual({ name: "Agent", open: false })
+
+    await user.click(agent)
+    expect(agent).toHaveAttribute("aria-pressed", "true")
+    expect(sidePanels()[0]).toEqual({ name: "Agent", open: true })
+    await waitFor(() =>
+      expect(screen.getByLabelText("Message to the Agent")).toHaveFocus()
+    )
+  })
+
+  it("closes and opens the list and the right panel from the bar above the map", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    await user.click(screen.getByRole("button", { name: "List" }))
+    await user.click(screen.getByRole("button", { name: "Details" }))
+    expect(sidePanels().map((p) => p.open)).toEqual([true, false, false])
+    await user.click(screen.getByRole("button", { name: "List" }))
+    expect(sidePanels().map((p) => p.open)).toEqual([true, true, false])
+  })
+
+  it("closes the table from its toggle and from its own Close, and the link says t=0", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    const toggle = screen.getByRole("button", { name: "Table" })
+    expect(screen.getByRole("region", { name: "Table" })).toBeVisible()
+
+    await user.click(toggle)
+    expect(screen.queryByRole("region", { name: "Table" })).toBeNull()
+    expect(window.location.search).toBe("?t=0")
+
+    await user.click(toggle)
+    expect(window.location.search).toBe("")
+    await user.click(screen.getByRole("button", { name: "Close the table" }))
+    expect(screen.queryByRole("region", { name: "Table" })).toBeNull()
+    expect(window.location.search).toBe("?t=0")
+  })
+
+  it("shows the left choice and the rows on, on the map bar, while the table is closed", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?t=0&c=p-1&r=owner,any-of,Alder%2520Gas%2520Co.,,,&r=length,at-least,,1,,"
+    )
+    await renderScreen()
+    expect(
+      screen.getByRole("button", {
+        name: "Show all sections, not only North line",
+      })
+    ).toBeVisible()
+    expect(screen.getByRole("button", { name: "Filter · 2" })).toBeVisible()
+  })
+
+  it("shows one side region on a narrow window, and a new selection brings Details in front", async () => {
+    document.documentElement.style.setProperty("--layout-agent", "360px")
+    document.documentElement.style.setProperty("--layout-panel-left", "264px")
+    document.documentElement.style.setProperty("--layout-panel-right", "320px")
+    window.innerWidth = 864
+    const user = userEvent.setup()
+    await renderScreen()
+    expect(sidePanels().filter((p) => p.open)).toEqual([
+      { name: "List", open: true },
+    ])
+
+    act(() => useStudio.getState().select(["s-1"]))
+    expect(sidePanels().filter((p) => p.open)).toEqual([
+      { name: "Details", open: true },
+    ])
+
+    // The list's toggle brings it back in front.
+    await user.click(screen.getByRole("button", { name: "List" }))
+    expect(sidePanels().filter((p) => p.open)).toEqual([
+      { name: "List", open: true },
     ])
   })
 })
@@ -117,8 +176,9 @@ describe("a shared link", () => {
     // The address stays as it was: nothing was lost on the way in, the
     // edition filter that waits on Pipelines among it.
     expect(s.firstSeenEditions).toEqual(["ed-1937"])
+    // `v=0` is how Studio opens, and is left out once the address is written.
     expect(window.location.search).toBe(
-      "?s=not-started&u=Diameter&fe=ed-1937&v=0&sc=pipelines&sel=s-2"
+      "?s=not-started&u=Diameter&fe=ed-1937&sc=pipelines&sel=s-2"
     )
   })
 

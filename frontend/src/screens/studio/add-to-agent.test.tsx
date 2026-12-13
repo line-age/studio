@@ -3,29 +3,19 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import { AddToAgentMenu, type EditTarget } from "./add-to-agent"
-import { LeftPanelContext } from "./left-panel-context"
+import { RegionsContext } from "./left-panel-context"
+import { everyRegion } from "@/test/regions"
 
 function renderMenu(
   items: Parameters<typeof AddToAgentMenu>[0]["items"],
   edit?: EditTarget
 ) {
   render(
-    <LeftPanelContext
-      value={{
-        panel: "pipelines",
-        open: true,
-        openPanel: () => {},
-        togglePanel: () => {},
-        toggleOpen: () => {},
-        shown: true,
-        rightShown: true,
-        keep: () => {},
-      }}
-    >
+    <RegionsContext value={everyRegion()}>
       <AddToAgentMenu items={items} edit={edit}>
         <div>Target</div>
       </AddToAgentMenu>
-    </LeftPanelContext>
+    </RegionsContext>
   )
 }
 
@@ -113,24 +103,13 @@ describe("the Edit items on a section row", () => {
 /** A row a person can Tab to, as the list's and the tree's rows are. */
 function renderFocusableRow() {
   render(
-    <LeftPanelContext
-      value={{
-        panel: "pipelines",
-        open: true,
-        openPanel: () => {},
-        togglePanel: () => {},
-        toggleOpen: () => {},
-        shown: true,
-        rightShown: true,
-        keep: () => {},
-      }}
-    >
+    <RegionsContext value={everyRegion()}>
       <AddToAgentMenu items={[{ pipelineId: "p-1", sectionIds: "all" }]}>
         <div role="option" aria-selected={false} tabIndex={0}>
           Target
         </div>
       </AddToAgentMenu>
-    </LeftPanelContext>
+    </RegionsContext>
   )
 }
 

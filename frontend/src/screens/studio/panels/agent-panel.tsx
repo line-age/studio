@@ -25,7 +25,6 @@ import { ensureDetails, useDetailLookup } from "@/data/detail-store"
 import { dataSource } from "@/data/load-network"
 
 import { useSelectionAttachments } from "../add-to-agent"
-import { HidePanels } from "../panel-toggle"
 import { AgentConversation, type Agent } from "./agent-conversation"
 import { AgentInbox } from "./agent-inbox"
 import { INBOX_SHOWN } from "./inbox-shown"
@@ -525,9 +524,7 @@ export function AgentPanel() {
         title="Agent"
         meta="Changes nothing until you approve"
         divider
-      >
-        <HidePanels />
-      </PanelHeader>
+      ></PanelHeader>
       {INBOX_SHOWN && <AgentInbox />}
       {fromStore ? (
         <AgentConversation

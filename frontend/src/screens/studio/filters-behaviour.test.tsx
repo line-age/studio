@@ -8,7 +8,8 @@ import { SCOPES, type Scope } from "@/data/derive"
 import type { Network } from "@/data/schema"
 import { testNetwork } from "@/test/network"
 
-import { LeftPanelContext } from "./left-panel-context"
+import { RegionsContext } from "./left-panel-context"
+import { everyRegion } from "@/test/regions"
 import { PipelinesPanel } from "./panels/pipelines-panel"
 import { PropertiesPanel } from "./panels/properties-panel"
 import { StudioDataProvider } from "./studio-data"
@@ -77,18 +78,7 @@ async function renderPanels(data: Network = network()) {
     render(
       <Suspense fallback="Loading">
         <TooltipProvider>
-          <LeftPanelContext
-            value={{
-              panel: "pipelines",
-              open: true,
-              openPanel: () => {},
-              togglePanel: () => {},
-              toggleOpen: () => {},
-              shown: true,
-              rightShown: true,
-              keep: () => {},
-            }}
-          >
+          <RegionsContext value={everyRegion()}>
             <StudioDataProvider network={promise}>
               <div>
                 <PipelinesPanel />
@@ -97,7 +87,7 @@ async function renderPanels(data: Network = network()) {
                 <PropertiesPanel />
               </div>
             </StudioDataProvider>
-          </LeftPanelContext>
+          </RegionsContext>
         </TooltipProvider>
       </Suspense>
     )

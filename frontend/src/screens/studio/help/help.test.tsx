@@ -89,19 +89,17 @@ describe("the Help tour", () => {
     }
   })
 
-  it("brings the side panels back for a step about the list", async () => {
+  it("opens the list for a step about it, and closes it again after", async () => {
     const user = userEvent.setup()
     await renderScreen()
-    await user.click(
-      screen.getByRole("button", { name: "Hide the side panels" })
-    )
+    const list = screen.getByRole("button", { name: "List" })
+    await user.click(list)
     act(() => useHelp.getState().start(1))
     await waitFor(() => expect(area(1)).toBeTruthy())
+    expect(list).toHaveAttribute("aria-pressed", "true")
     // And leaves the screen as it found it.
     act(() => useHelp.getState().end())
-    expect(
-      await screen.findByRole("button", { name: "Show the side panels" })
-    ).toBeVisible()
+    await waitFor(() => expect(list).toHaveAttribute("aria-pressed", "false"))
   })
 
   it("selects a section to show the claims, and lets go of it after", async () => {

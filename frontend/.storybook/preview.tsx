@@ -7,13 +7,16 @@ import "../src/index.css"
  * How wide a story is drawn, set per component or story with
  * `parameters: { width: "chat" }`. The names are the places a part lives on
  * the screen: the left panel (the default), the right panel, the Agent chat at
- * 440 and widened to 720, or as wide as the part itself.
+ * 440 and widened to 720, the map's centre at 784, or as wide as the part
+ * itself.
  */
 const WIDTHS = {
   "panel-left": "w-panel-left",
   "panel-right": "w-panel-right",
   chat: "w-110",
   "chat-wide": "w-180",
+  // The centre at the 1728 screen: the map and its bar.
+  map: "w-196",
   fit: "w-max",
 } as const
 

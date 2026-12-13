@@ -25,7 +25,6 @@ import { keysOf } from "@/lib/records"
  */
 
 /** "pipelines" is the list, however it is grouped. */
-export type LeftPanel = "pipelines" | "agent"
 
 /**
  * What the map key can switch: the paths a tool proposed, and the sections
@@ -171,10 +170,7 @@ export interface StudioState {
   needsDecisionOnly: boolean
   /** The person's choice: the list follows the map. See `listFollowsMap`. */
   onlyInView: boolean
-  /**
-   * The list is widened into a table. A wider list narrows the map, so while
-   * it is a table the list holds everything and following waits.
-   */
+  /** The table under the map is open. It opens open; `t=0` in a link closes it. */
   tableOpen: boolean
   /** Keep pipelines with an Unknown value for one of these attributes. */
   unknownIn: readonly string[]
@@ -485,11 +481,6 @@ export const keptReading = (
 ): ReadonlySet<string> | null =>
   s.reading && s.reading.selection === s.selection ? s.reading.ids : null
 
-/** The right panel has something to show: a selection, or a kept reading. */
-export const panelHolds = (
-  s: Pick<StudioState, "selection" | "reading">
-): boolean => s.selection.size > 0 || keptReading(s) !== null
-
 /** The "Ask the Agent" bar shows: something is selected, and not put away. */
 export const agentBarShown = (
   s: Pick<StudioState, "selection" | "agentBarDismissed">
@@ -547,16 +538,16 @@ let nonce = 0
 export const filtersApplied = (s: StudioState) => filtersInForce(s).length > 0
 
 /**
- * The list holds only what is in the map view right now: the person wants it,
- * and the list is not open as a table. The status counts never follow the map.
+ * The list holds only what is in the map view right now: the person wants
+ * it. The status counts never follow the map.
  */
-export const listFollowsMap = (s: StudioState) => s.onlyInView && !s.tableOpen
+export const listFollowsMap = (s: StudioState) => s.onlyInView
 
 export const useStudio = create<StudioState>((set) => ({
   status: "all",
   needsDecisionOnly: false,
   onlyInView: false,
-  tableOpen: false,
+  tableOpen: true,
   unknownIn: [],
   companies: [],
   builtFrom: null,

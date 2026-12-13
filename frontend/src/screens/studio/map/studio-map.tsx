@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils"
 import { SEARCH_INPUT_ID } from "../panels/pipelines-panel"
 import { AddToAgentMenu, useSelectionAttachments } from "../add-to-agent"
 import { useSectionChanges } from "../pipeline-actions"
-import { useLeftPanel } from "../left-panel-context"
+import { useRegions } from "../left-panel-context"
 import { useCriteria, useSelectionGroups, useStudioData } from "../studio-data"
 import { agentBarShown, useCamera, useStudio } from "../studio-store"
 import { linesInLoop, type Point } from "./lasso"
@@ -85,7 +85,7 @@ function toBounds(map: MapRef): Bounds | null {
 export function StudioMap({ token }: { token: string }) {
   const w = useWords()
   const { network, everySection, scoped: summaries } = useStudioData()
-  const { openPanel } = useLeftPanel()
+  const { show } = useRegions()
   const mapRef = useRef<MapRef>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   /** Where the pointer is, for the label beside it while picking. */
@@ -785,7 +785,7 @@ export function StudioMap({ token }: { token: string }) {
             size="icon"
             aria-label="Search the list"
             onClick={() => {
-              openPanel("pipelines")
+              show("list")
               requestAnimationFrame(() =>
                 document.getElementById(SEARCH_INPUT_ID)?.focus()
               )

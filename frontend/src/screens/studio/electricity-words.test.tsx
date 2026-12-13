@@ -74,12 +74,12 @@ const close = async (user: ReturnType<typeof userEvent.setup>) => {
 }
 
 describe("on electricity", () => {
-  it("lists lines, in the panel named Network as its rail item", async () => {
+  it("lists lines, in the list", async () => {
     await open()
     expect(screen.getByRole("button", { name: "Lines" })).toBeVisible()
     expect(screen.getByText("Proposed lines")).toBeVisible()
     expect(screen.getByText("Not in a line")).toBeVisible()
-    expect(screen.getByRole("complementary", { name: "Network" })).toBeVisible()
+    expect(screen.getByRole("complementary", { name: "List" })).toBeVisible()
     expect(gasWords()).toEqual([])
   })
 
@@ -179,7 +179,6 @@ describe("on electricity", () => {
     await user.click(within(help).getByRole("button", { name: "Close" }))
 
     await user.click(line())
-    await user.click(screen.getByRole("button", { name: /Agent/ }))
     expect(await screen.findByText("Whole line")).toBeVisible()
     // The example questions are natural gas's: none is written here.
     expect(gasWords()).toEqual([])
