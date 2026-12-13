@@ -11,7 +11,7 @@ import { LAST_SEEN_ATTRIBUTE } from "./evidence"
 import type { Network, Section } from "./schema"
 
 /** One row of the card: null is Unknown. */
-export interface SectionFact {
+interface SectionFact {
   label: string
   value: string | null
 }
@@ -22,7 +22,7 @@ export interface SectionFact {
  * of rows. Nothing here counts cited facts, and a proposed value is never a
  * value: it only adds to `proposals`.
  */
-export interface SectionFacts {
+interface SectionFacts {
   /** The section's name, or its code when no source names it. */
   title: string
   /** The code beside a name; null when the title is the code already. */

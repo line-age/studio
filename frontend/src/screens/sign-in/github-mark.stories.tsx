@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button"
 import { GitHubMark } from "./github-mark"
 
 /**
- * GitHub's mark (Figma `icon/github`, `425:15690`), for the Sign in with
- * GitHub button only. It is decoration: the button's words name it.
+ * GitHub's mark (Figma `icon/github`), for the sign-in buttons only. It is
+ * decoration: the button's words name it.
  */
 const meta = {
   title: "Sign in/GitHubMark",
@@ -18,18 +18,29 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** As the button holds it, before its words. */
-export const InTheButton: Story = {
-  name: "In the button",
+/** White, on the dark button. */
+export const OnTheDarkButton: Story = {
+  name: "On the dark button",
   render: () => (
-    <Button size="lg">
+    <Button size="lg" className="bg-dark hover:bg-dark-raised">
       <GitHubMark />
-      Sign in with GitHub
+      Continue with GitHub
     </Button>
   ),
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("button", { name: "Sign in with GitHub" })
+      canvas.getByRole("button", { name: "Continue with GitHub" })
     ).toBeVisible()
   },
+}
+
+/** Dark, on the outline button. */
+export const OnTheOutlineButton: Story = {
+  name: "On the outline button",
+  render: () => (
+    <Button size="lg" variant="outline">
+      <GitHubMark on="light" />
+      Use another account
+    </Button>
+  ),
 }

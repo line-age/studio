@@ -1,24 +1,14 @@
 import { createContext, use, useState } from "react"
 
-import {
-  DecisionCard,
-  DecisionCardActions,
-  DecisionCardDoubt,
-  DecisionCardHead,
-  DecisionCardLink,
-  DecisionCardOutcome,
-  DecisionCardRow,
-  DecisionCardRows,
-  type DecisionTone,
-} from "@/components/decision-card"
-import { Button } from "@/components/ui/button"
+import { DoneAction, DoneLine, DoneMark } from "@/components/done-line"
+import { QuotedWords } from "@/components/quoted-words"
+import { StepDetails } from "@/components/step-details"
+import { WaitingRow } from "@/components/waiting-row"
 import { ATTRIBUTE_LABEL, type AgentFinding } from "@/data/agent/answer"
 import { sectionLabel } from "@/data/derive"
 
 import { useStudioData } from "../studio-data"
-import { useStudio } from "../studio-store"
 import { AgentCards } from "./agent-cards"
-import { useWords } from "../words-context"
 
 /** What became of a Propose, by finding handle, read from the later turns. */
 export type ProposeOutcome =
@@ -71,8 +61,9 @@ function titleOf(f: AgentFinding): string {
 }
 
 /*
- * What cite found in a source, as one card (Figma section 29, board B, without
- * the page image: cite reads text only): the value as the title, the page's
+ * What cite found in a source, as one waiting row (redesign Figma, Agent
+ * actions board 2: WaitingRow, saving, then a done line "Proposed"; its
+ * words in QuotedWords): the value as the title, the page's
  * own words, the source, how sure it is and why, and where it would go. A
  * lead scored below what a finding needs: it is shown with its link and is
  * never proposed. Propose writes a candidate claim, never an accepted one; the card then
@@ -89,10 +80,8 @@ export function AgentFindingCard({
   /** Sends the Propose action; absent while the Agent is busy or offline. */
   onPropose?: (handle: string, target?: string) => void
 }) {
-  const w = useWords()
   const outcome = use(ProposeOutcomes).get(finding.handle)
   const cards = use(AgentCards)
-  const openInbox = useStudio((s) => s.openInbox)
   const { sectionById } = useStudioData()
   const pipelineOf = use(PipelineOfSection)
   const pipeline =
@@ -103,166 +92,144 @@ export function AgentFindingCard({
   const section = sectionById.get(finding.section_id)
   const doubt = finding.flags.map((f) => f.reason).join(" ")
   const title = titleOf(finding)
-  const closed = dismissed
-  const by = closed ? "closed" : "agent"
-
-  let shown: {
-    tone: DecisionTone
-    title: string
-    detail?: string
-    inbox?: boolean
-  } | null = null
-  if (dismissed)
-    shown = {
-      tone: "closed",
-      title: "Declined",
-      detail: "Nothing was written. It stays in this chat.",
-    }
-  else if (finding.in_store)
-    shown = {
-      tone: "closed",
-      title: IN_STORE_WORDS[finding.in_store],
-      detail:
-        finding.in_store === "candidate"
-          ? "Proposed earlier, with this page. A person decides it in the inbox."
-          : "Nothing new to propose.",
-      inbox: finding.in_store === "candidate",
-    }
-  else if (outcome?.state === "proposed")
-    shown = {
-      tone: "proposed",
-      title: "Proposed",
-      detail: outcome.text,
-      inbox: true,
-    }
-  else if (outcome?.state === "refused")
-    shown = { tone: "closed", title: "Not proposed", detail: outcome.text }
-  else if (!finding.proposable)
-    shown = {
-      tone: "closed",
-      title: finding.lead
-        ? "A lead, not offered to propose"
-        : "Not offered to propose",
-      detail: finding.not_proposable ?? undefined,
-    }
 
   const busy = !onPropose || cards.report === null
-  const links =
-    pipeline && shown === null && outcome?.state !== "pending" ? (
-      <DecisionCardLink onClick={() => setSectionOnly((v) => !v)}>
-        {sectionOnly ? `To ${pipeline.name}` : "This section only"}
-      </DecisionCardLink>
-    ) : undefined
   const passed = finding.checks.filter((c) => c.passed)
-  const notPassed = finding.checks.filter((c) => !c.passed)
+  const missing = finding.checks.filter((c) => !c.passed)
+  const openPage = (
+    <a
+      href={finding.url}
+      target="_blank"
+      rel="noreferrer"
+      className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+    >
+      Open page<span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  )
+  const quoted = (
+    <div className="flex flex-col gap-1">
+      <QuotedWords
+        quote={finding.quote}
+        source={`${reference(finding)} · how sure ${confidenceWords(finding)}`}
+      />
+      <StepDetails
+        rows={[
+          ...(toPipeline ? [{ label: "Goes to", value: pipeline.name }] : []),
+          ...(passed.length > 0
+            ? [
+                {
+                  label: "Passed",
+                  value: `${passed.length} of ${finding.checks.length} checks`,
+                  note: `${passed.map((c) => c.label).join(". ")}.`,
+                },
+              ]
+            : []),
+          ...(missing.length > 0
+            ? [
+                {
+                  label: "Missing",
+                  value: `${missing.length} of ${finding.checks.length} checks`,
+                  note: `${missing.map((c) => c.label).join(". ")}.`,
+                },
+              ]
+            : []),
+          ...(doubt ? [{ label: "In doubt", value: "Yes", note: doubt }] : []),
+          ...(finding.places_matched.length > 0
+            ? [
+                {
+                  label: "Matched",
+                  value: finding.places_matched
+                    .map((p) =>
+                      finding.places_given.includes(p)
+                        ? `${p} (you gave it)`
+                        : p
+                    )
+                    .join(", "),
+                },
+              ]
+            : []),
+        ]}
+      />
+    </div>
+  )
+
+  if (dismissed)
+    return (
+      <DoneLine
+        sentence={`Declined · ${title}. Nothing was written.`}
+        details={quoted}
+      />
+    )
+  if (outcome?.state === "proposed")
+    return (
+      <DoneLine
+        sentence={`${title} · ${finding.title}`}
+        details={quoted}
+        word={<DoneMark tone="proposed">Proposed</DoneMark>}
+      >
+        <div className="pl-6">{openPage}</div>
+      </DoneLine>
+    )
+  const closedLine = finding.in_store
+    ? `${IN_STORE_WORDS[finding.in_store]} · ${title}`
+    : outcome?.state === "refused"
+      ? `Not proposed · ${title}. ${outcome.text}`
+      : !finding.proposable
+        ? finding.lead
+          ? `Lead, not saved · ${title}. ${finding.not_proposable ?? ""}`.trim()
+          : `Not offered to propose · ${title}. ${finding.not_proposable ?? ""}`.trim()
+        : null
+  if (closedLine !== null)
+    return (
+      <DoneLine
+        sentence={closedLine}
+        details={quoted}
+        word={
+          !finding.proposable && !finding.in_store && cards.report ? (
+            <DoneAction
+              onClick={() => void cards.report?.(finding.handle, "dismissed")}
+            >
+              Decline
+            </DoneAction>
+          ) : undefined
+        }
+      >
+        <div className="pl-6">{openPage}</div>
+      </DoneLine>
+    )
 
   return (
-    <DecisionCard by={by} label={`Finding ${finding.handle}: ${title}`}>
-      <DecisionCardHead
-        by={by}
-        title={title}
-        who={
-          finding.lead
-            ? "A lead found by cite, not saved. Too little ties it to this section to propose it."
-            : toPipeline
-              ? `Found by cite, not saved. An owner belongs to the ${w.line}, so Propose sends it there.`
-              : "Found by cite, not saved. Propose sends it to be decided."
-        }
-        aside={
-          <DecisionCardLink href={finding.url}>Open page</DecisionCardLink>
-        }
-      />
-      <DecisionCardRows>
-        <DecisionCardRow label="Section" code>
-          {section ? sectionLabel(section) : finding.section_id.slice(0, 8)}
-        </DecisionCardRow>
-        {toPipeline && (
-          <DecisionCardRow label="Goes to" code>
-            {pipeline.name}
-          </DecisionCardRow>
-        )}
-        <DecisionCardRow label="Page says">“{finding.quote}”</DecisionCardRow>
-        <DecisionCardRow label="Source">{reference(finding)}</DecisionCardRow>
-        <DecisionCardRow label="How sure">
-          {confidenceWords(finding)}
-        </DecisionCardRow>
-        {passed.length > 0 && (
-          <DecisionCardRow label="Passed">
-            {passed.map((c) => c.label).join(". ")}.
-          </DecisionCardRow>
-        )}
-        {notPassed.length > 0 && (
-          <DecisionCardRow label="Missing">
-            {notPassed.map((c) => c.label).join(". ")}.
-          </DecisionCardRow>
-        )}
-        {finding.places_matched.length > 0 && (
-          <DecisionCardRow label="Matched">
-            {finding.places_matched
-              .map((p) =>
-                finding.places_given.includes(p) ? `${p} (you gave it)` : p
-              )
-              .join(", ")}
-          </DecisionCardRow>
-        )}
-      </DecisionCardRows>
-      {doubt && <DecisionCardDoubt>In doubt: {doubt}</DecisionCardDoubt>}
-      {shown && (
-        <DecisionCardOutcome tone={shown.tone} title={shown.title}>
-          {shown.detail}
-        </DecisionCardOutcome>
-      )}
-      {shown?.inbox && (
-        <DecisionCardActions>
-          <Button size="sm" variant="outline" onClick={openInbox}>
-            Open in inbox
-          </Button>
-        </DecisionCardActions>
-      )}
-      {shown === null && (
-        <DecisionCardActions aside={links}>
-          {outcome?.state === "pending" ? (
-            <Button size="sm" disabled>
-              Proposing
-            </Button>
-          ) : (
-            <>
-              <Button
-                size="sm"
-                disabled={busy}
-                onClick={() =>
-                  onPropose?.(
-                    finding.handle,
-                    toPipeline ? pipeline.id : undefined
-                  )
-                }
-              >
-                Propose
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => void cards.report?.(finding.handle, "dismissed")}
-              >
-                Decline
-              </Button>
-            </>
+    <WaitingRow
+      label={`Finding ${finding.handle}: ${title}`}
+      title={title}
+      detail={[
+        section ? sectionLabel(section) : null,
+        `how sure ${finding.confidence.toFixed(2)}`,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+      state={outcome?.state === "pending" ? "saving" : "waiting"}
+      saving="Proposing"
+      action="Propose"
+      actionDisabled={busy}
+      onAction={() =>
+        onPropose?.(finding.handle, toPipeline ? pipeline.id : undefined)
+      }
+      refuse="Decline"
+      onRefuse={() => void cards.report?.(finding.handle, "dismissed")}
+      refuseDisabled={busy}
+    >
+      <div className="-ml-3 flex flex-col gap-1">
+        {quoted}
+        <div className="flex gap-3 pl-6">
+          {openPage}
+          {pipeline && outcome?.state !== "pending" && (
+            <DoneAction onClick={() => setSectionOnly((v) => !v)}>
+              {sectionOnly ? `To ${pipeline.name}` : "This section only"}
+            </DoneAction>
           )}
-        </DecisionCardActions>
-      )}
-      {shown !== null && !shown.inbox && !closed && !finding.proposable && (
-        <DecisionCardActions>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={cards.report === null}
-            onClick={() => void cards.report?.(finding.handle, "dismissed")}
-          >
-            Decline
-          </Button>
-        </DecisionCardActions>
-      )}
-    </DecisionCard>
+        </div>
+      </div>
+    </WaitingRow>
   )
 }

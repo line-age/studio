@@ -1,18 +1,11 @@
 import { useEffect, useRef, useState } from "react"
 
-import { Attachment } from "@/components/attachment"
-import { Bubble } from "@/components/bubble"
-import { Marker } from "@/components/marker"
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { AgentHeader } from "@/components/agent-header"
+import { Chip } from "@/components/chip"
+import { DoneLine } from "@/components/done-line"
+import { SkeletonThread } from "@/components/skeleton-thread"
+import { WaitingRow } from "@/components/waiting-row"
+import { YourMessage } from "@/components/your-message"
 import {
   geometryBounds,
   pipelineLabel,
@@ -61,6 +54,7 @@ import { AgentSteps } from "./agent-steps"
 import { useOutcomeQueue } from "./use-outcome-queue"
 import { EmptyChat } from "./empty-chat"
 import { STATEMENT_KINDS } from "./statement-kinds"
+import { StudioWaitingRows } from "./studio-waiting-rows"
 
 /*
  * The conversation with the Agent service, on store's data. Every answer shown
@@ -77,10 +71,13 @@ function useOpenAgentRef(): (ref: AgentAnswerRef) => void {
   const showPipelines = useStudio((s) => s.showPipelines)
   const reveal = useRevealSection()
   const requestFit = useStudio((s) => s.requestFit)
-  const openCitation = useStudio((s) => s.openCitation)
+  const setClicked = useStudio((s) => s.setClicked)
+  const setRightTab = useStudio((s) => s.setRightTab)
   return (ref) => {
     const featureId = ref.type === "feature" ? ref.id : ref.feature_id
     if (!featureId) return
+    // What a reference names is clicked: Details shows it (redesign).
+    setRightTab("details")
     const pipeline = network.pipelines.find((p) => p.id === featureId)
     if (pipeline) {
       const members = network.sections.filter(
@@ -91,15 +88,17 @@ function useOpenAgentRef(): (ref: AgentAnswerRef) => void {
         pipeline.id,
         members.map((s) => s.id)
       )
+      setClicked({ kind: "pipeline", id: pipeline.id })
       return
     }
     const section = network.sections.find((s) => s.id === featureId)
     if (!section) return
     const label = ref.attribute ? ATTRIBUTE_LABEL[ref.attribute] : undefined
-    // A source pill: its citation, in the citation pop-up, at once. The screen
-    // behind stays as it was; the pop-up's Show on map goes to the section.
+    setClicked({ kind: "section", id: section.id })
+    // A source pill opens its fact, with its claims and sources, in Details;
+    // reading is not selecting, and the map stays where it is.
     if (ref.type === "claim" && label) {
-      openCitation(section.id, label)
+      selectAttribute(section.id, label, true)
       return
     }
     reveal(section.id)
@@ -159,7 +158,7 @@ function AnswerBody({
           <button
             type="button"
             onClick={() => open(ref)}
-            className="rounded-sm text-primary underline-offset-2 outline-none hover:underline focus-visible:shadow-focus-ring"
+            className="rounded-sm text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             {name(ref.id) ?? ref.label ?? "a section"}
           </button>
@@ -208,7 +207,7 @@ function AnswerBody({
               <button
                 type="button"
                 onClick={() => id && openSection(id)}
-                className="flex items-center gap-1 self-start rounded-sm type-ui-sm-medium text-primary outline-none hover:underline focus-visible:shadow-focus-ring"
+                className="flex items-center gap-1 self-start rounded-sm type-ui-sm-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 <Icon name="line" className="size-3.5" />
                 {name(group.id) ?? shortId(group.id)}
@@ -239,7 +238,7 @@ function AnswerBody({
                 key={id}
                 type="button"
                 onClick={() => openSection(id)}
-                className="rounded-full outline-none focus-visible:shadow-focus-ring"
+                className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 <Badge variant="outline">{name(id) ?? shortId(id)}</Badge>
               </button>
@@ -315,11 +314,14 @@ function Turn({
   working,
   last,
   liveSteps,
+  stop,
 }: {
   turn: AgentTurn
   working: boolean
   last: boolean
   liveSteps: readonly AgentStep[]
+  /** Stops the Agent while it works. */
+  stop: () => void
 }) {
   const { network, sectionById } = useStudioData()
   const open = useOpenAgentRef()
@@ -381,8 +383,13 @@ function Turn({
   return (
     <>
       <div className="flex flex-col items-end gap-1.5">
-        {about && <Attachment icon="line" title={about} meta="Attached" />}
-        <Bubble className="max-w-75">{turn.question.words}</Bubble>
+        {about && (
+          <Chip kind="context">
+            <span className="sr-only">Attached: </span>
+            {about}
+          </Chip>
+        )}
+        <YourMessage>{turn.question.words}</YourMessage>
       </div>
       {turn.answer ? (
         <div
@@ -393,6 +400,7 @@ function Turn({
           <AgentSteps
             steps={searchingNow ? liveSteps : turn.steps}
             working={searchingNow}
+            onStop={stop}
           />
           <CardQuestion value={turn.question}>
             <AnswerBody
@@ -403,15 +411,13 @@ function Turn({
           </CardQuestion>
           <AgentSources statements={turn.answer.statements} open={open} />
           {!searchingNow && searchLeftUnfinished(turn.answer.statements) && (
-            <Marker>
-              Stopped before the search finished. Nothing was written.
-            </Marker>
+            <DoneLine sentence="Stopped before the search finished. Nothing was written." />
           )}
         </div>
       ) : now ? (
-        <AgentSteps steps={liveSteps} working />
+        <AgentSteps steps={liveSteps} working onStop={stop} />
       ) : (
-        <Marker>Not answered.</Marker>
+        <DoneLine sentence="Not answered." />
       )}
     </>
   )
@@ -423,10 +429,12 @@ export type Agent = ReturnType<typeof useAgent>
 function Conversation({
   onCleared,
   onClear,
+  onCollapse,
   composer,
 }: {
   onCleared: () => void
   onClear?: () => void
+  onCollapse?: () => void
   composer: (agent: Agent) => React.ReactNode
 }) {
   const agent = useAgent()
@@ -525,72 +533,57 @@ function Conversation({
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
   }, [agent.turns.length, last?.answer, agent.working, agent.liveSteps.length])
+  const title = agent.turns.find((turn) => !isPress(turn))?.question.words
   return (
-    <>
-      <div className="flex items-center justify-between px-3 pt-2">
-        <span className="type-ui-xs text-muted-foreground">
-          {agent.searching
-            ? "The Agent is searching our sources"
-            : agent.working
-              ? "The Agent is reading store"
-              : "Your conversation, kept by the Agent"}
-        </span>
-        <span className="flex gap-1">
-          <Button
-            size="xs"
-            variant="ghost"
-            onClick={() => setConfirmClear(true)}
-            disabled={agent.turns.length === 0 && !agent.working}
-          >
-            Clear chat
-          </Button>
-        </span>
-      </div>
-      {long && (
-        <p className="px-3 pt-1 type-ui-xs text-muted-foreground" role="note">
-          Long chat: {plural(agent.turns.length, "turn")}
-          {agent.carried > 0
-            ? `, ${plural(agent.carried, "finding")} kept`
-            : ""}
-          . Clear chat starts again.
-        </p>
-      )}
-      <Dialog open={confirmClear} onOpenChange={setConfirmClear}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Clear your chat?</DialogTitle>
-            <DialogDescription>
-              This deletes your messages and what cite found
-              {agent.carried > 0
-                ? ` (${plural(agent.carried, "finding")})`
-                : ""}
-              . Nobody else's chat is touched, and nothing in the data changes.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" size="sm" />}>
-              Cancel
-            </DialogClose>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => {
-                setConfirmClear(false)
-                onClear?.()
-                void agent.clear().then(onCleared)
-              }}
-            >
-              Clear chat
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+    <div
+      className="flex min-h-0 flex-1 flex-col"
+      // Esc with focus in the Agent stops what it is doing (WorkingLine).
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !agent.working) return
+        event.preventDefault()
+        void agent.stop()
+      }}
+    >
+      <AgentHeader
+        title={title ?? "New chat"}
+        onNewChat={
+          agent.turns.length === 0 && !agent.working
+            ? undefined
+            : () => setConfirmClear(true)
+        }
+        onCollapse={onCollapse}
+      />
       <div
         ref={logRef}
         role="log"
         aria-label="Conversation with the Agent"
-        className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-3 py-4"
+        className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3 pt-2 pb-3"
       >
+        {confirmClear && (
+          <WaitingRow
+            title="Clear your chat and start a new one?"
+            detail={`This deletes your messages and what cite found${
+              agent.carried > 0 ? ` (${plural(agent.carried, "finding")})` : ""
+            }. Nobody else's chat is touched, and nothing in the data changes.`}
+            action="Clear chat"
+            onAction={() => {
+              setConfirmClear(false)
+              onClear?.()
+              void agent.clear().then(onCleared)
+            }}
+            refuse="Cancel"
+            onRefuse={() => setConfirmClear(false)}
+          />
+        )}
+        {long && (
+          <DoneLine
+            sentence={`Long chat: ${plural(agent.turns.length, "turn")}${
+              agent.carried > 0
+                ? `, ${plural(agent.carried, "finding")} kept`
+                : ""
+            }. A new chat starts again.`}
+          />
+        )}
         <AgentCards value={cards}>
           <ProposeFinding value={propose}>
             <PipelineOfSection value={pipelineOf}>
@@ -603,6 +596,7 @@ function Conversation({
                       working={agent.working}
                       last={i === agent.turns.length - 1}
                       liveSteps={agent.liveSteps}
+                      stop={() => void agent.stop()}
                     />
                   ))}
                 </WaysTaken>
@@ -610,37 +604,44 @@ function Conversation({
             </PipelineOfSection>
           </ProposeFinding>
         </AgentCards>
-        {agent.turns.length === 0 && <EmptyChat />}
+        {agent.turns.length === 0 &&
+          (agent.reading ? <SkeletonThread /> : <EmptyChat />)}
         {agent.error && (
-          <Marker>
-            The Agent could not answer. Send the question again to retry.
-          </Marker>
+          <DoneLine sentence="The Agent could not answer. Send the question again to retry." />
         )}
+        <StudioWaitingRows />
       </div>
       {composer(agent)}
-    </>
+    </div>
   )
 }
 
 export function AgentConversation({
   composer,
   onClear,
+  onCollapse,
 }: {
   composer: (agent: Agent | null) => React.ReactNode
   /** The person confirmed Clear chat; runs before the chat is cleared. */
   onClear?: () => void
+  /** Closes the Agent panel, from its header. */
+  onCollapse?: () => void
 }) {
   const [epoch, setEpoch] = useState(0)
   const thread = useSharedThread(epoch)
   if (thread !== "ready") {
     return (
       <>
-        <div className="flex min-h-0 flex-1 flex-col px-3 py-4">
-          <Marker>
-            {thread === "starting"
-              ? "Opening the conversation…"
-              : "The Agent service is not running. Start it with uv run python serve.py in studio/agent."}
-          </Marker>
+        <AgentHeader
+          title={thread === "starting" ? null : "New chat"}
+          onCollapse={onCollapse}
+        />
+        <div className="flex min-h-0 flex-1 flex-col px-3 pt-2 pb-3">
+          {thread === "starting" ? (
+            <SkeletonThread label="Opening the conversation" />
+          ) : (
+            <DoneLine sentence="The Agent service is not running. Start it with uv run python serve.py in studio/agent." />
+          )}
         </div>
         {composer(null)}
       </>
@@ -651,6 +652,7 @@ export function AgentConversation({
       key={epoch}
       onCleared={() => setEpoch((e) => e + 1)}
       onClear={onClear}
+      onCollapse={onCollapse}
       composer={composer}
     />
   )

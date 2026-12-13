@@ -186,15 +186,6 @@ export const isScope = (value: unknown): value is Scope =>
   SCOPES.some((scope) => scope === value)
 
 /** Each scope in words: on the switch, as the panel's title, as the column. */
-export function scopeWords(
-  w: NetworkWords = GAS_WORDS
-): Record<Scope, { label: string; title: string; column: string }> {
-  return {
-    all: { label: "All", title: "Network", column: `${w.Line} or edition` },
-    pipelines: { label: w.Lines, title: w.Lines, column: w.Line },
-    unplaced: { label: "Unplaced", title: "Unplaced", column: "Edition" },
-  }
-}
 
 /**
  * What a section in no pipeline is attached to the Agent chat under: it has
@@ -756,6 +747,8 @@ export interface SectionCriteria {
   diameters: readonly string[]
   /** The section runs through one of these states. */
   states: readonly string[]
+  /** Rows built one by one, beside today's filters. */
+  rows: readonly FilterRow[]
   /** The status rule: the attributes that must be cited. */
   rule: StatusRule
   /** The network's words: which fact its size filter reads. Natural gas's when not given. */
@@ -788,6 +781,7 @@ export const NO_CRITERIA: SectionCriteria = {
   changedOnly: false,
   diameters: [],
   states: [],
+  rows: [],
   rule: DEFAULT_REQUIRED,
 }
 
@@ -846,6 +840,15 @@ function haversineKm(a: readonly number[], b: readonly number[]): number {
   return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
+/** How long a path of points is along the ground, longitude first, in km. */
+export function pathKm(points: readonly (readonly number[])[]): number {
+  let km = 0
+  for (let i = 1; i < points.length; i += 1) {
+    km += haversineKm(points[i - 1], points[i])
+  }
+  return km
+}
+
 const lengths = new WeakMap<Section["geometry"], number>()
 
 /**
@@ -857,11 +860,7 @@ export function lengthKm(section: Pick<Section, "geometry">): number {
   const known = lengths.get(section.geometry)
   if (known !== undefined) return known
   let km = 0
-  for (const part of lines(section.geometry)) {
-    for (let i = 1; i < part.length; i += 1) {
-      km += haversineKm(part[i - 1], part[i])
-    }
-  }
+  for (const part of lines(section.geometry)) km += pathKm(part)
   lengths.set(section.geometry, km)
   return km
 }
@@ -893,90 +892,291 @@ export function hasCriteria(criteria: SectionCriteria): boolean {
     criteria.tracers.length > 0 ||
     criteria.changedOnly ||
     criteria.diameters.length > 0 ||
-    criteria.states.length > 0
+    criteria.states.length > 0 ||
+    criteria.rows.some((r) => rowState(r) === "whole")
   )
 }
 
-/** One section against every part of the criteria at once. */
-export function sectionMatches(
+/**
+ * One condition on a section: a fact (the catalogue's key, or a claim row's
+ * name for Unknown), how it is compared, and what with. Every row must
+ * hold, except the rows `inAnyGroup`, of which any one is enough. `from`
+ * says who made it: a person, or the Agent.
+ */
+export interface FilterRow {
+  fact: string
+  comparison: Comparison
+  values: readonly string[]
+  low: number | string | null
+  high: number | string | null
+  inAnyGroup: boolean
+  from: "person" | "agent"
+}
+
+export const COMPARISONS = [
+  "is",
+  "is-not",
+  "any-of",
+  "contains",
+  "between",
+  "at-least",
+  "at-most",
+  "unknown",
+  "cited",
+  "proposal-waiting",
+] as const
+export type Comparison = (typeof COMPARISONS)[number]
+
+/**
+ * Whether a row can apply: whole, and able to be true. One that is not is
+ * kept on the screen with why, and asks nothing of a section.
+ */
+export function rowState(
+  r: FilterRow
+): "whole" | "needs-value" | "cannot-be-true" {
+  switch (r.comparison) {
+    case "unknown":
+    case "cited":
+    case "proposal-waiting":
+      return "whole"
+    case "contains":
+      return r.values.some((v) => v.trim() !== "") ? "whole" : "needs-value"
+    case "is":
+    case "is-not":
+    case "any-of":
+      return r.values.length > 0 ? "whole" : "needs-value"
+    case "at-least":
+      return r.low === null ? "needs-value" : "whole"
+    case "at-most":
+      return r.high === null ? "needs-value" : "whole"
+    case "between":
+      if (r.low === null || r.high === null) return "needs-value"
+      return r.low > r.high ? "cannot-be-true" : "whole"
+  }
+}
+
+const row = (
+  fact: string,
+  comparison: Comparison,
+  values: readonly string[] = [],
+  low: number | string | null = null,
+  high: number | string | null = null,
+  inAnyGroup = false
+): FilterRow => ({
+  fact,
+  comparison,
+  values,
+  low,
+  high,
+  inAnyGroup,
+  from: "person",
+})
+
+/**
+ * The rows a set of criteria asks for: today's filters as rows, then the
+ * rows built one by one. A row that cannot apply is left out.
+ */
+function rowsOf(criteria: SectionCriteria): FilterRow[] {
+  const rows: FilterRow[] = []
+  const anyOf = (fact: string, values: readonly string[]) => {
+    if (values.length > 0) rows.push(row(fact, "any-of", values))
+  }
+  // One end of a range is "at least" or "at most"; both are "between".
+  const range = (
+    fact: string,
+    low: number | string | null,
+    high: number | string | null
+  ) => {
+    if (low !== null || high !== null)
+      rows.push(row(fact, "between", [], low, high))
+  }
+  if (criteria.status !== "all")
+    rows.push(row("section_status", "is", [criteria.status]))
+  if (criteria.needsDecision) rows.push(row("*", "proposal-waiting"))
+  for (const attribute of criteria.unknownIn)
+    rows.push(row(attribute, "unknown", [], null, null, true))
+  anyOf("owner", criteria.companies)
+  range("build_date", criteria.builtFrom, criteria.builtTo)
+  range("added", criteria.addedFrom, criteria.addedTo)
+  anyOf("first_seen", criteria.firstSeenEditions)
+  range("length", criteria.lengthFrom, criteria.lengthTo)
+  anyOf("proposed_end", criteria.proposedEnd)
+  anyOf("traced_by", criteria.tracers)
+  if (criteria.changedOnly)
+    rows.push(row("changed_since_review", "is", ["yes"]))
+  // The network's size fact (Diameter, Voltage), read through its words.
+  anyOf("size", criteria.diameters)
+  anyOf("state", criteria.states)
+  return [...rows, ...criteria.rows.filter((r) => rowState(r) === "whole")]
+}
+
+/** A claim row's name as the catalogue keys it: "Build date" is build_date. */
+const keyOfRow = (attribute: string) =>
+  attribute.toLocaleLowerCase().replaceAll(" ", "_")
+
+/** The claim row a fact names, by the row's name or the catalogue's key. */
+function claimRowOf(
   section: ListedSection,
+  fact: string,
+  criteria: SectionCriteria
+) {
+  const size = (criteria.words ?? GAS_WORDS).size
+  const wanted = fact === "size" ? size?.attribute : fact
+  return section.values.find(
+    (v) =>
+      v.attribute === wanted ||
+      keyOfRow(v.attribute) === wanted ||
+      (size !== null && fact === size.key && v.attribute === size.attribute)
+  )
+}
+
+/**
+ * What a section holds of a fact, as words to match and a number to
+ * compare. Facts Studio works out read from their own place; any other is
+ * the section's claim row.
+ */
+export function heldOf(
+  section: ListedSection,
+  fact: string,
+  criteria: SectionCriteria
+): { texts: readonly string[]; num: number | string | null } {
+  const texts = (t: readonly string[]) => ({ texts: t, num: null })
+  switch (fact) {
+    case "section_status":
+      return texts([sectionStatus(section, criteria.rule)])
+    case "owner":
+      return texts(companiesOf(section, criteria.owners))
+    case "added":
+      return { texts: [], num: section.addedAt ?? null }
+    case "first_seen": {
+      // A section no sheet is cited for is first shown by none.
+      const first = firstSeenEditionId(section, criteria.editionYears)
+      return {
+        texts: first === null ? [] : [first],
+        num:
+          first === null ? null : (criteria.editionYears?.get(first) ?? null),
+      }
+    }
+    case "length":
+      return { texts: [], num: lengthKm(section) }
+    case "proposed_end":
+      return texts(section.proposedEnds.map((end) => end.kind))
+    case "traced_by":
+      // A section nobody is named for was traced by none of them.
+      return texts(tracerOf(section))
+    case "changed_since_review":
+      return texts(section.changedSinceReview ? ["yes"] : [])
+    case "state":
+      return texts(criteria.statesOf?.get(section.id) ?? [])
+    case "pipeline":
+      // A section in no pipeline is in none of them.
+      return texts(section.pipelineId === null ? [] : [section.pipelineId])
+    case "name_or_code":
+      // The table's search: a section's name and its code.
+      return texts(
+        section.name === null ? [section.code] : [section.name, section.code]
+      )
+  }
+  const own = claimRowOf(section, fact, criteria)
+  if (fact === "size" || own?.attribute === criteria.words?.size?.attribute) {
+    // An Unknown size is none of these; one of several cited is enough.
+    return { texts: diameterOf(section, criteria.words), num: own?.num ?? null }
+  }
+  return {
+    texts: own?.value ? [own.value] : [],
+    num: own?.num ?? null,
+  }
+}
+
+/** The facts `heldOf` reads from their own place, not a claim row. */
+const WORKED_OUT = new Set([
+  "section_status",
+  "owner",
+  "added",
+  "first_seen",
+  "length",
+  "proposed_end",
+  "traced_by",
+  "changed_since_review",
+  "state",
+  "pipeline",
+  "name_or_code",
+])
+
+/** Whether one row holds for a section; the lookups come with the criteria. */
+function rowHolds(
+  section: ListedSection,
+  r: FilterRow,
   criteria: SectionCriteria
 ): boolean {
-  const { unknownIn, companies, builtFrom, builtTo, addedFrom, addedTo } =
-    criteria
-  if (
-    criteria.status !== "all" &&
-    sectionStatus(section, criteria.rule) !== criteria.status
-  ) {
-    return false
+  switch (r.comparison) {
+    case "proposal-waiting":
+      return r.fact === "*"
+        ? needsDecision(section)
+        : (claimRowOf(section, r.fact, criteria)?.proposals ?? 0) > 0
+    case "unknown":
+    case "cited": {
+      // A worked-out fact is known when Studio can work it out; a claim
+      // row when it has a value. A section with no such row has neither.
+      if (WORKED_OUT.has(r.fact)) {
+        const held = heldOf(section, r.fact, criteria)
+        const known = held.texts.length > 0 || held.num !== null
+        return r.comparison === "cited" ? known : !known
+      }
+      const own = claimRowOf(section, r.fact, criteria)
+      if (!own) return false
+      return (own.value !== null) === (r.comparison === "cited")
+    }
   }
-  if (criteria.needsDecision && !needsDecision(section)) return false
-  if (
-    unknownIn.length > 0 &&
-    !section.values.some(
-      (claim) => claim.value === null && unknownIn.includes(claim.attribute)
-    )
-  ) {
-    return false
-  }
-  if (companies.length > 0) {
-    const owned = companiesOf(section, criteria.owners)
-    if (!owned.some((company) => companies.includes(company))) return false
-  }
-  if (builtFrom !== null || builtTo !== null) {
+  if (r.fact === "build_date") {
     // An Unknown build date is not in any range. "In service by 1940" is
     // 1940 or earlier: in any range that reaches back to 1940.
     const span = buildSpanOf(buildDateOf(section))
     if (span === null) return false
-    if (builtFrom !== null && span.to < builtFrom) return false
-    if (builtTo !== null && span.from > builtTo) return false
-  }
-  if (addedFrom !== null || addedTo !== null) {
-    // ISO days sort as text. A record with no added day is in no range.
-    const added = section.addedAt
-    if (!added) return false
-    if (addedFrom !== null && added < addedFrom) return false
-    if (addedTo !== null && added > addedTo) return false
-  }
-  if (criteria.firstSeenEditions.length > 0) {
-    // A section no sheet is cited for is first shown by none.
-    const first = firstSeenEditionId(section, criteria.editionYears)
-    if (first === null || !criteria.firstSeenEditions.includes(first))
-      return false
-  }
-  if (criteria.lengthFrom !== null || criteria.lengthTo !== null) {
-    const km = lengthKm(section)
-    if (criteria.lengthFrom !== null && km < criteria.lengthFrom) return false
-    if (criteria.lengthTo !== null && km > criteria.lengthTo) return false
-  }
-  if (
-    criteria.proposedEnd.length > 0 &&
-    !section.proposedEnds.some((end) => criteria.proposedEnd.includes(end.kind))
-  ) {
-    return false
-  }
-  if (
-    criteria.tracers.length > 0 &&
-    // A section nobody is named for was traced by none of them.
-    !tracerOf(section).some((id) => criteria.tracers.includes(id))
-  ) {
-    return false
-  }
-  if (criteria.changedOnly && !section.changedSinceReview) return false
-  if (criteria.diameters.length > 0) {
-    // An Unknown diameter is none of these; one of several cited is enough.
-    if (
-      !diameterOf(section, criteria.words).some((d) =>
-        criteria.diameters.includes(d)
-      )
+    const low = r.comparison === "at-most" ? null : r.low
+    const high = r.comparison === "at-least" ? null : r.high
+    return (
+      (low === null || span.to >= Number(low)) &&
+      (high === null || span.from <= Number(high))
     )
-      return false
   }
-  if (criteria.states.length > 0) {
-    const through = criteria.statesOf?.get(section.id) ?? []
-    if (!through.some((state) => criteria.states.includes(state))) return false
+  const held = heldOf(section, r.fact, criteria)
+  const lower = (t: string) => t.toLocaleLowerCase()
+  switch (r.comparison) {
+    case "is":
+    case "any-of":
+      return held.texts.some((t) => r.values.includes(t))
+    case "is-not":
+      return !held.texts.some((t) => r.values.includes(t))
+    case "contains":
+      return held.texts.some((t) =>
+        r.values.some((v) => lower(t).includes(lower(v.trim())))
+      )
+    case "between":
+    case "at-least":
+    case "at-most": {
+      // ISO days sort as text. Nothing held is in no range.
+      if (held.num === null) return false
+      const low = r.comparison === "at-most" ? null : r.low
+      const high = r.comparison === "at-least" ? null : r.high
+      return (
+        (low === null || held.num >= low) && (high === null || held.num <= high)
+      )
+    }
   }
-  return true
+}
+
+/** One section against every row of the criteria at once. */
+export function sectionMatches(
+  section: ListedSection,
+  criteria: SectionCriteria
+): boolean {
+  const rows = rowsOf(criteria)
+  const group = rows.filter((r) => r.inAnyGroup)
+  return (
+    rows.every((r) => r.inAnyGroup || rowHolds(section, r, criteria)) &&
+    (group.length === 0 || group.some((r) => rowHolds(section, r, criteria)))
+  )
 }
 
 /**
@@ -1239,17 +1439,7 @@ export function inView(summary: PipelineSummary, view: Bounds | null): boolean {
   )
 }
 
-export function visiblePipelines(
-  summaries: PipelineSummary[],
-  filters: { view: Bounds | null } & Partial<SectionCriteria>
-): PipelineSummary[] {
-  const criteria = { ...NO_CRITERIA, ...filters }
-  return summaries.filter(
-    (s) => matchesCriteria(s, criteria) && inView(s, filters.view)
-  )
-}
-
-export type SearchMatch =
+type SearchMatch =
   | { kind: "pipeline"; sections: number }
   | { kind: "section"; sectionId: string; name: string; code: string | null }
   | { kind: "sections"; count: number }
@@ -1257,7 +1447,7 @@ export type SearchMatch =
   | { kind: "unknown"; attributes: string[]; sections: number }
 
 /** One section a search found, and why when it was not its own name. */
-export interface SectionMatch {
+interface SectionMatch {
   sectionId: string
   /** The section's name, or its code when it has none. */
   name: string
@@ -1267,7 +1457,7 @@ export interface SectionMatch {
   reason: string | null
 }
 
-export interface SearchHit {
+interface SearchHit {
   summary: PipelineSummary
   matches: SearchMatch[]
   /** Every section that matched, in the pipeline's order. */

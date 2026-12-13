@@ -1,46 +1,40 @@
 import { createContext, use } from "react"
 
-import type { LeftPanel } from "./studio-store"
-
 /*
- * Which left panel is showing, and whether the side panels are open at all.
- * It is React state (not the store) so the switch can run inside a transition
- * and animate.
+ * The side regions of the screen, each opened and closed on its own: the
+ * Agent at the far left, the list, and the right panel (Details). The map
+ * and the table are the centre and always there. It is React state (not the
+ * store) so a change can run inside a transition and animate.
  */
-interface LeftPanelValue {
-  panel: LeftPanel
+export type Region = "agent" | "list" | "right"
+
+interface RegionsValue {
+  /** What the person left open. On a narrow screen not all of it shows. */
+  open: Readonly<Record<Region, boolean>>
   /**
-   * False when the person has hidden the side panels. It covers both: the
-   * left panel and the properties on the right. The rail stays.
+   * What shows now. On a narrow screen only one side region shows: the one
+   * asked for last, or the right panel after a new selection. Use it, not
+   * `open`, to know if the person can see a region.
    */
-  open: boolean
-  /** Show this panel, bringing the side panels back if they are hidden. */
-  openPanel: (panel: LeftPanel) => void
-  /** The rail: the open panel's own item hides the side panels. */
-  togglePanel: (panel: LeftPanel) => void
-  /** Show or hide both side panels, keeping the panel that was open. */
-  toggleOpen: () => void
+  shown: Readonly<Record<Region, boolean>>
+  /** Opens a region and brings it in front. */
+  show: (region: Region) => void
+  /** Closes a region that shows; opens one that does not, in front. */
+  toggle: (region: Region) => void
+  /** Opens and closes each region as given: the tour puts back what it moved. */
+  restore: (open: Readonly<Record<Region, boolean>>) => void
   /**
-   * Whether the left panel shows now. On a narrow screen only one side panel
-   * shows: the one asked for last, the left one or a new selection (plan 008,
-   * 4.5). Use it, not `open`, to know if the person can see the panel.
-   */
-  shown: boolean
-  /** Whether the properties on the right show now (something is selected). */
-  rightShown: boolean
-  /**
-   * The left panel changed the selection and stays in front: a tick, Space
-   * or a range in the list builds a selection; it does not swap panels.
+   * The list changed the selection and stays in front: a tick, Space or a
+   * range in the list builds a selection; it does not swap regions.
    */
   keep: () => void
 }
 
-export const LeftPanelContext = createContext<LeftPanelValue | null>(null)
+export const RegionsContext = createContext<RegionsValue | null>(null)
 
-export function useLeftPanel(): LeftPanelValue {
-  const value = use(LeftPanelContext)
-  if (!value) {
-    throw new Error("useLeftPanel must be used inside the Studio screen")
-  }
+export function useRegions(): RegionsValue {
+  const value = use(RegionsContext)
+  if (!value)
+    throw new Error("useRegions must be used inside the Studio screen")
   return value
 }

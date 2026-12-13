@@ -14,7 +14,7 @@ import { AgentCards, CardQuestion, type AgentCardsValue } from "./agent-cards"
 import { AgentStatementView } from "./agent-statement"
 
 /*
- * A change asked for in words, as a card (Figma section 28): nothing changes
+ * A change asked for in words, as a waiting row (redesign Figma WaitingRow): nothing changes
  * until Approve, which makes it as the menu would; a card no longer true is
  * out of date and writes nothing. On the invented test network: North line
  * (p-1) holds s-1 and s-2, South line (p-2) holds s-3; s-4, "Unnamed
@@ -91,6 +91,8 @@ async function show(
 
 const probe = () => screen.getByRole("status", { name: "Probe" })
 const card = () => screen.getByRole("article", { name: /North line|diameter/ })
+/** The done line that takes the row's place. */
+const line = (text: RegExp | string) => screen.findByText(text)
 
 beforeEach(() => {
   act(() => useStudio.setState({ selection: new Set(), editing: null }))
@@ -100,16 +102,18 @@ describe("a change card", () => {
   it("says what will be written, and changes nothing before Approve", async () => {
     await show(offer({}))
     const it = within(card())
-    expect(it.getByText("Your change. Made when you approve.")).toBeVisible()
-    expect(it.getByText("Unnamed section")).toBeVisible()
-    expect(it.getByText("North line · P-001")).toBeVisible()
+    expect(it.getByText("Unnamed section · North line · P-001")).toBeVisible()
+    expect(it.getByRole("button", { name: "Approve" })).toBeVisible()
     expect(probe()).toHaveTextContent("s-4 in none")
   })
 
   it("makes the change on Approve, as the menu would, and says it is done", async () => {
     const { user, value } = await show(offer({}))
     await user.click(screen.getByRole("button", { name: "Approve" }))
-    expect(await within(card()).findByRole("status")).toHaveTextContent("Done")
+    expect(
+      await line(/^Unnamed section is in North line\. By you, /)
+    ).toBeVisible()
+    expect(screen.getByText("Saved")).toBeVisible()
     expect(probe()).toHaveTextContent("s-4 in North line")
     expect(value.report).toHaveBeenCalledWith(
       "offer-1",
@@ -128,17 +132,21 @@ describe("a change card", () => {
       })
     )
     await user.click(screen.getByRole("button", { name: "Approve" }))
-    await within(card()).findByRole("status")
+    await screen.findByRole("button", { name: "Look again" })
     expect(probe()).toHaveTextContent("s-3 in South line")
     expect(value.report).toHaveBeenCalledWith(
       "offer-1",
       "out_of_date",
       "Dale to Elm was moved to South line after this was offered."
     )
-    expect(within(card()).getByRole("status")).toHaveTextContent(
-      "Out of date. Nothing was changed."
-    )
-    await user.click(screen.getByRole("button", { name: "Ask again" }))
+    expect(card()).toHaveAttribute("data-state", "out-of-date")
+    expect(
+      within(card()).getByText(
+        "Dale to Elm was moved to South line after this was offered."
+      )
+    ).toBeVisible()
+    expect(within(card()).queryByRole("button", { name: /Approve/ })).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Look again" }))
     expect(value.ask).toHaveBeenCalledWith(
       expect.objectContaining({ words: "Add this to North line" })
     )
@@ -148,7 +156,12 @@ describe("a change card", () => {
     const { user, value } = await show(offer({}))
     await user.click(screen.getByRole("button", { name: "Decline" }))
     expect(value.report).toHaveBeenCalledWith("offer-1", "declined", undefined)
-    expect(within(card()).getByRole("status")).toHaveTextContent("Declined")
+    expect(
+      screen.getByText(
+        "Declined · Add Unnamed section to North line. Nothing was changed."
+      )
+    ).toBeVisible()
+    expect(screen.queryByRole("article")).toBeNull()
     expect(probe()).toHaveTextContent("s-4 in none")
   })
 
@@ -163,9 +176,11 @@ describe("a change card", () => {
         }),
       })
     )
-    expect(within(card()).getByRole("status")).toHaveTextContent(
-      "By you, 23 Nov 2026, 14:02."
-    )
+    expect(
+      screen.getByText(
+        "Unnamed section is in North line. By you, 23 Nov 2026, 14:02."
+      )
+    ).toBeVisible()
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull()
     await user.click(screen.getByRole("button", { name: "Show on map" }))
     expect([...useStudio.getState().selection]).toEqual(["s-4"])
@@ -180,7 +195,7 @@ describe("a change card", () => {
   it("names the note the Agent wrote", async () => {
     await show(offer({ note: "Dale to Elm is already in North line." }))
     expect(
-      within(card()).getByText("Dale to Elm is already in North line.")
+      within(card()).getByText(/Dale to Elm is already in North line\./)
     ).toBeVisible()
   })
 })
@@ -198,23 +213,10 @@ describe("an edit card", () => {
   it("saves the typed value as the Edit window does", async () => {
     const { user } = await show(edit)
     expect(
-      within(card()).getByText(
-        "Your edit. Saved as yours, as the Edit window does."
-      )
+      within(card()).getByText(/Diameter: 16 in · Entered by hand/)
     ).toBeVisible()
-    expect(within(card()).getByText("Entered by hand")).toBeVisible()
     await user.click(screen.getByRole("button", { name: "Approve" }))
     await waitFor(() => expect(probe()).toHaveTextContent("s-4 diameter 16 in"))
-  })
-
-  it("opens the Edit window filled in, for a change before saving", async () => {
-    const { user } = await show(edit)
-    await user.click(screen.getByRole("button", { name: "Open in Edit" }))
-    expect(useStudio.getState().editing).toEqual({
-      kind: "edit-sections",
-      sectionIds: ["s-4"],
-      prefill: { Diameter: "16 in" },
-    })
   })
 })
 
@@ -232,9 +234,7 @@ describe("the check just before the write (found in review)", () => {
     }
     const { user, value } = await show(offer({}), cards(), async () => moved())
     await user.click(screen.getByRole("button", { name: "Approve" }))
-    expect(await within(card()).findByRole("status")).toHaveTextContent(
-      "Out of date. Nothing was changed."
-    )
+    await screen.findByRole("button", { name: "Look again" })
     expect(value.report).toHaveBeenCalledWith(
       "offer-1",
       "out_of_date",
@@ -245,9 +245,10 @@ describe("the check just before the write (found in review)", () => {
   it("writes nothing when the data could not be read again", async () => {
     const { user, value } = await show(offer({}), cards(), async () => null)
     await user.click(screen.getByRole("button", { name: "Approve" }))
-    expect(await within(card()).findByRole("status")).toHaveTextContent(
-      "Couldn't save. Nothing was changed."
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't save. Nothing was changed. Studio could not read the data again"
     )
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible()
     expect(value.report).toHaveBeenCalledWith(
       "offer-1",
       "failed",

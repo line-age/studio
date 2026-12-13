@@ -1,187 +1,97 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import type { ComponentProps } from "react"
 import { expect, fn } from "storybook/test"
 
-import { controlled } from "@/test/controlled"
+import { Icon } from "@/components/icons/icon"
+import { IconButton } from "@/components/icon-button"
+import { StatusWord } from "@/components/status-word"
 
-import { Badge } from "./ui/badge"
-import { ListCell } from "./list-cell"
 import { PipelineRow } from "./pipeline-row"
-import { StatusBadge } from "./status-badge"
-import { StatusLabel } from "./status-label"
-import { StatusShareBar } from "./status-share-bar"
 
-/**
- * One row of the left list (Figma `PipelineRow`, `61:185`): a pipeline, or a
- * group of sections in no pipeline. A flush row with a divider; its sections
- * are listed on the right, never under it.
- */
+const actions = (
+  <>
+    <IconButton label="Zoom to" className="size-6">
+      <Icon name="focus" className="size-3.75" />
+    </IconButton>
+    <IconButton label="Hide on map" className="size-6">
+      <Icon name="eye-off" className="size-3.75" />
+    </IconButton>
+    <IconButton label="More for Castell lateral" className="size-6">
+      <Icon name="more" className="size-3.75" />
+    </IconButton>
+  </>
+)
+
+/** One pipeline in the left list (Figma PipelineRow, `4:172`). */
 const meta = {
-  title: "Parts/PipelineRow",
+  title: "Studio/List/PipelineRow",
   component: PipelineRow,
   args: {
-    role: "treeitem",
-    "aria-level": 1,
-    "aria-selected": false,
-    name: "North line",
-    progress: "4/6 done",
-    checkLabel: "Select North line",
+    name: "Castell lateral",
+    count: 5,
+    onClick: fn(),
+    actions,
   },
-  decorators: [
-    (Story) => (
-      <div role="tree" aria-label="Pipelines">
-        <Story />
-      </div>
-    ),
-  ],
 } satisfies Meta<typeof PipelineRow>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A pipeline with its progress. */
+/** At rest: the line, the name, the count. */
 export const Default: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("treeitem")).toHaveTextContent(
-      "North line4/6 done"
+  play: async ({ canvas, args, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: /Castell lateral/ })
     )
+    await expect(args.onClick).toHaveBeenCalled()
   },
 }
 
-/** Selected: the light blue row and its tick. */
-export const Selected: Story = {
-  args: { selected: true, "aria-selected": true },
-}
-
-/** Some of its sections selected: the box shows a dash. */
-export const PartlySelected: Story = {
-  name: "Partly selected",
-  args: { selected: true, "aria-selected": true, checked: "indeterminate" },
-}
-
-/** Reached by ticking the box: the row is added to the selection. */
-export const Ticked: Story = {
-  args: { onCheck: fn() },
-  decorators: [
-    controlled<ComponentProps<typeof PipelineRow>>("onCheck", (current) => ({
-      selected: !current.selected,
-      "aria-selected": !current.selected,
-    })),
-  ],
-  play: async ({ canvas, userEvent, args }) => {
-    const box = canvas.getByRole("checkbox", { name: "Select North line" })
-    await userEvent.click(box)
-    await expect(args.onCheck).toHaveBeenCalledOnce()
-    await expect(box).toBeChecked()
+/** Focus in the row: its actions take the count's place, each named. */
+export const Focused: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab()
+    await expect(canvas.getByRole("button", { name: "Zoom to" })).toBeVisible()
+    await expect(canvas.getByText("5")).not.toBeVisible()
   },
 }
 
-/** The row does not open: a pipeline's own claims are in the right panel (B6). */
-export const NoChevron: Story = {
-  name: "No chevron",
+/** The set the centre shows: on the blue tint, the name strong. */
+export const Current: Story = {
+  args: { name: "Harlow to Dunmere trunk", current: true },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("button", { name: /Claims/ })).toBeNull()
+    await expect(
+      canvas.getByRole("button", { name: /Harlow to Dunmere trunk/ })
+    ).toHaveAttribute("aria-current", "true")
   },
 }
 
-/** No source names it: the orange Unknown name, its code beside it, so two such rows differ. */
+/** No source names it: the Unknown mark in the name's place. */
 export const UnknownName: Story = {
   name: "Unknown name",
   args: {
-    name: (
-      <span className="flex min-w-0 items-baseline gap-1.5">
-        <StatusLabel status="unknown">Unknown name</StatusLabel>
-        <span className="truncate type-ui-mono-xs text-muted-foreground">
-          P-0031
-        </span>
-      </span>
-    ),
-    checkLabel: "Select P-0031",
+    name: <StatusWord kind="unknown">Unknown name</StatusWord>,
+    count: 2,
   },
 }
 
-/**
- * Selected, with state colours on the fill: Unknown, the code and the
- * progress all stay at AA, which axe checks (plan 008, 4.1).
- */
-export const SelectedUnknownName: Story = {
-  name: "Selected, unknown name",
-  args: { ...UnknownName.args, selected: true, "aria-selected": true },
-}
-
-/** A selected pipeline that is cited throughout, its word in green. */
-export const SelectedCited: Story = {
-  name: "Selected, cited",
-  args: {
-    selected: true,
-    "aria-selected": true,
-    status: <StatusLabel status="cited">Cited</StatusLabel>,
-  },
-}
-
-/** Proposed by a tool: the purple word and the best score. */
-export const Proposed: Story = {
-  args: {
-    name: "Calder line",
-    progress: "0.82",
-    status: <Badge variant="ai">Proposed</Badge>,
-  },
-}
-
-/** Sections in no pipeline, grouped by the edition first to show them. */
-export const FirstShownGroup: Story = {
-  name: "First shown group",
-  args: { name: "1929 edition", progress: "14 sections" },
-}
-
-/** A long name is cut; its full text is in the title. */
-export const LongNameCut: Story = {
-  name: "Long name cut",
-  args: {
-    name: "Wexley Junction to Adair Compressor Station No. 4 Extension",
-  },
+/** Hidden on the map: a crossed eye and a grey name; it stays in the list. */
+export const Hidden: Story = {
+  args: { name: "Orrin field gathering", count: 7, hidden: true },
+  // Token question for Figma: the redesign's text/off is under 3:1 on white.
+  parameters: { a11y: { test: "todo" } },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByTitle(
-        "Wexley Junction to Adair Compressor Station No. 4 Extension"
-      )
+      canvas.getByRole("img", { name: "Hidden on the map" })
     ).toBeVisible()
   },
 }
 
-/** Widened to a table: cells, then the split by status and its word. */
-export const AsATableRow: Story = {
-  name: "As a table row",
-  // Token question for Figma: the In progress badge is 4.32:1, under AA 4.5.
-  parameters: { width: "fit", a11y: { test: "todo" } },
-  args: {
-    className: "w-200",
-    cells: (
-      <>
-        <ListCell column="code" className="type-ui-mono-xs">
-          P-0012
-        </ListCell>
-        <ListCell column="sections">6</ListCell>
-        <ListCell column="attribute">
-          <StatusLabel status="unknown">2 Unknown</StatusLabel>
-        </ListCell>
-      </>
-    ),
-    progress: <ListCell column="progress">4/6 done</ListCell>,
-    statusWide: true,
-    status: (
-      <>
-        <StatusShareBar
-          className="w-24"
-          counts={{
-            "not-started": 1,
-            "in-progress": 1,
-            sufficient: 0,
-            done: 4,
-          }}
-        />
-        <StatusBadge status="in-progress" />
-      </>
-    ),
+/** Given a colour on the map: a small circle of it before the name. */
+export const Coloured: Story = {
+  args: { name: "Harlow lateral", colour: "#0d9488" },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: /Harlow lateral/ })
+    ).toBeVisible()
   },
 }

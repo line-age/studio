@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils"
  */
 
 /** Whose it is: the dot's colour. Grey once nothing more can happen to it. */
-export type DecisionBy = "you" | "agent" | "closed"
+type DecisionBy = "you" | "agent" | "closed"
 
 const DOT: Record<DecisionBy, string> = {
   you: "bg-primary",
@@ -231,7 +231,7 @@ export function DecisionCardProgress({
 }
 
 /** What came of a press, with its word and colour. */
-export type DecisionTone =
+type DecisionTone =
   "done" | "failed" | "out-of-date" | "closed" | "proposed" | "waiting"
 
 const TONE: Record<
@@ -324,7 +324,7 @@ export function DecisionCardLink({
   children: ReactNode
 }) {
   const className =
-    "rounded-sm type-ui-xs-medium text-link underline-offset-2 outline-none hover:underline focus-visible:shadow-focus-ring"
+    "rounded-sm type-ui-xs-medium text-link underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
   if (href)
     return (
       <a href={href} target="_blank" rel="noreferrer" className={className}>

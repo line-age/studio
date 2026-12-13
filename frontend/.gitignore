@@ -34,3 +34,6 @@ e2e/.results/
 .vitest-attachments/
 .vitest/
 
+
+# A Figma tool cache written beside the work; not part of the app.
+.figma-cache/

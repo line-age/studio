@@ -55,9 +55,9 @@ describe("an edit the Agent prepared", () => {
     ).toBeInTheDocument()
     expect(screen.getByText(NOTE)).toBeInTheDocument()
     await userEvent.click(
-      screen.getByRole("button", { name: "Open the Edit window" })
+      screen.getByRole("button", { name: "Fill in the edit" })
     )
-    // The form itself is tested in edit-sections-dialog.test.tsx: here, what it is opened with.
+    // The row itself is tested in changing-pipelines.test.tsx: here, what it is opened with.
     expect(useStudio.getState().editing).toEqual({
       kind: "edit-sections",
       sectionIds: ["s-2"],
@@ -75,11 +75,11 @@ describe("an edit the Agent prepared", () => {
         value: "20 in",
       })
     )
-    const button = screen.getByRole("button", { name: "Open the Edit window" })
+    const button = screen.getByRole("button", { name: "Fill in the edit" })
     await user.click(button)
     useStudio.setState({ editing: null })
     expect(
-      screen.getByRole("button", { name: "Open the Edit window" })
+      screen.getByRole("button", { name: "Fill in the edit" })
     ).toBeInTheDocument()
   })
 
@@ -106,7 +106,7 @@ describe("an edit the Agent prepared", () => {
       })
     )
     expect(
-      screen.getByRole("button", { name: "Open the Edit window" })
+      screen.getByRole("button", { name: "Fill in the edit" })
     ).toBeInTheDocument()
   })
 
@@ -120,9 +120,7 @@ describe("an edit the Agent prepared", () => {
         value: "Alder Gas Co.",
       })
     )
-    await user.click(
-      screen.getByRole("button", { name: "Open the Edit window" })
-    )
+    await user.click(screen.getByRole("button", { name: "Fill in the edit" }))
     expect(useStudio.getState().editing).toEqual({
       kind: "edit-pipeline",
       pipelineId: "p-1",
@@ -150,7 +148,7 @@ describe("an edit the Agent prepared", () => {
       })
     )
     expect(
-      screen.getByRole("button", { name: "Open the Edit window" })
+      screen.getByRole("button", { name: "Fill in the edit" })
     ).toBeInTheDocument()
   })
 })

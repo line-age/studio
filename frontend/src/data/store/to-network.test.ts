@@ -638,6 +638,7 @@ describe("a row: what holds now", () => {
     expect(row("Diameter")).toEqual({
       attribute: "Diameter",
       value: "8 in",
+      conflict: true,
       proposals: 1,
       notice:
         "Sources disagree: 8 in and 10 in. A section has one size for its whole life.",
@@ -787,5 +788,85 @@ describe("a section's links to other sections", () => {
       link("l7", ID_A, ID_B, "parallel_to"),
     ]
     expect(linksOf(ID_A, links)).toEqual([])
+  })
+})
+
+describe("a quantity's number", () => {
+  /** Ash to Oak with only these diameter claims, cited and accepted. */
+  const withDiameters = (...claims: ReturnType<typeof factClaim>[]) => {
+    const features = factFeatures()
+    features[0].claims = [
+      ...features[0].claims.filter((c) => c.attribute_key !== "diameter"),
+      ...claims,
+    ]
+    return features
+  }
+  const diameterOf = (
+    features: ReturnType<typeof factFeatures>,
+    rows = rowsFor(features)
+  ) =>
+    toNetwork("Fact test network", rows, features).sections[0].values.find(
+      (v) => v.attribute === "Diameter"
+    )!
+
+  it("gives a diameter in millimetres as inches, its words as written", () => {
+    const features = withDiameters(
+      factClaim("d-mm", "diameter", { value_num: 254, value_unit: "mm" })
+    )
+    expect(diameterOf(features)).toMatchObject({ value: "254 mm", num: 10 })
+  })
+
+  it("gives no number while two sizes disagree, and says so", () => {
+    const row = diameterOf(factFeatures())
+    expect(row.conflict).toBe(true)
+    expect(row.num).toBeUndefined()
+  })
+
+  it("leaves an Unknown diameter Unknown: no number, never 0", () => {
+    const row = diameterOf(withDiameters())
+    expect(row.value).toBeNull()
+    expect(row).not.toHaveProperty("num")
+    expect(row).not.toHaveProperty("conflict")
+  })
+
+  it("takes store's kept diameter over its own reading of the claims", () => {
+    const features = withDiameters(
+      factClaim("d-in", "diameter", { value_num: 12, value_unit: "in" })
+    )
+    const rows = rowsFor(features).map((r) => ({ ...r, diameter: 12.5 }))
+    expect(diameterOf(features, rows)).toMatchObject({
+      value: "12 in",
+      num: 12.5,
+    })
+  })
+
+  it("takes store's word that the sizes disagree, with no number", () => {
+    const features = withDiameters(
+      factClaim("d-in", "diameter", { value_num: 12, value_unit: "in" })
+    )
+    const rows = rowsFor(features).map((r) => ({
+      ...r,
+      diameter: null,
+      diameter_conflict: true,
+    }))
+    const row = diameterOf(features, rows)
+    expect(row.conflict).toBe(true)
+    expect(row).not.toHaveProperty("num")
+  })
+
+  it("reads the claims when store keeps no diameter of its own", () => {
+    const features = withDiameters(
+      factClaim("d-in", "diameter", { value_num: 12, value_unit: "in" })
+    )
+    expect(diameterOf(features)).toMatchObject({ num: 12 })
+  })
+
+  it("gives the opened section the same number as its row", () => {
+    const features = withDiameters(
+      factClaim("d-mm", "diameter", { value_num: 254, value_unit: "mm" })
+    )
+    const section = toNetwork("Fact test network", rowsFor(features), features)
+      .sections[0]
+    expect(claimValues(section.claims!)).toEqual(section.values)
   })
 })

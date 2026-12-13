@@ -1,15 +1,6 @@
-import { Fragment } from "react"
-
-import { AppMark } from "@/components/app-mark"
+import { AppMarkTile } from "@/components/app-mark-tile"
 import { Icon } from "@/components/icons/icon"
-import { TopbarButton } from "@/components/topbar-button"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
+import { IconButton } from "@/components/icon-button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,13 +18,12 @@ import { AccountMenu } from "./account/account-menu"
 import { HELP_BUTTON_ID } from "./help/help-store"
 
 /*
- * The dark bar across the top: the app name, the network in force (a select:
- * NetworkSelect), where the person is, and Help. Settings is gone: nothing a person sets may change what others see. The menu, Undo, Redo, Export and "Review changes" are in the
- * design but hidden until there is something behind them (the owner,
- * 2026-11-13; this replaces showing them as designed). Each comes back with
- * its feature. Help is a menu (the owner, 2026-11-13): take the tour, ask
- * the Agent, or read the help topics. Stock shadcn, not in Figma yet. Last on
- * the right, who is signed in and Sign out (AccountMenu, Figma section 19).
+ * The dark bar across the top (Figma TopBar, `4:97`): the app's tile, the
+ * Agent button, the network in force, then who is using Studio (the
+ * Avatar, on every data source) and Help. The
+ * trail is on the bar above the map, the only trail on the screen. Help is a
+ * menu (the owner, 2026-11-13): take the tour, ask the Agent, or read the
+ * help topics.
  */
 
 /** What the Help menu offers. */
@@ -44,11 +34,6 @@ interface HelpActions {
   ask: () => void
   /** Opens the help topics and the words. */
   topics: () => void
-}
-export interface Crumb {
-  label: string
-  /** Goes back to this level. The last crumb is where the person is. */
-  onClick?: () => void
 }
 
 /** The network on screen and the ones a person can switch to. */
@@ -62,12 +47,22 @@ interface NetworkChoice {
   disabled?: boolean
 }
 
+/** The Agent button: opens and closes the Agent at the far left. */
+interface AgentToggle {
+  open: boolean
+  onToggle: () => void
+  /** The Agent is reading or searching. */
+  busy?: boolean
+  /** Something waits for the person in the Agent. */
+  waiting?: boolean
+}
+
 const nameOf = (key: string) => wordsOf({ network: key }).name
 
 /**
- * The network in force, as a select beside the app's name (Figma section 31,
- * `587:24984`). It always names the network; it lists only networks that
- * have sections, so with one it opens to that one, ticked.
+ * The network in force (Figma NetworkSelect, `4:70`). It always names the
+ * network; it lists only networks that have sections, so with one it opens
+ * to that one, ticked.
  */
 function NetworkSelect({ current, offered, onPick, disabled }: NetworkChoice) {
   const keys = offered.includes(current) ? offered : [current, ...offered]
@@ -75,17 +70,11 @@ function NetworkSelect({ current, offered, onPick, disabled }: NetworkChoice) {
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={disabled}
-        render={
-          <TopbarButton
-            aria-label={`Network: ${nameOf(current)}`}
-            // A pill: its down arrow is inside the control, so it does not read
-            // as one more arrow of the trail that follows.
-            className="h-7 gap-1 rounded-md bg-topbar-hover pr-1.5 pl-2.5 whitespace-nowrap hover:bg-topbar-pressed disabled:opacity-70"
-          />
-        }
+        aria-label={`Network: ${nameOf(current)}`}
+        className="flex h-7 items-center gap-1.5 rounded-md px-1.5 type-body-strong whitespace-nowrap text-topbar-foreground outline-none hover:bg-topbar-hover focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-70"
       >
         {nameOf(current)}
-        <Icon name="chevron-down" className="size-3.5 opacity-70" />
+        <Icon name="chevron-down" className="size-3.5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-44">
         <DropdownMenuGroup>
@@ -103,25 +92,54 @@ function NetworkSelect({ current, offered, onPick, disabled }: NetworkChoice) {
   )
 }
 
+/**
+ * The Agent button (Figma AgentButton, `4:65`): the sparkle and "Agent". It
+ * is pressed while the Agent is open. Its dot says something waits there.
+ */
+function AgentButton({ open, onToggle, busy, waiting }: AgentToggle) {
+  return (
+    <button
+      type="button"
+      aria-label={waiting ? "Agent, waiting for you" : "Agent"}
+      aria-pressed={open}
+      aria-busy={busy}
+      data-tour="agent"
+      onClick={onToggle}
+      className={cn(
+        "relative flex h-6 shrink-0 items-center gap-1.5 rounded-lg border pr-3 pl-1.75 type-body-strong text-topbar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+        open
+          ? "border-primary bg-dark-raised"
+          : "border-transparent hover:bg-topbar-hover"
+      )}
+    >
+      <Icon name="ask" className="size-3.75" />
+      Agent
+      {waiting && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-state-ai"
+        />
+      )}
+    </button>
+  )
+}
+
 export function TopBar({
   networkName,
   networks,
-  trail = [],
-  onRoot,
+  agent,
   help,
 }: {
   networkName?: string
   /** The network select. Without it the bar names no network. */
   networks?: NetworkChoice
-  /** The selected pipeline, then the selected section. */
-  trail?: Crumb[]
-  /** Clears the selection: what the app name does when there is a trail. */
-  onRoot?: () => void
+  /** The Agent button. Without it, while the screen loads, none shows. */
+  agent?: AgentToggle
   /** What Help offers. Without it the button is shown and does nothing. */
   help?: HelpActions
 }) {
   return (
-    <header className="flex h-topbar shrink-0 items-center justify-between bg-topbar px-3 text-topbar-foreground">
+    <header className="flex h-topbar shrink-0 items-center gap-2 bg-topbar px-3 text-topbar-foreground">
       <a
         href="#map"
         className="sr-only rounded-lg bg-background px-2.5 py-1.5 type-ui-sm-medium text-foreground focus-visible:not-sr-only focus-visible:absolute focus-visible:top-1 focus-visible:left-1 focus-visible:z-50"
@@ -131,109 +149,60 @@ export function TopBar({
       <h1 className="sr-only">
         Lineage Studio{networkName ? `: ${networkName}` : ""}
       </h1>
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-          <AppMark className="size-full" />
-        </span>
-        <Breadcrumb className="min-w-0 px-2">
-          <BreadcrumbList className="flex-nowrap type-ui-sm text-topbar-foreground">
-            {/* With something selected, the app name steps back to nothing. */}
-            <BreadcrumbItem>
-              {trail.length > 0 && onRoot ? (
-                <button
-                  type="button"
-                  onClick={onRoot}
-                  className="rounded-sm whitespace-nowrap opacity-70 transition-opacity duration-100 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
-                >
-                  Lineage Studio
-                </button>
-              ) : (
-                // With a network named after it, the app's name is the step
-                // before where the person is.
-                <BreadcrumbPage
-                  className={cn(
-                    "whitespace-nowrap text-topbar-foreground",
-                    networks && "opacity-70"
-                  )}
-                >
-                  Lineage Studio
-                </BreadcrumbPage>
-              )}
-            </BreadcrumbItem>
-            {networks && (
-              <>
-                {/* A rule, not an arrow: the network is a control beside
-                    the app's name, and the trail starts after it (the
-                    owner, 2026-11-29). */}
-                <li
-                  role="presentation"
-                  aria-hidden="true"
-                  className="h-4 w-px shrink-0 bg-topbar-foreground/30"
+      <AppMarkTile />
+      {agent && <AgentButton {...agent} />}
+      {networks && (
+        <>
+          <span
+            aria-hidden="true"
+            className="h-full w-0.5 shrink-0 bg-dark-raised"
+          />
+          <NetworkSelect {...networks} />
+        </>
+      )}
+      <span className="flex-1" />
+      {/* One area of the Help tour. */}
+      <div data-tour="help" className="flex items-center">
+        {help ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <IconButton
+                  id={HELP_BUTTON_ID}
+                  label="Help"
+                  className="text-topbar-foreground hover:bg-topbar-hover hover:text-topbar-foreground aria-expanded:bg-topbar-pressed aria-expanded:text-topbar-foreground"
                 />
-                <BreadcrumbItem>
-                  <NetworkSelect {...networks} />
-                </BreadcrumbItem>
-              </>
-            )}
-            {trail.map((crumb, i) => {
-              const last = i === trail.length - 1
-              return (
-                <Fragment key={i}>
-                  <BreadcrumbSeparator>
-                    <Icon name="chevron-right" className="size-3.5" />
-                  </BreadcrumbSeparator>
-                  <BreadcrumbItem className="min-w-0">
-                    {last || !crumb.onClick ? (
-                      <BreadcrumbPage className="truncate text-topbar-foreground">
-                        {crumb.label}
-                      </BreadcrumbPage>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={crumb.onClick}
-                        className="truncate rounded-sm opacity-70 transition-opacity duration-100 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
-                      >
-                        {crumb.label}
-                      </button>
-                    )}
-                  </BreadcrumbItem>
-                </Fragment>
-              )
-            })}
-          </BreadcrumbList>
-        </Breadcrumb>
+              }
+            >
+              <Icon name="help" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-48">
+              <DropdownMenuItem onClick={help.tour}>
+                <Icon name="tour" />
+                Take the tour
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={help.ask}>
+                <Icon name="ask" />
+                Ask
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={help.topics}>
+                <Icon name="help" />
+                Help topics
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <IconButton
+            id={HELP_BUTTON_ID}
+            label="Help"
+            className="text-topbar-foreground hover:bg-topbar-hover hover:text-topbar-foreground aria-expanded:bg-topbar-pressed aria-expanded:text-topbar-foreground"
+          >
+            <Icon name="help" />
+          </IconButton>
+        )}
       </div>
-      <div className="flex shrink-0 items-center gap-0.5">
-        {/* One area of the Help tour. */}
-        <div data-tour="help" className="flex items-center gap-0.5">
-          {help ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={<TopbarButton id={HELP_BUTTON_ID} />}
-              >
-                Help
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-48">
-                <DropdownMenuItem onClick={help.tour}>
-                  <Icon name="tour" />
-                  Take the tour
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={help.ask}>
-                  <Icon name="ask" />
-                  Ask the Agent
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={help.topics}>
-                  <Icon name="help" />
-                  Help topics
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <TopbarButton id={HELP_BUTTON_ID}>Help</TopbarButton>
-          )}
-        </div>
-        <AccountMenu />
-      </div>
+      {/* Who is using Studio, at the far right (the owner, 2026-12-13). */}
+      <AccountMenu />
     </header>
   )
 }

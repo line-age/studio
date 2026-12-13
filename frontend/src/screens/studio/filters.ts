@@ -41,6 +41,7 @@ export type FilterState = Pick<
   | "lengthTo"
   | "proposedEnd"
   | "diameters"
+  | "rows"
 >
 
 /** What a chip needs to name things the state holds by id. */
@@ -276,7 +277,7 @@ export const FILTERS: readonly Filter[] = [
 ]
 
 /** On Pipelines the filters about a section on its own ask for nothing. */
-export const sectionFiltersPaused = (s: Pick<FilterState, "scope">) =>
+const sectionFiltersPaused = (s: Pick<FilterState, "scope">) =>
   s.scope === "pipelines"
 
 /** Whether a filter asks something of the list now: on, and not paused. */
@@ -290,7 +291,8 @@ export const filtersInForce = (s: FilterState) =>
 /** Every filter off: what "Clear all" behind the filter button sets. */
 export const ALL_OFF: Partial<FilterState> = Object.assign(
   {},
-  ...FILTERS.map((filter) => filter.off)
+  ...FILTERS.map((filter) => filter.off),
+  { rows: [] }
 )
 
 /**
@@ -302,7 +304,8 @@ export function filterCriteria(s: FilterState): Partial<SectionCriteria> {
     {},
     ...FILTERS.map((filter) =>
       filter.aboutSection && sectionFiltersPaused(s) ? {} : filter.criteria(s)
-    )
+    ),
+    { rows: s.rows }
   )
 }
 
@@ -326,5 +329,6 @@ export function filterState(s: FilterState): FilterState {
     lengthTo: s.lengthTo,
     proposedEnd: s.proposedEnd,
     diameters: s.diameters,
+    rows: s.rows,
   }
 }

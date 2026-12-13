@@ -51,7 +51,7 @@ export function TreeItem({
       data-selected={selected || undefined}
       data-menu-target={menuTarget || undefined}
       className={cn(
-        "group/row flex h-8 cursor-default items-center gap-2 border-b border-border-subtle px-3 transition-colors duration-100 select-none [contain-intrinsic-size:auto_32px] [content-visibility:auto] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid",
+        "group/row flex h-8 cursor-default items-center gap-2 border-b border-border-subtle px-3 transition-colors duration-100 select-none [contain-intrinsic-size:auto_32px] [content-visibility:auto] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset",
         // Muted words turn strong on a fill, to stay at AA (plan 008, 4.1).
         selected
           ? "bg-selected [--muted-foreground:var(--strong-foreground)]"

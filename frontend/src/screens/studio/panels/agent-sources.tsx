@@ -1,21 +1,9 @@
-import { useState } from "react"
-
-import { Icon } from "@/components/icons/icon"
-import {
-  Trace,
-  TraceCollapsible,
-  TraceCollapsibleContent,
-  TraceCollapsibleTrigger,
-  TraceIcon,
-  TraceLine,
-  TraceTitle,
-} from "@/components/ui/trace"
+import { DoneLine } from "@/components/done-line"
 import type { AgentAnswerRef, AgentStatement } from "@/data/agent/answer"
 
 /*
- * Every source an answer rests on, once each, folded at its end ("Used 2
- * sources", Figma section 13). Built as AI Elements' Sources, on the stock
- * Trace. A source opens the claim it was cited for.
+ * Every source an answer rests on, once each, as one done line that opens to
+ * the list ("Used 2 sources"). A source opens the claim it was cited for.
  */
 export function AgentSources({
   statements,
@@ -24,7 +12,6 @@ export function AgentSources({
   statements: readonly AgentStatement[]
   open: (ref: AgentAnswerRef) => void
 }) {
-  const [opened, setOpened] = useState(false)
   const sources = new Map<string, AgentAnswerRef>()
   for (const statement of statements)
     for (const ref of statement.refs)
@@ -32,37 +19,23 @@ export function AgentSources({
         sources.set(ref.source, ref)
   if (sources.size === 0) return null
   return (
-    <TraceCollapsible open={opened} onOpenChange={(next) => setOpened(next)}>
-      <TraceCollapsibleTrigger>
-        <TraceLine>
-          <TraceIcon>
-            <Icon name="source" />
-          </TraceIcon>
-          <TraceTitle>
-            Used {sources.size} {sources.size === 1 ? "source" : "sources"}
-          </TraceTitle>
-        </TraceLine>
-      </TraceCollapsibleTrigger>
-      <TraceCollapsibleContent>
-        <Trace role="list" aria-label="Sources">
+    <DoneLine
+      sentence={`Used ${sources.size} ${sources.size === 1 ? "source" : "sources"}`}
+      details={
+        <ul aria-label="Sources" className="flex flex-col gap-0.75 py-0.5 pl-6">
           {[...sources].map(([source, ref]) => (
-            <div key={source} role="listitem">
+            <li key={source}>
               <button
                 type="button"
                 onClick={() => open(ref)}
-                className="rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="rounded-sm text-left type-meta text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
               >
-                <TraceLine>
-                  <TraceIcon>
-                    <Icon name="source" />
-                  </TraceIcon>
-                  <TraceTitle>{source}</TraceTitle>
-                </TraceLine>
+                {source}
               </button>
-            </div>
+            </li>
           ))}
-        </Trace>
-      </TraceCollapsibleContent>
-    </TraceCollapsible>
+        </ul>
+      }
+    />
   )
 }

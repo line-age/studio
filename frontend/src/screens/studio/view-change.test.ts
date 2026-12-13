@@ -386,6 +386,7 @@ describe("the chat's filters on the screen", () => {
     states: ["Ohio"],
     lengthFrom: 10,
     firstSeenEditions: [],
+    rows: [],
   } as unknown as Parameters<typeof holds>[1]
 
   it("holds while every field it set is as it set it", () => {
@@ -395,11 +396,13 @@ describe("the chat's filters on the screen", () => {
   })
 
   it("clears only its own filters, and the switch it moved", () => {
-    expect(clearing({ states: ["Ohio"], scope: "unplaced" })).toEqual({
+    expect(
+      clearing({ states: ["Ohio"], scope: "unplaced" }, { rows: [] })
+    ).toEqual({
       states: [],
       scope: "all",
     })
-    expect(clearing({ lengthFrom: 10 })).toEqual({
+    expect(clearing({ lengthFrom: 10 }, { rows: [] })).toEqual({
       lengthFrom: null,
       lengthTo: null,
     })
@@ -415,5 +418,76 @@ describe("the chat's filters on the screen", () => {
       needsDecisionOnly: true,
     })
     expect(landing({ states: ["Ohio"] }, state)).toEqual({ states: ["Ohio"] })
+  })
+})
+
+/*
+ * Version 4: a setting carries the filter row it means. It lands as a row
+ * marked from the Agent, beside the person's own, and clearing it takes
+ * away only that row.
+ */
+describe("the Agent's filter rows", () => {
+  const owner = {
+    words: "owned by Alder Gas",
+    filter: "company" as const,
+    value: "Alder Gas",
+    fact: "owner",
+    comparison: "is" as const,
+    values: ["Alder Gas"],
+  }
+  const mine = {
+    fact: "state",
+    comparison: "any-of" as const,
+    values: ["Ohio"],
+    low: null,
+    high: null,
+    inAnyGroup: false,
+    from: "person" as const,
+  }
+  const theirs = {
+    fact: "owner",
+    comparison: "is" as const,
+    values: ["Alder Gas"],
+    low: null,
+    high: null,
+    inAnyGroup: false,
+    from: "agent" as const,
+  }
+
+  it("lands as a row from the Agent, not as the old filter", () => {
+    expect(planFilters([owner], [])).toEqual({
+      set: { rows: [theirs] },
+      none: [],
+    })
+  })
+
+  it("keeps a part the Agent kept as the old filter, or names it", () => {
+    expect(
+      planFilters(
+        [{ ...owner, kept: "Studio has no filter for a value that is known." }],
+        []
+      ).set
+    ).toEqual({ companies: ["Alder Gas"] })
+  })
+
+  it("joins the person's own rows and never replaces them", () => {
+    const state = { scope: "all", rows: [mine] } as unknown as Parameters<
+      typeof landing
+    >[1]
+    expect(landing({ rows: [theirs] }, state)).toEqual({ rows: [mine, theirs] })
+  })
+
+  it("holds while its rows are there, beside the person's", () => {
+    const state = { rows: [mine, theirs] } as unknown as Parameters<
+      typeof holds
+    >[1]
+    expect(holds({ rows: [theirs] }, state)).toBe(true)
+    expect(holds({ rows: [theirs] }, { ...state, rows: [mine] })).toBe(false)
+  })
+
+  it("clears only the Agent's rows", () => {
+    expect(clearing({ rows: [theirs] }, { rows: [mine, theirs] })).toEqual({
+      rows: [mine],
+    })
   })
 })

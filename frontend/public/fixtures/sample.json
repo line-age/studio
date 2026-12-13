@@ -34,7 +34,31 @@
               "quote": "the Calder Valley line"
             }
           ],
-          "proposals": []
+          "proposals": [],
+          "madeAt": "2026-11-20",
+          "entries": [
+            {
+              "id": "c-p-012-name",
+              "value": "Calder Valley",
+              "state": "accepted",
+              "valid": "../1936",
+              "madeAt": "2026-11-20",
+              "foundBy": "cite",
+              "acceptedBy": "Reviewer One",
+              "acceptedAt": "2026-11-22",
+              "replaced": [],
+              "citations": [
+                {
+                  "source": "Plains Gas Review, 1936",
+                  "role": "states",
+                  "sourceKind": "journal",
+                  "url": "https://example.org/plains-gas-review/1936",
+                  "locator": "p. 212",
+                  "quote": "the Calder Valley line"
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "c-p-012-owner",
@@ -68,7 +92,29 @@
               "quote": "operated by the Calder Valley Gas Co."
             }
           ],
-          "proposals": []
+          "proposals": [],
+          "madeAt": "2026-11-25",
+          "entries": [
+            {
+              "id": "c-p-012-operator",
+              "value": "Calder Valley Gas Co.",
+              "state": "accepted",
+              "valid": "../1936",
+              "madeAt": "2026-11-25",
+              "setBy": "Reviewer Two",
+              "replaced": ["Calder Pipe Line Co."],
+              "citations": [
+                {
+                  "source": "Plains Gas Review, 1936",
+                  "role": "states",
+                  "sourceKind": "journal",
+                  "url": "https://example.org/plains-gas-review/1936",
+                  "locator": "p. 216",
+                  "quote": "operated by the Calder Valley Gas Co."
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -320,7 +366,8 @@
               "quote": "\"12 IN.\""
             }
           ],
-          "proposals": []
+          "proposals": [],
+          "madeAt": "2026-11-14"
         },
         {
           "id": "c-s-0140-status",
@@ -336,7 +383,8 @@
               "locator": "p. 215"
             }
           ],
-          "proposals": []
+          "proposals": [],
+          "madeAt": "2026-11-18"
         },
         {
           "id": "c-s-0140-first-seen",
@@ -351,7 +399,8 @@
               "locator": "grid ref. D-5"
             }
           ],
-          "proposals": []
+          "proposals": [],
+          "madeAt": "2026-09-01"
         },
         {
           "id": "c-s-0140-last-seen",
@@ -366,7 +415,8 @@
               "locator": "grid ref. D-5"
             }
           ],
-          "proposals": []
+          "proposals": [],
+          "madeAt": "2026-09-01"
         },
         {
           "id": "c-s-0140-geometry",
@@ -383,7 +433,8 @@
               "file": "traces/1937/base.gpkg"
             }
           ],
-          "proposals": []
+          "proposals": [],
+          "madeAt": "2026-09-01"
         }
       ],
       "changedSinceReview": false,
@@ -591,7 +642,15 @@
       "tracedBy": {
         "id": "tracer-3",
         "name": "Tracer Three (invented)"
-      }
+      },
+      "links": [
+        {
+          "id": "link-0142-0904",
+          "relation": "same_as",
+          "otherSectionId": "s-0904",
+          "status": "proposed"
+        }
+      ]
     },
     {
       "id": "s-0143",
@@ -3930,7 +3989,15 @@
       "tracedBy": {
         "id": "tracer-1",
         "name": "Tracer One (invented)"
-      }
+      },
+      "links": [
+        {
+          "id": "link-0142-0904",
+          "relation": "same_as",
+          "otherSectionId": "s-0142",
+          "status": "proposed"
+        }
+      ]
     },
     {
       "id": "s-0905",
@@ -4106,6 +4173,69 @@
     {
       "kind": "marker",
       "text": "Nothing has been changed."
+    }
+  ],
+  "history": [
+    {
+      "id": "h-001",
+      "at": "2026-12-12T12:40:00Z",
+      "who": {
+        "kind": "person",
+        "name": "Reviewer One"
+      },
+      "verb": "set",
+      "fact": "Owner",
+      "thing": {
+        "kind": "pipeline",
+        "id": "p-012"
+      },
+      "value": "Calder Valley Gas Co."
+    },
+    {
+      "id": "h-002",
+      "at": "2026-12-12T11:05:00Z",
+      "who": {
+        "kind": "agent"
+      },
+      "verb": "proposed",
+      "fact": "Diameter",
+      "thing": {
+        "kind": "section",
+        "id": "s-0142"
+      },
+      "value": "18 in"
+    },
+    {
+      "id": "h-003",
+      "at": "2026-12-10T12:30:00Z",
+      "who": {
+        "kind": "person",
+        "name": "Reviewer Two"
+      },
+      "verb": "added",
+      "thing": {
+        "kind": "section",
+        "id": "s-0904"
+      },
+      "to": {
+        "kind": "pipeline",
+        "id": "p-012"
+      }
+    },
+    {
+      "id": "h-004",
+      "at": "2026-11-28T12:10:00Z",
+      "who": {
+        "kind": "person",
+        "name": "Reviewer One"
+      },
+      "verb": "set",
+      "fact": "Diameter",
+      "thing": {
+        "kind": "section",
+        "id": "s-0140"
+      },
+      "value": "12 in"
     }
   ]
 }

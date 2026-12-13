@@ -68,7 +68,7 @@ export const Current: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText(NOTE)).toBeVisible()
     await userEvent.click(
-      canvas.getByRole("button", { name: "Open the Edit window" })
+      canvas.getByRole("button", { name: "Fill in the edit" })
     )
     await expect(useStudio.getState().editing).toEqual({
       kind: "edit-sections",

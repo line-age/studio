@@ -16,12 +16,14 @@ from typing import Literal
 from uuid import uuid4
 
 from src.answer.schemas import (
+    Choose,
     Fit,
     FoundPart,
     Look,
     Question,
     Setting,
     Statement,
+    Style,
     ViewChange,
 )
 from src.clients.store_client import objects_in
@@ -29,7 +31,19 @@ from src.json_types import Json
 from src.worked_out import network, places, states
 from src.worked_out.network import Found
 
-Kind = Literal["replace", "add", "narrow", "drop", "filter", "clear", "zoom", "look"]
+Kind = Literal[
+    "replace",
+    "add",
+    "narrow",
+    "drop",
+    "filter",
+    "clear",
+    "zoom",
+    "look",
+    "choose",
+    "group",
+    "style",
+]
 What = Literal["view", "why_hidden", "section", "sources", "pipeline", "filters"]
 
 
@@ -43,6 +57,13 @@ class Intent:
     place: str = ""
     what: What | None = None
     attribute: str = ""
+    # choose: "all", "unplaced" or "pipeline" (named in `place`). group: the fact's key,
+    # "none" for no grouping, "" for a fact the table cannot group by.
+    choice: str = ""
+    # style: what changes on the map.
+    colour: str = ""
+    hidden: bool | None = None
+    label: bool | None = None
 
 
 LINES = {
@@ -66,6 +87,13 @@ LINES = {
     "no_place": (
         "I can move the map to a US state by its full name, to a town, or to what is "
         "attached. I could not place that."
+    ),
+    "no_group": (
+        "I can group the table by First seen, State, Traced by, Length or Proposed pipeline."
+    ),
+    "no_colour": "I can colour a pipeline teal, slate, brown, pink, olive or navy.",
+    "no_pipeline": (
+        "Nothing is attached, so I cannot tell which pipeline. Attach one, or name it."
     ),
 }
 
@@ -191,6 +219,114 @@ _PLACE_LEAD = re.compile(r"^(?:the\s+)?(?:state\s+of\s+|town\s+of\s+|city\s+of\s
 _TOWN_MARGIN = 0.25
 
 
+# What the table may be grouped by, in the person's words, to the fact's key.
+GROUPS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "first_seen",
+        re.compile(r"^(?:the\s+)?(?:first\s+(?:seen|shown)|map|edition)s?$", re.IGNORECASE),
+    ),
+    ("state", re.compile(r"^(?:the\s+)?states?$", re.IGNORECASE)),
+    (
+        "traced_by",
+        re.compile(r"^(?:traced\s+by|tracers?|who\s+traced\s+(?:it|them))$", re.IGNORECASE),
+    ),
+    ("length", re.compile(r"^(?:the\s+)?length$", re.IGNORECASE)),
+    ("proposed_pipeline", re.compile(r"^(?:the\s+)?proposed\s+pipelines?$", re.IGNORECASE)),
+)
+_GROUP = re.compile(
+    rf"^{_POLITE}group\s+(?:the\s+)?(?:table\s+|sections\s+|list\s+)?by\s+(?P<fact>.+?)[.!\s]*$",
+    re.IGNORECASE,
+)
+_UNGROUP = re.compile(
+    rf"^{_POLITE}(?:ungroup(?:\s+the\s+table)?|(?:stop|clear|remove|turn\s+off)\s+"
+    r"(?:the\s+)?group(?:ing)?|no\s+grouping)[.!\s]*$",
+    re.IGNORECASE,
+)
+_CHOOSE_ALL = re.compile(
+    rf"^{_POLITE}(?:choose|pick|show|list)\s+(?:me\s+)?(?:all\s+(?:the\s+)?sections|every\s+section)"
+    r"[.!\s]*$",
+    re.IGNORECASE,
+)
+_CHOOSE_UNPLACED = re.compile(
+    rf"^{_POLITE}(?:choose|pick|show|list)\s+(?:me\s+)?(?:the\s+)?(?:unplaced(?:\s+sections)?|"
+    r"sections\s+in\s+no\s+pipeline)[.!\s]*$",
+    re.IGNORECASE,
+)
+_CHOOSE_PIPELINE = re.compile(
+    rf"^{_POLITE}(?:choose|pick(?!\s+out\b))\s+(?P<thing>.+?)(?:\s+in\s+the\s+(?:left\s+)?list)?[.!\s]*$",
+    re.IGNORECASE,
+)
+COLOURS = ("teal", "slate", "brown", "pink", "olive", "navy")
+_COLOUR_WORDS = r"(?:teal|slate|brown|pink|olive|navy|red|orange|yellow|green|blue|purple|violet|grey|gray|black|white)"
+_COLOUR = re.compile(
+    rf"^{_POLITE}(?:colou?r|paint|draw)\s+(?P<thing>.+?)\s+(?:in\s+)?(?P<colour>{_COLOUR_WORDS})"
+    r"[.!\s]*$",
+    re.IGNORECASE,
+)
+_UNLABEL = re.compile(
+    rf"^{_POLITE}(?:hide|remove|drop|take\s+off)\s+(?:the\s+)?(?:labels?|names?)\s+(?:of|on|from|for)\s+"
+    r"(?P<thing>.+?)[.!\s]*$",
+    re.IGNORECASE,
+)
+_LABEL = re.compile(
+    rf"^{_POLITE}label\s+(?P<thing>.+?)(?:\s+on\s+(?:the\s+map|its\s+lines))?[.!\s]*$",
+    re.IGNORECASE,
+)
+_HIDE = re.compile(
+    rf"^{_POLITE}hide\s+(?P<thing>.+?)(?:\s+on\s+the\s+map|\s+from\s+the\s+map)?[.!\s]*$",
+    re.IGNORECASE,
+)
+_UNHIDE = re.compile(
+    rf"^{_POLITE}(?:unhide\s+(?P<thing>.+?)|show\s+(?P<other>.+?)\s+on\s+the\s+map\s+again)[.!\s]*$",
+    re.IGNORECASE,
+)
+
+
+def _read_view(said: str) -> Intent | None:
+    """Choosing in the left list, grouping the table, colouring, hiding or labelling a
+    pipeline on the map: None for anything else."""
+    group = _GROUP.match(said)
+    if group:
+        fact = group.group("fact").strip()
+        key = next((k for k, pattern in GROUPS if pattern.match(fact)), "")
+        return Intent("group", choice=key)
+    if _UNGROUP.match(said):
+        return Intent("group", choice="none")
+    if _CHOOSE_ALL.match(said):
+        return Intent("choose", choice="all")
+    if _CHOOSE_UNPLACED.match(said):
+        return Intent("choose", choice="unplaced")
+    chosen = _CHOOSE_PIPELINE.match(said)
+    if chosen:
+        thing = chosen.group("thing")
+        return Intent("choose", _thing(_A_PIPELINE.sub("", thing, count=1)), choice="pipeline")
+    colour = _COLOUR.match(said)
+    if colour:
+        word = colour.group("colour").lower()
+        thing = _thing(_A_PIPELINE.sub("", colour.group("thing"), count=1))
+        return Intent("style", thing, colour=word if word in COLOURS else "")
+    unlabel = _UNLABEL.match(said)
+    if unlabel:
+        return Intent(
+            "style", _thing(_A_PIPELINE.sub("", unlabel.group("thing"), count=1)), label=False
+        )
+    label = _LABEL.match(said)
+    if label:
+        return Intent(
+            "style", _thing(_A_PIPELINE.sub("", label.group("thing"), count=1)), label=True
+        )
+    unhide = _UNHIDE.match(said)
+    if unhide:
+        thing = unhide.group("thing") or unhide.group("other")
+        return Intent("style", _thing(_A_PIPELINE.sub("", thing, count=1)), hidden=False)
+    hide = _HIDE.match(said)
+    if hide:
+        return Intent(
+            "style", _thing(_A_PIPELINE.sub("", hide.group("thing"), count=1)), hidden=True
+        )
+    return None
+
+
 def read_intent(words: str) -> Intent | None:
     """What the person told the Agent to do to the view, or None: a question, or
     anything code cannot place. Only the words that open the message count, so "how do
@@ -199,6 +335,9 @@ def read_intent(words: str) -> Intent | None:
     look = _read_look(said)
     if look is not None:
         return look
+    view = _read_view(said)
+    if view is not None:
+        return view
     zoom = _ZOOM.match(said)
     if zoom:
         return Intent("zoom", zoom.group("place").strip().strip("\"'"))
@@ -301,8 +440,14 @@ def _the_view(question: Question) -> str:
     if view is None:
         return LINES["no_view"]
     out: list[str] = []
-    if view.scope:
+    if view.chosen:
+        out.append(f"The list shows {view.chosen}.")
+    elif view.scope:
         out.append(f"The switch is on {SWITCH[view.scope]}.")
+    if view.grouped_by:
+        out.append(f"The table is grouped by {view.grouped_by}.")
+    if view.hidden:
+        out.append("Hidden on the map: " + ", ".join(view.hidden) + ".")
     out.append(
         "Filters on: " + "; ".join(view.filters) + "." if view.filters else "No filters are on."
     )
@@ -387,17 +532,129 @@ def change_of(
 
 
 def _setting(part: Json) -> Setting:
-    """One part of the rule for Studio: its words, and its filter when it has one."""
+    """One part of the rule for Studio: its words, its filter row, and the filter of
+    the panel it was before (still read by a Studio of version 3)."""
     setting = part["setting"]
     if setting is None:
-        return Setting(words=part["words"])
+        return Setting(words=part["words"], kept="Studio has no filter that says this.")
+    row = _row_of(setting)
     return Setting(
         words=part["words"],
         filter=setting.filter,
         value=setting.value,
         low=setting.low,
         high=setting.high,
+        fact=row.get("fact"),
+        comparison=row.get("comparison"),
+        values=row.get("values", []),
+        kept=row.get("kept"),
     )
+
+
+def _row_of(setting: network.Setting) -> Json:
+    """The filter row a part's setting says: a rule on an attribute brings its own; a
+    filter of the panel is turned into the row that says the same."""
+    if setting.fact is not None or setting.kept is not None:
+        return {
+            "fact": setting.fact,
+            "comparison": setting.comparison,
+            "values": list(setting.values),
+            "kept": setting.kept,
+        }
+    span = (
+        "between"
+        if setting.low is not None and setting.high is not None
+        else "at-least"
+        if setting.low is not None
+        else "at-most"
+    )
+    match setting.filter:
+        case "state":
+            return {"fact": "state", "comparison": "is", "values": [setting.value]}
+        case "first_shown":
+            return {"fact": "first_seen", "comparison": span}
+        case "length":
+            return {"fact": "length", "comparison": span}
+        case "lacking":
+            return {"fact": setting.value, "comparison": "unknown"}
+        case "proposal_waiting":
+            return {"fact": "*", "comparison": "proposal-waiting"}
+        case "diameter":
+            return {"fact": "diameter", "comparison": "is", "values": [setting.value]}
+        case "company":
+            return {"fact": "owner", "comparison": "is", "values": [setting.value]}
+        case "proposed_end":
+            return {"fact": "proposed_end", "comparison": "any-of", "values": ["end", "cut"]}
+        case _:
+            # In no pipeline: the left list's Unplaced, not a row.
+            return {"kept": "Unplaced is chosen in the left list."}
+
+
+def choose(question: Question, intent: Intent) -> Statement:
+    """Choose a row of the left list, for Studio to do as a click would: no model, no
+    store. A pipeline is the attached one or the one the person named."""
+    if intent.choice in ("all", "unplaced"):
+        kind: Literal["all", "unplaced"] = "all" if intent.choice == "all" else "unplaced"
+        words = "All sections" if kind == "all" else "Unplaced"
+        view = ViewChange(id=str(uuid4()), told=True, choose=Choose(kind=kind))
+        return Statement(kind="view_change", text=f"Told Studio to show {words}.", view=view)
+    pipeline = _pipeline_of(question)
+    named = intent.place or None
+    if named is None and pipeline is None:
+        return Statement(kind="refusal", text=LINES["no_pipeline"])
+    picked = Choose(kind="pipeline", pipeline_id=None if named else pipeline, named=named)
+    view = ViewChange(id=str(uuid4()), told=True, choose=picked)
+    thing = f'"{named}"' if named else "the attached pipeline"
+    return Statement(kind="view_change", text=f"Told Studio to show {thing}.", view=view)
+
+
+def group(intent: Intent) -> Statement:
+    """Group the table by a fact, or not at all, for Studio to do: no model, no store."""
+    if not intent.choice:
+        return Statement(kind="refusal", text=LINES["no_group"])
+    view = ViewChange(id=str(uuid4()), told=True, group=intent.choice)
+    said = (
+        "Told Studio to stop grouping the table."
+        if intent.choice == "none"
+        else f"Told Studio to group the table by {intent.choice.replace('_', ' ')}."
+    )
+    return Statement(kind="view_change", text=said, view=view)
+
+
+def style(question: Question, intent: Intent) -> Statement:
+    """Colour, hide or label one pipeline on the map, for Studio to do: no model, no
+    store. Only the part asked for changes."""
+    if intent.colour == "" and intent.hidden is None and intent.label is None:
+        return Statement(kind="refusal", text=LINES["no_colour"])
+    pipeline = _pipeline_of(question)
+    named = intent.place or None
+    if named is None and pipeline is None:
+        return Statement(kind="refusal", text=LINES["no_pipeline"])
+    drawn = Style(
+        pipeline_id=None if named else pipeline,
+        named=named,
+        colour=next((c for c in COLOURS if c == intent.colour), None),
+        hidden=intent.hidden,
+        label=intent.label,
+    )
+    view = ViewChange(id=str(uuid4()), told=True, style=drawn)
+    thing = f'"{named}"' if named else "the attached pipeline"
+    does = (
+        f"colour {thing} {intent.colour}"
+        if intent.colour
+        else f"hide {thing}"
+        if intent.hidden
+        else f"show {thing} again"
+        if intent.hidden is False
+        else f"label {thing}"
+        if intent.label
+        else f"take the label off {thing}"
+    )
+    return Statement(kind="view_change", text=f"Told Studio to {does} on the map.", view=view)
+
+
+def _pipeline_of(question: Question) -> str | None:
+    return next((i.id for i in question.about if i.kind == "pipeline" and i.id), None)
 
 
 def clear() -> Statement:

@@ -16,18 +16,17 @@ import { applyChange, inverseOf, sendChange, type Change } from "@/data/changes"
 import {
   editionRows,
   inScope,
+  isPlaced,
   groupSelection,
-  inView,
   narrowRows,
   NO_CRITERIA,
   ownersBySection,
-  search,
   summarise,
   type Scope,
   type PipelineSummary,
-  type SearchHit,
   type SectionCriteria,
   type SelectionGroup,
+  type FilterRow,
 } from "@/data/derive"
 import { lookupIn, setDetailReader, useDetails } from "@/data/detail-store"
 import {
@@ -40,9 +39,9 @@ import type { Network, Section } from "@/data/schema"
 import { actionKey } from "@/data/store/write"
 import { statesBySection, type StatesLookup } from "@/data/us-states"
 
-import { requiredFor } from "@/data/status"
+import { requiredFor, type StatusRule } from "@/data/status"
 import { filterCriteria, filterState } from "./filters"
-import { keptReading, listFollowsMap, useStudio } from "./studio-store"
+import { useStudio, type Chosen } from "./studio-store"
 import { useWords, WordsContext } from "./words-context"
 
 /*
@@ -83,9 +82,10 @@ interface StudioData {
    */
   readAgain: () => Promise<Network | null>
   /**
-   * The same as `change`, for a change a person makes in a modal: resolves
-   * with its Undo, which puts back what it did (on the sample the network as
-   * it was; on store the opposite change, `inverseOf`) and reads again.
+   * The same as `change`, for a change a person makes in place or approves
+   * in a waiting row: resolves with its Undo, which puts back what it did (on
+   * the sample the network as it was; on store the opposite change,
+   * `inverseOf`) and reads again.
    */
   undoable: (change: Change, key: string) => Promise<() => Promise<void>>
   /** What the switch above the list shows. */
@@ -125,6 +125,26 @@ interface StudioData {
 }
 
 const StudioDataContext = createContext<StudioData | null>(null)
+
+/**
+ * The sections the left list's choice shows; null for all of them. A
+ * pipeline's are every section its row holds, the proposed ones too; a
+ * pipeline the network does not have shows all.
+ */
+function chosenIds(
+  network: Network,
+  rule: StatusRule,
+  chosen: Chosen
+): ReadonlySet<string> | null {
+  if (chosen.kind === "all") return null
+  if (chosen.kind === "unplaced") {
+    return new Set(
+      network.sections.filter((s) => !isPlaced(s)).map((s) => s.id)
+    )
+  }
+  const row = summarise(network, rule, "all").find((r) => r.id === chosen.id)
+  return row ? new Set(row.sections.map((s) => s.id)) : null
+}
 
 const noReload = () => Promise.resolve(true)
 
@@ -209,6 +229,7 @@ export function StudioDataProvider({
   const words = wordsOf(loaded)
   const rule = useMemo(() => requiredFor(words), [words])
   const scope = useStudio((s) => s.scope)
+  const chosen = useStudio((s) => s.chosen)
 
   // These depend on the network only, not on the edition or the rule.
   const editionYears = useMemo(
@@ -224,7 +245,7 @@ export function StudioDataProvider({
     // list holds: a proposed pipeline is listed there, so its sections are
     // drawn and counted too (thin: they are not placed yet), and a row one
     // can click always has something on the map.
-    const shown =
+    const bySwitch =
       scope === "all"
         ? null
         : new Set(
@@ -234,6 +255,11 @@ export function StudioDataProvider({
                   .filter((section) => inScope(section, scope))
                   .map((s) => s.id)
           )
+    const byChoice = chosenIds(loaded, rule, chosen)
+    const shown =
+      bySwitch === null || byChoice === null
+        ? (bySwitch ?? byChoice)
+        : new Set([...bySwitch].filter((id) => byChoice.has(id)))
     const scoped =
       shown === null
         ? everySection
@@ -269,6 +295,7 @@ export function StudioDataProvider({
     loaded,
     rule,
     scope,
+    chosen,
     editionYears,
     statesOf,
     reload,
@@ -301,51 +328,9 @@ export function useUpdateNetwork(): (
   return useStudioData().updateNetwork
 }
 
-/**
- * What the list holds: what the status and the criteria leave and, while the
- * list follows the map, only what is in the view. A group's row is cut to
- * the sections that pass; a pipeline's row is the pipeline whole.
- */
-export function useVisiblePipelines(): PipelineSummary[] {
-  const { summaries } = useStudioData()
-  const onlyInView = useStudio(listFollowsMap)
-  const view = useStudio((s) => s.view)
-  const criteria = useCriteria()
-  return useMemo(
-    () => narrowRows(summaries, criteria, onlyInView ? view : null),
-    [summaries, criteria, onlyInView, view]
-  )
-}
-
 /** What is selected, sorted into pipelines. Empty when nothing is. */
 export function useSelectionGroups(): SelectionGroup[] {
   return useGroupsOf(useStudio((s) => s.selection))
-}
-
-/**
- * What the right panel lists: the selection's groups, and those its own
- * boxes took off but it keeps open (B4). A group's `sections` are only the
- * selected ones; a kept group may have none.
- */
-export function usePanelGroups(): SelectionGroup[] {
-  const selection = useStudio((s) => s.selection)
-  const kept = useStudio(keptReading)
-  const ids = useMemo(
-    () => (kept ? new Set([...kept, ...selection]) : selection),
-    [kept, selection]
-  )
-  const groups = useGroupsOf(ids)
-  return useMemo(() => {
-    if (ids === selection) return groups
-    return groups.map((g) => {
-      const sections = g.sections.filter((s) => selection.has(s.id))
-      return {
-        ...g,
-        sections,
-        whole: sections.length === g.summary.sections.length,
-      }
-    })
-  }, [groups, ids, selection])
 }
 
 /** These sections sorted into pipelines, as the list and filters show them. */
@@ -424,6 +409,7 @@ export function useRevealSection(): (sectionId: string) => void {
 export function useCriteria(): SectionCriteria {
   // From the table in ./filters: a filter paused on Pipelines asks nothing.
   const parts = useStudio(useShallow(filterState))
+  const query = useStudio((s) => s.query)
   const words = useWords()
   const rule = useMemo(() => requiredFor(words), [words])
   const { owners, editionYears, statesOf } = useStudioData()
@@ -431,37 +417,35 @@ export function useCriteria(): SectionCriteria {
     () => ({
       ...NO_CRITERIA,
       ...filterCriteria(parts),
+      // The table's search is one more filter, on the map too.
+      rows: withSearch(parts.rows, query),
       owners,
       editionYears,
       statesOf,
       rule,
       words,
     }),
-    [parts, owners, editionYears, statesOf, rule, words]
+    [parts, query, owners, editionYears, statesOf, rule, words]
   )
 }
 
-/**
- * Search hits inside the filters in force, or through the whole network when
- * the person asked for that. `outside` is how many more pipelines match
- * beyond the filters. Hits in the map view are listed first.
- */
-export function useSearchHits(): { hits: SearchHit[]; outside: number } {
-  const { summaries } = useStudioData()
-  const visible = useVisiblePipelines()
-  const query = useStudio((s) => s.query)
-  const whole = useStudio((s) => s.searchPastFilters)
-  const view = useStudio((s) => s.view)
-  return useMemo(() => {
-    const all = search(summaries, query)
-    const inside = new Set(visible.map((s) => s.id))
-    const hits = whole ? all : all.filter((hit) => inside.has(hit.summary.id))
-    return {
-      hits: [
-        ...hits.filter((hit) => inView(hit.summary, view)),
-        ...hits.filter((hit) => !inView(hit.summary, view)),
-      ],
-      outside: all.length - hits.length,
-    }
-  }, [summaries, visible, query, whole, view])
+/** The filter rows with the table's search as one more: name or code contains it. */
+function withSearch(
+  rows: readonly FilterRow[],
+  query: string
+): readonly FilterRow[] {
+  const words = query.trim()
+  if (words === "") return rows
+  return [
+    ...rows,
+    {
+      fact: "name_or_code",
+      comparison: "contains",
+      values: [words],
+      low: null,
+      high: null,
+      inAnyGroup: false,
+      from: "person",
+    },
+  ]
 }

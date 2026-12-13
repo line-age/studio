@@ -1,24 +1,12 @@
 import { use, useState } from "react"
 
-import {
-  DecisionCard,
-  DecisionCardActions,
-  DecisionCardHead,
-  DecisionCardLink,
-  DecisionCardOutcome,
-  DecisionCardRow,
-  DecisionCardRows,
-  type DecisionBy,
-  type DecisionTone,
-} from "@/components/decision-card"
-import { Icon } from "@/components/icons/icon"
-import { Button } from "@/components/ui/button"
+import { DoneAction, DoneLine, DoneMark } from "@/components/done-line"
+import { WaitingRow } from "@/components/waiting-row"
 import type { ChangeOffer } from "@/data/agent/answer"
 import {
   byYou,
   doneWords,
   labelOf,
-  pipelineOf,
   staleness,
   writeFor,
 } from "@/data/agent/change-offer"
@@ -33,9 +21,10 @@ import { useSaveSectionEdits } from "./section-edits"
 import { useWords } from "../words-context"
 
 /*
- * A change the person asked for in words, as one card (Figma section 28,
- * boards A and B). Approve makes it as the person, through the same writes
- * as the menu and the modals, with the offer's id as the action's key, so a
+ * A change the person asked for in words, as one waiting row (redesign
+ * Figma, Agent actions board 4: WaitingRow, its saving and out of date
+ * states, then a done line "Saved"). Approve makes it as the person, through the same writes
+ * as an edit in place, with the offer's id as the action's key, so a
  * second press or a second tab writes once. Before writing, Studio reads the
  * network again and checks the card is still true; if not, it is out of date
  * and nothing is sent. What came of it goes back to the thread, so the card
@@ -51,20 +40,14 @@ type Shown =
   | { state: "saving" }
   | { state: OutcomeState; detail?: string }
 
-const OUTCOME: Record<
-  OutcomeState,
-  { tone: DecisionTone; title: string; by?: DecisionBy }
-> = {
-  done: { tone: "done", title: "Done" },
-  declined: { tone: "closed", title: "Declined", by: "closed" },
-  dismissed: { tone: "closed", title: "Declined", by: "closed" },
-  failed: { tone: "failed", title: "Couldn't save. Nothing was changed." },
-  out_of_date: {
-    tone: "out-of-date",
-    title: "Out of date. Nothing was changed.",
-  },
-  // Only a change to the view is undone; a card never is.
-  undone: { tone: "closed", title: "Undone", by: "closed" },
+const OUTCOME: Record<OutcomeState, { title: string }> = {
+  done: { title: "Done" },
+  declined: { title: "Declined" },
+  dismissed: { title: "Declined" },
+  failed: { title: "Couldn't save. Nothing was changed." },
+  out_of_date: { title: "Out of date. Nothing was changed." },
+  // Only a change to the view is undone; a row never is.
+  undone: { title: "Undone" },
 }
 
 export function AgentChangeCard({
@@ -79,7 +62,6 @@ export function AgentChangeCard({
   const { network, sectionById, change, readAgain } = useStudioData()
   const saveEdits = useSaveSectionEdits()
   const select = useStudio((s) => s.select)
-  const edit = useStudio((s) => s.edit)
   const cards = use(AgentCards)
   const question = use(CardQuestion)
   const [local, setLocal] = useState<Shown>({ state: "waiting" })
@@ -94,7 +76,6 @@ export function AgentChangeCard({
     shown.state === "waiting" || shown.state === "saving"
       ? null
       : OUTCOME[shown.state]
-  const by: DecisionBy = outcome?.by ?? "you"
 
   const report = async (state: OutcomeState, detail?: string) => {
     setLocal({ state, ...(detail ? { detail } : {}) })
@@ -144,151 +125,74 @@ export function AgentChangeCard({
       : pipelineLabel(pipeline)
     : null
   const busy = cards.report === null
+  const detailLine = [
+    sections.length > 0 ? named : null,
+    pipelineWords,
+    offer.kind === "make" ? `Name: ${offer.name ?? "none yet"}` : null,
+    offer.kind === "rename" ? `Name: ${offer.name}` : null,
+    isEdit
+      ? `${labelOf(offer.attribute)}: ${offer.value} · Entered by hand`
+      : null,
+    offer.note,
+  ]
+    .filter(Boolean)
+    .join(" · ")
 
-  return (
-    <DecisionCard by={by} label={title}>
-      <DecisionCardHead
-        by={by}
-        title={title}
-        who={
-          isEdit
-            ? "Your edit. Saved as yours, as the Edit window does."
-            : "Your change. Made when you approve."
-        }
+  if (shown.state === "done")
+    return (
+      <DoneLine
+        sentence={detail ?? title}
+        word={<DoneMark tone="saved">Saved</DoneMark>}
+      >
+        {offer.section_ids.length > 0 && (
+          <div className="pl-6">
+            <DoneAction onClick={() => select(offer.section_ids)}>
+              Show on map
+            </DoneAction>
+          </div>
+        )}
+      </DoneLine>
+    )
+  if (
+    outcome !== null &&
+    shown.state !== "failed" &&
+    shown.state !== "out_of_date"
+  )
+    return (
+      <DoneLine
+        sentence={`${outcome.title} · ${title}. ${detail ?? "Nothing was changed."}`}
       />
-      <DecisionCardRows>
-        {sections.length > 0 && (
-          <DecisionCardRow
-            label={sections.length === 1 ? "Section" : "Sections"}
-            code
-          >
-            {named}
-          </DecisionCardRow>
-        )}
-        {pipelineWords && (
-          <DecisionCardRow label={w.Line} code>
-            {pipelineWords}
-          </DecisionCardRow>
-        )}
-        {offer.kind === "make" && (
-          <DecisionCardRow label="Name">
-            {offer.name ?? "None yet"}
-          </DecisionCardRow>
-        )}
-        {offer.kind === "rename" && (
-          <DecisionCardRow label="Name">{offer.name}</DecisionCardRow>
-        )}
-        {isEdit && (
-          <>
-            <DecisionCardRow label={labelOf(offer.attribute)}>
-              {offer.value}
-            </DecisionCardRow>
-            <DecisionCardRow label="Source">Entered by hand</DecisionCardRow>
-          </>
-        )}
-        {offer.note && (
-          <DecisionCardRow label="Note">{offer.note}</DecisionCardRow>
-        )}
-      </DecisionCardRows>
-      {outcome && (
-        <DecisionCardOutcome tone={outcome.tone} title={outcome.title}>
-          {detail ??
-            (shown.state === "declined" ? "Nothing was changed." : undefined)}
-        </DecisionCardOutcome>
-      )}
-      {outcome === null && (
-        <DecisionCardActions
-          aside={
-            isEdit && shown.state === "waiting" ? (
-              <DecisionCardLink
-                onClick={() => {
-                  const prefill = {
-                    [labelOf(offer.attribute)]: offer.value ?? "",
-                  }
-                  edit(
-                    offer.section_ids.length > 0
-                      ? {
-                          kind: "edit-sections",
-                          sectionIds: offer.section_ids,
-                          prefill,
-                        }
-                      : {
-                          kind: "edit-pipeline",
-                          pipelineId: pipelineOf(offer),
-                          prefill,
-                        }
-                  )
-                }}
-              >
-                Open in Edit
-              </DecisionCardLink>
-            ) : undefined
-          }
-        >
-          {shown.state === "saving" ? (
-            <Button size="sm" disabled>
-              {isEdit ? "Saving" : "Approving"}
-            </Button>
-          ) : (
-            <>
-              <Button size="sm" disabled={busy} onClick={() => void approve()}>
-                <Icon name="check" data-icon="inline-start" />
-                Approve
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => void report("declined")}
-              >
-                Decline
-              </Button>
-            </>
-          )}
-        </DecisionCardActions>
-      )}
-      {shown.state === "done" && offer.section_ids.length > 0 && (
-        <DecisionCardActions>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => select(offer.section_ids)}
-          >
-            Show on map
-          </Button>
-        </DecisionCardActions>
-      )}
-      {shown.state === "failed" && (
-        <DecisionCardActions>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={busy}
-            onClick={() => void approve()}
-          >
-            Try again
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => void report("declined")}
-          >
-            Decline
-          </Button>
-        </DecisionCardActions>
-      )}
-      {shown.state === "out_of_date" && question && cards.ask && (
-        <DecisionCardActions>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => cards.ask?.(question)}
-          >
-            Ask again
-          </Button>
-        </DecisionCardActions>
-      )}
-    </DecisionCard>
+    )
+  return (
+    <WaitingRow
+      title={title}
+      detail={
+        shown.state === "out_of_date" ? (detail ?? outcome?.title) : detailLine
+      }
+      state={
+        shown.state === "saving"
+          ? "saving"
+          : shown.state === "out_of_date"
+            ? "out-of-date"
+            : shown.state === "failed"
+              ? "failed"
+              : "waiting"
+      }
+      reason={
+        shown.state === "failed"
+          ? [OUTCOME.failed.title, detail].filter(Boolean).join(" ")
+          : undefined
+      }
+      action="Approve"
+      onAction={() => void approve()}
+      actionDisabled={busy}
+      refuse="Decline"
+      onRefuse={() => void report("declined")}
+      refuseDisabled={busy}
+      saving={isEdit ? "Saving" : "Approving"}
+      onLookAgain={
+        question && cards.ask ? () => cards.ask?.(question) : undefined
+      }
+    />
   )
 }

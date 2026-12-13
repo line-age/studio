@@ -13,7 +13,7 @@ describe("lookingOf", () => {
   it("says how many are selected, the switch and nothing else by default", () => {
     expect(lookingOf(state(), testNetwork(), null)).toEqual({
       selected: 0,
-      scope: "all",
+      chosen: "All sections",
       filters: [],
     })
   })
@@ -41,7 +41,7 @@ describe("lookingOf", () => {
     const looking = lookingOf(
       {
         ...state(),
-        scope: "unplaced",
+        chosen: { kind: "unplaced" },
         firstSeenEditions: ["ed-1931"],
         lengthFrom: 5,
         lengthTo: 50,
@@ -50,7 +50,7 @@ describe("lookingOf", () => {
       testNetwork(),
       null
     )
-    expect(looking.scope).toBe("unplaced")
+    expect(looking.chosen).toBe("Unplaced")
     expect(looking.query).toBe("alder")
     expect(looking.filters).toHaveLength(2)
     expect(looking.filters.join(" ")).toContain("1931 edition")
@@ -66,5 +66,43 @@ describe("lookingOf", () => {
     expect(looking.filters).toHaveLength(1)
     expect(looking.filters[0]).not.toContain("agent-id-123")
     expect(looking.filters[0]).toContain("a person chosen in Studio")
+  })
+
+  it("words each whole filter row, and leaves out one not applied yet", () => {
+    const row = {
+      values: [] as string[],
+      low: null,
+      high: null,
+      inAnyGroup: false,
+      from: "person" as const,
+    }
+    const looking = lookingOf(
+      {
+        ...state(),
+        rows: [
+          {
+            ...row,
+            fact: "owner",
+            comparison: "is",
+            values: ["Alder Gas Co."],
+          },
+          { ...row, fact: "length", comparison: "at-least", low: 100 },
+          {
+            ...row,
+            fact: "traced_by",
+            comparison: "is",
+            values: ["agent-id-9"],
+          },
+          { ...row, fact: "state", comparison: "is" },
+        ],
+      },
+      testNetwork(),
+      null
+    )
+    expect(looking.filters).toEqual([
+      "Owner is Alder Gas Co.",
+      "Length at least 100",
+      "Traced by is a person chosen in Studio",
+    ])
   })
 })

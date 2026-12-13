@@ -1,27 +1,14 @@
-import { useState } from "react"
-
-import { AppMark } from "@/components/app-mark"
-import { Icon } from "@/components/icons/icon"
-import {
-  Trace,
-  TraceCollapsible,
-  TraceCollapsibleContent,
-  TraceCollapsibleTrigger,
-  TraceIcon,
-  TraceLine,
-  TraceTitle,
-} from "@/components/ui/trace"
+import { DoneLine } from "@/components/done-line"
+import { StepDetails } from "@/components/step-details"
+import { WorkingLine } from "@/components/working-line"
 import type { AgentStep } from "@/data/agent/answer"
 
 /*
- * What the Agent did for an answer: its store reads, a search by cite and the
- * check, in plain words (Figma section 13, the chain of thought). Built as AI
- * Elements' Chain of Thought, on the stock Trace: above the answer, open while
- * it works and folded once it is done; the step under way shimmers. It says what
- * was read, never what is true, so it is quiet: small, grey, no state colour.
- * cite's own lines are watched on the search card alone (Figma section 32,
- * board A): here a search is one line that says how far it got and where to
- * look.
+ * What the Agent did for an answer (Figma Components `3:3`: WorkingLine,
+ * DoneLine "opens", StepDetails; Agent actions board 9). While it works, the
+ * one working line with the step under way; once done, one grey line that
+ * opens to what it read. It says what was read, never what is true. cite's
+ * own lines are watched on the search's row: here a search is one line.
  */
 
 /** "Read 10 sections and 2 pipelines" counts as 12; any other read as one. */
@@ -36,76 +23,62 @@ function readsIn(steps: readonly AgentStep[]): number {
   }, 0)
 }
 
+/** A step as a label and its value: "Read 2 sections" is READ, "2 sections". */
+function rowOf(step: AgentStep): { label: string; value: string } {
+  const [first, ...rest] = step.text.split(" ")
+  return rest.length > 0
+    ? { label: first, value: rest.join(" ") }
+    : { label: "Step", value: step.text }
+}
+
 export function AgentSteps({
   steps,
   working,
+  onStop,
 }: {
   steps: readonly AgentStep[]
   working: boolean
+  /** Stops the Agent; the working line's "(esc to cancel)" presses it. */
+  onStop?: () => void
 }) {
-  const [opened, setOpened] = useState(false)
   if (steps.length === 0 && !working) return null
   const own = steps.filter((step) => step.by !== "cite")
   const cite = steps.length - own.length
+  if (working) {
+    const now = [...own].reverse().find((step) => !step.done)
+    return (
+      <WorkingLine
+        onStop={onStop}
+        searching={cite > 0}
+        words={
+          cite > 0
+            ? `Searching: ${cite} ${cite === 1 ? "step" : "steps"} so far`
+            : (now?.text ?? "Reading the data")
+        }
+      />
+    )
+  }
   const reads = readsIn(own)
   const read = `Read ${reads} ${reads === 1 ? "thing" : "things"}`
-  const label = working
-    ? "Reading the data"
-    : cite > 0
+  const sentence =
+    cite > 0
       ? reads === 0
         ? "Searched our sources"
         : `${read}, searched our sources`
       : reads === 0
         ? "Wrote and checked the answer"
         : read
-  const lines: AgentStep[] =
-    cite === 0
-      ? own
-      : [
-          ...own,
-          working
-            ? {
-                text: `Searching: ${cite} ${cite === 1 ? "step" : "steps"} so far, on the search card`,
-                done: false,
-              }
-            : {
-                text: `Searched: ${cite} ${cite === 1 ? "step" : "steps"}, on the search card`,
-                done: true,
-              },
-        ]
-  const open = working || opened
+  const rows = own.map(rowOf)
+  if (cite > 0)
+    rows.push({
+      label: "Searched",
+      value: `${cite} ${cite === 1 ? "step" : "steps"}, on the search's line`,
+    })
   return (
-    <TraceCollapsible
-      open={open}
-      onOpenChange={(next) => setOpened(next)}
-      disabled={working}
-    >
-      <TraceCollapsibleTrigger>
-        <TraceLine status={working ? "running" : undefined}>
-          <TraceIcon>
-            {working ? (
-              <AppMark fit="icon" state="thinking" />
-            ) : (
-              <Icon name="search" />
-            )}
-          </TraceIcon>
-          <TraceTitle>{label}</TraceTitle>
-        </TraceLine>
-      </TraceCollapsibleTrigger>
-      <TraceCollapsibleContent>
-        <Trace role="list" aria-label="What the Agent did">
-          {lines.map((step, i) => (
-            <div key={i} role="listitem">
-              <TraceLine status={step.done ? undefined : "running"}>
-                <TraceIcon>
-                  <Icon name={step.done ? "check" : "history"} />
-                </TraceIcon>
-                <TraceTitle>{step.text}</TraceTitle>
-              </TraceLine>
-            </div>
-          ))}
-        </Trace>
-      </TraceCollapsibleContent>
-    </TraceCollapsible>
+    <DoneLine
+      sentence={sentence}
+      icon={cite > 0 ? "map" : "ask"}
+      details={rows.length > 0 ? <StepDetails rows={rows} /> : undefined}
+    />
   )
 }

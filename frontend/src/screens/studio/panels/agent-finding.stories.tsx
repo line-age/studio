@@ -134,13 +134,13 @@ export const Lead: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("0.40, 1 of 5 checks")).toBeVisible()
+    await expect(canvas.getByText(/^Lead, not saved · /)).toBeVisible()
     await expect(canvas.queryByRole("button", { name: "Propose" })).toBeNull()
     await expect(canvas.getByRole("link", { name: /Open page/ })).toBeVisible()
   },
 }
 
-/** Proposed: a person decides it in the inbox. */
+/** Proposed: a done line with the purple word; a person decides it later. */
 export const Proposed: Story = {
   decorators: [
     (Story) => (
@@ -162,9 +162,8 @@ export const Proposed: Story = {
     ),
   ],
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole("button", { name: "Open in inbox" })
-    ).toBeVisible()
+    await expect(canvas.getByText("Proposed")).toBeVisible()
+    await expect(canvas.queryByRole("button", { name: "Propose" })).toBeNull()
   },
 }
 

@@ -25,8 +25,6 @@ import {
 import { useWords } from "../words-context"
 import { useMadeOnArrival, useViewChange } from "./use-view-change"
 
-const HELD = "Not made: a window is open. Close it, then press the button."
-
 /**
  * A rule's filters on this screen (R46 to R50): what they would set, why they
  * may not be set, and the ways to set and to take them away. Shared by an
@@ -88,7 +86,7 @@ export function useChatFilters(change: ViewChange) {
     /** Take away only what the rule's filters set; the sentence. */
     clear: (): Said => {
       const now = filterState(useStudio.getState())
-      const next = clearing(plan.set)
+      const next = clearing(plan.set, now)
       const shown = shownWith(next)
       useStudio.getState().applyChatView({ id: change.id, show: next })
       return sayCleared(namesOf(plan.set, now, words), shown)
@@ -113,8 +111,7 @@ export function useChatFilters(change: ViewChange) {
  * offers to select instead.
  */
 export function AgentFilterSet({ change }: { change: ViewChange }) {
-  const { made, recorded, fresh, undone, held, hold, done, undo } =
-    useViewChange(change)
+  const { made, recorded, fresh, undone, done, undo } = useViewChange(change)
   const filters = useChatFilters(change)
   const mine = useStudio(
     (s) => s.chatView?.id === change.id && chatViewStands(s)
@@ -122,7 +119,6 @@ export function AgentFilterSet({ change }: { change: ViewChange }) {
   const all = change.filter === "clear"
 
   const make = () => {
-    if (useStudio.getState().editing !== null) return hold()
     done(all ? filters.clearAll() : filters.set())
   }
   useMadeOnArrival(change, fresh, recorded, make)
@@ -131,7 +127,6 @@ export function AgentFilterSet({ change }: { change: ViewChange }) {
   if (!made)
     return (
       <FoundSet
-        line={held ? HELD : undefined}
         actions={[
           {
             label: all ? "Clear the filters" : "Set the filters",

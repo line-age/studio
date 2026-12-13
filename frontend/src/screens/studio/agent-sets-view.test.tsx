@@ -6,7 +6,7 @@ import type { AgentTurn } from "@/data/agent/use-agent"
 import { parseNetwork } from "@/data/schema"
 import { testNetwork } from "@/test/network"
 
-import { barLabel, chatRule } from "./map/selection-bar"
+import { chatRule } from "./map/selection-bar"
 import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 
@@ -95,8 +95,12 @@ async function open() {
   await act(async () => {
     render(<StudioScreen />)
   })
+  // The conversation's code comes in its own chunk.
+  await waitFor(
+    () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+    { timeout: 10_000 }
+  )
   const user = userEvent.setup()
-  await user.click(screen.getByRole("button", { name: /^Agent/ }))
   const agent = screen.getByRole("complementary", { name: "Agent" })
   return { user, agent, box: within(agent).getByRole("textbox") }
 }
@@ -118,7 +122,9 @@ beforeEach(() => {
 describe("the Agent sets the view", () => {
   it("tells the Agent what the screen shows, in counts and words", async () => {
     const { user, box } = await open()
-    act(() => useStudio.setState({ scope: "unplaced", lengthFrom: 5 }))
+    act(() =>
+      useStudio.setState({ chosen: { kind: "unplaced" }, lengthFrom: 5 })
+    )
 
     await user.type(box, `${WORDS}{Enter}`)
 
@@ -128,7 +134,7 @@ describe("the Agent sets the view", () => {
     ]
     expect(question).toMatchObject({
       words: WORDS,
-      view: { selected: 0, scope: "unplaced" },
+      view: { selected: 0, chosen: "Unplaced" },
     })
     expect(question.view.filters).toHaveLength(1)
     expect(JSON.stringify(question.view)).not.toMatch(/s-\d/)
@@ -213,9 +219,9 @@ describe("the bar on the map", () => {
       select: ["s-1", "s-2", "s-4"],
       rule: "in Calder County",
     })
-    expect(barLabel("3 sections", rule())).toBe("3 sections · in Calder County")
+    expect(rule()).toBe("in Calder County")
 
     useStudio.getState().select(["s-1", "s-3"])
-    expect(barLabel("2 sections", rule())).toBe("2 sections")
+    expect(rule()).toBe("")
   })
 })

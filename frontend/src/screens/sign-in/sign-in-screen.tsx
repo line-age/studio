@@ -1,27 +1,38 @@
 import { useEffect, useState } from "react"
 
+import { AppMarkTile } from "@/components/app-mark-tile"
+import { LoadBar } from "@/components/load-bar"
 import { Button } from "@/components/ui/button"
 import { signInUrl, type SignedOut, type SignInFailure } from "@/data/session"
 
 import { DevelopedBy } from "./developed-by"
-import { EditionsPanel } from "./editions-panel"
 import { GitHubMark } from "./github-mark"
+import { MarketingSide } from "./marketing-side"
 import { SignInCard } from "./sign-in-card"
 import { SignInMessage } from "./sign-in-message"
 
 /**
- * The sign-in page (Figma section 19, `425:15687`): the form on the left, the
- * editions on the right. What a person sees before Studio shows any of
- * store's data. Four states: signed out (`432:16219`), signing in once the
- * button is pressed (`425:15706`), not in a team (`425:15722`) and a sign-in
- * that failed (`425:15741`). GitHub asks for the password; Studio never sees it.
+ * The sign-in page (Figma "Signing in", `24:2744`; Plan `32:747`): one page
+ * split in two, the form on the left and a dark view of Studio at work on the
+ * right. What a person sees before Studio shows any of store's data. Four
+ * states, each with one button: signed out (`24:2654`), signing in once the
+ * button is pressed (`24:2679`), not in a team (`24:2702`) and a sign-in
+ * that failed (`24:2725`). The right side is the same in all four. GitHub
+ * asks for the password; Studio never sees it.
  */
+
+const HEADING = "Sign in to Lineage Studio"
+const DESCRIPTION =
+  "Review traced pipelines, attach cited facts and decide on what the Agent proposes." // words: shown before any network is chosen
+
+/** The press that leaves for GitHub: dark, with GitHub's mark. */
+const DARK =
+  "h-control-lg gap-2 px-3.5 bg-dark text-primary-foreground hover:bg-dark-raised active:bg-dark-raised"
 
 /** What a failed sign-in says, by what did not answer. */
 const FAILED = {
-  github: "Could not sign in: GitHub did not answer. Nothing was changed.",
-  unreachable:
-    "Could not sign in: Studio's sign-in did not answer. Nothing was changed.",
+  github: "GitHub did not answer.",
+  unreachable: "Studio's sign-in did not answer.",
 } satisfies Record<SignInFailure, string>
 
 export function SignInScreen({
@@ -48,98 +59,85 @@ export function SignInScreen({
     go(signInUrl({ chooseAccount }))
   }
   return (
-    <main className="flex h-svh bg-background">
-      <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden">
-        {signing ? (
-          <Signing />
-        ) : session.kind === "not-in-team" ? (
-          <NotInTeam login={session.login} onSignIn={signIn} />
-        ) : session.failure ? (
-          <SignInCard heading="Sign in to Lineage Studio">
-            <SignInMessage tone="failed">
-              {FAILED[session.failure]}
-            </SignInMessage>
-            <Button size="lg" className="w-full" onClick={() => signIn()}>
-              <GitHubMark />
-              Try again
-            </Button>
-          </SignInCard>
-        ) : (
-          <SignInCard
-            heading="Sign in to Lineage Studio"
-            description="Studio uses your GitHub account. You need to be in one of the project's GitHub teams."
-          >
-            <Button size="lg" className="w-full" onClick={() => signIn()}>
-              <GitHubMark />
-              Sign in with GitHub
-            </Button>
-            <p className="type-ui-xs text-muted-foreground">
-              GitHub asks for your password, not Studio. Studio reads your name
-              and your teams, nothing else.
-            </p>
-          </SignInCard>
-        )}
-        {/* On a narrow screen the editions panel, and its credit, are hidden. */}
-        <div className="absolute inset-x-0 bottom-10.5 mx-auto w-95 px-6 md:hidden">
-          <DevelopedBy surface="light" />
-        </div>
+    <main className="flex h-svh min-h-0 bg-background">
+      <div className="flex min-w-0 flex-col justify-between overflow-y-auto px-20 py-10 max-lg:flex-1 max-sm:px-6 lg:w-130 lg:shrink-0">
+        <p className="flex items-center gap-2 type-title text-strong-foreground">
+          <AppMarkTile size="default" />
+          Lineage Studio
+        </p>
+        <SignInCard heading={HEADING} description={DESCRIPTION}>
+          {signing ? (
+            <Signing />
+          ) : session.kind === "not-in-team" ? (
+            <>
+              <SignInMessage
+                title={`${session.login} is not in a team that can open Studio.`}
+              >
+                Ask an owner of the project to add you, then sign in again.
+              </SignInMessage>
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-control-lg gap-2 self-start px-3.5"
+                onClick={() => signIn(true)}
+              >
+                <GitHubMark on="light" />
+                Use another account
+              </Button>
+            </>
+          ) : session.failure ? (
+            <>
+              <SignInMessage title={FAILED[session.failure]} alert>
+                You are not signed in. Nothing was changed.
+              </SignInMessage>
+              <Button
+                size="lg"
+                className={`${DARK} self-start`}
+                onClick={() => signIn()}
+              >
+                <GitHubMark />
+                Try again
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                size="lg"
+                className={`${DARK} self-start`}
+                onClick={() => signIn()}
+              >
+                <GitHubMark />
+                Continue with GitHub
+              </Button>
+              <p className="type-label text-muted-foreground">
+                Only members of the team can open Studio. Nothing of the network
+                shows before you are in.
+              </p>
+            </>
+          )}
+        </SignInCard>
+        <DevelopedBy />
       </div>
-      <EditionsPanel />
+      <MarketingSide />
     </main>
   )
 }
 
+/** Signing in: the mark grows, the bar runs, no button to press twice. */
 function Signing() {
   return (
-    <SignInCard
-      heading="Signing in"
-      description="Checking your GitHub account and teams."
-    >
-      <div
-        role="progressbar"
-        aria-label="Signing in"
-        aria-valuetext="Signing in"
-        className="h-0.75 overflow-hidden"
+    <>
+      <p
+        role="status"
+        className="flex h-control-lg items-center gap-2.5 type-body-strong text-strong-foreground"
       >
-        <div className="h-full w-3/5 rounded-r-xs bg-primary" />
-      </div>
-      <Button size="lg" className="w-full" disabled>
-        <GitHubMark />
-        Sign in with GitHub
-      </Button>
-    </SignInCard>
-  )
-}
-
-function NotInTeam({
-  login,
-  onSignIn,
-}: {
-  login: string
-  onSignIn: (chooseAccount?: boolean) => void
-}) {
-  return (
-    <SignInCard heading="You don't have access yet">
-      <SignInMessage tone="muted">
-        Signed in to GitHub as {login}. That account is not in a team that can
-        use Lineage Studio.
-      </SignInMessage>
-      <p className="type-ui-sm text-muted-foreground">
-        Ask a project owner to add you to a team, then try again.
+        <AppMarkTile size="default" state="grow" />
+        Signing in..
       </p>
-      <div className="flex flex-col gap-2">
-        <Button size="lg" className="w-full" onClick={() => onSignIn()}>
-          Try again
-        </Button>
-        <Button
-          size="lg"
-          variant="outline"
-          className="w-full"
-          onClick={() => onSignIn(true)}
-        >
-          Use another GitHub account
-        </Button>
-      </div>
-    </SignInCard>
+      <LoadBar loading className="static h-0.5 bg-border-subtle" />
+      <p className="type-label text-muted-foreground">
+        Waiting for GitHub. This takes a few seconds.
+      </p>
+    </>
   )
 }

@@ -17,7 +17,7 @@ const as = (session: Session) => [
   ),
 ]
 
-/** Who is using Studio, and Sign out (Figma section 19, `459:16690`). */
+/** Who is using Studio, at the end of the top bar (Figma Avatar, `4:73`). */
 const meta = {
   title: "Studio/TopBar/AccountMenu",
   component: AccountMenu,
@@ -53,6 +53,19 @@ export const LocalDeveloper: Story = {
     await userEvent.click(canvas.getByRole("button", { name: /Account/ }))
     await waitFor(() =>
       expect(screen.getByText("No sign-in on this machine")).toBeVisible()
+    )
+  },
+}
+
+/** The sample, the popover open: an invented person, and no sign-in. */
+export const Sample: Story = {
+  decorators: as({ kind: "sample" }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Account/ }))
+    await waitFor(() =>
+      expect(
+        screen.getByText("This is the invented sample. There is no sign-in.")
+      ).toBeVisible()
     )
   },
 }

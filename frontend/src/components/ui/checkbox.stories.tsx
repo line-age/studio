@@ -82,3 +82,13 @@ export const WithLabel: Story = {
     await expect(canvas.getByRole("checkbox", { name: "Alder" })).toBeChecked()
   },
 }
+
+/** Some: a group with part of its sections selected. */
+export const Some: Story = {
+  args: { indeterminate: true },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("checkbox", { name: "Alder" })
+    ).toHaveAttribute("aria-checked", "mixed")
+  },
+}

@@ -1,0 +1,113 @@
+import { useId, useState, type ReactNode } from "react"
+
+import { Icon } from "@/components/icons/icon"
+import { cn } from "@/lib/utils"
+
+/**
+ * What the Agent did (Figma DoneLine, `8:861`): an icon, one grey sentence,
+ * at most one word on the right. A line with `details` opens to them (what a
+ * search was given, what it read, a passage). Icons: the sparkle for what it
+ * read or changed in the view, the map for a search. Never the app mark.
+ */
+export function DoneLine({
+  sentence,
+  icon = "ask",
+  word,
+  details,
+  defaultOpen = false,
+  children,
+}: {
+  /** One sentence, in grey: "Showing Unplaced · 41 sections". */
+  sentence: ReactNode
+  /** ask (the sparkle): read or changed the view; map: a search. */
+  icon?: "ask" | "map"
+  /** At most one word on the right: a `DoneAction` or a `DoneMark`. */
+  word?: ReactNode
+  /** What the line opens to; with it the sentence is a button. */
+  details?: ReactNode
+  /** Opens with its details showing. */
+  defaultOpen?: boolean
+  /** Shown under the line whatever it is: a legend. */
+  children?: ReactNode
+}) {
+  const [open, setOpen] = useState(defaultOpen)
+  const detailsId = useId()
+  return (
+    <div className="flex w-full flex-col gap-1">
+      <div className="flex w-full items-start gap-2">
+        <Icon
+          name={icon}
+          className="mt-0 size-4 shrink-0 text-muted-foreground"
+        />
+        {details ? (
+          <>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={detailsId}
+              onClick={() => setOpen((o) => !o)}
+              className="flex min-w-0 items-center gap-1 rounded-sm text-left type-label text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              <span className="min-w-0 break-words">{sentence}</span>
+              <Icon
+                name={open ? "chevron-down" : "chevron-right"}
+                className="size-3 shrink-0"
+              />
+            </button>
+            <span className="flex-1" />
+          </>
+        ) : (
+          <p className="min-w-0 flex-1 type-label break-words text-muted-foreground">
+            {sentence}
+          </p>
+        )}
+        {word && <span className="shrink-0">{word}</span>}
+      </div>
+      {details && open && <div id={detailsId}>{details}</div>}
+      {children}
+    </div>
+  )
+}
+
+/** The word on the right that acts: Undo, Select, Clear, Try again. */
+export function DoneAction({
+  children,
+  onClick,
+  label,
+}: {
+  children: ReactNode
+  onClick: () => void
+  /** A fuller spoken name, when the word alone is not enough. */
+  label?: string
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+    >
+      {children}
+    </button>
+  )
+}
+
+/** The word on the right that only says: Proposed (purple), Saved (grey). */
+export function DoneMark({
+  tone,
+  children,
+}: {
+  tone: "proposed" | "saved"
+  children: ReactNode
+}) {
+  return (
+    <span
+      className={cn(
+        "type-label whitespace-nowrap",
+        tone === "proposed" ? "text-state-proposed" : "text-muted-foreground"
+      )}
+    >
+      {children}
+    </span>
+  )
+}

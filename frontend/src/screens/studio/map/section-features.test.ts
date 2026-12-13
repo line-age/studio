@@ -1,68 +1,73 @@
 import { describe, expect, it } from "vitest"
 
-import { editionRows, inScope, NO_CRITERIA, type Scope } from "@/data/derive"
+import { editionRows, NO_CRITERIA } from "@/data/derive"
 import { testNetwork } from "@/test/network"
 
 import { sectionFeatures } from "./section-features"
 
 const network = testNetwork()
-const scoped = (scope: Scope) =>
-  editionRows(
-    network,
-    NO_CRITERIA.rule,
-    network.sections.filter((s) => inScope(s, scope))
-  )
+const every = editionRows(network, NO_CRITERIA.rule, network.sections)
+const look = () => ({ color: "line", label: "" })
+const draw = (options: Partial<Parameters<typeof sectionFeatures>[0]> = {}) =>
+  sectionFeatures({
+    every,
+    shows: () => true,
+    criteria: NO_CRITERIA,
+    hidden: new Set(),
+    look,
+    ...options,
+  })
 const ids = (features: { properties: { id: string } }[]) =>
   features.map((f) => f.properties.id).sort()
+const byId = (features: ReturnType<typeof draw>) =>
+  Object.fromEntries(features.map((f) => [f.properties.id, f.properties]))
 
 describe("what the map is given to draw", () => {
-  it("draws every section on All, heavy in a pipeline and thin in none", () => {
-    const { drawn, faint } = sectionFeatures(scoped("all"), NO_CRITERIA)
-    expect(ids(drawn)).toEqual(["s-1", "s-2", "s-3", "s-4", "s-5"])
-    expect(faint).toEqual([])
-    const placed = Object.fromEntries(
-      drawn.map((f) => [f.properties.id, f.properties.placed])
-    )
+  it("draws every section on All, heavy in a pipeline and thin in none, none faint", () => {
+    const drawn = byId(draw())
+    expect(Object.keys(drawn).sort()).toEqual(ids(draw()))
+    expect(Object.values(drawn).every((f) => !f.faint)).toBe(true)
+    expect(drawn["s-1"].placed).toBe(true)
     // s-4 is only proposed for a pipeline: still thin.
-    expect(placed).toEqual({
-      "s-1": true,
-      "s-2": true,
-      "s-3": true,
-      "s-4": false,
-      "s-5": true,
-    })
+    expect(drawn["s-4"].placed).toBe(false)
   })
 
-  it("leaves what the switch hides out of the map altogether", () => {
-    const pipelines = sectionFeatures(scoped("pipelines"), NO_CRITERIA)
-    expect(ids(pipelines.drawn)).toEqual(["s-1", "s-2", "s-3", "s-5"])
-    const unplaced = sectionFeatures(scoped("unplaced"), NO_CRITERIA)
-    expect(ids(unplaced.drawn)).toEqual(["s-4"])
-    // Not faint either: a hidden line has nothing on the map to click.
-    expect(pipelines.faint).toEqual([])
-    expect(unplaced.faint).toEqual([])
+  it("draws the rest of the network faint while one set is chosen", () => {
+    const chosen = new Set(["s-1", "s-2"])
+    const drawn = byId(draw({ shows: (id) => chosen.has(id) }))
+    expect(drawn["s-1"].faint).toBe(false)
+    expect(drawn["s-2"].faint).toBe(false)
+    expect(drawn["s-3"].faint).toBe(true)
+    expect(drawn["s-4"].faint).toBe(true)
   })
 
-  it("draws a section given to it thin when it is only proposed for a pipeline", () => {
-    // On Pipelines the screen also gives the map the sections of a proposed
-    // pipeline's row: drawn, and thin, since nothing is confirmed.
-    const { drawn } = sectionFeatures(
-      editionRows(network, NO_CRITERIA.rule, network.sections),
-      NO_CRITERIA
-    )
+  it("dots a section with a fact Unknown and draws a fully cited one solid", () => {
+    const drawn = byId(draw())
+    // s-1 has its diameter and when it was built cited.
+    expect(drawn["s-1"].unknown).toBe(false)
+    expect(drawn["s-4"].unknown).toBe(true)
+  })
+
+  it("leaves out what the filters leave out, and a hidden pipeline's lines", () => {
     expect(
-      drawn.find((f) => f.properties.id === "s-4")?.properties.placed
-    ).toBe(false)
+      ids(draw({ criteria: { ...NO_CRITERIA, changedOnly: true } }))
+    ).toEqual(["s-2"])
+    const shown = ids(draw({ hidden: new Set(["p-2"]) }))
+    expect(shown).not.toContain("s-3")
+    expect(shown).toContain("s-1")
+    expect(shown).toContain("s-4")
   })
 
-  it("makes faint only what the filters leave out of what the switch shows", () => {
-    const { drawn, faint } = sectionFeatures(scoped("pipelines"), {
-      ...NO_CRITERIA,
-      changedOnly: true,
-    })
-    expect(ids(drawn)).toEqual(["s-2"])
-    expect(ids(faint)).toEqual(["s-1", "s-3", "s-5"])
-    // A faint line carries no status and no pipeline: it only shows.
-    expect(Object.keys(faint[0].properties)).toEqual(["id"])
+  it("gives each line the colour and label its look says", () => {
+    const drawn = byId(
+      draw({
+        look: (s) =>
+          s.pipelineId === "p-1"
+            ? { color: "teal", label: "North line" }
+            : { color: "line", label: "" },
+      })
+    )
+    expect(drawn["s-1"]).toMatchObject({ color: "teal", label: "North line" })
+    expect(drawn["s-3"]).toMatchObject({ color: "line", label: "" })
   })
 })

@@ -3,12 +3,19 @@ import { z } from "zod"
 import {
   GAS_WORDS,
   NETWORK_KEYS,
+  SIZE_FACTS,
   wordsOf,
   type NetworkWords,
 } from "./network-words"
 
 import { statusWords } from "./evidence"
-import { buildDateOf, entriesOf, factRow, FROM_PIPELINE_KEYS } from "./facts"
+import {
+  buildDateOf,
+  entriesOf,
+  factRow,
+  FROM_PIPELINE_KEYS,
+  numberOf,
+} from "./facts"
 
 /*
  * The fixture format, version 2. docs/fixtures.md explains it in words. A
@@ -210,6 +217,10 @@ const claimValue = z.object({
   notice: z.string().min(1).optional(),
   /** No value of the section's own: read from its pipeline. */
   fromPipeline: z.literal(true).optional(),
+  /** A quantity's number in one unit (diameter in inches); none for Unknown. */
+  num: z.number().optional(),
+  /** A quantity whose sources disagree: no single number. */
+  conflict: z.literal(true).optional(),
 })
 
 const edition = z.object({
@@ -308,18 +319,31 @@ export function claimValues(
   claims: readonly {
     attribute: string
     value: string | null
+    valid?: string
     proposals: readonly unknown[]
     notice?: string
     fromPipeline?: true
+    entries?: readonly { value: string; state: string; valid?: string }[]
   }[]
 ): ClaimValue[] {
-  return claims.map((c) => ({
-    attribute: c.attribute,
-    value: c.value,
-    proposals: c.proposals.length,
-    ...(c.notice ? { notice: c.notice } : {}),
-    ...(c.fromPipeline ? { fromPipeline: c.fromPipeline } : {}),
-  }))
+  return claims.map((c) => {
+    const size = SIZE_FACTS.find((fact) => fact.attribute === c.attribute)
+    // The accepted claims behind the row: kept apart in store's detail,
+    // folded into the row itself in the sample.
+    const accepted = c.entries
+      ? c.entries.filter((e) => e.state === "accepted")
+      : c.value === null
+        ? []
+        : [{ value: c.value, valid: c.valid }]
+    return {
+      attribute: c.attribute,
+      value: c.value,
+      proposals: c.proposals.length,
+      ...(c.notice ? { notice: c.notice } : {}),
+      ...(c.fromPipeline ? { fromPipeline: c.fromPipeline } : {}),
+      ...(size && numberOf(size.key, accepted)),
+    }
+  })
 }
 
 /** A section with new claims, and the values the list shows of them. */
@@ -560,6 +584,30 @@ const threadItem = z.discriminatedUnion("kind", [
   }),
 ])
 
+/**
+ * One change in a network's History: who made it, when, what it did to
+ * which thing. Only the sample holds a history yet; store serves none.
+ */
+const historyEntry = z.object({
+  id: z.string().min(1),
+  at: z.iso.datetime({ offset: true }),
+  who: z.object({
+    kind: z.enum(["person", "agent", "you"]),
+    name: z.string().min(1).optional(),
+  }),
+  verb: z.enum(["set", "proposed", "added", "removed"]),
+  fact: z.string().min(1).optional(),
+  thing: z.object({
+    kind: z.enum(["section", "pipeline"]),
+    id: z.string().min(1),
+  }),
+  /** Where a section was added or removed: its pipeline. */
+  to: z
+    .object({ kind: z.literal("pipeline"), id: z.string().min(1) })
+    .optional(),
+  value: z.string().min(1).optional(),
+})
+
 export const networkSchema = z
   .object({
     version: z.union([z.literal(1), z.literal(2)]),
@@ -572,6 +620,7 @@ export const networkSchema = z
     proposedPaths: z.array(proposedPath).default([]),
     notes: z.array(note).default([]),
     agentThread: z.array(threadItem).default([]),
+    history: z.array(historyEntry).default([]),
   })
   .superRefine((n, ctx) => {
     const unique = (items: { id: string }[], path: string) => {
@@ -678,6 +727,7 @@ export type ClaimEntry = z.infer<typeof claimEntry>
 export type ProposedEnd = Section["proposedEnds"][number]
 export type CitationRole = (typeof citationRoles)[number]
 export type ThreadItem = Network["agentThread"][number]
+export type HistoryEntry = Network["history"][number]
 export type AgentRef = z.infer<typeof agentRef>
 export type Geometry = Section["geometry"]
 export type Position = z.infer<typeof position>

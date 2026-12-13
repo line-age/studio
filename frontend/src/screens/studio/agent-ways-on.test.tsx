@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react"
+import { act, render, screen, within, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -115,8 +115,12 @@ async function open() {
   await act(async () => {
     render(<StudioScreen />)
   })
+  // The conversation's code comes in its own chunk.
+  await waitFor(
+    () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+    { timeout: 10_000 }
+  )
   const user = userEvent.setup()
-  await user.click(screen.getByRole("button", { name: /^Agent/ }))
   return { user, agent: screen.getByRole("complementary", { name: "Agent" }) }
 }
 
@@ -148,6 +152,8 @@ describe("a way on, in the conversation", () => {
     // The line keeps its words and loses its button: the card is below it.
     expect(log.queryByRole("button", { name: LABEL })).toBeNull()
     expect(log.getByRole("button", { name: "Search" })).toBeVisible()
-    expect(log.getAllByText(LABEL)).toHaveLength(1) // the card's title, no bubble
+    // The search's row, and no message of the person's with the line's words.
+    expect(log.getByRole("article", { name: LABEL })).toBeVisible()
+    expect(log.queryAllByText(LABEL)).toHaveLength(0)
   })
 })

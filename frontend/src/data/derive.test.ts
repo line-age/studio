@@ -40,7 +40,6 @@ import {
   sectionStats,
   filterCounts,
   summarise,
-  visiblePipelines,
   findWords,
 } from "./derive"
 
@@ -212,26 +211,6 @@ describe("filters", () => {
     expect(waiting.status["not-started"]).toBe(2)
   })
 
-  it("keeps a pipeline when any of its sections has the status", () => {
-    const ids = (filters: Parameters<typeof visiblePipelines>[1]) =>
-      visiblePipelines(summaries, filters).map((s) => s.id)
-    // North and South line each have one done section and one not started:
-    // they stay for both.
-    expect(ids({ ...two, status: "done", view: null })).toEqual(["p-1", "p-2"])
-    expect(ids({ ...two, status: "not-started", view: null })).toEqual([
-      "p-1",
-      "p-2",
-      "p-3",
-    ])
-    expect(ids({ ...two, needsDecision: true, view: null })).toEqual([
-      "p-1",
-      "p-3",
-    ])
-    expect(
-      ids({ ...two, status: "done", needsDecision: true, view: null })
-    ).toEqual([])
-  })
-
   it("counts only the sections in view of a group by first seen", () => {
     // The 1937 group spans the map; North line's two sections are in view.
     const north: [number, number, number, number] = [-1, 9, 3, 12]
@@ -240,32 +219,10 @@ describe("filters", () => {
     expect(filterCounts(summaries, NO_CRITERIA, north).all).toBe(2)
   })
 
-  it("narrows by the map view", () => {
-    const ids = (filters: Parameters<typeof visiblePipelines>[1]) =>
-      visiblePipelines(summaries, filters).map((s) => s.id)
-    expect(ids({ view: [-1, 9, 3, 12] })).toEqual(["p-1"])
-    expect(ids({ view: [100, 0, 101, 1] })).toEqual([])
-  })
-
   it("narrows to pipelines with an Unknown value for a chosen attribute", () => {
     const names = attributeNames(summaries)
     expect(names.length).toBeGreaterThan(0)
     expect(matchesUnknownIn(summaries[0], [])).toBe(true)
-    for (const name of names) {
-      const expected = summaries
-        .filter((s) =>
-          s.sections.some((sec) =>
-            sec.values.some((c) => c.attribute === name && c.value === null)
-          )
-        )
-        .map((s) => s.id)
-      expect(
-        visiblePipelines(summaries, {
-          view: null,
-          unknownIn: [name],
-        }).map((s) => s.id)
-      ).toEqual(expected)
-    }
   })
 
   it("counts the sections with an attribute Unknown, not the rows", () => {
@@ -316,12 +273,6 @@ describe("filters", () => {
       { name: "Yew Fuel Co.", count: 2 },
     ])
     for (const { name, count } of companies) {
-      const kept = visiblePipelines(summaries, {
-        view: null,
-        owners,
-        companies: [name],
-      })
-      expect(kept.map((s) => s.id)).toEqual(["p-1"])
       // The number beside a company is sections, as every number is.
       expect(filterCounts(summaries, { ...owned, companies: [name] }).all).toBe(
         count

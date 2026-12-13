@@ -1,6 +1,5 @@
 import {
   Suspense,
-  ViewTransition,
   startTransition,
   useEffect,
   useMemo,
@@ -12,12 +11,10 @@ import {
 
 import { toast } from "sonner"
 
-import { AppMark } from "@/components/app-mark"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { Hint } from "@/components/hint"
 import { LoadBar } from "@/components/load-bar"
 import { PanelHeader } from "@/components/panel-header"
-import { RailItem } from "@/components/rail-item"
 import { Button } from "@/components/ui/button"
 import {
   attributeNames,
@@ -39,17 +36,24 @@ import { FixtureError, type Network } from "@/data/schema"
 import { StoreError } from "@/data/store/client"
 
 import { useAgentActivity } from "./agent-activity"
-import { CitationDialog } from "./citation-dialog/citation-dialog"
 import { HelpDialog } from "./help/help-dialog"
 import { useHelp } from "./help/help-store"
 import { Tour } from "./help/tour"
-import { LeftPanelContext, useLeftPanel } from "./left-panel-context"
+import { RegionsContext, useRegions, type Region } from "./left-panel-context"
 import { MapArea } from "./map/map-area"
 import { preloadMap } from "./map/map-code"
-import { ShowPanels } from "./panel-toggle"
+import { MapBar, type Crumb } from "./map/map-bar"
+import { SectionTable } from "./table/section-table"
+import { TableDrawer } from "./table/table-drawer"
+import { useFilterCount } from "./table/use-shown-sections"
 import { AgentPanel } from "./panels/agent-panel"
-import { PipelinesPanel, SEARCH_INPUT_ID } from "./panels/pipelines-panel"
-import { PropertiesPanel } from "./panels/properties-panel"
+import { AgentLoading } from "./panels/agent-loading"
+import { loadAgentConversation } from "./panels/agent-conversation-code"
+import { ListLoading } from "./panels/list-loading"
+import { DetailsLoading } from "./details/details-loading"
+import { TableLoading } from "./table/table-loading"
+import { NetworkList } from "./panels/network-list"
+import { DetailsPanel } from "./details/details-panel"
 import { networkKey, wordsOf } from "@/data/network-words"
 import { requiredFor } from "@/data/status"
 import { SidePanel } from "./side-panel"
@@ -58,14 +62,9 @@ import {
   useSelectionGroups,
   useStudioData,
 } from "./studio-data"
-import {
-  panelHolds,
-  useCamera,
-  useStudio,
-  type LeftPanel,
-} from "./studio-store"
-import { EditingModals } from "./panels/editing-modals"
-import { TopBar, type Crumb } from "./top-bar"
+import { useCamera, useStudio } from "./studio-store"
+import { TopBar } from "./top-bar"
+import { cn } from "@/lib/utils"
 import {
   NetworkSwitchContext,
   useNetworkSwitch,
@@ -78,7 +77,6 @@ import {
   writeView,
   type UrlView,
 } from "./url-state"
-import { TABLE_SHOWN } from "./panels/table-shown"
 import { useWords, WordsContext } from "./words-context"
 
 /**
@@ -88,20 +86,33 @@ import { useWords, WordsContext } from "./words-context"
  * store is read at once and asked for its networks after (`openStore`).
  */
 let started: Opening | null = null
-function firstOpen(asked: string | null): Opening {
-  if (started === null) {
-    // The map's code comes down while the data is read, not after it.
-    preloadMap()
-    const chosen = (key: string) => useStudio.setState({ networkKey: key })
-    if (dataSource() === "store") {
-      started = openStore(asked, chosen)
-    } else {
-      const offered = sampleNetworks()
-      const key = pickNetwork(asked, offered)
-      chosen(key)
-      started = { offered: Promise.resolve(offered), network: loadNetwork(key) }
-    }
+function begin(asked: string | null): Opening {
+  // The map's code comes down while the data is read, not after it.
+  preloadMap()
+  const chosen = (key: string) => useStudio.setState({ networkKey: key })
+  if (dataSource() === "store") {
+    // So does the Agent conversation's, which only store's data shows.
+    void loadAgentConversation().catch(() => undefined)
+    return openStore(asked, chosen)
   }
+  const offered = sampleNetworks()
+  const key = pickNetwork(asked, offered)
+  chosen(key)
+  return { offered: Promise.resolve(offered), network: loadNetwork(key) }
+}
+
+/**
+ * Starts the first read before the screen mounts: while the person's
+ * session is still being asked for, so the two answers come side by side.
+ * Nothing read shows before the screen does, and it shows only once there
+ * is a session.
+ */
+function openEarly(asked: string | null): void {
+  started ??= begin(asked)
+}
+
+function firstOpen(asked: string | null): Opening {
+  started ??= begin(asked)
   const opening = started
   // The next screen mounted (a test, a remount) reads again.
   queueMicrotask(() => {
@@ -110,11 +121,49 @@ function firstOpen(asked: string | null): Opening {
   return opening
 }
 
+/**
+ * The screen's frame, as it loads, for the moment before there is a session
+ * (`SessionGate`): the top bar, the regions and their skeletons. It starts
+ * the first read too, so the data is on its way while the session is asked
+ * for.
+ */
+export function StudioLoading() {
+  const [linked] = useState(() => {
+    const view = applyUrl(window.location.search)
+    openEarly(view.network)
+    return view
+  })
+  const networkKey = useStudio((s) => s.networkKey)
+  const regions = useRegionState()
+  // The top bar names the network as it will; nothing to switch to yet.
+  const networks = useMemo<NetworkSwitch>(
+    () => ({ current: networkKey, offered: [], switchTo: () => undefined }),
+    [networkKey]
+  )
+  return (
+    <RegionsContext value={regions}>
+      <NetworkSwitchContext value={networks}>
+        <WordsContext value={wordsOf({ network: networkKey })}>
+          <div className="relative flex h-svh flex-col overflow-hidden">
+            <LoadBar loading />
+            <Frame busy trailPending={pointsAtOne(linked)} />
+          </div>
+        </WordsContext>
+      </NetworkSwitchContext>
+    </RegionsContext>
+  )
+}
+
+/** The link opens on one section or pipeline: the trail will name it. */
+const pointsAtOne = (linked: UrlView) =>
+  linked.section !== null || linked.pipeline !== null
+
 /*
- * Studio: the map desk. Top bar, rail, one left panel (the list or the
- * Agent), the map, and the properties of what is selected. One
- * button hides both side panels and leaves the rail. Read-only: it
- * shows the network and what the AI proposes; nothing can be changed here yet.
+ * Studio: the map desk. The top bar, then four regions with one job each:
+ * the Agent at the far left, the list that chooses a set, the centre (the
+ * bar above the map, the map, and the table under it while open) and the
+ * right panel for the thing clicked last. Each side region opens and closes
+ * on its own.
  */
 export function StudioScreen() {
   // The view in the URL is applied once, before anything draws.
@@ -141,26 +190,40 @@ export function StudioScreen() {
   // one. If it fails, what is on screen stays and says so until dismissed.
   // Resolves true once the new data is in, false when it is not.
   const reading = useRef<AbortController | null>(null)
-  // One read: shown once in, and handed back. "superseded" when a newer read
-  // took its place, "failed" when store could not be read.
-  const readOnce = useMemo(
-    () => async (): Promise<Network | "failed" | "superseded"> => {
+  const latest = useRef<Promise<Network | "failed" | "superseded"> | null>(null)
+  // One read: shown once in, and handed back. A read a newer one took the
+  // place of answers with the newer one's result, so two writes close
+  // together both hear how store was read last; "superseded" only when
+  // nothing took its place (a switch of network), "failed" when store could
+  // not be read.
+  const readOnce = useMemo(() => {
+    type Read = Network | "failed" | "superseded"
+    const once = (): Promise<Read> => {
       reading.current?.abort()
       const mine = new AbortController()
       reading.current = mine
       const next = loadNetwork(useStudio.getState().networkKey, mine.signal)
-      let read: Network
-      try {
-        read = await next
-      } catch {
-        return mine.signal.aborted ? "superseded" : "failed"
-      }
-      if (mine.signal.aborted) return "superseded"
-      startTransition(() => setNetwork(next))
-      return read
-    },
-    []
-  )
+      let result: Promise<Read> | null = null
+      const newer = (): Promise<Read> | "superseded" =>
+        latest.current && latest.current !== result
+          ? latest.current
+          : "superseded"
+      result = (async (): Promise<Read> => {
+        let read: Network
+        try {
+          read = await next
+        } catch {
+          return mine.signal.aborted ? newer() : "failed"
+        }
+        if (mine.signal.aborted) return newer()
+        startTransition(() => setNetwork(next))
+        return read
+      })()
+      latest.current = result
+      return result
+    }
+    return once
+  }, [])
   // For a check just before a write: what was read, or null. Says nothing
   // itself: a failed read before a write is not a failed read after one.
   const readAgain = useMemo(
@@ -212,10 +275,7 @@ export function StudioScreen() {
     }),
     [networkKey, offered]
   )
-  const [panel, setPanel] = useState<LeftPanel>("pipelines")
-  const [leftOpen, setLeftOpen] = useState(true)
-  const [asked, setAsked] = useState(0)
-
+  const regions = useRegionState()
   useEffect(() => {
     let current = true
     const done = () => {
@@ -227,65 +287,8 @@ export function StudioScreen() {
     }
   }, [network])
 
-  const selection = useStudio((s) => s.selection)
-  // The right panel shows while it holds something: a selection, or a
-  // pipeline its own boxes emptied (B4).
-  const hasSelection = useStudio(panelHolds)
-  const narrow = useNarrow()
-  const front = useFront(asked, selection)
-  // Hiding the side panels hides both; the rail stays. On a narrow screen
-  // only one shows: the left panel asked for last, or the Selection.
-  const both = !narrow || !hasSelection
-  const shown = leftOpen && (both || front.left)
-  const rightShown = leftOpen && hasSelection && (!narrow || !front.left)
-
-  const leftPanel = useMemo(() => {
-    const openPanel = (next: LeftPanel) => {
-      setLeftOpen(true)
-      setAsked((n) => n + 1)
-      startTransition(() => setPanel(next))
-    }
-    return {
-      panel,
-      open: leftOpen,
-      shown,
-      rightShown,
-      openPanel,
-      togglePanel: (next: LeftPanel) => {
-        // Behind the Selection: the rail brings it in front.
-        if (leftOpen && !shown) openPanel(next)
-        // In front of the Selection: its own item puts it behind again.
-        else if (leftOpen && !both && next === panel) front.toSelection()
-        else if (leftOpen && next === panel) setLeftOpen(false)
-        else openPanel(next)
-      },
-      toggleOpen: () => setLeftOpen((open) => !open),
-      keep: () => setAsked((n) => n + 1),
-    }
-  }, [panel, leftOpen, shown, rightShown, both, front])
-
-  // "/" jumps to the pipeline search from anywhere outside a text field.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) {
-        return
-      }
-      const target = event.target instanceof Element ? event.target : null
-      if (target?.closest("input, textarea, select, [contenteditable]")) return
-      event.preventDefault()
-      setLeftOpen(true)
-      setAsked((n) => n + 1)
-      setPanel("pipelines")
-      requestAnimationFrame(() =>
-        document.getElementById(SEARCH_INPUT_ID)?.focus()
-      )
-    }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [])
-
   return (
-    <LeftPanelContext value={leftPanel}>
+    <RegionsContext value={regions}>
       <NetworkSwitchContext value={networkSwitch}>
         {/* While a network loads, or could not be, the frame still speaks its words. */}
         <WordsContext value={wordsOf({ network: networkKey })}>
@@ -300,7 +303,9 @@ export function StudioScreen() {
                 </Frame>
               )}
             >
-              <Suspense fallback={<Frame busy />}>
+              <Suspense
+                fallback={<Frame busy trailPending={pointsAtOne(linked)} />}
+              >
                 <StudioDataProvider
                   key={networkKey}
                   network={network}
@@ -314,68 +319,109 @@ export function StudioScreen() {
           </div>
         </WordsContext>
       </NetworkSwitchContext>
-    </LeftPanelContext>
+    </RegionsContext>
   )
 }
 
-/** The least the map keeps when the list is widened into a table. */
+/** The least the map keeps beside the side regions, and above the table. */
 const MAP_MIN_WIDTH = 400
+const MAP_MIN_HEIGHT = 240
 
-function listMaxWidth(rightOpen: boolean): number {
-  const token = (name: string) =>
-    parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue(name)
-    ) || 0
-  return (
-    window.innerWidth -
-    token("--layout-rail") -
-    MAP_MIN_WIDTH -
-    (rightOpen ? token("--layout-panel-right") : 0)
-  )
+const REGIONS = ["agent", "list", "right"] as const
+const WIDTH_TOKEN: Record<Region, string> = {
+  agent: "--layout-agent",
+  list: "--layout-panel-left",
+  right: "--layout-panel-right",
+}
+
+const token = (name: string) =>
+  parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue(name)
+  ) || 0
+
+/** Re-reads `measure` whenever the window changes size. */
+function useWindow<T>(measure: () => T): T {
+  return useSyncExternalStore((changed) => {
+    window.addEventListener("resize", changed)
+    return () => window.removeEventListener("resize", changed)
+  }, measure)
 }
 
 /**
- * True when the window has no room for both side panels beside a working
- * map, as at 200% zoom (WCAG 1.4.10). Then only one side panel shows.
+ * The side regions, each opened and closed on its own. When the window has
+ * no room for every open one beside a working map, as at 200% zoom (WCAG
+ * 1.4.10), only one shows: the one asked for last, or the right panel after
+ * a new selection.
  */
-function useNarrow(): boolean {
-  return useSyncExternalStore(
-    (changed) => {
-      window.addEventListener("resize", changed)
-      return () => window.removeEventListener("resize", changed)
-    },
-    () => {
-      const token = (name: string) =>
-        parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue(name)
-        ) || 0
-      return (
-        window.innerWidth <
-        token("--layout-rail") +
-          token("--layout-panel-left") +
-          token("--layout-panel-right") +
-          MAP_MIN_WIDTH
-      )
+function useRegionState() {
+  // The table and the right panel start closed (the owner, 2026-12-13):
+  // the right panel opens when something is clicked or selected.
+  const [open, setOpen] = useState<Record<Region, boolean>>({
+    agent: true,
+    list: true,
+    right: false,
+  })
+  const needed = REGIONS.reduce(
+    (sum, r) => sum + (open[r] ? token(WIDTH_TOKEN[r]) : 0),
+    MAP_MIN_WIDTH
+  )
+  const narrow = useWindow(() => window.innerWidth < needed)
+  const selection = useStudio((s) => s.selection)
+  const clicked = useStudio((s) => s.clicked)
+  const [seen, setSeen] = useState(clicked)
+  const [front, setFront] = useState<{
+    region: Region
+    selection: typeof selection
+    kept: boolean
+  }>({ region: "list", selection, kept: false })
+  let now = front
+  // Only a click on a section or a pipeline opens the right panel: ticking
+  // boxes, a lasso or the chat change the selection and leave it as it is
+  // (the owner, 2026-12-13). The click also brings it in front, so on a
+  // narrow window it is the one that shows.
+  if (seen !== clicked) {
+    setSeen(clicked)
+    if (clicked && clicked.kind !== "selection") {
+      if (!open.right) setOpen({ ...open, right: true })
+      now = { region: "right", selection, kept: false }
+      setFront(now)
     }
-  )
-}
-
-/**
- * Which side panel is in front on a narrow screen: the left one when the
- * person asked for it after the selection was made, else the Selection.
- */
-function useFront(asked: number, selection: unknown) {
-  const [last, setLast] = useState({ asked, selection, left: false })
-  let front = last
-  if (last.asked !== asked || last.selection !== selection) {
-    front = { asked, selection, left: last.asked !== asked }
-    setLast(front)
   }
-  return {
-    left: front.left,
-    /** The open panel's own rail item puts it behind the Selection. */
-    toSelection: () => setLast({ ...front, left: false }),
+  // A new selection brings the right panel in front, unless the list made it.
+  if (now.selection !== selection) {
+    now = {
+      region: now.kept ? now.region : "right",
+      selection,
+      kept: false,
+    }
+    setFront(now)
   }
+  return useMemo(() => {
+    const ahead = open[now.region]
+      ? now.region
+      : (["right", "list", "agent"] as const).find((r) => open[r])
+    const shown = {
+      agent: open.agent && (!narrow || ahead === "agent"),
+      list: open.list && (!narrow || ahead === "list"),
+      right: open.right && (!narrow || ahead === "right"),
+    }
+    const show = (region: Region) => {
+      setOpen((was) => (was[region] ? was : { ...was, [region]: true }))
+      setFront({ ...now, region, kept: false })
+    }
+    return {
+      open,
+      shown,
+      show,
+      toggle: (region: Region) => {
+        if (shown[region]) setOpen((was) => ({ ...was, [region]: false }))
+        else show(region)
+      },
+      restore: (next: Readonly<Record<Region, boolean>>) =>
+        setOpen({ ...next }),
+      keep: () => setFront({ ...now, region: "list", kept: true }),
+    }
+  }, [open, narrow, now])
 }
 
 /** The screen's frame. Used empty while loading and around a load error. */
@@ -385,9 +431,13 @@ function Frame({
   onHome,
   agentWaiting = false,
   attributes,
-  left,
+  agent,
+  list,
   right,
+  table,
+  filters,
   busy = false,
+  trailPending = false,
   shown,
   children,
 }: {
@@ -400,46 +450,84 @@ function Frame({
   agentWaiting?: boolean
   /** The attributes of the data: once they are read, Help and the tour can open. */
   attributes?: readonly string[]
-  left?: ReactNode
+  agent?: ReactNode
+  list?: ReactNode
   right?: ReactNode
+  /** The table under the map, while it is open. */
+  table?: ReactNode
+  /** How many filter rows are on. */
+  filters?: number
+  /**
+   * The network is being read: each region shows its skeleton where its
+   * content will be, and the top bar shows what it will hold.
+   */
   busy?: boolean
+  /** While busy: the trail will name a section or pipeline the link opens on. */
+  trailPending?: boolean
   /** The centre: the map, or a message. */
   children?: ReactNode
 }) {
-  const {
-    panel,
-    open,
-    shown: leftShown,
-    rightShown,
-    togglePanel,
-    openPanel,
-  } = useLeftPanel()
+  const w = useWords()
+  const regions = useRegions()
   const networks = useNetworkSwitch()
-  // No switching in the middle of a change: Pick on the map folds its window
-  // into a bar, and the top bar is in reach again.
+  // No switching in the middle of a change: one waits in the Agent's
+  // waiting row.
   const changing = useStudio((s) => s.editing !== null)
+  // A change from a menu waits in the Agent (no windows): bring it in view.
+  const { show } = regions
+  const wasChanging = useRef(false)
+  useEffect(() => {
+    if (changing && !wasChanging.current) show("agent")
+    wasChanging.current = changing
+  }, [changing, show])
   const agentActivity = useAgentActivity((s) => s.activity)
   const setHelpOpen = useHelp((s) => s.setDialogOpen)
   const startTour = useHelp((s) => s.start)
   const askAgent = useStudio((s) => s.askAgent)
-  const rightOpen = rightShown
-  const leftRef = useRef<HTMLDivElement>(null)
+  const tableOpen = useStudio((s) => s.tableOpen)
+  const setTableOpen = useStudio((s) => s.setTableOpen)
+  // A short window has no room for the map above the table: the table takes
+  // the centre while it is open, and the map comes back when it closes.
+  const short = useWindow(
+    () =>
+      window.innerHeight <
+      token("--layout-topbar") + 36 + token("--layout-table") + MAP_MIN_HEIGHT
+  )
+  // The table may grow until the map has only its least height left.
+  const tableMax = useWindow(
+    () => window.innerHeight - token("--layout-topbar") - 36 - MAP_MIN_HEIGHT
+  )
+  const agentRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
-  // A panel that gives way takes no focus with it: what was focused in it
-  // moves to the panel now in front (the Selection, when a row is chosen).
+  const { shown: on } = regions
+  // A region that gives way takes no focus with it: what was focused in it
+  // moves to a region still on screen (Details, when a row is chosen).
   useEffect(() => {
-    // Only a swap: hiding both panels is the toggle's to handle.
-    if (leftShown === rightShown) return
-    const [from, to] = leftShown ? [rightRef, leftRef] : [leftRef, rightRef]
-    if (!from.current?.contains(document.activeElement)) return
+    const refs = { agent: agentRef, list: listRef, right: rightRef }
+    const from = REGIONS.find(
+      (r) => !on[r] && refs[r].current?.contains(document.activeElement)
+    )
+    if (!from) return
+    const to = (["right", "list", "agent"] as const).find((r) => on[r])
     // The first that takes focus: a row's ⋮ is there but hidden at rest.
-    for (const el of to.current?.querySelectorAll<HTMLElement>(
-      "button, [href], input, [tabindex]:not([tabindex='-1'])"
+    for (const el of (to
+      ? refs[to].current
+      : null
+    )?.querySelectorAll<HTMLElement>(
+      "button, [href], input, textarea, [tabindex]:not([tabindex='-1'])"
     ) ?? []) {
       el.focus()
       if (document.activeElement === el) return
     }
-  }, [leftShown, rightShown])
+    document.getElementById("map")?.focus()
+  }, [on])
+  const tableSlot = table ?? (busy ? <TableLoading /> : null)
+  const askInAgent = () => {
+    regions.show("agent")
+    // After the region has opened, so the cursor ends up in the message box.
+    setTimeout(() => askAgent([]))
+  }
   return (
     <>
       <TopBar
@@ -456,18 +544,24 @@ function Frame({
               }
             : undefined
         }
-        trail={trail}
-        onRoot={onHome}
+        agent={
+          attributes || busy
+            ? {
+                open: on.agent,
+                onToggle: () => {
+                  if (on.agent) regions.toggle("agent")
+                  else askInAgent()
+                },
+                busy: agentActivity !== "idle",
+                waiting: agentWaiting,
+              }
+            : undefined
+        }
         help={
           attributes
             ? {
                 tour: () => startTour(),
-                ask: () => {
-                  openPanel("agent")
-                  // After the menu has closed and handed focus back to Help,
-                  // so the cursor ends up in the message box.
-                  setTimeout(() => askAgent([]))
-                },
+                ask: askInAgent,
                 topics: () => setHelpOpen(true),
               }
             : undefined
@@ -477,77 +571,72 @@ function Frame({
         <>
           <HelpDialog />
           <Tour />
-          <CitationDialog />
         </>
       )}
       <div className="flex min-h-0 flex-1" aria-busy={busy}>
-        <nav
-          aria-label="Panels"
-          className="flex w-rail shrink-0 flex-col gap-1 border-r bg-muted py-2"
-        >
-          {/* One list of the network; the switch in it says how much of it. */}
-          <RailItem
-            icon="line"
-            label="Network"
-            active={leftShown && panel === "pipelines"}
-            onClick={() => togglePanel("pipelines")}
-          />
-          <RailItem
-            icon={
-              <AppMark
-                fit="icon"
-                state={agentActivity === "idle" ? "still" : agentActivity}
-              />
-            }
-            aria-busy={agentActivity !== "idle"}
-            label="Agent"
-            indicator={
-              agentWaiting ? { label: "waiting for you", tone: "ai" } : null
-            }
-            active={leftShown && panel === "agent"}
-            data-tour="agent"
-            onClick={() => togglePanel("agent")}
-          />
-        </nav>
         <SidePanel
           side="left"
-          open={leftShown}
-          // Named as its rail item is, so a screen reader's landmarks read
-          // as the screen does.
-          label={panel === "pipelines" ? "Network" : "Agent"}
-          // The list and the Agent each keep their own width.
-          storageKey={
-            panel === "agent"
-              ? "studio.agent-panel-width"
-              : "studio.left-panel-width"
-          }
-          widthToken="--layout-panel-left"
-          {...(panel === "pipelines" && {
-            // The list widens into a table; the map keeps room to work in.
-            maxWidth: listMaxWidth(rightOpen),
-            wideWidth: TABLE_SHOWN ? 760 : undefined,
-          })}
-          className="border-sidebar-border bg-sidebar"
+          open={on.agent}
+          label="Agent"
+          storageKey="studio.agent-panel-width"
+          widthToken="--layout-agent"
+          className="bg-sidebar"
         >
-          <div ref={leftRef} className="contents">
-            {left}
+          <div ref={agentRef} className="flex min-h-0 flex-1 flex-col">
+            {agent ?? (busy && <AgentLoading />)}
           </div>
         </SidePanel>
-        <main
-          id="map"
-          tabIndex={-1}
-          aria-label="Map"
-          data-tour="map"
-          className="relative min-w-0 flex-1 bg-map-basemap outline-none"
+        <SidePanel
+          side="left"
+          open={on.list}
+          label="List"
+          storageKey="studio.left-panel-width"
+          widthToken="--layout-panel-left"
+          className="border-sidebar-border bg-sidebar"
         >
-          {children}
-          {!open && <ShowPanels className="absolute top-3 left-3 z-10" />}
-        </main>
-        {/* The properties panel is there only while something is selected. */}
+          <div ref={listRef} className="flex min-h-0 flex-1 flex-col">
+            {list ?? (busy && <ListLoading />)}
+          </div>
+        </SidePanel>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <MapBar
+            network={w.name}
+            trail={trail}
+            onRoot={onHome}
+            trailPending={busy && trailPending}
+            list={{ on: on.list, onToggle: () => regions.toggle("list") }}
+            table={{ on: tableOpen, onToggle: () => setTableOpen(!tableOpen) }}
+            right={{ on: on.right, onToggle: () => regions.toggle("right") }}
+            filters={filters}
+            onFilter={() => {
+              setTableOpen(true)
+              useStudio.getState().setFiltersOpen(true)
+            }}
+          />
+          <main
+            id="map"
+            tabIndex={-1}
+            aria-label="Map"
+            data-tour="map"
+            aria-hidden={short && tableOpen && tableSlot ? true : undefined}
+            inert={short && tableOpen && tableSlot ? true : undefined}
+            className={cn(
+              "relative min-h-0 min-w-0 overflow-hidden bg-map-basemap outline-none",
+              short && tableOpen && tableSlot ? "h-0" : "flex-1"
+            )}
+          >
+            {children}
+          </main>
+          {tableOpen && tableSlot && (
+            <TableDrawer max={tableMax} fill={short}>
+              {tableSlot}
+            </TableDrawer>
+          )}
+        </div>
         <SidePanel
           side="right"
-          open={rightOpen}
-          label="Selection"
+          open={on.right}
+          label="Details"
           storageKey="studio.right-panel-width"
           widthToken="--layout-panel-right"
           className="bg-background"
@@ -557,7 +646,7 @@ function Frame({
             data-tour="claims"
             className="flex min-h-0 flex-1 flex-col"
           >
-            {right}
+            {right ?? (busy && <DetailsLoading />)}
           </div>
         </SidePanel>
       </div>
@@ -566,7 +655,7 @@ function Frame({
 }
 
 /**
- * The breadcrumb after the app name: selected pipeline, selected section.
+ * The trail after the network's name: selected pipeline, selected section.
  * `home` clears the selection and shows the whole network again.
  */
 function useTrail(): { trail: Crumb[]; home: () => void } {
@@ -614,10 +703,11 @@ function useTrail(): { trail: Crumb[]; home: () => void } {
 function Loaded({ linked }: { linked: UrlView }) {
   const { network, everySection: summaries } = useStudioData()
   useLinkedView(linked)
-  const { panel } = useLeftPanel()
   const agentWaiting = summaries.some((s) => s.needsDecision)
   const { trail, home } = useTrail()
   const attributes = useMemo(() => attributeNames(summaries), [summaries])
+  const filters = useFilterCount()
+  const setTableOpen = useStudio((s) => s.setTableOpen)
   return (
     <Frame
       networkName={network.name}
@@ -626,21 +716,17 @@ function Loaded({ linked }: { linked: UrlView }) {
       onHome={home}
       agentWaiting={agentWaiting}
       attributes={attributes}
-      left={
-        <ViewTransition key={panel}>
-          <div
-            data-tour={panel === "pipelines" ? "sections" : "agent-panel"}
-            className="flex min-h-0 flex-1 flex-col"
-          >
-            {panel === "pipelines" && <PipelinesPanel />}
-            {panel === "agent" && <AgentPanel />}
-          </div>
-        </ViewTransition>
+      filters={filters}
+      agent={
+        <div data-tour="agent-panel" className="flex min-h-0 flex-1 flex-col">
+          <AgentPanel />
+        </div>
       }
-      right={<PropertiesPanel />}
+      list={<NetworkList />}
+      right={<DetailsPanel />}
+      table={<SectionTable onClose={() => setTableOpen(false)} />}
     >
       <MapArea />
-      <EditingModals />
     </Frame>
   )
 }

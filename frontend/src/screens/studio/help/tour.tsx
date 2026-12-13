@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
-import { useLeftPanel } from "../left-panel-context"
+import { useRegions, type Region } from "../left-panel-context"
 import { useStudioData } from "../studio-data"
-import { useStudio, type LeftPanel } from "../studio-store"
+import { useStudio, type Clicked, type RightTab } from "../studio-store"
 
 import { HELP_BUTTON_ID, useHelp } from "./help-store"
 import { cardPosition, ringBox, type Box } from "./place"
@@ -57,17 +57,27 @@ export function Tour() {
 
   // What the tour changed to show its steps, put back when it ends.
   const before = useRef<{
-    open: boolean
-    panel: LeftPanel
+    open: Readonly<Record<Region, boolean>>
+    /** A section the tour selected and clicked to show Details; let go after. */
     borrowed: string | null
+    tableOpen: boolean
+    clicked: Clicked | null
+    rightTab: RightTab
   } | null>(null)
-  const { open, shown, panel, openPanel, toggleOpen } = useLeftPanel()
+  const { open, shown, show, restore } = useRegions()
   const { everySection: summaries } = useStudioData()
   const running = step !== null
 
   useEffect(() => {
     if (running) {
-      before.current = { open, panel, borrowed: null }
+      const studio = useStudio.getState()
+      before.current = {
+        open,
+        borrowed: null,
+        tableOpen: studio.tableOpen,
+        clicked: studio.clicked,
+        rightTab: studio.rightTab,
+      }
       return
     }
     const was = before.current
@@ -81,8 +91,11 @@ export function Tour() {
     ) {
       studio.select([])
     }
-    if (was.open && was.panel !== panel) openPanel(was.panel)
-    else if (!was.open && open) toggleOpen()
+    studio.setTableOpen(was.tableOpen)
+    studio.setClicked(was.clicked)
+    studio.setRightTab(was.rightTab)
+    // Each region as the person left it.
+    restore(was.open)
     requestAnimationFrame(() =>
       document.getElementById(HELP_BUTTON_ID)?.focus()
     )
@@ -94,18 +107,25 @@ export function Tour() {
   useEffect(() => {
     if (step === null) return
     const needs = HELP_STEPS[step].needs
-    // `shown`, not `open`: on a narrow screen the Selection may be in front.
-    if (needs === "list" && (!shown || panel !== "pipelines")) {
-      openPanel("pipelines")
-    }
-    if (needs === "agent" && (!shown || panel !== "agent")) openPanel("agent")
-    if (needs === "selection") {
-      if (!open) openPanel(panel)
-      const studio = useStudio.getState()
-      const first = summaries.flatMap((s) => s.sections)[0]
-      if (studio.selection.size === 0 && first) {
-        studio.select([first.id])
-        if (before.current) before.current.borrowed = first.id
+    // `shown`, not `open`: on a narrow screen another region may be in front.
+    if (needs === "list" && !shown.list) show("list")
+    if (needs === "agent" && !shown.agent) show("agent")
+    const studio = useStudio.getState()
+    if (needs === "table" && !studio.tableOpen) studio.setTableOpen(true)
+    if (needs === "details" || needs === "history") {
+      if (!shown.right) show("right")
+      studio.setRightTab(needs)
+      // A section to show: the one clicked last, or the first, clicked and
+      // selected as a click on its line would.
+      if (studio.clicked?.kind !== "section") {
+        const first = summaries.flatMap((s) => s.sections)[0]
+        if (first) {
+          studio.setClicked({ kind: "section", id: first.id })
+          if (studio.selection.size === 0) {
+            studio.select([first.id])
+            if (before.current) before.current.borrowed = first.id
+          }
+        }
       }
     }
     // Once per step: what the person does during it is left alone.

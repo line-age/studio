@@ -182,7 +182,7 @@ function withLinks(
         key={i}
         type="button"
         onClick={() => open(ref)}
-        className="rounded-sm text-primary underline underline-offset-2 outline-none hover:text-primary-hover focus-visible:shadow-focus-ring"
+        className="rounded-sm text-primary underline underline-offset-2 outline-none hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         {part}
       </button>
@@ -247,7 +247,7 @@ function SourceCitation({
     ? "Entered by hand in Studio. No source is cited."
     : roleLine(claim)
   const link =
-    "type-ui-xs-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:shadow-focus-ring rounded-sm"
+    "type-ui-xs-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 rounded-sm"
   return (
     <HoverCard>
       <HoverCardTrigger
@@ -262,7 +262,7 @@ function SourceCitation({
                 : `Open the citation, from ${source}`
             }
             onClick={() => open(claim)}
-            className="max-w-full min-w-0 rounded-full outline-none focus-visible:shadow-focus-ring"
+            className="max-w-full min-w-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           />
         }
       >
@@ -341,7 +341,7 @@ function KindPrefix({
           render={
             <span
               tabIndex={0}
-              className={`${grey} rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:shadow-focus-ring`}
+              className={`${grey} rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/50`}
             />
           }
         >
@@ -480,7 +480,7 @@ export function AgentStatementView({
                 key={`${ref.type}:${ref.id}`}
                 type="button"
                 onClick={() => open(ref)}
-                className="flex items-center gap-1 rounded-sm type-ui-xs-medium text-primary outline-none hover:underline focus-visible:shadow-focus-ring"
+                className="flex items-center gap-1 rounded-sm type-ui-xs-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 <Icon name="line" className="size-3" />
                 {label}

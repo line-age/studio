@@ -53,7 +53,7 @@ export function CheckMark({
       }}
       className={cn(
         classes,
-        "relative cursor-default after:absolute after:-inset-2 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
+        "relative cursor-default after:absolute after:-inset-2 hover:border-primary focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
       )}
     >
       {mark}

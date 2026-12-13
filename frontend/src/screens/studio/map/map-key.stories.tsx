@@ -1,77 +1,55 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import type { ComponentProps } from "react"
-import { expect, fn, screen } from "storybook/test"
+import { expect } from "storybook/test"
 
-import { controlled } from "@/test/controlled"
+import { MapKey } from "./map-key"
 
-import type { LayerId } from "../studio-store"
-import { MapKeyPopover } from "./map-key"
-
-/* The map key: how each line is drawn and what it means (Figma `239:10993`). */
-
+/** The map key at the bottom left of the map (Figma MapKey, `14:1473`). */
 const meta = {
   title: "Studio/Map/MapKey",
-  component: MapKeyPopover,
-  args: {
-    layers: { proposed: true, faint: false },
-    onToggleLayer: fn(),
+  component: MapKey,
+  // Open, as this browser would remember it; Folded starts it folded.
+  beforeEach: () => {
+    localStorage.setItem("studio.map-key-open", "1")
   },
+  // Open, the key stands above its tile: room for it above.
   decorators: [
-    // Controlled: an eye pressed stays pressed.
-    controlled<ComponentProps<typeof MapKeyPopover>>(
-      "onToggleLayer",
-      (current, layer: LayerId) => ({
-        layers: { ...current.layers, [layer]: !current.layers[layer] },
-      })
-    ),
-    // It sits at the map's right edge and opens to the left.
     (Story) => (
-      <div className="flex min-h-96 justify-end">
+      <div className="flex min-h-64 items-end">
         <Story />
       </div>
     ),
   ],
-} satisfies Meta<typeof MapKeyPopover>
+} satisfies Meta<typeof MapKey>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Closed: one button among the map controls. */
-export const Closed: Story = {
-  play: async ({ canvas }) => {
+/** As Studio first opens: folded to its tile; it opens, and stays open. */
+export const Folded: Story = {
+  beforeEach: () => {
+    localStorage.removeItem("studio.map-key-open")
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.queryByRole("region", { name: "Map key" })).toBeNull()
+    const tile = canvas.getByRole("button", { name: "Map key" })
+    await expect(tile).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(tile)
+    await expect(tile).toHaveAttribute("aria-expanded", "true")
+    await expect(canvas.getByRole("region", { name: "Map key" })).toBeVisible()
+    await expect(localStorage.getItem("studio.map-key-open")).toBe("1")
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Fold the map key" })
+    )
+    await expect(canvas.queryByRole("region", { name: "Map key" })).toBeNull()
     await expect(canvas.getByRole("button", { name: "Map key" })).toBeVisible()
   },
 }
 
-/** Open: every kind of line, with what it means. */
-export const Open: Story = {
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Map key" }))
-    const key = await screen.findByRole("dialog", { name: "Map key" })
-    for (const row of [
-      "Sections in a pipeline",
-      "Sections in no pipeline",
-      "Proposed path or end",
-      "Left out by the filters",
-      "Selected",
-    ]) {
-      await expect(key).toHaveTextContent(row)
-    }
-    await expect(key).not.toHaveTextContent("Settings")
-  },
-}
-
-/** Reached by pressing an eye: Faint is drawn; the map is told. */
-export const FaintShown: Story = {
-  name: "Faint shown",
-  play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Map key" }))
-    const eye = await screen.findByRole("button", {
-      name: "Show sections left out by the filters on the map",
-    })
-    await expect(eye).toHaveAttribute("aria-pressed", "false")
-    await userEvent.click(eye)
-    await expect(args.onToggleLayer).toHaveBeenCalledWith("faint")
-    await expect(eye).toHaveAttribute("aria-pressed", "true")
+/** How lines are drawn, and no pipeline colours (the left list says them). */
+export const LinesOnly: Story = {
+  name: "Lines only",
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("A fact is Unknown")).toBeVisible()
+    await expect(canvas.queryByText(/^Colour:/)).toBeNull()
   },
 }

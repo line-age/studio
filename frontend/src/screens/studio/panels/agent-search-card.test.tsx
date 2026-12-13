@@ -10,9 +10,10 @@ import { yearsNote, yearsWords } from "./agent-search-card"
 import { AgentStatementView } from "./agent-statement"
 
 /*
- * A search offered before it runs (Figma section 29, board A), from the
- * service's own invented example. Only Search starts it; Not now and Change
- * towns spend nothing; while it runs the card follows it.
+ * A search offered before it runs, as a waiting row (redesign Figma,
+ * WaitingRow), from the service's own invented example. Only Search starts
+ * it; Not now and Change towns spend nothing; while it runs it is the
+ * working line, then one done line that opens to what cite was given.
  */
 
 const EXAMPLES = import.meta.glob(
@@ -47,21 +48,33 @@ async function show(statement: AgentStatement, value = cards()) {
 
 const running = (run: SearchRun) => cards({ search: () => run })
 
+const row = () => screen.getByRole("article")
+
+/** Opens the fold of what cite will be, or was, given. */
+async function openGiven(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    screen.getByRole("button", {
+      name: /What cite will be given|^Searched the web/,
+    })
+  )
+}
+
 describe("a search card", () => {
   it("reads out the search, and starts it only on Search", async () => {
     const { user, value } = await show(offer)
-    const card = within(screen.getByRole("article"))
-    expect(card.getByText("Search our sources for the owner")).toBeVisible()
-    expect(card.getByText(/A paid search by cite/)).toBeVisible()
-    expect(card.getByText("1931 and 1932")).toBeVisible()
-    expect(card.getByText("Sampleton")).toBeVisible()
+    const it = within(row())
+    expect(it.getByText("Search the web for the owner")).toBeVisible()
+    expect(
+      it.getByText(/^Paid · about 3 min · 1931 and 1932 · Sampleton$/)
+    ).toBeVisible()
     // What will be searched and the most it may do, before the press.
-    expect(card.getByText("The web, our list of sources only")).toBeVisible()
-    expect(card.getByText(/Up to 6 searches and 6 pages\./)).toBeVisible()
+    await openGiven(user)
+    expect(it.getByText("The web, our list of sources only")).toBeVisible()
+    expect(it.getByText(/Up to 6 searches and 6 pages\./)).toBeVisible()
     expect(value.start).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: "Search" }))
     expect(value.start).toHaveBeenCalledWith(offer.search!.id)
-    // At once, the card follows the search it started.
+    // At once, the working line follows the search it started.
     expect(
       screen.getByRole("button", { name: "Stop the search" })
     ).toBeVisible()
@@ -80,15 +93,17 @@ describe("a search card", () => {
   })
 
   it("waits for a town when there is nothing to search by", async () => {
-    await show({
+    const { user } = await show({
       ...offer,
       search: { ...offer.search!, ready: false, places: [] },
     })
     expect(screen.getByRole("button", { name: "Search" })).toBeDisabled()
+    expect(screen.queryByRole("button", { name: "Change towns" })).toBeNull()
+    expect(screen.getByText(/Say a town it runs through/)).toBeVisible()
+    await openGiven(user)
     expect(
       screen.getByText("None. It has no name to search by either.")
     ).toBeVisible()
-    expect(screen.getByText(/Say a town it runs through/)).toBeVisible()
   })
 
   it("follows the search while it runs, and Stop ends it", async () => {
@@ -97,19 +112,26 @@ describe("a search card", () => {
       steps: ["Found 23 pages", "Reading page 14 of 23"],
     })
     const { user } = await show(offer, value)
-    expect(
-      screen.getByRole("heading", {
-        name: "Searching our sources for the owner",
-      })
-    ).toBeVisible()
-    expect(screen.getByText("Reading page 14 of 23")).toBeVisible()
-    expect(screen.getByRole("progressbar")).toBeVisible()
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Reading page 14 of 23"
+    )
+    expect(screen.queryByRole("article")).toBeNull()
     await user.click(screen.getByRole("button", { name: "Stop the search" }))
     expect(value.stop).toHaveBeenCalled()
   })
 
+  it("says it is starting before cite sends a step", async () => {
+    await show(offer, running({ state: "searching", steps: [] }))
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Searching our sources for the owner"
+    )
+  })
+
   it.each<[SearchRun, string]>([
-    [{ state: "done", statements: [] }, "Nothing was found."],
+    [
+      { state: "done", statements: [] },
+      "Searched the web for the owner · nothing found",
+    ],
     [
       {
         state: "done",
@@ -118,32 +140,41 @@ describe("a search card", () => {
           { kind: "finding", text: "", refs: [] },
         ],
       },
-      "Found 2 passages, below.",
+      "Searched the web for the owner · 2 passages found",
     ],
     [
       {
         state: "done",
         statements: [{ kind: "finding", text: "", refs: [] }],
       },
-      "Found 1 passage, below.",
+      "Searched the web for the owner · 1 passage found",
     ],
     [
       { state: "stopped" },
-      "The search was stopped. Nothing was found and nothing was written.",
+      "Stopped. Nothing was found and nothing was written.",
     ],
     [
       { state: "refused", text: "A search is already running." },
-      "A search is already running.",
+      "Not run. A search is already running.",
     ],
   ])("closes with what came of it: %#", async (run, words) => {
     await show(offer, running(run))
-    expect(screen.getByRole("status")).toHaveTextContent(words)
+    expect(screen.getByText(words)).toBeVisible()
     expect(screen.queryByRole("button", { name: "Search" })).toBeNull()
+  })
+
+  it("offers to search again once stopped, in words in the box", async () => {
+    const value = running({ state: "stopped" })
+    const { user } = await show(offer, value)
+    await user.click(screen.getByRole("button", { name: "Search again" }))
+    expect(value.draft).toHaveBeenCalledWith(
+      "Search our sources for the owner again"
+    )
   })
 
   it("reads Not searched once the thread holds Not now", async () => {
     await show(offer, cards({ outcome: () => ({ state: "declined" }) }))
-    expect(screen.getByRole("status")).toHaveTextContent("Not searched")
+    expect(screen.getByText(/^Not searched · The owner\./)).toBeVisible()
   })
 
   it("cannot be pressed while the Agent works", async () => {
@@ -154,19 +185,18 @@ describe("a search card", () => {
 })
 
 describe("what cite is given, and why", () => {
-  it("heads the inputs as what cite will be given, before Search", async () => {
-    await show(offer)
-    const given = within(
-      screen.getByRole("region", { name: "What cite will be given" })
-    )
-    expect(given.getByText("The owner")).toBeVisible()
+  it("lists the inputs as what cite will be given, folded, before Search", async () => {
+    const { user } = await show(offer)
+    expect(screen.queryByText("Looks for")).toBeNull()
+    await openGiven(user)
+    expect(screen.getByText("The owner")).toBeVisible()
     expect(
-      given.getByText(/The 1926 map does not show the line; the 1932 map does/)
+      screen.getByText(/The 1926 map does not show the line; the 1932 map does/)
     ).toBeVisible()
   })
 
   it("says each value ruled out and who ruled it out", async () => {
-    await show({
+    const { user } = await show({
       ...offer,
       search: {
         ...offer.search!,
@@ -176,6 +206,7 @@ describe("what cite is given, and why", () => {
         ],
       },
     })
+    await openGiven(user)
     expect(screen.getByText("Guessed Gas Co.")).toBeVisible()
     expect(screen.getByText("You ruled it out.")).toBeVisible()
     expect(screen.getByText("Turned Down Co.")).toBeVisible()
@@ -183,22 +214,28 @@ describe("what cite is given, and why", () => {
   })
 
   it("names the network: what cite is told the line carries", async () => {
-    await show(offer)
-    const given = within(
-      screen.getByRole("region", { name: "What cite will be given" })
-    )
-    expect(given.getByText("Network")).toBeVisible()
-    expect(given.getByText("Natural gas pipelines")).toBeVisible()
-    expect(given.getByText("The network you are looking at.")).toBeVisible()
+    const { user } = await show(offer)
+    await openGiven(user)
+    expect(screen.getByText("Network")).toBeVisible()
+    expect(screen.getByText("Natural gas pipelines")).toBeVisible()
+    expect(screen.getByText("The network you are looking at.")).toBeVisible()
   })
 
   it("has no Network row for an offer saved before it said one", async () => {
-    await show({ ...offer, search: { ...offer.search!, line_type: null } })
+    const { user } = await show({
+      ...offer,
+      search: { ...offer.search!, line_type: null },
+    })
+    await openGiven(user)
     expect(screen.queryByText("Network")).toBeNull()
   })
 
   it("has no Not row when nothing is ruled out", async () => {
-    await show({ ...offer, search: { ...offer.search!, ruled_out: [] } })
+    const { user } = await show({
+      ...offer,
+      search: { ...offer.search!, ruled_out: [] },
+    })
+    await openGiven(user)
     expect(screen.queryByText("Not")).toBeNull()
   })
 
@@ -208,42 +245,14 @@ describe("what cite is given, and why", () => {
   ])(
     "says where the towns came from: from the line %s",
     async (from_line, words) => {
-      await show({ ...offer, search: { ...offer.search!, from_line } })
+      const { user } = await show({
+        ...offer,
+        search: { ...offer.search!, from_line },
+      })
+      await openGiven(user)
       expect(screen.getByText(words)).toBeVisible()
     }
   )
-
-  it("says what cite was given once it searches", async () => {
-    await show(offer, running({ state: "searching", steps: ["Reading"] }))
-    expect(
-      screen.getByRole("region", { name: "What cite was given" })
-    ).toBeVisible()
-    expect(
-      screen.getByRole("region", { name: "What cite is doing" })
-    ).toBeVisible()
-  })
-
-  it("shows cite's latest three lines, and every line on Show all", async () => {
-    const steps = Array.from({ length: 7 }, (_, i) => `Step ${i + 1}`)
-    const { user } = await show(offer, running({ state: "searching", steps }))
-    expect(screen.queryByText("Step 4")).toBeNull()
-    expect(screen.getByText("Step 7")).toBeVisible()
-    const all = screen.getByRole("button", {
-      name: "Latest of 7 steps. Show all",
-    })
-    expect(all).toHaveAttribute("aria-expanded", "false")
-    await user.click(all)
-    expect(screen.getByText("Step 1")).toBeVisible()
-    await user.click(
-      screen.getByRole("button", { name: "All 7 steps. Show the latest" })
-    )
-    expect(screen.queryByText("Step 1")).toBeNull()
-  })
-
-  it("offers no Show all for three lines or fewer", async () => {
-    await show(offer, running({ state: "searching", steps: ["A", "B", "C"] }))
-    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull()
-  })
 })
 
 describe("what cite did, once the search is over", () => {
@@ -266,25 +275,22 @@ describe("what cite did, once the search is over", () => {
       offer,
       running({ state: "done", statements: steps })
     )
-    const part = within(screen.getByRole("region", { name: "What cite did" }))
-    expect(part.queryByText(/Our corpus of the journals/)).toBeNull()
-    const fold = part.getByRole("button", { name: "Show what was searched" })
+    expect(
+      screen.queryByText(/Our corpus of the journals: not searched/)
+    ).toBeNull()
+    const fold = screen.getByRole("button", { name: /^Searched the web/ })
     expect(fold).toHaveAttribute("aria-expanded", "false")
     await user.click(fold)
-    expect(part.getByText(/Our corpus of the journals/)).toBeVisible()
-    const searches = within(part.getByRole("list", { name: "Searches" }))
     expect(
-      searches.getAllByRole("listitem").map((li) => li.textContent)
-    ).toEqual(["Sampleton pipe line 1931", "Sampleton gas company"])
-    await user.click(
-      part.getByRole("button", { name: "Hide what was searched" })
-    )
-    expect(part.queryByText(/Our corpus of the journals/)).toBeNull()
-  })
-
-  it("has no What cite did part when the search sent no steps", async () => {
-    await show(offer, running({ state: "done", statements: [] }))
-    expect(screen.queryByRole("region", { name: "What cite did" })).toBeNull()
+      screen.getByText(/Our corpus of the journals: not searched/)
+    ).toBeVisible()
+    expect(screen.getByText("Sampleton pipe line 1931")).toBeVisible()
+    expect(screen.getByText("Sampleton gas company")).toBeVisible()
+    expect(screen.getByText("The owner")).toBeVisible()
+    await user.click(fold)
+    expect(
+      screen.queryByText(/Our corpus of the journals: not searched/)
+    ).toBeNull()
   })
 })
 
@@ -336,7 +342,8 @@ describe("a search card, at its edges", () => {
         section_id: "abcdef12-0000-4000-8000-000000000000",
       },
     }
-    await show(elsewhere)
+    const { user } = await show(elsewhere)
+    await openGiven(user)
     expect(screen.getByText("abcdef12")).toBeVisible()
   })
 

@@ -36,12 +36,12 @@ export function PanelHeader({
       <div className="flex min-w-0 items-center gap-2">
         {leading}
         {icon && <Icon name={icon} />}
-        <h2 className="truncate type-ui-sm-semibold">{title}</h2>
+        <h2 className="shrink-0 type-ui-sm-semibold">{title}</h2>
         {meta && (
-          // A code or a count keeps its room; a sentence longer than 160 px
-          // is cut there, so it never takes the title's room.
+          // The title keeps its room; a sentence longer than 160 px, or
+          // longer than the room left, is cut, never the title.
           <span
-            className="max-w-40 shrink-0 truncate type-ui-xs text-muted-foreground"
+            className="max-w-40 min-w-0 truncate type-ui-xs text-muted-foreground"
             title={typeof meta === "string" ? meta : undefined}
           >
             {meta}

@@ -6,7 +6,7 @@ import {
   wordsOf,
   type NetworkWords,
 } from "@/data/network-words"
-import { buildDateOf, factRow, FROM_PIPELINE_KEYS } from "../facts"
+import { buildDateOf, factRow, FROM_PIPELINE_KEYS, numberOf } from "../facts"
 import { shortId } from "../short-id"
 import { shownBy, statusWords, yearOf } from "../evidence"
 import {
@@ -265,7 +265,9 @@ function valueOf(c: Stated): string | null {
   if (c.num !== null) {
     return [String(c.num), c.unit].filter(Boolean).join(" ")
   }
-  return c.text ? c.text : null
+  // Store keeps text as written: one of only spaces says nothing.
+  const text = c.text?.trim()
+  return text ? text : null
 }
 
 /**
@@ -306,17 +308,21 @@ function wordRow(
   pipeline: readonly Said[] | null = null,
   w: NetworkWords = GAS_WORDS
 ) {
+  return {
+    ...factRow(key, saidOf(key, shown), pipeline, w),
+    only: shown.length === 1 ? shown[0] : undefined,
+  }
+}
+
+/** Claims as the row's rules read them: their words, period and number. */
+function saidOf(key: string, shown: readonly Stated[]) {
   const words = wordsFor(key)
-  const said = shown.flatMap((c) => {
+  return shown.flatMap((c) => {
     const value = words(c)
     return value === null
       ? []
       : [{ value, valid: c.valid, num: c.num, unit: c.unit }]
   })
-  return {
-    ...factRow(key, said, pipeline, w),
-    only: shown.length === 1 ? shown[0] : undefined,
-  }
 }
 
 /** A claim's value and period as words, as the row's rules read them. */
@@ -642,16 +648,13 @@ function rowWords(
   pipeline: readonly Said[] | null,
   w: NetworkWords
 ) {
-  const { value, notice, fromPipeline } = wordRow(
-    key,
-    claimsOf(key, stated),
-    pipeline,
-    w
-  )
+  const claims = claimsOf(key, stated)
+  const { value, notice, fromPipeline } = wordRow(key, claims, pipeline, w)
   return {
     value,
     ...(notice ? { notice } : {}),
     ...(fromPipeline ? { fromPipeline } : {}),
+    ...numberOf(key, saidOf(key, claims)),
   }
 }
 
@@ -711,12 +714,32 @@ function rowValues(
       }
       if (key === null) return { attribute, value: null, proposals: 0 }
       const stated = (row.accepted[key] ?? []).map((c) => statedFromRow(key, c))
+      const words = rowWords(key, stated, pipelineSaid(pipeline, attribute), w)
+      const kept = key === "diameter" ? keptDiameter(row) : null
+      // Store's kept number replaces Studio's reading, conflict and all.
+      const { num, conflict, ...rest } = words
       return {
         attribute,
-        ...rowWords(key, stated, pipelineSaid(pipeline, attribute), w),
+        ...rest,
+        ...(kept ?? {
+          ...(num !== undefined && { num }),
+          ...(conflict && { conflict }),
+        }),
         proposals: row.candidates[key] ?? 0,
       }
     })
+}
+
+/**
+ * Store's own reading of a section's diameter, where it keeps one (its
+ * section attributes): inches, or a conflict and no number. It wins over
+ * Studio's reading of the claims; without it the claims are read.
+ */
+function keptDiameter(
+  row: StoreSectionRow
+): { num?: number; conflict?: true } | null {
+  if (row.diameter_conflict) return { conflict: true }
+  return typeof row.diameter === "number" ? { num: row.diameter } : null
 }
 
 /**

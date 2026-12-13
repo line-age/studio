@@ -1,12 +1,12 @@
 {
   "source": {
-    "figmaFileKey": "hbofXZlZNRK4L1MbG7wQsf",
-    "readAt": "2026-12-12",
+    "figmaFileKey": "JKCKbCn6zXgauIJMBfSC4I",
+    "readAt": "2026-12-13",
     "collections": [
       "Color",
       "Scale"
     ],
-    "note": "Read from Figma variables and styles. Do not edit by hand; re-read from Figma, then run pnpm tokens:build."
+    "note": "Read from the redesign file's variables and styles. Each entry's \"from\" names the redesign variable it takes its value from; \"kept\" entries have none yet and keep the first file's value (hbofXZlZNRK4L1MbG7wQsf). Do not edit by hand; re-read from Figma, then run pnpm tokens:build."
   },
   "variables": [
     {
@@ -14,776 +14,904 @@
       "name": "background",
       "type": "COLOR",
       "value": "#ffffff",
-      "alias": "Primitives:white",
-      "css": "--background"
+      "css": "--background",
+      "from": "Color/surface/default"
     },
     {
       "collection": "Color",
       "name": "foreground",
       "type": "COLOR",
-      "value": "#0e2127",
-      "alias": "Primitives:gray/dark",
-      "css": "--foreground"
+      "value": "#39495a",
+      "css": "--foreground",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "card",
       "type": "COLOR",
       "value": "#ffffff",
-      "alias": "Primitives:white",
-      "css": "--card"
+      "css": "--card",
+      "from": "Color/surface/default"
     },
     {
       "collection": "Color",
       "name": "card-foreground",
       "type": "COLOR",
-      "value": "#0e2127",
-      "alias": "Primitives:gray/dark",
-      "css": "--card-foreground"
+      "value": "#39495a",
+      "css": "--card-foreground",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "popover",
       "type": "COLOR",
       "value": "#ffffff",
-      "alias": "Primitives:white",
-      "css": "--popover"
+      "css": "--popover",
+      "from": "Color/surface/default"
     },
     {
       "collection": "Color",
       "name": "popover-foreground",
       "type": "COLOR",
-      "value": "#0e2127",
-      "alias": "Primitives:gray/dark",
-      "css": "--popover-foreground"
+      "value": "#39495a",
+      "css": "--popover-foreground",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "primary",
       "type": "COLOR",
-      "value": "#4264fb",
-      "alias": "Primitives:blue/base",
-      "css": "--primary"
+      "value": "#2463df",
+      "css": "--primary",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "primary-foreground",
       "type": "COLOR",
       "value": "#ffffff",
-      "alias": "Primitives:white",
-      "css": "--primary-foreground"
+      "css": "--primary-foreground",
+      "from": "Color/text/on-accent"
     },
     {
       "collection": "Color",
       "name": "primary-hover",
       "type": "COLOR",
-      "value": "#0f38bf",
-      "alias": "Primitives:blue/dark",
-      "css": "--primary-hover"
+      "value": "#134ec1",
+      "css": "--primary-hover",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "secondary",
       "type": "COLOR",
-      "value": "#e0e7eb",
-      "alias": "Primitives:gray/lighter",
-      "css": "--secondary"
+      "value": "#e9f1f9",
+      "css": "--secondary",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "secondary-foreground",
       "type": "COLOR",
-      "value": "#0e2127",
-      "alias": "Primitives:gray/dark",
-      "css": "--secondary-foreground"
+      "value": "#39495a",
+      "css": "--secondary-foreground",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "secondary-hover",
       "type": "COLOR",
-      "value": "#d3dde3",
-      "alias": "Primitives:gray/lighter-hover",
-      "css": "--secondary-hover"
+      "value": "#dee5ee",
+      "css": "--secondary-hover",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "muted",
       "type": "COLOR",
-      "value": "#f6f8f8",
-      "alias": "Primitives:gray/faint",
-      "css": "--muted"
+      "value": "#f2f7fd",
+      "css": "--muted",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "muted-foreground",
       "type": "COLOR",
-      "value": "#617889",
-      "alias": "Primitives:gray/base",
-      "css": "--muted-foreground"
+      "value": "#57687a",
+      "css": "--muted-foreground",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "accent",
       "type": "COLOR",
-      "value": "#e0e7eb",
-      "alias": "Primitives:gray/lighter",
-      "css": "--accent"
+      "value": "#e9f1f9",
+      "css": "--accent",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "accent-foreground",
       "type": "COLOR",
-      "value": "#0e2127",
-      "alias": "Primitives:gray/dark",
-      "css": "--accent-foreground"
+      "value": "#1b2835",
+      "css": "--accent-foreground",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "selected",
       "type": "COLOR",
-      "value": "#f0f4fe",
-      "alias": "Primitives:blue/selected",
-      "css": "--selected"
+      "value": "#e7f1ff",
+      "css": "--selected",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "selected-foreground",
       "type": "COLOR",
-      "value": "#0e2127",
-      "alias": "Primitives:gray/dark",
-      "css": "--selected-foreground"
+      "value": "#1b2835",
+      "css": "--selected-foreground",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "border",
       "type": "COLOR",
-      "value": "#bccbd7",
-      "alias": "Primitives:gray/light",
-      "css": "--border"
+      "value": "#cfdbe7",
+      "css": "--border",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "border-subtle",
       "type": "COLOR",
-      "value": "#0e21271a",
-      "alias": "Primitives:alpha/darken10",
-      "css": "--border-subtle"
+      "value": "#e3eaf3",
+      "css": "--border-subtle",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "input",
       "type": "COLOR",
-      "value": "#7493ac",
-      "alias": "Primitives:gray/control",
-      "css": "--input"
+      "value": "#e9f1f9",
+      "css": "--input",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "input-focus",
       "type": "COLOR",
-      "value": "#617889",
-      "alias": "Primitives:gray/base",
-      "css": "--input-focus"
+      "value": "#627486",
+      "css": "--input-focus",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "ring",
       "type": "COLOR",
-      "value": "#3c9bb5",
-      "alias": "Primitives:teal/focus",
-      "css": "--ring"
+      "value": "#2463df",
+      "css": "--ring",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "link",
       "type": "COLOR",
-      "value": "#4264fb",
-      "alias": "Primitives:blue/base",
-      "css": "--link"
+      "value": "#2463df",
+      "css": "--link",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "strong-foreground",
       "type": "COLOR",
-      "value": "#2e4e5d",
-      "alias": "Primitives:gray/deep",
-      "css": "--strong-foreground"
+      "value": "#1b2835",
+      "css": "--strong-foreground",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "disabled-foreground",
       "type": "COLOR",
-      "value": "#91a5b4bf",
-      "alias": "Primitives:alpha/disabled",
-      "css": "--disabled-foreground"
+      "value": "#b8c6d4bf",
+      "css": "--disabled-foreground",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "disabled-foreground-strong",
       "type": "COLOR",
-      "value": "#0e212740",
-      "alias": "Primitives:alpha/darken25",
-      "css": "--disabled-foreground-strong"
+      "value": "#0a1a2840",
+      "css": "--disabled-foreground-strong",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "sidebar",
       "type": "COLOR",
       "value": "#ffffff",
-      "alias": "Primitives:white",
-      "css": "--sidebar"
+      "css": "--sidebar",
+      "from": "Color/surface/default"
     },
     {
       "collection": "Color",
       "name": "sidebar-foreground",
       "type": "COLOR",
-      "value": "#0e2127",
-      "alias": "Primitives:gray/dark",
-      "css": "--sidebar-foreground"
+      "value": "#39495a",
+      "css": "--sidebar-foreground",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "sidebar-accent",
       "type": "COLOR",
-      "value": "#e0e7eb",
-      "alias": "Primitives:gray/lighter",
-      "css": "--sidebar-accent"
+      "value": "#e9f1f9",
+      "css": "--sidebar-accent",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "sidebar-border",
       "type": "COLOR",
-      "value": "#bccbd7",
-      "alias": "Primitives:gray/light",
-      "css": "--sidebar-border"
+      "value": "#cfdbe7",
+      "css": "--sidebar-border",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "topbar",
       "type": "COLOR",
-      "value": "#0e2127",
-      "alias": "Primitives:gray/dark",
-      "css": "--topbar"
+      "value": "#0a1a28",
+      "css": "--topbar",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "topbar-foreground",
       "type": "COLOR",
       "value": "#ffffff",
-      "alias": "Primitives:white",
-      "css": "--topbar-foreground"
+      "css": "--topbar-foreground",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "topbar-hover",
       "type": "COLOR",
       "value": "#ffffff1a",
-      "alias": "Primitives:alpha/lighten10",
-      "css": "--topbar-hover"
+      "css": "--topbar-hover",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "statusbar",
       "type": "COLOR",
-      "value": "#e0e7eb",
-      "alias": "Primitives:gray/lighter",
-      "css": "--statusbar"
+      "value": "#f2f7fd",
+      "css": "--statusbar",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "state/ai",
       "type": "COLOR",
-      "value": "#a45ce2",
-      "alias": "Primitives:purple/base",
-      "css": "--state-ai"
+      "value": "#7c3aed",
+      "css": "--state-ai",
+      "from": "Color/state/proposed"
     },
     {
       "collection": "Color",
       "name": "state/ai-foreground",
       "type": "COLOR",
-      "value": "#7721da",
-      "alias": "Primitives:purple/deep",
-      "css": "--state-ai-foreground"
+      "value": "#7c3aed",
+      "css": "--state-ai-foreground",
+      "from": "Color/state/proposed"
     },
     {
       "collection": "Color",
       "name": "state/ai-subtle",
       "type": "COLOR",
       "value": "#f6f1f4",
-      "alias": "Primitives:purple/faint",
-      "css": "--state-ai-subtle"
+      "css": "--state-ai-subtle",
+      "from": "Color/agent/working-subtle"
     },
     {
       "collection": "Color",
       "name": "state/cited",
       "type": "COLOR",
-      "value": "#37ad25",
-      "alias": "Primitives:green/base",
-      "css": "--state-cited"
+      "value": "#1a7f4b",
+      "css": "--state-cited",
+      "from": "Color/state/cited"
     },
     {
       "collection": "Color",
       "name": "state/cited-foreground",
       "type": "COLOR",
-      "value": "#327e1b",
-      "alias": "Primitives:green/deep",
-      "css": "--state-cited-foreground"
+      "value": "#197b49",
+      "css": "--state-cited-foreground",
+      "from": "Color/state/cited, darkened from #1a7f4b to 4.5:1 on the blue tint, the cited tint and a field's fill (token question for the owner)"
     },
     {
       "collection": "Color",
       "name": "state/cited-subtle",
       "type": "COLOR",
-      "value": "#edf7ed",
-      "alias": "Primitives:green/faint",
-      "css": "--state-cited-subtle"
+      "value": "#e6f6ec",
+      "css": "--state-cited-subtle",
+      "from": "Color/state/cited-subtle"
     },
     {
       "collection": "Color",
       "name": "state/unknown",
       "type": "COLOR",
-      "value": "#dd7a08",
-      "alias": "Primitives:orange/base",
-      "css": "--state-unknown"
+      "value": "#c2570c",
+      "css": "--state-unknown",
+      "from": "Color/state/unknown"
     },
     {
       "collection": "Color",
       "name": "state/unknown-foreground",
       "type": "COLOR",
-      "value": "#a55109",
-      "alias": "Primitives:orange/deep",
-      "css": "--state-unknown-foreground"
+      "value": "#b14f0b",
+      "css": "--state-unknown-foreground",
+      "from": "Color/state/unknown, darkened from #c2570c to 4.5:1 on the band, the blue tint and a field's fill (token question for the owner)"
     },
     {
       "collection": "Color",
       "name": "state/unknown-subtle",
       "type": "COLOR",
       "value": "#fef2eb",
-      "alias": "Primitives:orange/faint",
-      "css": "--state-unknown-subtle"
+      "css": "--state-unknown-subtle",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "state/rejected",
       "type": "COLOR",
       "value": "#eb1414",
-      "alias": "Primitives:red/base",
-      "css": "--state-rejected"
+      "css": "--state-rejected",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "state/rejected-foreground",
       "type": "COLOR",
       "value": "#b60d18",
-      "alias": "Primitives:red/deep",
-      "css": "--state-rejected-foreground"
+      "css": "--state-rejected-foreground",
+      "from": "kept: the redesign's #cb2a2f is 4.49:1 on its own tint"
     },
     {
       "collection": "Color",
       "name": "state/rejected-subtle",
       "type": "COLOR",
       "value": "#fdede8",
-      "alias": "Primitives:red/faint",
-      "css": "--state-rejected-subtle"
+      "css": "--state-rejected-subtle",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "state/note",
       "type": "COLOR",
       "value": "#f3d844",
-      "alias": "Primitives:yellow/base",
-      "css": "--state-note"
+      "css": "--state-note",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "state/note-foreground",
       "type": "COLOR",
       "value": "#8a7314",
-      "alias": "Primitives:yellow/deep",
-      "css": "--state-note-foreground"
+      "css": "--state-note-foreground",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "state/note-subtle",
       "type": "COLOR",
       "value": "#fdf7e7",
-      "alias": "Primitives:yellow/faint",
-      "css": "--state-note-subtle"
+      "css": "--state-note-subtle",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "primary-subtle",
       "type": "COLOR",
-      "value": "#ecf1fd",
-      "alias": "Primitives:blue/faint",
-      "css": "--primary-subtle"
+      "value": "#e7f1ff",
+      "css": "--primary-subtle",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "map/basemap",
       "type": "COLOR",
-      "value": "#f6f8f8",
-      "alias": "Primitives:gray/faint",
-      "css": "--map-basemap"
+      "value": "#ebeff4",
+      "css": "--map-basemap",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "map/line",
       "type": "COLOR",
-      "value": "#0e2127",
-      "alias": "Primitives:gray/dark",
-      "css": "--map-line"
+      "value": "#192a3c",
+      "css": "--map-line",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "map/ghost",
       "type": "COLOR",
-      "value": "#617889",
-      "alias": "Primitives:gray/base",
-      "css": "--map-ghost"
+      "value": "#627486",
+      "css": "--map-ghost",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "map/removed",
       "type": "COLOR",
       "value": "#eb1414",
-      "alias": "Primitives:red/base",
-      "css": "--map-removed"
+      "css": "--map-removed",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "map/proposed",
       "type": "COLOR",
-      "value": "#0e2127",
-      "alias": "Primitives:gray/dark",
-      "css": "--map-proposed"
+      "value": "#192a3c",
+      "css": "--map-proposed",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "map/selected",
       "type": "COLOR",
-      "value": "#4264fb",
-      "alias": "Primitives:blue/base",
-      "css": "--map-selected"
+      "value": "#2463df",
+      "css": "--map-selected",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "map/handle",
       "type": "COLOR",
       "value": "#ffffff",
-      "alias": "Primitives:white",
-      "css": "--map-handle"
+      "css": "--map-handle",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "map/pin",
       "type": "COLOR",
       "value": "#f3d844",
-      "alias": "Primitives:yellow/base",
-      "css": "--map-pin"
+      "css": "--map-pin",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "map/pin-foreground",
       "type": "COLOR",
-      "value": "#0e2127",
-      "alias": "Primitives:gray/dark",
-      "css": "--map-pin-foreground"
+      "value": "#192a3c",
+      "css": "--map-pin-foreground",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Scale",
       "name": "radius/sm",
       "type": "FLOAT",
       "value": 4,
-      "alias": null,
-      "css": "--radius-sm"
+      "css": "--radius-sm",
+      "from": "Lineage scale: 4, 6, 8, 12, 16 (2026-12-13)"
     },
     {
       "collection": "Scale",
       "name": "radius/md",
       "type": "FLOAT",
       "value": 6,
-      "alias": null,
-      "css": "--radius-md"
+      "css": "--radius-md",
+      "from": "Lineage scale: 4, 6, 8, 12, 16 (2026-12-13)"
     },
     {
       "collection": "Scale",
       "name": "radius/lg",
       "type": "FLOAT",
       "value": 8,
-      "alias": null,
-      "css": "--radius-lg"
+      "css": "--radius-lg",
+      "from": "Lineage scale: 4, 6, 8, 12, 16 (2026-12-13)"
     },
     {
       "collection": "Scale",
       "name": "radius/xl",
       "type": "FLOAT",
       "value": 12,
-      "alias": null,
-      "css": "--radius-xl"
+      "css": "--radius-xl",
+      "from": "Lineage scale: 4, 6, 8, 12, 16 (2026-12-13)"
     },
     {
       "collection": "Scale",
       "name": "radius/full",
       "type": "FLOAT",
       "value": 9999,
-      "alias": null,
-      "css": "--radius-full"
+      "css": "--radius-full",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "spacing/0-5",
       "type": "FLOAT",
       "value": 2,
-      "alias": null,
-      "css": "--spacing-0_5"
+      "css": "--spacing-0_5",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "spacing/1",
       "type": "FLOAT",
       "value": 4,
-      "alias": null,
-      "css": "--spacing-1"
+      "css": "--spacing-1",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "spacing/1-5",
       "type": "FLOAT",
       "value": 6,
-      "alias": null,
-      "css": "--spacing-1_5"
+      "css": "--spacing-1_5",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "spacing/2",
       "type": "FLOAT",
       "value": 8,
-      "alias": null,
-      "css": "--spacing-2"
+      "css": "--spacing-2",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "spacing/2-5",
       "type": "FLOAT",
       "value": 10,
-      "alias": null,
-      "css": "--spacing-2_5"
+      "css": "--spacing-2_5",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "spacing/3",
       "type": "FLOAT",
       "value": 12,
-      "alias": null,
-      "css": "--spacing-3"
+      "css": "--spacing-3",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "spacing/4",
       "type": "FLOAT",
       "value": 16,
-      "alias": null,
-      "css": "--spacing-4"
+      "css": "--spacing-4",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "spacing/6",
       "type": "FLOAT",
       "value": 24,
-      "alias": null,
-      "css": "--spacing-6"
+      "css": "--spacing-6",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "size/control-xs",
       "type": "FLOAT",
       "value": 24,
-      "alias": null,
-      "css": "--size-control-xs"
+      "css": "--size-control-xs",
+      "from": "Scale/size/control"
     },
     {
       "collection": "Scale",
       "name": "size/control-sm",
       "type": "FLOAT",
       "value": 28,
-      "alias": null,
-      "css": "--size-control-sm"
+      "css": "--size-control-sm",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "size/control",
       "type": "FLOAT",
       "value": 32,
-      "alias": null,
-      "css": "--size-control"
+      "css": "--size-control",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "size/control-lg",
       "type": "FLOAT",
       "value": 36,
-      "alias": null,
-      "css": "--size-control-lg"
+      "css": "--size-control-lg",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "size/icon-xs",
       "type": "FLOAT",
       "value": 12,
-      "alias": null,
-      "css": "--size-icon-xs"
+      "css": "--size-icon-xs",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "size/icon",
       "type": "FLOAT",
       "value": 16,
-      "alias": null,
-      "css": "--size-icon"
+      "css": "--size-icon",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "size/icon-lg",
       "type": "FLOAT",
       "value": 18,
-      "alias": null,
-      "css": "--size-icon-lg"
+      "css": "--size-icon-lg",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "size/checkbox",
       "type": "FLOAT",
       "value": 16,
-      "alias": null,
-      "css": "--size-checkbox"
+      "css": "--size-checkbox",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "layout/topbar",
       "type": "FLOAT",
-      "value": 42,
-      "alias": null,
-      "css": "--layout-topbar"
+      "value": 40,
+      "css": "--layout-topbar",
+      "from": "Scale/size/top-bar"
     },
     {
       "collection": "Scale",
       "name": "layout/rail",
       "type": "FLOAT",
       "value": 64,
-      "alias": null,
-      "css": "--layout-rail"
+      "css": "--layout-rail",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "layout/panel-left",
       "type": "FLOAT",
-      "value": 300,
-      "alias": null,
-      "css": "--layout-panel-left"
+      "value": 264,
+      "css": "--layout-panel-left",
+      "from": "Scale/layout/list"
     },
     {
       "collection": "Scale",
       "name": "layout/panel-right",
       "type": "FLOAT",
-      "value": 361,
-      "alias": null,
-      "css": "--layout-panel-right"
+      "value": 320,
+      "css": "--layout-panel-right",
+      "from": "Scale/layout/right"
     },
     {
       "collection": "Scale",
       "name": "layout/panel-header",
       "type": "FLOAT",
       "value": 44,
-      "alias": null,
-      "css": "--layout-panel-header"
+      "css": "--layout-panel-header",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Scale",
       "name": "border/width",
       "type": "FLOAT",
       "value": 1,
-      "alias": null,
-      "css": "--border-width"
+      "css": "--border-width",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "destructive",
       "type": "COLOR",
       "value": "#b60d18",
-      "alias": "Primitives:red/deep",
-      "css": "--destructive"
+      "css": "--destructive",
+      "from": "kept: the redesign's #cb2a2f is 4.49:1 on its own tint"
     },
     {
       "collection": "Color",
       "name": "primary-pressed",
       "type": "COLOR",
-      "value": "#0b2a91",
-      "alias": "Primitives:blue/pressed",
-      "css": "--primary-pressed"
+      "value": "#093da1",
+      "css": "--primary-pressed",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "secondary-pressed",
       "type": "COLOR",
-      "value": "#bccbd7",
-      "alias": "Primitives:gray/light",
-      "css": "--secondary-pressed"
+      "value": "#c7d2de",
+      "css": "--secondary-pressed",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "destructive-subtle",
       "type": "COLOR",
       "value": "#b60d181a",
-      "alias": "Primitives:red/tint10",
-      "css": "--destructive-subtle"
+      "css": "--destructive-subtle",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "destructive-subtle-hover",
       "type": "COLOR",
       "value": "#b60d1833",
-      "alias": "Primitives:red/tint20",
-      "css": "--destructive-subtle-hover"
+      "css": "--destructive-subtle-hover",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "destructive-subtle-pressed",
       "type": "COLOR",
       "value": "#b60d184d",
-      "alias": "Primitives:red/tint30",
-      "css": "--destructive-subtle-pressed"
+      "css": "--destructive-subtle-pressed",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "topbar-pressed",
       "type": "COLOR",
       "value": "#ffffff33",
-      "alias": "Primitives:alpha/lighten20",
-      "css": "--topbar-pressed"
+      "css": "--topbar-pressed",
+      "from": "kept: no redesign variable yet"
     },
     {
       "collection": "Color",
       "name": "selected-hover",
       "type": "COLOR",
-      "value": "#edf2fd",
-      "alias": "Primitives:blue/selected-hover",
-      "css": "--selected-hover"
+      "value": "#ddeaff",
+      "css": "--selected-hover",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Color",
       "name": "overlay",
       "type": "COLOR",
-      "value": "#0e212766",
-      "alias": null,
-      "css": "--overlay"
+      "value": "#0a1a2866",
+      "css": "--overlay",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
     },
     {
       "collection": "Scale",
       "name": "radius/2xl",
       "type": "FLOAT",
       "value": 16,
-      "alias": null,
-      "css": "--radius-2xl"
+      "css": "--radius-2xl",
+      "from": "Lineage scale: 4, 6, 8, 12, 16 (2026-12-13)"
+    },
+    {
+      "collection": "Color",
+      "name": "band",
+      "type": "COLOR",
+      "value": "#f2f7fd",
+      "css": "--band",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
+    },
+    {
+      "collection": "Color",
+      "name": "hover",
+      "type": "COLOR",
+      "value": "#e9f1f9",
+      "css": "--hover",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
+    },
+    {
+      "collection": "Color",
+      "name": "off-foreground",
+      "type": "COLOR",
+      "value": "#b8c6d4",
+      "css": "--off-foreground",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
+    },
+    {
+      "collection": "Color",
+      "name": "dark",
+      "type": "COLOR",
+      "value": "#06131e",
+      "css": "--dark",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
+    },
+    {
+      "collection": "Color",
+      "name": "dark-raised",
+      "type": "COLOR",
+      "value": "#1d2d3c",
+      "css": "--dark-raised",
+      "from": "Lineage palette: the logo's electric blue (moved off Mapbox's) and its slate (2026-12-13)"
+    },
+    {
+      "collection": "Color",
+      "name": "state/proposed",
+      "type": "COLOR",
+      "value": "#7c3aed",
+      "css": "--state-proposed",
+      "from": "Color/state/proposed"
+    },
+    {
+      "collection": "Color",
+      "name": "agent/working",
+      "type": "COLOR",
+      "value": "#7721da",
+      "css": "--agent-working",
+      "from": "Color/agent/working"
+    },
+    {
+      "collection": "Color",
+      "name": "agent/working-subtle",
+      "type": "COLOR",
+      "value": "#f6f1f4",
+      "css": "--agent-working-subtle",
+      "from": "Color/agent/working-subtle"
+    },
+    {
+      "collection": "Scale",
+      "name": "size/control-2xs",
+      "type": "FLOAT",
+      "value": 20,
+      "css": "--size-control-2xs",
+      "from": "Scale/size/control-sm"
+    },
+    {
+      "collection": "Scale",
+      "name": "size/row",
+      "type": "FLOAT",
+      "value": 28,
+      "css": "--size-row",
+      "from": "Scale/size/row"
+    },
+    {
+      "collection": "Scale",
+      "name": "size/table-row",
+      "type": "FLOAT",
+      "value": 30,
+      "css": "--size-table-row",
+      "from": "Scale/size/table-row"
+    },
+    {
+      "collection": "Scale",
+      "name": "size/table-head",
+      "type": "FLOAT",
+      "value": 32,
+      "css": "--size-table-head",
+      "from": "Scale/size/table-head"
+    },
+    {
+      "collection": "Scale",
+      "name": "size/bar",
+      "type": "FLOAT",
+      "value": 36,
+      "css": "--size-bar",
+      "from": "Scale/size/bar"
+    },
+    {
+      "collection": "Scale",
+      "name": "layout/agent",
+      "type": "FLOAT",
+      "value": 420,
+      "css": "--layout-agent",
+      "from": "Scale/layout/agent"
+    },
+    {
+      "collection": "Scale",
+      "name": "layout/table",
+      "type": "FLOAT",
+      "value": 300,
+      "css": "--layout-table",
+      "from": "Scale/layout/table"
+    },
+    {
+      "collection": "Scale",
+      "name": "layout/card",
+      "type": "FLOAT",
+      "value": 232,
+      "css": "--layout-card",
+      "from": "Scale/layout/card"
     }
   ],
   "textStyles": [
@@ -791,78 +919,177 @@
       "name": "ui/sm",
       "family": "Inter",
       "style": "Regular",
-      "size": 14,
-      "lineHeight": 20
+      "size": 13,
+      "lineHeight": 18,
+      "from": "kept name, sized to the redesign text/body"
     },
     {
       "name": "ui/sm-medium",
       "family": "Inter",
       "style": "Medium",
-      "size": 14,
-      "lineHeight": 20
+      "size": 13,
+      "lineHeight": 18,
+      "from": "kept name, sized to the redesign text/body"
     },
     {
       "name": "ui/sm-semibold",
       "family": "Inter",
       "style": "Semi Bold",
-      "size": 14,
-      "lineHeight": 20
+      "size": 13,
+      "lineHeight": 18,
+      "from": "kept name, sized to the redesign text/body"
     },
     {
       "name": "ui/xs",
       "family": "Inter",
       "style": "Regular",
       "size": 12,
-      "lineHeight": 16
+      "lineHeight": 16,
+      "from": "kept name, sized to the redesign text/label"
     },
     {
       "name": "ui/xs-medium",
       "family": "Inter",
       "style": "Medium",
       "size": 12,
-      "lineHeight": 16
+      "lineHeight": 16,
+      "from": "kept name, sized to the redesign text/label"
     },
     {
       "name": "ui/2xs",
       "family": "Inter",
       "style": "Regular",
       "size": 11,
-      "lineHeight": 16
+      "lineHeight": 14,
+      "from": "kept name, sized to the redesign text/meta"
     },
     {
       "name": "ui/2xs-medium",
       "family": "Inter",
       "style": "Medium",
       "size": 11,
-      "lineHeight": 16
+      "lineHeight": 14,
+      "from": "kept name, sized to the redesign text/meta"
     },
     {
       "name": "ui/mono-sm",
       "family": "JetBrains Mono",
       "style": "Medium",
-      "size": 14,
-      "lineHeight": 20
+      "size": 13,
+      "lineHeight": 18,
+      "from": "kept name, sized to the redesign text/body"
     },
     {
       "name": "ui/mono-xs",
       "family": "JetBrains Mono",
       "style": "Regular",
       "size": 12,
-      "lineHeight": 16
+      "lineHeight": 16,
+      "from": "kept name, sized to the redesign text/label"
     },
     {
       "name": "ui/mono-xs-medium",
       "family": "JetBrains Mono",
       "style": "Medium",
       "size": 12,
-      "lineHeight": 16
+      "lineHeight": 16,
+      "from": "kept name, sized to the redesign text/label"
     },
     {
       "name": "ui/mono-2xs",
       "family": "JetBrains Mono",
       "style": "Medium",
       "size": 11,
-      "lineHeight": 16
+      "lineHeight": 14,
+      "from": "kept name, sized to the redesign text/meta"
+    },
+    {
+      "name": "text/heading",
+      "family": "Inter",
+      "style": "Semi Bold",
+      "size": 15,
+      "lineHeight": 20,
+      "from": "text/heading"
+    },
+    {
+      "name": "text/title",
+      "family": "Inter",
+      "style": "Medium",
+      "size": 14,
+      "lineHeight": 18,
+      "from": "text/title"
+    },
+    {
+      "name": "text/body-strong",
+      "family": "Inter",
+      "style": "Medium",
+      "size": 13,
+      "lineHeight": 18,
+      "from": "text/body-strong"
+    },
+    {
+      "name": "text/body",
+      "family": "Inter",
+      "style": "Regular",
+      "size": 13,
+      "lineHeight": 18,
+      "from": "text/body"
+    },
+    {
+      "name": "text/label-strong",
+      "family": "Inter",
+      "style": "Medium",
+      "size": 12,
+      "lineHeight": 16,
+      "from": "text/label-strong"
+    },
+    {
+      "name": "text/label",
+      "family": "Inter",
+      "style": "Regular",
+      "size": 12,
+      "lineHeight": 16,
+      "from": "text/label"
+    },
+    {
+      "name": "text/meta",
+      "family": "Inter",
+      "style": "Regular",
+      "size": 11,
+      "lineHeight": 14,
+      "from": "text/meta"
+    },
+    {
+      "name": "text/micro-strong",
+      "family": "Inter",
+      "style": "Medium",
+      "size": 10.5,
+      "lineHeight": 13,
+      "from": "text/micro-strong"
+    },
+    {
+      "name": "text/micro",
+      "family": "Inter",
+      "style": "Regular",
+      "size": 10.5,
+      "lineHeight": 13,
+      "from": "text/micro"
+    },
+    {
+      "name": "text/badge",
+      "family": "Inter",
+      "style": "Semi Bold",
+      "size": 8.5,
+      "lineHeight": 10,
+      "from": "text/badge"
+    },
+    {
+      "name": "text/display",
+      "family": "Inter",
+      "style": "Semi Bold",
+      "size": 24,
+      "lineHeight": 30,
+      "from": "text/display"
     }
   ],
   "effects": [
@@ -870,7 +1097,7 @@
       "name": "shadow/panel",
       "layers": [
         {
-          "color": "#0e21271a",
+          "color": "#0a1a281a",
           "x": 0,
           "y": 2,
           "blur": 10,
@@ -882,7 +1109,7 @@
       "name": "shadow/popover",
       "layers": [
         {
-          "color": "#0e212740",
+          "color": "#0a1a2840",
           "x": 0,
           "y": 2,
           "blur": 10,
@@ -906,11 +1133,23 @@
       "name": "focus/ring",
       "layers": [
         {
-          "color": "#3c9bb5",
+          "color": "#2463df",
           "x": 0,
           "y": 0,
           "blur": 0,
           "spread": 3
+        }
+      ]
+    },
+    {
+      "name": "shadow/float",
+      "layers": [
+        {
+          "color": "#0a1a2824",
+          "x": 0,
+          "y": 6,
+          "blur": 18,
+          "spread": 0
         }
       ]
     }

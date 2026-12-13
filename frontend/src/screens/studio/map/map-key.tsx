@@ -1,100 +1,101 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 
 import { Icon } from "@/components/icons/icon"
-import { LayerRow } from "@/components/layer-row"
-import { LineKey } from "@/components/line-key"
-import { MapControl } from "@/components/map-control"
-import { Button } from "@/components/ui/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { cn } from "@/lib/utils"
 
-import { useStudio, type LayerId } from "../studio-store"
 import { useWords } from "../words-context"
+import { MAP_SURFACE } from "./map-control"
+import { MapLine } from "./map-line"
+import { MapTile } from "./map-tile"
 
-/**
- * The map key, behind one button among the map controls: how each line is
- * drawn and what that means. Every section is solid: heavy in a pipeline,
- * thin in none (Figma section 24). Two of the lines can be hidden, each with
- * its eye; the eyes belong to the map and do not filter the list.
- */
-export function MapKey() {
-  const layers = useStudio((s) => s.layers)
-  const toggleLayer = useStudio((s) => s.toggleLayer)
-  return <MapKeyPopover layers={layers} onToggleLayer={toggleLayer} />
+/** Where this browser keeps whether the key is open. */
+const OPEN_KEY = "studio.map-key-open"
+
+const readOpen = () => {
+  try {
+    return localStorage.getItem(OPEN_KEY) === "1"
+  } catch {
+    return false
+  }
 }
 
-/** The map key's button and what it opens, given all it shows. */
-export function MapKeyPopover({
-  layers,
-  onToggleLayer,
-}: {
-  /** Which of the two lines that can be hidden are shown. */
-  layers: Record<LayerId, boolean>
-  /** An eye was pressed: show or hide that line on the map. */
-  onToggleLayer: (layer: LayerId) => void
-}) {
-  const w = useWords()
-  const [open, setOpen] = useState(false)
-  const popup = useRef<HTMLDivElement>(null)
+const writeOpen = (open: boolean) => {
+  try {
+    localStorage.setItem(OPEN_KEY, open ? "1" : "0")
+  } catch {
+    // Storage refused (a private window): the key still opens and folds.
+  }
+}
 
+/**
+ * The map key at the bottom left of the map, above the scale bar (Figma
+ * MapKey, `14:1473`): how lines are drawn. It does not list the pipelines'
+ * colours: the left list's squares say them (the owner, 2026-12-13). Colour
+ * only changes the hue: dash and weight keep their meaning. It starts folded to a "Map key" tile, an icon like the
+ * other tiles (the owner, 2026-12-13; Figma draws it open only); open, the
+ * key stands under the tile, the last one of the column at the map's top
+ * right, so nothing in the column moves and it never meets what the tiles
+ * above open to their left; this browser remembers it open.
+ */
+export function MapKey() {
+  const w = useWords()
+  const [open, setOpen] = useState(readOpen)
+  const toggle = (next: boolean) => {
+    setOpen(next)
+    writeOpen(next)
+  }
   return (
-    <MapControl>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          render={
-            <Button variant="ghost" size="icon" aria-label="Map key">
-              <Icon name="layers" />
-            </Button>
-          }
-        />
-        {/* Opening it is to read it: the cursor goes to the key as a whole,
-            not to the first eye, which would light up as if it were chosen. */}
-        <PopoverContent
-          ref={popup}
-          tabIndex={-1}
-          initialFocus={popup}
-          side="left"
-          align="start"
-          className="w-72 gap-2 p-2"
+    <div className="relative">
+      <MapTile
+        tool="map key"
+        on={open}
+        expanded={open}
+        onClick={() => toggle(!open)}
+      />
+      {open && (
+        <section
+          aria-label="Map key"
+          className={cn(
+            MAP_SURFACE,
+            "absolute top-full right-0 mt-1.5 flex w-max flex-col items-start gap-1.25 px-2.5 py-2"
+          )}
         >
-          <PopoverTitle className="px-2 pt-1 type-ui-xs-medium text-muted-foreground">
+          <h2 className="flex w-full items-center justify-between gap-2 type-micro-strong text-muted-foreground">
             Map key
-          </PopoverTitle>
-          <ul className="flex flex-col gap-0.5">
-            <LayerRow
-              name={`Sections in a ${w.line}`}
-              lineKey={<LineKey kind="heavy" />}
-            />
-            <LayerRow
-              name={`Sections in no ${w.line}`}
-              lineKey={<LineKey kind="thin" />}
-            />
-            <LayerRow
-              name="Proposed path or end"
-              label="proposed paths and ends"
-              lineKey={<LineKey kind="dashed" />}
-              visible={layers.proposed}
-              onVisibleChange={() => onToggleLayer("proposed")}
-            />
-            <LayerRow name="Selected" lineKey={<LineKey kind="selected" />} />
-            <LayerRow
-              name="Left out by the filters"
-              label="sections left out by the filters"
-              lineKey={<LineKey kind="ghost" />}
-              visible={layers.faint}
-              onVisibleChange={() => onToggleLayer("faint")}
-            />
+            <button
+              type="button"
+              aria-label="Fold the map key"
+              onClick={() => toggle(false)}
+              className="-my-0.5 -mr-1 flex size-4 items-center justify-center rounded-sm hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              <Icon name="chevron-down" className="size-3" />
+            </button>
+          </h2>
+          <ul className="flex flex-col gap-1.25">
+            <Row kind="placed">{`In a ${w.line}`}</Row>
+            <Row kind="unplaced">{`In no ${w.line}`}</Row>
+            <Row kind="unknown">A fact is Unknown</Row>
+            <Row kind="proposed">Proposed</Row>
           </ul>
-          <p className="px-2 pb-1 type-ui-xs text-muted-foreground">
-            Every section is drawn solid. Heavy or thin says whether it is in a{" "}
-            {w.line}; dashes say what waits for a person.
-          </p>
-        </PopoverContent>
-      </Popover>
-    </MapControl>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function Row({
+  kind,
+  children,
+}: {
+  kind: Parameters<typeof MapLine>[0]["kind"]
+  children: string
+}) {
+  return (
+    <li className="flex items-center gap-2">
+      <MapLine kind={kind} />
+      <span className="type-meta whitespace-nowrap text-foreground">
+        {children}
+      </span>
+    </li>
   )
 }

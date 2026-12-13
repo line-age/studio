@@ -2,74 +2,93 @@ import {
   hasCriteria,
   isPlaced,
   sectionMatches,
+  type ListedSection,
   type PipelineSummary,
   type SectionCriteria,
 } from "@/data/derive"
-import type { Geometry, Section } from "@/data/schema"
+import type { Geometry } from "@/data/schema"
 import { sectionStatus } from "@/data/status"
 
 export type SectionFeature = {
   type: "Feature"
   geometry: Geometry
-  properties: { id: string; [key: string]: string | boolean }
+  properties: {
+    id: string
+    /** In a pipeline: drawn heavy. In none: thin. */
+    placed: boolean
+    /** A fact the network asks for is Unknown: drawn dotted. */
+    unknown: boolean
+    /** Outside the set chosen in the left list: drawn faint, still clickable. */
+    faint: boolean
+    /** The line's colour: its pipeline's, or the plain line colour. */
+    color: string
+    /** The pipeline's name along its line, when Label is on; else empty. */
+    label: string
+  }
+}
+
+/** How one section's line looks, apart from where it is. */
+export interface LineLook {
+  color: string
+  label: string
 }
 
 /**
- * The sections the map draws, sorted by the filters: `drawn` are the ones
- * that pass, each with its status and whether it is in a pipeline (heavy) or
- * in none (thin); `faint` are the rest, shown only when the map key says so
- * and never clickable. Only the sections given are in either: what the
- * switch leaves out is handed to the map nowhere, so it is not drawn and
- * cannot be clicked, selected or not.
+ * The sections the map draws (MapLine, `14:1385`). Every section that
+ * passes the filters is drawn: the ones the left list's choice shows at full
+ * strength, the rest faint (on All nothing is faint). What the filters leave
+ * out is not drawn, and a pipeline hidden on the map is not drawn either; it
+ * stays listed. Weight says placement, dots say a fact is Unknown, colour is
+ * the pipeline's (`look`).
  */
-export function sectionFeatures(
-  scoped: readonly PipelineSummary[],
+export function sectionFeatures({
+  every,
+  shows,
+  criteria,
+  hidden,
+  look,
+}: {
+  /** Every section of the network, grouped as the data provider has it. */
+  every: readonly PipelineSummary[]
+  /** Whether the left list's choice shows a section. */
+  shows: (sectionId: string) => boolean
   criteria: SectionCriteria
-): { drawn: SectionFeature[]; faint: SectionFeature[] } {
+  /** Pipelines whose lines the map does not draw. */
+  hidden: ReadonlySet<string>
+  look: (section: ListedSection) => LineLook
+}): SectionFeature[] {
   const filtering = hasCriteria(criteria)
-  const drawn: SectionFeature[] = []
-  const faint: SectionFeature[] = []
-  for (const summary of scoped) {
+  const seen = new Set<string>()
+  const features: SectionFeature[] = []
+  for (const summary of every) {
     for (const section of summary.sections) {
-      if (!filtering || sectionMatches(section, criteria)) {
-        drawn.push({
-          type: "Feature",
-          geometry: section.geometry,
-          properties: {
-            id: section.id,
-            pipelineId: summary.id,
-            status: sectionStatus(section, criteria.rule),
-            placed: isPlaced(section),
-          },
-        })
-      } else {
-        faint.push({
-          type: "Feature",
-          geometry: section.geometry,
-          properties: { id: section.id },
-        })
-      }
+      if (seen.has(section.id)) continue
+      seen.add(section.id)
+      if (section.pipelineId !== null && hidden.has(section.pipelineId))
+        continue
+      if (filtering && !sectionMatches(section, criteria)) continue
+      features.push(feature(section, criteria.rule, !shows(section.id), look))
     }
   }
-  return { drawn, faint }
+  return features
 }
 
-/**
- * Every section of the network, while a pipeline's sections are picked on
- * the map: the whole network is shown whatever the switch and the filters
- * say, so a section in no pipeline can be found and added (Figma, flow 4.2).
- */
-export function everyFeature(
-  sections: readonly Section[],
-  rule: SectionCriteria["rule"]
-): SectionFeature[] {
-  return sections.map((section) => ({
+function feature(
+  section: ListedSection,
+  rule: SectionCriteria["rule"],
+  faint: boolean,
+  look: (section: ListedSection) => LineLook
+): SectionFeature {
+  const status = sectionStatus(section, rule)
+  return {
     type: "Feature",
     geometry: section.geometry,
     properties: {
       id: section.id,
-      status: sectionStatus(section, rule),
       placed: isPlaced(section),
+      unknown: status === "not-started" || status === "in-progress",
+      faint,
+      ...look(section),
     },
-  }))
+  }
 }

@@ -215,7 +215,7 @@ describe("opening a thing to read", () => {
     ).toBeVisible()
   })
 
-  it("opens a fact's sources window", async () => {
+  it("opens a fact's sources in Details", async () => {
     await show(
       look({ what: "sources", section_id: "s-1", attribute: "diameter" })
     )
@@ -223,10 +223,9 @@ describe("opening a thing to read", () => {
     expect(
       screen.getByText("Opened the sources for Diameter of Alder to Birch.")
     ).toBeVisible()
-    expect(state().openedCitation).toEqual({
-      sectionId: "s-1",
-      attribute: "Diameter",
-    })
+    expect(state().clicked).toEqual({ kind: "section", id: "s-1" })
+    expect(state().selectedAttribute).toBe("Diameter")
+    expect(state().openedCitation).toBeNull()
   })
 
   it("opens nothing for a fact that is Unknown with nothing proposed", async () => {
@@ -258,23 +257,16 @@ describe("opening a thing to read", () => {
     expect(state().filtersOpen).toBe(true)
   })
 
-  it("opens nothing while a window is open, until pressed after it closes", async () => {
-    const user = userEvent.setup()
+  it("opens while a change waits in the Agent: no window holds it back", async () => {
     act(() =>
       useStudio.setState({
         editing: { kind: "edit-sections", sectionIds: ["s-1"] },
       })
     )
     await show(look({ what: "section", section_id: "s-4" }))
-    expect(screen.getByText(/^Not opened: a window is open/)).toBeVisible()
-    expect(state().selectedSectionId).toBeNull()
-
-    act(() => useStudio.setState({ editing: null }))
-    await user.click(screen.getByRole("button", { name: "Open it" }))
 
     expect(state().selectedSectionId).toBe("s-4")
   })
-
   it("opens nothing for an answer the thread already held", async () => {
     await show(
       look({ what: "section", section_id: "s-4" }),

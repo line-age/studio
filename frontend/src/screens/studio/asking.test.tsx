@@ -6,7 +6,7 @@ import { parseNetwork } from "@/data/schema"
 import { evidenceNetwork } from "@/test/network"
 
 import { StudioScreen } from "./studio-screen"
-import { agentBarShown, useCamera, useStudio } from "./studio-store"
+import { useCamera, useStudio } from "./studio-store"
 
 /*
  * Asking the Agent about what is on screen. Every question only reads; the
@@ -57,7 +57,11 @@ vi.mock("@/data/load-network", async (original) => ({
   ...(await original<typeof import("@/data/load-network")>()),
   loadNetwork: () => Promise.resolve(answered()),
 }))
-vi.mock("./map/map-area", () => ({ MapArea: () => null }))
+// The map is not drawn; the bar over it, which offers the Agent, is.
+vi.mock("./map/map-area", async () => {
+  const { AgentBar } = await import("./map/selection-bar")
+  return { MapArea: () => <AgentBar /> }
+})
 
 async function open() {
   await act(async () => {
@@ -69,10 +73,16 @@ async function open() {
 const agent = () => screen.getByRole("complementary", { name: "Agent" })
 const message = () => within(agent()).getByRole("textbox")
 
-async function openSection(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("treeitem", { name: /North line/ }))
-  await user.click(screen.getByRole("treeitem", { name: /Birch to Cedar/ }))
-  return within(screen.getByRole("group", { name: "Claims of Birch to Cedar" }))
+/** Details, reading the thing clicked last. */
+const details = () => within(screen.getByRole("tabpanel", { name: "Details" }))
+
+/** Birch to Cedar read in Details; its Unknown Operator asked about with Search. */
+async function searchOperator(user: ReturnType<typeof userEvent.setup>) {
+  act(() => useStudio.getState().selectSection("s-2"))
+  const row = details().getByRole("button", {
+    name: /^Operator:/,
+  }).parentElement!
+  await user.click(within(row).getByRole("button", { name: "Search" }))
 }
 
 async function menu(
@@ -91,49 +101,21 @@ beforeEach(() => {
 })
 
 describe("asking the Agent", () => {
-  it("offers Edit, then Edit selected, then Ask, on a section row", async () => {
+  it("opens the same menu from a list row's ⋮ as from a right-click", async () => {
     const user = await open()
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
-    const section = screen.getByRole("treeitem", { name: /Birch to Cedar/ })
-    // The row is ticked with its pipeline, so the changes are the selection's,
-    // under the Edit items (Figma 472:17496); one of several can be picked
-    // alone without unticking the rest (B4).
-    expect(await menu(user, section)).toEqual([
-      "Edit",
-      "Edit selected (2)",
-      "Select only this",
-      "Make pipeline",
-      "Add to a pipeline",
-      "Ask",
-    ])
-  })
-
-  it("opens the same menu from a row's ⋮ as from a right-click", async () => {
-    const user = await open()
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
-    const section = screen.getByRole("treeitem", { name: /Birch to Cedar/ })
-    const byRightClick = await menu(user, section)
+    const list = within(screen.getByRole("navigation", { name: "Network" }))
+    const row = list.getByRole("button", { name: "North line, 2 sections" })
+    const byRightClick = await menu(user, row)
     await user.keyboard("{Escape}")
     // The menu can be found by looking, not only by a right-click (A4).
-    await user.click(
-      within(section).getByRole("button", { name: "More for Birch to Cedar" })
-    )
+    await user.click(list.getByRole("button", { name: "More for North line" }))
     expect(
       (await screen.findAllByRole("menuitem")).map((i) => i.textContent)
     ).toEqual(byRightClick)
-    await user.keyboard("{Escape}")
-    // The list's pipeline rows have one too.
-    expect(
-      within(screen.getByRole("treeitem", { name: /North line/ })).getByRole(
-        "button",
-        { name: "More for North line" }
-      )
-    ).toHaveAttribute("aria-haspopup", "menu")
   })
 
-  it("picks a section to attach with # or the attach button", async () => {
+  it("picks a section to attach with # or @", async () => {
     const user = await open()
-    await user.click(screen.getByRole("button", { name: /^Agent/ }))
     await user.click(message())
     await user.keyboard("#")
     // "#" opened the picker and did not go into the message.
@@ -154,81 +136,47 @@ describe("asking the Agent", () => {
     await user.type(message(), "pipe#")
     expect(message()).toHaveValue("pipe#")
 
-    await user.click(
-      within(agent()).getByRole("button", { name: "Attach a section" })
-    )
+    // "@" at the start of a word opens the picker too (Figma Composer).
+    await user.type(message(), " @")
     expect(within(agent()).getByRole("combobox")).toBeInTheDocument()
   })
 
-  it("offers the Agent for a selection made in the list", async () => {
+  it("offers the Agent for a selection made with a table group's box", async () => {
     const user = await open()
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
-    const s = useStudio.getState()
-    expect(s.selection.size).toBeGreaterThan(0)
-    expect(agentBarShown(s)).toBe(true)
-  })
-
-  it("offers the Agent for a selection made with the boxes", async () => {
-    const user = await open()
-    // A section's box in the properties panel.
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
+    await user.click(screen.getByRole("button", { name: "Table" }))
+    const table = within(screen.getByRole("region", { name: "Table" }))
+    await user.click(table.getByRole("button", { name: /^Group/ }))
     await user.click(
-      screen.getByRole("checkbox", { name: "Select Birch to Cedar" })
+      await screen.findByRole("menuitem", { name: /First seen/ })
     )
-    expect([...useStudio.getState().selection]).toEqual(["s-1"])
-    expect(agentBarShown(useStudio.getState())).toBe(true)
-    // A row's box in the list.
-    useStudio.getState().dismissAgentBar()
     await user.click(
-      screen.getByRole("checkbox", { name: "Select South line" })
+      table.getByRole("checkbox", { name: "Select every section of 1937" })
     )
-    expect(useStudio.getState().selection.has("s-3")).toBe(true)
-    expect(agentBarShown(useStudio.getState())).toBe(true)
-  })
-
-  it("offers Edit and Ask on a claim; Edit opens that section's Edit window", async () => {
-    const user = await open()
-    const claims = await openSection(user)
-    const row = (name: string) =>
-      claims
-        .getAllByRole("treeitem")
-        .find((r) => r.textContent?.startsWith(name))!
-
-    // Edit the section, or Ask: nothing more (the owner, 2026-11-22).
-    expect(await menu(user, row("Diameter"))).toEqual(["Edit", "Ask"])
-    await user.click(screen.getByRole("menuitem", { name: "Edit" }))
-    expect(
-      await screen.findByRole("dialog", { name: /Edit section Birch to Cedar/ })
-    ).toBeTruthy()
-  })
-
-  it("asks about a claim: attaches it, opens the chat, the box empty for the words", async () => {
-    const user = await open()
-    const claims = await openSection(user)
-    const build = claims
-      .getAllByRole("treeitem")
-      .find((r) => r.textContent?.startsWith("Build date"))!
-    await menu(user, build)
-    await user.click(screen.getByRole("menuitem", { name: "Ask" }))
-
-    expect(message()).toHaveValue("")
+    expect(useStudio.getState().selection.size).toBeGreaterThan(1)
+    const bar = within(screen.getByRole("group", { name: "Selection" }))
+    await user.click(bar.getByRole("button", { name: /^Ask the Agent about / }))
+    expect(useStudio.getState().agentAttachments).not.toEqual([])
     expect(message()).toHaveFocus()
-    expect(agent()).toHaveTextContent("Build date")
+  })
+
+  it("asks about an Unknown claim from Details: attaches it, opens the chat, the words in the box", async () => {
+    const user = await open()
+    await searchOperator(user)
+
+    expect(message()).toHaveValue("Find a source for the Operator of S-0002")
+    expect(message()).toHaveFocus()
+    expect(agent()).toHaveTextContent("Operator")
     expect(agent()).toHaveTextContent("Claim · Birch to Cedar")
     // The person can change the words before sending.
     await user.clear(message())
-    await user.type(message(), "Why is the build date Unknown?")
-    expect(message()).toHaveValue("Why is the build date Unknown?")
+    await user.type(message(), "Why is the operator Unknown?")
+    expect(message()).toHaveValue("Why is the operator Unknown?")
   })
 
   it("keeps a sent question, says the Agent cannot answer yet, and clears the box", async () => {
     const user = await open()
-    const claims = await openSection(user)
-    const build = claims
-      .getAllByRole("treeitem")
-      .find((r) => r.textContent?.startsWith("Build date"))!
-    await menu(user, build)
-    await user.click(screen.getByRole("menuitem", { name: "Ask" }))
+    await searchOperator(user)
+    await user.clear(message())
     await user.type(message(), "Why is this Unknown?")
     await user.click(within(agent()).getByRole("button", { name: "Send" }))
 
@@ -243,10 +191,12 @@ describe("asking the Agent", () => {
     expect(question).toEqual({
       words: "Why is this Unknown?",
       about: [
+        // The Agent opens open: what was selected goes with the question.
+        { kind: "section", id: "s-2" },
         {
           kind: "claim",
           id: null,
-          on: { sectionId: "s-2", attribute: "Build date" },
+          on: { sectionId: "s-2", attribute: "Operator" },
         },
       ],
       network: "gas",
@@ -255,7 +205,6 @@ describe("asking the Agent", () => {
 
   it("says nothing about what was asked about when nothing was attached", async () => {
     const user = await open()
-    await user.click(screen.getByRole("button", { name: /Agent/ }))
     await user.type(message(), "What is a section?")
     await user.click(within(agent()).getByRole("button", { name: "Send" }))
     const log = within(agent()).getByRole("log")
@@ -263,59 +212,8 @@ describe("asking the Agent", () => {
     expect(log).not.toHaveTextContent(/Asked about/)
   })
 
-  it("asks about a proposal from under it, and decides nothing", async () => {
-    const user = await open()
-    act(() => useStudio.getState().openCitation("s-6", "Last seen"))
-    await user.click(
-      screen.getByRole("button", { name: /Ask the Agent about this/ })
-    )
-    expect(message()).toHaveValue("What is proposed here, and why?")
-    expect(agent()).toHaveTextContent("Proposed end")
-    expect(agent()).toHaveTextContent("Proposal · Fir to Gale")
-    // The section's Last seen is as it was.
-    const lastSeen = evidenceNetwork()
-      .sections.find((s) => s.id === "s-6")!
-      .claims!.find((c) => c.attribute === "Last seen")
-    expect(lastSeen?.value).toBeNull()
-  })
-
-  it("attaches a pipeline's own claim and a source by right click", async () => {
-    const user = await open()
-    await user.click(screen.getByRole("treeitem", { name: /North line/ }))
-    const own = screen.getByRole("group", { name: "Claims about North line" })
-    const owner = within(own).getAllByText("Owner")[1].closest("div")!
-    await menu(user, owner)
-    await user.click(screen.getByRole("menuitem", { name: "Ask" }))
-    expect(useStudio.getState().agentRefs).toEqual([
-      {
-        kind: "claim",
-        owner: "pipeline",
-        ownerId: "p-1",
-        attribute: "Owner",
-        index: 1,
-      },
-    ])
-
-    act(() => useStudio.getState().openCitation("s-1", "Diameter"))
-    const sources = screen.getByRole("list", { name: "Sources" })
-    await menu(user, within(sources).getByRole("listitem"))
-    await user.click(screen.getByRole("menuitem", { name: "Ask" }))
-    expect(useStudio.getState().agentRefs).toHaveLength(2)
-    expect(useStudio.getState().agentRefs[1]).toMatchObject({
-      kind: "citation",
-      sectionId: "s-1",
-      attribute: "Diameter",
-    })
-  })
-
   it("shows an answer's statements with what each rests on; a click opens it", async () => {
     const user = await open()
-    await user.click(
-      within(screen.getByRole("navigation", { name: "Panels" })).getByRole(
-        "button",
-        { name: /^Agent/ }
-      )
-    )
     const log = within(agent()).getByRole("log")
     expect(log).toHaveTextContent("No source says when it was built.")
 
@@ -336,7 +234,6 @@ describe("asking the Agent", () => {
 describe("what is selected while the Agent is open", () => {
   it("is what a question is about, and is let go once the question is sent", async () => {
     const user = await open()
-    await user.click(screen.getByRole("button", { name: /^Agent/ }))
     // Selected with the Agent already open: no "Ask the Agent" needed.
     act(() => useStudio.getState().selectSection("s-2"))
     expect(useStudio.getState().agentAttachments).toEqual([
@@ -354,8 +251,7 @@ describe("what is selected while the Agent is open", () => {
   })
 
   it("stays off once the person takes it off", async () => {
-    const user = await open()
-    await user.click(screen.getByRole("button", { name: /^Agent/ }))
+    await open()
     act(() => useStudio.getState().selectSection("s-2"))
     expect(useStudio.getState().agentAttachments).toHaveLength(1)
     act(() => useStudio.getState().detachFromAgent("p-1"))

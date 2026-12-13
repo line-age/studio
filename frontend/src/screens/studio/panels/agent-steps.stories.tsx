@@ -50,14 +50,18 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** While it reads: open, the step under way last. */
+/** While it reads: the working line, with the step under way. */
 export const Reading: Story = {
+  // Token question for Figma: "(esc to cancel)" is text/off, under AA.
+  parameters: { a11y: { test: "todo" } },
   args: {
     steps: [reads[0], { text: "Writing the answer", done: false }],
     working: true,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Reading the data")).toBeVisible()
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "Writing the answer"
+    )
   },
 }
 
@@ -65,18 +69,19 @@ export const Reading: Story = {
 export const Done: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: /Read 2 things/ }))
-    await expect(canvas.getAllByRole("listitem")).toHaveLength(4)
+    await expect(canvas.getAllByRole("definition")).toHaveLength(4)
   },
 }
 
-/** A long search under way: one line for it, pointing to the search card. */
+/** A long search under way: one working line, counting cite's steps. */
 export const Searching: Story = {
+  // Token question for Figma: "(esc to cancel)" is text/off, under AA.
+  parameters: { a11y: { test: "todo" } },
   args: { steps: searching, working: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole("listitem")).toHaveLength(2)
-    await expect(
-      canvas.getByText(/40 steps so far, on the search card/)
-    ).toBeVisible()
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      /Searching: \d+ steps so far/
+    )
   },
 }
 

@@ -18,10 +18,22 @@ export interface HelpStep {
    * step is about the whole screen and its card sits in the middle.
    */
   targets: readonly string[]
-  /** What the tour brings on screen first: the list, a selection, or the Agent panel. */
-  needs?: "list" | "selection" | "agent"
+  /**
+   * What the tour brings on screen first: the left list, the table, the
+   * right panel's Details or History for a section, or the Agent.
+   */
+  needs?: "list" | "table" | "details" | "history" | "agent"
 }
 
+/*
+ * The areas, by their `data-tour` names, in the redesign's regions: the left
+ * list (`sections`), the table's bar (`table-bar`), the map (`map`) with its
+ * tools (`tools`), the right panel's
+ * Details (`details`) and its History tab (`history`), the Agent button
+ * (`agent`) and the Agent (`agent-panel`), and Help (`help`). Where an area
+ * may not be drawn (the map without a token, a test without the map), the
+ * region around it is the fallback.
+ */
 export function helpSteps(w: NetworkWords): readonly HelpStep[] {
   return [
     {
@@ -32,56 +44,49 @@ export function helpSteps(w: NetworkWords): readonly HelpStep[] {
     },
     {
       id: "sections",
-      title: "The network",
-      body: `The whole network: ${w.lines} first, then sections in no ${w.line} yet. Select a row to see its sections on the right.`,
+      title: "The left list",
+      body: `All sections, Unplaced (sections in no ${w.line} yet), then each ${w.line}. A click chooses what the map and the table show; it never changes what you selected.`,
       targets: ["sections"],
       needs: "list",
     },
     {
-      id: "search",
-      title: "Switch, search and filters",
-      body: `Switch between everything, ${w.lines} only, or sections in no ${w.line}. Search by name or code. The button beside the search opens the filters.`,
-      targets: ["list-tools"],
-      needs: "list",
+      id: "table",
+      title: "The table",
+      body: "Every section of what you chose, one row each. Its bar has Filter, Group, Search and Columns. Click a cell to change its value; Enter saves it, Esc leaves it as it was.",
+      targets: ["table-bar", "table"],
+      needs: "table",
     },
     {
       id: "map",
       title: "The map",
-      body: `Each line is a section: heavy in a ${w.line}, thin in none. Point at one for a quick summary.`,
+      body: `Each line is a section: heavy in a ${w.line}, thin in none, dotted where a claim is Unknown. Click one to open it in Details on the right.`,
       targets: ["map"],
-    },
-    {
-      id: "layers",
-      title: "The map key",
-      body: 'The map key says what each line means. "List follows the map", below it, keeps the list to what is in view.',
-      targets: ["layers", "map"],
     },
     {
       id: "select",
       title: "Selecting",
-      body: `Click a line to select it. Hold ${addKeyName()} and click to add more, or draw a loop with the Lasso.`,
+      body: `Click a line to select it. Hold ${addKeyName()} and click to add more, or draw a loop with the Lasso. A bar then says how many you selected, with Ask. Esc or a click on empty map clears it.`,
       targets: ["tools", "map"],
     },
     {
-      id: "claims",
-      title: "Claims",
-      body: "What is known about your selection. Click a claim to see its sources. Unknown, in orange, means no source yet.",
-      targets: ["claims"],
-      needs: "selection",
+      id: "details",
+      title: "Details",
+      body: "The thing you clicked last. Each row is a claim: open it to see what was said and the sources that say so. Unknown, in orange, means no source yet. Click a value to change it.",
+      targets: ["details", "claims"],
+      needs: "details",
     },
     {
-      id: "changes",
-      title: "Making changes",
-      body: `Right click a section or a ${w.line} to change it, or press Shift+F10 on its row. Nothing changes until you save.`,
-      targets: ["claims"],
-      needs: "selection",
+      id: "history",
+      title: "History",
+      body: "Every change to what you clicked, newest first: who changed which claim of what, the value, and when.",
+      targets: ["history", "details", "claims"],
+      needs: "history",
     },
     {
       id: "agent",
       title: "Ask the Agent",
-      body: 'Select something and press "Ask the Agent", or right click and choose Ask. The Agent answers on saved data; on this sample it cannot yet.',
-      targets: ["ask-agent", "agent"],
-      needs: "selection",
+      body: 'The Agent button at the top left opens the Agent beside the list. Or select sections and press "Ask" in the bar over the map. The Agent answers on saved data; on this sample it cannot yet.',
+      targets: ["agent"],
     },
     {
       id: "agent-panel",
@@ -91,9 +96,9 @@ export function helpSteps(w: NetworkWords): readonly HelpStep[] {
       needs: "agent",
     },
     {
-      id: "agent-cards",
-      title: "The Agent's cards",
-      body: "The Agent changes nothing by itself. A change or a search comes back as a card, and it waits for your press.",
+      id: "agent-waiting",
+      title: "What waits for you",
+      body: "The Agent changes nothing by itself. A change, or a search that costs, waits in a row with one button, until you press it. What it did shows as a line, with Undo where it can.",
       targets: ["agent-panel"],
       needs: "agent",
     },

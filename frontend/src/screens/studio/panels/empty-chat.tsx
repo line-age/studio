@@ -12,8 +12,8 @@ export function EmptyChat() {
         Ask about what is on screen, or ask for a change.
       </p>
       <p className="type-ui-sm text-muted-foreground">
-        I answer from what is saved and its sources. A change comes back as a
-        card, and nothing is changed until you approve it.
+        I answer from what is saved and its sources. A change waits here in a
+        row, and nothing is changed until you approve it.
       </p>
     </div>
   )

@@ -121,6 +121,12 @@ export interface QuestionAction {
   state?: OutcomeState
   /** For outcome: what happened, in Studio's words (who, when, or why it failed). */
   detail?: string
+  /**
+   * For way with no offer: a section's fact to search for, pressed on an
+   * Unknown fact; the Agent answers with the search card.
+   */
+  section_id?: string
+  attribute?: string
 }
 
 /** What came of a card (studio/agent/src/answer/schemas.py, OutcomeState). */
@@ -137,7 +143,12 @@ export interface Looking {
   selected: number
   /** The rule that selected them, when the chat did. */
   selected_by?: string
-  scope: "all" | "pipelines" | "unplaced"
+  /** What the left list chose: "All sections", "Unplaced" or a pipeline's name. */
+  chosen?: string
+  /** The fact the table groups by, as the Group menu words it. */
+  grouped_by?: string
+  /** The pipelines the map does not draw, by name. */
+  hidden?: string[]
   /** Each filter in force, as its chip words it. */
   filters: string[]
   /** What is typed in the search box. */
@@ -313,6 +324,13 @@ export const STARTERS = {
   // What code works out around a section, and the leads it finds (Figma section 13).
   surrounds: "What surrounds this section?",
   lookFor: "What could we look for here?",
-  // Searches the journals with cite; the Agent asks for the towns first.
-  find: "Find this in the sources",
 } as const
+
+/**
+ * The question "Find a source" writes in the Agent's box for one fact of a
+ * section or a pipeline, named by its code: "Find a source for the
+ * Operator of P-017". Nothing is sent until the person sends it.
+ */
+export function findSourceWords(attribute: string, code: string): string {
+  return `Find a source for the ${attribute} of ${code}`
+}

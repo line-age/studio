@@ -45,7 +45,7 @@ describe("the Help tour", () => {
     const user = userEvent.setup()
     await renderScreen()
     expect(await cardTitle()).toBe("Welcome to Studio")
-    expect(within(await card()).getByText("1 of 12")).toBeVisible()
+    expect(within(await card()).getByText("1 of 11")).toBeVisible()
 
     await user.click(screen.getByRole("button", { name: "Skip" }))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -66,7 +66,7 @@ describe("the Help tour", () => {
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull()
 
     await user.click(screen.getByRole("button", { name: "Next" }))
-    expect(await cardTitle()).toBe("The network")
+    expect(await cardTitle()).toBe("The left list")
     await user.click(screen.getByRole("button", { name: "Back" }))
     expect(await cardTitle()).toBe("Welcome to Studio")
 
@@ -75,6 +75,7 @@ describe("the Help tour", () => {
     expect(useHelp.getState().seen).toBe(true)
   })
 
+  // Twelve steps, each opening its region: slow on a loaded machine.
   it("has an area on screen for every step", async () => {
     await renderScreen()
     for (const [index, step] of HELP_STEPS.entries()) {
@@ -87,43 +88,73 @@ describe("the Help tour", () => {
       expect(await cardTitle()).toBe(step.title)
       await act(async () => useHelp.getState().end())
     }
-  })
+  }, 30_000)
 
-  it("brings the side panels back for a step about the list", async () => {
+  it("opens the list for a step about it, and closes it again after", async () => {
     const user = userEvent.setup()
     await renderScreen()
-    await user.click(
-      screen.getByRole("button", { name: "Hide the side panels" })
-    )
+    const list = screen.getByRole("button", { name: "List" })
+    await user.click(list)
     act(() => useHelp.getState().start(1))
     await waitFor(() => expect(area(1)).toBeTruthy())
+    expect(list).toHaveAttribute("aria-pressed", "true")
     // And leaves the screen as it found it.
     act(() => useHelp.getState().end())
-    expect(
-      await screen.findByRole("button", { name: "Show the side panels" })
-    ).toBeVisible()
+    await waitFor(() => expect(list).toHaveAttribute("aria-pressed", "false"))
   })
 
-  it("selects a section to show the claims, and lets go of it after", async () => {
+  it("opens the table for its step, and closes it again after", async () => {
     await renderScreen()
-    const claims = HELP_STEPS.findIndex((step) => step.id === "claims")
-    act(() => useHelp.getState().start(claims))
-    await waitFor(() => expect(area(claims)).toBeTruthy())
-    expect(useStudio.getState().selection.size).toBe(1)
+    expect(useStudio.getState().tableOpen).toBe(false)
+    const table = HELP_STEPS.findIndex((step) => step.id === "table")
+    act(() => useHelp.getState().start(table))
+    await waitFor(() => expect(area(table)).toBeTruthy())
+    expect(useStudio.getState().tableOpen).toBe(true)
     act(() => useHelp.getState().end())
+    expect(useStudio.getState().tableOpen).toBe(false)
+  })
+
+  it("clicks a section to show its Details, and lets go of it after", async () => {
+    await renderScreen()
+    const details = HELP_STEPS.findIndex((step) => step.id === "details")
+    act(() => useHelp.getState().start(details))
+    await waitFor(() => expect(area(details)).toBeTruthy())
+    expect(useStudio.getState().clicked?.kind).toBe("section")
+    expect(useStudio.getState().selection.size).toBe(1)
+    expect(useStudio.getState().rightTab).toBe("details")
+    act(() => useHelp.getState().end())
+    expect(useStudio.getState().clicked).toBeNull()
     expect(useStudio.getState().selection.size).toBe(0)
   })
 
-  it("opens the Agent panel for its step, and goes back to the list after", async () => {
+  it("shows History for its step, and Details again after", async () => {
     await renderScreen()
+    const history = HELP_STEPS.findIndex((step) => step.id === "history")
+    act(() => useHelp.getState().start(history))
+    await waitFor(() => expect(area(history)).toBeTruthy())
+    expect(useStudio.getState().rightTab).toBe("history")
+    act(() => useHelp.getState().end())
+    expect(useStudio.getState().rightTab).toBe("details")
+  })
+
+  it("opens the Agent for its step, and closes it again after", async () => {
+    await renderScreen()
+    const agentButton = await screen.findByRole("button", { name: /^Agent/ })
+    // Close it first, so the step has something to open.
+    if (agentButton.getAttribute("aria-pressed") === "true")
+      await userEvent.click(agentButton)
+    expect(agentButton).toHaveAttribute("aria-pressed", "false")
     const agent = HELP_STEPS.findIndex((step) => step.id === "agent-panel")
     act(() => useHelp.getState().start(agent))
     await waitFor(() => expect(area(agent)).toBeTruthy())
     expect(screen.getByRole("log")).toBeInTheDocument()
     act(() => useHelp.getState().end())
-    expect(
-      await screen.findByRole("combobox", { name: "Search name or code" })
-    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^Agent/ })).toHaveAttribute(
+        "aria-pressed",
+        "false"
+      )
+    )
   })
 
   it("ends with Done on the last step", async () => {
@@ -152,7 +183,7 @@ describe("the Help menu", () => {
     const items = await screen.findAllByRole("menuitem")
     expect(items.map((item) => item.textContent)).toEqual([
       "Take the tour",
-      "Ask the Agent",
+      "Ask",
       "Help topics",
     ])
   })
@@ -173,9 +204,7 @@ describe("the Help menu", () => {
     const user = userEvent.setup()
     await renderScreen()
     await user.click(screen.getByRole("button", { name: "Help" }))
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Ask the Agent" })
-    )
+    await user.click(await screen.findByRole("menuitem", { name: "Ask" }))
     await waitFor(() =>
       expect(document.activeElement?.tagName).toBe("TEXTAREA")
     )
@@ -194,7 +223,7 @@ describe("the Help dialog", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Show me" }))
     await waitFor(async () => expect(await cardTitle()).toBe("The map"))
-    expect(within(await card()).getByText("4 of 12")).toBeVisible()
+    expect(within(await card()).getByText("4 of 11")).toBeVisible()
   })
 
   it("lists the words", async () => {

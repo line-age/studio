@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "checked": true,
   "statements": [
     {
@@ -34,17 +34,32 @@
             "filter": "state",
             "value": "Oklahoma",
             "low": null,
-            "high": null
+            "high": null,
+            "fact": "state",
+            "comparison": "is",
+            "values": [
+              "Oklahoma"
+            ],
+            "any_group": false,
+            "kept": null
           },
           {
             "words": "in no pipeline",
             "filter": "pipeline",
             "value": "none",
             "low": null,
-            "high": null
+            "high": null,
+            "fact": null,
+            "comparison": null,
+            "values": [],
+            "any_group": false,
+            "kept": "Unplaced is chosen in the left list."
           }
         ],
-        "look": null
+        "look": null,
+        "choose": null,
+        "group": null,
+        "style": null
       },
       "queries": []
     }

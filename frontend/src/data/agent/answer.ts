@@ -227,6 +227,28 @@ const viewSetting = z.object({
   value: z.string().nullable().optional(),
   low: z.number().nullable().optional(),
   high: z.number().nullable().optional(),
+  /** The filter row that says it (version 4): the fact by the catalogue's key. */
+  fact: z.string().nullable().optional(),
+  comparison: z
+    .enum([
+      "is",
+      "is-not",
+      "any-of",
+      "contains",
+      "between",
+      "at-least",
+      "at-most",
+      "unknown",
+      "cited",
+      "proposal-waiting",
+    ])
+    .nullable()
+    .optional(),
+  values: z.array(z.string()).optional(),
+  /** The row sits in the "Any of these" group. */
+  any_group: z.boolean().optional(),
+  /** Why no row says this part, in Studio's words. */
+  kept: z.string().nullable().optional(),
 })
 export type ViewSetting = z.infer<typeof viewSetting>
 
@@ -275,6 +297,31 @@ export const viewChange = z.object({
       attribute: z.string().nullable().optional(),
       /** view: what the screen showed with the question. */
       said: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+  /** What the left list shows (version 4). */
+  choose: z
+    .object({
+      kind: z.enum(["all", "unplaced", "pipeline"]),
+      pipeline_id: z.string().nullable().optional(),
+      named: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+  /** The fact the table groups by; "none" for no grouping (version 4). */
+  group: z.string().nullable().optional(),
+  /** How the map draws one pipeline; only the parts given change (version 4). */
+  style: z
+    .object({
+      pipeline_id: z.string().nullable().optional(),
+      named: z.string().nullable().optional(),
+      colour: z
+        .enum(["teal", "slate", "brown", "pink", "olive", "navy"])
+        .nullable()
+        .optional(),
+      hidden: z.boolean().nullable().optional(),
+      label: z.boolean().nullable().optional(),
     })
     .nullable()
     .optional(),
@@ -413,7 +460,7 @@ export const agentStatement = z.object({
 export const agentAnswer = z.object({
   // 2 added what cite finds, 3 a change to the view; a thread keeps the
   // version each answer was saved with.
-  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   checked: z.boolean(),
   statements: z.array(agentStatement),
   /**

@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react"
+import { act, render, screen, within, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -91,7 +91,11 @@ describe("an answer about several sections", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
-    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
+    // The conversation's code comes in its own chunk.
+    await waitFor(
+      () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+      { timeout: 10_000 }
+    )
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     expect(
       within(answer).getByRole("button", { name: /Read 3 things/ })
@@ -123,17 +127,16 @@ describe("a line saying what the Agent cannot do yet", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
-    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
+    // The conversation's code comes in its own chunk.
+    await waitFor(
+      () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+      { timeout: 10_000 }
+    )
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
-    // A fixed line is a notice: what happened, then what it means.
+    // A fixed line is a done line: one grey line, what happened and what it means.
     expect(
       within(answer).getByText(
-        "I can say who traced one section at a time, not several at once yet."
-      )
-    ).toBeVisible()
-    expect(
-      within(answer).getByText(
-        "Ask about one section, or use the list's Traced by filter."
+        "I can say who traced one section at a time, not several at once yet. Ask about one section, or use the list's Traced by filter."
       )
     ).toBeVisible()
     expect(within(answer).queryByRole("region")).not.toBeInTheDocument()
@@ -153,7 +156,11 @@ describe("an answer about the chat, with sections attached", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
-    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
+    // The conversation's code comes in its own chunk.
+    await waitFor(
+      () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+      { timeout: 10_000 }
+    )
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     expect(
       within(answer)
@@ -180,7 +187,11 @@ describe("an answer about the chat, with sections attached", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
-    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
+    // The conversation's code comes in its own chunk.
+    await waitFor(
+      () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+      { timeout: 10_000 }
+    )
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     expect(answer).toHaveTextContent(
       /Asked again, and read now: “Who traced this section\?”.*Birch to Cedar was traced by Jordan Sample\./
@@ -191,7 +202,7 @@ describe("an answer about the chat, with sections attached", () => {
 })
 
 describe("a source under a statement", () => {
-  it("opens its citation in the citation pop-up at once", async () => {
+  it("opens its fact in Details at once, selecting nothing", async () => {
     turn.answer.statements = [
       {
         kind: "fact",
@@ -211,19 +222,30 @@ describe("a source under a statement", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
-    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
+    // The conversation's code comes in its own chunk.
+    await waitFor(
+      () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+      { timeout: 10_000 }
+    )
     await userEvent.click(
       screen.getByRole("button", {
         name: "Open the citation, from Example Gazette, p. 41",
       })
     )
-    expect(useStudio.getState().openedCitation).toMatchObject({
-      sectionId: "s-6",
-      attribute: "Geometry",
-    })
-    expect(await screen.findByRole("dialog")).toBeInTheDocument()
-    // The screen behind is left as it was: nothing selected, no claim opened.
-    expect(useStudio.getState().selection.size).toBe(0)
+    const s = useStudio.getState()
+    expect(s.clicked).toEqual({ kind: "section", id: "s-6" })
+    expect(s.selectedAttribute).toBe("Geometry")
+    expect(s.rightTab).toBe("details")
+    // No window, and reading is not selecting.
+    expect(s.openedCitation).toBeNull()
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(s.selection.size).toBe(0)
+    expect(
+      within(screen.getByRole("tabpanel", { name: "Details" })).getByRole(
+        "heading",
+        { level: 2 }
+      )
+    ).toHaveTextContent("Fir to Gale")
   })
 })
 
@@ -243,7 +265,11 @@ describe("an answer to a follow-up", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
-    await userEvent.click(screen.getByRole("button", { name: /^Agent/ }))
+    // The conversation's code comes in its own chunk.
+    await waitFor(
+      () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
+      { timeout: 10_000 }
+    )
     const answer = screen.getByRole("article", { name: "The Agent's answer" })
     expect(answer).toHaveTextContent(
       "About Alder to Birch, from your last question."

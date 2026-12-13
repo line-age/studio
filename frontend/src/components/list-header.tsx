@@ -59,7 +59,7 @@ export function ListHeader({
           className={cn(
             "flex min-w-0 items-center gap-0.5",
             onSort &&
-              "-mx-1 cursor-default rounded-sm px-1 transition-colors duration-100 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid"
+              "-mx-1 cursor-default rounded-sm px-1 transition-colors duration-100 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           )}
         >
           <span className="truncate">{label}</span>

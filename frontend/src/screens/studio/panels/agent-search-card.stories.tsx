@@ -125,7 +125,7 @@ const STEPS = [
   "Reading page 14 of 23",
 ]
 
-/** Searching: what it was given, cite's latest three lines; Stop ends it. */
+/** Searching: the working line with cite's latest step; Stop ends it. */
 export const Searching: Story = {
   args: { run: { state: "searching", steps: STEPS } },
   play: async ({ canvas, userEvent, args }) => {
@@ -136,20 +136,7 @@ export const Searching: Story = {
   },
 }
 
-/** Searching, every line opened inside the card. */
-export const SearchingAllSteps: Story = {
-  name: "Searching, all steps",
-  args: { run: { state: "searching", steps: STEPS } },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Latest of 6 steps. Show all" })
-    )
-    // The lines fade in (Figma section 32, board D).
-    await waitFor(() => expect(canvas.getByText(STEPS[0])).toBeVisible())
-  },
-}
-
-/** Done: what was found follows the card. */
+/** Done: one done line; what was found follows it. */
 export const Done: Story = {
   args: {
     run: {
@@ -161,9 +148,9 @@ export const Done: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("status")).toHaveTextContent(
-      "Found 2 passages, below."
-    )
+    await expect(
+      canvas.getByText("Searched the web for the owner · 2 passages found")
+    ).toBeVisible()
   },
 }
 
@@ -191,7 +178,7 @@ export const DoneWhatWasSearched: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
-      canvas.getByRole("button", { name: "Show what was searched" })
+      canvas.getByRole("button", { name: /^Searched the web for/ })
     )
     await waitFor(() =>
       expect(canvas.getByText("Alder gas company 1932")).toBeVisible()

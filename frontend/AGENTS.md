@@ -1,5 +1,54 @@
 # AGENTS.md: Lineage Studio frontend
 
+> **Redesign in progress on this branch** (line-age/studio#86). The issue and the
+> redesign Figma file `JKCKbCn6zXgauIJMBfSC4I` win over this file wherever they
+> disagree. Four regions with one job each: the Agent, a left list of sets, the map
+> with a table drawer, and a right panel with Details and History for the thing
+> clicked last. Rules below that the redesign overturns, until the sections are
+> rewritten and this note is removed:
+>
+> - "Every change opens a modal": changes happen in place (a table cell, a Details
+>   row) or, across several sections, in a waiting row in the Agent. No modals.
+> - The scope switch (All, Pipelines, Unplaced): the left list chooses the set.
+> - The Agent's action cards: the Agent speaks in done lines, waiting rows and one
+>   working line.
+> - The fact window: a fact's claims and sources show in Details and History.
+> - "Not designed means not built" is read against the redesign file, not the first
+>   Figma file.
+> - Studio opens with the Agent and the left list; the table and the right panel start
+>   closed, and the right panel opens on the first click (the owner, 2026-12-13).
+> - The right-click menu on a section is gone, on the map and in the menus below
+>   (the owner, 2026-12-13): which pipeline a section is in is changed in Details'
+>   Pipeline row, and changes to several sections in Details' set view. The map has no
+>   right-click menu; the SelectionBar has no Change menu and no Clear: it reads "n
+>   sections selected" (with the chat's rule or the hidden note) and a blue "Ask" (Esc
+>   or a click on empty map clears). `pipeline-actions.ts` is gone.
+> - A click on a section opens Details in the right panel (the owner, 2026-12-13); the
+>   SectionCard is not used for now.
+> - The map's controls share one size system (`map/map-control.ts`): 30 square buttons,
+>   18 icons, radius 8, a border and the map control shadow, 6 apart; 12 from the sides.
+>   The credits run along the foot (Mapbox logo, scale, attribution); the ToolBar sits 12
+>   above the foot, with Select, Lasso and Comment only (no Undo, Redo or Bookmark while
+>   nothing stands behind them). A map control pressed with the mouse gives its focus
+>   back, so a key after it draws no ring; the focus ring everywhere is 2 px, keyboard only.
+> - The column of tiles at the map's top right (the owner, 2026-12-13): Search a place (a
+>   box to its left; Mapbox Geocoding v6 forward, five places near the map's centre; a
+>   pick moves the map quietly), Measure (clicks add points, the distance runs in km, a
+>   double click or Enter ends it, Esc cancels, a second press drops it; its readout
+>   stands to its left) and the Map key last (how lines are drawn, no pipeline colours;
+>   open, it stands under the tile; this browser remembers it open, `studio.map-key-open`).
+>   What a tile opens never moves the column.
+> - The map bar shows "Filter · n" while filters are on, and it opens the table with its
+>   filter open (`filtersOpen` in the store); the left list's choice is not repeated there
+>   as a chip. The filter has no "Any of these" for a person; a group the Agent sends
+>   (`any_group`) still shows. A number with units filters in the attribute's base unit.
+> - Every way to hand something to the Agent reads "Ask", with the sparkle.
+> - A pipeline's colour is a circle (in its line colour when none is set), and its colour,
+>   label and hidden state are kept in this browser per network (`studio.map-style`,
+>   `studio.map-hidden`).
+> - The palette is Lineage's own (2026-12-13): the logo's electric blue, moved off
+>   Mapbox's `#4264fb`, to `#2463df`, a slate ramp leaning to it, and radii 4, 6, 8, 12, 16. No colour or radius is taken from another product.
+
 The web app for reviewing traced pipelines: a map desk where a person checks sections,
 attaches cited claims and decides on what the AI proposes. This directory is the React
 app. State as of 2026-11-13: the theme exported from Figma and one screen, **Studio**,
@@ -266,7 +315,15 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   per section. The opening network is read at once (`src/data/open-store.ts`): which
   other networks store holds is asked only after that read, since those questions cost
   store as much as the list and held the screen back about 2 s (measured 2026-12-06).
-  The map's code is fetched beside that read, not after it (`map/map-code.ts`). A section's detail is read when something needs it
+  The map's code is fetched beside that read, not after it (`map/map-code.ts`), and so is
+  the Agent conversation's (`panels/agent-conversation-code.ts`: the service's client, a
+  chunk of its own the sample never loads). On store's data that read starts while
+  `SessionGate` still asks who is using Studio (`StudioLoading`), never after; nothing read
+  shows before there is a session. Until the network is in, the screen's frame is drawn
+  with each region's skeleton where its content will be, the same size, so nothing moves
+  when it comes (`Frame busy`: the Agent's head, thread and a disabled box, the list's
+  heading and eight rows, the table and the right panel if open, a pulsing trail step
+  when the link names a section); the pulse stops under reduced motion. A section's detail is read when something needs it
   (`useSectionDetail`: the opened section, its claim, the citation pop-up, the Agent's
   inbox when it opens), several sections per request. While it is read, the value
   shows and only the sources pulse (shadcn Skeleton); nothing reads Unknown because it
@@ -374,21 +431,10 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   nor a proposed cut has a button anywhere (store would take a confirm of a cut with its
   default cut). Last seen stays Unknown until a person confirms the link in store; then it is
   cited to both maps (Figma `213:8036`).
-- Pointing at a section on the map shows its hover card beside the pointer
-  (`screens/studio/peek/`, Figma section 27, `524:23541`; the owner, 2026-11-23). On
-  the map only (the owner, 2026-11-30): a row in the right panel shows no card, since
-  it opens to every fact. `sectionFacts` (`src/data/section-facts.ts`) says what is in
-  it: name and code, the pipeline or "In no pipeline", then Owner (as its row reads),
-  Diameter, First seen, Last seen and Length (worked out, in km). No counts of cited
-  facts; a proposed value is never the value, the card says a proposal waits.
-  `usePeek` holds the timing (150 ms before it shows, 100 ms to fade out) and
-  `placePeek` where it sits. It takes no pointer and changes nothing: not the
-  selection, the right panel or the link. Not shown while a loop is drawn, sections
-  are picked, the map moves, or a menu or a modal is open, nor for a touch. A line
-  traced as gone has no card: it is not a section. While the pointer is on a row in
-  the right panel, the map marks that section's line with a wide halo
-  (`pointedSectionId` in the store; never the selection, never in the link). Pointing
-  at a line does not mark its row: the owner left that out.
+- There is no hover card on the map (the owner, 2026-12-13): a click on a section
+  opens its card at the top right of the map (Figma SectionCard, `6:204`). While the
+  pointer is on a row in the right panel, the map marks that section's line with a
+  wide halo (`pointedSectionId` in the store; never the selection, never in the link).
 - The right panel's heading for a pipeline no source names reads "Unknown name"
   (the orange word) with its code beside it, as its row in the list does; never the
   code in the name's place.
@@ -524,7 +570,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   menu, so it can be found by looking (plan 008, A4).
   Every change opens a modal (Figma section 20, `469:17256`; the owner, 2026-11-22):
   nothing changes in a panel, a dock or the list itself. Menu items carry no dots. The
-  menus are the same in the list and on the map (`pipeline-actions.ts`): a pipeline row
+  menus are the same in the list and on the map: a pipeline row
   offers Edit pipeline and Sections, never Make pipeline (`472:17456`); one section in a
   pipeline Edit, Move to a pipeline and "Remove from <pipeline>" (`472:17474`); one in
   none Edit, Add to a pipeline and Make pipeline; several "N sections selected", Edit

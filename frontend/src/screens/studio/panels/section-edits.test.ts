@@ -4,7 +4,7 @@ import { lookupIn } from "@/data/detail-store"
 import { factFeatures, factNetwork } from "@/test/fact-payloads"
 import { testNetwork } from "@/test/network"
 
-import { claimToReplace, savedWords } from "./section-edits"
+import { claimToReplace, editStart, savedWords } from "./section-edits"
 
 const details = lookupIn({ entries: {}, generation: 0 })
 
@@ -49,5 +49,16 @@ describe("savedWords", () => {
     expect(savedWords("Updated Diameter on 2 sections.", [])).toBe(
       "Updated Diameter on 2 sections."
     )
+  })
+})
+
+describe("editStart", () => {
+  it("opens a fact with several values empty, for one more", () => {
+    expect(editStart("Owner", "Alder Gas Co., Birch Pipe Co.")).toBe("")
+  })
+
+  it("opens a one-at-a-time fact on its value", () => {
+    expect(editStart("Diameter", "12 in")).toBe("12 in")
+    expect(editStart("Diameter", null)).toBe("")
   })
 })
