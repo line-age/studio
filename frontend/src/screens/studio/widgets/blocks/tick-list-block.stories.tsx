@@ -26,3 +26,21 @@ export const Default: Story = {
     await expect(args.onTick).toHaveBeenCalledWith("p2", false)
   },
 }
+
+/** A row with no note, and the box ticked by a press. */
+export const NoNote: Story = {
+  name: "Without notes",
+  args: {
+    block: {
+      ...block,
+      items: block.items.map((item) => ({ ...item, note: undefined })),
+    },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.queryByText("west end")).toBeNull()
+    await userEvent.click(
+      canvas.getByRole("checkbox", { name: /Cedar County/ })
+    )
+    await expect(args.onTick).toHaveBeenCalledWith("p4", true)
+  },
+}

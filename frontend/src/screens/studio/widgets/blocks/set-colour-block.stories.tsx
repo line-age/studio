@@ -31,3 +31,13 @@ export const Default: Story = {
     await expect(args.onFade).toHaveBeenCalledWith(false)
   },
 }
+
+/** No note under the switch; choosing a colour says which. */
+export const NoNote: Story = {
+  name: "Without a note",
+  args: { block: { ...block, note: undefined } },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole("radio", { name: "Deep blue" }))
+    await expect(args.onColour).toHaveBeenCalledWith("chart-2")
+  },
+}

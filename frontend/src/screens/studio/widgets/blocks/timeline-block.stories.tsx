@@ -28,3 +28,33 @@ export const Default: Story = {
     await expect(canvas.getByText("Holds now")).toBeVisible()
   },
 }
+
+/** Nothing holds: the orange word, and no status beside it. */
+export const HoldsUnknown: Story = {
+  name: "Holds Unknown",
+  args: { block: { ...block, holds: { value: null, cited: false } } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Unknown")).toBeVisible()
+    await expect(canvas.queryByText("Cited")).toBeNull()
+  },
+}
+
+/** What holds is only proposed: said with its word. */
+export const HoldsProposed: Story = {
+  name: "Holds a proposal",
+  args: {
+    block: { ...block, holds: { value: "Harlow Gas Company", cited: false } },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Proposed")).toBeVisible()
+  },
+}
+
+/** No line for what holds when the tool sends none. */
+export const NoHolds: Story = {
+  name: "No holds line",
+  args: { block: { ...block, holds: undefined } },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText("Holds now")).toBeNull()
+  },
+}

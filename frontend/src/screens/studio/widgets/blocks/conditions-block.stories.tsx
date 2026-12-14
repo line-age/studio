@@ -30,3 +30,17 @@ export const Default: Story = {
     await expect(args.onRemove).toHaveBeenCalledWith(1)
   },
 }
+
+/** Read again later: no remove, no add; an empty set draws no bar width. */
+export const ReadOnlyNothingPasses: Story = {
+  name: "Read only, nothing passes",
+  args: {
+    block: { ...block, shown: 0, of: 0, note: undefined },
+    onRemove: undefined,
+    onAdd: undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button")).toBeNull()
+    await expect(canvas.getByText("0 of 0 sections")).toBeVisible()
+  },
+}

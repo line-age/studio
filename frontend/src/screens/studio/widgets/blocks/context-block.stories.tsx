@@ -28,3 +28,12 @@ export const Default: Story = {
     await expect(args.onPick).toHaveBeenCalledOnce()
   },
 }
+
+/** Read again later: nothing to take off or pick, so no buttons. */
+export const ReadOnly: Story = {
+  name: "Read only",
+  args: { onRemove: undefined, onPick: undefined },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button")).toBeNull()
+  },
+}

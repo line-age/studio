@@ -28,3 +28,12 @@ export const Default: Story = {
     await expect(args.onRemoveTerm).toHaveBeenCalledWith("gas line")
   },
 }
+
+/** Read again later: the searched words cannot be taken off. */
+export const ReadOnly: Story = {
+  name: "Read only",
+  args: { onRemoveTerm: undefined },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button")).toBeNull()
+  },
+}
