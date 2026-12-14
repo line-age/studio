@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { agentAnswer } from "./answer"
-import { savedMessage, threadIdFor, turnsFrom } from "./use-agent"
+import { savedMessage, sentStepsOf, threadIdFor, turnsFrom } from "./use-agent"
 
 // The service's own examples (studio/agent/contract/), so the two sides cannot drift.
 const EXAMPLES = import.meta.glob(
@@ -34,6 +34,15 @@ describe("the answer contract", () => {
     "answer-citation-request",
     "answer-finding",
     "answer-proposed",
+    "answer-widget",
+    "answer-widget-gaps",
+    "answer-widget-known",
+    "answer-widget-over-editions",
+    "answer-widget-section",
+    "answer-widget-history",
+    "answer-widget-owned",
+    "answer-view-change-colour-by",
+    "answer-view-change-colour-set",
   ])("reads the service's example %s", (name) => {
     expect(agentAnswer.safeParse(example(name)).success).toBe(true)
   })
@@ -148,5 +157,22 @@ describe("a person's own chat", () => {
     expect(threadIdFor("example-reviewer")).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/
     )
+  })
+})
+
+describe("the steps sent while the Agent works", () => {
+  const steps = [{ text: "count", done: false, phase: "tool", tool: "count" }]
+
+  it("reads them from the custom event's payload", () => {
+    expect(sentStepsOf({ name: "", payload: { steps } })).toEqual(steps)
+  })
+
+  it("reads them when the event is the payload itself", () => {
+    expect(sentStepsOf({ steps })).toEqual(steps)
+  })
+
+  it("leaves any other event alone", () => {
+    expect(sentStepsOf({ payload: { progress: 3 } })).toBeNull()
+    expect(sentStepsOf("text")).toBeNull()
   })
 })

@@ -77,6 +77,17 @@ describe("a row's comparison", () => {
     ).toHaveLength(7)
   })
 
+  it("keeps Unknown values only when told to: a filter never guesses", () => {
+    const atMost = row({ comparison: "at-most", high: 8 })
+    const unknown = kept([row({ comparison: "unknown" })])
+    const kept8 = kept([atMost])
+    expect(unknown.length).toBeGreaterThan(0)
+    expect(kept8.some((id) => unknown.includes(id))).toBe(false)
+    expect(kept([{ ...atMost, keepsUnknown: true }]).sort()).toEqual(
+      [...kept8, ...unknown].sort()
+    )
+  })
+
   it("between two days: when the section was added", () => {
     expect(
       kept([

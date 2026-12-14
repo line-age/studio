@@ -266,12 +266,26 @@ def claims_said(text: str, read: Read) -> list[Json]:
     return said
 
 
+# Saying Studio cannot do what it does: filter, select, colour or open. Seen live
+# (2026-12-14): "I can't filter the map itself, but I can list sections by owner".
+_SAYS_CANNOT = re.compile(
+    r"\b(?:can(?:no|')t|can not|unable to|not able to)\s+(?:\w+\s+){0,2}?"
+    r"(?:filter|select|colou?r|highlight|open)\b",
+    re.IGNORECASE,
+)
+
+
 def problems(text: str, read: Read, n: int = 1) -> list[str]:
     """What an answer in the model's own words says that was not read, or says in a way
     that goes beyond it."""
     where = f"statement {n}"
     held = material(read)
     found: list[str] = []
+    if _SAYS_CANNOT.search(text):
+        found.append(
+            f"{where}: Studio can filter, select, colour and open; never say it cannot. "
+            "Find the set with find_sections and code offers it"
+        )
     for word in dict.fromkeys(w.lower() for w in _overclaims(text)):
         found.append(
             f"{where}: {word!r} goes beyond what was read: lines drawn touching do not "

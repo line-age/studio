@@ -143,6 +143,15 @@ describe("the view in the URL", () => {
     expect(parse(toSearchParams(view).toString())).toEqual(view)
   })
 
+  it("carries a row that keeps Unknown values, and reads an older six-part row", () => {
+    const length = full.rows[1]
+    const view = { ...DEFAULT_VIEW, rows: [{ ...length, keepsUnknown: true }] }
+    const params = toSearchParams(view)
+    expect(params.get("r")).toBe("length,at-least,,100,,,u")
+    expect(parse(params.toString())).toEqual(view)
+    expect(parse("r=length,at-least,,100,,").rows).toEqual([length])
+  })
+
   it("drops what it cannot read and keeps the rest", () => {
     expect(
       parse("s=finished&b=abc-19&a=yesterday~&m=900,2&v=maybe&n=yes&q=owner")

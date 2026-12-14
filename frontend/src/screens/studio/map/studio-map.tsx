@@ -33,6 +33,7 @@ import {
   type LngLat,
   type Measure,
 } from "./measure"
+import { useChatColouring } from "../use-chat-colouring"
 import { usePipelineStyles } from "./pipeline-style"
 import { LINE_WIDTH } from "./map-line"
 import { MapTile } from "./map-tile"
@@ -201,21 +202,27 @@ export function StudioMap({ token }: { token: string }) {
   // How each line looks apart from where it is: its colour, and the name
   // along it when Label is on.
   const styles = usePipelineStyles()
+  // The chat's colours win over a pipeline's own while they are on (KTD9).
+  const colouring = useChatColouring()
   const look = useMemo(() => {
     const names = new Map(
       network.pipelines.map((p) => [p.id, pipelineLabel(p)])
     )
-    return (section: { pipelineId: string | null }): LineLook => {
+    return (section: { id: string; pipelineId: string | null }): LineLook => {
       const style = section.pipelineId ? styles[section.pipelineId] : undefined
+      const chat = colouring?.colourOf.get(section.id)
       return {
-        color: style?.color ?? colors.line,
-        label:
-          style?.label && section.pipelineId
+        faint: colouring?.faint(section.id) ?? false,
+        color: chat ? colors.series[chat] : (style?.color ?? colors.line),
+        // The chat's labels win over a pipeline's name while they are on.
+        label: colouring?.labelOf
+          ? colouring.labelOf(section.id)
+          : style?.label && section.pipelineId
             ? (names.get(section.pipelineId) ?? "")
             : "",
       }
     }
-  }, [colors, styles, network])
+  }, [colors, styles, network, colouring])
 
   // Every section that passes the filters: what the left list chose at full
   // strength, the rest faint. A hidden pipeline is not drawn; it stays listed.
@@ -234,9 +241,15 @@ export function StudioMap({ token }: { token: string }) {
     [everySection, shows, criteria, hidden, look]
   )
 
-  // What is selected is drawn blue wherever it is, a hidden pipeline's too.
+  // What is selected is drawn blue wherever it is, a hidden pipeline's too. A
+  // line the chat coloured keeps its colour, edged in the selection's blue, so
+  // the colour can still be told while it is selected (the owner, 2026-12-14).
   const selectedLines = useMemo(() => {
     const ids = new Set(selected)
+    const chat = (id: string) => {
+      const colour = colouring?.colourOf.get(id)
+      return colour ? colors.series[colour] : ""
+    }
     return collection(
       network.sections
         .filter((section) => ids.has(section.id))
@@ -249,11 +262,12 @@ export function StudioMap({ token }: { token: string }) {
             unknown: false,
             faint: false,
             color: colors.selected,
+            chat: chat(section.id),
             label: "",
           },
         }))
     )
-  }, [selected, network, colors])
+  }, [selected, network, colors, colouring])
 
   // The lines traced as gone behind the proposal being read: an end on Last
   // seen, a cut on Geometry. Drawn only while that claim is open.
@@ -660,6 +674,22 @@ export function StudioMap({ token }: { token: string }) {
               layout={{ "line-cap": "round", "line-join": "round" }}
               paint={{
                 "line-color": colors.selected,
+                "line-width": [
+                  "case",
+                  ["==", ["get", "chat"], ""],
+                  LINE_WIDTH.selected,
+                  LINE_WIDTH.selectedEdge,
+                ],
+              }}
+            />
+            {/* A selected line the chat coloured: its colour inside the blue. */}
+            <Layer
+              id="sections-selected-chat"
+              type="line"
+              filter={["!=", ["get", "chat"], ""]}
+              layout={{ "line-cap": "round", "line-join": "round" }}
+              paint={{
+                "line-color": ["get", "chat"],
                 "line-width": LINE_WIDTH.selected,
               }}
             />
@@ -802,7 +832,7 @@ export function StudioMap({ token }: { token: string }) {
         </div>
         {/* One area of the Help tour. */}
         <div data-tour="layers">
-          <MapKey />
+          <MapKey colours={colouring?.legend} />
         </div>
       </div>
 

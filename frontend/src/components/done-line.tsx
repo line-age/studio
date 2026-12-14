@@ -16,6 +16,7 @@ export function DoneLine({
   word,
   details,
   defaultOpen = false,
+  failed = false,
   children,
 }: {
   /** One sentence, in grey: "Showing Unplaced · 41 sections". */
@@ -32,6 +33,8 @@ export function DoneLine({
   details?: ReactNode
   /** Opens with its details showing. */
   defaultOpen?: boolean
+  /** A step that failed: its icon in the rejected red (Figma `127:801`). */
+  failed?: boolean
   /** Shown under the line whatever it is: a legend. */
   children?: ReactNode
 }) {
@@ -42,7 +45,10 @@ export function DoneLine({
       <div className="flex w-full items-start gap-2">
         <Icon
           name={icon}
-          className="mt-0 size-4 shrink-0 text-muted-foreground"
+          className={cn(
+            "mt-0 size-4 shrink-0",
+            failed ? "text-destructive" : "text-muted-foreground"
+          )}
         />
         {details ? (
           <>

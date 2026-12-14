@@ -80,3 +80,18 @@ export const Resized: Story = {
     await expect(args.onResetWidth).toHaveBeenCalled()
   },
 }
+
+/** Only shown, as in a widget's table (Figma `119:22`): no chevron and nothing to press. */
+export const ShownOnly: Story = {
+  name: "Shown only",
+  args: {
+    label: "Sections",
+    type: "number",
+    onSort: undefined,
+    onHide: undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("columnheader")).toHaveTextContent("Sections")
+    await expect(canvas.queryByRole("button")).toBeNull()
+  },
+}

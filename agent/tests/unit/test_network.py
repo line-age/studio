@@ -292,15 +292,27 @@ def test_sizes_that_disagree_are_said_so_not_unknown():
     assert (s.diameters, s.sizes_disagree) == (set(), True)
 
 
-def test_sizes_that_disagree_are_each_found_from_the_summary():
+def test_sizes_that_disagree_are_found_by_the_one_the_row_shows():
+    # Store's order, newest written first: the row shows 18 in, never the older 31 in.
     s = found_row(
         diameter=None,
         diameter_unit=None,
         diameter_conflict=True,
-        accepted={"diameter": [sized(30, "in"), sized(787.4, "mm")]},
+        accepted={"diameter": [sized(18, "in"), sized(18, "in"), sized(31, "in")]},
         candidates={},
     )
-    assert s.diameters == {"30 in", "31 in"}
+    assert s.diameters == {"18 in"}
+
+
+def test_a_size_in_another_unit_is_found_as_the_row_words_it():
+    s = found_row(
+        diameter=None,
+        diameter_unit=None,
+        diameter_conflict=True,
+        accepted={"diameter": [sized(787.4, "mm"), sized(30, "in")]},
+        candidates={},
+    )
+    assert s.diameters == {"787.4 mm"}
 
 
 def test_no_size_is_unknown():
@@ -315,9 +327,10 @@ def test_a_size_search_asks_for_the_summary():
     assert any("include=summary" in r for r in store.requests if r.startswith("/sections"))
 
 
-def test_a_section_whose_sizes_disagree_is_found_by_each_of_them():
+def test_a_section_whose_sizes_disagree_is_found_by_the_size_that_holds_only():
+    # s07: 16 in on the 1938 map, 20 in in a 1930 journal. The later holds, as its row shows.
     world = load_world("small")
     s07 = world["codes"]["s07"]
-    for size in ("16 in", "20 in"):
+    for size, found in (("16 in", True), ("20 in", False)):
         _, artifact = find(world, diameter=size)
-        assert s07 in artifact["worked_out"][0]["rests_on"], size
+        assert (s07 in artifact["worked_out"][0]["rests_on"]) is found, size

@@ -24,7 +24,9 @@ const map = vi.hoisted(() => {
     click?: (event: object) => void
     down?: (event: object) => void
     move?: (event: object) => void
-  } = {}
+    /** What each source was last given to draw, by its id. */
+    sources: Record<string, unknown>
+  } = { sources: {} }
   return holder
 })
 
@@ -47,7 +49,18 @@ vi.mock("react-map-gl/mapbox", () => ({
     return <div>{children}</div>
   },
   Layer: () => null,
-  Source: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  Source: ({
+    children,
+    id,
+    data,
+  }: {
+    children?: ReactNode
+    id: string
+    data: unknown
+  }) => {
+    map.sources[id] = data
+    return <>{children}</>
+  },
 }))
 
 const clickLine = (id: string | null, keys: { shiftKey?: boolean } = {}) =>
@@ -144,6 +157,30 @@ describe("a click on a section's line", () => {
 })
 
 describe("selecting several on the map", () => {
+  it("shows the selection bar for one section too, until Esc puts it away", async () => {
+    const user = userEvent.setup()
+    await renderMap()
+    clickLine("s-1")
+    const bar = screen.getByRole("group", { name: "Selection" })
+    expect(within(bar).getByRole("status")).toHaveTextContent(/^1 selected$/)
+    expect(
+      within(bar).getByRole("button", { name: "Ask the Agent about 1 section" })
+    ).toBeVisible()
+    await user.click(
+      within(bar).getByRole("button", { name: "Selection menu" })
+    )
+    expect(
+      await screen.findByRole("menuitem", { name: "Show on map" })
+    ).toBeVisible()
+    expect(
+      screen.getByRole("menuitem", { name: "Clear selection" })
+    ).toBeVisible()
+    await user.keyboard("{Escape}")
+    await user.keyboard("{Escape}")
+    expect(screen.queryByRole("group", { name: "Selection" })).toBeNull()
+    expect(useStudio.getState().selection).toEqual(new Set(["s-1"]))
+  })
+
   it("adds with Shift and shows the selection bar", async () => {
     await renderMap()
     clickLine("s-1")
@@ -153,9 +190,7 @@ describe("selecting several on the map", () => {
       screen.getByRole("button", { name: "Ask the Agent about 2 sections" })
     ).toBeVisible()
     const bar = screen.getByRole("group", { name: "Selection" })
-    expect(within(bar).getByRole("status")).toHaveTextContent(
-      "2 sections selected"
-    )
+    expect(within(bar).getByRole("status")).toHaveTextContent("2 selected")
     expect(useStudio.getState().clicked).toEqual({ kind: "selection" })
   })
 
@@ -171,7 +206,7 @@ describe("selecting several on the map", () => {
     expect(screen.queryByRole("group", { name: "Selection" })).toBeNull()
   })
 
-  it("says how many are on a hidden pipeline, and Show brings it back", async () => {
+  it("offers to show the ones on a hidden line, from the selection's menu", async () => {
     const user = userEvent.setup()
     await renderMap()
     act(() => {
@@ -179,9 +214,57 @@ describe("selecting several on the map", () => {
       useStudio.getState().select(["s-1", "s-3"])
     })
     const bar = screen.getByRole("group", { name: "Selection" })
-    expect(bar).toHaveTextContent("1 on a hidden pipeline")
-    await user.click(within(bar).getByRole("button", { name: "Show" }))
+    // Nothing about the hidden line on the bar itself: it is in the menu.
+    expect(bar).toHaveTextContent(/^2 selected/)
+    await user.click(
+      within(bar).getByRole("button", { name: "Selection menu" })
+    )
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Show 1 hidden" })
+    )
     expect(useStudio.getState().hiddenPipelines.has("p-2")).toBe(false)
+  })
+
+  it("keeps only what shows, from the selection's menu", async () => {
+    const user = userEvent.setup()
+    await renderMap()
+    act(() => {
+      useStudio.getState().toggleHidden("p-2")
+      useStudio.getState().select(["s-1", "s-2", "s-3"])
+    })
+    const bar = screen.getByRole("group", { name: "Selection" })
+    await user.click(
+      within(bar).getByRole("button", { name: "Selection menu" })
+    )
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Select only what shows" })
+    )
+    expect(useStudio.getState().selection).toEqual(new Set(["s-1", "s-2"]))
+  })
+
+  it("moves the map to the selection, and clears it, from the selection's menu", async () => {
+    const user = userEvent.setup()
+    await renderMap()
+    act(() => useStudio.getState().select(["s-1", "s-3"]))
+    const menu = () =>
+      within(screen.getByRole("group", { name: "Selection" })).getByRole(
+        "button",
+        { name: "Selection menu" }
+      )
+    expect(
+      screen.queryByRole("menuitem", { name: "Select only what shows" })
+    ).toBeNull()
+    await user.click(menu())
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Show on map" })
+    )
+    expect(useStudio.getState().fit).not.toBeNull()
+    await user.click(menu())
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Clear selection" })
+    )
+    expect(useStudio.getState().selection.size).toBe(0)
+    expect(screen.queryByRole("group", { name: "Selection" })).toBeNull()
   })
 })
 
@@ -324,5 +407,73 @@ describe("measuring", () => {
       "aria-pressed",
       "false"
     )
+  })
+})
+
+describe("the chat's colours on the map", () => {
+  type Drawn = { features: { properties: { id: string; faint: boolean } }[] }
+  const drawn = () =>
+    Object.fromEntries(
+      (map.sources.sections as Drawn).features.map((f) => [
+        f.properties.id,
+        f.properties,
+      ])
+    )
+
+  it("fades every line outside the set, and the key says what the colour means", async () => {
+    localStorage.setItem("studio.map-key-open", "1")
+    useStudio.setState({
+      chatColour: {
+        kind: "set",
+        sectionIds: new Set(["s-1", "s-2"]),
+        label: "North line",
+        colour: "red",
+        fade: true,
+      },
+    })
+    await renderMap()
+    expect(drawn()["s-1"].faint).toBe(false)
+    expect(drawn()["s-3"].faint).toBe(true)
+    const colours = screen.getByRole("region", {
+      name: "Colours from the chat",
+    })
+    expect(within(colours).getByText("North line")).toBeVisible()
+    expect(within(colours).getByText("2")).toBeVisible()
+  })
+
+  it("keeps a selected line's chat colour, edged in the selection's blue", async () => {
+    useStudio.setState({
+      chatColour: {
+        kind: "set",
+        sectionIds: new Set(["s-1"]),
+        label: "North line",
+        colour: "red",
+        fade: false,
+      },
+    })
+    // The map reads its colours from the tokens; jsdom has none unless set.
+    document.documentElement.style.setProperty("--state-rejected", "#eb1414")
+    await renderMap()
+    act(() => useStudio.getState().select(["s-1", "s-3"]))
+    type Picked = {
+      features: { properties: { id: string; chat: string } }[]
+    }
+    const selected = Object.fromEntries(
+      (map.sources.selected as Picked).features.map((f) => [
+        f.properties.id,
+        f.properties.chat,
+      ])
+    )
+    expect(selected).toEqual({ "s-1": "#eb1414", "s-3": "" })
+    document.documentElement.style.removeProperty("--state-rejected")
+  })
+
+  it("says nothing of the chat in the key while it has not coloured the map", async () => {
+    localStorage.setItem("studio.map-key-open", "1")
+    await renderMap()
+    expect(Object.values(drawn()).every((f) => !f.faint)).toBe(true)
+    expect(
+      screen.queryByRole("region", { name: "Colours from the chat" })
+    ).toBeNull()
   })
 })

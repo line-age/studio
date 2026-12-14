@@ -1,6 +1,7 @@
 import { create } from "zustand"
 import { z } from "zod"
 
+import type { LineColour } from "@/data/agent/widget-spec"
 import type { Bounds, FilterRow, ProposedEndKind, Scope } from "@/data/derive"
 import {
   refKey,
@@ -105,6 +106,28 @@ export type Chosen =
 
 export const ALL_SECTIONS: Chosen = { kind: "all" }
 
+/**
+ * How the chat coloured the map (KTD9): every line by a fact's groups, or
+ * one set in a chart colour with every other line faint or not. The
+ * person's, for this visit only; never in the link or the browser. While it
+ * is on it wins over a pipeline's own colour.
+ */
+export type ChatColour =
+  | {
+      kind: "by"
+      fact: string
+      /** Each line labelled with its size (diameter, voltage). */
+      labels?: boolean
+    }
+  | {
+      kind: "set"
+      sectionIds: ReadonlySet<string>
+      /** The set in words, as the line names it. */
+      label: string
+      colour: LineColour
+      fade: boolean
+    }
+
 /** The right panel's two tabs. */
 export type RightTab = "details" | "history"
 
@@ -202,6 +225,8 @@ export interface StudioState {
   rightTab: RightTab
   /** Pipelines whose lines the map does not draw; they stay listed. */
   hiddenPipelines: ReadonlySet<string>
+  /** How the chat coloured the map; null for the map's own colours. */
+  chatColour: ChatColour | null
   /**
    * The pipeline picked as a whole in the list; null once the
    * selection is changed any other way. Kept so a link can name it.
@@ -354,8 +379,13 @@ export interface StudioState {
     rule?: string
     hidden?: readonly string[]
     show?: Partial<FilterState>
-    /** What the left list chose, the grouping, the pipelines hidden. */
-    look?: Partial<Pick<StudioState, "chosen" | "group" | "hiddenPipelines">>
+    /**
+     * What the left list chose, the grouping, the pipelines hidden, the
+     * map's colours.
+     */
+    look?: Partial<
+      Pick<StudioState, "chosen" | "group" | "hiddenPipelines" | "chatColour">
+    >
     fit?: Bounds | null
     /** The person asked to go there: the list may follow the map. */
     follow?: boolean
@@ -522,6 +552,7 @@ export const useStudio = create<StudioState>((set) => ({
   // Kept in this browser per network, as a pipeline's colour is (the
   // owner, 2026-12-13).
   hiddenPipelines: readHidden(openingNetwork()),
+  chatColour: null,
   selectedPipelineId: null,
   selection: new Set(),
   agentBarDismissed: null,
@@ -725,11 +756,19 @@ export const useStudio = create<StudioState>((set) => ({
       // A second move of the same answer ("Show them") keeps the first
       // "before": its Undo goes back to the view before the answer.
       const earlier = s.chatView?.id === id ? s.chatView.parts : []
-      const parts = made.map((part) => ({
-        ...part,
-        before:
-          earlier.find((old) => old.name === part.name)?.before ?? part.before,
-      }))
+      const parts = [
+        ...made.map((part) => ({
+          ...part,
+          before:
+            earlier.find((old) => old.name === part.name)?.before ??
+            part.before,
+        })),
+        // A move that leaves the look alone (Select, after a colour) keeps
+        // the look's part, so Undo still takes the colour off.
+        ...earlier.filter(
+          (old) => !made.some((part) => part.name === old.name)
+        ),
+      ]
       return {
         ...show,
         ...look,

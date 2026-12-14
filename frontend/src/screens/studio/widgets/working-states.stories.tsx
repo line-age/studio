@@ -77,7 +77,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * The working line's "(esc to cancel)" is text/off on white, under AA: the
+ * The working line's "esc to cancel" is text/off on white, under AA: the
  * token question WorkingLine's own stories carry (a11y todo there too).
  */
 const WITH_WORKING_LINE = { a11y: { test: "todo" } } as const

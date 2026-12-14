@@ -156,3 +156,21 @@ def test_a_label_or_an_ordinary_word_that_opens_a_sentence_is_not_a_name(world):
 def test_a_name_that_opens_a_sentence_is_still_checked(world):
     _, problems = said(world, "Standard Oil owns it.", "s02")
     assert any("'Standard'" in p for p in problems) and any("'Oil'" in p for p in problems)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I can't filter the map itself, but I can list sections by owner.",
+        "I cannot select sections by owner.",
+        "I am not able to colour the map.",
+    ],
+)
+def test_saying_studio_cannot_filter_select_or_colour_is_sent_back(world, text):
+    _, problems = said(world, text, "s02")
+    assert any("never say it cannot" in p for p in problems)
+
+
+def test_saying_what_cannot_be_told_is_not_taken_for_it(world):
+    _, problems = said(world, "No source names its operator, so I cannot tell who ran it.", "s02")
+    assert not any("never say it cannot" in p for p in problems)

@@ -124,3 +124,11 @@ def test_the_search_card_says_what_cite_is_told_the_line_carries(network, carrie
     out = chat.ask("Find who owned it; it runs through Sampleton.", [s01])
     assert out["offer"]["search"]["line_type"] == carries
     assert [i["line_type"] for i in chat.cite.inputs] == [carries]
+
+
+@pytest.mark.parametrize(
+    "rules", [{"by": "owner"}, {"by": "first_shown"}, {"by": "known:diameter", "measure": "km"}]
+)
+def test_counts_across_the_network_are_of_the_gas_ones_only(worlds, rules):
+    plain, twinned, _ = worlds
+    assert _find(twinned, 7, **rules) == _find(plain, 7, **rules)

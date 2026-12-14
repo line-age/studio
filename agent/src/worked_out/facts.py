@@ -149,3 +149,51 @@ def of_section(key: str, accepted: list[Json], line: list[Json] | None = None) -
     if shown or key not in FROM_PIPELINE:
         return shown
     return [s for c in line or [] if (s := stated(key, c)) is not None]
+
+
+UNDER_CONSTRUCTION = "under_construction"
+OPERATIONAL = "operational"
+
+
+def _year_from(period: tuple[float, float]) -> float:
+    """The year a period says, from its start; an open start gives its end ("by")."""
+    return period[0] if math.isfinite(period[0]) else period[1]
+
+
+def build_date(claims: list[Stated]) -> tuple[str, list[Stated]] | None:
+    """A section's Build date from its accepted status claims, as Studio's `buildDateOf`
+    reads it: under construction in a year and in operation from a later one read "1939
+    to 1940"; under construction alone "Under construction in 1939"; in operation alone
+    "In service by 1940". Only those two words count, never a status cited only to a map,
+    and never one with no period. With several, the latest construction and the earliest
+    operation are read. None when none fills it; else the words and the claims read."""
+    usable = [c for c in claims if not c.map_only and c.valid]
+    building = next(iter(latest([c for c in usable if c.value == UNDER_CONSTRUCTION])), None)
+
+    def earliest(claim: Stated) -> tuple[int, float]:
+        period = period_of(claim.valid)
+        return (0, _year_from(period)) if period else (1, 0.0)
+
+    running = min((c for c in usable if c.value == OPERATIONAL), key=earliest, default=None)
+
+    def at(claim: Stated) -> int | None:
+        period = period_of(claim.valid)
+        return None if period is None else int(_year_from(period))
+
+    if building and running:
+        start, end = at(building), at(running)
+        if start is not None and end is not None and start < end:
+            return f"{start} to {end}", [building, running]
+    if running:
+        year = at(running)
+        words = f"In service by {year}" if year is not None else f"In service, {running.valid}"
+        return words, [running]
+    if building:
+        year = at(building)
+        words = (
+            f"Under construction in {year}"
+            if year is not None
+            else f"Under construction, {building.valid}"
+        )
+        return words, [building]
+    return None

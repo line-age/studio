@@ -15,7 +15,7 @@ from src.json_types import Json
 from src.tools.handles import Handles
 from src.tools.question import QuestionContext
 from src.tools.views import not_found, own_claims, with_merged
-from src.worked_out import context, geometry, leads, pack
+from src.worked_out import context, geometry, leads, pack, section_card
 
 
 def confirmed_lines(feature: Json, ends: Json) -> list[Json]:
@@ -180,6 +180,9 @@ def _context_of(store: StoreReads, handles: Handles, section_id: str) -> tuple[s
         ],
         "worked_out": [w.model_dump() for w in worked],
         "leads": [lead.model_dump() for lead in found_leads],
+        # The section's card (Figma `122:140`), drawn by code when the person asks about
+        # the section as a whole; never shown to the model.
+        "cards": {feature["id"]: _card(section_card.section_card(feature, merged, lines, ends))},
         # The same, kept whole: cite's brief (contract/section-pack.schema.json).
         "pack": pack.build_pack(
             feature,
@@ -194,6 +197,10 @@ def _context_of(store: StoreReads, handles: Handles, section_id: str) -> tuple[s
         ).model_dump(),
     }
     return json.dumps(view, ensure_ascii=False), artifact
+
+
+def _card(card: section_card.Card) -> Json:
+    return {"widget": card.widget.model_dump(mode="json"), "unknown": card.unknown}
 
 
 @tool(response_format="content_and_artifact")

@@ -4,7 +4,6 @@ import { testNetwork } from "@/test/network"
 
 import {
   boundsOf,
-  clearing,
   fitBounds,
   holds,
   landing,
@@ -395,19 +394,6 @@ describe("the chat's filters on the screen", () => {
     expect(holds({}, state)).toBe(false)
   })
 
-  it("clears only its own filters, and the switch it moved", () => {
-    expect(
-      clearing({ states: ["Ohio"], scope: "unplaced" }, { rows: [] })
-    ).toEqual({
-      states: [],
-      scope: "all",
-    })
-    expect(clearing({ lengthFrom: 10 }, { rows: [] })).toEqual({
-      lengthFrom: null,
-      lengthTo: null,
-    })
-  })
-
   it("moves the switch off Pipelines only for a filter that is paused there", () => {
     const onPipelines = { ...state, scope: "pipelines" } as typeof state
     expect(landing({ states: ["Ohio"] }, onPipelines)).toEqual({
@@ -423,8 +409,7 @@ describe("the chat's filters on the screen", () => {
 
 /*
  * Version 4: a setting carries the filter row it means. It lands as a row
- * marked from the Agent, beside the person's own, and clearing it takes
- * away only that row.
+ * marked from the Agent, beside the person's own.
  */
 describe("the Agent's filter rows", () => {
   const owner = {
@@ -483,11 +468,5 @@ describe("the Agent's filter rows", () => {
     >[1]
     expect(holds({ rows: [theirs] }, state)).toBe(true)
     expect(holds({ rows: [theirs] }, { ...state, rows: [mine] })).toBe(false)
-  })
-
-  it("clears only the Agent's rows", () => {
-    expect(clearing({ rows: [theirs] }, { rows: [mine, theirs] })).toEqual({
-      rows: [mine],
-    })
   })
 })

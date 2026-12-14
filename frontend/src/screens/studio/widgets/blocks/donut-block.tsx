@@ -3,6 +3,10 @@ import { useState } from "react"
 import type { BlockOf } from "@/data/agent/widget-spec"
 import { cn } from "@/lib/utils"
 
+import { ChartLegend } from "../chart-legend"
+import { amount } from "../chart-words"
+import { shareWords } from "../share-words"
+
 type Part = BlockOf<"donut">["parts"][number]
 
 const FILL: Record<Part["state"], string> = {
@@ -36,92 +40,99 @@ function arc(from: number, to: number, outer: number, inner: number): string {
 
 /** The ring's two radii and the gap between parts, in the drawing's units. */
 const OUTER = 64
-const INNER = 44
+const INNER = 48
 const GAP = 0.03
 
 /**
- * Parts of one whole (Figma `118:197`): two to four parts that add up, Unknown
- * always a part, last. Each state colour comes with its word in the legend.
- * The middle says the first part's share; pointing at a part puts its number
- * there. A click picks the part.
+ * Parts of one whole (Figma `118:197`, shadcn's Pie Chart, donut with text):
+ * two to four parts that add up, Unknown always a part, last. The middle
+ * says the first part and its share ("1,640" over "cited · 71%"); the whole
+ * is in the widget's head. Pointing at a part, here or in the legend, puts
+ * its number in the middle, dims the others and lights its sections on the
+ * map; a click picks it. Each state colour comes with its word and its number
+ * in the legend.
  */
 export function DonutBlock({
   block,
   onPick,
+  onPoint,
 }: {
   block: BlockOf<"donut">
   /** A part clicked, by its label. */
   onPick?: (label: string) => void
+  /** A part pointed at, by its label; null when left. */
+  onPoint?: (keys: string[] | null) => void
 }) {
   const parts = [
     ...block.parts.filter((p) => p.state !== "unknown"),
     ...block.parts.filter((p) => p.state === "unknown"),
   ]
-  const whole = parts.reduce((sum, p) => sum + p.value, 0) || 1
-  const [pointed, setPointed] = useState(0)
-  const shown = parts[pointed] ?? parts[0]
-  const share = Math.round((shown.value / whole) * 100)
+  const whole = parts.reduce((sum, p) => sum + p.value, 0)
+  const [pointed, setPointed] = useState<number | null>(null)
+  const shown = parts[pointed ?? 0]
   const starts = parts.map((_, i) =>
     parts.slice(0, i).reduce((sum, p) => sum + p.value, 0)
   )
+  const point = (i: number | null) => {
+    setPointed(i)
+    onPoint?.(i === null ? null : [parts[i].label])
+  }
   return (
-    <div className="flex flex-col gap-2 px-2.5">
-      <p className="type-label text-muted-foreground">{block.total}</p>
-      <div className="relative mx-auto size-36">
+    // Wide, the legend stands beside the ring and lists one part a line.
+    <div className="flex flex-col gap-2 px-2.5 @md/widget:flex-row @md/widget:items-center @md/widget:gap-6">
+      <div className="relative mx-auto size-36 shrink-0 @md/widget:mx-0">
         <svg
           viewBox={`${-OUTER} ${-OUTER} ${OUTER * 2} ${OUTER * 2}`}
           aria-hidden
-          className="size-full"
-          onMouseLeave={() => setPointed(0)}
+          className="size-full overflow-visible"
+          onMouseLeave={() => point(null)}
         >
           {parts.map((p, i) => {
-            const from = (starts[i] / whole) * Math.PI * 2
-            const to = ((starts[i] + p.value) / whole) * Math.PI * 2
+            const from = (starts[i] / (whole || 1)) * Math.PI * 2
+            const to = ((starts[i] + p.value) / (whole || 1)) * Math.PI * 2
             const gap = parts.length > 1 && to - from > GAP * 2 ? GAP : 0
             return (
               <path
                 key={p.label}
                 d={arc(from + gap / 2, to - gap / 2, OUTER, INNER)}
                 fill={FILL[p.state]}
-                fillOpacity={i === pointed ? 1 : 0.55}
-                className="cursor-pointer transition-[fill-opacity] duration-100 ease-out"
-                onMouseEnter={() => setPointed(i)}
+                fillOpacity={pointed === null || pointed === i ? 1 : 0.4}
+                className={cn(
+                  // The part pointed at grows about 3 px outward from the
+                  // centre (Figma `114:1422`, strip 5); the others step back.
+                  // In the view box the origin (0, 0) is the centre.
+                  "origin-top-left cursor-pointer transition-[fill-opacity,scale] duration-100 ease-out [transform-box:view-box]",
+                  pointed === i && "motion-safe:scale-[1.04]"
+                )}
+                onMouseEnter={() => point(i)}
                 onClick={() => onPick?.(p.label)}
               />
             )
           })}
         </svg>
         <p className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="type-body-strong text-strong-foreground tabular-nums">
-            {shown.value.toLocaleString("en-GB")}
+          <span className="type-heading text-strong-foreground tabular-nums">
+            {amount(shown.value)}
           </span>
           <span className="type-micro text-muted-foreground">
-            {shown.label.toLowerCase()} · {share}%
+            {shown.label.toLowerCase()} · {shareWords(shown.value, whole)}
           </span>
         </p>
       </div>
-      <ul className="flex flex-wrap gap-x-3 gap-y-1">
-        {parts.map((p, i) => (
-          <li key={p.label}>
-            <button
-              type="button"
-              onMouseEnter={() => setPointed(i)}
-              onFocus={() => setPointed(i)}
-              onClick={() => onPick?.(p.label)}
-              className="flex items-center gap-1.5 rounded-sm type-label outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            >
-              <span
-                aria-hidden
-                className={cn("size-2 rounded-sm", SWATCH[p.state])}
-              />
-              <span className="text-foreground">{p.label}</span>
-              <span className="text-muted-foreground tabular-nums">
-                {p.value.toLocaleString("en-GB")}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <ChartLegend
+        entries={parts.map((p) => ({
+          key: p.label,
+          swatch: SWATCH[p.state],
+          label: p.label,
+          unknown: p.state === "unknown",
+          value: amount(p.value),
+        }))}
+        onPick={onPick}
+        className="@md/widget:flex-1 @md/widget:flex-col @md/widget:items-start @md/widget:gap-y-1.5"
+        onPoint={(key) =>
+          point(key === null ? null : parts.findIndex((p) => p.label === key))
+        }
+      />
     </div>
   )
 }

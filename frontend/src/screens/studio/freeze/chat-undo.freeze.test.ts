@@ -25,7 +25,6 @@ import {
   namesOf,
   planFilters,
   sayAllCleared,
-  sayCleared,
   sayFilters,
   sayHidden,
   showing,
@@ -434,9 +433,6 @@ describe("what the chat's lines are made of, on the sample", () => {
     expect(sayFilters(["Diameter 6 in"], 1, 4, true)).toEqual({
       line: "Filters set: Diameter 6 in. 1 section shows.",
       note: "Your other filters narrow it: 4 match these alone. The list was cut off, so the set may be incomplete.",
-    })
-    expect(sayCleared(["Diameter 6 in"], 38)).toEqual({
-      line: "Cleared: Diameter 6 in. 38 sections show.",
     })
     expect(sayAllCleared(true, 38)).toEqual({
       line: "Filters cleared. 38 sections show.",

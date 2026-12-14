@@ -19,12 +19,18 @@ describe("the bars a chart draws", () => {
       label: "4 others",
       value: 4 + 3 + 2 + 1,
       unknown: false,
+      keys: ["G7", "G8", "G9", "G10"],
     })
   })
 
   it("keeps Unknown its own bar, last, even where it was sent first", () => {
     const bars = foldBars([{ label: null, value: 412 }, ...rows(3)])
-    expect(bars.at(-1)).toEqual({ label: "Unknown", value: 412, unknown: true })
+    expect(bars.at(-1)).toEqual({
+      label: "Unknown",
+      value: 412,
+      unknown: true,
+      keys: ["Unknown"],
+    })
     expect(bars).toHaveLength(4)
   })
 

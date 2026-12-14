@@ -1,0 +1,40 @@
+{
+  "version": 5,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "answer",
+      "text": "11 of the 20 sections have no known owner.",
+      "refs": []
+    },
+    {
+      "kind": "widget",
+      "text": "Sections with no known owner",
+      "refs": [],
+      "widget": {
+        "id": "b7f0c2d4-1e3a-4c55-9a10-6f2b8d1e0a01",
+        "tool": "store",
+        "title": "Sections with no known owner",
+        "meta": { "kind": "count", "text": "3 sections" },
+        "blocks": [
+          {
+            "kind": "table",
+            "columns": ["Section", "First shown", "Km as drawn"],
+            "rows": [
+              ["Mockville loop", "1932", "77"],
+              ["Sampleton lateral", "1938", "44"],
+              ["section 1f0c3ef9", null, "35"]
+            ],
+            "total": null
+          }
+        ],
+        "source": "From store · every section listed",
+        "undo": false,
+        "actions": [{ "id": "select", "label": "Select 3" }],
+        "sets": {
+          "select": ["section-mockville", "section-sampleton", "section-1f0c3ef9"]
+        }
+      }
+    }
+  ]
+}

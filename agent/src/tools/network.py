@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from src.json_types import Json
 from src.tools.question import QuestionContext
-from src.worked_out import context, network
+from src.worked_out import context, counts, network
 
 
 class WhereArg(BaseModel):
@@ -143,13 +143,27 @@ def find_sections(
     fact = network.network_fact(sections, found, words, cut, handles.worked)
     named = {s.id: s for s in found}
     view = {"worked_out": [{"handle": fact.handle, "text": fact.text}]}
+    found_set = network.found_set(sections, found, rules, lacking_ids, cut)
     artifact = {
         "network": len(sections),
         "context_features": [named[i].stub() for i in fact.rests_on],
         "worked_out": [fact.model_dump()],
         # Every section found, for the screen to select (view_flow.py). Not for the model.
-        "found": network.found_set(sections, found, rules, lacking_ids, cut),
+        "found": found_set,
     }
+    if lacking or any(w.comparison == "unknown" for w in checked):
+        # A gap: the sections lacking a fact, as a table with Select (R16), drawn when
+        # the draft names the handle.
+        artifact["widgets"] = {
+            fact.handle: counts.gaps_table(found, found_set["rule"], cut).model_dump(mode="json")
+        }
+    elif found and (checked or inches):
+        # Found by a fact's value ("owned by X"): the sections as a table with Select and
+        # Show all (Figma `122:140`). Every other found set keeps its Select button.
+        rules_said = [(w.attribute, w.comparison, w.text) for w in checked]
+        rules_said += [("diameter", "is", inches)] if inches else []
+        table = counts.sections_table(found, found_set["rule"], rules_said, cut)
+        artifact["widgets"] = {fact.handle: table.model_dump(mode="json")}
     return json.dumps(view, ensure_ascii=False), artifact
 
 

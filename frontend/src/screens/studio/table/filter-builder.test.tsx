@@ -151,14 +151,14 @@ describe("the filter", { timeout: 30_000 }, () => {
     ])
   })
 
-  it("offers only facts that tell the sections apart, and Pipeline always", async () => {
+  it("offers every fact a section has, also one no section holds", async () => {
     const { user } = await openFilter()
     await user.click(screen.getByRole("button", { name: "Add filter" }))
     const facts = within(await screen.findByRole("list", { name: "Facts" }))
     expect(facts.getByRole("button", { name: /Pipeline/ })).toBeVisible()
     expect(facts.getByRole("button", { name: /Owner/ })).toBeVisible()
-    // No section of the sample names an operator.
-    expect(facts.queryByRole("button", { name: /Operator/ })).toBeNull()
+    // No section of the sample names an operator: offered all the same.
+    expect(facts.getByRole("button", { name: /Operator/ })).toBeVisible()
   })
 
   it("asks the Agent with words in its box and sends nothing", async () => {

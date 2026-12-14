@@ -2,10 +2,12 @@
 once. A change asked in words is code's card, with no model."""
 
 import re
+from collections.abc import Callable
 from typing import Any
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolCall, ToolMessage
 from langchain_core.runnables import RunnableConfig
+from langgraph.config import get_stream_writer
 
 from src.agent.deps import Deps
 from src.agent.nodes.change import change_offer
@@ -30,8 +32,9 @@ from src.answer.render import (
 )
 from src.answer.schemas import NETWORKS, Answer, Draft, DraftRef, Question, Ref, Statement
 from src.answer.tracer import name_tracers
+from src.answer.widgets import WidgetSpec
 from src.clients import model_errors
-from src.clients.store_client import StoreError, object_in
+from src.clients.store_client import StoreError, object_in, objects_in
 from src.config import (
     CONTEXT_FOR,
     HISTORY_ANSWER_CHARS,
@@ -40,15 +43,30 @@ from src.config import (
     MAX_ATTACHED,
     MAX_QUESTION_CHARS,
 )
-from src.flows import change_flow, cite_flow, next_steps, view_flow
+from src.flows import change_flow, cite_flow, next_steps, read_flow, view_flow
+from src.flows.cite_networks import cite_network
 from src.json_types import Json
 from src.prompts.retry import RETRY
 from src.tools import BY_NAME
 from src.tools.question import QuestionContext, run_tool
+from src.worked_out import fact_history, section_card
 
 _PROPOSE_WORDS = re.compile(
     r"\b(propose|proposing|save|add)\b.*\b(it|this|that|them|finding)\b", re.IGNORECASE
 )
+
+
+def _stream_writer() -> Callable[[Json], None]:
+    """The graph's custom stream, where Studio follows the steps while the loop runs; a
+    no-op when the node is run outside a graph (a unit test)."""
+    try:
+        return get_stream_writer()
+    except RuntimeError:
+        return _nowhere
+
+
+def _nowhere(_: Json) -> None:
+    return None
 
 
 def _prompt(question: Question, steering: Json | None = None, carried: bool = False) -> str:
@@ -214,6 +232,97 @@ def _read_attached(
     return [AIMessage(content="", tool_calls=calls), *results]
 
 
+def widgets_named(draft: Draft | None, artifacts: list[Json]) -> list[Statement]:
+    """Every widget this turn's tools built, drawn by code from its tool's artifact, so
+    the model never writes one (KTD2). The ones the draft names (W1) come first, in the
+    order named; the rest follow in the order the tools ran. The model naming a handle
+    only orders it: a gap table or a count it left unnamed is still drawn (the owner,
+    2026-12-14: "Which sections have no owner?" came back as text alone). A handle
+    named twice, or the same widget built twice, is drawn once; a handle no tool built
+    draws nothing."""
+    drawn: dict[str, Json] = {h: w for a in artifacts for h, w in object_in(a, "widgets").items()}
+    named = [
+        ref.id.strip().upper()
+        for statement in (draft.statements if draft is not None else [])
+        for ref in statement.refs
+        if ref.type == "worked_out"
+    ]
+    out: list[Statement] = []
+    shown: set[str] = set()
+    for handle in dict.fromkeys([*named, *drawn]):
+        if handle in drawn:
+            spec = WidgetSpec.model_validate(drawn[handle])
+            # The same count asked again has a new handle but the same widget id (its
+            # content's hash): drawn once, where it first comes.
+            if spec.id not in shown:
+                shown.add(spec.id)
+                out.append(Statement(kind="widget", text=spec.title, widget=spec))
+    return out
+
+
+def _widget_of_the_set(kind: str, artifacts: list[Json]) -> list[Statement]:
+    """What comes under a change the person told Studio to make. A filter: nothing, its
+    own widget is the answer. A selection: only the widget of the search that found the
+    set (a gap's table: the set made, and what is in it), never the counts and searches
+    the model ran on its way (the owner, 2026-12-14: a filter came with two tables and
+    two count charts)."""
+    if kind == "filter":
+        return []
+    made = next((a for a in reversed(artifacts) if a.get("found")), None)
+    return widgets_named(None, [made]) if made is not None else []
+
+
+# Sections whose card is drawn under one answer; more are answered in words.
+CARDS = 3
+
+
+def section_cards(
+    words: str, network: str | None, artifacts: list[Json]
+) -> tuple[list[Statement], Json]:
+    """The card of each section read for this question (Figma `122:140`), when the person
+    asks what store holds about it as a whole; none for a question about one fact. Each
+    card whose facts leave one Unknown that cite looks for offers "Search for" it, a next
+    step kept by id like any other: a press brings the search card and spends nothing."""
+    if not read_flow.asks_whole(words):
+        return [], {}
+    entry = cite_network(network)
+    searchable = entry.facts if entry is not None else ()
+    cards: dict[str, Json] = {
+        section: card for a in artifacts for section, card in object_in(a, "cards").items()
+    }
+    out: list[Statement] = []
+    kept: Json = {}
+    for section, card in list(cards.items())[:CARDS]:
+        widget = WidgetSpec.model_validate(card["widget"])
+        key = next((k for k in card["unknown"] if k in searchable), None)
+        if key is not None:
+            way = next_steps.search_way(section, key)
+            widget = section_card.with_search(widget, key, way.id)
+            kept[way.id] = next_steps.kept_way(way)
+        out.append(Statement(kind="widget", text=widget.title, widget=widget))
+    return out, kept
+
+
+def fact_histories(words: str, artifacts: list[Json]) -> list[Statement]:
+    """Who changed one fact of each section read for this question (Figma `128:429`), when
+    the person asks it ("who set the owner?"); none for a question about what holds now.
+    A section whose fact was never claimed has none: the answer says so in words."""
+    key = read_flow.asks_history(words)
+    if key is None:
+        return []
+    read: dict[str, list[Json]] = {}
+    for artifact in artifacts:
+        features = objects_in(artifact, "features")
+        if features and features[0].get("kind") == "section":
+            read.setdefault(str(features[0]["id"]), features)
+    out: list[Statement] = []
+    for features in list(read.values())[:CARDS]:
+        widget = fact_history.fact_history(features, key)
+        if widget is not None:
+            out.append(Statement(kind="widget", text=widget.title, widget=widget))
+    return out
+
+
 def _all_gone(question: Question, artifacts: list[Json]) -> bool:
     """Every attached section or pipeline is one store no longer has. A claim or citation
     has no read of its own: it is found on its section."""
@@ -323,13 +432,15 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
         return finish(Answer(statements=[view_flow.look(question, intent)]), message, [], seen)
     if intent is not None and intent.kind == "clear":
         return finish(Answer(statements=[view_flow.clear()]), message, [], seen)
-    if intent is not None and intent.kind in ("choose", "group", "style"):
+    if intent is not None and intent.kind in ("choose", "group", "style", "colour", "colour_by"):
         statement = (
             view_flow.choose(question, intent)
             if intent.kind == "choose"
             else view_flow.group(intent)
             if intent.kind == "group"
             else view_flow.style(question, intent)
+            if intent.kind == "style"
+            else view_flow.colour(question, intent)
         )
         return finish(Answer(statements=[statement]), message, [], seen)
     if intent is None and (
@@ -364,14 +475,14 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
     tools: list[str] = []
     artifacts: list[Json] = []
     blocked: list[list[str]] = []
-    steps = Steps()
-    steps.start("Reading the data")
+    steps = Steps(_stream_writer())
+    steps.start("Reading the data", phase="thinking")
     reader = (
         taken
         if taken is not None and not steering and not carried
         else Prefetched(store, to_read(question, steering))
     )
-    context = QuestionContext(reader, network=question.network)
+    context = QuestionContext(reader, network=question.network, steps=steps)
     try:
         first_reads = _read_attached(question, context, config, reader.pipelines, steering)
     except StoreError as error:
@@ -406,7 +517,11 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
     messages: list[Any] = [HumanMessage(prompt), *first_reads]
     retried = False
     for attempt in range(2):
-        steps.start("Writing the answer" if attempt == 0 else "Writing the answer again")
+        # Before the first tool is chosen the Agent is thinking (Figma `127:248`).
+        steps.start(
+            "Writing the answer" if attempt == 0 else "Writing the answer again",
+            phase="thinking" if attempt == 0 else None,
+        )
         try:
             try:
                 result = deps.loop.invoke({"messages": messages}, config, context=context)
@@ -434,6 +549,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
             blocked.append([f"the run failed: {type(error).__name__}: {str(error)[:300]}"])
             line = _MODEL_LINES.get(model_errors.kind_of(error), "model_failed")
             return finish(failure(line), message, tools, seen, blocked, steps=steps)
+        steps.drop_live()
         run = result["messages"][len(messages) :]
         tools += [c["name"] for m in run if isinstance(m, AIMessage) for c in m.tool_calls]
         run_artifacts = [m.artifact for m in run if isinstance(m, ToolMessage) and m.artifact]
@@ -450,7 +566,8 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
             steps.reads(run_artifacts, set())
             change = view_flow.change_of(found, intent)
             if change is not None:  # never None when told to
-                return finish(Answer(statements=[change]), message, tools, seen, blocked, steps)
+                told = [change, *_widget_of_the_set(intent.kind, artifacts)]
+                return finish(Answer(statements=told), message, tools, seen, blocked, steps)
 
         steps.start("Checking the answer")
         draft = result.get("structured_response")
@@ -512,8 +629,18 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
                         ],
                     )
                 )
-            elif found is not None and (
-                change := view_flow.change_of(found, None, to_read(question))
+            drawn = widgets_named(draft, artifacts)
+            cards, card_ways = section_cards(question.words, question.network, artifacts)
+            ways = {**ways, **card_ways}
+            histories = fact_histories(question.words, artifacts)
+            rendered.statements += cards + histories + drawn
+            # A widget with its own Select takes the set: no second button for it.
+            selects = any(w.widget and w.widget.sets for w in drawn)
+            if (
+                intent is None
+                and found is not None
+                and not selects
+                and (change := view_flow.change_of(found, None, to_read(question)))
             ):
                 # Asked: the same set as a button. Nothing moves until it is pressed.
                 rendered.statements.append(change)

@@ -58,3 +58,53 @@ export const NoHolds: Story = {
     await expect(canvas.queryByText("Holds now")).toBeNull()
   },
 }
+
+/**
+ * The Agent sent when each change was made: said in the reader's own day and
+ * time, "Today" and "Yesterday" first, then a date.
+ */
+export const InTheReadersDay: Story = {
+  name: "In the reader's day",
+  args: {
+    now: new Date(2026, 11, 14, 18, 0),
+    block: {
+      ...block,
+      entries: [
+        {
+          ...block.entries[0],
+          when: "14 Dec 2026",
+          at: new Date(2026, 11, 14, 14, 20).toISOString(),
+        },
+        {
+          ...block.entries[1],
+          when: "13 Dec 2026",
+          at: new Date(2026, 11, 13, 16, 5).toISOString(),
+        },
+        {
+          ...block.entries[2],
+          when: "3 Dec 2026",
+          at: new Date(2026, 11, 3, 9, 12).toISOString(),
+        },
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Today 14:20")).toBeVisible()
+    await expect(canvas.getByText("Yesterday 16:05")).toBeVisible()
+    await expect(canvas.getByText("3 Dec 2026 09:12")).toBeVisible()
+  },
+}
+
+/** A time that does not read as one: the Agent's own words are said. */
+export const TimeNotReadable: Story = {
+  name: "Time not readable",
+  args: {
+    block: {
+      ...block,
+      entries: [{ ...block.entries[0], when: "14 Dec 2026", at: "sometime" }],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("14 Dec 2026")).toBeVisible()
+  },
+}

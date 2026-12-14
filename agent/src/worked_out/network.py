@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from src.answer.render import feature_name
 from src.answer.schemas import WorkedOut
 from src.clients.store_client import objects_in
-from src.clients.value_rules import RULES, RuleError, in_base_unit, read_typed
+from src.clients.value_rules import RULES, RuleError, read_typed
 from src.json_types import Json
 from src.worked_out import facts, geometry, places, states
 
@@ -34,7 +34,8 @@ class Found:
         self.first = min(years) if years else None
         self.line_id = next((p["line_id"] for p in props if p.get("line_id")), None)
         self.waiting = any(p.get("has_candidates") for p in props)
-        # Store's size, in inches; blank when two accepted sizes disagree.
+        # Store's size, in inches; blank when two accepted sizes disagree. Without the
+        # summary it is all there is to find a size by.
         self.sizes_disagree = any(p.get("diameter_conflict") for p in props)
         self.diameters = {
             f"{p['diameter']:g} {p['diameter_unit']}"
@@ -52,15 +53,16 @@ class Found:
             next((p["candidates"] for p in props if p.get("candidates")), None) or {}
         )
         self.lines = [line for r in rows for line in geometry.lines_of(r.get("geometry"))]
-        # Sizes that disagree: each accepted size, in inches, so the section is found by
-        # any of them, as store's own filter finds it.
-        if self.sizes_disagree:
-            self.diameters |= {
-                f"{size:g} in"
-                for c in self.accepted.get("diameter", [])
-                if c.get("value_num") is not None
-                and (size := in_base_unit("diameter", c["value_num"], c.get("value_unit")))
-                is not None
+        # With the summary, the size the row shows: the one that holds now, also where
+        # sources disagree, never an older one, so the Agent finds what Studio's filter
+        # finds (seen live, 2026-12-14: an older 31 in under a newer 18 in was found).
+        if self.summarised:
+            self.diameters = {
+                held.value
+                for held in facts.holding(
+                    "diameter", facts.of_section("diameter", self.accepted.get("diameter", []))
+                )
+                if held.num is not None and held.unit
             }
 
     @property
@@ -425,6 +427,12 @@ def _where_test(rule: Where, lines: dict[str, dict[str, list[Json]]]) -> Test:
         return [s for s in facts.holding(key, claims_of(section, key, lines)) if not s.map_only]
 
     def amounts(section: "Found") -> list[float]:
+        # Studio's rule (`numberOf` in facts.ts): while the sources disagree a quantity
+        # has no number, so no comparison by number finds it, as Studio's filter does
+        # not. A match by its words, and a count by the value that holds now, still
+        # read the latest: they say what the row shows, which a number cannot.
+        if facts.disagree(key, claims_of(section, key, lines)):
+            return []
         return [s.num for s in now(section) if s.num is not None and s.unit == rule.unit]
 
     tests: dict[str, Test] = {

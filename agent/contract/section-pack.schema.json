@@ -255,7 +255,8 @@
             "built",
             "missing",
             "together",
-            "network"
+            "network",
+            "count"
           ],
           "title": "What",
           "type": "string"

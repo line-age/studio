@@ -26,6 +26,7 @@ import {
   type FilterWords,
 } from "./filters"
 import { keysOf } from "@/lib/records"
+import { rowWords } from "./table/filter-facts"
 
 /*
  * A change to the view the Agent sent (Figma section 33; plan 2026-12-06-004):
@@ -416,7 +417,11 @@ export function filtersRefused(
     : `No filter was set: the filters would show ${plural(alone.length, "section")}, and the rule finds ${found.size}. They do not mean the same here.`
 }
 
-const SCOPE_WORD = { all: "All", pipelines: "Pipelines", unplaced: "Unplaced" } // words: the switch's own labels
+export const SCOPE_WORD = {
+  all: "All",
+  pipelines: "Pipelines", // words: the switch's own label
+  unplaced: "Unplaced",
+}
 
 /** What a plan sets, each as its chip reads, the switch first. */
 export function namesOf(
@@ -428,6 +433,9 @@ export function namesOf(
   return [
     ...(set.scope ? [`the switch on ${SCOPE_WORD[set.scope]}`] : []),
     ...filtersOf(set).map((filter) => filter.chip(after, words).label),
+    // A row the Agent sent, as the filter builder words it ("Pipeline is
+    // Gas Company"); live, it was left out and the line read "Filters set: .".
+    ...(set.rows ?? []).map((row) => rowWords(row, words.pipelineName)),
   ]
 }
 
@@ -443,22 +451,6 @@ export function holds(set: Partial<FilterState>, state: FilterState): boolean {
         ? (set.rows ?? []).every((row) => now.has(JSON.stringify(row)))
         : JSON.stringify(set[key]) === JSON.stringify(state[key])
     )
-  )
-}
-
-/** The state that takes away only what the plan set (R48). */
-export function clearing(
-  set: Partial<FilterState>,
-  state: Pick<FilterState, "rows">
-): Partial<FilterState> {
-  const mine = new Set((set.rows ?? []).map((row) => JSON.stringify(row)))
-  return Object.assign(
-    {},
-    ...filtersOf(set).map((filter) => filter.off),
-    set.scope ? { scope: "all" } : {},
-    set.rows
-      ? { rows: state.rows.filter((row) => !mine.has(JSON.stringify(row))) }
-      : {}
   )
 }
 
@@ -481,11 +473,6 @@ export function sayFilters(
     ),
   }
 }
-
-/** The sentence for the chat's own filters taken away again. */
-export const sayCleared = (names: readonly string[], shown: number): Said => ({
-  line: `Cleared: ${names.join(", ")}. ${show(shown)}`,
-})
 
 /** The sentence for every filter cleared from the chat. */
 export const sayAllCleared = (any: boolean, shown: number): Said => ({

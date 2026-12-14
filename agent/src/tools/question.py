@@ -30,11 +30,14 @@ class QuestionContext:
     nearby_read: set[str] = field(default_factory=set)
     # Context reads run in parallel; one section must never take two of their places.
     lock: Any = field(default_factory=threading.Lock)
+    # The question's steps (`src.agent.reply.Steps`), so the loop can say which tool runs
+    # while it runs. Typed Any for the same reason as `store`.
+    steps: Any = None
 
     def fresh(self) -> "QuestionContext":
         """The same question with nothing read yet, for a try after the model failed;
         the handles stay, so C1 still means C1."""
-        return QuestionContext(self.store, self.handles, self.network)
+        return QuestionContext(self.store, self.handles, self.network, steps=self.steps)
 
 
 def runtime_for(

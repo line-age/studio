@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Client } from "@langchain/langgraph-sdk"
 import { z } from "zod"
-import { useStream } from "@langchain/react"
+import { useChannelEffect, useStream } from "@langchain/react"
 
 import type { Question } from "../question"
 import { studioFetch } from "../session"
@@ -87,6 +87,25 @@ export function savedMessage(raw: unknown): RawMessage {
 
 const toolNames = z.array(z.string())
 const savedValues = z.object({ messages: z.array(z.unknown()).optional() })
+/** What the answer node sends on the custom stream while its loop runs. */
+const sentSteps = z.object({ steps: agentStep.array() })
+
+/**
+ * The steps in a custom event: the protocol carries what the graph wrote as
+ * the event's `payload`; an older server sends it as the data itself.
+ */
+export function sentStepsOf(data: unknown): AgentStep[] | null {
+  for (const candidate of [
+    typeof data === "object" && data !== null && "payload" in data
+      ? data.payload
+      : undefined,
+    data,
+  ]) {
+    const read = sentSteps.safeParse(candidate)
+    if (read.success) return read.data.steps
+  }
+  return null
+}
 const streamValues = z.object({
   steps: z.unknown().optional(),
   answers: z.string().nullable().optional(),
@@ -178,10 +197,21 @@ export function questionMessage(question: Question, id: string) {
 
 export function useAgent() {
   const threadId = useThreadId()
+  // The steps the answer node sends as they change, while its loop runs (the
+  // graph's custom stream): which tool runs, the plan. Values arrive only as
+  // each node ends, so without these the line would stand still.
+  const [sent, setSent] = useState<AgentStep[] | null>(null)
   const stream = useStream({
     client: client,
     assistantId: ASSISTANT,
     threadId,
+  })
+  useChannelEffect(stream, ["custom"], {
+    onEvent: (event) => {
+      if (event.method !== "custom") return
+      const steps = sentStepsOf(event.params.data)
+      if (steps) setSent(steps)
+    },
   })
   // Messages come two ways: `messages`, assembled live from the stream, which
   // has no additional_kwargs for a reply still arriving; and `values.messages`,
@@ -238,6 +268,8 @@ export function useAgent() {
       reported = true
       onFailed?.()
     }
+    // A new run's steps come from its own events, never the last run's.
+    setSent(null)
     return (
       stream
         .submit(
@@ -303,7 +335,13 @@ export function useAgent() {
     searching,
     /** What cite found that the thread keeps, even after Start fresh. */
     carried: Object.keys(values?.cite?.findings ?? {}).length,
-    liveSteps: working && nowDoing.success ? nowDoing.data : [],
+    liveSteps: !working
+      ? []
+      : !searching && sent
+        ? sent
+        : nowDoing.success
+          ? nowDoing.data
+          : [],
     ask,
     stop,
     clear,

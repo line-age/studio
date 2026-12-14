@@ -1,10 +1,28 @@
 import { z } from "zod"
 import { SIZE_FACTS } from "@/data/network-words"
+import { toolKey, widgetSpec } from "./widget-spec"
 
 /*
  * The answer the Agent service gives (studio/agent/contract/answer.schema.json).
  * Only an answer the service checked against store is shown.
  */
+
+/**
+ * A set's colour on the map, as the person asked for it (the owner,
+ * 2026-12-14). Never chart-1, the selection's blue.
+ */
+export const mapColour = z.enum([
+  "red",
+  "green",
+  "orange",
+  "purple",
+  "yellow",
+  "chart-2",
+  "chart-3",
+  "chart-4",
+  "chart-5",
+])
+export type MapColour = z.infer<typeof mapColour>
 
 export const agentAnswerRef = z.object({
   type: z.enum([
@@ -44,6 +62,20 @@ export const agentStep = z.object({
   text: z.string(),
   done: z.boolean(),
   by: z.string().nullable().optional(),
+  /** The tool this step ran, when the Agent names it: its words and icon are Studio's. */
+  tool: toolKey.nullable().optional(),
+  /**
+   * What the step is, for the working line (Figma `127:248`): `thinking` before
+   * a tool is chosen, `tool` a tool running, `reading` what it gave. The last
+   * two are sent only while the Agent works (agent/src/agent/progress.py).
+   */
+  phase: z.enum(["thinking", "tool", "reading"]).nullable().optional(),
+  /** One of a plan: more than one tool asked for at once. */
+  plan: z.boolean().optional(),
+  /** Planned and not started yet. */
+  waiting: z.boolean().optional(),
+  /** Ended without its result. */
+  failed: z.boolean().optional(),
 })
 export type AgentStep = z.infer<typeof agentStep>
 
@@ -311,7 +343,11 @@ export const viewChange = z.object({
     .optional(),
   /** The fact the table groups by; "none" for no grouping (version 4). */
   group: z.string().nullable().optional(),
-  /** How the map draws one pipeline; only the parts given change (version 4). */
+  /**
+   * How the map draws one pipeline; only the parts given change (version 4).
+   * Its colour is no longer sent (colour_set, version 5); an old thread's
+   * still reads.
+   */
   style: z
     .object({
       pipeline_id: z.string().nullable().optional(),
@@ -322,6 +358,29 @@ export const viewChange = z.object({
         .optional(),
       hidden: z.boolean().nullable().optional(),
       label: z.boolean().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+  /**
+   * Every line coloured by a fact, by the table's key for it ("owner",
+   * "size"): for this person and this visit only (version 5, KTD9).
+   */
+  colour_by: z.object({ fact: z.string() }).nullable().optional(),
+  /**
+   * One set in the colour the person asked for: the sections given, a group
+   * by id or by the person's words for it, or the selection as it is. `asked`
+   * is a colour word the map has no colour for, drawn in the default (version
+   * 5, KTD9).
+   */
+  colour_set: z
+    .object({
+      section_ids: z.array(z.string()).default([]),
+      pipeline_id: z.string().nullable().optional(),
+      named: z.string().nullable().optional(),
+      selection: z.boolean().default(false),
+      colour: mapColour,
+      fade_others: z.boolean().default(false),
+      asked: z.string().nullable().optional(),
     })
     .nullable()
     .optional(),
@@ -397,6 +456,8 @@ export const agentStatement = z.object({
       "asked_again",
       // A change to the view (the selection, where the map is): never the data.
       "view_change",
+      // What a tool found, drawn as a widget (version 5): code's, from the tool.
+      "widget",
     ])
   ),
   text: z.string(),
@@ -449,6 +510,8 @@ export const agentStatement = z.object({
   search: searchOffer.nullable().optional(),
   /** For a view change: the change, for Studio to make as a click would. */
   view: viewChange.nullable().optional(),
+  /** For a widget: what Studio draws (widget-spec.ts). */
+  widget: widgetSpec.nullable().optional(),
   // A web step's searches, as they were sent.
   queries: z.array(z.string()).optional(),
   /** For an unknown or a lead: what can be done next, as buttons under it. */
@@ -458,9 +521,15 @@ export const agentStatement = z.object({
 })
 
 export const agentAnswer = z.object({
-  // 2 added what cite finds, 3 a change to the view; a thread keeps the
+  // 2 added what cite finds, 3 a change to the view, 5 widgets; a thread keeps the
   // version each answer was saved with.
-  version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  version: z.union([
+    z.literal(1),
+    z.literal(2),
+    z.literal(3),
+    z.literal(4),
+    z.literal(5),
+  ]),
   checked: z.boolean(),
   statements: z.array(agentStatement),
   /**

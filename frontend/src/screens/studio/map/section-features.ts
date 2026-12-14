@@ -31,6 +31,8 @@ export type SectionFeature = {
 export interface LineLook {
   color: string
   label: string
+  /** Drawn faint whatever the left list chose: the chat faded it. */
+  faint?: boolean
 }
 
 /**
@@ -80,6 +82,7 @@ function feature(
   look: (section: ListedSection) => LineLook
 ): SectionFeature {
   const status = sectionStatus(section, rule)
+  const { faint: faded = false, ...looks } = look(section)
   return {
     type: "Feature",
     geometry: section.geometry,
@@ -87,8 +90,8 @@ function feature(
       id: section.id,
       placed: isPlaced(section),
       unknown: status === "not-started" || status === "in-progress",
-      faint,
-      ...look(section),
+      faint: faint || faded,
+      ...looks,
     },
   }
 }

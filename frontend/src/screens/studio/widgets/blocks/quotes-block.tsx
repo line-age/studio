@@ -47,7 +47,11 @@ export function QuotesBlock({
         </p>
       </div>
       {block.passages.map((p, i) => (
-        <Quote key={`${p.source}-${p.date}-${i}`} {...p} />
+        <Quote
+          key={`${p.source}-${p.date}-${i}`}
+          {...p}
+          match={p.match ?? undefined}
+        />
       ))}
     </div>
   )

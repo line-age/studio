@@ -422,6 +422,11 @@ export function timeWords(at: Date): string {
   return `${two(at.getHours())}:${two(at.getMinutes())}`
 }
 
+/** When a change was made, as a reader says it: "Today 14:20", "3 Dec 2026 09:12". */
+export function dayAndTime(at: Date, now: Date): string {
+  return `${dayWords(at, now)} ${timeWords(at)}`
+}
+
 /** The group of lines the data gives no date for. */
 export const UNDATED = "Undated"
 

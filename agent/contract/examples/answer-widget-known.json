@@ -1,0 +1,42 @@
+{
+  "version": 5,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "answer",
+      "text": "Most of the network has no known diameter: 17 of the 20 sections.",
+      "refs": []
+    },
+    {
+      "kind": "widget",
+      "text": "How far the diameter is known",
+      "refs": [],
+      "widget": {
+        "id": "4c1e9a77-2d0b-4f63-8a5e-0b9d3c7e2f10",
+        "tool": "count",
+        "title": "How far the diameter is known",
+        "meta": { "kind": "switch", "options": ["Chart", "Table"], "chosen": "Chart" },
+        "blocks": [
+          {
+            "kind": "donut",
+            "total": "20 sections",
+            "parts": [
+              { "label": "Cited", "value": 2, "state": "cited" },
+              { "label": "Only proposed", "value": 1, "state": "proposed" },
+              { "label": "Unknown", "value": 17, "state": "unknown" }
+            ]
+          }
+        ],
+        "source": "From store · every section",
+        "undo": false,
+        "actions": [{ "id": "select", "label": "Select 17" }],
+        "sets": {
+          "Cited": ["section-a", "section-b"],
+          "Only proposed": ["section-c"],
+          "Unknown": ["section-d"],
+          "select": ["section-d"]
+        }
+      }
+    }
+  ]
+}

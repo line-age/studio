@@ -1,8 +1,17 @@
 import { Icon, type IconName } from "@/components/icons/icon"
 import { StatusWord } from "@/components/status-word"
 import type { BlockOf } from "@/data/agent/widget-spec"
+import { dayAndTime } from "@/data/history"
 
-const MARK: Record<BlockOf<"timeline">["entries"][number]["did"], IconName> = {
+type Entry = BlockOf<"timeline">["entries"][number]
+
+/** When it was made in the reader's own day and time; the Agent's words where it sent no time. */
+function whenOf(entry: Entry, now: Date): string {
+  const at = entry.at ? new Date(entry.at) : null
+  return at && !Number.isNaN(at.getTime()) ? dayAndTime(at, now) : entry.when
+}
+
+const MARK: Record<Entry["did"], IconName> = {
   accepted: "check",
   proposed: "ask",
   rejected: "close",
@@ -15,7 +24,13 @@ const MARK: Record<BlockOf<"timeline">["entries"][number]["did"], IconName> = {
  * the value and its sources, when; then what holds now. From the claims: a
  * proposal and a rejection are kept, so the history is whole.
  */
-export function TimelineBlock({ block }: { block: BlockOf<"timeline"> }) {
+export function TimelineBlock({
+  block,
+  now = new Date(),
+}: {
+  /** What the tool sent. */ block: BlockOf<"timeline">
+  /** The reader's clock, for "Today" and "Yesterday"; fixed in a story. */ now?: Date
+}) {
   return (
     <div className="flex flex-col gap-2 px-2.5">
       <ol className="flex flex-col gap-2">
@@ -34,7 +49,7 @@ export function TimelineBlock({ block }: { block: BlockOf<"timeline"> }) {
               <span className="type-label text-foreground">{entry.what}</span>
             </span>
             <span className="shrink-0 type-micro text-muted-foreground">
-              {entry.when}
+              {whenOf(entry, now)}
             </span>
           </li>
         ))}

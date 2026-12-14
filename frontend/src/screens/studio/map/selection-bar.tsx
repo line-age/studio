@@ -1,20 +1,36 @@
+import { IconButton } from "@/components/icon-button"
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Separator } from "@/components/ui/separator"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { formatCount, plural } from "@/data/derive"
+import { cn } from "@/lib/utils"
 
 import { useAskAgent, useSelectionAttachments } from "../add-to-agent"
 import { useHelp } from "../help/help-store"
 import { HELP_STEPS } from "../help/steps"
 import { useStudioData } from "../studio-data"
 import { agentBarShown, useStudio, type StudioState } from "../studio-store"
-import { useWords } from "../words-context"
+import { boundsOf } from "../view-change"
+import { MAP_GAP, MAP_SURFACE, releaseAfterPointer } from "./map-control"
 
 /**
- * The SelectionBar while several sections are selected, whatever made the
- * selection (a lasso, a click with Shift, a group's box, the chat, a link),
- * until the person puts it away; a new selection brings it back. One
- * section has its card instead. The Help tour shows it too, on the step
- * that explains it.
+ * The SelectionBar while anything is selected, one section or several,
+ * whatever made the selection (a click, a lasso, a click with Shift, a
+ * group's box, the chat, a link), until the person puts it away; a new
+ * selection brings it back (the owner, 2026-12-14: one section has no card
+ * since a click opens Details, so the menu is there after one too). The
+ * Help tour shows it too, on the step that explains it.
  */
 export function AgentBar() {
   const selected = useStudio((s) => s.selection)
@@ -22,7 +38,7 @@ export function AgentBar() {
   const touring = useHelp(
     (s) => s.step !== null && HELP_STEPS[s.step].id === "agent"
   )
-  const shown = (offered && selected.size > 1) || (touring && selected.size > 0)
+  const shown = offered || (touring && selected.size > 0)
   return shown ? <AgentBarShown /> : null
 }
 
@@ -35,12 +51,13 @@ export const chatRule = (
 ): string => (s.chatView?.selection === s.selection ? s.chatView.rule : "")
 
 function AgentBarShown() {
-  const w = useWords()
   const { network } = useStudioData()
   const selection = useStudio((s) => s.selection)
   const hidden = useStudio((s) => s.hiddenPipelines)
   const toggleHidden = useStudio((s) => s.toggleHidden)
   const dismiss = useStudio((s) => s.dismissAgentBar)
+  const select = useStudio((s) => s.select)
+  const requestFit = useStudio((s) => s.requestFit)
   const attachments = useSelectionAttachments()
   const askAgent = useAskAgent()
   const rule = useStudio(chatRule)
@@ -52,17 +69,17 @@ function AgentBarShown() {
       )
     ),
   ]
-  const hiddenCount = sections.filter(
-    (s) => s.pipelineId !== null && hidden.has(s.pipelineId)
-  ).length
+  const onAHidden = (s: (typeof sections)[number]) =>
+    s.pipelineId !== null && hidden.has(s.pipelineId)
+  const hiddenCount = sections.filter(onAHidden).length
   return (
     <SelectionBar
-      sections={plural(sections.length, "section")}
+      count={sections.length}
       rule={rule}
       hidden={
         hiddenCount > 0
           ? {
-              label: `${formatCount(hiddenCount)} on a hidden ${w.line}`,
+              count: hiddenCount,
               onShow: () => onHidden.forEach((id) => toggleHidden(id)),
             }
           : undefined
@@ -71,69 +88,156 @@ function AgentBarShown() {
         askAgent(attachments)
         dismiss()
       }}
+      onShowOnMap={() =>
+        requestFit(
+          boundsOf(
+            sections.map((s) => s.id),
+            new Map(sections.map((s) => [s.id, s]))
+          )
+        )
+      }
+      onSelectShown={
+        hiddenCount > 0
+          ? () => select(sections.filter((s) => !onAHidden(s)).map((s) => s.id))
+          : undefined
+      }
+      onClear={() => select([])}
     />
   )
 }
 
 /**
  * What is selected and what can be done with it, floating at the top centre
- * of the map (Figma SelectionBar, `14:1519`): the count, then Ask. The
- * owner (2026-12-13) took out where they are, their length, Clear (Esc or
- * a click on empty map clears) and the Change menu (changes to several
- * sections are made in Details' set view), and made Ask the primary
- * button. A selected section on a hidden pipeline is still drawn blue, and
- * the bar says so with Show.
+ * of the map as one pill (the owner, 2026-12-14, after Figma's file-title
+ * pill; first drawn as SelectionBar, `14:1519`). Kept simple, so it reads the
+ * same for any network (the owner, 2026-12-14): the selection's menu, "3
+ * selected", a thin rule and Ask with the sparkle; nothing else. The chat's
+ * rule is the count's tooltip and part of what is read out. The menu holds
+ * Show on map, "Show 2 hidden" and Select only what shows (while some are on
+ * a hidden line, still drawn blue), and Clear selection; the owner
+ * (2026-12-13) took Clear off the bar as a button. It is one of the map's
+ * controls (`map-control.ts`): the ToolBar's surface, padding and gap, so the
+ * two are the same height; the menu is the ToolBar's tool and chevron; the
+ * rule and Ask are 30 high.
  */
 export function SelectionBar({
-  sections,
+  count,
   rule = "",
   hidden,
   onAsk,
+  onShowOnMap,
+  onSelectShown,
+  onClear,
 }: {
-  /** "3 sections". */
-  sections: string
+  /** How many sections are selected. */
+  count: number
   /** The chat's rule, while the chat made the selection. */
   rule?: string
-  /** Some are on a hidden pipeline: what to say, and how to show them. */
-  hidden?: { label: string; onShow: () => void }
+  /** How many are on a hidden line, and how to show them. */
+  hidden?: { count: number; onShow: () => void }
   onAsk: () => void
+  /** Moves the map to the selection. */
+  onShowOnMap: () => void
+  /** Keeps only the sections the map shows; none when all show. */
+  onSelectShown?: () => void
+  /** Clears the selection, as a click on empty map does. */
+  onClear: () => void
 }) {
+  const selected = (
+    <span className="type-body-strong text-strong-foreground">
+      {`${formatCount(count)} selected`}
+    </span>
+  )
   return (
-    <div
-      role="group"
-      aria-label="Selection"
-      data-tour="ask-agent"
-      className="absolute top-3 left-1/2 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-xl border bg-background py-1 pr-1.5 pl-3 whitespace-nowrap shadow-float"
-    >
-      <p role="status" className="flex min-w-0 items-center gap-2">
-        <span className="type-label-strong text-strong-foreground">
-          {`${sections} selected`}
-        </span>
-        {rule && (
-          <>
-            {" "}
-            <span className="truncate type-label text-muted-foreground">
-              {rule}
-            </span>
-          </>
+    // The space between the map's left inset and the column of tiles at its
+    // top right (12, then a 30 tile and 12 more): the pill is centred in it
+    // and never runs under a tile.
+    <div className="pointer-events-none absolute top-3 right-13.5 left-3 flex justify-center">
+      <div
+        role="group"
+        aria-label="Selection"
+        data-tour="ask-agent"
+        className={cn(
+          MAP_SURFACE,
+          MAP_GAP,
+          "pointer-events-auto flex max-w-full min-w-0 items-center p-1 whitespace-nowrap"
         )}
-      </p>
-      {hidden && (
-        <span className="flex items-center gap-1 type-label text-muted-foreground">
-          {hidden.label}
-          <Button variant="ghost" size="sm" onClick={hidden.onShow}>
-            Show
-          </Button>
-        </span>
-      )}
-      <Button
-        size="sm"
-        aria-label={`Ask the Agent about ${sections}`}
-        onClick={onAsk}
       >
-        <Icon name="ask" />
-        Ask
-      </Button>
+        <DropdownMenu>
+          {/* The ToolBar's tool and chevron as one press: the 30 square with
+            its 18 icon, then the chevron 2 after it. */}
+          <DropdownMenuTrigger
+            render={
+              <IconButton
+                label="Selection menu"
+                onClick={releaseAfterPointer}
+                className="h-7.5! w-auto! gap-0.5 rounded-lg p-0 pr-0.5 text-foreground"
+              />
+            }
+          >
+            <span className="flex size-7.5 items-center justify-center">
+              <Icon name="tool-select" className="size-4.5" />
+            </span>
+            <Icon name="chevron-down" className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            className="min-w-44"
+            // Closed with the mouse, the focus goes back with no ring, as every
+            // map control gives its focus back; from the keyboard it returns.
+            finalFocus={(closeType) => closeType === "keyboard"}
+          >
+            <DropdownMenuItem onClick={onShowOnMap}>
+              Show on map
+            </DropdownMenuItem>
+            {hidden && (
+              <DropdownMenuItem onClick={hidden.onShow}>
+                {`Show ${formatCount(hidden.count)} hidden`}
+              </DropdownMenuItem>
+            )}
+            {onSelectShown && (
+              <DropdownMenuItem onClick={onSelectShown}>
+                Select only what shows
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onClick={onClear}>
+              Clear selection
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <p role="status" className="min-w-0 truncate px-1.5">
+          {rule ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <span
+                    tabIndex={0}
+                    className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  />
+                }
+              >
+                {selected}
+                <span className="sr-only">{` ${rule}`}</span>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-80">{rule}</TooltipContent>
+            </Tooltip>
+          ) : (
+            selected
+          )}
+        </p>
+        <Separator
+          orientation="vertical"
+          className="h-7.5! shrink-0 self-center"
+        />
+        <Button
+          aria-label={`Ask the Agent about ${plural(count, "section")}`}
+          onClick={onAsk}
+          className="h-7.5! shrink-0 rounded-lg"
+        >
+          <Icon name="ask" data-icon="inline-start" className="size-4" />
+          Ask
+        </Button>
+      </div>
     </div>
   )
 }

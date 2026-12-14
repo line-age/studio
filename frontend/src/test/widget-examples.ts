@@ -41,12 +41,12 @@ export const COLOUR_BY: WidgetSpec = {
     {
       kind: "legend",
       items: [
-        { label: "Harlow Gas", count: 612, colour: "chart-1" },
-        { label: "Kansas Natural", count: 388, colour: "chart-2" },
-        { label: "Lone Star", count: 301, colour: "chart-3" },
-        { label: "Panhandle", count: 274, colour: "chart-4" },
-        { label: "Cities Service", count: 197, colour: "chart-5" },
-        { label: "11 more owners", count: 140, colour: "muted" },
+        { label: "Harlow Gas", count: 612, colour: "pine" },
+        { label: "Kansas Natural", count: 388, colour: "slate" },
+        { label: "Lone Star", count: 301, colour: "brown" },
+        { label: "Panhandle", count: 274, colour: "rose" },
+        { label: "Cities Service", count: 197, colour: "moss" },
+        { label: "11 more owners", count: 140, colour: "navy" },
         { label: "Unknown", count: 412, colour: "unknown" },
       ],
     },
@@ -65,9 +65,9 @@ export const COLOUR_A_SET: WidgetSpec = {
     {
       kind: "set-colour",
       set: "Near Tulsa, no owner",
-      colour: "chart-1",
+      colour: "rose",
       fade: true,
-      note: "The rest of the network keeps its colours, at a third.",
+      note: "The rest of the network is drawn faint, in grey.",
     },
   ],
   source: "Your view only",
@@ -90,15 +90,19 @@ export const SECTION_FACTS: WidgetSpec = {
         { label: "First seen", value: "1947 edition", note: "1 map" },
         { label: "Last seen", value: null },
         { label: "Built", value: null },
+        { label: "Length", value: "38 km", note: "worked out" },
       ],
+      summary: { cited: 3, proposed: 1, unknown: 2 },
     },
   ],
   source: "From store · 4 claims, 3 sources",
   undo: false,
   actions: [
-    { id: "show", label: "Show on map" },
-    { id: "search", label: "Search for Built" },
+    { id: "map", label: "Show on map" },
+    { id: "search", label: "Search for Built", offer: "way-built" },
   ],
+  // The test network's sections, so a story in Studio can move the map.
+  sets: { map: ["s-1"], search: ["s-1"] },
 }
 
 export const OWNED_BY: WidgetSpec = {
@@ -109,13 +113,13 @@ export const OWNED_BY: WidgetSpec = {
   blocks: [
     {
       kind: "table",
-      columns: ["Section", "Diameter", "First seen"],
+      columns: ["Section", "Diameter", "Length"],
       rows: [
-        ["Pell Creek to Orrin", "16 in", "1947"],
-        ["Wexby to Castell", "20 in", "1950"],
-        ["Harlow to Dunmere", null, "1937"],
-        ["Orrin to Bayle", "12 in", "1953"],
-        ["Castell spur", null, "1955"],
+        ["Pell Creek to Orrin", "16 in", "38 km"],
+        ["Orrin to Dunmere", "16 in", "126 km"],
+        ["Harlow yard spur", null, "4 km"],
+        ["Wexby to Castell", "20 in", "212 km"],
+        ["Castell loop", null, "61 km"],
       ],
       total: 612,
     },
@@ -126,6 +130,8 @@ export const OWNED_BY: WidgetSpec = {
     { id: "select", label: "Select 612" },
     { id: "all", label: "Show all 612" },
   ],
+  // In a story the test network stands for the 612 found.
+  sets: { select: ["s-1", "s-2", "s-3"], all: ["s-1", "s-2", "s-3"] },
 }
 
 export const FACT_HISTORY: WidgetSpec = {
@@ -162,6 +168,7 @@ export const FACT_HISTORY: WidgetSpec = {
   source: "From the claims and their sources",
   undo: false,
   actions: [{ id: "history", label: "Show in History" }],
+  sets: { history: ["s-1"] },
 }
 
 export const CONTEXT: WidgetSpec = {

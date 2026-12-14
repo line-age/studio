@@ -75,6 +75,17 @@ def _pipeline_ways(section_id: str, rests_on: list[str], read: Read) -> list[Nex
     return ways
 
 
+def search_way(section_id: str, attribute: str) -> NextStep:
+    """A next step that asks for the search card for one fact of one section: a press
+    spends nothing, the card's own Search does."""
+    return _way("search", offer_line([attribute]), section_id, attribute=attribute)
+
+
+def kept_way(way: NextStep) -> Json:
+    """What the thread keeps of a next step the Agent answers, by its id."""
+    return way.model_dump(exclude={"id", "label"})
+
+
 def _way(
     kind: Literal["search", "add", "show", "set"], label: str, section_id: str, **more: Any
 ) -> NextStep:
@@ -106,7 +117,7 @@ def add_ways(answer: Answer, read: Read) -> tuple[Answer, dict[str, Json]]:
     for statement in answer.statements:
         for way in statement.way:
             if way.kind in ("search", "add"):
-                kept[way.id] = way.model_dump(exclude={"id", "label"})
+                kept[way.id] = kept_way(way)
     return answer, kept
 
 

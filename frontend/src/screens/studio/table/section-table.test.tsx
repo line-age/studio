@@ -146,10 +146,10 @@ describe("the table", { timeout: 30_000 }, () => {
     expect(table.queryByRole("columnheader", { name: /Owner/ })).toBeNull()
 
     await user.click(table.getByRole("button", { name: "Columns" }))
-    expect(
-      screen.getByRole("menuitemcheckbox", { name: "Owner" })
-    ).not.toBeChecked()
-    await user.click(screen.getByRole("menuitemcheckbox", { name: "Owner" }))
+    // The menu opens a moment after the press: wait for it.
+    const owner = await screen.findByRole("menuitemcheckbox", { name: "Owner" })
+    expect(owner).not.toBeChecked()
+    await user.click(owner)
     expect(table.getByRole("columnheader", { name: /Owner/ })).toBeVisible()
   })
 

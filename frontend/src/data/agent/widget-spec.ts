@@ -4,7 +4,8 @@ import { z } from "zod"
  * What a tool sends for a widget (Figma "One shell, nine blocks", `115:1700`).
  * The Agent fills this; Studio draws it. It never carries layout, colours or
  * markup, so a widget cannot look wrong whatever the model writes. The Agent's
- * own schema mirrors it when widgets reach the chat (plan 2026-12-14-001).
+ * own schema mirrors it (agent/src/answer/widgets.py), and sends null for a
+ * field it leaves out, so every optional field is nullish.
  */
 
 /** The Agent's tools, by the key Studio words them with (`widgets/tool-words.ts`). */
@@ -38,6 +39,26 @@ export const seriesColour = z.enum([
 ])
 export type SeriesColour = z.infer<typeof seriesColour>
 
+/**
+ * A line's colour on the map: a series colour, a set's state colour, or one
+ * of the map's six line colours a group by a fact takes (Figma `121:105`).
+ */
+const lineColour = z.enum([
+  ...seriesColour.options,
+  "red",
+  "green",
+  "orange",
+  "purple",
+  "yellow",
+  "pine",
+  "slate",
+  "brown",
+  "rose",
+  "moss",
+  "navy",
+])
+export type LineColour = z.infer<typeof lineColour>
+
 /** A condition of a filter: the fact or place, how it compares, the value. */
 const condition = z.object({
   fact: z.string().min(1),
@@ -52,9 +73,9 @@ const conditionsBlock = z.object({
   shown: z.number().int().nonnegative(),
   of: z.number().int().positive(),
   /** One muted line under the bar: "412 km as drawn". */
-  note: z.string().optional(),
+  note: z.string().nullish(),
   /** The Unknown switch: whether a section whose value is Unknown passes. Not decided. */
-  unknown: z.enum(["kept", "left out"]).optional(),
+  unknown: z.enum(["kept", "left out"]).nullish(),
 })
 
 const factsBlock = z.object({
@@ -64,9 +85,17 @@ const factsBlock = z.object({
       label: z.string().min(1),
       value,
       /** How many sources, muted after the value: "2 sources". */
-      note: z.string().optional(),
+      note: z.string().nullish(),
     })
   ),
+  /** How many of the facts are cited, only proposed, and Unknown (Figma `122:140`). */
+  summary: z
+    .object({
+      cited: z.number().int().nonnegative(),
+      proposed: z.number().int().nonnegative(),
+      unknown: z.number().int().nonnegative(),
+    })
+    .nullish(),
 })
 
 const tableBlock = z.object({
@@ -75,7 +104,7 @@ const tableBlock = z.object({
   columns: z.array(z.string().min(1)).min(1).max(4),
   rows: z.array(z.array(value)),
   /** How many rows there are in all, when more than are sent. */
-  total: z.number().int().positive().optional(),
+  total: z.number().int().positive().nullish(),
 })
 
 const ticksBlock = z.object({
@@ -87,7 +116,7 @@ const ticksBlock = z.object({
       /** What it is: "town", "county", "river". */
       kind: z.string(),
       /** Where it is against the line: "west end", "12 km of 38". */
-      note: z.string().optional(),
+      note: z.string().nullish(),
       ticked: z.boolean(),
     })
   ),
@@ -101,10 +130,12 @@ const timelineBlock = z.object({
       did: z.enum(["accepted", "proposed", "rejected", "set", "replaced"]),
       what: z.string().min(1),
       when: z.string().min(1),
+      /** When it was made (ISO 8601): said in the reader's day and time ("Today 14:20"), else `when`. */
+      at: z.string().nullish(),
     })
   ),
   /** What holds now, under the entries. */
-  holds: z.object({ value, cited: z.boolean() }).optional(),
+  holds: z.object({ value, cited: z.boolean() }).nullish(),
 })
 
 const stepsBlock = z.object({
@@ -118,7 +149,7 @@ const legendBlock = z.object({
     z.object({
       label: z.string().min(1),
       count: z.number().int().nonnegative(),
-      colour: seriesColour,
+      colour: lineColour,
     })
   ),
 })
@@ -138,7 +169,7 @@ const quotesBlock = z.object({
       page: z.string(),
       words: z.string().min(1),
       /** The part of the words that matched, drawn in bold. */
-      match: z.string().optional(),
+      match: z.string().nullish(),
     })
   ),
 })
@@ -151,7 +182,7 @@ const contextBlock = z.object({
       kind: z.enum(["selection", "view", "editions"]),
       label: z.string().min(1),
       value: z.string().min(1),
-      note: z.string().optional(),
+      note: z.string().nullish(),
     })
   ),
 })
@@ -160,10 +191,10 @@ const setColourBlock = z.object({
   kind: z.literal("set-colour"),
   /** The set, in the rule's words. */
   set: z.string().min(1),
-  colour: seriesColour,
+  colour: lineColour,
   /** Every other line drawn faint while the set has its colour. */
   fade: z.boolean(),
-  note: z.string().optional(),
+  note: z.string().nullish(),
 })
 
 const barsBlock = z.object({
@@ -254,13 +285,18 @@ const widgetAction = z.object({
   id: z.string().min(1),
   /** The verb and its object: "Select 214", "Show all 612". */
   label: z.string().min(1),
+  /**
+   * The next step this press asks the Agent for, by the id the thread keeps it
+   * under (a search card); none for a press Studio makes itself.
+   */
+  offer: z.string().nullish(),
 })
 
 export const widgetSpec = z.object({
   id: z.string().min(1),
   tool: toolKey,
   title: z.string().min(1),
-  meta: widgetMeta.optional(),
+  meta: widgetMeta.nullish(),
   blocks: z.array(widgetBlock).min(1).max(3),
   /** Where it read from: "From store · 1955 edition". Always said. */
   source: z.string().min(1),
@@ -268,5 +304,12 @@ export const widgetSpec = z.object({
   undo: z.boolean(),
   /** At most two; the last is the next step. */
   actions: z.array(widgetAction).max(2),
+  /**
+   * The sections behind what can be selected: a group by its label as the
+   * chart reads it ("Unknown" for the Unknown group), a point over editions
+   * by its `at`, or an action by its id.
+   * Studio selects the ones the screen shows, as a click would.
+   */
+  sets: z.record(z.string(), z.array(z.string())).nullish(),
 })
 export type WidgetSpec = z.infer<typeof widgetSpec>

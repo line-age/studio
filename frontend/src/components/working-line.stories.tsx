@@ -4,8 +4,9 @@ import { expect, fn } from "storybook/test"
 import { WorkingLine } from "./working-line"
 
 /**
- * The Agent at work (Figma WorkingLine, `8:902`). "(esc to cancel)" is in
- * text/off, `#B6C6D6` on white, under AA: a token question for the owner.
+ * The Agent at work (Figma "Agent: working states", `127:248`): one story per
+ * state the line can be in. "esc to cancel" is in text/off, `#B6C6D6` on
+ * white, under AA: a token question for the owner.
  */
 const meta = {
   title: "Agent/WorkingLine",
@@ -47,4 +48,30 @@ export const UsingATool: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByTestId("tool-icon")).toBeInTheDocument()
   },
+}
+
+/** Thinking: the question was just sent, no tool chosen yet. */
+export const Thinking: Story = {
+  args: { words: "Thinking", onStop: fn() },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent("esc to cancel")
+    await expect(canvas.queryByTestId("tool-icon")).toBeNull()
+  },
+}
+
+/** Past 8 s of thinking. */
+export const StillThinking: Story = {
+  name: "Still thinking",
+  args: { words: "Still thinking", onStop: fn() },
+}
+
+/** More than one tool asked for: the plan shows above the line. */
+export const Planning: Story = {
+  args: { words: "Planning 3 steps", onStop: fn() },
+}
+
+/** Back from a tool, drawn only once it has lasted 400 ms. */
+export const ReadingTheResult: Story = {
+  name: "Reading the result",
+  args: { words: "Reading the result", onStop: fn() },
 }

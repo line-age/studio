@@ -911,6 +911,11 @@ export interface FilterRow {
   high: number | string | null
   inAnyGroup: boolean
   from: "person" | "agent"
+  /**
+   * A section whose value of the fact is Unknown passes too. Without it an
+   * Unknown value matches nothing: a filter never guesses (Figma `121:246`).
+   */
+  keepsUnknown?: boolean
 }
 
 export const COMPARISONS = [
@@ -976,7 +981,7 @@ const row = (
  * The rows a set of criteria asks for: today's filters as rows, then the
  * rows built one by one. A row that cannot apply is left out.
  */
-function rowsOf(criteria: SectionCriteria): FilterRow[] {
+export function rowsOf(criteria: SectionCriteria): FilterRow[] {
   const rows: FilterRow[] = []
   const anyOf = (fact: string, values: readonly string[]) => {
     if (values.length > 0) rows.push(row(fact, "any-of", values))
@@ -1109,6 +1114,15 @@ function rowHolds(
   r: FilterRow,
   criteria: SectionCriteria
 ): boolean {
+  if (
+    r.keepsUnknown &&
+    rowHolds(
+      section,
+      { ...r, comparison: "unknown", keepsUnknown: false },
+      criteria
+    )
+  )
+    return true
   switch (r.comparison) {
     case "proposal-waiting":
       return r.fact === "*"

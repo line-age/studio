@@ -1,0 +1,44 @@
+{
+  "version": 5,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "answer",
+      "text": "12 sections are owned by Example Pipe Line Co.",
+      "refs": []
+    },
+    {
+      "kind": "widget",
+      "text": "Owned by Example Pipe Line Co.",
+      "refs": [],
+      "widget": {
+        "id": "a41c9e07d2b35f68",
+        "tool": "store",
+        "title": "Owned by Example Pipe Line Co.",
+        "meta": { "kind": "count", "text": "3 of 12" },
+        "blocks": [
+          {
+            "kind": "table",
+            "columns": ["Section", "Diameter", "Length"],
+            "rows": [
+              ["Sampletown lateral", "20 in", "76 km"],
+              ["Mockville loop", null, "77 km"],
+              ["section 1f0c3ef9", "16 in", "35 km"]
+            ],
+            "total": 12
+          }
+        ],
+        "source": "From store · owner its own or its pipeline's",
+        "undo": false,
+        "actions": [
+          { "id": "select", "label": "Select 12" },
+          { "id": "all", "label": "Show all 12" }
+        ],
+        "sets": {
+          "select": ["section-sampletown", "section-mockville", "section-1f0c3ef9"],
+          "all": ["section-sampletown", "section-mockville", "section-1f0c3ef9"]
+        }
+      }
+    }
+  ]
+}

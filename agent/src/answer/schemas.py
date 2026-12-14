@@ -7,9 +7,10 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.answer.widgets import WidgetSpec
 from src.config import CITE_PAGE_READS, CITE_WEB_SEARCHES
 
-CONTRACT_VERSION = 4
+CONTRACT_VERSION = 5
 
 StatementKind = Literal[
     # The answer in the model's own words; every value in it was read this turn
@@ -73,6 +74,9 @@ StatementKind = Literal[
     # data: code's, from a set a rule found (view_flow.py). Studio makes it as a click
     # would, at once when the person told it to, on a button when they asked.
     "view_change",
+    # What a tool found, drawn as a widget (version 5): code builds it from the tool's
+    # artifact (`widgets.py`); the model only names the artifact's handle.
+    "widget",
 ]
 # Kinds whose text is written by code, never by the model, and which carry no reference.
 FIXED_KINDS: frozenset[str] = frozenset(
@@ -618,8 +622,8 @@ class Look(_Strict):
     said: str | None = None
 
 
-# The map's colours for a pipeline: the palette leaves out the state colours and the
-# selection's blue.
+# The map's colours for a pipeline before version 5: still read in a thread kept from
+# then, never written now (C11: colour_set takes its place, in the chart colours).
 PipelineColour = Literal["teal", "slate", "brown", "pink", "olive", "navy"]
 
 
@@ -642,6 +646,37 @@ class Style(_Strict):
     colour: PipelineColour | None = None
     hidden: bool | None = None
     label: bool | None = None
+
+
+class ColourBy(_Strict):
+    """Colour every line by a fact (KTD9): by the table's key for it ("owner", "size",
+    "first_seen", "state"). Studio gives the five largest groups a chart colour each,
+    the rest one grey and Unknown its own; weight and dash keep their meaning."""
+
+    fact: str
+
+
+# A set's colour on the map: the colour the person asked for (the owner, 2026-12-14),
+# each a token Studio has. Never chart-1, the selection's blue: a coloured set that is
+# also selected must still read apart.
+MapColour = Literal[
+    "red", "green", "orange", "purple", "yellow", "chart-2", "chart-3", "chart-4", "chart-5"
+]
+
+
+class ColourSet(_Strict):
+    """One set in a colour of its own (KTD9): the attached sections, the attached
+    pipeline, a pipeline by the person's words for it, or the selection as it is, in the
+    colour the person asked for. A word with no colour on the map (pink, teal) is drawn
+    in the default, purple, and named in `asked`, for Studio to say so."""
+
+    section_ids: list[str] = Field(default_factory=list)
+    pipeline_id: str | None = None
+    named: str | None = None
+    selection: bool = False
+    colour: MapColour
+    fade_others: bool = False
+    asked: str | None = None
 
 
 class ViewChange(_Strict):
@@ -676,6 +711,9 @@ class ViewChange(_Strict):
     # grouping.
     group: str | None = None
     style: Style | None = None
+    # How the map colours lines, for this person and this visit only (version 5).
+    colour_by: ColourBy | None = None
+    colour_set: ColourSet | None = None
 
 
 class NextStep(_Strict):
@@ -717,6 +755,8 @@ class Statement(_Strict):
     search: SearchOffer | None = None
     # For kind view_change: the change, for Studio to make.
     view: ViewChange | None = None
+    # For kind widget: what Studio draws.
+    widget: WidgetSpec | None = None
     # For kind search_step on the web: the searches it ran, as they were sent.
     queries: list[str] = Field(default_factory=list)
     # For kinds unknown and lead: what can be done next, as buttons under the line.
@@ -802,6 +842,9 @@ class WorkedOut(_Strict):
         "together",
         # Sections across the whole network that match a rule, counted (network.py).
         "network",
+        # Sections counted into groups by a fact or by edition, drawn as a chart
+        # (counts.py).
+        "count",
     ]
     text: str
     rests_on: list[str] = Field(default_factory=list)

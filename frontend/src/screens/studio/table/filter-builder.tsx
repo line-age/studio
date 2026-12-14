@@ -15,7 +15,6 @@ import { useWords } from "../words-context"
 import { FactMenu } from "./fact-menu"
 import { FilterCard } from "./filter-card"
 import {
-  factNarrows,
   filterFacts,
   newRow,
   valueOptions,
@@ -50,11 +49,10 @@ export function FilterBuilder() {
       for (const section of row.sections) seen.set(section.id, section)
     return [...seen.values()]
   }, [scoped])
-  const facts = useMemo(() => filterFacts(w), [w])
-  const offered = useMemo(
-    () => facts.filter((f) => factNarrows(f, inSet, criteria)),
-    [facts, inSet, criteria]
-  )
+  // Every fact a section has is offered, whatever the sections in view hold
+  // (the owner, 2026-12-14): a filter is how a person asks, and one that
+  // leaves every section, or none, says so in its count.
+  const offered = useMemo(() => filterFacts(w), [w])
   const tracers = useMemo(() => {
     const names = new Map<string, string>()
     for (const s of inSet)
@@ -82,7 +80,7 @@ export function FilterBuilder() {
     return valueOptions(r.fact, inSet, passing, criteria, labelOf(r.fact))
   }
   const factOfRow = (r: FilterRow): FilterFact =>
-    facts.find((f) => f.key === r.fact) ?? {
+    offered.find((f) => f.key === r.fact) ?? {
       key: r.fact,
       label: r.fact,
       type: "text",

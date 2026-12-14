@@ -162,3 +162,28 @@ export const AgentCards = createContext<AgentCardsValue>({
 
 /** The question a card's answer is the answer to, for Ask again. */
 export const CardQuestion = createContext<Question | null>(null)
+
+/**
+ * Whether the thread ends on a card that waits for a press (Figma `127:248`,
+ * "Waiting for you"): the last answer offers a change or a search that no
+ * press has answered yet. Nothing runs until one does.
+ */
+export function waitingFor(turns: readonly AgentTurn[]): boolean {
+  const last = turns.at(-1)
+  if (!last?.answer || last.question.action) return false
+  const pressed = new Set(
+    turns.flatMap((turn) => {
+      const offer = turn.question.action?.offer
+      return offer ? [offer] : []
+    })
+  )
+  return last.answer.statements.some((statement) => {
+    const id =
+      statement.kind === "change_offer"
+        ? statement.change?.id
+        : statement.kind === "search_offer"
+          ? statement.search?.id
+          : undefined
+    return id !== undefined && !pressed.has(id)
+  })
+}

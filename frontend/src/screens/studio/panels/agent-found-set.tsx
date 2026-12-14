@@ -19,6 +19,7 @@ import {
 } from "../view-change"
 import { AgentFilterSet, useChatFilters } from "./agent-filter-set"
 import { AgentLook } from "./agent-look"
+import { AgentColour } from "./agent-colour"
 import { AgentViewSet } from "./agent-view-set"
 import { useMadeOnArrival, useViewChange } from "./use-view-change"
 
@@ -39,6 +40,8 @@ const MAX_ACTIONS = 3
 const cap = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
 
 export function AgentFoundSet({ change }: { change: ViewChange }) {
+  if (change.colour_by || change.colour_set)
+    return <AgentColour change={change} />
   if (change.look) return <AgentLook change={change} look={change.look} />
   if (change.choose || change.group != null || change.style)
     return <AgentViewSet change={change} />
@@ -258,6 +261,11 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
                   select("replace", change.section_ids, change.rule, true),
               },
             ]
+          : []),
+        // Asked, not told: the set may be filtered to as well as selected, when
+        // every part of the rule has a filter that means the same (R50).
+        ...(visible.length > 0 && chat.refused === null && !chat.inForce
+          ? [{ label: "Filter to these", onPress: () => done(chat.set()) }]
           : []),
         ...alone,
       ]

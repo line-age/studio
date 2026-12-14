@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, waitFor } from "storybook/test"
+import { expect, fn, waitFor } from "storybook/test"
 
 import type { WidgetBlock } from "@/data/agent/widget-spec"
 import { BY_EDITION } from "@/test/widget-examples"
+import { atWidgetWidth, widthsIn } from "@/test/widget-width"
 
 import { AreaBlock } from "./area-block"
 
@@ -83,5 +84,57 @@ export const MissingValue: Story = {
         { at: "1937", values: { known: 3900, unknown: 1200 } },
       ],
     },
+  },
+}
+
+/** Each edition is a button: focus shows its tooltip, a press picks the edition. */
+export const PickAnEdition: Story = {
+  name: "Pick an edition",
+  args: { onPick: fn(), onPoint: fn() },
+  play: async ({ canvas, userEvent, args }) => {
+    const edition = canvas.getByRole("button", { name: /^1950 edition/ })
+    await userEvent.tab()
+    while (document.activeElement !== edition) await userEvent.tab()
+    await expect(await canvas.findByTestId("chart-tooltip")).toHaveTextContent(
+      "1950 edition, km"
+    )
+    await expect(args.onPoint).toHaveBeenLastCalledWith(["1950"])
+    await userEvent.click(edition)
+    await expect(args.onPick).toHaveBeenCalledWith("1950")
+  },
+}
+
+/**
+ * The chart is drawn at the width it is given, never stretched: its drawing
+ * is as wide as it shows, and it fills the widget's width less its padding.
+ */
+async function drawnAtItsWidth(canvasElement: HTMLElement, chart: Element) {
+  await waitFor(async () => {
+    const { frame, part } = widthsIn(canvasElement, chart)
+    await expect(part / frame).toBeGreaterThan(0.9)
+    const svg = chart as SVGSVGElement
+    await expect(
+      Math.abs(svg.viewBox.baseVal.width - svg.clientWidth)
+    ).toBeLessThanOrEqual(1)
+  })
+}
+
+/** In the chat at its narrowest the chart fits it and says fewer years. */
+export const Narrow: Story = {
+  decorators: [atWidgetWidth("narrow")],
+  play: async ({ canvas, canvasElement }) => {
+    await drawnAtItsWidth(canvasElement, canvas.getByRole("img"))
+  },
+}
+
+/** In a widened chat the chart widens with it and has room for more years. */
+export const Wide: Story = {
+  decorators: [atWidgetWidth("wide")],
+  parameters: { width: "chat-wide" },
+  play: async ({ canvas, canvasElement }) => {
+    await drawnAtItsWidth(canvasElement, canvas.getByRole("img"))
+    await expect(
+      widthsIn(canvasElement, canvas.getByRole("img")).part
+    ).toBeGreaterThan(400)
   },
 }

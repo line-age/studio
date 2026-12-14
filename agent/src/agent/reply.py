@@ -1,6 +1,8 @@
 """The reply to a question as the graph writes it into the thread, and the steps Studio
 shows while it is worked on."""
 
+import threading
+from collections.abc import Callable
 from typing import Any
 
 from langchain_core.messages import AIMessage, HumanMessage
@@ -9,6 +11,7 @@ from src.agent.question import last_message
 from src.agent.state import AgentState
 from src.answer.render import as_text, feature_name
 from src.answer.schemas import Answer, Statement
+from src.answer.widgets import ToolKey
 from src.clients.store_client import objects_in
 from src.json_types import Json
 
@@ -31,18 +34,36 @@ def read_words(sections: int, pipelines: int, others: int = 0) -> str:
     return "Read " + " and ".join(parts) if parts else "Read nothing attached"
 
 
+# A step only the working line shows while it runs: a tool, or reading what it gave. They
+# leave the steps when the loop ends, but for a plan's; what was read is said by
+# `Steps.reads`.
+LIVE_PHASES = {"tool", "reading"}
+
+
+def _no_writer(_: Json) -> None:
+    return None
+
+
 class Steps:
     """What the Agent does for a question, in plain words, kept in the graph's state and
     on the reply: Studio shows them as a chain of thought. Says what was read, never what
-    is true."""
+    is true. With a writer (the graph's stream), every change is sent as it happens, so
+    Studio's working line follows a tool while the loop runs (Figma `127:244`)."""
 
-    def __init__(self) -> None:
+    def __init__(self, writer: Callable[[Json], None] = _no_writer) -> None:
         self.items: list[Json] = []
+        self._writer = writer
+        self._lock = threading.Lock()
 
-    def start(self, text: str) -> None:
-        """A step under way; it is done when the next one starts."""
+    def _sent(self) -> None:
+        self._writer({"steps": [dict(item) for item in self.items]})
+
+    def start(self, text: str, phase: str | None = None) -> None:
+        """A step under way; it is done when the next one starts. "thinking" is a step
+        before any tool is chosen."""
         self.finish_all()
-        self.items.append({"text": text, "done": False})
+        self.items.append({"text": text, "done": False, **({"phase": phase} if phase else {})})
+        self._sent()
 
     def add_done(self, text: str) -> None:
         self.items.append({"text": text, "done": True})
@@ -51,6 +72,66 @@ class Steps:
         for item in self.items:
             item["done"] = True
         return self.items
+
+    def planned(self, calls: list[tuple[str, ToolKey]]) -> None:
+        """More than one tool asked for at once: the plan, each step waiting."""
+        with self._lock:
+            self.finish_all()
+            for call_id, tool in calls:
+                self.items.append(
+                    {
+                        "text": tool,
+                        "done": False,
+                        "phase": "tool",
+                        "tool": tool,
+                        "plan": True,
+                        "id": call_id,
+                        "waiting": True,
+                    }
+                )
+            self._sent()
+
+    def tool_started(self, call_id: str, tool: ToolKey) -> None:
+        """A tool runs: its planned step, or a step of its own."""
+        with self._lock:
+            mine = self._of(call_id)
+            if mine is not None:
+                mine.pop("waiting", None)
+            else:
+                self.finish_all()
+                self.items.append(
+                    {"text": tool, "done": False, "phase": "tool", "tool": tool, "id": call_id}
+                )
+            self._sent()
+
+    def tool_ended(self, call_id: str, failed: bool = False) -> None:
+        with self._lock:
+            mine = self._of(call_id)
+            if mine is not None:
+                mine["done"] = True
+                if failed:
+                    mine["failed"] = True
+            self._sent()
+
+    def reading(self) -> None:
+        """The tools are back and the model reads what they gave."""
+        with self._lock:
+            if any(not item["done"] for item in self.items if item.get("phase") == "tool"):
+                return
+            self.finish_all()
+            self.items.append({"text": "Reading the result", "done": False, "phase": "reading"})
+            self._sent()
+
+    def drop_live(self) -> None:
+        """The loop is over: the tools' own steps go, what was read stays. A plan stays,
+        so the answer keeps it folded as "n steps, done" (Figma `127:667`); a planned
+        step that never ran keeps `waiting`."""
+        self.items = [
+            item for item in self.items if item.get("phase") not in LIVE_PHASES or item.get("plan")
+        ]
+
+    def _of(self, call_id: str) -> Json | None:
+        return next((item for item in self.items if item.get("id") == call_id), None)
 
     def reads(self, artifacts: list[Json], attached: set[str]) -> None:
         """One step per thing read, or one for all of them when there are many."""
@@ -95,6 +176,8 @@ def finish(
 ) -> Json:
     """The end of a turn: the checked answer, on its own message and in the state."""
     answer.checked = True
+    if steps is not None:
+        steps.drop_live()
     return {
         "blocked": blocked or [],
         # The answer travels on its message too, so a reloaded thread shows every turn.

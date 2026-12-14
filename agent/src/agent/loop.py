@@ -13,6 +13,7 @@ from langchain.agents.structured_output import ProviderStrategy
 from langchain_core.language_models import BaseChatModel
 from langgraph.graph.state import CompiledStateGraph
 
+from src.agent.progress import step_middleware
 from src.answer.schemas import Draft
 from src.middleware.limits import loop_middleware
 from src.prompts.system import SYSTEM
@@ -26,7 +27,8 @@ def build_loop(model: BaseChatModel) -> CompiledStateGraph[Any, QuestionContext,
         tools=TOOLS,
         system_prompt=SYSTEM,
         response_format=ProviderStrategy(Draft),
-        middleware=loop_middleware(),
+        # Last, so the steps Studio follows see the call the limits let through.
+        middleware=[*loop_middleware(), *step_middleware()],
         context_schema=QuestionContext,
         name="studio-agent-loop",
     )

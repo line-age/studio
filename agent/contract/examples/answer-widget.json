@@ -1,0 +1,37 @@
+{
+  "version": 5,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "answer",
+      "text": "Most of the length is 12 or 16 inch; 140 km has no diameter in store.",
+      "refs": []
+    },
+    {
+      "kind": "widget",
+      "text": "Length by diameter",
+      "refs": [],
+      "widget": {
+        "id": "W1",
+        "tool": "count",
+        "title": "Length by diameter",
+        "meta": { "kind": "count", "text": "412 km" },
+        "blocks": [
+          {
+            "kind": "bars",
+            "direction": "across",
+            "unit": "km",
+            "rows": [
+              { "label": "12 in", "value": 160 },
+              { "label": "16 in", "value": 112 },
+              { "label": null, "value": 140 }
+            ]
+          }
+        ],
+        "source": "From store · km as drawn",
+        "undo": false,
+        "actions": [{ "id": "select-unknown", "label": "Select the 140 km" }]
+      }
+    }
+  ]
+}

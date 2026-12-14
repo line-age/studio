@@ -1,0 +1,51 @@
+{
+  "version": 5,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "answer",
+      "text": "Sampletown lateral is owned by Example Pipe Line Co. and is 20 inches across; when it was built is not known.",
+      "refs": []
+    },
+    {
+      "kind": "widget",
+      "text": "Sampletown lateral",
+      "refs": [],
+      "widget": {
+        "id": "5c1d0e7a9b2f4e31",
+        "tool": "store",
+        "title": "Sampletown lateral",
+        "meta": { "kind": "count", "text": "07aadd56" },
+        "blocks": [
+          {
+            "kind": "facts",
+            "rows": [
+              { "label": "Pipeline", "value": "In no pipeline", "note": null },
+              { "label": "Owner", "value": "Example Pipe Line Co.", "note": "1 source" },
+              { "label": "Diameter", "value": "20 in", "note": "1 source" },
+              { "label": "First seen", "value": "1932 edition", "note": "1 map" },
+              { "label": "Last seen", "value": null, "note": null },
+              { "label": "Built", "value": null, "note": "1 proposed" },
+              { "label": "Length", "value": "76 km", "note": "worked out" }
+            ],
+            "summary": { "cited": 3, "proposed": 1, "unknown": 1 }
+          }
+        ],
+        "source": "From store · 3 claims, 2 sources",
+        "undo": false,
+        "actions": [
+          { "id": "map", "label": "Show on map" },
+          {
+            "id": "search",
+            "label": "Search for Built",
+            "offer": "8d2f6a1c-3b4e-4f5a-9c7d-1e2f3a4b5c6d"
+          }
+        ],
+        "sets": {
+          "map": ["section-sampletown"],
+          "search": ["section-sampletown"]
+        }
+      }
+    }
+  ]
+}

@@ -748,7 +748,6 @@ def test_pick_out_still_selects():
 @pytest.mark.parametrize(
     ("words", "colour", "hidden", "label"),
     [
-        ("Colour Sample trunk teal", "teal", None, None),
         ("hide the pipeline Sample trunk on the map", None, True, None),
         ("Show Sample trunk on the map again", None, False, None),
         ("Label Sample trunk on the map", None, None, True),
@@ -764,12 +763,118 @@ def test_styling_a_pipeline_is_read_by_code(world, words, colour, hidden, label)
     assert (style.colour, style.hidden, style.label) == (colour, hidden, label)
 
 
-def test_a_colour_outside_the_palette_gets_the_fixed_line(world):
-    answer, _, _ = ask(world, scripted(), "Colour Sample trunk red")
+@pytest.mark.parametrize(
+    ("words", "named", "colour", "asked", "fade"),
+    [
+        # The request that got "I cannot explain Studio" before C11; the owner,
+        # 2026-12-14: red is drawn red.
+        ("can we color the pipeline gas company to red", "gas company", "red", None, False),
+        ("Colour the Gas Company pipeline red", "the Gas Company", "red", None, False),
+        ("Colour Sample trunk green", "Sample trunk", "green", None, False),
+        ("Colour Sample trunk orange", "Sample trunk", "orange", None, False),
+        ("Colour Sample trunk violet", "Sample trunk", "purple", None, False),
+        ("Colour Sample trunk yellow", "Sample trunk", "yellow", None, False),
+        ("Colour Sample trunk light blue", "Sample trunk", "chart-4", None, False),
+        ("make Sample trunk navy please", "Sample trunk", "chart-2", None, False),
+        # No colour on the map for it: the default, and Studio says so.
+        ("Colour Sample trunk teal", "Sample trunk", "purple", "teal", False),
+        ("Paint Sample trunk slate, and fade the rest", "Sample trunk", "chart-3", None, True),
+        # Blue is the deep blue, never the selection's.
+        (
+            "let's colour Sample trunk blue and fade every other line",
+            "Sample trunk",
+            "chart-2",
+            None,
+            True,
+        ),
+        # No colour named: the default, with nothing to say about it.
+        ("Colour the Sample trunk pipeline", "the Sample trunk", "purple", None, False),
+        ("colour in Sample trunk and fade the rest", "Sample trunk", "purple", None, True),
+    ],
+)
+def test_colouring_a_named_set_is_read_by_code_in_the_colour_asked_for(
+    world, words, named, colour, asked, fade
+):
+    answer, _, store = ask(world, scripted(), words)
+
+    [statement] = answer.statements
+    drawn = statement.view.colour_set
+    assert statement.kind == "view_change" and statement.view.told
+    assert drawn is not None and drawn.named == named
+    assert (drawn.colour, drawn.asked, drawn.fade_others) == (colour, asked, fade)
+    # Only the view: no style, no selection, nothing read from store.
+    assert statement.view.style is None and statement.view.select is None
+    assert store.requests == []
+
+
+def test_colouring_what_is_attached_or_selected_names_it_by_id_or_as_the_selection(world):
+    section = world["codes"]["s02"]
+    answer, _, _ = ask(world, scripted(), "Colour it blue", about=[section])
+    assert answer.statements[0].view.colour_set.section_ids == [section]
+
+    answer, _, _ = ask(world, scripted(), "Colour these dark slate")
+    drawn = answer.statements[0].view.colour_set
+    assert drawn.selection and drawn.colour == "chart-5" and drawn.section_ids == []
+
+    answer, _, _ = ask(world, scripted(), "Paint the selection grey")
+    assert answer.statements[0].view.colour_set.selection
+
+
+def test_colouring_an_attached_pipeline_names_it_by_id(world):
+    store = FakeStore(world)
+    graph = build_graph(store=store.client(), model=scripted())
+    words = "Colour it light blue"
+    question = {"words": words, "about": [{"kind": "pipeline", "id": "p-attached"}]}
+
+    out = graph.invoke({"messages": [studio_message(words, question, id="q1")]})
+
+    [statement] = Answer.model_validate(out["answer"]).statements
+    drawn = statement.view.colour_set
+    assert (drawn.pipeline_id, drawn.named, drawn.colour) == ("p-attached", None, "chart-4")
+    assert statement.text == "Told Studio to colour the attached pipeline light blue on the map."
+    assert store.requests == []
+
+
+@pytest.mark.parametrize(
+    ("words", "fact"),
+    [
+        ("Colour the map by owner", "owner"),
+        ("color by diameter", "size"),
+        ("Colour the lines by their first shown", "first_seen"),
+        ("can we colour the sections by state", "state"),
+        ("Colour by who traced them", "traced_by"),
+    ],
+)
+def test_colouring_by_a_fact_is_read_by_code(world, words, fact):
+    answer, _, store = ask(world, scripted(), words)
+
+    [statement] = answer.statements
+    assert statement.view.colour_by is not None and statement.view.colour_by.fact == fact
+    assert statement.view.colour_set is None and store.requests == []
+
+
+def test_a_fact_the_map_cannot_colour_by_gets_the_fixed_line(world):
+    answer, _, _ = ask(world, scripted(), "Colour the map by mood")
 
     assert [(s.kind, s.text) for s in answer.statements] == [
-        ("refusal", view_flow.LINES["no_colour"])
+        ("refusal", view_flow.LINES["no_colour_by"])
     ]
+
+
+def test_a_question_about_colours_stays_a_question():
+    assert read_intent("How do I colour a pipeline red?") is None
+    assert read_intent("why is Sample trunk blue?") is None
+
+
+@pytest.mark.parametrize("words", ["Colour the map", "colour every line", "Paint everything"])
+def test_colouring_the_whole_map_with_no_fact_is_not_a_set(words):
+    intent = read_intent(words)
+    assert intent is None or intent.kind != "colour"
+
+
+def test_highlight_still_selects():
+    intent = read_intent("Highlight the sections in Ohio")
+    assert intent is not None and intent.kind == "replace"
 
 
 def test_styling_with_nothing_attached_or_named_asks_which(world):
@@ -854,3 +959,58 @@ def test_the_view_is_read_with_chosen_and_with_the_old_scope(view):
     if "chosen" in view:
         assert "The list shows Unplaced." in said.text
         assert "grouped by State" in said.text
+
+
+# A greeting before a command ------------------------------------------------------------
+
+
+def test_a_greeting_before_a_filter_is_taken_off_and_the_filter_is_set(world):
+    rule = [{"attribute": "owner", "comparison": "is", "value": "Sample Gas Co."}]
+    model = scripted([("find_sections", {"where": rule})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "HI there, can you filter only sample gas co. on the map")
+
+    [statement] = answer.statements
+    view = statement.view
+    assert view is not None and (view.told, view.filter, view.select) == (True, "set", None)
+    assert settings_of(view) == [
+        ("whose owner is Sample Gas Co.", "company", "Sample Gas Co.", None, None)
+    ]
+
+
+def test_a_greeting_before_colouring_needs_no_model(world):
+    answer, _, store = ask(world, scripted(), "Hello! Colour the map by owner")
+
+    [statement] = answer.statements
+    assert statement.view.colour_by is not None and statement.view.colour_by.fact == "owner"
+    assert store.requests == []
+
+
+@pytest.mark.parametrize(
+    ("words", "kind"),
+    [
+        ("hey there. select the sections in Ohio", "replace"),
+        ("Good morning, clear the filters", "clear"),
+        ("hi, filter to the sections in Ohio on the screen", "filter"),
+    ],
+)
+def test_a_greeting_opens_no_command_and_hides_none(words, kind):
+    assert read_intent(words) == Intent(kind)
+
+
+def test_a_question_after_a_greeting_still_goes_to_the_model(world):
+    model = recording([("find_sections", {"lacking": "owner"})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "hi, how many sections have no owner?")
+
+    assert model.sent, "the model answered it"
+    assert "telling you to" not in model.sent[0]
+    assert not any(s.view is not None and s.view.told for s in answer.statements)
+
+
+def test_the_model_is_told_that_where_to_look_is_not_the_rule(world):
+    model = recording([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
+
+    ask(world, model, "filter to sections in Oklahoma on the map")
+
+    assert '("on the map", "on the screen"), that is not part of the rule' in model.sent[0]

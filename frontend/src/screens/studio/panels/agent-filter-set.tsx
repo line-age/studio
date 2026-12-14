@@ -1,6 +1,6 @@
 import { useShallow } from "zustand/react/shallow"
 
-import { FoundSet, type FoundSetAction } from "@/components/found-set"
+import { FoundSet } from "@/components/found-set"
 import type { ViewChange } from "@/data/agent/answer"
 import { inScope } from "@/data/derive"
 import type { Section } from "@/data/schema"
@@ -9,7 +9,6 @@ import { ALL_OFF, filtersInForce, filterState } from "../filters"
 import { useCriteria, useStudioData } from "../studio-data"
 import { chatViewStands, useStudio } from "../studio-store"
 import {
-  clearing,
   filtersRefused,
   holds,
   landing,
@@ -18,11 +17,11 @@ import {
   namesOf,
   planFilters,
   sayAllCleared,
-  sayCleared,
   sayFilters,
   type Said,
 } from "../view-change"
 import { useWords } from "../words-context"
+import { AgentFilterWidget } from "./agent-filter-widget"
 import { useMadeOnArrival, useViewChange } from "./use-view-change"
 
 /**
@@ -44,8 +43,12 @@ export function useChatFilters(change: ViewChange) {
     (id) => sectionById.has(id)
   )
   const editions = new Map(network.editions.map((e) => [e.id, e.label]))
+  const pipelines = new Map(
+    network.pipelines.map((p) => [p.id, p.name ?? p.code])
+  )
   const words = {
     editionLabel: (id: string) => editions.get(id) ?? id,
+    pipelineName: (id: string) => pipelines.get(id) ?? id,
     // No setting names a tracer, so no chip here does.
     tracerName: () => "",
     size,
@@ -64,6 +67,15 @@ export function useChatFilters(change: ViewChange) {
   }
 
   return {
+    /** The rule as the filters it sets. */
+    plan,
+    /** How the filters' chips name things. */
+    words,
+    /** Every section, and what the screen asks of them. */
+    sections,
+    criteria,
+    /** Whether the switch as it is shows a section. */
+    inSwitch: (section: Section) => shows(section.id),
     /** Why the filters are not set for this rule; null when they may be. */
     refused,
     /** The screen holds what the rule's filters set. */
@@ -82,14 +94,6 @@ export function useChatFilters(change: ViewChange) {
         leavesAlone(plan.set, now, sections, criteria).length,
         change.cut_short
       )
-    },
-    /** Take away only what the rule's filters set; the sentence. */
-    clear: (): Said => {
-      const now = filterState(useStudio.getState())
-      const next = clearing(plan.set, now)
-      const shown = shownWith(next)
-      useStudio.getState().applyChatView({ id: change.id, show: next })
-      return sayCleared(namesOf(plan.set, now, words), shown)
     },
     /** Every filter off, the switch left alone; the sentence. */
     clearAll: (): Said => {
@@ -124,6 +128,16 @@ export function AgentFilterSet({ change }: { change: ViewChange }) {
   useMadeOnArrival(change, fresh, recorded, make)
 
   if (undone) return <FoundSet line={made?.line} state="undone" />
+  // While it stands, what it set is a widget to change in place (Figma
+  // `121:246`); its sentence stays the thread's record.
+  if (made && mine && !all)
+    return (
+      <AgentFilterWidget
+        change={change}
+        filters={filters}
+        onUndo={() => undo(made)}
+      />
+    )
   if (!made)
     return (
       <FoundSet
@@ -135,25 +149,11 @@ export function AgentFilterSet({ change }: { change: ViewChange }) {
         ]}
       />
     )
-  const actions: FoundSetAction[] = [
-    ...(all
-      ? []
-      : [
-          {
-            label: "Open filters",
-            onPress: () => useStudio.getState().setFiltersOpen(true),
-          },
-        ]),
-    ...(!all && filters.inForce
-      ? [{ label: "Clear these", onPress: () => done(filters.clear()) }]
-      : []),
-    { label: "Undo", onPress: () => undo(made) },
-  ]
   return (
     <FoundSet
       line={made.line}
       note={made.note}
-      actions={actions}
+      actions={[{ label: "Undo", onPress: () => undo(made) }]}
       state={mine ? "current" : "past"}
     />
   )

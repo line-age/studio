@@ -126,6 +126,8 @@ function rowToText(r: FilterRow): string {
     r.low === null ? "" : enc(String(r.low)),
     r.high === null ? "" : enc(String(r.high)),
     r.inAnyGroup ? "1" : "",
+    // A seventh part only when the row keeps Unknown: older links have six.
+    ...(r.keepsUnknown ? ["u"] : []),
   ].join(",")
 }
 
@@ -139,8 +141,8 @@ const endOf = (text: string): number | string | null => {
 /** A row read from a link; null when it cannot be read or is not whole. */
 function rowFromText(text: string): FilterRow | null {
   const parts = text.split(",")
-  if (parts.length !== 6) return null
-  const [fact, comparison, values, low, high, any] = parts
+  if (parts.length !== 6 && parts.length !== 7) return null
+  const [fact, comparison, values, low, high, any, unknown] = parts
   const known = COMPARISONS.find((c) => c === comparison)
   if (!known || fact === "") return null
   try {
@@ -152,6 +154,7 @@ function rowFromText(text: string): FilterRow | null {
       high: endOf(high),
       inAnyGroup: any === "1",
       from: "person",
+      ...(unknown === "u" && { keepsUnknown: true }),
     }
     return rowState(r) === "whole" ? r : null
   } catch {

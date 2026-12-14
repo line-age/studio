@@ -24,10 +24,9 @@ from src.answer.finding import FOUND, IN_DOUBT, IN_STORE_WORDS, LEAD
 from src.answer.render import FIXED_LINES, feature_name
 from src.answer.schemas import Answer
 from src.clients import value_rules
-from src.clients.value_rules import in_base_unit
 from src.flows import change_flow, view_flow
 from src.flows.cite_flow import CITE_LINES
-from src.worked_out import geometry, places
+from src.worked_out import facts, geometry, places
 from src.worked_out.places import END_M, all_places
 from src.worked_out.states import all_states, states_of
 
@@ -52,6 +51,25 @@ def _claims(world: dict[str, Any]) -> dict[str, dict[str, Any]]:
         c["id"]: {**c, "feature_id": fid}
         for fid, feature in world["features"].items()
         for c in feature["claims"]
+    }
+
+
+def _sizes_held(world: dict[str, Any], section_id: str) -> set[str]:
+    """A section's diameter as its row shows it: its accepted sizes in its scope, its own
+    first, each newest written first (store's order), and the one that holds now."""
+    own, *others = scope(world["links"], section_id)
+    accepted = [
+        c | {"inherited_from": None if fid == own else fid}
+        for fid in (own, *others)
+        for c in sorted(
+            world["features"][fid]["claims"], key=lambda c: c["created_at"], reverse=True
+        )
+        if c["attribute_key"] == "diameter" and c["status"] == "accepted"
+    ]
+    return {
+        held.value
+        for held in facts.holding("diameter", facts.of_section("diameter", accepted))
+        if held.num is not None and held.unit
     }
 
 
@@ -663,20 +681,8 @@ def _network_problems(
             }
         elif inches := re.fullmatch(r"with a diameter of ([\d.]+ in)", rule):
             allowed += re.findall(r"[\d.]+", inches.group(1))
-            match = {
-                f
-                for f in match
-                if any(
-                    c["attribute_key"] == "diameter"
-                    and c["status"] == "accepted"
-                    and c.get("value_num") is not None
-                    # as store compares sizes: in inches, so 254 mm is 10 in
-                    and in_base_unit("diameter", c["value_num"], c.get("value_unit"))
-                    == float(inches.group(1).split()[0])
-                    for g in scope(world["links"], f)
-                    for c in world["features"][g]["claims"]
-                )
-            }
+            # The size the row shows: the one that holds now, never an older one.
+            match = {f for f in match if inches.group(1) in _sizes_held(world, f)}
         elif rule in ("with an end proposed, not decided yet", "no longer shown on a later map"):
             wanted = "proposed" if rule.startswith("with an end") else "confirmed"
             ended = {
@@ -1118,6 +1124,10 @@ def ungrounded(
                     continue
             if not refs:
                 problems.append(f"{where}: worked out from nothing")
+        elif kind == "widget":
+            # Code drew it from a tool's artifact (KTD2), never the model: the sentence
+            # it stands under is what is judged.
+            continue
         elif kind == "citation_request":
             # Code's sentence about what it would ask for: it names the feature, no claim.
             if not [r for r in refs if r["type"] == "feature"]:

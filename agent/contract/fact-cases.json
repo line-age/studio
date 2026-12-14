@@ -321,6 +321,52 @@
       ],
       "holds": ["12 in"],
       "disagree": true
+    },
+    {
+      "name": "an older size under two newer that agree: only the newest holds, and they disagree, so no comparison by number finds it",
+      "key": "diameter",
+      "claims": [
+        {
+          "value": "18 in",
+          "valid": null,
+          "num": 18,
+          "unit": "in"
+        },
+        {
+          "value": "18 in",
+          "valid": null,
+          "num": 18,
+          "unit": "in"
+        },
+        {
+          "value": "31 in",
+          "valid": null,
+          "num": 31,
+          "unit": "in"
+        }
+      ],
+      "holds": ["18 in"],
+      "disagree": true
+    },
+    {
+      "name": "a larger size written last beside a smaller one: the larger holds, they disagree, and a filter by number finds neither",
+      "key": "diameter",
+      "claims": [
+        {
+          "value": "31 in",
+          "valid": null,
+          "num": 31,
+          "unit": "in"
+        },
+        {
+          "value": "12 in",
+          "valid": null,
+          "num": 12,
+          "unit": "in"
+        }
+      ],
+      "holds": ["31 in"],
+      "disagree": true
     }
   ]
 }

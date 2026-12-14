@@ -17,9 +17,12 @@ from uuid import uuid4
 
 from src.answer.schemas import (
     Choose,
+    ColourBy,
+    ColourSet,
     Fit,
     FoundPart,
     Look,
+    MapColour,
     Question,
     Setting,
     Statement,
@@ -43,6 +46,8 @@ Kind = Literal[
     "choose",
     "group",
     "style",
+    "colour",
+    "colour_by",
 ]
 What = Literal["view", "why_hidden", "section", "sources", "pipeline", "filters"]
 
@@ -60,10 +65,13 @@ class Intent:
     # choose: "all", "unplaced" or "pipeline" (named in `place`). group: the fact's key,
     # "none" for no grouping, "" for a fact the table cannot group by.
     choice: str = ""
-    # style: what changes on the map.
+    # style: what changes on the map. colour: the person's colour word; colour_by: the
+    # fact's key in `choice`, "" for a fact the map cannot colour by.
     colour: str = ""
     hidden: bool | None = None
     label: bool | None = None
+    # colour: every other line drawn faint.
+    fade: bool = False
 
 
 LINES = {
@@ -91,13 +99,23 @@ LINES = {
     "no_group": (
         "I can group the table by First seen, State, Traced by, Length or Proposed pipeline."
     ),
-    "no_colour": "I can colour a pipeline teal, slate, brown, pink, olive or navy.",
+    "no_colour_by": (
+        "I can colour the map by Owner, Operator, Diameter, First seen, Last seen, State, "
+        "Length, Pipeline or Traced by."
+    ),
     "no_pipeline": (
         "Nothing is attached, so I cannot tell which pipeline. Attach one, or name it."
     ),
 }
 
 _POLITE = r"(?:(?:please|now|then|and|ok(?:ay)?|so)[,\s]+|(?:can|could|would|will)\s+you\s+(?:please\s+)?)*"
+# A greeting before what the person tells the Agent to do ("HI there, can you filter
+# ..."): taken off before any command is read, so it opens nothing on its own and a
+# question that follows one stays a question.
+_GREETING = re.compile(
+    r"^(?:(?:hi|hello|hey)(?:\s+there)?|good\s+(?:morning|afternoon|evening))[,.!]*\s+",
+    re.IGNORECASE,
+)
 _OF_THE_SELECTION = (
     r"(?:of|from|among|in)\s+(?:these|those|them|the\s+selection|the\s+selected(?:\s+ones)?)"
 )
@@ -256,13 +274,77 @@ _CHOOSE_PIPELINE = re.compile(
     rf"^{_POLITE}(?:choose|pick(?!\s+out\b))\s+(?P<thing>.+?)(?:\s+in\s+the\s+(?:left\s+)?list)?[.!\s]*$",
     re.IGNORECASE,
 )
-COLOURS = ("teal", "slate", "brown", "pink", "olive", "navy")
-_COLOUR_WORDS = r"(?:teal|slate|brown|pink|olive|navy|red|orange|yellow|green|blue|purple|violet|grey|gray|black|white)"
+# The person's colour words, to the colour each is drawn in (KTD9; the owner,
+# 2026-12-14: draw the colour asked for). Blue is the deep blue, never the selection's.
+COLOURS: dict[str, MapColour] = {
+    "red": "red",
+    "green": "green",
+    "orange": "orange",
+    "purple": "purple",
+    "violet": "purple",
+    "yellow": "yellow",
+    "blue": "chart-2",
+    "deep blue": "chart-2",
+    "dark blue": "chart-2",
+    "navy": "chart-2",
+    "slate": "chart-3",
+    "grey": "chart-3",
+    "gray": "chart-3",
+    "light blue": "chart-4",
+    "sky blue": "chart-4",
+    "dark slate": "chart-5",
+    "dark grey": "chart-5",
+    "dark gray": "chart-5",
+    "black": "chart-5",
+}
+# No colour named, or one the map has no colour for: purple, apart from the map's
+# slate lines and the selection's blue.
+DEFAULT_COLOUR: MapColour = "purple"
+_COLOUR_WORDS = (
+    r"(?:deep\s+blue|dark\s+blue|light\s+blue|sky\s+blue|dark\s+slate|dark\s+gr[ae]y|teal|slate|"
+    r"brown|pink|olive|navy|red|orange|yellow|green|blue|purple|violet|grey|gray|black|white)"
+)
+# "can we", "let's", "I want to": a request, as much as "please".
+_WE = r"(?:(?:can|could)\s+(?:we|i)\s+|let'?s\s+|i\s+(?:want|would\s+like)\s+to\s+)?"
+_FADE = (
+    r"(?P<fade>\s*(?:,\s*)?(?:and\s+)?fade\s+(?:out\s+)?(?:the\s+rest|the\s+others|everything\s+else|"
+    r"every\s+other\s+line|all\s+the\s+other\s+lines|the\s+other\s+lines))?"
+)
 _COLOUR = re.compile(
-    rf"^{_POLITE}(?:colou?r|paint|draw)\s+(?P<thing>.+?)\s+(?:in\s+)?(?P<colour>{_COLOUR_WORDS})"
-    r"[.!\s]*$",
+    rf"^{_POLITE}{_WE}(?:colou?r|paint|draw|make|turn|show)\s+(?P<thing>.+?)\s+"
+    rf"(?:(?:in|to|as|with)\s+)?(?:the\s+colou?r\s+)?(?P<colour>{_COLOUR_WORDS})"
+    rf"(?:\s+(?:colou?r|on\s+the\s+map))?{_FADE}(?:\s+please)?[.!\s]*$",
     re.IGNORECASE,
 )
+# "Colour the Alder pipeline", "colour this in": a set with no colour named. Not
+# "highlight": that selects.
+_COLOUR_PLAIN = re.compile(
+    rf"^{_POLITE}{_WE}(?:colou?r(?:\s+in)?|paint)\s+(?P<thing>.+?){_FADE}"
+    r"(?:\s+please)?[.!\s]*$",
+    re.IGNORECASE,
+)
+# What a plain "colour ..." may not be about: the whole map is coloured by a fact.
+_WHOLE_MAP = re.compile(
+    r"^(?:the\s+|every\s+|all\s+(?:the\s+)?)?(?:map|lines?|network|sections|pipelines|everything)$",
+    re.IGNORECASE,
+)
+_COLOUR_BY = re.compile(
+    rf"^{_POLITE}{_WE}(?:colou?r|paint)\s+(?:in\s+)?(?:the\s+|every\s+|all\s+(?:the\s+)?)?"
+    r"(?:map|lines?|sections?|network|pipelines?)?\s*by\s+(?:their\s+|its\s+|the\s+)?"
+    r"(?P<fact>.+?)[.!\s]*$",
+    re.IGNORECASE,
+)
+# What the map may be coloured by, in the person's words, to the table's key for it.
+COLOUR_BY: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("owner", re.compile(r"^owners?$", re.IGNORECASE)),
+    ("operator", re.compile(r"^operators?$", re.IGNORECASE)),
+    ("size", re.compile(r"^(?:diameters?|sizes?|pipe\s+sizes?)$", re.IGNORECASE)),
+    ("last_seen", re.compile(r"^last\s+(?:seen|shown)$", re.IGNORECASE)),
+    ("pipeline", re.compile(r"^pipelines?$", re.IGNORECASE)),
+    *(group for group in GROUPS if group[0] != "proposed_pipeline"),
+)
+# The thing to colour, past "the" and "pipeline" on either side of its name.
+_PIPELINE_AFTER = re.compile(r"\s+(?:pipe)?line$", re.IGNORECASE)
 _UNLABEL = re.compile(
     rf"^{_POLITE}(?:hide|remove|drop|take\s+off)\s+(?:the\s+)?(?:labels?|names?)\s+(?:of|on|from|for)\s+"
     r"(?P<thing>.+?)[.!\s]*$",
@@ -300,11 +382,24 @@ def _read_view(said: str) -> Intent | None:
     if chosen:
         thing = chosen.group("thing")
         return Intent("choose", _thing(_A_PIPELINE.sub("", thing, count=1)), choice="pipeline")
+    by = _COLOUR_BY.match(said)
+    if by:
+        fact = by.group("fact").strip()
+        key = next((k for k, pattern in COLOUR_BY if pattern.match(fact)), "")
+        return Intent("colour_by", choice=key)
     colour = _COLOUR.match(said)
     if colour:
-        word = colour.group("colour").lower()
-        thing = _thing(_A_PIPELINE.sub("", colour.group("thing"), count=1))
-        return Intent("style", thing, colour=word if word in COLOURS else "")
+        word = " ".join(colour.group("colour").lower().split())
+        thing = colour.group("thing").strip()
+        if not _SELECTION.match(thing):
+            thing = _thing(_PIPELINE_AFTER.sub("", _A_PIPELINE.sub("", thing, count=1)))
+        return Intent("colour", thing, colour=word, fade=bool(colour.group("fade")))
+    plain = _COLOUR_PLAIN.match(said)
+    if plain and not _WHOLE_MAP.match(plain.group("thing").strip()):
+        thing = plain.group("thing").strip()
+        if not _SELECTION.match(thing):
+            thing = _thing(_PIPELINE_AFTER.sub("", _A_PIPELINE.sub("", thing, count=1)))
+        return Intent("colour", thing, colour="", fade=bool(plain.group("fade")))
     unlabel = _UNLABEL.match(said)
     if unlabel:
         return Intent(
@@ -331,7 +426,7 @@ def read_intent(words: str) -> Intent | None:
     """What the person told the Agent to do to the view, or None: a question, or
     anything code cannot place. Only the words that open the message count, so "how do
     I select several sections?" stays a question."""
-    said = " ".join(words.split())
+    said = _GREETING.sub("", " ".join(words.split()), count=1)
     look = _read_look(said)
     if look is not None:
         return look
@@ -489,7 +584,8 @@ def note_for(question: Question, intent: Intent | None) -> str:
                 else ""
             )
             + f", then answer with its result as usual. Code {made} from what "
-            "the tool found; never say you cannot."
+            "the tool found; never say you cannot. Where the words say where to look "
+            '("on the map", "on the screen"), that is not part of the rule.'
         )
     return ("\n\n" + "\n".join(lines)) if lines else ""
 
@@ -622,10 +718,8 @@ def group(intent: Intent) -> Statement:
 
 
 def style(question: Question, intent: Intent) -> Statement:
-    """Colour, hide or label one pipeline on the map, for Studio to do: no model, no
-    store. Only the part asked for changes."""
-    if intent.colour == "" and intent.hidden is None and intent.label is None:
-        return Statement(kind="refusal", text=LINES["no_colour"])
+    """Hide or label one pipeline on the map, for Studio to do: no model, no store. Only
+    the part asked for changes. Colour is `colour`'s."""
     pipeline = _pipeline_of(question)
     named = intent.place or None
     if named is None and pipeline is None:
@@ -633,16 +727,13 @@ def style(question: Question, intent: Intent) -> Statement:
     drawn = Style(
         pipeline_id=None if named else pipeline,
         named=named,
-        colour=next((c for c in COLOURS if c == intent.colour), None),
         hidden=intent.hidden,
         label=intent.label,
     )
     view = ViewChange(id=str(uuid4()), told=True, style=drawn)
     thing = f'"{named}"' if named else "the attached pipeline"
     does = (
-        f"colour {thing} {intent.colour}"
-        if intent.colour
-        else f"hide {thing}"
+        f"hide {thing}"
         if intent.hidden
         else f"show {thing} again"
         if intent.hidden is False
@@ -651,6 +742,41 @@ def style(question: Question, intent: Intent) -> Statement:
         else f"take the label off {thing}"
     )
     return Statement(kind="view_change", text=f"Told Studio to {does} on the map.", view=view)
+
+
+def colour(question: Question, intent: Intent) -> Statement:
+    """Colour the map, for this person and visit only, for Studio to do: no model, no
+    store (KTD9). By a fact: every line by its group. A set: the attached sections, the
+    attached pipeline, a pipeline the person named, or the selection, in one colour,
+    with every other line faint when they said so. Studio words the line and the
+    legend: only it knows what the screen shows."""
+    if intent.kind == "colour_by":
+        if not intent.choice:
+            return Statement(kind="refusal", text=LINES["no_colour_by"])
+        view = ViewChange(id=str(uuid4()), told=True, colour_by=ColourBy(fact=intent.choice))
+        said = f"Told Studio to colour the map by {intent.choice.replace('_', ' ')}."
+        return Statement(kind="view_change", text=said, view=view)
+    known = COLOURS.get(intent.colour)
+    drawn = ColourSet(
+        colour=known or DEFAULT_COLOUR,
+        fade_others=intent.fade,
+        asked=None if known or not intent.colour else intent.colour,
+    )
+    if _SELECTION.match(intent.place):
+        drawn.selection, thing = True, "the selection"
+    elif intent.place:
+        drawn.named, thing = intent.place, f'"{intent.place}"'
+    elif ids := [i.id for i in question.about if i.kind == "section" and i.id]:
+        drawn.section_ids, thing = list(dict.fromkeys(ids)), "the attached sections"
+    elif pipeline := _pipeline_of(question):
+        drawn.pipeline_id, thing = pipeline, "the attached pipeline"
+    else:
+        # "Colour these blue" with nothing attached: what is selected, as zoom reads it.
+        drawn.selection, thing = True, "the selection"
+    view = ViewChange(id=str(uuid4()), told=True, colour_set=drawn)
+    fade = ", every other line faint" if intent.fade else ""
+    said = f"Told Studio to colour {thing} {intent.colour or 'purple'} on the map{fade}."
+    return Statement(kind="view_change", text=said, view=view)
 
 
 def _pipeline_of(question: Question) -> str | None:

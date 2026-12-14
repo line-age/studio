@@ -51,6 +51,8 @@ export interface FilterWords {
   tracerName: (agentId: string) => string
   /** The network's size fact; natural gas's when not given. */
   size?: SizeFact | null
+  /** A pipeline's name by its id, for a filter row on Pipeline. */
+  pipelineName?: (pipelineId: string) => string
 }
 
 /**

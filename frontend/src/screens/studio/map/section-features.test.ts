@@ -70,4 +70,14 @@ describe("what the map is given to draw", () => {
     expect(drawn["s-1"]).toMatchObject({ color: "teal", label: "North line" })
     expect(drawn["s-3"]).toMatchObject({ color: "line", label: "" })
   })
+
+  it("draws a line faint when its look says so, as the chat's fade does", () => {
+    const drawn = byId(
+      draw({
+        look: (s) => ({ color: "line", label: "", faint: s.id !== "s-1" }),
+      })
+    )
+    expect(drawn["s-1"].faint).toBe(false)
+    expect(drawn["s-3"].faint).toBe(true)
+  })
 })

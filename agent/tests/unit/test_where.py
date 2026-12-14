@@ -37,7 +37,9 @@ def found(world, where, words="select those", **more):
     model = scripted([("find_sections", {"where": where, **more})], WORKED_OUT)
     graph = build_graph(store=store.client(), model=model)
     out = graph.invoke({"messages": [studio_message(words, {"words": words}, id="q1")]})
-    [statement] = Answer.model_validate(out["answer"]).statements
+    # A gap found (a fact unknown) brings its table after the change.
+    statement, *widgets = Answer.model_validate(out["answer"]).statements
+    assert all(w.kind == "widget" for w in widgets)
     code = {v: k for k, v in world["codes"].items()}
     view = statement.view
     return (
@@ -102,11 +104,12 @@ def test_a_section_with_no_owner_of_its_own_reads_its_pipelines(world):
         (where("name", "known"), "with a known name", ["s06", "s07", "s11", "s16"]),
         (where("diameter", "is", "20 in"), "whose diameter is 20 in", ["s02"]),
         (where("diameter", "at_least", "18 in"), "with a diameter of at least 18 in", ["s02"]),
-        (where("diameter", "at_most", "16 in"), "with a diameter of at most 16 in", ["s07"]),
+        # s07's sources disagree (16 in, then 20 in): it has no number to compare.
+        (where("diameter", "at_most", "20 in"), "with a diameter of at most 20 in", ["s02"]),
         (
-            where("diameter", "between", "10 in", "16 in"),
-            "with a diameter of 10 to 16 in",
-            ["s07"],
+            where("diameter", "between", "10 in", "20 in"),
+            "with a diameter of 10 to 20 in",
+            ["s02"],
         ),
         # Another unit is not converted: nothing is compared across units.
         (where("diameter", "at_least", "100 mm"), "with a diameter of at least 100 mm", []),
@@ -116,6 +119,23 @@ def test_each_comparison_finds_what_the_rows_hold_now(world, rules, rule, ids):
     said, got, _, _, _ = found(world, rules)
 
     assert (said, got) == (rule, ids)
+
+
+@pytest.mark.parametrize(
+    "rules",
+    [
+        where("diameter", "at_least", "13 in"),
+        where("diameter", "at_most", "16 in"),
+        where("diameter", "between", "10 in", "30 in"),
+        where("diameter", "is", "16 in"),
+    ],
+)
+def test_a_size_whose_sources_disagree_has_no_number_as_in_studios_filter(world, rules):
+    # s07 holds 16 in (written last) and 20 in: a section has one size for life, so
+    # they disagree, and Studio's filter (`numberOf`) gives it no number to compare.
+    _, ids, _, _, _ = found(world, rules)
+
+    assert "s07" not in ids
 
 
 def test_unknown_counts_the_pipelines_value_and_is_every_section_not_known(world):

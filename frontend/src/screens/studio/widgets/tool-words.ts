@@ -12,6 +12,10 @@ type Tool = {
   icon: IconName
   /** The working line while it runs, before any count is known. */
   running: string
+  /** What its done line says before its own details: "Counted from store". */
+  done: string
+  /** What it could not do, for a failed step: "Couldn't count. Nothing was changed." */
+  could: string
   /** The one word on its done line. */
   word: string
   leaves: ToolLeaves
@@ -27,6 +31,8 @@ export const TOOLS: Record<ToolKey, Tool> = {
     name: "Filter",
     icon: "filter",
     running: "Filtering sections",
+    done: "Filtered the sections",
+    could: "filter the sections",
     word: "Undo",
     leaves: "widget",
   },
@@ -34,6 +40,8 @@ export const TOOLS: Record<ToolKey, Tool> = {
     name: "Style",
     icon: "colour",
     running: "Colouring the map",
+    done: "Coloured the map",
+    could: "colour the map",
     word: "Undo",
     leaves: "widget",
   },
@@ -41,6 +49,8 @@ export const TOOLS: Record<ToolKey, Tool> = {
     name: "Column",
     icon: "column-add",
     running: "Working out a column",
+    done: "Added a column to the table",
+    could: "work out the column",
     word: "Undo",
     leaves: "line",
   },
@@ -48,6 +58,8 @@ export const TOOLS: Record<ToolKey, Tool> = {
     name: "Store",
     icon: "card",
     running: "Reading store",
+    done: "Read store",
+    could: "read store",
     word: "Show",
     leaves: "widget",
   },
@@ -55,6 +67,8 @@ export const TOOLS: Record<ToolKey, Tool> = {
     name: "Count",
     icon: "chart",
     running: "Counting",
+    done: "Counted from store",
+    could: "count",
     word: "Select",
     leaves: "chart",
   },
@@ -62,6 +76,8 @@ export const TOOLS: Record<ToolKey, Tool> = {
     name: "Places",
     icon: "pin",
     running: "Reading the places along the line",
+    done: "Found the places along the line",
+    could: "read the places along the line",
     word: "Show",
     leaves: "widget",
   },
@@ -69,6 +85,8 @@ export const TOOLS: Record<ToolKey, Tool> = {
     name: "Journals",
     icon: "journal",
     running: "Searching the journals",
+    done: "Searched the journals",
+    could: "search the journals",
     word: "Open",
     leaves: "widget",
   },
@@ -76,6 +94,8 @@ export const TOOLS: Record<ToolKey, Tool> = {
     name: "Web",
     icon: "search",
     running: "Searching the web",
+    done: "Searched the web",
+    could: "search the web",
     word: "Open",
     leaves: "findings",
   },
@@ -83,6 +103,8 @@ export const TOOLS: Record<ToolKey, Tool> = {
     name: "History",
     icon: "history",
     running: "Reading the changes",
+    done: "Read the changes",
+    could: "read the changes",
     word: "Show",
     leaves: "widget",
   },
@@ -91,6 +113,8 @@ export const TOOLS: Record<ToolKey, Tool> = {
     name: "Help",
     icon: "help",
     running: "Reading Help",
+    done: "Read Help",
+    could: "read Help",
     word: "Open",
     leaves: "steps",
   },
@@ -99,6 +123,8 @@ export const TOOLS: Record<ToolKey, Tool> = {
     name: "Map",
     icon: "focus",
     running: "Moving the map",
+    done: "Moved the map",
+    could: "move the map",
     word: "Show again",
     leaves: "line",
   },
@@ -108,4 +134,10 @@ export const TOOLS: Record<ToolKey, Tool> = {
 export function runningWords(tool: ToolKey, progress?: string): string {
   const { running } = TOOLS[tool]
   return progress ? `${running} · ${progress}` : running
+}
+
+/** A finished tool's line: what it did, or that it could not and nothing changed. */
+export function finishedWords(tool: ToolKey, failed = false): string {
+  const { done, could } = TOOLS[tool]
+  return failed ? `Couldn't ${could}. Nothing was changed.` : done
 }
