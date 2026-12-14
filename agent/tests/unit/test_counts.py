@@ -21,7 +21,7 @@ def world():
 
 
 def count(world, **args):
-    tool = bound_tools(FakeStore(world).client())[-1]
+    tool = next(t for t in bound_tools(FakeStore(world).client()) if t.name == "count_sections")
     assert tool.name == "count_sections"
     content, artifact = tool.func(**args)
     return content, artifact
@@ -261,7 +261,7 @@ def test_gaps_unnamed_still_come_as_their_table(world):
 def test_gaps_told_to_be_selected_are_selected_and_come_with_their_table(world):
     said = ask(
         world,
-        [("find_sections", {"lacking": "owner"})],
+        [("find_sections", {"lacking": "owner", "then": "select"})],
         [],
         words="Select the sections with no owner",
     )
@@ -365,21 +365,27 @@ def test_bars_stand_upright_when_every_name_is_short_and_lie_down_when_one_is_lo
 # What comes under a change the person told Studio to make ---------------------------------
 
 OWNED = {"where": [{"attribute": "owner", "comparison": "is", "value": "Example Pipe Line Co."}]}
-ON_THE_WAY = [
-    [("count_sections", {"by": "name"})],
-    [("find_sections", {"diameter": "20 in"})],
-    [("find_sections", OWNED)],
-]
+
+
+def on_the_way(then):
+    """Two searches on the way, then the one the person's words told: its `then`."""
+    return [
+        [("count_sections", {"by": "name"})],
+        [("find_sections", {"diameter": "20 in"})],
+        [("find_sections", {**OWNED, "then": then})],
+    ]
 
 
 def test_told_to_filter_the_filter_is_the_whole_answer_with_no_widget_from_the_way(world):
-    said = ask(world, ON_THE_WAY, [], words="Filter the table to Example Pipe Line Co.")
+    said = ask(world, on_the_way("filter"), [], words="Filter the table to Example Pipe Line Co.")
     [change] = said.statements
     assert change.kind == "view_change" and change.view is not None and change.view.told
 
 
 def test_told_to_select_only_the_table_of_the_search_that_made_the_set_comes(world):
-    said = ask(world, ON_THE_WAY, [], words="Select the sections owned by Example Pipe Line Co.")
+    said = ask(
+        world, on_the_way("select"), [], words="Select the sections owned by Example Pipe Line Co."
+    )
     assert [s.kind for s in said.statements] == ["view_change", "widget"]
     change, table = said.statements
     assert table.widget is not None and table.widget.title == "Owned by Example Pipe Line Co."

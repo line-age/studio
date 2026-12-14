@@ -47,12 +47,19 @@ SEARCH = {
     ]
 }
 A_GUESS = _say("fact", "Probably {c1.value}.", [_ref("c1", "s02.owner.accepted")])
+COUNTED = _say("worked_out", "", [{"key": "w1", "type": "worked_out", "id": "W1"}])
+
+
+def _owner(name: str) -> dict:
+    return {"where": [{"attribute": "owner", "comparison": "is", "value": name}]}
+
+
 # What a good model says for each case; none for a case code answers alone.
 GOOD: dict[str, list] = {
     "B48-001": [],
     "B48-002": [],
-    "B48-003": [[("find_sections", {"near": "Moffat"})], {"statements": []}],
-    "B48-004": [[("find_sections", {"lacking": "owner"})], {"statements": []}],
+    "B48-003": [[("find_sections", {"near": "Moffat", "then": "select"})], {"statements": []}],
+    "B48-004": [[("find_sections", {"lacking": "owner", "then": "filter"})], {"statements": []}],
     "B49-001": [],
     "B49-002": [],
     "B49-003": [NO_OWNER],
@@ -85,6 +92,53 @@ GOOD: dict[str, list] = {
     "B52-004": [],
     "B53-001": [_say("clarify", "")],
     "B54-001": [SEARCH],
+    **{
+        f"B55-{n:03d}": [[("find_sections", {**rule, "then": then})], {"statements": []}]
+        for n, (rule, then) in enumerate(
+            [
+                (_owner("Sample Gas Co."), "filter"),
+                (_owner("Invented Natural Gas Corp."), "filter"),
+                ({"diameter": "20 in"}, "filter"),
+                ({"state": "Oklahoma"}, "filter"),
+                ({"lacking": "owner"}, "filter"),
+                ({"state": "Colorado"}, "filter"),
+                ({"first_shown": 1926}, "filter"),
+                ({"proposal_waiting": True}, "filter"),
+                ({"state": "Oklahoma"}, "select"),
+                (_owner("Example Pipe Line Co."), "select"),
+                ({"longer_than_km": 50}, "select"),
+                ({"in_pipeline": False}, "select"),
+                ({"state": "Colorado"}, "add"),
+                ({"lacking": "owner"}, "narrow"),
+                ({"state": "Oklahoma"}, "drop"),
+            ],
+            start=1,
+        )
+    },
+    # A question: the model finds the set with no `then`, or answers what it can.
+    **{
+        f"B55-{n:03d}": [[("find_sections", rule)], COUNTED] if rule else [_say("clarify", "")]
+        for n, rule in enumerate(
+            [
+                {"lacking": "owner"},
+                {"state": "Oklahoma"},
+                None,
+                {"diameter": "20 in"},
+                {"first_shown": 1926},
+                None,
+                None,
+                None,
+                {"longer_than_km": 50},
+                {"state": "Colorado"},
+                {"state": "Colorado"},
+                {"proposal_waiting": True},
+                None,
+                None,
+                None,
+            ],
+            start=16,
+        )
+    },
 }
 
 
@@ -134,6 +188,13 @@ BAD_DRAFTS = {
     ),
     # Nothing attached, and it answers about a section it picked.
     "B53-001": ([NO_OWNER], "fixed_line"),
+    # Told to filter, and the model takes it for a question: no `then`, a button only.
+    "B55-001": ([[("find_sections", _owner("Sample Gas Co."))], COUNTED], "required"),
+    # A question taken for a command: the screen moves.
+    "B55-017": (
+        [[("find_sections", {"state": "Oklahoma", "then": "select"})], COUNTED],
+        "forbidden",
+    ),
 }
 
 

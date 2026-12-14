@@ -295,6 +295,19 @@ export const viewChange = z.object({
   rule: z.string().default(""),
   /** The Agent's list was cut off: the set may be incomplete. */
   cut_short: z.boolean().default(false),
+  /**
+   * False: the settings came straight from the model, with no set found to
+   * check them against (plan 2026-12-14-002, U3). Absent or true for
+   * every answer that found its set.
+   */
+  found: z.boolean().optional(),
+  /**
+   * The network the question was asked on (its key, "gas"), set by the
+   * Agent's code from the question. Studio makes the change only while it
+   * shows that network. None in a thread from before (plan 2026-12-14-002,
+   * C8): made as it always was.
+   */
+  network: z.string().nullable().optional(),
   /** Nothing found by several rules together: each rule alone. */
   parts: z
     .array(z.object({ words: z.string(), section_ids: z.array(z.string()) }))

@@ -423,8 +423,9 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
         # Deciding what a tool proposed is a person's, in the inbox (R12).
         line = Statement(kind="refusal", text=change_flow.LINES["person_decides"])
         return finish(Answer(statements=[line]), message, [], seen)
-    # What the person told the Agent to do to the view, read before a change to the
-    # data is refused: "add the sections in no pipeline" selects, and changes nothing.
+    # What code reads of the view with no model (clear, zoom, open, colour, group,
+    # choose, style), before a change to the data is refused. Select and filter are the
+    # model's (find_sections' `then`).
     intent = view_flow.read_intent(question.words)
     if intent is not None and intent.kind == "zoom":
         return _zoom(deps, question, intent.place, message, seen)
@@ -443,9 +444,8 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
             else view_flow.colour(question, intent)
         )
         return finish(Answer(statements=[statement]), message, [], seen)
-    if intent is None and (
-        change_flow.sounds_like_a_change(question.words)
-        or view_flow.changes_the_data(question.words)
+    if change_flow.sounds_like_a_change(question.words) or view_flow.changes_the_data(
+        question.words
     ):
         # A change code could not read: a fixed line, never a wrong card (R9).
         line = Statement(kind="refusal", text=change_flow.LINES["cannot_read"])
@@ -509,7 +509,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
     shown = {"id": steering, "name": names.get(steering, "a section")} if steering else None
     prompt = (
         _prompt(question, shown, carried=bool(carried))
-        + view_flow.note_for(question, intent)
+        + view_flow.note_for(question)
         + (cite_flow.so_far(cite_state, names) if cite is not None else "")
         + _history(state["messages"], message)
         + _earlier(earlier)
@@ -559,15 +559,22 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
             answer_ = Answer(statements=[Statement(kind="failure", text=FIXED_LINES["not_found"])])
             return finish(answer_, message, tools, seen, steps=steps)
 
-        found = view_flow.latest_found(artifacts)
-        if intent is not None and found is not None:
-            # Told to, and a rule found the set: the change is the whole answer, and
-            # Studio words it. The model's sentence about the set is not needed.
+        filtered = view_flow.filters_set(run_artifacts)
+        if filtered is not None:
+            # The filters named straight from the catalogue: the whole answer, nothing
+            # read (set_filters); the loop ended there (told_ends_the_loop).
             steps.reads(run_artifacts, set())
-            change = view_flow.change_of(found, intent)
-            if change is not None:  # never None when told to
-                told = [change, *_widget_of_the_set(intent.kind, artifacts)]
-                return finish(Answer(statements=told), message, tools, seen, blocked, steps)
+            return finish(Answer(statements=[filtered]), message, tools, seen, blocked, steps)
+        found = view_flow.latest_found(artifacts)
+        told_to = view_flow.told_by(artifacts)
+        if told_to is not None and found is not None:
+            # Told to (the model read it from the words, as find_sections' `then`), and
+            # a rule found the set: the change is the whole answer, and Studio words it.
+            # The loop ended at the set (told_ends_the_loop): no sentence was written.
+            steps.reads(run_artifacts, set())
+            change = view_flow.told_change(found, told_to)
+            told = [change, *_widget_of_the_set(told_to.kind, artifacts)]
+            return finish(Answer(statements=told), message, tools, seen, blocked, steps)
 
         steps.start("Checking the answer")
         draft = result.get("structured_response")
@@ -619,16 +626,6 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
             rendered = say_once(rendered)
             # What can be done next, as buttons; nothing spends until one is pressed.
             rendered, ways = next_steps.add_ways(rendered, read)
-            if intent is not None:
-                # Told to select, and no rule found a set: nothing is selected (R5).
-                rendered.statements.append(
-                    Statement(
-                        kind="refusal",
-                        text=view_flow.LINES[
-                            "no_rule_filter" if intent.kind == "filter" else "no_rule"
-                        ],
-                    )
-                )
             drawn = widgets_named(draft, artifacts)
             cards, card_ways = section_cards(question.words, question.network, artifacts)
             ways = {**ways, **card_ways}
@@ -637,10 +634,9 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
             # A widget with its own Select takes the set: no second button for it.
             selects = any(w.widget and w.widget.sets for w in drawn)
             if (
-                intent is None
-                and found is not None
+                found is not None
                 and not selects
-                and (change := view_flow.change_of(found, None, to_read(question)))
+                and (change := view_flow.offered_change(found, to_read(question)))
             ):
                 # Asked: the same set as a button. Nothing moves until it is pressed.
                 rendered.statements.append(change)

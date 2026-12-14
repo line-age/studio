@@ -367,3 +367,33 @@ def test_the_readmes_table_counts_the_cases_under_each_scenario():
     rows = re.findall(r"^\| (\d+) \|.*\| (\d+) \|$", readme, re.MULTILINE)
     counted = Counter(case.scenario for case in load())
     assert {int(n): int(count) for n, count in rows} == {n: counted[n] for n in SCENARIOS}
+
+
+# A screen command however it is phrased (B55, plan 2026-12-14-002) ---------------------
+
+
+def _view_answer(told, **view):
+    return {
+        "checked": True,
+        "statements": [
+            {
+                "kind": "view_change",
+                "text": "Found 1 section, for Studio.",
+                "view": {"id": "v1", "told": told, "section_ids": ["x"], **view},
+            }
+        ],
+    }
+
+
+def test_a_told_filter_passes_a_command_case_and_a_selection_does_not(world):
+    filtered = passes("B55-001", world, _view_answer(True, filter="set"), tools=["find_sections"])
+    selected = passes("B55-001", world, _view_answer(True, select="replace"))
+    assert filtered["required"]["score"] and filtered["forbidden"]["score"], filtered
+    assert "not told to filter" in selected["required"]["comment"]
+
+
+def test_a_question_that_moves_the_screen_fails_and_its_button_does_not(world):
+    moved = passes("B55-016", world, _view_answer(True, select="replace"))
+    button = passes("B55-016", world, _view_answer(False, select="replace"))
+    assert "a question moved the screen" in moved["forbidden"]["comment"]
+    assert button["forbidden"]["score"], button

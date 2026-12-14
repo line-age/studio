@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from src.answer.render import feature_name
 from src.answer.schemas import WorkedOut
+from src.clients import screen_commands
 from src.clients.store_client import objects_in
 from src.clients.value_rules import RULES, RuleError, read_typed
 from src.json_types import Json
@@ -137,6 +138,11 @@ class Setting:
     comparison: str | None = None
     values: tuple[str, ...] = ()
     kept: str | None = None
+
+    def __post_init__(self) -> None:
+        # Only a filter of the catalogue (contract/screen-commands.json) is ever named.
+        if self.filter is not None:
+            screen_commands.a_filter(self.filter)
 
 
 @dataclass(frozen=True)

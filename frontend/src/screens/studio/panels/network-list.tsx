@@ -114,11 +114,17 @@ export function NetworkList() {
       event.preventDefault()
       show("list")
       setSearching(true)
-      requestAnimationFrame(() => searchRef.current?.focus())
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [show])
+
+  // The cursor goes in the search box once it is drawn, however it opened:
+  // in the commit that draws it, never a frame later, which a key or a click
+  // right after could beat.
+  useEffect(() => {
+    if (searching) searchRef.current?.focus()
+  }, [searching])
 
   const unplaced = useMemo(
     () => network.sections.filter((s) => !isPlaced(s)).length,
@@ -156,8 +162,7 @@ export function NetworkList() {
           onClick={() => {
             const next = !searching
             setSearching(next)
-            if (next) requestAnimationFrame(() => searchRef.current?.focus())
-            else setQuery("")
+            if (!next) setQuery("")
           }}
         >
           <Icon name="search" className="size-4" />

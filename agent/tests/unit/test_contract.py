@@ -314,3 +314,29 @@ def test_an_unknown_with_a_value_proposed_says_it_is_not_decided():
         "The diameter of Sampletown lateral is not decided yet."
     )
     assert unknown_line(None, proposed=True) == "No source says."
+
+
+# What the chat may set on the screen (contract/screen-commands.json) --------------------
+
+
+def test_studio_reads_the_same_screen_commands_as_the_agent():
+    studio = ROOT.parent / "frontend" / "src" / "data" / "screen-commands.json"
+    assert json.loads(studio.read_text()) == json.loads(
+        (CONTRACT / "screen-commands.json").read_text()
+    ), "frontend/src/data/screen-commands.json is stale: copy contract/screen-commands.json"
+
+
+def test_the_answer_names_only_the_catalogues_filters():
+    from src.clients.screen_commands import FILTERS
+
+    schema = json.loads((CONTRACT / "answer.schema.json").read_text())
+    [named, _] = schema["$defs"]["Setting"]["properties"]["filter"]["anyOf"]
+    assert named["enum"] == list(FILTERS)
+
+
+def test_a_filter_of_another_network_says_which_it_is_for():
+    from src.clients.screen_commands import FILTERS
+    from src.clients.value_rules import RULES
+
+    # The size filter is the gas networks' size fact; another network has its own.
+    assert FILTERS["diameter"]["networks"] == RULES["diameter"]["networks"]

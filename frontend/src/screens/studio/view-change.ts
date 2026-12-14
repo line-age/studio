@@ -15,6 +15,7 @@ import {
   type SectionCriteria,
 } from "@/data/derive"
 import type { Edition, Network, Section } from "@/data/schema"
+import { isScreenFilter } from "@/data/screen-commands"
 
 import {
   ALL_OFF,
@@ -288,6 +289,46 @@ interface FilterPlan {
   none: string[]
 }
 
+/**
+ * What each filter of the chat's catalogue (`data/screen-commands.json`) sets
+ * on this screen, from one part of a rule; null when the part's value is not
+ * one the filter can take. One entry per key of the catalogue, no more: a test
+ * holds the two equal.
+ */
+export const SETS_FILTER: Record<
+  string,
+  (
+    setting: ViewSetting,
+    editions: readonly Edition[]
+  ) => Partial<FilterState> | null
+> = {
+  state: ({ value }) => (value ? { states: [value] } : null),
+  first_shown: ({ low, high }, editions) => {
+    const ids = editions
+      .filter(
+        (edition) =>
+          (low == null || edition.year >= low) &&
+          (high == null || edition.year <= high)
+      )
+      .map((edition) => edition.id)
+    // No edition of those years: the filter has nothing to tick.
+    return ids.length > 0 ? { firstSeenEditions: ids } : null
+  },
+  pipeline: ({ value }) => (value === "none" ? { scope: "unplaced" } : null),
+  lacking: ({ value }) =>
+    value && ATTRIBUTE_LABEL[value]
+      ? { unknownIn: [ATTRIBUTE_LABEL[value]] }
+      : null,
+  proposal_waiting: () => ({ needsDecisionOnly: true }),
+  diameter: ({ value }) => (value ? { diameters: [value] } : null),
+  proposed_end: () => ({ proposedEnd: [...PROPOSED_ENDS] }),
+  length: ({ low, high }) => ({
+    ...(low != null ? { lengthFrom: low } : {}),
+    ...(high != null ? { lengthTo: high } : {}),
+  }),
+  company: ({ value }) => (value ? { companies: [value] } : null),
+}
+
 /** Each part of a rule as the state its filter takes. */
 export function planFilters(
   settings: readonly ViewSetting[],
@@ -297,7 +338,7 @@ export function planFilters(
   const none: string[] = []
   const rows: FilterRow[] = []
   for (const setting of settings) {
-    const { words, filter, value, low, high } = setting
+    const { words, filter, low, high } = setting
     // Version 4: the setting carries the row it means; it lands as one.
     if (setting.fact && setting.comparison && !setting.kept) {
       rows.push({
@@ -311,32 +352,77 @@ export function planFilters(
       })
       continue
     }
-    if (filter === "state" && value) set.states = [value]
-    else if (filter === "pipeline" && value === "none") set.scope = "unplaced"
-    else if (filter === "proposal_waiting") set.needsDecisionOnly = true
-    else if (filter === "diameter" && value) set.diameters = [value]
-    else if (filter === "company" && value) set.companies = [value]
-    else if (filter === "proposed_end") set.proposedEnd = [...PROPOSED_ENDS]
-    else if (filter === "lacking" && value && ATTRIBUTE_LABEL[value])
-      set.unknownIn = [ATTRIBUTE_LABEL[value]]
-    else if (filter === "length") {
-      if (low != null) set.lengthFrom = low
-      if (high != null) set.lengthTo = high
-    } else if (filter === "first_shown") {
-      const ids = editions
-        .filter(
-          (edition) =>
-            (low == null || edition.year >= low) &&
-            (high == null || edition.year <= high)
-        )
-        .map((edition) => edition.id)
-      // No edition of those years: the filter has nothing to tick.
-      if (ids.length > 0) set.firstSeenEditions = ids
-      else none.push(words)
-    } else none.push(words)
+    const made = isScreenFilter(filter)
+      ? SETS_FILTER[filter]?.(setting, editions)
+      : null
+    if (made) Object.assign(set, made)
+    else none.push(words)
   }
   if (rows.length > 0) set.rows = rows
   return { set, none }
+}
+
+const nameKey = (words: string) =>
+  words
+    .trim()
+    .replace(/^the\s+/i, "")
+    .replace(/\s+/g, " ")
+    .toLocaleLowerCase()
+
+const escaped = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+/**
+ * The company names Studio holds that a person's words name, as whole
+ * names: one that is the words, else every one the words are whole words
+ * of ("Alder" names "Alder Gas Co.", never "Alderton Fuel").
+ */
+export function companiesNamed(
+  words: string,
+  held: readonly string[]
+): string[] {
+  const wanted = nameKey(words)
+  if (wanted === "") return []
+  const exact = held.filter((name) => nameKey(name) === wanted)
+  if (exact.length > 0) return exact
+  const within = new RegExp(
+    `(^|[^\\p{L}\\p{N}])${escaped(wanted)}($|[^\\p{L}\\p{N}])`,
+    "u"
+  )
+  return held.filter((name) => within.test(nameKey(name)))
+}
+
+/**
+ * The plan with each company it sets put as the one name Studio holds for
+ * the person's words; when the words name several, or none, the line that
+ * says so and nothing set. The Company filter matches whole names only.
+ */
+export function matchCompanies(
+  plan: FilterPlan,
+  held: readonly string[]
+): { plan: FilterPlan; refused: string | null } {
+  const asked = plan.set.companies
+  if (!asked || asked.length === 0) return { plan, refused: null }
+  const named: string[] = []
+  for (const words of asked) {
+    const fits = companiesNamed(words, held)
+    // Owner to word: the two lines below are placeholders until the owner
+    // words them (plan 2026-12-14-002, open question 3).
+    if (fits.length === 0)
+      return {
+        plan,
+        refused: `No filter was set: no company here is called ${words}.`,
+      }
+    if (fits.length > 1)
+      return {
+        plan,
+        refused: `No filter was set: ${words} could be ${fits.length} companies here (${fits.join(", ")}). Say which one.`,
+      }
+    named.push(fits[0])
+  }
+  return {
+    plan: { ...plan, set: { ...plan.set, companies: named } },
+    refused: null,
+  }
 }
 
 /** The filters a plan sets, as entries of the filters' table. */
@@ -397,7 +483,7 @@ export function leavesAlone(
  * the rule found, they do not mean the same, and none is set.
  */
 export function filtersRefused(
-  change: Pick<ViewChange, "settings" | "section_ids" | "cut_short">,
+  change: Pick<ViewChange, "settings" | "section_ids" | "cut_short" | "found">,
   plan: FilterPlan,
   alone: readonly Section[],
   exists: (id: string) => boolean
@@ -406,6 +492,9 @@ export function filtersRefused(
     return "No filter was set: the rule names nothing to filter by."
   if (plan.none.length > 0)
     return `No filter was set. There is no filter for: ${plan.none.join("; ")}.`
+  // Settings the model named with no set found: nothing to check them
+  // against, and only the catalogue's filters got this far (U3).
+  if (change.found === false) return null
   // A list cut off cannot be checked against, so nothing is set (R47).
   if (change.cut_short)
     return "No filter was set: the list of what the rule found was cut short, so the filters could not be checked against it."

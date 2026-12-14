@@ -1,12 +1,12 @@
 """A change to the view asked for in words: what the screen shows, never the data.
 
-Code, never the model, reads what the person told the Agent to do (select, add, narrow,
-take away, filter, clear the filters, move the map). The model only picks the rule, by calling find_sections; the
-set that tool found becomes a `view_change` for Studio to make as a click would. A
-question is never a command: it gets the same set as a button under its answer. Words
-code cannot place default to a question, so nothing on the screen moves by a guess.
-Studio words the line the person reads, with its own counts: only it knows which
-sections the screen shows.
+The model reads what the person told the screen to do with a set (filter, select, add,
+narrow, take away), however it is put, and says so as find_sections' `then`; the set
+that tool found becomes a `view_change` for Studio to make as a click would. A question
+has no `then`: it gets the same set as a button under its answer. Code reads, with no
+model, what needs none: clear the filters, move the map, open a thing, colour, group,
+choose, hide or label. Studio words the line the person reads, with its own counts:
+only it knows which sections the screen shows.
 """
 
 import re
@@ -75,18 +75,6 @@ class Intent:
 
 
 LINES = {
-    # Told to select, and no rule found a set (R5).
-    "no_rule": (
-        "Nothing was selected. I can select sections only by a rule I can check: where "
-        "they are, the map that first shows them, a pipeline or none, a fact not known "
-        "yet, a proposal waiting, a diameter, an end, a length, near a town."
-    ),
-    # Told to filter, and no rule found a set.
-    "no_rule_filter": (
-        "No filter was set. I can filter only by a rule I can check and Studio has a "
-        "filter for: a state, the map that first shows them, no pipeline, a fact not "
-        "known yet, a proposal waiting, a diameter, a proposed end, a length."
-    ),
     # Told to open "this", and nothing is attached.
     "no_thing": (
         "Nothing is attached, so I cannot tell which one. Attach a section, or name it by its code."
@@ -116,36 +104,6 @@ _GREETING = re.compile(
     r"^(?:(?:hi|hello|hey)(?:\s+there)?|good\s+(?:morning|afternoon|evening))[,.!]*\s+",
     re.IGNORECASE,
 )
-_OF_THE_SELECTION = (
-    r"(?:of|from|among|in)\s+(?:these|those|them|the\s+selection|the\s+selected(?:\s+ones)?)"
-)
-_VERBS: tuple[tuple[Kind, re.Pattern[str]], ...] = (
-    (
-        "narrow",
-        re.compile(
-            rf"^{_POLITE}(?:{_OF_THE_SELECTION}\b|narrow\b|keep\s+only\b|only\s+keep\b|"
-            rf"(?:select|highlight)\s+only\b.*\b{_OF_THE_SELECTION}\b)",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "drop",
-        re.compile(
-            rf"^{_POLITE}(?:drop|deselect|unselect|untick|exclude|leave\s+out|take\s+away|"
-            r"take\s+out|remove)\b",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "add",
-        re.compile(
-            rf"^{_POLITE}(?:also\s+(?:add|select|highlight|include)\b|add\b|include\b|"
-            r"(?:select|highlight)\b.*\b(?:too|as\s+well)[.!]*$)",
-            re.IGNORECASE,
-        ),
-    ),
-    ("replace", re.compile(rf"^{_POLITE}(?:select|highlight|tick|pick\s+out)\b", re.IGNORECASE)),
-)
 # Adding or taking away that changes the data, never the selection: a section to or
 # from a pipeline by any name ("to a new pipeline", "in Example Gas", "from Example
 # Gas"), or a fact or a note of a section ("add a note to S-0142", "remove the owner").
@@ -159,7 +117,9 @@ _A_RULE = (
     + r")[.!?,\s]*(?:$|(?:and|or|too|as\s+well|please)\b)"
 )
 _DATA_CHANGE = re.compile(
-    r"\b(?:to|into|onto)\s+(?:[\w'.&-]+\s+){0,4}(?:pipe)?line\b|\bto\s+it\b|"
+    # "Line" in a company's name ("to Example Pipe Line Co.") is not a pipeline.
+    r"\b(?:to|into|onto)\s+(?:[\w'.&-]+\s+){0,4}(?:pipe)?line\b"
+    r"(?!\s+(?:co|company|corp|corporation|inc)\b)|\bto\s+it\b|"
     rf"^{_POLITE}(?:also\s+)?(?:add|include|put)\s+(?:these|those|them|this|it|{_SECTION_CODES})"
     rf"\s+(?:to|into|in)\s+(?!{_SELECTION_WORDS}|{_A_RULE})|"
     rf"^{_POLITE}(?:drop|remove|take\s+out|take\s+away|exclude)\b.*\bfrom\s+(?!{_SELECTION_WORDS})|"
@@ -179,7 +139,6 @@ def changes_the_data(words: str) -> bool:
 # Only every filter at once is cleared here: "remove the filter on state" is not this.
 # "Filter" and "show only" set the Filters panel and leave the selection (R46). "Show
 # me" stays a question: it gets a button.
-_FILTER = re.compile(rf"^{_POLITE}(?:filter\b|show\s+only\b|only\s+show\b)", re.IGNORECASE)
 _CLEAR = re.compile(
     rf"^{_POLITE}(?:clear|reset|remove|drop|turn\s+off|take\s+off)\s+(?:all\s+)?"
     r"(?:(?:of\s+)?(?:the|my|these|those)\s+)?(?:all\s+)?filters?[.!?\s]*$",
@@ -355,7 +314,9 @@ _LABEL = re.compile(
     re.IGNORECASE,
 )
 _HIDE = re.compile(
-    rf"^{_POLITE}hide\s+(?P<thing>.+?)(?:\s+on\s+the\s+map|\s+from\s+the\s+map)?[.!\s]*$",
+    # "Hide everything except ..." keeps a set: a filter, the model's to read.
+    rf"^{_POLITE}hide\s+(?!(?:everything|every\s+\w+|all)\b)"
+    r"(?P<thing>.+?)(?:\s+on\s+the\s+map|\s+from\s+the\s+map)?[.!\s]*$",
     re.IGNORECASE,
 )
 _UNHIDE = re.compile(
@@ -438,16 +399,6 @@ def read_intent(words: str) -> Intent | None:
         return Intent("zoom", zoom.group("place").strip().strip("\"'"))
     if _CLEAR.match(said):
         return Intent("clear")
-    if _FILTER.match(said):
-        return Intent("filter")
-    for kind, pattern in _VERBS:
-        if pattern.search(said):
-            if kind in ("add", "drop") and changes_the_data(said):
-                return None
-            if kind == "drop" and re.search(r"\bfilters?\b", said, re.IGNORECASE):
-                # "Remove the filter on state" is about the Filters panel: the model's.
-                return None
-            return Intent(kind)
     return None
 
 
@@ -557,37 +508,53 @@ def _the_view(question: Question) -> str:
     return " ".join(out)
 
 
-def note_for(question: Question, intent: Intent | None) -> str:
-    """What the model is told about the selection, so "these" has a meaning and a
-    command is answered by finding the set. Counts and code's own words only."""
+def note_for(question: Question) -> str:
+    """What the model is told about the selection, so "these" has a meaning and "of
+    these, only" can be done. Counts and code's own words only."""
     view = question.view
-    lines: list[str] = []
-    if view is not None and view.selected:
-        by = f", selected by the rule: {view.selected_by}" if view.selected_by else ""
-        lines.append(
-            f'On the screen, {view.selected} sections are selected{by}. "These" and '
-            '"of these" mean them. You cannot read them; Studio holds them.'
-        )
-    if intent is not None:
-        does = (
-            "filter the screen to some sections"
-            if intent.kind == "filter"
-            else "change which sections are selected"
-        )
-        made = "sets the filters" if intent.kind == "filter" else "makes the selection"
-        lines.append(
-            f"The person is telling you to {does}. Call "
-            "find_sections once, with the rule their words give"
-            + (
-                " (only the new rule: Studio takes it to the selection)"
-                if intent.kind in ("add", "narrow", "drop")
-                else ""
-            )
-            + f", then answer with its result as usual. Code {made} from what "
-            "the tool found; never say you cannot. Where the words say where to look "
-            '("on the map", "on the screen"), that is not part of the rule.'
-        )
-    return ("\n\n" + "\n".join(lines)) if lines else ""
+    if view is None or not view.selected:
+        return ""
+    by = f", selected by the rule: {view.selected_by}" if view.selected_by else ""
+    return (
+        f'\n\nOn the screen, {view.selected} sections are selected{by}. "These" and '
+        '"of these" mean them. You cannot read them; Studio holds them.'
+    )
+
+
+# find_sections' `then`, as the kind of change it tells the screen to make.
+_TOLD: dict[str, Kind] = {
+    "filter": "filter",
+    "select": "replace",
+    "add": "add",
+    "narrow": "narrow",
+    "drop": "drop",
+}
+
+
+def told_by(artifacts: list[Json]) -> Intent | None:
+    """What the person told the screen to do with the set the last find_sections
+    found, as the model read it from their words (its `then`); None for a question."""
+    made = next((a for a in reversed(artifacts) if a.get("found")), None)
+    then = made.get("then") if made is not None else None
+    kind = _TOLD.get(then) if isinstance(then, str) else None
+    return Intent(kind) if kind is not None else None
+
+
+def filters_set(artifacts: list[Json]) -> Statement | None:
+    """The filters set_filters named, as the change Studio makes: told to, with no
+    found set (`found` false); None when it was not called, or refused."""
+    made = next((a["set_filters"] for a in reversed(artifacts) if a.get("set_filters")), None)
+    if made is None:
+        return None
+    view = ViewChange(
+        id=str(uuid4()),
+        told=True,
+        rule=made["rule"],
+        filter="set",
+        settings=[_setting(p) for p in objects_in(made, "settings")],
+        found=False,
+    )
+    return Statement(kind="view_change", text=_said(view), view=view)
 
 
 def latest_found(artifacts: list[Json]) -> Json | None:
@@ -595,33 +562,33 @@ def latest_found(artifacts: list[Json]) -> Json | None:
     return next((a["found"] for a in reversed(artifacts) if a.get("found")), None)
 
 
-def change_of(
-    found: Json, intent: Intent | None, attached: list[str] | None = None
-) -> Statement | None:
-    """The view change for a found set. Told to: for Studio to make at once. Asked: a
-    button, and only for a set worth selecting: one that holds something beyond what is
+def told_change(found: Json, intent: Intent) -> Statement:
+    """The view change the person told the screen to make with a found set, for Studio
+    to make at once; each rule alone goes too, when together they found nothing."""
+    return _change(found, intent.kind, objects_in(found, "parts"), told=True)
+
+
+def offered_change(found: Json, attached: list[str]) -> Statement | None:
+    """Asked: the found set as a button, only when it holds something beyond what is
     attached. A search the model ran on its way to an answer, which found nothing or only
-    the attached thing, offers nothing, and each rule alone is offered only when told to
-    (seen live, 2026-12-06: "which pipeline might this belong to?" gained "In a pipeline:
-    select 9")."""
-    ids: list[str] = found["ids"]
-    parts = objects_in(found, "parts")
-    if intent is None:
-        parts = []
-        if not set(ids) - set(attached or []):
-            return None
-    kind = intent.kind if intent is not None else "replace"
-    filtering = kind == "filter"
+    the attached thing, offers nothing (seen live, 2026-12-06: "which pipeline might this
+    belong to?" gained "In a pipeline: select 9")."""
+    if not set(found["ids"]) - set(attached):
+        return None
+    return _change(found, "replace", [], told=False)
+
+
+def _change(found: Json, kind: str, parts: list[Json], *, told: bool) -> Statement:
     view = ViewChange(
         id=str(uuid4()),
-        told=intent is not None,
+        told=told,
         # A filter, and any kind that is not a selection, selects nothing.
         select=kind if kind in ("replace", "add", "narrow", "drop") else None,
-        section_ids=ids,
+        section_ids=found["ids"],
         rule=found["rule"],
         cut_short=bool(found.get("cut")),
         parts=[FoundPart(words=p["words"], section_ids=p["ids"]) for p in parts],
-        filter="set" if filtering else None,
+        filter="set" if kind == "filter" else None,
         settings=[_setting(p) for p in objects_in(found, "settings")],
     )
     return Statement(kind="view_change", text=_said(view), view=view)
@@ -648,8 +615,9 @@ def _setting(part: Json) -> Setting:
 
 
 def _row_of(setting: network.Setting) -> Json:
-    """The filter row a part's setting says: a rule on an attribute brings its own; a
-    filter of the panel is turned into the row that says the same."""
+    """The filter row a part's setting says: a rule on an attribute brings its own (a
+    company is always a rule on owner); a filter of the panel is turned into the row
+    that says the same."""
     if setting.fact is not None or setting.kept is not None:
         return {
             "fact": setting.fact,
@@ -677,8 +645,6 @@ def _row_of(setting: network.Setting) -> Json:
             return {"fact": "*", "comparison": "proposal-waiting"}
         case "diameter":
             return {"fact": "diameter", "comparison": "is", "values": [setting.value]}
-        case "company":
-            return {"fact": "owner", "comparison": "is", "values": [setting.value]}
         case "proposed_end":
             return {"fact": "proposed_end", "comparison": "any-of", "values": ["end", "cut"]}
         case _:
@@ -791,6 +757,8 @@ def clear() -> Statement:
 
 def _said(view: ViewChange) -> str:
     """The change as the chat's history keeps it. Studio shows its own line."""
+    if not view.found:
+        return f"Told Studio to set its filters: {view.rule.rstrip('.')}."
     n = len(view.section_ids)
     found = f"Found {n} section{'' if n == 1 else 's'} {view.rule}"
     if view.filter == "set":

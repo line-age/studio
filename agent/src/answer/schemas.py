@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.answer.widgets import WidgetSpec
+from src.clients.screen_commands import FilterKey
 from src.config import CITE_PAGE_READS, CITE_WEB_SEARCHES
 
 CONTRACT_VERSION = 5
@@ -563,20 +564,8 @@ class Setting(_Strict):
     sets a row only where its own count agrees with the found set."""
 
     words: str
-    filter: (
-        Literal[
-            "state",
-            "first_shown",
-            "pipeline",
-            "lacking",
-            "proposal_waiting",
-            "diameter",
-            "proposed_end",
-            "length",
-            "company",
-        ]
-        | None
-    ) = None
+    # One of the filters of contract/screen-commands.json, by its key.
+    filter: FilterKey | None = None
     # state: its full name. pipeline: "none". lacking: the attribute's key. diameter:
     # as store spells it.
     value: str | None = None
@@ -714,6 +703,14 @@ class ViewChange(_Strict):
     # How the map colours lines, for this person and this visit only (version 5).
     colour_by: ColourBy | None = None
     colour_set: ColourSet | None = None
+    # False: `section_ids` is no set a rule found. The model named the filters straight
+    # from the catalogue (set_filters) and nothing was read: Studio sets them and counts
+    # what shows, with no found set to check them against.
+    found: bool = True
+    # The network the question was asked on (its key, "gas"), set by code from the
+    # question, never by the model: Studio makes the change only on that network's
+    # screen (plan 2026-12-14-002, C8). None in an answer kept from before.
+    network: str | None = None
 
 
 class NextStep(_Strict):

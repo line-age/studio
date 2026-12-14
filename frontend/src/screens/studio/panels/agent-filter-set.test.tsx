@@ -528,3 +528,86 @@ describe("Filter to these, on a set the chat was asked about", () => {
     expect(buttons()).toEqual(["Select these 2"])
   })
 })
+
+/*
+ * Settings the model named with no set found (plan 2026-12-14-002, U3):
+ * nothing to check them against, so Studio sets every catalogue filter they
+ * name, and words its own line. A company is matched to the names Studio
+ * holds, as whole names; several or none set nothing.
+ */
+describe("told to filter, with no set found", () => {
+  const direct = (settings: ViewSetting[], rule = "the person's words") =>
+    view({ found: false, section_ids: [], rule, settings })
+  const OWNED_BY = (value: string): ViewSetting => ({
+    words: `owned by ${value}`,
+    filter: "company",
+    value,
+  })
+
+  it("sets the filter it names, counts what shows, and Undo puts it back", async () => {
+    const user = userEvent.setup()
+    const value = await show(direct([IN_1931]))
+
+    expect(state().firstSeenEditions).toEqual(["ed-1931"])
+    expect(value.report).toHaveBeenCalledWith(
+      "v-1",
+      "done",
+      "Filters set: First shown by the 1931 edition. 2 sections show."
+    )
+
+    await user.click(screen.getByRole("button", { name: "Undo" }))
+    expect(state().firstSeenEditions).toEqual([])
+  })
+
+  it("sets a filter that leaves more than the Agent would have found", async () => {
+    // With a found set of one, this is refused (the frozen case above).
+    await show(direct([IN_1937]))
+
+    expect(state().firstSeenEditions).toEqual(["ed-1937"])
+  })
+
+  it("still sets nothing for a part no filter says", async () => {
+    await show(direct([IN_1931, { words: "within 5 km of Alder" }]))
+
+    expect(
+      screen.getByText(
+        "No filter was set. There is no filter for: within 5 km of Alder."
+      )
+    ).toBeVisible()
+    expect(state().firstSeenEditions).toEqual([])
+  })
+
+  it("matches a company's words to the one whole name Studio holds", async () => {
+    const value = await show(direct([OWNED_BY("alder")]))
+
+    expect(state().companies).toEqual(["Alder Gas Co."])
+    expect(value.report).toHaveBeenCalledWith(
+      "v-1",
+      "done",
+      expect.stringMatching(
+        /^Filters set: .*Alder Gas Co\..* sections? shows?\.$/
+      )
+    )
+  })
+
+  it("sets nothing when the words could be several companies, and says which", async () => {
+    const value = await show(direct([OWNED_BY("Co.")]))
+
+    expect(
+      screen.getByText(
+        "No filter was set: Co. could be 2 companies here (Alder Gas Co., Yew Fuel Co.). Say which one."
+      )
+    ).toBeVisible()
+    expect(state().companies).toEqual([])
+    expect(value.report).not.toHaveBeenCalled()
+  })
+
+  it("sets nothing when no company here is called that", async () => {
+    await show(direct([OWNED_BY("Alderton")]))
+
+    expect(
+      screen.getByText("No filter was set: no company here is called Alderton.")
+    ).toBeVisible()
+    expect(state().companies).toEqual([])
+  })
+})

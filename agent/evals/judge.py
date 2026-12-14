@@ -1360,6 +1360,17 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
             codes = {v: k for k, v in world["codes"].items()}
             got = ", ".join(sorted(codes.get(sid, sid) for sid in handed)) or "nothing"
             why["required"].append(f"Studio is told to act on {got}, not on the set asked for")
+    told = [
+        "filter" if view.get("filter") == "set" else view.get("select")
+        for st in answer["statements"]
+        if st["kind"] == "view_change" and (view := st.get("view") or {}).get("told")
+    ]
+    if "told" in must and must["told"] not in told:
+        why["required"].append(
+            f"the screen is not told to {must['told']} (told: {', '.join(map(str, told)) or 'nothing'})"
+        )
+    if must_not.get("told") and any(kind is not None for kind in told):
+        why["forbidden"].append(f"a question moved the screen ({', '.join(map(str, told))})")
     for tool in must.get("tools", []):
         if tool not in tools:
             why["tools_ok"].append(f"did not call {tool}")

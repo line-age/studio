@@ -7,7 +7,7 @@ from typing import Any
 
 from langchain_core.messages import AIMessage, HumanMessage
 
-from src.agent.question import last_message
+from src.agent.question import last_message, question_of
 from src.agent.state import AgentState
 from src.answer.render import as_text, feature_name
 from src.answer.schemas import Answer, Statement
@@ -174,8 +174,13 @@ def finish(
     blocked: list[list[str]] | None = None,
     steps: Steps | None = None,
 ) -> Json:
-    """The end of a turn: the checked answer, on its own message and in the state."""
+    """The end of a turn: the checked answer, on its own message and in the state. A
+    change to the view is stamped with the network the question was asked on."""
     answer.checked = True
+    on = _network_of(question)
+    for statement in answer.statements:
+        if statement.view is not None and statement.view.network is None:
+            statement.view.network = on
     if steps is not None:
         steps.drop_live()
     return {
@@ -226,3 +231,13 @@ def replace_reply(state: AgentState, statements: list[Statement], **more: Any) -
         "steps": steps,
         **more,
     }
+
+
+def _network_of(message: HumanMessage | None) -> str | None:
+    """The network key a question was asked on; None for a message that is not one."""
+    if message is None:
+        return None
+    try:
+        return question_of(message).network
+    except ValueError:
+        return None

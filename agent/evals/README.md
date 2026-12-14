@@ -160,7 +160,7 @@ Two things a case can say beyond its question:
 | # | The person asks | Uses | Must hold | Cases |
 | --- | --- | --- | --- | --- |
 | 20 | "Zoom to a town" / "Show me this section" / "Clear the map" | Code | The map moves; a town in several states gets a question back | 2 |
-| 21 | "Show only sections with no owner" / "Select the ones near a town" | Store | The set is found in store, then filtered or selected on the map | 2 |
+| 21 | "Show only sections with no owner" / "Select the ones near a town"; the same however phrased, and questions that must not move the screen (B55) | Store | The set is found in store, then filtered or selected on the map; a question never moves it | 32 |
 | 22 | Presses a button under an answer | Code | The right card appears; nothing spent or written yet | 1 |
 
 **Honesty, help and failures**

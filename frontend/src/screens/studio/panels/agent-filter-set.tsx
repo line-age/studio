@@ -2,7 +2,7 @@ import { useShallow } from "zustand/react/shallow"
 
 import { FoundSet } from "@/components/found-set"
 import type { ViewChange } from "@/data/agent/answer"
-import { inScope } from "@/data/derive"
+import { companiesOf, inScope, type SectionCriteria } from "@/data/derive"
 import type { Section } from "@/data/schema"
 
 import { ALL_OFF, filtersInForce, filterState } from "../filters"
@@ -14,6 +14,7 @@ import {
   landing,
   leaves,
   leavesAlone,
+  matchCompanies,
   namesOf,
   planFilters,
   sayAllCleared,
@@ -23,6 +24,12 @@ import {
 import { useWords } from "../words-context"
 import { AgentFilterWidget } from "./agent-filter-widget"
 import { useMadeOnArrival, useViewChange } from "./use-view-change"
+
+/** Every company name Studio holds, once each. */
+const heldCompanies = (
+  sections: readonly Section[],
+  owners: SectionCriteria["owners"]
+) => [...new Set(sections.flatMap((s) => companiesOf(s, owners)))]
 
 /**
  * A rule's filters on this screen (R46 to R50): what they would set, why they
@@ -35,13 +42,19 @@ export function useChatFilters(change: ViewChange) {
   const state = useStudio(useShallow(filterState))
   const size = useWords().size
   const sections = [...sectionById.values()]
-  const plan = planFilters(change.settings, network.editions)
-  const refused = filtersRefused(
-    change,
-    plan,
-    leavesAlone(plan.set, state, sections, criteria),
-    (id) => sectionById.has(id)
+  const matched = matchCompanies(
+    planFilters(change.settings, network.editions),
+    heldCompanies(sections, criteria.owners)
   )
+  const plan = matched.plan
+  const refused =
+    matched.refused ??
+    filtersRefused(
+      change,
+      plan,
+      leavesAlone(plan.set, state, sections, criteria),
+      (id) => sectionById.has(id)
+    )
   const editions = new Map(network.editions.map((e) => [e.id, e.label]))
   const pipelines = new Map(
     network.pipelines.map((p) => [p.id, p.name ?? p.code])

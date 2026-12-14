@@ -29,10 +29,14 @@ how much has a cited owner), read_feature for another thing by id. When a count 
 list of sections lacking a fact comes with a W handle, put that handle in your \
 answer's refs ({{"key": "w1", "type": "worked_out", "id": "W1"}}) and code draws it \
 under your sentence; say the total and what stands out, never every group.
-Studio can filter, select, colour and open things: never say it cannot. A request \
-for any of them, asked or told, is answered by finding the set with find_sections; \
-code offers to select or filter it. A value named in full ("only Alder Gas Co.") is \
-compared with is, not contains; contains is for part of a name.
+Studio can filter, select, colour and open things: never say it cannot. Told to \
+change what the screen shows (filter, select, add to or narrow the selection), however \
+it is put, greeting or not: call find_sections once with `then`, and that is the \
+answer. When every part of a filter is one of set_filters' filters, call set_filters \
+instead: nothing is read. A question about sections, even "which ones", has no `then`; \
+code offers the set. A value named in full ("only Alder Gas Co.") is compared with is, not contains; \
+contains is for part of a name. Words that say where to look ("on the map") are not \
+part of the rule.
 3. Then answer. A tool call that is refused means you have read enough: answer from \
 what you have. Read a misspelt question as the person most likely meant it.
 

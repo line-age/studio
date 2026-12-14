@@ -23,6 +23,7 @@ from src.answer.schemas import ChangeBasis, ChangeOffer, Statement
 from src.clients import value_rules
 from src.clients.store_client import objects_in
 from src.json_types import Json
+from src.worked_out import network
 
 # More than this in one change is a selection gone wrong.
 MAX_SECTIONS = 200
@@ -82,12 +83,22 @@ _THEM = (
     r"(?:(?:these|this|them|it|those|both|all)(?:\s+(?:two|three|four|five|six|\d+))?"
     r"(?:\s+sections?)?|the\s+(?:selected\s+|attached\s+)?sections?)"
 )
+# Added to the selection is the screen's, never a pipeline's ("to my selection").
 _ADD = re.compile(
-    rf"\b(?:add|put|place|include)\s+{_THEM}\s+(?:to|into|in)\s+(?P<target>.+)$", re.IGNORECASE
+    rf"\b(?:add|put|place|include)\s+{_THEM}\s+(?:to|into|in)\s+"
+    r"(?!.*\bselect(?:ion|ed)\b)(?P<target>.+)$",
+    re.IGNORECASE,
 )
 _MOVE = re.compile(rf"\bmove\s+{_THEM}\s+(?:to|into|over\s+to)\s+(?P<target>.+)$", re.IGNORECASE)
 _REMOVE = re.compile(
-    rf"\b(?:remove|take|drop|pull)\s+{_THEM}\s+(?:out\s+of|from|off)\b", re.IGNORECASE
+    rf"\b(?:remove|take|drop|pull)\s+{_THEM}\s+(?:out\s+of|from|off)\b"
+    r"(?!.*\bselect(?:ion|ed)\b)",
+    re.IGNORECASE,
+)
+# "The sections in no pipeline" is a rule for finding sections, never a pipeline to
+# change: read past it ("add the sections in no pipeline in Ohio" selects).
+_IN_NO_PIPELINE = re.compile(
+    r"\s*\b(?:(?:in|with)\s+no|not\s+in\s+a(?:ny)?)\s+(?:pipe)?lines?\b", re.IGNORECASE
 )
 # "Make these one pipeline", "join these sections into a new line".
 _MAKE = re.compile(
@@ -183,6 +194,7 @@ class Request:
 
 def read_request(words: str) -> Request | None:
     """The change the words ask for, or None when they ask a question."""
+    words = _IN_NO_PIPELINE.sub("", words)
     if _ASKING.search(words):
         return None
     if _MAKE.search(words):
@@ -197,7 +209,9 @@ def read_request(words: str) -> Request | None:
     if m := _MOVE.search(words):
         return Request("move", target=_clean(m.group("target")))
     if m := _ADD.search(words):
-        return Request("add", target=_clean(m.group("target")))
+        target = _clean(m.group("target"))
+        # "Include those in Ohio": a state is where to look, never a pipeline.
+        return None if network.state_named(target) else Request("add", target=target)
     if _REMOVE.search(words):
         return Request("remove")
     return None
@@ -220,6 +234,7 @@ def asks_to_decide(words: str) -> bool:
 
 def sounds_like_a_change(words: str) -> bool:
     """Words that ask for a change code could not read: they get a fixed line."""
+    words = _IN_NO_PIPELINE.sub("", words)
     return not _ASKING.search(words) and bool(_CHANGE_LIKE.search(words))
 
 

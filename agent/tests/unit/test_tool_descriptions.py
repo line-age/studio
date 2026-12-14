@@ -29,3 +29,17 @@ def test_every_tool_description_is_indented_eight_spaces_after_its_first_line():
         rest = [line for line in t.description.split("\n")[1:] if line]
         assert rest, t.name
         assert min(len(line) - len(line.lstrip()) for line in rest) == 8, t.name
+
+
+def test_find_sections_still_names_every_rule_it_takes_after_it_was_shortened():
+    # Plan 2026-12-14-002, 4b: the description was cut by half; what it must keep.
+    from src.tools.network import find_sections
+
+    described = find_sections.description
+    from evals.replay import _schema
+
+    for arg in _schema(find_sections.tool_call_schema)["properties"]:
+        assert f"`{arg}`" in described, arg
+    for word in (*("is_not", "contains", "at_least", "at_most", "between"), "unknown"):
+        assert word in described, word
+    assert "the whole answer: call it" in " ".join(described.split())

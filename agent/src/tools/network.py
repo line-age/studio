@@ -28,6 +28,9 @@ class WhereArg(BaseModel):
     value_to: str | None = Field(default=None, description="between: the upper end.")
 
 
+# What the person may tell the screen to do with a found set (plan 2026-12-14-002, U2).
+THEN = ("filter", "select", "add", "narrow", "drop")
+
 NO_SUMMARY = (
     "This store does not list the sections' values, so sections cannot be found by "
     "a fact's value here."
@@ -51,40 +54,39 @@ def find_sections(
     near: str | None = None,
     within_km: float | None = None,
     where: list[WhereArg] | None = None,
+    then: str | None = None,
 ) -> tuple[str, Json]:
-    """Sections across the whole network that match a rule, counted by code, with
-    the first ten named. Nothing needs to be attached. Rules, any of them together:
-    `lacking`: a fact no source gives yet, one of name, owner, operator, diameter
-    ("how many sections have no owner"); `first_shown`: the year of the map that
-    first shows them ("which sections first appear in 1931"); `state`: a US state by
-    its full name ("which sections are in Oklahoma"); `in_pipeline`: true for those
-    in a pipeline, false for those in none; `proposal_waiting`: true for those with
-    a value proposed and not decided yet ("which have a proposal waiting", "what
-    should I work on next"); `diameter`: a diameter in inches, as "31 in" ("which
-    sections are 31 inch"); `end`: "proposed" for those with an end proposed and not
-    decided, "no_longer_shown" for those a later map is confirmed to have dropped;
-    `longer_than_km` and `shorter_than_km`: by length as drawn ("sections longer than
-    100 km"; give miles as km); `first_shown_from` and `first_shown_to`: a span of
-    years of the map that first shows them, both counted, either alone ("first shown
-    between 1930 and 1935", "in 1932 or later"); `near`: a US town, with its state
-    when the person gives one ("Moffat, Colorado"), and `within_km` the distance the
-    person gives, in km ("within 20 km of"; give miles as km), 5 km when they give
-    none; `where`: rules on a fact's value, as the section's row shows it now (its
-    own, or its pipeline's for name, owner and operator), each with `attribute`
-    (name, owner, operator, status, diameter), `comparison` and `value`: words are
-    compared by is, is_not, contains ("owned by Example Co.": owner is Example Co.);
-    status by is, is_not with one of its words ("decommissioned sections"); a
-    quantity by is, at_least, at_most, between with its unit ("at least 20 inch":
-    diameter at_least "20 in"); any fact by unknown, known, proposal_waiting,
-    disagree, with no value ("sections whose owner is not known, counting the
-    pipeline's": owner unknown). With no rule it says how many sections there are. The
-    result is one sentence: say it in your own words, with its counts and names as
-    given."""
+    """Sections across the whole network that match a rule, counted by code, the first
+    ten named; nothing needs to be attached. Rules, together: `lacking` (a fact no
+    source gives: name, owner, operator, diameter); `first_shown` (year of the map
+    that first shows them), or `first_shown_from` and `first_shown_to` (a span, both
+    counted, either alone); `state` (a US state's full name); `in_pipeline`;
+    `proposal_waiting` (a value proposed, not decided: also "what should I work on
+    next"); `diameter` (inches, "31 in"); `end` ("proposed", or "no_longer_shown":
+    dropped by a later map); `longer_than_km`, `shorter_than_km` (as drawn; miles as
+    km); `near` (a US town, "Moffat, Colorado") with `within_km` (default 5; miles as
+    km); `where`: on a fact's value as the row shows it now (its own, or its
+    pipeline's name, owner, operator): `attribute`, `comparison`, `value`. Words by
+    is, is_not, contains ("owned by Example Co.": owner is Example Co.); status by
+    is, is_not; a quantity by is, at_least, at_most, between with its unit
+    (diameter at_least "20 in"); any fact by unknown, known, proposal_waiting,
+    disagree, no value. No rule: how many sections there are. Say the one-sentence
+    result in your own words, with its counts and names.
+
+    `then`, only when the person tells the screen to change, however put: "filter"
+    (see only these: "show only", "I'd like to see just", "hide everything except"),
+    "select" ("highlight", "pick out"), "add" (to the selection), "narrow" (of the
+    selected, only these), "drop" (out of the selection); for add, narrow and drop
+    give only the new rule. The set goes to Studio and is the whole answer: call it
+    once. Questions: no `then` ("which are in Ohio?", "how many", "how do I filter",
+    "what would I see if")."""
     store, handles, network_key = (
         runtime.context.store,
         runtime.context.handles,
         runtime.context.network,
     )
+    if then is not None and then not in THEN:
+        return f"then is one of {', '.join(THEN)}, or left out for a question.", {}
     if lacking is not None and lacking not in network.LACKABLE:
         return f"lacking is one of {', '.join(network.LACKABLE)}.", {}
     spelled = network.state_named(state) if state else None
@@ -104,7 +106,7 @@ def find_sections(
         return refused, {}
     checked = [w for w in named if not isinstance(w, str)]
     # Sizes that disagree are blank on the row: their sizes are in the summary.
-    listing = store.sections(network=network_key, summary=bool(checked) or bool(inches))
+    listing = runtime.context.sections(network_key, bool(checked) or bool(inches))
     sections = network.sections_of(listing.rows)
     if checked and sections and not any(s.summarised for s in sections):
         return NO_SUMMARY, {}
@@ -144,13 +146,16 @@ def find_sections(
     named = {s.id: s for s in found}
     view = {"worked_out": [{"handle": fact.handle, "text": fact.text}]}
     found_set = network.found_set(sections, found, rules, lacking_ids, cut)
-    artifact = {
+    artifact: Json = {
         "network": len(sections),
         "context_features": [named[i].stub() for i in fact.rests_on],
         "worked_out": [fact.model_dump()],
         # Every section found, for the screen to select (view_flow.py). Not for the model.
         "found": found_set,
     }
+    if then is not None:
+        # What the person told the screen to do with the set: the answer is that change.
+        artifact["then"] = then
     if lacking or any(w.comparison == "unknown" for w in checked):
         # A gap: the sections lacking a fact, as a table with Select (R16), drawn when
         # the draft names the handle.

@@ -9,6 +9,7 @@ from langchain_core.messages import ToolCall, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
 
+from src.clients.store_client import Listing
 from src.tools.handles import Handles
 
 
@@ -33,6 +34,17 @@ class QuestionContext:
     # The question's steps (`src.agent.reply.Steps`), so the loop can say which tool runs
     # while it runs. Typed Any for the same reason as `store`.
     steps: Any = None
+    # The network's section list as store gave it, by (network, summary): read once per
+    # question, however many finds and counts the model makes (plan 2026-12-14-002, 4a).
+    listings: dict[tuple[str | None, bool], Listing] = field(default_factory=dict)
+
+    def sections(self, network: str | None, summary: bool) -> Listing:
+        """The network's section list, read from store once per question."""
+        key = (network, summary)
+        with self.lock:
+            if key not in self.listings:
+                self.listings[key] = self.store.sections(network=network, summary=summary)
+            return self.listings[key]
 
     def fresh(self) -> "QuestionContext":
         """The same question with nothing read yet, for a try after the model failed;

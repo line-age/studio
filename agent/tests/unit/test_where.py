@@ -34,7 +34,8 @@ def world():
 def found(world, where, words="select those", **more):
     """What a command finds by these rules: the view change, with sections as codes."""
     store = FakeStore(world)
-    model = scripted([("find_sections", {"where": where, **more})], WORKED_OUT)
+    # Told to select: the model reads it from the words and says so with `then`.
+    model = scripted([("find_sections", {"where": where, "then": "select", **more})], WORKED_OUT)
     graph = build_graph(store=store.client(), model=model)
     out = graph.invoke({"messages": [studio_message(words, {"words": words}, id="q1")]})
     # A gap found (a fact unknown) brings its table after the change.

@@ -53,7 +53,7 @@ def count_sections(
         return "over_editions splits a fact's groups by edition: give a fact for by.", {}
     if known and over_editions:
         return "over_editions does not go with known:.", {}
-    listing = store.sections(network=network_key, summary=key != EDITION)
+    listing = runtime.context.sections(network_key, key != EDITION)
     sections = network.sections_of(listing.rows)
     if key != EDITION and sections and not any(s.summarised for s in sections):
         return NO_SUMMARY, {}

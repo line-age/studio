@@ -4,7 +4,11 @@ import { testNetwork } from "@/test/network"
 
 import {
   boundsOf,
+  companiesNamed,
+  filtersRefused,
   fitBounds,
+  groupNamed,
+  matchCompanies,
   holds,
   landing,
   planFilters,
@@ -246,6 +250,29 @@ describe("saySelect", () => {
       "2 sections found are not in the data loaded here."
     )
   })
+
+  it("says a cut-off list when nothing was selected, found or hidden", () => {
+    const hidden = plan("replace", ["a"], ["z"], shown())
+    expect(
+      saySelect("replace", RULE, hidden, { scope: true, filters: [] }, true)
+    ).toEqual({
+      line: "Nothing selected: in Calder County. The 1 found is hidden by the switch.",
+      note: "The list was cut off, so the set may be incomplete.",
+    })
+    const none = plan("replace", [], ["z"])
+    expect(saySelect("replace", RULE, none, nothing, true)).toEqual({
+      line: "No sections found: in Calder County. The selection is kept.",
+      note: "The list was cut off, so the set may be incomplete.",
+    })
+  })
+
+  it("says what the screen shows hides them, when neither the switch nor a filter does", () => {
+    // A search, or a hidden line on the map, keeps a section off the screen.
+    const hidden = plan("replace", ["a", "b"], [], shown())
+    expect(saySelect("replace", RULE, hidden, nothing).line).toBe(
+      "Nothing selected: in Calder County. All 2 found are hidden by what the screen shows."
+    )
+  })
 })
 
 describe("showing", () => {
@@ -468,5 +495,124 @@ describe("the Agent's filter rows", () => {
     >[1]
     expect(holds({ rows: [theirs] }, state)).toBe(true)
     expect(holds({ rows: [theirs] }, { ...state, rows: [mine] })).toBe(false)
+  })
+})
+
+describe("groupNamed", () => {
+  const { pipelines } = testNetwork()
+
+  it("finds the group by its id, or by its code or name in the person's words", () => {
+    expect(groupNamed(pipelines, "p-2", null)?.name).toBe("South line")
+    expect(groupNamed(pipelines, null, "the North line")?.id).toBe("p-1")
+    expect(groupNamed(pipelines, null, "p-002")?.id).toBe("p-2")
+  })
+
+  it("finds none when nothing names one", () => {
+    expect(groupNamed(pipelines, null, null)).toBeNull()
+    expect(groupNamed(pipelines, null, "West line")).toBeNull()
+    expect(groupNamed(pipelines, "p-9", null)).toBeNull()
+  })
+})
+
+describe("companiesNamed", () => {
+  const HELD = [
+    "Alder Gas Co.",
+    "Alder Fuel Co.",
+    "Alderton Power",
+    "Yew Fuel Co.",
+  ]
+
+  it("takes the name the words are, whatever the case, before any it is part of", () => {
+    expect(companiesNamed("the alder gas co.", HELD)).toEqual(["Alder Gas Co."])
+    expect(companiesNamed("Yew  Fuel Co.", HELD)).toEqual(["Yew Fuel Co."])
+  })
+
+  it("takes every name the words are whole words of, never part of a word", () => {
+    expect(companiesNamed("Alderton", HELD)).toEqual(["Alderton Power"])
+    expect(companiesNamed("Alder", HELD)).toEqual([
+      "Alder Gas Co.",
+      "Alder Fuel Co.",
+    ])
+    expect(companiesNamed("Fuel Co.", HELD)).toEqual([
+      "Alder Fuel Co.",
+      "Yew Fuel Co.",
+    ])
+  })
+
+  it("takes none for words no name holds, or no words", () => {
+    expect(companiesNamed("Birch", HELD)).toEqual([])
+    expect(companiesNamed("lder", HELD)).toEqual([])
+    expect(companiesNamed("  ", HELD)).toEqual([])
+  })
+})
+
+describe("matchCompanies", () => {
+  const plan = (companies?: string[]) => ({
+    set: companies ? { companies } : { states: ["Ohio"] },
+    none: [],
+  })
+
+  it("leaves a plan that sets no company as it is", () => {
+    const p = plan()
+    expect(matchCompanies(p, [])).toEqual({ plan: p, refused: null })
+  })
+
+  it("puts the one whole name in place of the words", () => {
+    expect(matchCompanies(plan(["yew"]), ["Yew Fuel Co."])).toEqual({
+      plan: { set: { companies: ["Yew Fuel Co."] }, none: [] },
+      refused: null,
+    })
+  })
+
+  it("refuses when the words name several or none", () => {
+    expect(
+      matchCompanies(plan(["Co."]), ["Alder Gas Co.", "Yew Fuel Co."]).refused
+    ).toBe(
+      "No filter was set: Co. could be 2 companies here (Alder Gas Co., Yew Fuel Co.). Say which one."
+    )
+    expect(matchCompanies(plan(["Birch"]), ["Yew Fuel Co."]).refused).toBe(
+      "No filter was set: no company here is called Birch."
+    )
+  })
+})
+
+describe("filtersRefused, with no set found", () => {
+  const setting = { words: "in Ohio", filter: "state" as const, value: "Ohio" }
+
+  it("skips the check against a found set, and a cut-off list", () => {
+    const change = {
+      settings: [setting],
+      section_ids: [],
+      cut_short: true,
+      found: false,
+    }
+    expect(
+      filtersRefused(
+        change,
+        { set: { states: ["Ohio"] }, none: [] },
+        [],
+        () => true
+      )
+    ).toBeNull()
+  })
+
+  it("still refuses a rule that names nothing, or a part no filter says", () => {
+    const change = {
+      settings: [],
+      section_ids: [],
+      cut_short: false,
+      found: false,
+    }
+    expect(filtersRefused(change, { set: {}, none: [] }, [], () => true)).toBe(
+      "No filter was set: the rule names nothing to filter by."
+    )
+    expect(
+      filtersRefused(
+        { ...change, settings: [setting] },
+        { set: {}, none: ["near Alder"] },
+        [],
+        () => true
+      )
+    ).toBe("No filter was set. There is no filter for: near Alder.")
   })
 })

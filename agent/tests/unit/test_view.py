@@ -52,35 +52,6 @@ def in_oklahoma(world):
 @pytest.mark.parametrize(
     ("words", "kind"),
     [
-        ("Select all sections without a pipeline in New York", "replace"),
-        ("highlight every section in Oklahoma", "replace"),
-        ("please select the sections first shown in 1932", "replace"),
-        ("Can you select all sections in the state of New York?", "replace"),
-        ("could you please highlight sections with no owner", "replace"),
-        ("tick the sections longer than 50 km", "replace"),
-        ("also add Pennsylvania", "add"),
-        ("add the sections in no pipeline in Ohio", "add"),
-        ("also select the ones in Kansas", "add"),
-        ("select the ones in Kansas too", "add"),
-        ("select those too.", "add"),
-        ("highlight the ones in Ohio as well!", "add"),
-        ("include those in Ohio", "add"),
-        ("add these to the selection", "add"),
-        ("remove these from the selection", "drop"),
-        ("include those near Tulsa", "add"),
-        ("of these, only the ones with no owner", "narrow"),
-        ("Of those keep the ones in Texas", "narrow"),
-        ("narrow to sections with a proposal waiting", "narrow"),
-        ("keep only the ones first shown by 1940", "narrow"),
-        ("select only the ones in Ohio from these", "narrow"),
-        ("drop the ones longer than 50 km", "drop"),
-        ("deselect the sections in Kansas", "drop"),
-        ("take away those in no pipeline", "drop"),
-        ("remove the ones in Texas", "drop"),
-        ("filter to the sections in New York", "filter"),
-        ("Filter by state: Oklahoma", "filter"),
-        ("show only sections first shown by 1940", "filter"),
-        ("please only show the ones in no pipeline", "filter"),
         ("clear the filters", "clear"),
         ("could you remove all filters?", "clear"),
         ("reset my filters", "clear"),
@@ -88,7 +59,7 @@ def in_oklahoma(world):
         ("drop the filter", "clear"),
     ],
 )
-def test_a_command_is_read_by_the_words_that_open_it(words, kind):
+def test_clearing_the_filters_is_read_by_the_words_that_open_it(words, kind):
     assert read_intent(words) == Intent(kind)
 
 
@@ -150,7 +121,7 @@ def test_moving_the_map_is_read_with_its_place(words, place):
 
 
 def test_told_to_select_the_found_set_is_the_whole_answer(world):
-    model = scripted([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
+    model = scripted([("find_sections", {"then": "select", "state": "Oklahoma"})], WORKED_OUT)
 
     answer, out, _ = ask(world, model, "Select every section in Oklahoma")
 
@@ -173,7 +144,7 @@ def test_told_to_select_the_found_set_is_the_whole_answer(world):
     ],
 )
 def test_adding_narrowing_and_taking_away_carry_the_new_rule_alone(world, words, select, said):
-    model = scripted([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
+    model = scripted([("find_sections", {"state": "Oklahoma", "then": select})], WORKED_OUT)
 
     answer, _, _ = ask(world, model, words, view={"selected": 9})
 
@@ -185,7 +156,7 @@ def test_adding_narrowing_and_taking_away_carry_the_new_rule_alone(world, words,
 
 def test_a_draft_that_fails_its_check_does_not_stop_a_selection_the_tool_found(world):
     wrong = {"statements": [{"kind": "answer", "text": "There are 999 of them.", "refs": []}]}
-    model = scripted([("find_sections", {"in_pipeline": False})], wrong)
+    model = scripted([("find_sections", {"then": "select", "in_pipeline": False})], wrong)
 
     answer, _, _ = ask(world, model, "highlight the sections in no pipeline")
 
@@ -194,7 +165,7 @@ def test_a_draft_that_fails_its_check_does_not_stop_a_selection_the_tool_found(w
 
 
 def test_no_rule_given_selects_every_section_and_says_so(world):
-    model = scripted([("find_sections", {})], WORKED_OUT)
+    model = scripted([("find_sections", {"then": "select"})], WORKED_OUT)
 
     answer, _, _ = ask(world, model, "select every section")
 
@@ -202,28 +173,11 @@ def test_no_rule_given_selects_every_section_and_says_so(world):
     assert len(view.section_ids) == 20 and view.rule == "in the network"
 
 
-def test_told_to_select_with_no_rule_found_selects_nothing_and_says_why(world):
-    s01 = world["codes"]["s01"]
-    draft = {
-        "statements": [
-            {
-                "kind": "unknown",
-                "text": "No source says who owns it.",
-                "refs": [{"key": "f1", "type": "feature", "id": s01}],
-                "attribute": "owner",
-            }
-        ]
-    }
-
-    answer, _, _ = ask(world, scripted(draft), "select the nice ones", [s01])
-
-    assert [s.kind for s in answer.statements] == ["unknown", "refusal"]
-    assert answer.statements[-1].text == view_flow.LINES["no_rule"]
-    assert all(s.view is None for s in answer.statements)
-
-
 def test_nothing_found_by_two_rules_gives_each_rule_alone(world):
-    model = scripted([("find_sections", {"state": "Oklahoma", "first_shown": 1800})], WORKED_OUT)
+    model = scripted(
+        [("find_sections", {"then": "select", "state": "Oklahoma", "first_shown": 1800})],
+        WORKED_OUT,
+    )
 
     answer, _, _ = ask(world, model, "select sections in Oklahoma first shown in 1800")
 
@@ -271,13 +225,13 @@ def test_a_question_that_finds_nothing_by_two_rules_offers_no_rule_alone(world):
 
 def test_a_set_asked_about_is_offered_only_when_it_holds_more_than_what_is_attached():
     found = {"ids": ["s-1"], "rule": "within 5 km of Alder as drawn", "parts": []}
-    assert view_flow.change_of(found, None, ["s-1"]) is None
-    assert view_flow.change_of({**found, "ids": []}, None, []) is None
-    more = view_flow.change_of({**found, "ids": ["s-1", "s-2"]}, None, ["s-1"])
+    assert view_flow.offered_change(found, ["s-1"]) is None
+    assert view_flow.offered_change({**found, "ids": []}, []) is None
+    more = view_flow.offered_change({**found, "ids": ["s-1", "s-2"]}, ["s-1"])
     assert more is not None and more.view.section_ids == ["s-1", "s-2"]
     # Told to, it is made whatever it holds: Studio says when it is selected already.
-    told = view_flow.change_of(found, Intent(kind="replace"), ["s-1"])
-    assert told is not None and told.view.told
+    told = view_flow.told_change(found, Intent(kind="replace"))
+    assert told.view.told
 
 
 def test_a_question_about_what_is_attached_offers_nothing(world):
@@ -301,7 +255,7 @@ def test_a_question_about_what_is_attached_offers_nothing(world):
 # What the model is told ------------------------------------------------------------------
 
 
-def test_the_model_is_told_the_selection_in_counts_and_what_a_command_needs(world):
+def test_the_model_is_told_the_selection_in_counts(world):
     model = recording([("find_sections", {"lacking": "owner"})], WORKED_OUT)
     view = {"selected": 143, "selected_by": "in New York and in no pipeline"}
 
@@ -311,7 +265,6 @@ def test_the_model_is_told_the_selection_in_counts_and_what_a_command_needs(worl
     assert (
         "143 sections are selected, selected by the rule: in New York and in no pipeline" in first
     )
-    assert "only the new rule: Studio takes it to the selection" in first
 
 
 def test_a_plain_question_says_nothing_about_selecting(world):
@@ -385,7 +338,7 @@ def test_what_came_of_a_view_change_is_recorded_and_can_be_undone(world):
     from langgraph.checkpoint.memory import InMemorySaver
 
     store = FakeStore(world)
-    model = scripted([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
+    model = scripted([("find_sections", {"then": "select", "state": "Oklahoma"})], WORKED_OUT)
     graph = build_graph(store=store.client(), model=model)
     graph.checkpointer = InMemorySaver()
     config = {"configurable": {"thread_id": "t1"}}
@@ -455,7 +408,10 @@ def settings_of(view):
 
 
 def test_told_to_filter_sends_each_rule_as_its_filter_and_selects_nothing(world):
-    model = scripted([("find_sections", {"state": "Oklahoma", "in_pipeline": False})], WORKED_OUT)
+    model = scripted(
+        [("find_sections", {"then": "filter", "state": "Oklahoma", "in_pipeline": False})],
+        WORKED_OUT,
+    )
 
     answer, out, _ = ask(world, model, "Filter to sections in Oklahoma in no pipeline")
 
@@ -510,7 +466,7 @@ def test_told_to_filter_sends_each_rule_as_its_filter_and_selects_nothing(world)
     ],
 )
 def test_each_rule_goes_as_its_filter_or_as_none(world, rules, expected):
-    model = scripted([("find_sections", rules)], WORKED_OUT)
+    model = scripted([("find_sections", {**rules, "then": "filter"})], WORKED_OUT)
 
     answer, _, _ = ask(world, model, "show only those")
 
@@ -518,7 +474,7 @@ def test_each_rule_goes_as_its_filter_or_as_none(world, rules, expected):
 
 
 def test_a_rule_near_a_town_has_no_filter(world):
-    model = scripted([("find_sections", {"near": "Tulsa, Oklahoma"})], WORKED_OUT)
+    model = scripted([("find_sections", {"then": "filter", "near": "Tulsa, Oklahoma"})], WORKED_OUT)
 
     answer, _, _ = ask(world, model, "filter to sections near Tulsa, Oklahoma")
 
@@ -527,23 +483,13 @@ def test_a_rule_near_a_town_has_no_filter(world):
 
 
 def test_a_select_answer_carries_the_settings_for_filter_to_these(world):
-    model = scripted([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
+    model = scripted([("find_sections", {"then": "select", "state": "Oklahoma"})], WORKED_OUT)
 
     answer, _, _ = ask(world, model, "Select every section in Oklahoma")
 
     view = answer.statements[0].view
     assert (view.select, view.filter) == ("replace", None)
     assert settings_of(view) == [("in Oklahoma", "state", "Oklahoma", None, None)]
-
-
-def test_told_to_filter_with_no_rule_found_sets_nothing_and_says_why(world):
-    draft = {"statements": [{"kind": "greeting", "text": "Hello.", "refs": []}]}
-
-    answer, _, _ = ask(world, scripted(draft), "filter to the nice ones")
-
-    assert answer.statements[-1].kind == "refusal"
-    assert answer.statements[-1].text == view_flow.LINES["no_rule_filter"]
-    assert all(s.view is None for s in answer.statements)
 
 
 def test_clearing_the_filters_needs_no_model_and_no_store(world):
@@ -554,15 +500,6 @@ def test_clearing_the_filters_needs_no_model_and_no_store(world):
     assert (view.told, view.filter, view.select, view.settings) == (True, "clear", None, [])
     assert statement.text == "Told Studio to clear the filters."
     assert out["tools"] == []
-
-
-def test_the_model_is_told_a_filter_command_needs_the_rule(world):
-    model = recording([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
-
-    ask(world, model, "filter to sections in Oklahoma")
-
-    assert "filter the screen to some sections" in model.sent[0]
-    assert "Code sets the filters" in model.sent[0]
 
 
 # Looking: the view said back, why a section is hidden, a thing opened (R54, R55) ---------
@@ -740,11 +677,6 @@ def test_choosing_in_the_left_list_is_read_by_code(world, words, kind, named):
     assert statement.view.select is None
 
 
-def test_pick_out_still_selects():
-    intent = read_intent("pick out the sections in Ohio")
-    assert intent is not None and intent.kind == "replace"
-
-
 @pytest.mark.parametrize(
     ("words", "colour", "hidden", "label"),
     [
@@ -872,11 +804,6 @@ def test_colouring_the_whole_map_with_no_fact_is_not_a_set(words):
     assert intent is None or intent.kind != "colour"
 
 
-def test_highlight_still_selects():
-    intent = read_intent("Highlight the sections in Ohio")
-    assert intent is not None and intent.kind == "replace"
-
-
 def test_styling_with_nothing_attached_or_named_asks_which(world):
     answer, _, _ = ask(world, scripted(), "Hide this")
 
@@ -890,7 +817,10 @@ def test_a_rule_on_an_attribute_comes_as_its_filter_row(world):
         [
             (
                 "find_sections",
-                {"where": [{"attribute": "owner", "comparison": "contains", "value": "Gas"}]},
+                {
+                    "then": "filter",
+                    "where": [{"attribute": "owner", "comparison": "contains", "value": "Gas"}],
+                },
             )
         ],
         WORKED_OUT,
@@ -903,7 +833,10 @@ def test_a_rule_on_an_attribute_comes_as_its_filter_row(world):
 
 
 def test_a_filter_of_the_panel_comes_with_its_row_too(world):
-    model = scripted([("find_sections", {"state": "Oklahoma", "in_pipeline": False})], WORKED_OUT)
+    model = scripted(
+        [("find_sections", {"then": "filter", "state": "Oklahoma", "in_pipeline": False})],
+        WORKED_OUT,
+    )
 
     answer, _, _ = ask(world, model, "Filter to sections in Oklahoma in no pipeline")
 
@@ -964,20 +897,6 @@ def test_the_view_is_read_with_chosen_and_with_the_old_scope(view):
 # A greeting before a command ------------------------------------------------------------
 
 
-def test_a_greeting_before_a_filter_is_taken_off_and_the_filter_is_set(world):
-    rule = [{"attribute": "owner", "comparison": "is", "value": "Sample Gas Co."}]
-    model = scripted([("find_sections", {"where": rule})], WORKED_OUT)
-
-    answer, _, _ = ask(world, model, "HI there, can you filter only sample gas co. on the map")
-
-    [statement] = answer.statements
-    view = statement.view
-    assert view is not None and (view.told, view.filter, view.select) == (True, "set", None)
-    assert settings_of(view) == [
-        ("whose owner is Sample Gas Co.", "company", "Sample Gas Co.", None, None)
-    ]
-
-
 def test_a_greeting_before_colouring_needs_no_model(world):
     answer, _, store = ask(world, scripted(), "Hello! Colour the map by owner")
 
@@ -989,9 +908,7 @@ def test_a_greeting_before_colouring_needs_no_model(world):
 @pytest.mark.parametrize(
     ("words", "kind"),
     [
-        ("hey there. select the sections in Ohio", "replace"),
         ("Good morning, clear the filters", "clear"),
-        ("hi, filter to the sections in Ohio on the screen", "filter"),
     ],
 )
 def test_a_greeting_opens_no_command_and_hides_none(words, kind):
@@ -1008,9 +925,289 @@ def test_a_question_after_a_greeting_still_goes_to_the_model(world):
     assert not any(s.view is not None and s.view.told for s in answer.statements)
 
 
-def test_the_model_is_told_that_where_to_look_is_not_the_rule(world):
+# What Studio is sent for each rule (frozen in plan 2026-12-14-002, U0; kept as the
+# specification): the catalogue's filter, and the row that says it, or why there is none.
+
+
+def setting_rows(view):
+    return [
+        (s.filter, s.value, s.low, s.high, s.fact, s.comparison, s.values, s.kept)
+        for s in view.settings
+    ]
+
+
+def where(attribute, comparison, value=None, value_to=None):
+    rule = {"attribute": attribute, "comparison": comparison}
+    if value is not None:
+        rule["value"] = value
+    if value_to is not None:
+        rule["value_to"] = value_to
+    return {"where": [rule]}
+
+
+@pytest.mark.parametrize(
+    ("rules", "expected"),
+    [
+        (
+            {"state": "Oklahoma"},
+            [("state", "Oklahoma", None, None, "state", "is", ["Oklahoma"], None)],
+        ),
+        (
+            {"in_pipeline": False},
+            [
+                (
+                    "pipeline",
+                    "none",
+                    None,
+                    None,
+                    None,
+                    None,
+                    [],
+                    "Unplaced is chosen in the left list.",
+                )
+            ],
+        ),
+        (
+            {"lacking": "owner"},
+            [("lacking", "owner", None, None, "owner", "unknown", [], None)],
+        ),
+        (
+            {"proposal_waiting": True},
+            [("proposal_waiting", None, None, None, "*", "proposal-waiting", [], None)],
+        ),
+        (
+            {"diameter": "20 in"},
+            [("diameter", "20 in", None, None, "diameter", "is", ["20 in"], None)],
+        ),
+        (
+            {"end": "proposed"},
+            [("proposed_end", None, None, None, "proposed_end", "any-of", ["end", "cut"], None)],
+        ),
+        (
+            {"longer_than_km": 10},
+            [("length", None, 10, None, "length", "at-least", [], None)],
+        ),
+        (
+            {"first_shown_from": 1930, "first_shown_to": 1940},
+            [("first_shown", None, 1930, 1940, "first_seen", "between", [], None)],
+        ),
+        (
+            where("owner", "is", "Example Pipe Line Co."),
+            [
+                (
+                    "company",
+                    "Example Pipe Line Co.",
+                    None,
+                    None,
+                    "owner",
+                    "is",
+                    ["Example Pipe Line Co."],
+                    None,
+                )
+            ],
+        ),
+        (
+            where("owner", "contains", "Pipe"),
+            [(None, None, None, None, "owner", "contains", ["Pipe"], None)],
+        ),
+        (
+            where("owner", "is_not", "Example Pipe Line Co."),
+            [(None, None, None, None, "owner", "is-not", ["Example Pipe Line Co."], None)],
+        ),
+        (
+            where("diameter", "is", "20 in"),
+            [("diameter", "20 in", None, None, "diameter", "is", ["20 in"], None)],
+        ),
+        (
+            where("diameter", "at_least", "13 in"),
+            [(None, None, 13, None, "diameter", "at-least", [], None)],
+        ),
+        (
+            where("diameter", "at_most", "16 in"),
+            [(None, None, None, 16, "diameter", "at-most", [], None)],
+        ),
+        (
+            where("diameter", "between", "10 in", "20 in"),
+            [(None, None, 10, 20, "diameter", "between", [], None)],
+        ),
+        (
+            where("operator", "unknown"),
+            [("lacking", "operator", None, None, "operator", "unknown", [], None)],
+        ),
+        (
+            where("owner", "proposal_waiting"),
+            [(None, None, None, None, "owner", "proposal-waiting", [], None)],
+        ),
+        (
+            where("owner", "known"),
+            [
+                (
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    [],
+                    "Studio has no filter for a value that is known.",
+                )
+            ],
+        ),
+        (
+            where("diameter", "disagree"),
+            [
+                (
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    [],
+                    "Studio has no filter for sources that disagree.",
+                )
+            ],
+        ),
+        (
+            {"in_pipeline": True},
+            [(None, None, None, None, None, None, [], "Studio has no filter that says this.")],
+        ),
+    ],
+)
+def test_each_rule_goes_to_studio_as_its_filter_and_its_row(world, rules, expected):
+    model = scripted([("find_sections", {**rules, "then": "filter"})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "show only those")
+
+    [statement] = answer.statements
+    assert (statement.view.told, statement.view.filter) == (True, "set")
+    assert setting_rows(statement.view) == expected
+
+
+SEL = {"selected": 4}
+
+
+def test_a_question_by_owner_gets_its_table_and_no_button(world):
+    model = scripted([("find_sections", where("owner", "is", "Example Pipe Line Co."))], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "Which sections does Example Pipe Line Co. own?")
+
+    assert [s.kind for s in answer.statements] == ["worked_out", "widget"]
+    assert answer.statements[1].text == "Owned by Example Pipe Line Co."
+
+
+# The model reads the command (plan 2026-12-14-002, U2) -----------------------------------
+# People write in their own words: the model says what is to be done with the set, as
+# find_sections' `then`, and code builds the change from what the tool found.
+
+
+@pytest.mark.parametrize(
+    ("then", "select", "filter"),
+    [
+        ("filter", None, "set"),
+        ("select", "replace", None),
+        ("add", "add", None),
+        ("narrow", "narrow", None),
+        ("drop", "drop", None),
+    ],
+)
+def test_then_is_the_change_and_ends_the_loop_with_one_model_call(world, then, select, filter):
+    model = recording([("find_sections", {"state": "Oklahoma", "then": then})], WORKED_OUT)
+
+    answer, out, _ = ask(world, model, "I'd like to see just the ones in Oklahoma", view=SEL)
+
+    [statement] = answer.statements
+    view = statement.view
+    assert (view.told, view.select, view.filter) == (True, select, filter)
+    assert view.section_ids == in_oklahoma(world)
+    assert len(model.sent) == 1 and out["tools"] == ["find_sections"]
+
+
+def test_a_greeting_and_the_place_on_the_screen_do_not_stop_a_filter(world):
+    rule = {**where("owner", "is", "Sample Gas Co."), "then": "filter"}
+    model = recording([("find_sections", rule)], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "HI there, can you filter only Sample Gas Co. on the map")
+
+    [statement] = answer.statements
+    assert (statement.view.told, statement.view.filter) == (True, "set")
+    assert [(s.filter, s.value) for s in statement.view.settings] == [("company", "Sample Gas Co.")]
+    assert len(model.sent) == 1
+
+
+def test_no_then_is_a_question_its_answer_stands_and_the_set_is_a_button(world):
     model = recording([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
 
-    ask(world, model, "filter to sections in Oklahoma on the map")
+    answer, _, _ = ask(world, model, "can you show only the ones in Oklahoma")
 
-    assert '("on the map", "on the screen"), that is not part of the rule' in model.sent[0]
+    assert [s.kind for s in answer.statements] == ["worked_out", "view_change"]
+    assert answer.statements[1].view.told is False
+    assert len(model.sent) == 2
+
+
+def test_a_then_that_is_not_one_is_sent_back_to_the_model(world):
+    model = recording(
+        [("find_sections", {"state": "Oklahoma", "then": "colour"})],
+        [("find_sections", {"state": "Oklahoma", "then": "select"})],
+        WORKED_OUT,
+    )
+
+    answer, _, _ = ask(world, model, "select the ones in Oklahoma")
+
+    assert answer.statements[0].view.select == "replace"
+    assert "then is one of filter, select, add, narrow, drop" in model.sent[1]
+
+
+def test_a_change_to_the_data_is_code_s_before_the_model_is_asked(world):
+    # Its card (test_change.py) or its fixed line: never a selection the model guessed.
+    s01, s02 = world["codes"]["s01"], world["codes"]["s02"]
+    model = recording([("find_sections", {"state": "Oklahoma", "then": "add"})], WORKED_OUT)
+
+    answer, out, _ = ask(world, model, "Add these to Example trunk line.", [s01, s02])
+
+    assert all(s.view is None for s in answer.statements)
+    assert model.sent == [] and out["tools"] == []
+
+
+def test_every_change_to_the_view_names_the_network_it_was_asked_on(world):
+    model = scripted([("find_sections", {"state": "Oklahoma", "then": "select"})], WORKED_OUT)
+
+    told, _, _ = ask(world, model, "select the ones in Oklahoma")
+    zoomed, _, _ = ask(world, scripted(), "zoom to the state of Oklahoma")
+    cleared, _, _ = ask(world, scripted(), "clear the filters")
+
+    for answer in (told, zoomed, cleared):
+        assert answer.statements[0].view.network == "gas"
+
+
+def test_the_model_is_told_to_say_then_and_that_a_question_has_none():
+    from src.prompts.system import SYSTEM
+    from src.tools.network import find_sections
+
+    assert "call find_sections once with `then`" in SYSTEM
+    assert "never say it cannot" in SYSTEM
+    described = find_sections.description.lower()
+    for word in ('"filter"', '"select"', '"add"', '"narrow"', '"drop"', "questions: no `then`"):
+        assert word in described, word
+
+
+@pytest.mark.parametrize(
+    ("words", "rule", "then"),
+    [
+        ("add the sections in no pipeline in Ohio", {"in_pipeline": False}, "add"),
+        ("include those in Oklahoma", {"state": "Oklahoma"}, "add"),
+        ("remove these from the selection", {"state": "Oklahoma"}, "drop"),
+        ("take away those in no pipeline", {"in_pipeline": False}, "drop"),
+    ],
+)
+def test_words_about_the_selection_are_never_read_as_a_change_to_a_pipeline(
+    world, words, rule, then
+):
+    # Each was a change card or a refusal once code stopped reading select words (U2).
+    model = recording([("find_sections", {**rule, "then": then})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, words, view=SEL)
+
+    [statement] = answer.statements
+    assert statement.kind == "view_change" and statement.view.select == then
+    assert len(model.sent) == 1
