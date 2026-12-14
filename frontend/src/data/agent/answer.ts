@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { SIZE_FACTS } from "@/data/network-words"
+import { toolKey } from "./widget-spec"
 
 /*
  * The answer the Agent service gives (studio/agent/contract/answer.schema.json).
@@ -44,6 +45,8 @@ export const agentStep = z.object({
   text: z.string(),
   done: z.boolean(),
   by: z.string().nullable().optional(),
+  /** The tool this step ran, when the Agent names it: its words and icon are Studio's. */
+  tool: toolKey.nullable().optional(),
 })
 export type AgentStep = z.infer<typeof agentStep>
 

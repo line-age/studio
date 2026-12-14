@@ -178,7 +178,8 @@ Unknown switch in Filter and thumbs (analysis R36) are out.
   - `TOOL_CALLS` 6 and `MODEL_CALLS` 8, behind config (the owner, 2026-12-14). C15's
     paid run checks they are needed: a scripted model cannot show how a real model
     picks tools.
-  - The prompt's tool list is generated from `TOOLS`, not hand-written.
+  - The prompt names a new tool in the commit that adds it (C2's generated list was
+    dropped: see C2).
 
 ## Repos and order
 
@@ -213,7 +214,11 @@ push: `pnpm check` in the Playwright image (`frontend/scripts/visual.sh`) and
 - `partFor(statement)` replaces the switch and the `drawn` table.
 - Steps carry an optional `tool` (ToolKey); `AgentSteps` reads words and icons from
   `tool-words.ts` when it is set. Today no step sets it.
-- Agent: the prompt's tool list is generated from `TOOLS` (same text).
+- Agent: not done (2026-12-14, when the plan met the code). The prompt does not list
+  the tools; it weaves them into two sentences ("already read for you", "call a tool only
+  for"), and two tools share one phrase. Generating that text from `TOOLS` would be
+  contrived, and every new tool changes the prompt and needs an eval run anyway. New
+  tools are added to the second sentence by hand, in the commit that adds them.
 - Every frozen test passes untouched.
 
 **C3. Contract 5: the widget statement** (R2). `WidgetSpec` in Python, the `widget`

@@ -78,3 +78,54 @@ export const STATEMENT_KINDS: Record<StatementKind, KindRow> = {
   asked_again: { drawn: "sentence", whole: true },
   view_change: { drawn: "view-line", whole: false },
 }
+
+type Payload<K extends keyof AgentStatement> = NonNullable<AgentStatement[K]>
+
+/** What a statement is drawn as, with the payload that part needs. */
+type StatementPart =
+  | { part: "change-card"; title: string; offer: Payload<"change"> }
+  | { part: "search-card"; title: string; offer: Payload<"search"> }
+  | {
+      part: "edit-line"
+      text: string
+      note: AgentStatement["note"]
+      offer: Payload<"edit">
+    }
+  | { part: "view-line"; change: Payload<"view"> }
+  | { part: "way-on"; line: string; note: string; ways: Payload<"way"> }
+  | { part: "notice" }
+  | { part: "sentence" }
+
+/**
+ * The one place that decides what draws a statement: its kind's row in
+ * STATEMENT_KINDS, and whether the payload that part needs came. A row or a
+ * line whose payload did not come is drawn as a sentence.
+ */
+export function partFor(s: AgentStatement): StatementPart {
+  switch (STATEMENT_KINDS[s.kind].drawn) {
+    case "change-card":
+      return s.change
+        ? { part: "change-card", title: s.text, offer: s.change }
+        : { part: "sentence" }
+    case "search-card":
+      return s.search
+        ? { part: "search-card", title: s.text, offer: s.search }
+        : { part: "sentence" }
+    case "edit-line":
+      return s.edit
+        ? { part: "edit-line", text: s.text, note: s.note, offer: s.edit }
+        : { part: "sentence" }
+    case "view-line":
+      return s.view
+        ? { part: "view-line", change: s.view }
+        : { part: "sentence" }
+    case "way-on":
+      return s.note && s.way?.length
+        ? { part: "way-on", line: s.text, note: s.note, ways: s.way }
+        : { part: "sentence" }
+    case "notice":
+      return { part: "notice" }
+    case "sentence":
+      return { part: "sentence" }
+  }
+}

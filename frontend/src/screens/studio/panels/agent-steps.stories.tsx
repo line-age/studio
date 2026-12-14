@@ -97,3 +97,32 @@ export const Searched: Story = {
     ).toBeVisible()
   },
 }
+
+/** A step that names its tool: the working line is the tool's words and icon. */
+export const ToolRunning: Story = {
+  // Token question for Figma: "(esc to cancel)" is text/off, under AA.
+  parameters: { a11y: { test: "todo" } },
+  args: {
+    steps: [
+      reads[0],
+      { text: "Counting 2 groups", done: false, tool: "count" },
+    ],
+    working: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent("Counting")
+    await expect(canvas.getByRole("status")).not.toHaveTextContent("2 groups")
+  },
+}
+
+/** Done, with a tool's step: its row is labelled with the tool's name. */
+export const ToolDone: Story = {
+  args: {
+    steps: [reads[0], { text: "Counted 2 groups", done: true, tool: "count" }],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Read 1 thing/ }))
+    await expect(canvas.getByText("Count")).toBeVisible()
+    await expect(canvas.getByText("Counted 2 groups")).toBeVisible()
+  },
+}

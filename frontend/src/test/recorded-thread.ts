@@ -12,7 +12,7 @@
  * message carrying the answer, the tools and the steps. Invented data only.
  */
 
-export interface RecordedMessage {
+interface RecordedMessage {
   id: string
   type: "human" | "ai"
   content: string

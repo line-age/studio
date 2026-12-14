@@ -3,6 +3,8 @@ import { StepDetails } from "@/components/step-details"
 import { WorkingLine } from "@/components/working-line"
 import type { AgentStep } from "@/data/agent/answer"
 
+import { TOOLS } from "../widgets/tool-words"
+
 /*
  * What the Agent did for an answer (Figma Components `3:3`: WorkingLine,
  * DoneLine "opens", StepDetails; Agent actions board 9). While it works, the
@@ -23,8 +25,12 @@ function readsIn(steps: readonly AgentStep[]): number {
   }, 0)
 }
 
-/** A step as a label and its value: "Read 2 sections" is READ, "2 sections". */
+/**
+ * A step as a label and its value: "Read 2 sections" is READ, "2 sections". A
+ * step that names its tool is labelled with the tool's name.
+ */
 function rowOf(step: AgentStep): { label: string; value: string } {
+  if (step.tool) return { label: TOOLS[step.tool].name, value: step.text }
   const [first, ...rest] = step.text.split(" ")
   return rest.length > 0
     ? { label: first, value: rest.join(" ") }
@@ -46,14 +52,16 @@ export function AgentSteps({
   const cite = steps.length - own.length
   if (working) {
     const now = [...own].reverse().find((step) => !step.done)
+    const tool = cite > 0 || !now?.tool ? undefined : TOOLS[now.tool]
     return (
       <WorkingLine
         onStop={onStop}
         searching={cite > 0}
+        icon={tool?.icon}
         words={
           cite > 0
             ? `Searching: ${cite} ${cite === 1 ? "step" : "steps"} so far`
-            : (now?.text ?? "Reading the data")
+            : (tool?.running ?? now?.text ?? "Reading the data")
         }
       />
     )
