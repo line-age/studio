@@ -27,7 +27,8 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const rows = canvasElement.querySelectorAll("[data-slot=skeleton-row]")
     await expect(rows).toHaveLength(8)
-    await expect(rows[0].getBoundingClientRect().height).toBe(28)
+    // The design's 28 px; on screen it is larger by the interface's zoom.
+    await expect((rows[0] as HTMLElement).offsetHeight).toBe(28)
   },
 }
 

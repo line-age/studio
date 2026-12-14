@@ -144,7 +144,7 @@ export function StudioLoading() {
     <RegionsContext value={regions}>
       <NetworkSwitchContext value={networks}>
         <WordsContext value={wordsOf({ network: networkKey })}>
-          <div className="relative flex h-svh flex-col overflow-hidden">
+          <div className="relative flex h-window flex-col overflow-hidden">
             <LoadBar loading />
             <Frame busy trailPending={pointsAtOne(linked)} />
           </div>
@@ -292,7 +292,7 @@ export function StudioScreen() {
       <NetworkSwitchContext value={networkSwitch}>
         {/* While a network loads, or could not be, the frame still speaks its words. */}
         <WordsContext value={wordsOf({ network: networkKey })}>
-          <div className="relative flex h-svh flex-col overflow-hidden">
+          <div className="relative flex h-window flex-col overflow-hidden">
             <LoadBar loading={loading} />
             {/* Each network starts clean: its data, and an error of its own. */}
             <ErrorBoundary

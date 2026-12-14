@@ -59,7 +59,7 @@ export function SignInScreen({
     go(signInUrl({ chooseAccount }))
   }
   return (
-    <main className="flex h-svh min-h-0 bg-background">
+    <main className="flex h-window min-h-0 bg-background">
       <div className="flex min-w-0 flex-col justify-between overflow-y-auto px-20 py-10 max-lg:flex-1 max-sm:px-6 lg:w-130 lg:shrink-0">
         <p className="flex items-center gap-2 type-title text-strong-foreground">
           <AppMarkTile size="default" />

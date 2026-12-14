@@ -18,6 +18,7 @@
  * uses them is designed, then delete the line.
  */
 :root {
+  --ui-scale: 1.1;
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent-foreground: var(--accent-foreground);
@@ -44,8 +45,15 @@
   *:focus-within {
     scrollbar-color: var(--color-border) transparent;
   }
+  /*
+   * The whole interface 10% larger than the design (the owner, 2026-12-14).
+   * The theme is in pixels, so the root font size cannot scale it; zoom
+   * scales everything, spacing and the map's controls included. A height
+   * that fills the window is `h-window`, which takes the zoom back off.
+   */
   html {
     @apply font-sans;
+    zoom: var(--ui-scale);
   }
   body {
     @apply bg-background type-ui-sm text-foreground antialiased;
@@ -154,4 +162,9 @@
     animation: none !important;
     stroke-dasharray: none;
   }
+}
+
+/* The window's height under the interface's zoom (see `html` above). */
+@utility h-window {
+  height: calc(100svh / var(--ui-scale));
 }

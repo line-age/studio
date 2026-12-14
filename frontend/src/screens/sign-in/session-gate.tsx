@@ -76,7 +76,7 @@ export function SessionGate({
   if (!session) {
     if (pending) return pending
     return (
-      <div className="relative h-svh">
+      <div className="relative h-window">
         <LoadBar loading />
       </div>
     )
