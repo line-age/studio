@@ -3,7 +3,7 @@ import type { BlockOf } from "@/data/agent/widget-spec"
 import { Cell } from "../../table/cell"
 
 /** Rows a widget shows before it ends in "Show all" (Figma `115:1700`). */
-export const TABLE_ROWS_SHOWN = 8
+const TABLE_ROWS_SHOWN = 8
 
 /**
  * A short table (Figma `119:22`): the table's own cells, up to four columns

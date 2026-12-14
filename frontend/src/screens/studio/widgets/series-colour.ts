@@ -15,16 +15,6 @@ export const SERIES_BG: Record<SeriesColour, string> = {
   muted: "bg-off-foreground",
 }
 
-export const SERIES_TEXT: Record<SeriesColour, string> = {
-  "chart-1": "text-chart-1",
-  "chart-2": "text-chart-2",
-  "chart-3": "text-chart-3",
-  "chart-4": "text-chart-4",
-  "chart-5": "text-chart-5",
-  unknown: "text-state-unknown",
-  muted: "text-off-foreground",
-}
-
 /** The colour as a CSS value, for a chart library that takes one. */
 export function seriesVar(colour: SeriesColour): string {
   if (colour === "unknown") return "var(--state-unknown)"

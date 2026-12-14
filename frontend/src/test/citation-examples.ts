@@ -68,7 +68,7 @@ export const DONE: SearchPlace[] = [
   { name: "The web", count: "12 sources · 3 min 10 s", note: "Done" },
 ]
 
-export const WEB_ROWS: SourceRow[] = [
+const WEB_ROWS: SourceRow[] = [
   {
     attribute: "Owner",
     value: "Harlow Gas Company",

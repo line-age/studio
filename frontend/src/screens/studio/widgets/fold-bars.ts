@@ -1,9 +1,9 @@
 import type { BlockOf } from "@/data/agent/widget-spec"
 
 /** At most this many bars; the rest fold into "n others" (Figma `118:107`). */
-export const MOST_BARS = 7
+const MOST_BARS = 7
 
-export type Bar = { label: string; value: number; unknown: boolean }
+type Bar = { label: string; value: number; unknown: boolean }
 
 /**
  * The bars to draw: known groups in the order sent, past the most folded into

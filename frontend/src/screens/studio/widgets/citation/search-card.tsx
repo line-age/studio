@@ -22,7 +22,7 @@ export type SearchPlace = {
 /** What the search starts from, each with where it came from. */
 export type Given = { label: string; values: string[]; note: string }
 
-export type SearchState =
+type SearchState =
   "request" | "searching" | "done" | "nothing" | "stopped" | "failed"
 
 const TITLE: Record<SearchState, (fact: string) => string> = {

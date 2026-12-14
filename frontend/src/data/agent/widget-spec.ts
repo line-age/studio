@@ -250,12 +250,11 @@ const widgetMeta = z.union([
 ])
 export type WidgetMeta = z.infer<typeof widgetMeta>
 
-export const widgetAction = z.object({
+const widgetAction = z.object({
   id: z.string().min(1),
   /** The verb and its object: "Select 214", "Show all 612". */
   label: z.string().min(1),
 })
-export type WidgetAction = z.infer<typeof widgetAction>
 
 export const widgetSpec = z.object({
   id: z.string().min(1),

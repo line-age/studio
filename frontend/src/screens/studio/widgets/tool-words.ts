@@ -4,9 +4,9 @@ import type { ToolKey } from "@/data/agent/widget-spec"
 export type { ToolKey }
 
 /** What a finished tool leaves in the chat under its done line. */
-export type ToolLeaves = "widget" | "chart" | "findings" | "steps" | "line"
+type ToolLeaves = "widget" | "chart" | "findings" | "steps" | "line"
 
-export type Tool = {
+type Tool = {
   /** The tool's name in the table of board 2. */
   name: string
   icon: IconName

@@ -42,7 +42,7 @@ export function Quote({
           ) : (
             <>
               {words.slice(0, at)}
-              <strong className="font-semibold text-strong-foreground">
+              <strong className="type-label-strong text-strong-foreground">
                 {match}
               </strong>
               {words.slice(at + match.length)}

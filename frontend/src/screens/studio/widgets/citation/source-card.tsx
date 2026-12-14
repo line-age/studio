@@ -9,11 +9,11 @@ import { Quote } from "../blocks/quote"
 import { CardFrame } from "./card-frame"
 import { acceptWords, confidenceWords, type SourceRow } from "./accept-words"
 
-export type SourceCardState =
+type SourceCardState =
   "proposed" | "lead" | "accepted" | "declined" | "out of date"
 
 /** A check cite ran on the passage, and whether it passed. */
-export type Check = { name: string; passed: boolean }
+type Check = { name: string; passed: boolean }
 
 /**
  * One source found (Figma `132:644`): where the data was found, the page's
@@ -208,16 +208,16 @@ export function SourceCard({
       <table className="w-full table-fixed border-collapse">
         <thead>
           <tr className="type-micro-strong text-muted-foreground">
-            <th scope="col" className="w-[30%] pb-1 text-left font-normal">
+            <th scope="col" className="w-[30%] pb-1 text-left">
               Attribute
             </th>
-            <th scope="col" className="pb-1 text-left font-normal">
+            <th scope="col" className="pb-1 text-left">
               {lead ? "Would be" : "Proposed"}
             </th>
-            <th scope="col" className="w-[22%] pb-1 text-left font-normal">
+            <th scope="col" className="w-[22%] pb-1 text-left">
               In store
             </th>
-            <th scope="col" className="w-[20%] pb-1 text-right font-normal">
+            <th scope="col" className="w-[20%] pb-1 text-right">
               Confidence
             </th>
           </tr>

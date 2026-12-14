@@ -1,8 +1,8 @@
 /** After this long thinking says so (Figma `127:248`). */
-export const STILL_THINKING_MS = 8000
+const STILL_THINKING_MS = 8000
 
 /** A working line shorter than this is never drawn, so a quick step does not flash. */
-export const SHOWN_AFTER_MS = 400
+const SHOWN_AFTER_MS = 400
 
 /** The working line's words while the Agent thinks, by how long it has been. */
 export function thinkingWords(elapsedMs: number): string {

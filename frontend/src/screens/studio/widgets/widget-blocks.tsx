@@ -16,7 +16,7 @@ import { TimelineBlock } from "./blocks/timeline-block"
 import { chartAsTable } from "./chart-as-table"
 
 /** What a person can do inside a widget's blocks; each is optional. */
-export type BlockHandlers = {
+type BlockHandlers = {
   onRemoveCondition?: (index: number) => void
   onAddCondition?: () => void
   onUnknown?: (kept: boolean) => void
