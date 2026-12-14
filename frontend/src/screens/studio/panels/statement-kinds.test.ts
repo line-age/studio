@@ -65,3 +65,21 @@ describe("what draws a statement", () => {
     }
   })
 })
+
+describe("a widget", () => {
+  it("is drawn as a widget when its spec came, else as a sentence", () => {
+    const widget = {
+      id: "W1",
+      tool: "count",
+      title: "T",
+      blocks: [],
+      source: "S",
+      undo: false,
+      actions: [],
+    }
+    expect(partFor(of({ kind: "widget", widget } as never))).toMatchObject({
+      part: "widget",
+    })
+    expect(partFor(of({ kind: "widget" }))).toEqual({ part: "sentence" })
+  })
+})

@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { SIZE_FACTS } from "@/data/network-words"
-import { toolKey } from "./widget-spec"
+import { toolKey, widgetSpec } from "./widget-spec"
 
 /*
  * The answer the Agent service gives (studio/agent/contract/answer.schema.json).
@@ -400,6 +400,8 @@ export const agentStatement = z.object({
       "asked_again",
       // A change to the view (the selection, where the map is): never the data.
       "view_change",
+      // What a tool found, drawn as a widget (version 5): code's, from the tool.
+      "widget",
     ])
   ),
   text: z.string(),
@@ -452,6 +454,8 @@ export const agentStatement = z.object({
   search: searchOffer.nullable().optional(),
   /** For a view change: the change, for Studio to make as a click would. */
   view: viewChange.nullable().optional(),
+  /** For a widget: what Studio draws (widget-spec.ts). */
+  widget: widgetSpec.nullable().optional(),
   // A web step's searches, as they were sent.
   queries: z.array(z.string()).optional(),
   /** For an unknown or a lead: what can be done next, as buttons under it. */
@@ -461,9 +465,15 @@ export const agentStatement = z.object({
 })
 
 export const agentAnswer = z.object({
-  // 2 added what cite finds, 3 a change to the view; a thread keeps the
+  // 2 added what cite finds, 3 a change to the view, 5 widgets; a thread keeps the
   // version each answer was saved with.
-  version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  version: z.union([
+    z.literal(1),
+    z.literal(2),
+    z.literal(3),
+    z.literal(4),
+    z.literal(5),
+  ]),
   checked: z.boolean(),
   statements: z.array(agentStatement),
   /**

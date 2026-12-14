@@ -386,6 +386,23 @@ exports[`the chat as it draws a saved thread (frozen) > answer-view-change-zoom 
 ]
 `;
 
+exports[`the chat as it draws a saved thread (frozen) > answer-widget 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Most of the length is 12 or 16 inch; 140 km has no diameter in store.",
+  "Length by diameter",
+  "412 km",
+  "[button: 12 in 160 km]",
+  "[button: 16 in 112 km]",
+  "[button: Unknown 140 km]",
+  "From store · km as drawn",
+]
+`;
+
 exports[`the chat as it draws a saved thread (frozen) > ask-places 1`] = `
 [
   "Attached:",

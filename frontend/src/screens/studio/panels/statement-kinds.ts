@@ -12,6 +12,7 @@ type StatementKind = AgentStatement["kind"]
  *  - view-line: a change to the view, a done line with Undo, Select or Clear;
  *  - way-on: a lead with a next step, a done line with the way as its word;
  *  - notice: a fixed line, a done line standing alone;
+ *  - widget: what a tool found, in the widget shell (Figma `115:1700`);
  *  - sentence: the sentence, with its links and what it rests on.
  * A row or a line whose payload did not come is drawn as a sentence.
  */
@@ -22,6 +23,7 @@ type Drawn =
   | "view-line"
   | "way-on"
   | "notice"
+  | "widget"
   | "sentence"
 
 interface KindRow {
@@ -77,6 +79,7 @@ export const STATEMENT_KINDS: Record<StatementKind, KindRow> = {
   asked_before: { drawn: "sentence", whole: true },
   asked_again: { drawn: "sentence", whole: true },
   view_change: { drawn: "view-line", whole: false },
+  widget: { drawn: "widget", whole: false },
 }
 
 type Payload<K extends keyof AgentStatement> = NonNullable<AgentStatement[K]>
@@ -94,6 +97,7 @@ type StatementPart =
   | { part: "view-line"; change: Payload<"view"> }
   | { part: "way-on"; line: string; note: string; ways: Payload<"way"> }
   | { part: "notice" }
+  | { part: "widget"; spec: Payload<"widget"> }
   | { part: "sentence" }
 
 /**
@@ -125,6 +129,10 @@ export function partFor(s: AgentStatement): StatementPart {
         : { part: "sentence" }
     case "notice":
       return { part: "notice" }
+    case "widget":
+      return s.widget
+        ? { part: "widget", spec: s.widget }
+        : { part: "sentence" }
     case "sentence":
       return { part: "sentence" }
   }

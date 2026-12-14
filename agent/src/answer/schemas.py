@@ -7,9 +7,10 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.answer.widgets import WidgetSpec
 from src.config import CITE_PAGE_READS, CITE_WEB_SEARCHES
 
-CONTRACT_VERSION = 4
+CONTRACT_VERSION = 5
 
 StatementKind = Literal[
     # The answer in the model's own words; every value in it was read this turn
@@ -73,6 +74,9 @@ StatementKind = Literal[
     # data: code's, from a set a rule found (view_flow.py). Studio makes it as a click
     # would, at once when the person told it to, on a button when they asked.
     "view_change",
+    # What a tool found, drawn as a widget (version 5): code builds it from the tool's
+    # artifact (`widgets.py`); the model only names the artifact's handle.
+    "widget",
 ]
 # Kinds whose text is written by code, never by the model, and which carry no reference.
 FIXED_KINDS: frozenset[str] = frozenset(
@@ -717,6 +721,8 @@ class Statement(_Strict):
     search: SearchOffer | None = None
     # For kind view_change: the change, for Studio to make.
     view: ViewChange | None = None
+    # For kind widget: what Studio draws.
+    widget: WidgetSpec | None = None
     # For kind search_step on the web: the searches it ran, as they were sent.
     queries: list[str] = Field(default_factory=list)
     # For kinds unknown and lead: what can be done next, as buttons under the line.

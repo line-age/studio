@@ -24,6 +24,7 @@ import { AgentFindingCard } from "./agent-finding"
 import { AgentNotice } from "./agent-notice"
 import { AgentSearchCard } from "./agent-search-card"
 import { AgentNextStep } from "./agent-next-step"
+import { AgentWidget } from "./agent-widget"
 import { partFor, STATEMENT_KINDS } from "./statement-kinds"
 
 /** Proposes a finding by its handle; null while nothing may be sent. */
@@ -390,6 +391,8 @@ export function AgentStatementView({
       )
     case "notice":
       return <AgentNotice statement={statement} />
+    case "widget":
+      return <AgentWidget spec={part.spec} />
     case "sentence":
       break
     default:

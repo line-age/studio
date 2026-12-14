@@ -34,6 +34,7 @@ describe("the answer contract", () => {
     "answer-citation-request",
     "answer-finding",
     "answer-proposed",
+    "answer-widget",
   ])("reads the service's example %s", (name) => {
     expect(agentAnswer.safeParse(example(name)).success).toBe(true)
   })
