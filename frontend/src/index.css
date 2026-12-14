@@ -202,6 +202,16 @@
   animation-delay: calc(min(var(--row, 0), 6) * 30ms);
   transform-origin: left;
 }
+@keyframes widget-bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@utility animate-widget-bar-up {
+  animation: widget-bar-rise 200ms ease-out both;
+  animation-delay: calc(min(var(--row, 0), 6) * 30ms);
+  transform-origin: bottom;
+}
 @utility animate-widget-foot {
   animation: widget-fade 100ms ease-out both;
   animation-delay: 300ms;
@@ -213,7 +223,8 @@
     animation: widget-fade 150ms ease-out both;
     animation-delay: 0ms;
   }
-  .animate-widget-bar {
+  .animate-widget-bar,
+  .animate-widget-bar-up {
     animation: none;
   }
 }

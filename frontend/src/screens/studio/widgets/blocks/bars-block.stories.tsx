@@ -39,3 +39,21 @@ export const AcrossAllKnown: Story = {
     await expect(canvas.queryByRole("button", { name: /^Unknown/ })).toBeNull()
   },
 }
+
+/** Upright: each number stands on its bar; a click picks the group. */
+export const Upright: Story = {
+  args: { block: { ...block, direction: "up" } },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Texas/ }))
+    await expect(args.onPick).toHaveBeenCalledWith("Texas")
+    await userEvent.hover(canvas.getByRole("button", { name: /Unknown/ }))
+    await userEvent.click(canvas.getByRole("button", { name: /Unknown/ }))
+    await expect(args.onPick).toHaveBeenCalledWith("Unknown")
+  },
+}
+
+/** Arriving: the bars rise from the foot, 30 ms apart. */
+export const UprightArriving: Story = {
+  name: "Upright, arriving",
+  args: { block: { ...block, direction: "up" }, arrive: true },
+}

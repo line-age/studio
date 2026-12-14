@@ -1,12 +1,5 @@
 import { useState, type CSSProperties } from "react"
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, XAxis } from "recharts"
 
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart"
 import type { BlockOf } from "@/data/agent/widget-spec"
 import { cn } from "@/lib/utils"
 
@@ -16,10 +9,6 @@ import { foldBars } from "../fold-bars"
 function rowStyle(i: number): CSSProperties & { "--row": number } {
   return { "--row": i }
 }
-
-const CONFIG = {
-  value: { label: "Value", color: "var(--chart-1)" },
-} satisfies ChartConfig
 
 /**
  * Compare groups (Figma `118:7`): a bar per group, upright or lying down, at
@@ -96,53 +85,53 @@ export function BarsBlock({
     )
   }
   return (
-    <div className="px-2.5">
-      <ChartContainer config={CONFIG} className="aspect-auto h-48 w-full">
-        <BarChart
-          accessibilityLayer
-          data={bars}
-          margin={{ top: 18, left: 0, right: 0 }}
-          onMouseLeave={() => setPointed(null)}
-        >
-          <CartesianGrid vertical={false} />
-          <XAxis
-            dataKey="label"
-            tickLine={false}
-            axisLine={false}
-            tickMargin={6}
-          />
-          <ChartTooltip
-            cursor={false}
-            content={<ChartTooltipContent hideLabel={false} />}
-          />
-          <Bar
-            dataKey="value"
-            isAnimationActive={arrive}
-            animationDuration={200}
-            animationEasing="ease-out"
-            name={block.unit}
-            radius={[4, 4, 0, 0]}
-            onMouseEnter={(_, i) => setPointed(i)}
-            onClick={(_, i) => onPick?.(bars[i].label)}
+    <ul
+      className="flex h-48 items-end gap-1.5 px-2.5"
+      onMouseLeave={() => setPointed(null)}
+    >
+      {bars.map((bar, i) => (
+        <li key={bar.label} className="flex h-full min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => onPick?.(bar.label)}
+            onMouseEnter={() => setPointed(i)}
+            onFocus={() => setPointed(i)}
+            onBlur={() => setPointed(null)}
+            className="flex h-full w-full flex-col items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            {bars.map((bar, i) => (
-              <Cell
-                key={bar.label}
-                fill={bar.unknown ? "var(--state-unknown)" : "var(--chart-1)"}
-                fillOpacity={dim(i) ? 0.3 : 1}
+            <span className="flex min-h-0 w-full flex-1 flex-col items-center justify-end gap-1">
+              <span className="type-micro text-muted-foreground tabular-nums">
+                {bar.value.toLocaleString("en-GB")}
+                <span className="sr-only"> {block.unit}</span>
+              </span>{" "}
+              <span
+                aria-hidden
+                className={cn(
+                  "w-full rounded-t-sm transition-opacity duration-100 ease-out",
+                  arrive && "animate-widget-bar-up",
+                  bar.unknown ? "bg-state-unknown" : "bg-chart-1",
+                  dim(i) && "opacity-30"
+                )}
+                style={{
+                  ...rowStyle(i),
+                  // The number above takes 1.25rem of the column.
+                  height: `calc((100% - 1.25rem) * ${bar.value / most})`,
+                }}
               />
-            ))}
-            <LabelList
-              dataKey="value"
-              position="top"
-              className="fill-muted-foreground"
-              formatter={(v: unknown) =>
-                typeof v === "number" ? v.toLocaleString("en-GB") : String(v)
-              }
-            />
-          </Bar>
-        </BarChart>
-      </ChartContainer>
-    </div>
+            </span>{" "}
+            <span
+              className={cn(
+                "w-full truncate text-center type-micro",
+                bar.unknown
+                  ? "text-state-unknown-foreground"
+                  : "text-foreground"
+              )}
+            >
+              {bar.label}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
