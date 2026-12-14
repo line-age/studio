@@ -1,4 +1,4 @@
-"""A way on (Figma section 34): every line of an answer that leaves a fact Unknown, and
+"""A next step (Figma section 34): every line of an answer that leaves a fact Unknown, and
 every lead naming a pipeline a section may belong to, ends with what can be done next.
 
 Code chooses the buttons and writes their words; no model. A press spends and writes
@@ -11,7 +11,7 @@ import uuid
 from typing import Any, Literal
 
 from src.answer.render import Read, as_it, feature_name, short_id
-from src.answer.schemas import Answer, Ref, Statement, WayOn
+from src.answer.schemas import Answer, NextStep, Ref, Statement
 from src.flows.cite_flow import offer_line
 from src.flows.cite_networks import cite_network
 from src.json_types import Json
@@ -24,7 +24,7 @@ def _subject(statement: Statement, read: Read) -> str | None:
     return sections[0] if len(sections) == 1 else None
 
 
-def _for_unknown(statement: Statement, read: Read) -> list[WayOn]:
+def _for_unknown(statement: Statement, read: Read) -> list[NextStep]:
     attribute = statement.attribute
     section_id = _subject(statement, read)
     if not attribute or section_id is None:
@@ -61,12 +61,12 @@ def _lead_block(section_id: str, lead_text: str, rests_on: list[str], read: Read
     )
 
 
-def _pipeline_ways(section_id: str, rests_on: list[str], read: Read) -> list[WayOn]:
+def _pipeline_ways(section_id: str, rests_on: list[str], read: Read) -> list[NextStep]:
     """Add to the one pipeline a lead names, and Show the first other section it rests on."""
     features = [read.features[i] for i in rests_on if i in read.features]
     lines = [f for f in features if f.get("kind") == "line"]
     others = [f for f in features if f.get("kind") == "section" and f["id"] != section_id]
-    ways: list[WayOn] = []
+    ways: list[NextStep] = []
     if len(lines) == 1:
         line = lines[0]
         ways.append(_way("add", f"Add to {feature_name(line)}", section_id, pipeline_id=line["id"]))
@@ -77,12 +77,12 @@ def _pipeline_ways(section_id: str, rests_on: list[str], read: Read) -> list[Way
 
 def _way(
     kind: Literal["search", "add", "show", "set"], label: str, section_id: str, **more: Any
-) -> WayOn:
-    return WayOn(id=str(uuid.uuid4()), kind=kind, label=label, section_id=section_id, **more)
+) -> NextStep:
+    return NextStep(id=str(uuid.uuid4()), kind=kind, label=label, section_id=section_id, **more)
 
 
 def add_ways(answer: Answer, read: Read) -> tuple[Answer, dict[str, Json]]:
-    """The answer with its ways on, and what the thread keeps of the ones the Agent
+    """The answer with its next steps, and what the thread keeps of the ones the Agent
     answers (search, add), by id, so a press can only do what was offered."""
     kept: dict[str, Json] = {}
     section_id = read.only_subject()

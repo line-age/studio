@@ -173,7 +173,7 @@ describe("found in review", () => {
   })
 })
 
-describe("the ways on pressed", () => {
+describe("the next steps pressed", () => {
   it("are the offers of way presses, and nothing else", () => {
     const taken = waysTakenIn([
       turn({ kind: "way", offer: "w-1" }),

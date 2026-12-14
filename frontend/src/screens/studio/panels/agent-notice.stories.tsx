@@ -6,7 +6,7 @@ import { AgentNotice } from "./agent-notice"
 
 /**
  * A fixed line, written by code (Figma section 28 board C 5; section 29
- * board C): what happened, what it means, at most one way on.
+ * board C): what happened, what it means, at most one next step.
  */
 const cards = {
   outcome: () => undefined,
@@ -51,7 +51,7 @@ export const Refusal: Story = {
   },
 }
 
-/** A search that found nothing: two ways on, each words in the box, never a run. */
+/** A search that found nothing: two next steps, each words in the box, never a run. */
 export const NotFound: Story = {
   name: "Searched, not found",
   args: {

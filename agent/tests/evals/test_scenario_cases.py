@@ -323,7 +323,7 @@ def test_a_case_that_names_something_unknown_as_down_is_refused():
         _check(dataclasses.replace(CASES["B01-001"], down="moon"))
 
 
-def test_a_way_on_is_pressed_by_its_words_when_an_answer_holds_several():
+def test_a_next_step_is_pressed_by_its_words_when_an_answer_holds_several():
     ways = [{"id": "one", "label": "Search our sources for the owner"}]
     more = [{"id": "two", "label": "Search our sources for the diameter"}]
     state = {"answer": {"statements": [{"way": ways}, {"way": more}]}}

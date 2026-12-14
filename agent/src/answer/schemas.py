@@ -115,10 +115,10 @@ class Action(_Strict):
     to the view), by its id or handle: recorded in the thread, so every reader sees the card's state. Nothing is
     written to store; a change was made by Studio, as the person, before this is sent.
     fresh_start: drop the conversation's messages, keep what cite found.
-    way: a way on under an answer (Figma section 34), by its id: the Agent answers with
+    way: a next step under an answer (Figma section 34), by its id: the Agent answers with
     the card that acts, a search card or a change card. Nothing is spent or written. Or,
     with no id, a section's fact to search for (`section_id`, `attribute`): the search
-    card for it, as a way on to search would bring."""
+    card for it, as a next step to search would bring."""
 
     kind: Literal["propose", "search", "outcome", "fresh_start", "way"]
     # For propose: the finding's handle in this thread (F1).
@@ -127,13 +127,13 @@ class Action(_Strict):
     # the pipeline that section is confirmed part of. An owner belongs to the pipeline.
     target: str | None = None
     # For search and outcome: the offer's id (or, for outcome, a finding's handle). For
-    # way: the way on's id.
+    # way: the next step's id.
     offer: str | None = None
     # For outcome: what came of it, and Studio's words for why when it failed.
     state: OutcomeState | None = None
     detail: str | None = None
     # For way with no offer: a fact of a section to search for, pressed in Details on
-    # an Unknown fact. The answer is the search card, as for a way on.
+    # an Unknown fact. The answer is the search card, as for a next step.
     section_id: str | None = None
     attribute: str | None = None
 
@@ -678,7 +678,7 @@ class ViewChange(_Strict):
     style: Style | None = None
 
 
-class WayOn(_Strict):
+class NextStep(_Strict):
     """What can be done next about a line of an answer, as a button under it (Figma
     section 34). A press spends and writes nothing. search and add: the Agent answers
     with the search card or the change card, whose own button acts. show: Studio selects
@@ -720,8 +720,8 @@ class Statement(_Strict):
     # For kind search_step on the web: the searches it ran, as they were sent.
     queries: list[str] = Field(default_factory=list)
     # For kinds unknown and lead: what can be done next, as buttons under the line.
-    way: list[WayOn] = Field(default_factory=list)
-    # Its second line, in grey, under the first: for a lead with a way on, why it is a
+    way: list[NextStep] = Field(default_factory=list)
+    # Its second line, in grey, under the first: for a lead with a next step, why it is a
     # lead and who decides (Figma section 34); for an edit_offer, what the person does
     # in the Edit window (section 36, board B).
     note: str | None = None

@@ -59,6 +59,14 @@ const ICON_NAMES = [
   "map",
   "arrow-right",
   "collapse-left",
+  "chart",
+  "pin",
+  "colour",
+  "column-add",
+  "gap",
+  "label",
+  "card",
+  "journal",
 ] as const satisfies readonly IconName[]
 
 // An icon added to the set and not listed here fails the type check.

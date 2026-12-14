@@ -1,6 +1,6 @@
 import { DoneAction, DoneLine } from "@/components/done-line"
 
-/** A way on under a found set: the word that acts. */
+/** A next step under a found set: the word that acts. */
 export interface FoundSetAction {
   /** What the press does: "Select these 6", "Show them", "Undo". */
   label: string

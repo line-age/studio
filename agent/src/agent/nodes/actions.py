@@ -1,4 +1,4 @@
-"""The person's buttons: Propose, Search, what came of a card, Start fresh and a way on.
+"""The person's buttons: Propose, Search, what came of a card, Start fresh and a next step.
 No model."""
 
 # pyright: reportMissingTypeStubs=false
@@ -191,7 +191,7 @@ def fresh_start(state: AgentState) -> Json:
 
 
 def way(deps: Deps, state: AgentState) -> Json:
-    """The person pressed a way on under an answer (Figma section 34): answer with the
+    """The person pressed a next step under an answer (Figma section 34): answer with the
     card that acts, as the thread keeps the way (Studio sends only its id). Search
     brings the search card, never a search; Add brings the change card. No model,
     nothing spent or written."""
@@ -200,7 +200,7 @@ def way(deps: Deps, state: AgentState) -> Json:
     cite_state = dict(object_in(state, "cite"))
     kept = object_in(cite_state, "ways").get(action.offer or "")
     if kept is None and action.offer is None and action.section_id and action.attribute:
-        # Search pressed on an Unknown fact in Studio's Details: a way on to search.
+        # Search pressed on an Unknown fact in Studio's Details: a next step to search.
         kept = {"kind": "search", "section_id": action.section_id, "attribute": action.attribute}
 
     def say(statement: Statement) -> Json:

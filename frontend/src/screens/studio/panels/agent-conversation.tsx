@@ -336,7 +336,7 @@ function Turn({
     return pipeline ? pipelineLabel(pipeline) : name(id)
   }
   const action = turn.question.action?.kind
-  // A way on pressed (Figma section 34): the card it brought follows the line,
+  // A next step pressed (Figma section 34): the card it brought follows the line,
   // with no message of the person's above it.
   if (action === "way") {
     if (!turn.answer) return null

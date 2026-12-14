@@ -10,7 +10,7 @@ type StatementKind = AgentStatement["kind"]
  *    (WaitingRow; a search then the working line, then a done line);
  *  - edit-line: the Edit form filled in, a done line;
  *  - view-line: a change to the view, a done line with Undo, Select or Clear;
- *  - way-on: a lead with a way on, a done line with the way as its word;
+ *  - way-on: a lead with a next step, a done line with the way as its word;
  *  - notice: a fixed line, a done line standing alone;
  *  - sentence: the sentence, with its links and what it rests on.
  * A row or a line whose payload did not come is drawn as a sentence.

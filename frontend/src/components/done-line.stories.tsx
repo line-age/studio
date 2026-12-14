@@ -103,7 +103,7 @@ export const Saved: Story = {
   },
 }
 
-/** Cannot or stopped: plain grey, one way on. */
+/** Cannot or stopped: plain grey, one next step. */
 export const CannotOrStopped: Story = {
   name: "Cannot or stopped",
   args: {
@@ -126,5 +126,35 @@ export const WithLegend: Story = {
         ]}
       />
     ),
+  },
+}
+
+/** Each tool's done line carries the tool's icon (Figma `127:368`). */
+export const ToolIcons: Story = {
+  name: "Tool icons",
+  args: { sentence: "" },
+  render: () => (
+    <div className="flex flex-col gap-2">
+      <DoneLine
+        icon="filter"
+        sentence="Filtered: near Tulsa, no owner · 23 of 2,324"
+        word={<DoneAction onClick={fn()}>Undo</DoneAction>}
+      />
+      <DoneLine
+        icon="chart"
+        sentence="Counted from store: 1955 edition, km as drawn"
+      />
+      <DoneLine
+        icon="journal"
+        sentence="Searched 3 journals, 1929 to 1931: 81 passages"
+      />
+      <DoneLine
+        icon="history"
+        sentence="Read 3 changes to Owner, from the claims"
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/Counted from store/)).toBeVisible()
   },
 }

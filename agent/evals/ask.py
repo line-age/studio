@@ -39,7 +39,7 @@ def _pressed(question: dict[str, Any], state: dict[str, Any] | None) -> dict[str
     """The question with its button pointed at the answer before it. A card's id is made
     when the Agent answers, so a case names it `last:change` (or `view`, `search`, `way`):
     the newest such thing in the last answer, as Studio sends the id of what was pressed.
-    A way on is found by its label, which the question's words must be."""
+    A next step is found by its label, which the question's words must be."""
     offer = (question.get("action") or {}).get("offer") or ""
     if not offer.startswith("last:"):
         return question

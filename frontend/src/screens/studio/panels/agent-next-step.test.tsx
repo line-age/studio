@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { AgentStatement, WayOn } from "@/data/agent/answer"
+import type { AgentStatement, NextStep } from "@/data/agent/answer"
 import { renderInStudio } from "@/test/in-studio"
 
 import { useStudio } from "../studio-store"
@@ -15,27 +15,27 @@ import { AgentStatementView } from "./agent-statement"
  * On the invented test network: s-4 is in no pipeline, s-1 is in North line.
  */
 
-const SEARCH: WayOn = {
+const SEARCH: NextStep = {
   id: "w-1",
   kind: "search",
   label: "Search our sources for the owner",
   section_id: "s-4",
   attribute: "owner",
 }
-const ADD: WayOn = {
+const ADD: NextStep = {
   id: "w-2",
   kind: "add",
   label: "Add to North line",
   section_id: "s-4",
   pipeline_id: "p-1",
 }
-const SHOW: WayOn = {
+const SHOW: NextStep = {
   id: "w-3",
   kind: "show",
   label: "Show S-0001",
   section_id: "s-1",
 }
-const SET: WayOn = {
+const SET: NextStep = {
   id: "w-4",
   kind: "set",
   label: "Set the operator",
@@ -43,7 +43,7 @@ const SET: WayOn = {
   attribute: "operator",
 }
 
-const line = (way: WayOn[]): AgentStatement => ({
+const line = (way: NextStep[]): AgentStatement => ({
   kind: "unknown",
   text: "Store holds no owner for it.",
   refs: [],
@@ -84,7 +84,7 @@ beforeEach(() => {
   useStudio.setState(useStudio.getInitialState(), true)
 })
 
-describe("a way on", () => {
+describe("a next step", () => {
   it("is a button under the line, in the Agent's words", async () => {
     await show(line([ADD, SHOW]))
     expect(screen.getByText("Store holds no owner for it.")).toBeVisible()
@@ -131,7 +131,7 @@ describe("a way on", () => {
     expect(screen.queryByRole("button")).toBeNull()
   })
 
-  it("shows nothing under a line with no way on", async () => {
+  it("shows nothing under a line with no next step", async () => {
     await show(line([]))
     expect(screen.queryByRole("button")).toBeNull()
   })

@@ -7,9 +7,9 @@ import { AgentCards, CardQuestion } from "./agent-cards"
 
 /*
  * A fixed line, written by code (redesign Figma, Agent actions board 10: a
- * done line, plain grey, one line and at most one way on).
+ * done line, plain grey, one line and at most one next step).
  * A refusal or something the Agent cannot do yet, a failure, a search that
- * found nothing. A way on that would search again puts words in the box for
+ * found nothing. A next step that would search again puts words in the box for
  * the person to finish; it never starts a paid run by itself.
  */
 

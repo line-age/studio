@@ -31,7 +31,7 @@ const unknownOwner: AgentStatement = {
 }
 
 const meta = {
-  title: "Studio/Agent/WayOn",
+  title: "Studio/Agent/NextStep",
   component: AgentStatementView,
   decorators: [
     (Story, { args }) => (

@@ -10,7 +10,7 @@ import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 
 /*
- * A way on (Figma section 34), through the screen: a press is sent as an
+ * A next step (Figma section 34), through the screen: a press is sent as an
  * action, and the card it brings follows the line, with no message of the
  * person's above it. On the invented test network.
  */
@@ -134,7 +134,7 @@ beforeEach(() => {
   service.ask.mockClear()
 })
 
-describe("a way on, in the conversation", () => {
+describe("a next step, in the conversation", () => {
   it("sends a press as an action, with the way's id", async () => {
     service.turns = [asked]
     const { user, agent } = await open()
