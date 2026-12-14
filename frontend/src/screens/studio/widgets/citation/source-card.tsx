@@ -55,14 +55,21 @@ export function SourceCard({
   words: string
   /** The part of them that speaks for the attributes, in bold. */
   match?: string
-  /** One per attribute the words speak for. */
+  /**
+   * One per attribute the words speak for. Ticked is what Accept would save;
+   * in the accepted state it is what was saved, as the thread recorded it,
+   * never the ticks of an earlier visit.
+   */
   rows: SourceRow[]
   /** One line under the table: where a value is saved, why it is in doubt. */
   note?: string
   /** cite's checks on the passage. */
   checks?: Check[]
-  /** Out of date: what store holds now. */
-  storeNow?: string
+  /**
+   * Out of date: the attribute someone set since this was found, and what
+   * store holds for it now. Not always the table's first row.
+   */
+  storeNow?: { attribute: string; value: string }
   /** Accepted: "today 14:20". */
   acceptedAt?: string
   onOpen?: () => void
@@ -82,8 +89,8 @@ export function SourceCard({
   const passed = checks?.filter((c) => c.passed).length ?? 0
 
   if (state === "accepted") {
-    const saved = rows.filter((r) => r.ticked)
-    const left = rows.filter((r) => !r.ticked)
+    const saved = start.filter((r) => r.ticked)
+    const left = start.filter((r) => !r.ticked)
     return (
       <CardFrame
         icon="source"
@@ -138,14 +145,14 @@ export function SourceCard({
         }
         footNote={
           state === "out of date" && storeNow
-            ? `${rows[0]?.attribute ?? "Value"} in store now: ${storeNow}`
+            ? `${storeNow.attribute} in store now: ${storeNow.value}`
             : undefined
         }
       >
         <p className="type-label text-foreground">
           {state === "declined"
             ? "Declined by you. Nothing was saved; a later search may find the page again."
-            : `Someone set the ${(rows[0]?.attribute ?? "value").toLowerCase()} since this was found. Compare before accepting.`}
+            : `Someone set the ${(storeNow?.attribute ?? "value").toLowerCase()} since this was found. Compare before accepting.`}
         </p>
       </CardFrame>
     )

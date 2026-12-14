@@ -94,13 +94,22 @@ export const Declined: Story = {
   args: { state: "declined" },
 }
 
-/** Out of date: someone set the value since; Compare before accepting. */
+/**
+ * Out of date: someone set one value since; Compare before accepting. The
+ * card names that attribute, here the second row, not the first.
+ */
 export const OutOfDate: Story = {
   name: "Out of date",
-  args: { state: "out of date", storeNow: "Lone Star Gas" },
+  args: {
+    state: "out of date",
+    storeNow: { attribute: "Diameter", value: "20 in" },
+  },
   play: async ({ canvas }) => {
+    await expect(canvas.getByText("Diameter in store now: 20 in")).toBeVisible()
     await expect(
-      canvas.getByText("Owner in store now: Lone Star Gas")
+      canvas.getByText(
+        "Someone set the diameter since this was found. Compare before accepting."
+      )
     ).toBeVisible()
   },
 }
