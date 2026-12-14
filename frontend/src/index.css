@@ -164,6 +164,60 @@
   }
 }
 
+/*
+ * The Agent's widgets arriving (Figma `114:1422`): once, when a widget first
+ * shows; never when the chat is read again. The frame rises 6 px and fades in
+ * 150 ms; rows follow 30 ms apart, six at most; a bar grows over 200 ms; the
+ * foot fades in last, 100 ms. Nothing takes over 400 ms in all. Under reduced
+ * motion a plain fade, no stagger and no growing bars.
+ */
+@keyframes widget-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes widget-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes widget-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@utility animate-widget-arrive {
+  animation: widget-arrive 150ms ease-out both;
+}
+@utility animate-widget-fade {
+  animation: widget-fade 150ms ease-out both;
+}
+@utility animate-widget-row {
+  animation: widget-arrive 150ms ease-out both;
+  animation-delay: calc(min(var(--row, 0), 6) * 30ms);
+}
+@utility animate-widget-bar {
+  animation: widget-bar-grow 200ms ease-out both;
+  animation-delay: calc(min(var(--row, 0), 6) * 30ms);
+  transform-origin: left;
+}
+@utility animate-widget-foot {
+  animation: widget-fade 100ms ease-out both;
+  animation-delay: 300ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-widget-arrive,
+  .animate-widget-row,
+  .animate-widget-foot {
+    animation: widget-fade 150ms ease-out both;
+    animation-delay: 0ms;
+  }
+  .animate-widget-bar {
+    animation: none;
+  }
+}
+
 /* The window's height under the interface's zoom (see `html` above). */
 @utility h-window {
   height: calc(100svh / var(--ui-scale));

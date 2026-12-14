@@ -38,11 +38,14 @@ export type BlockHandlers = {
 export function WidgetBlocks({
   blocks,
   asTable = false,
+  arrive = false,
   ...on
 }: {
   blocks: WidgetBlock[]
   /** Charts drawn as the table of their numbers (the head's Chart | Table). */
   asTable?: boolean
+  /** First shown in this visit: rows follow in and bars grow (`Widget`'s `arrive`). */
+  arrive?: boolean
 } & BlockHandlers) {
   return blocks.map((block, i) => {
     switch (block.kind) {
@@ -103,7 +106,12 @@ export function WidgetBlocks({
           )
         }
         return block.kind === "bars" ? (
-          <BarsBlock key={i} block={block} onPick={on.onPickGroup} />
+          <BarsBlock
+            key={i}
+            block={block}
+            arrive={arrive}
+            onPick={on.onPickGroup}
+          />
         ) : block.kind === "area" ? (
           <AreaBlock key={i} block={block} />
         ) : (

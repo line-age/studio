@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type CSSProperties } from "react"
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, XAxis } from "recharts"
 
 import {
@@ -12,6 +12,11 @@ import { cn } from "@/lib/utils"
 
 import { foldBars } from "../fold-bars"
 
+/** A row's place, for the arrival's 30 ms stagger (`animate-widget-row`). */
+function rowStyle(i: number): CSSProperties & { "--row": number } {
+  return { "--row": i }
+}
+
 const CONFIG = {
   value: { label: "Value", color: "var(--chart-1)" },
 } satisfies ChartConfig
@@ -23,9 +28,12 @@ const CONFIG = {
  */
 export function BarsBlock({
   block,
+  arrive = false,
   onPick,
 }: {
   block: BlockOf<"bars">
+  /** First shown: rows follow 30 ms apart and each bar grows from zero. */
+  arrive?: boolean
   /** A bar clicked, by its label ("Unknown" for the Unknown bar). */
   onPick?: (label: string) => void
 }) {
@@ -40,7 +48,11 @@ export function BarsBlock({
         onMouseLeave={() => setPointed(null)}
       >
         {bars.map((bar, i) => (
-          <li key={bar.label}>
+          <li
+            key={bar.label}
+            className={cn(arrive && "animate-widget-row")}
+            style={rowStyle(i)}
+          >
             <button
               type="button"
               onClick={() => onPick?.(bar.label)}
@@ -62,11 +74,15 @@ export function BarsBlock({
               <span aria-hidden className="flex h-2.5 min-w-0 flex-1">
                 <span
                   className={cn(
-                    "h-full rounded-sm transition-opacity duration-150 ease-out",
+                    "h-full rounded-sm transition-opacity duration-100 ease-out",
+                    arrive && "animate-widget-bar",
                     bar.unknown ? "bg-state-unknown" : "bg-chart-1",
                     dim(i) && "opacity-30"
                   )}
-                  style={{ width: `${(bar.value / most) * 100}%` }}
+                  style={{
+                    ...rowStyle(i),
+                    width: `${(bar.value / most) * 100}%`,
+                  }}
                 />
               </span>
               <span className="w-12 shrink-0 text-right type-label text-muted-foreground tabular-nums">
@@ -101,6 +117,9 @@ export function BarsBlock({
           />
           <Bar
             dataKey="value"
+            isAnimationActive={arrive}
+            animationDuration={200}
+            animationEasing="ease-out"
             name={block.unit}
             radius={[4, 4, 0, 0]}
             onMouseEnter={(_, i) => setPointed(i)}

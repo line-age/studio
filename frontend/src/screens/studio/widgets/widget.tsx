@@ -34,6 +34,7 @@ export function Widget({
   onUndo,
   onAction,
   onMeta,
+  arrive = false,
   children,
 }: {
   /** What the tool sent: its title, head, source, undo and actions. */
@@ -48,13 +49,19 @@ export function Widget({
   onAction?: (id: string) => void
   /** A choice in the head's switch. */
   onMeta?: (option: string) => void
+  /**
+   * Shown for the first time in this visit: the frame rises in, the tile's
+   * icon cross-fades from the mark, the foot comes last (Figma `114:1422`).
+   * Never for a widget the thread already held.
+   */
+  arrive?: boolean
   /** The blocks. */
   children?: ReactNode
 }) {
   const tool = TOOLS[spec.tool]
   if (state === "folded") {
     return (
-      <p className="flex items-center gap-2 type-label text-muted-foreground">
+      <p className="flex animate-widget-fade items-center gap-2 type-label text-muted-foreground">
         <Icon name={tool.icon} className="text-muted-foreground" />
         <span className="min-w-0 flex-1 truncate">{spec.title} · undone</span>
       </p>
@@ -65,7 +72,10 @@ export function Widget({
     <section
       aria-label={spec.title}
       aria-busy={state === "loading" || undefined}
-      className="flex w-full flex-col overflow-hidden rounded-lg border border-border bg-background"
+      className={cn(
+        "flex w-full flex-col overflow-hidden rounded-lg border border-border bg-background",
+        arrive && "animate-widget-arrive"
+      )}
     >
       <header className="flex items-center gap-2 px-2.5 py-2">
         <span
@@ -75,7 +85,10 @@ export function Widget({
           {state === "loading" ? (
             <AppMark state="thinking" fit="icon" className="size-4" />
           ) : (
-            <Icon name={tool.icon} />
+            <Icon
+              name={tool.icon}
+              className={cn(arrive && "animate-widget-fade")}
+            />
           )}
         </span>
         <h3 className="min-w-0 flex-1 truncate type-body-strong text-strong-foreground">
@@ -95,7 +108,12 @@ export function Widget({
         <div className="flex flex-col gap-3 pb-2.5">{children}</div>
       )}
       {state !== "loading" ? (
-        <footer className="flex min-h-9 items-center gap-1.5 border-t border-border-subtle bg-band py-1.5 pr-1.5 pl-2.5">
+        <footer
+          className={cn(
+            "flex min-h-9 items-center gap-1.5 border-t border-border-subtle bg-band py-1.5 pr-1.5 pl-2.5",
+            arrive && "animate-widget-foot"
+          )}
+        >
           <p className="min-w-0 flex-1 type-micro text-muted-foreground">
             {spec.source}
           </p>
@@ -147,7 +165,7 @@ function Meta({
             aria-checked={chosen}
             onClick={() => onChoose?.(option)}
             className={cn(
-              "rounded-sm px-1.5 py-0.5 type-label outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+              "rounded-sm px-1.5 py-0.5 type-label transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
               chosen
                 ? "bg-input text-strong-foreground"
                 : "text-muted-foreground hover:text-foreground"

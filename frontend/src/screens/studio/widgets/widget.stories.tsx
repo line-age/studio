@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
-import { expect, fn } from "storybook/test"
+import { expect, fn, waitFor } from "storybook/test"
 
 import type { WidgetSpec } from "@/data/agent/widget-spec"
 
@@ -34,9 +34,11 @@ import {
 function Live({
   spec,
   start = "ready",
+  arrive = false,
 }: {
   spec: WidgetSpec
   start?: WidgetState
+  arrive?: boolean
 }) {
   const [state, setState] = useState<WidgetState>(start)
   const [blocks, setBlocks] = useState(spec.blocks)
@@ -45,6 +47,7 @@ function Live({
     <Widget
       spec={{ ...spec, meta }}
       state={state}
+      arrive={arrive}
       onUndo={() => setState("folded")}
       onAction={fn()}
       onMeta={(option) =>
@@ -53,6 +56,7 @@ function Live({
     >
       <WidgetBlocks
         blocks={blocks}
+        arrive={arrive}
         asTable={meta?.kind === "switch" && meta.chosen === "Table"}
         onPickGroup={fn()}
         onRemoveCondition={(index) =>
@@ -284,7 +288,10 @@ export const Undone: Story = {
   render: () => <Live spec={FILTER} />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Undo" }))
-    await expect(canvas.getByText("Filter · undone")).toBeVisible()
+    // The folded line fades in (150 ms).
+    await waitFor(() =>
+      expect(canvas.getByText("Filter · undone")).toBeVisible()
+    )
     await expect(canvas.queryByRole("region", { name: "Filter" })).toBeNull()
   },
 }
@@ -359,5 +366,19 @@ export const DataNobodyDesignedFor: Story = {
     await expect(
       canvas.getByRole("button", { name: /^6 others/ })
     ).toBeVisible()
+  },
+}
+
+/**
+ * Arriving (Figma `114:1422`): the frame rises in, rows follow 30 ms apart,
+ * bars grow, the foot comes last; all within 400 ms. Reload the story to see
+ * it again; under reduced motion a plain fade.
+ */
+export const Arriving: Story = {
+  render: () => <Live spec={PER_STATE} arrive />,
+  play: async ({ canvas }) => {
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Select 214" })).toBeVisible()
+    )
   },
 }
