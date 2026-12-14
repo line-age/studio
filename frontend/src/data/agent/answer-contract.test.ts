@@ -51,6 +51,29 @@ function valuesOf(nodes: Node[]): string[] | undefined {
   return values.length > 0 ? values.map(String).sort() : undefined
 }
 
+/** A property's one constant value, when it has one (a union member's `kind`). */
+function constOf(root: Node, node: Node, key: string): string | undefined {
+  const prop = (node.properties as Record<string, unknown> | undefined)?.[key]
+  const values = valuesOf(open(root, prop))
+  return values?.length === 1 ? values[0] : undefined
+}
+
+/**
+ * Studio's members of the union a contract member is in: those with the same
+ * constant in the same property (a block's `kind`), or all of them when the
+ * member has no such constant.
+ */
+function sameMember(cNode: Node, sNodes: Node[]): Node[] {
+  const props = Object.keys((cNode.properties ?? {}) as Node)
+  for (const key of props) {
+    const tag = constOf(contract, cNode, key)
+    if (tag === undefined) continue
+    const twins = sNodes.filter((n) => constOf(studio, n, key) === tag)
+    if (twins.length > 0) return twins
+  }
+  return sNodes
+}
+
 interface Found {
   path: string
   sent: string[]
@@ -67,8 +90,9 @@ function walk(c: unknown, s: unknown, path: string, out: Found[]) {
   }
   for (const cNode of cNodes) {
     const props = (cNode.properties ?? {}) as Record<string, unknown>
+    const twins = sameMember(cNode, sNodes)
     for (const [key, cProp] of Object.entries(props)) {
-      const sProp = sNodes
+      const sProp = twins
         .map(
           (n) => (n.properties as Record<string, unknown> | undefined)?.[key]
         )
@@ -77,7 +101,7 @@ function walk(c: unknown, s: unknown, path: string, out: Found[]) {
       if (sProp !== undefined) walk(cProp, sProp, `${path}.${key}`, out)
     }
     if (cNode.items) {
-      const sItems = sNodes.map((n) => n.items).find((i) => i !== undefined)
+      const sItems = twins.map((n) => n.items).find((i) => i !== undefined)
       if (sItems !== undefined) walk(cNode.items, sItems, `${path}[]`, out)
     }
   }

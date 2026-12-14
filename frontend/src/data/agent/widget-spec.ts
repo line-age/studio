@@ -4,7 +4,8 @@ import { z } from "zod"
  * What a tool sends for a widget (Figma "One shell, nine blocks", `115:1700`).
  * The Agent fills this; Studio draws it. It never carries layout, colours or
  * markup, so a widget cannot look wrong whatever the model writes. The Agent's
- * own schema mirrors it when widgets reach the chat (plan 2026-12-14-001).
+ * own schema mirrors it (agent/src/answer/widgets.py), and sends null for a
+ * field it leaves out, so every optional field is nullish.
  */
 
 /** The Agent's tools, by the key Studio words them with (`widgets/tool-words.ts`). */
@@ -52,9 +53,9 @@ const conditionsBlock = z.object({
   shown: z.number().int().nonnegative(),
   of: z.number().int().positive(),
   /** One muted line under the bar: "412 km as drawn". */
-  note: z.string().optional(),
+  note: z.string().nullish(),
   /** The Unknown switch: whether a section whose value is Unknown passes. Not decided. */
-  unknown: z.enum(["kept", "left out"]).optional(),
+  unknown: z.enum(["kept", "left out"]).nullish(),
 })
 
 const factsBlock = z.object({
@@ -64,7 +65,7 @@ const factsBlock = z.object({
       label: z.string().min(1),
       value,
       /** How many sources, muted after the value: "2 sources". */
-      note: z.string().optional(),
+      note: z.string().nullish(),
     })
   ),
 })
@@ -75,7 +76,7 @@ const tableBlock = z.object({
   columns: z.array(z.string().min(1)).min(1).max(4),
   rows: z.array(z.array(value)),
   /** How many rows there are in all, when more than are sent. */
-  total: z.number().int().positive().optional(),
+  total: z.number().int().positive().nullish(),
 })
 
 const ticksBlock = z.object({
@@ -87,7 +88,7 @@ const ticksBlock = z.object({
       /** What it is: "town", "county", "river". */
       kind: z.string(),
       /** Where it is against the line: "west end", "12 km of 38". */
-      note: z.string().optional(),
+      note: z.string().nullish(),
       ticked: z.boolean(),
     })
   ),
@@ -104,7 +105,7 @@ const timelineBlock = z.object({
     })
   ),
   /** What holds now, under the entries. */
-  holds: z.object({ value, cited: z.boolean() }).optional(),
+  holds: z.object({ value, cited: z.boolean() }).nullish(),
 })
 
 const stepsBlock = z.object({
@@ -138,7 +139,7 @@ const quotesBlock = z.object({
       page: z.string(),
       words: z.string().min(1),
       /** The part of the words that matched, drawn in bold. */
-      match: z.string().optional(),
+      match: z.string().nullish(),
     })
   ),
 })
@@ -151,7 +152,7 @@ const contextBlock = z.object({
       kind: z.enum(["selection", "view", "editions"]),
       label: z.string().min(1),
       value: z.string().min(1),
-      note: z.string().optional(),
+      note: z.string().nullish(),
     })
   ),
 })
@@ -163,7 +164,7 @@ const setColourBlock = z.object({
   colour: seriesColour,
   /** Every other line drawn faint while the set has its colour. */
   fade: z.boolean(),
-  note: z.string().optional(),
+  note: z.string().nullish(),
 })
 
 const barsBlock = z.object({
@@ -260,7 +261,7 @@ export const widgetSpec = z.object({
   id: z.string().min(1),
   tool: toolKey,
   title: z.string().min(1),
-  meta: widgetMeta.optional(),
+  meta: widgetMeta.nullish(),
   blocks: z.array(widgetBlock).min(1).max(3),
   /** Where it read from: "From store · 1955 edition". Always said. */
   source: z.string().min(1),

@@ -1,0 +1,531 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the chat as it draws a saved thread (frozen) > answer 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Alder to Birch is 12 km long.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-asked-again 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Asked again, and read now: “Who traced this section?”",
+  "Section 11111111 was traced by Jordan Sample.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-asked-before 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Earlier in this chat you asked, oldest first:",
+  "“Who owns this section?”",
+  "“How long is it?”",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-change-offer 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "[article: Add section 06a875ca to Example trunk line]",
+  "Add section 06a875ca to Example trunk line",
+  "0fc87cac · section 7707ea05 is already in Example trunk line.",
+  "[button: Decline]",
+  "[button: Approve]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-citation-request 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "No source says who operates it.",
+  "I cannot look for new sources yet. This is what I would ask for: a source for the operator of Example lateral.",
+  "Stopped before the search finished. Nothing was written.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-context 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Inferred",
+  "·",
+  "Worked out from the maps: the 1932 edition is the first to show",
+  "section 11111111",
+  ".",
+  "Lead, not a fact",
+  "·",
+  "Not in store:",
+  "section 44444444",
+  ", drawn touching this one, has its owner cited to Example Gazette, vol. 32 no. 3, p. 41. That page may name this section's owner too.",
+  "[button: Open the citation, from Store holds no source]",
+  "I cannot look for new sources yet. This is what I would ask for: a source for the owner of",
+  "section 11111111",
+  ".",
+  "Stopped before the search finished. Nothing was written.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-fact 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "The accepted owner is Example Pipe Line Co., by March 1932, from Example Gazette, vol. 32 no. 3.",
+  "[button: Open the citation, from Store holds no source]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-failure 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "I could not give an answer I can back with the data. Try asking about one thing at a time.",
+  "[button: Try again]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-finding 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Searching our sources on the web for the diameter of",
+  "section 06a875ca",
+  ", by Sampleton, for 1931 to 1932. Our corpus of the journals is not available yet.",
+  "Found, not in store: 10-in. as the diameter of",
+  "section 06a875ca",
+  ", as of 12 March 1931. The Example Trade Journal 1931-03-12: Vol 12 Iss 3 (Example Archive). Confidence 0.85.",
+  "[article: Finding F1: Diameter: 10-in.]",
+  "Diameter: 10-in.",
+  "how sure 0.85",
+  "[button: Decline]",
+  "[button: Propose]",
+  "“",
+  "A 10-in. line is being laid to Sampleton.",
+  "”",
+  "The Example Trade Journal 1931-03-12: Vol 12 Iss 3 · Example Archive · how sure 0.85, 4 of 5 checks",
+  "Passed",
+  "4 of 5 checks",
+  "The quote is on the page, word for word. The company is named in the passage. A town of the section is named in the passage. The date fits the years searched.",
+  "Missing",
+  "1 of 5 checks",
+  "A second source says the same.",
+  "Matched",
+  "Sampleton (you gave it)",
+  "[link: Open page (opens in a new tab)]",
+  "A lead, not a finding: 12-in. as the diameter of",
+  "section 06a875ca",
+  ", as of 7 May 1931. The Example Trade Journal 1931-05-07: Vol 12 Iss 9 (Example Archive). Confidence 0.70.",
+  "[button: Lead, not saved · Diameter: 12-in.. the reviewer was not sure the passage is about this section]",
+  "[button: Decline]",
+  "[link: Open page (opens in a new tab)]",
+  "Inferred",
+  "·",
+  "The sources disagree on the diameter: 10-in. and 12-in. Both are shown; neither is picked.",
+  "Our corpus of the journals: not searched, not available yet.",
+  "Searched the web, our sources only: 2 searches. Pages read: Example Archive (2). Years asked for: 1931 to 1932.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-help 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "I can tell you about the sections and pipelines you select:",
+  "What is known, such as the owner, diameter and name, each with its source",
+  "What is still unknown or only proposed, and where to look next",
+  "Which map editions show a section, and the first one that does",
+  "Where it lies: its state, today's towns along it, and its length as drawn",
+  "What it is drawn touching, and which sections are nearby",
+  "A pipeline as a whole: its sections, how long they are drawn, where they lie, what they share and which lack a fact",
+  "The whole network: how many sections have no owner, are in a state, first appear on a year's map, or have a proposal waiting",
+  "Who traced a section",
+  "What a word means here, and how to do a thing in Studio",
+  "What you asked earlier in this chat, and any of those questions again",
+  "How the sections you select compare: what they share, where they differ, which is shown earlier, which is longer",
+  "I can also:",
+  "Search the trade journals for an owner, diameter or build date, and offer what I find for you to accept or reject",
+  "Make two or more sections one pipeline, once you confirm",
+  "To ask about something, select it on the map or in the list and press Ask the Agent, or type # here to pick it.",
+  "Not yet: who traced several sections at once, and changing what is recorded.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-not-implemented 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "I can say who traced one section at a time, not several at once yet. Ask about one section, or use the list's Traced by filter.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-pipeline-offer 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Propose these 3 sections as one pipeline? Store keeps it as a proposal until a person decides it in the inbox. 1 of them is already in a pipeline; it stays there until a person moves it.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-pipeline-proposed 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Proposed a pipeline of 3 sections. Decide it in the inbox.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-proposed 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Proposed Example Pipe Line Co. as the owner of",
+  "section 06a875ca",
+  ", cited to The Example Trade Journal, vol. 12 no. 3, 12 March 1931, p. 41. It waits for a person's decision.",
+  "[button: Open the citation, from The Example Trade Journal, vol. 12 no. 3, 12 March 1931, p. 41]",
+  "[button: Used 1 source]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-refusal 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "I can only help with the pipeline data here, its sources and how Studio works.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-search-offer 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "[article: Search our sources for the owner]",
+  "Search the web for the owner",
+  "Paid · about 3 min · 1931 and 1932 · Sampleton",
+  "[button: Not now]",
+  "[button: Search]",
+  "[button: What cite will be given]",
+  "[button: Change towns]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-traced 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Section 11111111 was traced by Jordan Sample.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-unknown-with-proposal 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "No source says who owns this section.",
+  "A tool proposed Sample Gas Co. as the owner, by 1938. Nobody has decided on it yet.",
+  "[button: Open the citation, from Store holds no source]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-view-change-asked 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Inferred",
+  "·",
+  "Sections in Oklahoma and first shown on the 1800 map: 0 of the 20 in the network.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-view-change-choose 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "[button: Show it]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-view-change-filter 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "[button: Set the filters]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-view-change-group 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "[button: Show it]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-view-change-look 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "I found no section called "S-0142".",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-view-change-rows 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "[button: Set the filters]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-view-change-style 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "[button: Show it]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-view-change-told 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "No sections found: in Oklahoma and in no pipeline. The selection is kept.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-view-change-zoom 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "[button: Move the map]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > answer-widget 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Most of the length is 12 or 16 inch; 140 km has no diameter in store.",
+  "Length by diameter",
+  "412 km",
+  "[button: 12 in 160 km]",
+  "[button: 16 in 112 km]",
+  "[button: Unknown 140 km]",
+  "From store · km as drawn",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > ask-places 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Which towns does it pass?",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > changed 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Added Alder to Birch to North line.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > clarify 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Which section do you mean?",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > draws the working line from the live steps 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[status: Reading the section(esc to cancel)]",
+  "Reading the section",
+  "[button: Stop]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > edit-offer 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Set the diameter of Alder to Birch to 12 in.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > greeting 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Hello. Ask about a section.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > lead-with-way 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "No source names the owner.",
+  "May be part of North line.",
+  "[button: Add to North line]",
+  "It is drawn touching a section of North line.",
+  "[button: Show S-0001]",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > reading 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Reading the section.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > searched 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Searched two journals; nothing found.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > set 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Three sections have no owner.",
+]
+`;
+
+exports[`the chat as it draws a saved thread (frozen) > unknown-with-way 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "No source names the owner.",
+  "[button: Search our sources for the owner]",
+  "[button: Set it by hand]",
+]
+`;

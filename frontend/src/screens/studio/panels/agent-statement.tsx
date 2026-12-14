@@ -24,7 +24,8 @@ import { AgentFindingCard } from "./agent-finding"
 import { AgentNotice } from "./agent-notice"
 import { AgentSearchCard } from "./agent-search-card"
 import { AgentNextStep } from "./agent-next-step"
-import { STATEMENT_KINDS } from "./statement-kinds"
+import { AgentWidget } from "./agent-widget"
+import { partFor, STATEMENT_KINDS } from "./statement-kinds"
 
 /** Proposes a finding by its handle; null while nothing may be sent. */
 export const ProposeFinding = createContext<
@@ -367,54 +368,37 @@ export function AgentStatementView({
   subject?: string
 }) {
   const propose = use(ProposeFinding)
-  // How each kind is drawn is in STATEMENT_KINDS; a card or a line whose
-  // payload did not come is drawn as a sentence.
-  const kind = STATEMENT_KINDS[statement.kind]
-  switch (kind.drawn) {
+  const part = partFor(statement)
+  switch (part.part) {
     case "change-card":
-      if (statement.change)
-        return (
-          <AgentChangeCard title={statement.text} offer={statement.change} />
-        )
-      break
+      return <AgentChangeCard title={part.title} offer={part.offer} />
     case "search-card":
-      if (statement.search)
-        return (
-          <AgentSearchCard title={statement.text} offer={statement.search} />
-        )
-      break
+      return <AgentSearchCard title={part.title} offer={part.offer} />
     case "edit-line":
-      if (statement.edit)
-        return (
-          <AgentEditOffer
-            text={statement.text}
-            note={statement.note}
-            offer={statement.edit}
-          />
-        )
-      break
+      return (
+        <AgentEditOffer text={part.text} note={part.note} offer={part.offer} />
+      )
     case "view-line":
-      if (statement.view) return <AgentFoundSet change={statement.view} />
-      break
+      return <AgentFoundSet change={part.change} />
     case "way-on":
-      if (statement.note && statement.way?.length)
-        return (
-          <AgentNextStep
-            line={statement.text}
-            note={statement.note}
-            ways={statement.way}
-            open={open}
-          />
-        )
-      break
+      return (
+        <AgentNextStep
+          line={part.line}
+          note={part.note}
+          ways={part.ways}
+          open={open}
+        />
+      )
     case "notice":
       return <AgentNotice statement={statement} />
+    case "widget":
+      return <AgentWidget spec={part.spec} />
     case "sentence":
       break
     default:
-      assertNever(kind.drawn)
+      assertNever(part)
   }
-  const prefix = kind.prefix
+  const prefix = STATEMENT_KINDS[statement.kind].prefix
   // Only what Studio has loaded can be opened.
   const loaded = (id: string) => name(id) !== null
   const names = namesIn(statement.refs, name)
