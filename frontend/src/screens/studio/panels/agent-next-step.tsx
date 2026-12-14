@@ -1,7 +1,7 @@
 import { use } from "react"
 
 import { FoundSet, type FoundSetAction } from "@/components/found-set"
-import type { AgentAnswerRef, WayOn } from "@/data/agent/answer"
+import type { AgentAnswerRef, NextStep } from "@/data/agent/answer"
 import { networkKey } from "@/data/network-words"
 
 import { useStudioData } from "../studio-data"
@@ -17,17 +17,17 @@ import { AgentCards, WaysTaken } from "./agent-cards"
  * was pressed, the line keeps its words and loses its buttons: the card it
  * brought is below.
  */
-export function AgentWayOn({
+export function AgentNextStep({
   line,
   note,
   ways,
   open,
 }: {
-  /** A lead's own line, when the way on is a block of its own. */
+  /** A lead's own line, when the next step is a block of its own. */
   line?: string
   /** Why it is a lead, in grey, under the line. */
   note?: string
-  ways: readonly WayOn[]
+  ways: readonly NextStep[]
   /** Opens a thing an answer names, as a click on its link does. */
   open: (ref: AgentAnswerRef) => void
 }) {
@@ -35,7 +35,7 @@ export function AgentWayOn({
   const cards = use(AgentCards)
   const taken = use(WaysTaken)
   const edit = useStudio((s) => s.edit)
-  const press = (way: WayOn) => {
+  const press = (way: NextStep) => {
     if (way.kind === "show")
       return open({ type: "feature", id: way.section_id })
     if (way.kind === "set")

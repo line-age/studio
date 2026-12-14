@@ -86,7 +86,7 @@ export function searchesIn(
 }
 
 /**
- * The ways on (Figma section 34) a person pressed, by id. Their line goes
+ * The next steps (Figma section 34) a person pressed, by id. Their line goes
  * past: the card they brought is below it.
  */
 export function waysTakenIn(turns: readonly AgentTurn[]): ReadonlySet<string> {
@@ -98,7 +98,7 @@ export function waysTakenIn(turns: readonly AgentTurn[]): ReadonlySet<string> {
   )
 }
 
-/** The ways on pressed in this conversation; none outside one. */
+/** The next steps pressed in this conversation; none outside one. */
 export const WaysTaken = createContext<ReadonlySet<string>>(new Set())
 
 /** Whether a turn is a press, drawn on its card and not as a message. */

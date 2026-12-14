@@ -163,7 +163,7 @@ export const Declined: Story = {
   ),
 }
 
-/** Failed: the reason in plain words, and a way on. */
+/** Failed: the reason in plain words, and a next step. */
 export const Failed: Story = {
   render: () => (
     <Change>

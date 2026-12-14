@@ -719,7 +719,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   | A proposed cut, in the inbox (off)         | Line        | Show on map                                           | `agent-inbox-item`  | 36 C `663:30129` |
   | Select, filter, colour, move the map       | Line        | Select these n · Show them · Undo                     | `agent-found-set`   | 33 A `615:25832` |
   | Open a thing: a fact's sources, a section  | Line        | Open the sources · Show S-0016                        | `agent-found-set`   | 33 A `615:25832` |
-  | A way on; a pipeline lead                  | Line        | Search our sources for the owner · Add to Harlow main | `agent-way-on`      | 34 A `640:27698` |
+  | A next step; a pipeline lead               | Line        | Search our sources for the owner · Add to Harlow main | `agent-next-step`   | 34 A `640:27698` |
   | The Edit form filled in                    | Line        | Open the Edit window                                  | `agent-edit-offer`  | 36 B `663:29829` |
   | More proposals waiting (inbox, off)        | Line        | Show n more                                           | `agent-inbox`       | 36 C `663:30129` |
   | Cannot, failed, stopped, refused           | Notice      | Try again · Ask again, or one that brings a card      | `agent-notice`      | 28 C `533:23650` |
@@ -834,8 +834,8 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   section), why it is in doubt, Open page, Propose and Decline. A lead (below cite's
   cut-off, or its reviewer not sure) is shown with its link and has no Propose. Propose sends the action `{kind: "propose", finding}` and is
   the only way a finding reaches store (as a candidate); Decline is recorded in the thread
-  and writes nothing. An Unknown line and a lead naming a pipeline end with a way on
-  (`panels/agent-way-on.tsx`, Figma section 34): stock buttons in the Agent's words, not a
+  and writes nothing. An Unknown line and a lead naming a pipeline end with a next step
+  (`panels/agent-next-step.tsx`, Figma section 34): stock buttons in the Agent's words, not a
   card. A pipeline lead is a block of its own, as board A draws it: "May be part of
   <pipeline>. A lead, not a fact.", why in grey (`note`), then Add and Show; the Agent
   words it, also when the model told the lead in its own sentence. Search and Add send the action `{kind: "way", offer}` and the Agent answers with

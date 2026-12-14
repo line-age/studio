@@ -103,7 +103,7 @@ export const Saved: Story = {
   },
 }
 
-/** Cannot or stopped: plain grey, one way on. */
+/** Cannot or stopped: plain grey, one next step. */
 export const CannotOrStopped: Story = {
   name: "Cannot or stopped",
   args: {

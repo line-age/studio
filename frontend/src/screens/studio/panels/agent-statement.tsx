@@ -23,7 +23,7 @@ import { AgentEditOffer } from "./agent-edit-offer"
 import { AgentFindingCard } from "./agent-finding"
 import { AgentNotice } from "./agent-notice"
 import { AgentSearchCard } from "./agent-search-card"
-import { AgentWayOn } from "./agent-way-on"
+import { AgentNextStep } from "./agent-next-step"
 import { STATEMENT_KINDS } from "./statement-kinds"
 
 /** Proposes a finding by its handle; null while nothing may be sent. */
@@ -399,7 +399,7 @@ export function AgentStatementView({
     case "way-on":
       if (statement.note && statement.way?.length)
         return (
-          <AgentWayOn
+          <AgentNextStep
             line={statement.text}
             note={statement.note}
             ways={statement.way}
@@ -452,7 +452,7 @@ export function AgentStatementView({
         </p>
       )}
       {statement.way && statement.way.length > 0 && (
-        <AgentWayOn ways={statement.way} open={open} />
+        <AgentNextStep ways={statement.way} open={open} />
       )}
       {statement.finding && (
         <AgentFindingCard

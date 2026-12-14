@@ -40,7 +40,7 @@ from src.config import (
     MAX_ATTACHED,
     MAX_QUESTION_CHARS,
 )
-from src.flows import change_flow, cite_flow, view_flow, ways_on
+from src.flows import change_flow, cite_flow, next_steps, view_flow
 from src.json_types import Json
 from src.prompts.retry import RETRY
 from src.tools import BY_NAME
@@ -501,7 +501,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
                 )
             rendered = say_once(rendered)
             # What can be done next, as buttons; nothing spends until one is pressed.
-            rendered, ways = ways_on.add_ways(rendered, read)
+            rendered, ways = next_steps.add_ways(rendered, read)
             if intent is not None:
                 # Told to select, and no rule found a set: nothing is selected (R5).
                 rendered.statements.append(

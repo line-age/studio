@@ -1,4 +1,4 @@
-"""A way on (Figma section 34, src/flows/ways_on.py): an answer that leaves a fact
+"""A next step (Figma section 34, src/flows/next_steps.py): an answer that leaves a fact
 Unknown, or names a pipeline a section may belong to, ends with buttons. A press spends
 and writes nothing; search and add bring the card that acts. On the invented world."""
 
@@ -9,7 +9,7 @@ from src.agent.reply import CARD_GONE
 from src.answer.render import FIXED_LINES, feature_name, short_id
 from src.answer.schemas import Answer, Ref, Statement, StatementKind
 from src.flows.cite_flow import CITE_LINES
-from src.flows.ways_on import add_ways
+from src.flows.next_steps import add_ways
 from tests.unit.test_cite import Chat
 from tests.unit.test_leads import context_of, lead
 from tests.unit.test_one_network import drawn_in
@@ -165,7 +165,7 @@ def test_a_section_placed_since_the_lead_moves_and_the_card_says_from_where(worl
     assert feature_name(world["features"][l02]) in card["change"]["note"]
 
 
-# Which lines get a way on, read straight from what was read for s15 (in no pipeline;
+# Which lines get a next step, read straight from what was read for s15 (in no pipeline;
 # s16, drawn touching it, is in l01).
 
 

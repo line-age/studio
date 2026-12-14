@@ -93,7 +93,7 @@ export const NothingFound: Story = {
   },
 }
 
-/** More than three ways on are never shown: the first three are. */
+/** More than three next steps are never shown: the first three are. */
 export const AtMostThree: Story = {
   name: "At most three buttons",
   args: {

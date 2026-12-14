@@ -114,7 +114,7 @@ export interface QuestionAction {
   target?: string
   /**
    * For search and outcome: the offer's id, or for outcome a finding's handle.
-   * For way: the way on's id; the Agent answers with the card that acts.
+   * For way: the next step's id; the Agent answers with the card that acts.
    */
   offer?: string
   /** For outcome: what came of it. */
