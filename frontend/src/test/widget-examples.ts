@@ -344,3 +344,175 @@ export const LONG_TABLE: WidgetSpec = {
   ],
   actions: [{ id: "select", label: "Select 12" }],
 }
+
+const CHART_TABLE: WidgetSpec["meta"] = {
+  kind: "switch",
+  options: ["Chart", "Table"],
+  chosen: "Chart",
+}
+
+export const PER_DIAMETER: WidgetSpec = {
+  id: "w-per-diameter",
+  tool: "count",
+  title: "Sections per diameter",
+  meta: CHART_TABLE,
+  blocks: [
+    {
+      kind: "bars",
+      direction: "up",
+      unit: "Sections",
+      rows: [
+        { label: "6 in", value: 67 },
+        { label: "8 in", value: 290 },
+        { label: "12 in", value: 404 },
+        { label: "16 in", value: 612 },
+        { label: "20 in", value: 331 },
+        { label: "24 in", value: 208 },
+        { label: null, value: 412 },
+      ],
+    },
+  ],
+  source: "From store · every section",
+  undo: false,
+  actions: [{ id: "select", label: "Select 612" }],
+}
+
+export const PER_STATE: WidgetSpec = {
+  id: "w-per-state",
+  tool: "count",
+  title: "Km of line per state",
+  meta: CHART_TABLE,
+  blocks: [
+    {
+      kind: "bars",
+      direction: "across",
+      unit: "km",
+      rows: [
+        { label: "Texas", value: 4120 },
+        { label: "Oklahoma", value: 1980 },
+        { label: "Kansas", value: 1510 },
+        { label: "Louisiana", value: 1170 },
+        { label: "Arkansas", value: 420 },
+        { label: "Missouri", value: 260 },
+        { label: "Nebraska", value: 180 },
+        { label: null, value: 220 },
+      ],
+    },
+  ],
+  source: "From store · 1955 edition · km as drawn",
+  undo: false,
+  actions: [{ id: "select", label: "Select 214" }],
+}
+
+export const BY_EDITION: WidgetSpec = {
+  id: "w-by-edition",
+  tool: "count",
+  title: "Km of line by edition",
+  meta: CHART_TABLE,
+  blocks: [
+    {
+      kind: "area",
+      unit: "km",
+      series: [
+        { key: "known", label: "Owner known", colour: "chart-1" },
+        { key: "unknown", label: "Owner Unknown", colour: "unknown" },
+      ],
+      points: [
+        { at: "1929", values: { known: 2100, unknown: 900 } },
+        { at: "1937", values: { known: 3900, unknown: 1200 } },
+        { at: "1950", values: { known: 6900, unknown: 1500 } },
+        { at: "1955", values: { known: 8200, unknown: 1400 } },
+        { at: "1963", values: { known: 9600, unknown: 1300 } },
+      ],
+    },
+  ],
+  source: "From store · 5 editions · km as drawn",
+  undo: false,
+  actions: [{ id: "open", label: "Open 1950" }],
+}
+
+export const HOW_MUCH_KNOWN: WidgetSpec = {
+  id: "w-known",
+  tool: "count",
+  title: "Owner: how much is known",
+  meta: CHART_TABLE,
+  blocks: [
+    {
+      kind: "donut",
+      total: "2,324 sections",
+      parts: [
+        { label: "Cited", value: 1640, state: "cited" },
+        { label: "Proposed", value: 272, state: "proposed" },
+        { label: "Unknown", value: 412, state: "unknown" },
+      ],
+    },
+  ],
+  source: "From store, every section",
+  undo: false,
+  actions: [
+    { id: "search", label: "Search one" },
+    { id: "select", label: "Select 412" },
+  ],
+}
+
+/** Data activity over a span: claims a day, then who made them. */
+export const CHANGES: WidgetSpec = {
+  id: "w-changes",
+  tool: "history",
+  title: "Changes",
+  meta: { kind: "switch", options: ["Today", "Week", "Month"], chosen: "Week" },
+  blocks: [
+    {
+      kind: "bars",
+      direction: "up",
+      unit: "Claims",
+      rows: [
+        { label: "Mon", value: 12 },
+        { label: "Tue", value: 31 },
+        { label: "Wed", value: 8 },
+        { label: "Thu", value: 44 },
+        { label: "Fri", value: 19 },
+      ],
+    },
+    {
+      kind: "bars",
+      direction: "across",
+      unit: "Claims",
+      rows: [
+        { label: "You", value: 52 },
+        { label: "The Agent", value: 38 },
+        { label: "Sample Person", value: 24 },
+      ],
+    },
+  ],
+  source: "From the claims · edits that are not claims do not show",
+  undo: false,
+  actions: [{ id: "history", label: "Show in History" }],
+}
+
+/** A tool's numbers no board was drawn for: twelve groups, one Unknown. */
+export const UNDESIGNED: WidgetSpec = {
+  id: "w-undesigned",
+  tool: "count",
+  title: "Sections per first-seen edition",
+  meta: CHART_TABLE,
+  blocks: [
+    {
+      kind: "bars",
+      direction: "across",
+      unit: "Sections",
+      rows: [
+        ...[
+          1929, 1931, 1937, 1947, 1950, 1953, 1955, 1957, 1963, 1965, 1968,
+        ].map((year, i) => ({
+          label: `${year}`,
+          value: 40 + ((i * 37) % 180),
+        })),
+        { label: null, value: 12 },
+      ],
+    },
+  ],
+  source: "From store · every section",
+  undo: false,
+  actions: [],
+}

@@ -7,17 +7,23 @@ import type { WidgetSpec } from "@/data/agent/widget-spec"
 import { Widget, type WidgetState } from "./widget"
 import { WidgetBlocks } from "./widget-blocks"
 import {
+  BY_EDITION,
+  CHANGES,
   COLOUR_A_SET,
   COLOUR_BY,
   CONTEXT,
   FACT_HISTORY,
   FILTER,
   HELP_STEPS,
+  HOW_MUCH_KNOWN,
   JOURNALS,
   LONG_TABLE,
   OWNED_BY,
+  PER_DIAMETER,
+  PER_STATE,
   PLACES,
   SECTION_FACTS,
+  UNDESIGNED,
 } from "@/test/widget-examples"
 
 /**
@@ -47,6 +53,8 @@ function Live({
     >
       <WidgetBlocks
         blocks={blocks}
+        asTable={meta?.kind === "switch" && meta.chosen === "Table"}
+        onPickGroup={fn()}
         onRemoveCondition={(index) =>
           setBlocks((bs) =>
             bs.map((b) =>
@@ -288,6 +296,68 @@ export const Past: Story = {
     await expect(canvas.queryByRole("button", { name: "Undo" })).toBeNull()
     await expect(
       canvas.getByRole("button", { name: "Select 23" })
+    ).toBeVisible()
+  },
+}
+
+/** Compare groups, upright; Unknown its own orange bar, last. Table reads the same numbers. */
+export const BarsUp: Story = {
+  name: "Bars, upright",
+  render: () => <Live spec={PER_DIAMETER} />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("radio", { name: "Table" }))
+    const rows = canvas.getAllByRole("row")
+    await expect(rows).toHaveLength(8)
+    await expect(rows[7]).toHaveTextContent("Unknown412")
+  },
+}
+
+/** Compare groups, lying down: a click on a bar picks its sections. */
+export const BarsAcross: Story = {
+  name: "Bars, across",
+  render: () => <Live spec={PER_STATE} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("button", { name: /km$/ })).toHaveLength(7)
+    await expect(
+      canvas.getByRole("button", { name: "Unknown 220 km" })
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole("button", { name: "2 others 440 km" })
+    ).toBeVisible()
+  },
+}
+
+/** Change over time, stacked; Unknown the top band. */
+export const AreaOverTime: Story = {
+  name: "Area over time",
+  render: () => <Live spec={BY_EDITION} />,
+}
+
+/** Parts of one whole; each state colour with its word. */
+export const Donut: Story = {
+  render: () => <Live spec={HOW_MUCH_KNOWN} />,
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText("cited · 71%")).toBeVisible()
+    await userEvent.hover(canvas.getByRole("button", { name: /Unknown/ }))
+    await expect(canvas.getByText("unknown · 18%")).toBeVisible()
+  },
+}
+
+/** Data activity: claims a day and who made them, two charts in one widget. */
+export const Changes: Story = {
+  render: () => <Live spec={CHANGES} />,
+}
+
+/** Data nobody designed for: eleven groups fold to seven bars, Unknown kept. */
+export const DataNobodyDesignedFor: Story = {
+  name: "Data nobody designed for",
+  render: () => <Live spec={UNDESIGNED} />,
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getAllByRole("button", { name: /Sections$/ })
+    ).toHaveLength(7)
+    await expect(
+      canvas.getByRole("button", { name: /^6 others/ })
     ).toBeVisible()
   },
 }

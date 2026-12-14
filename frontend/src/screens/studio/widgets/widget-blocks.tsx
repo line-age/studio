@@ -1,7 +1,10 @@
 import type { SeriesColour, WidgetBlock } from "@/data/agent/widget-spec"
 
+import { AreaBlock } from "./blocks/area-block"
+import { BarsBlock } from "./blocks/bars-block"
 import { ConditionsBlock } from "./blocks/conditions-block"
 import { ContextBlock } from "./blocks/context-block"
+import { DonutBlock } from "./blocks/donut-block"
 import { FactsBlock } from "./blocks/facts-block"
 import { LegendBlock } from "./blocks/legend-block"
 import { QuotesBlock } from "./blocks/quotes-block"
@@ -10,6 +13,7 @@ import { StepsBlock } from "./blocks/steps-block"
 import { TableBlock } from "./blocks/table-block"
 import { TickListBlock } from "./blocks/tick-list-block"
 import { TimelineBlock } from "./blocks/timeline-block"
+import { chartAsTable } from "./chart-as-table"
 
 /** What a person can do inside a widget's blocks; each is optional. */
 export type BlockHandlers = {
@@ -23,6 +27,8 @@ export type BlockHandlers = {
   onPick?: () => void
   onColour?: (colour: SeriesColour) => void
   onFade?: (fade: boolean) => void
+  /** A bar or a part of a chart clicked, by its label: selects those sections. */
+  onPickGroup?: (label: string) => void
 }
 
 /**
@@ -31,8 +37,13 @@ export type BlockHandlers = {
  */
 export function WidgetBlocks({
   blocks,
+  asTable = false,
   ...on
-}: { blocks: WidgetBlock[] } & BlockHandlers) {
+}: {
+  blocks: WidgetBlock[]
+  /** Charts drawn as the table of their numbers (the head's Chart | Table). */
+  asTable?: boolean
+} & BlockHandlers) {
   return blocks.map((block, i) => {
     switch (block.kind) {
       case "conditions":
@@ -78,6 +89,25 @@ export function WidgetBlocks({
             onColour={on.onColour}
             onFade={on.onFade}
           />
+        )
+      case "bars":
+      case "area":
+      case "donut":
+        if (asTable) {
+          return (
+            <TableBlock
+              key={i}
+              block={chartAsTable(block)}
+              onShowAll={on.onShowAll}
+            />
+          )
+        }
+        return block.kind === "bars" ? (
+          <BarsBlock key={i} block={block} onPick={on.onPickGroup} />
+        ) : block.kind === "area" ? (
+          <AreaBlock key={i} block={block} />
+        ) : (
+          <DonutBlock key={i} block={block} onPick={on.onPickGroup} />
         )
     }
   })

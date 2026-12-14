@@ -166,6 +166,60 @@ const setColourBlock = z.object({
   note: z.string().optional(),
 })
 
+const barsBlock = z.object({
+  kind: z.literal("bars"),
+  /** Lying down (a label, a bar, a number per row) or upright (a column per group). */
+  direction: z.enum(["across", "up"]),
+  unit: z.string(),
+  /** One per group; a null label is the Unknown group, always drawn last. */
+  rows: z.array(
+    z.object({
+      label: z.string().min(1).nullable(),
+      value: z.number().nonnegative(),
+    })
+  ),
+})
+
+const areaBlock = z.object({
+  kind: z.literal("area"),
+  unit: z.string(),
+  /** The parts stacked, each with its colour. */
+  series: z
+    .array(
+      z.object({
+        key: z.string().min(1),
+        label: z.string().min(1),
+        colour: seriesColour,
+      })
+    )
+    .min(1)
+    .max(3),
+  /** One point per year or edition: its label and a value per series key. */
+  points: z.array(
+    z.object({
+      at: z.string().min(1),
+      values: z.record(z.string(), z.number().nonnegative()),
+    })
+  ),
+})
+
+const donutBlock = z.object({
+  kind: z.literal("donut"),
+  /** The whole, said in the middle: "2,324 sections". */
+  total: z.string().min(1),
+  parts: z
+    .array(
+      z.object({
+        label: z.string().min(1),
+        value: z.number().nonnegative(),
+        state: z.enum(["cited", "proposed", "unknown", "other"]),
+      })
+    )
+    /** Two to four parts that add up; more is a bar chart (Figma `118:241`). */
+    .min(2)
+    .max(4),
+})
+
 export const widgetBlock = z.discriminatedUnion("kind", [
   conditionsBlock,
   factsBlock,
@@ -177,6 +231,9 @@ export const widgetBlock = z.discriminatedUnion("kind", [
   quotesBlock,
   contextBlock,
   setColourBlock,
+  barsBlock,
+  areaBlock,
+  donutBlock,
 ])
 export type WidgetBlock = z.infer<typeof widgetBlock>
 export type BlockKind = WidgetBlock["kind"]
