@@ -48,6 +48,9 @@
 >   `studio.map-hidden`).
 > - The palette is Lineage's own (2026-12-13): the logo's electric blue, moved off
 >   Mapbox's `#4264fb`, to `#2463df`, a slate ramp leaning to it, and radii 4, 6, 8, 12, 16. No colour or radius is taken from another product.
+> - The whole interface is drawn 10% larger than the design (the owner, 2026-12-14):
+>   `--ui-scale` in `src/index.css` zooms the page, Storybook included. A height that
+>   fills the window is `h-window`, never `h-svh`, which the zoom would make too tall.
 
 The web app for reviewing traced pipelines: a map desk where a person checks sections,
 attaches cited claims and decides on what the AI proposes. This directory is the React
