@@ -17,8 +17,12 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Reading store. */
-export const Reading: Story = {}
+/** Thinking: no tool is chosen yet, so no tool icon. */
+export const Reading: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByTestId("tool-icon")).toBeNull()
+  },
+}
 
 /** A search, with Esc or a press to stop it. */
 export const Searching: Story = {
@@ -33,5 +37,14 @@ export const Searching: Story = {
       canvas.getByRole("button", { name: "Stop the search" })
     )
     await expect(args.onStop).toHaveBeenCalledOnce()
+  },
+}
+
+/** A tool running: its icon after the mark, its words with a count (Figma `127:248`). */
+export const UsingATool: Story = {
+  name: "Using a tool",
+  args: { icon: "chart", words: "Counting km per state · 4 of 6 editions" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("tool-icon")).toBeInTheDocument()
   },
 }

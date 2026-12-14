@@ -1,13 +1,14 @@
 import { useId, useState, type ReactNode } from "react"
 
-import { Icon } from "@/components/icons/icon"
+import { Icon, type IconName } from "@/components/icons/icon"
 import { cn } from "@/lib/utils"
 
 /**
  * What the Agent did (Figma DoneLine, `8:861`): an icon, one grey sentence,
  * at most one word on the right. A line with `details` opens to them (what a
- * search was given, what it read, a passage). Icons: the sparkle for what it
- * read or changed in the view, the map for a search. Never the app mark.
+ * search was given, what it read, a passage). The icon is the tool's that
+ * made the line (Figma `127:244`): the sparkle when no tool did. Never the
+ * app mark.
  */
 export function DoneLine({
   sentence,
@@ -19,8 +20,12 @@ export function DoneLine({
 }: {
   /** One sentence, in grey: "Showing Unplaced · 41 sections". */
   sentence: ReactNode
-  /** ask (the sparkle): read or changed the view; map: a search. */
-  icon?: "ask" | "map"
+  /**
+   * The icon of the tool that made the line (`tool-words.ts`): ask (the
+   * sparkle) by default, for what it read or changed in the view; map for a
+   * search; filter, colour, chart, journal and the rest for their tools.
+   */
+  icon?: IconName
   /** At most one word on the right: a `DoneAction` or a `DoneMark`. */
   word?: ReactNode
   /** What the line opens to; with it the sentence is a button. */

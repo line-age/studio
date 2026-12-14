@@ -1,7 +1,7 @@
 {
   "source": {
     "figmaFileKey": "JKCKbCn6zXgauIJMBfSC4I",
-    "readAt": "2026-12-13",
+    "readAt": "2026-12-14",
     "collections": [
       "Color",
       "Scale"
@@ -848,6 +848,46 @@
       "value": "#f6f1f4",
       "css": "--agent-working-subtle",
       "from": "Color/agent/working-subtle"
+    },
+    {
+      "collection": "Color",
+      "name": "chart/1",
+      "type": "COLOR",
+      "value": "#2463df",
+      "css": "--chart-1",
+      "from": "Color/chart/1"
+    },
+    {
+      "collection": "Color",
+      "name": "chart/2",
+      "type": "COLOR",
+      "value": "#093da1",
+      "css": "--chart-2",
+      "from": "Color/chart/2"
+    },
+    {
+      "collection": "Color",
+      "name": "chart/3",
+      "type": "COLOR",
+      "value": "#57687a",
+      "css": "--chart-3",
+      "from": "Color/chart/3"
+    },
+    {
+      "collection": "Color",
+      "name": "chart/4",
+      "type": "COLOR",
+      "value": "#6b8fd9",
+      "css": "--chart-4",
+      "from": "Color/chart/4"
+    },
+    {
+      "collection": "Color",
+      "name": "chart/5",
+      "type": "COLOR",
+      "value": "#1d2d3c",
+      "css": "--chart-5",
+      "from": "Color/chart/5"
     },
     {
       "collection": "Scale",
