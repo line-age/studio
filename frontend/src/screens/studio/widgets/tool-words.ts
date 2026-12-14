@@ -1,22 +1,7 @@
 import type { IconName } from "@/components/icons/icon"
+import type { ToolKey } from "@/data/agent/widget-spec"
 
-/**
- * The Agent's tools as a person reads them (Figma "Agent: working states",
- * board 2, `127:368`). The Agent names the tool and sends its numbers; Studio
- * says what it does, with these words and icons, never the tool's code name.
- */
-export type ToolKey =
-  | "filter"
-  | "style"
-  | "column"
-  | "store"
-  | "count"
-  | "places"
-  | "journals"
-  | "web"
-  | "history"
-  | "help"
-  | "map"
+export type { ToolKey }
 
 /** What a finished tool leaves in the chat under its done line. */
 export type ToolLeaves = "widget" | "chart" | "findings" | "steps" | "line"
@@ -32,6 +17,11 @@ export type Tool = {
   leaves: ToolLeaves
 }
 
+/**
+ * The Agent's tools as a person reads them (Figma "Agent: working states",
+ * board 2, `127:368`). The Agent names the tool and sends its numbers; Studio
+ * says what it does, with these words and icons, never the tool's code name.
+ */
 export const TOOLS: Record<ToolKey, Tool> = {
   filter: {
     name: "Filter",

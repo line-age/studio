@@ -1,0 +1,84 @@
+import type { SeriesColour, WidgetBlock } from "@/data/agent/widget-spec"
+
+import { ConditionsBlock } from "./blocks/conditions-block"
+import { ContextBlock } from "./blocks/context-block"
+import { FactsBlock } from "./blocks/facts-block"
+import { LegendBlock } from "./blocks/legend-block"
+import { QuotesBlock } from "./blocks/quotes-block"
+import { SetColourBlock } from "./blocks/set-colour-block"
+import { StepsBlock } from "./blocks/steps-block"
+import { TableBlock } from "./blocks/table-block"
+import { TickListBlock } from "./blocks/tick-list-block"
+import { TimelineBlock } from "./blocks/timeline-block"
+
+/** What a person can do inside a widget's blocks; each is optional. */
+export type BlockHandlers = {
+  onRemoveCondition?: (index: number) => void
+  onAddCondition?: () => void
+  onUnknown?: (kept: boolean) => void
+  onShowAll?: () => void
+  onTick?: (id: string, ticked: boolean) => void
+  onRemoveTerm?: (term: string) => void
+  onRemoveContext?: (id: string) => void
+  onPick?: () => void
+  onColour?: (colour: SeriesColour) => void
+  onFade?: (fade: boolean) => void
+}
+
+/**
+ * A widget's blocks, top to bottom, each drawn by its kind (Figma
+ * `115:1700`). A tool names the blocks; it never draws them.
+ */
+export function WidgetBlocks({
+  blocks,
+  ...on
+}: { blocks: WidgetBlock[] } & BlockHandlers) {
+  return blocks.map((block, i) => {
+    switch (block.kind) {
+      case "conditions":
+        return (
+          <ConditionsBlock
+            key={i}
+            block={block}
+            onRemove={on.onRemoveCondition}
+            onAdd={on.onAddCondition}
+            onUnknown={on.onUnknown}
+          />
+        )
+      case "facts":
+        return <FactsBlock key={i} block={block} />
+      case "table":
+        return <TableBlock key={i} block={block} onShowAll={on.onShowAll} />
+      case "ticks":
+        return <TickListBlock key={i} block={block} onTick={on.onTick} />
+      case "timeline":
+        return <TimelineBlock key={i} block={block} />
+      case "steps":
+        return <StepsBlock key={i} block={block} />
+      case "legend":
+        return <LegendBlock key={i} block={block} />
+      case "quotes":
+        return (
+          <QuotesBlock key={i} block={block} onRemoveTerm={on.onRemoveTerm} />
+        )
+      case "context":
+        return (
+          <ContextBlock
+            key={i}
+            block={block}
+            onRemove={on.onRemoveContext}
+            onPick={on.onPick}
+          />
+        )
+      case "set-colour":
+        return (
+          <SetColourBlock
+            key={i}
+            block={block}
+            onColour={on.onColour}
+            onFade={on.onFade}
+          />
+        )
+    }
+  })
+}
