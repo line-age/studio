@@ -46,11 +46,11 @@ def test_every_tool_has_a_kind_studio_words():
 
 
 def test_it_thinks_before_a_tool_then_names_the_tool_by_its_kind(world):
-    sent, _ = run(world, [("count_sections", {"by": "owner"})])
+    sent, _ = run(world, [("show", {"data": "network", "show_as": ["bars"], "group_by": "owner"})])
     assert running(sent[0]) == [{"text": "Reading the data", "done": False, "phase": "thinking"}]
     tools = [s for steps in sent for s in running(steps) if s.get("phase") == "tool"]
     assert tools and all(s["tool"] == "count" for s in tools)
-    assert all("count_sections" not in str(s.get("tool")) for s in tools)
+    assert all(s["tool"] != "show" for s in tools), "the tool's own name is never shown"
     # Back from the tool, it reads what came back.
     assert any(s.get("phase") == "reading" for steps in sent for s in running(steps)), (
         "reading the result follows the tool"
@@ -58,14 +58,17 @@ def test_it_thinks_before_a_tool_then_names_the_tool_by_its_kind(world):
 
 
 def test_one_tool_is_no_plan(world):
-    sent, _ = run(world, [("count_sections", {"by": "owner"})])
+    sent, _ = run(world, [("show", {"data": "network", "show_as": ["bars"], "group_by": "owner"})])
     assert not any(s.get("plan") for steps in sent for s in steps)
 
 
 def test_two_tools_at_once_are_a_plan_that_ticks_off(world):
     sent, _ = run(
         world,
-        [("count_sections", {"by": "owner"}), ("count_sections", {"by": "known:owner"})],
+        [
+            ("show", {"data": "network", "show_as": ["bars"], "group_by": "owner"}),
+            ("show", {"data": "network", "show_as": ["donut"], "group_by": "known:owner"}),
+        ],
     )
     planned = next(steps for steps in sent if any(s.get("plan") for s in steps))
     plan = [s for s in planned if s.get("plan")]
@@ -79,7 +82,7 @@ def test_two_tools_at_once_are_a_plan_that_ticks_off(world):
 
 
 def test_the_saved_reply_keeps_what_was_read_and_no_live_step(world):
-    _, end = run(world, [("count_sections", {"by": "owner"})])
+    _, end = run(world, [("show", {"data": "network", "show_as": ["bars"], "group_by": "owner"})])
     assert end is not None
     assert all(s.get("phase") not in {"tool", "reading"} for s in end["steps"])
     assert all(s["done"] for s in end["steps"])
@@ -88,7 +91,10 @@ def test_the_saved_reply_keeps_what_was_read_and_no_live_step(world):
 def test_the_saved_reply_keeps_a_plan_done_and_nothing_else_live(world):
     _, end = run(
         world,
-        [("count_sections", {"by": "owner"}), ("count_sections", {"by": "known:owner"})],
+        [
+            ("show", {"data": "network", "show_as": ["bars"], "group_by": "owner"}),
+            ("show", {"data": "network", "show_as": ["donut"], "group_by": "known:owner"}),
+        ],
     )
     assert end is not None
     plan = [s for s in end["steps"] if s.get("plan")]

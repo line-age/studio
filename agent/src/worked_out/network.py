@@ -74,6 +74,11 @@ class Found:
     def km(self) -> float:
         return geometry.length_m(self.lines) / 1_000
 
+    @property
+    def selects(self) -> list[str]:
+        """The sections a click on this one selects: itself."""
+        return [self.id]
+
     def stub(self) -> Json:
         """Enough of the section for an answer to name it and link to it."""
         return {"id": self.id, "kind": "section", "label": self.label, "claims": [], "links": []}
@@ -605,6 +610,32 @@ class Pipeline:
 PIPELINE_LACKABLE = ("name", "owner", "operator")
 
 
+def pipelines_matching(
+    pipelines: list[Pipeline], lacking: str | None, proposed_only: bool | None
+) -> list[Pipeline]:
+    """The pipelines a rule finds: lacking a fact, only proposed, or every one."""
+    found = pipelines
+    if lacking:
+        found = [p for p in found if p.lacks(lacking)]
+    if proposed_only is not None:
+        found = [p for p in found if (p.confirmed == 0) == proposed_only]
+    return found
+
+
+def pipeline_rule_words(lacking: str | None, proposed_only: bool | None) -> list[str]:
+    """The rule a pipeline was found by, in words; none for every pipeline."""
+    words: list[str] = []
+    if lacking:
+        words.append(f"with no known {lacking}")
+    if proposed_only is not None:
+        words.append(
+            "only proposed, with no section decided yet"
+            if proposed_only
+            else "with at least one section decided"
+        )
+    return words
+
+
 def pipelines_fact(
     pipelines: list[Pipeline],
     lacking: str | None,
@@ -615,18 +646,8 @@ def pipelines_fact(
     """Pipelines that match a rule, counted and named; with no rule, how many there are.
     Only pipelines some section is linked to, or proposed for, can be found."""
     total = len(pipelines)
-    found = pipelines
-    words: list[str] = []
-    if lacking:
-        found = [p for p in found if p.lacks(lacking)]
-        words.append(f"with no known {lacking}")
-    if proposed_only is not None:
-        found = [p for p in found if (p.confirmed == 0) == proposed_only]
-        words.append(
-            "only proposed, with no section decided yet"
-            if proposed_only
-            else "with at least one section decided"
-        )
+    found = pipelines_matching(pipelines, lacking, proposed_only)
+    words = pipeline_rule_words(lacking, proposed_only)
     if not words:
         only = sum(1 for p in pipelines if p.confirmed == 0)
         text = f"The network has {total} pipelines, {only} of them only proposed."

@@ -7,6 +7,11 @@ import { parseNetwork } from "@/data/schema"
 import { testNetwork } from "@/test/network"
 import { FACT_HISTORY, OWNED_BY, SECTION_FACTS } from "@/test/widget-examples"
 
+// The conversation's code, loaded here rather than by the screen's lazy
+// import inside the first test: transformed cold under a full run's load, it
+// held that test's "Reading the conversation" past its 10 s wait (433 ms
+// alone, against 160 ms with it loaded first).
+import "./panels/agent-conversation"
 import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 

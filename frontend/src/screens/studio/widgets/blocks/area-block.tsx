@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { across, AREA_WIDTH, labelled } from "../area-axis"
 import { ChartLegend } from "../chart-legend"
 import { ChartTooltip } from "../chart-tooltip"
-import { amount } from "../chart-words"
+import { amount, NOTHING_TO_SHOW } from "../chart-words"
 import { SERIES_BG, seriesVar } from "../series-colour"
 import { useWidth } from "../use-width"
 
@@ -75,6 +75,15 @@ export function AreaBlock({
       0
     )
   const shown = pointed === null ? null : points[pointed]
+  // What a point is: an edition unless the tool says ("year").
+  const pointWord = block.point ?? "edition"
+  if (points.length === 0) {
+    return (
+      <p className="px-2.5 type-label text-muted-foreground">
+        {NOTHING_TO_SHOW}
+      </p>
+    )
+  }
   return (
     <div className="flex flex-col gap-2 px-2.5">
       <div
@@ -153,7 +162,7 @@ export function AreaBlock({
             <button
               key={p.at}
               type="button"
-              aria-label={`${p.at} edition: ${series
+              aria-label={`${p.at} ${pointWord}: ${series
                 .map((s) => `${s.label} ${amount(p.values[s.key] ?? 0)}`)
                 .join(", ")} ${block.unit}`}
               onClick={() => onPick?.(p.at)}
@@ -170,7 +179,7 @@ export function AreaBlock({
               "top-0",
               xs[pointed] > 0.5 ? "-ml-2 -translate-x-full" : "ml-2"
             )}
-            title={`${shown.at} edition, ${block.unit}`}
+            title={`${shown.at} ${pointWord}, ${block.unit}`}
             rows={series.map((s) => ({
               key: s.key,
               swatch: SERIES_BG[s.colour],

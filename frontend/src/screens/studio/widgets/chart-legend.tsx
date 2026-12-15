@@ -42,7 +42,7 @@ export function ChartLegend({
         className
       )}
     >
-      {entries.map((entry) => {
+      {entries.map((entry, i) => {
         const inner: ReactNode = (
           <>
             <span
@@ -62,7 +62,8 @@ export function ChartLegend({
           </>
         )
         return (
-          <li key={entry.key}>
+          // By place: two entries may share a name.
+          <li key={i}>
             {onPick ? (
               <button
                 type="button"

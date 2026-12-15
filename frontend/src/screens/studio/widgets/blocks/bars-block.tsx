@@ -5,7 +5,7 @@ import type { BlockOf } from "@/data/agent/widget-spec"
 import { cn } from "@/lib/utils"
 
 import { ChartTooltip } from "../chart-tooltip"
-import { amount } from "../chart-words"
+import { amount, NOTHING_TO_SHOW } from "../chart-words"
 import { foldBars, mostBars, type Bar } from "../fold-bars"
 import { useWidth } from "../use-width"
 
@@ -16,6 +16,12 @@ function rowStyle(i: number): CSSProperties & { "--row": number } {
 
 /** A bar's fill: the chart's blue, or Unknown's own orange, never paled. */
 const fill = (bar: Bar) => (bar.unknown ? "bg-state-unknown" : "bg-chart-1")
+
+/**
+ * The longest name an upright bar can say under itself, in characters:
+ * about 56 px of small text. A longer name lays the bars down.
+ */
+const UPRIGHT_NAME = 8
 
 /** The horizontal grid lines behind upright bars: no axis lines. */
 const GRID = [1 / 3, 2 / 3]
@@ -51,10 +57,11 @@ export function BarsBlock({
 }) {
   // Upright bars take the chat's width: a wide chat has room for more.
   const [measure, width] = useWidth<HTMLDivElement>()
-  const bars = foldBars(
-    block.rows,
-    block.direction === "across" ? undefined : mostBars(width)
-  )
+  // Upright only while every name fits under its bar; else lying down.
+  const across =
+    block.direction === "across" ||
+    block.rows.some((r) => (r.label?.length ?? 0) > UPRIGHT_NAME)
+  const bars = foldBars(block.rows, across ? undefined : mostBars(width))
   const [pointed, setPointed] = useState<number | null>(null)
   const most = Math.max(1, ...bars.map((b) => b.value))
   const dim = (i: number) => pointed !== null && pointed !== i
@@ -93,7 +100,14 @@ export function BarsBlock({
     onBlur: () => point(null),
   })
 
-  if (block.direction === "across") {
+  if (bars.length === 0) {
+    return (
+      <p className="px-2.5 type-label text-muted-foreground">
+        {NOTHING_TO_SHOW}
+      </p>
+    )
+  }
+  if (across) {
     return (
       <ul
         className="flex flex-col gap-2 px-2.5"
@@ -101,7 +115,7 @@ export function BarsBlock({
       >
         {bars.map((bar, i) => (
           <li
-            key={bar.label}
+            key={i}
             className={cn("relative", arrive && "animate-widget-row")}
             style={rowStyle(i)}
           >
@@ -162,7 +176,7 @@ export function BarsBlock({
         >
           {bars.map((bar, i) => (
             <li
-              key={bar.label}
+              key={i}
               className={cn(
                 "relative flex h-full max-w-14 min-w-8 flex-1",
                 bar.unknown && i > 0 && "ml-4"
@@ -209,7 +223,7 @@ export function BarsBlock({
       <ul aria-hidden className="mt-1.5 flex gap-2.5 px-1">
         {bars.map((bar, i) => (
           <li
-            key={bar.label}
+            key={i}
             className={cn(
               "flex max-w-14 min-w-8 flex-1 justify-center",
               bar.unknown && i > 0 && "ml-4"

@@ -2,7 +2,7 @@
 
 import threading
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from langchain.tools import ToolRuntime
 from langchain_core.messages import ToolCall, ToolMessage
@@ -11,6 +11,23 @@ from langchain_core.tools import BaseTool
 
 from src.clients.store_client import Listing
 from src.tools.handles import Handles
+
+
+@dataclass
+class DataSet:
+    """A set a tool found or read this question, kept for `show` to draw (D1): sections by
+    id (read again from the section list kept for the question), or pipelines and single
+    features as store gave them. `about` says what it is, in code's words."""
+
+    kind: Literal["sections", "pipelines"]
+    ids: list[str]
+    about: str
+    features: dict[str, Any] = field(default_factory=dict)
+    # The widgets the finding tool drew of this set (W handles): a set drawn again by
+    # `show` is drawn once, as the model designed it.
+    drawn: list[str] = field(default_factory=lambda: list[str]())
+    # Store's list of sections was cut off when it was read: there may be more.
+    cut: bool = False
 
 
 @dataclass
@@ -37,6 +54,15 @@ class QuestionContext:
     # The network's section list as store gave it, by (network, summary): read once per
     # question, however many finds and counts the model makes (plan 2026-12-14-002, 4a).
     listings: dict[tuple[str | None, bool], Listing] = field(default_factory=dict)
+    # Each set a tool found or read, by its D handle, for `show` (plan 2026-12-15-001).
+    data: dict[str, DataSet] = field(default_factory=dict)
+
+    def keep(self, data: DataSet) -> str:
+        """Keep a set for `show` and give it its handle."""
+        handle = self.handles.data()
+        with self.lock:
+            self.data[handle] = data
+        return handle
 
     def sections(self, network: str | None, summary: bool) -> Listing:
         """The network's section list, read from store once per question."""

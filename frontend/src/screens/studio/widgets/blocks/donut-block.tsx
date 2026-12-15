@@ -9,18 +9,37 @@ import { shareWords } from "../share-words"
 
 type Part = BlockOf<"donut">["parts"][number]
 
-const FILL: Record<Part["state"], string> = {
-  cited: "var(--state-cited)",
-  proposed: "var(--state-proposed)",
-  unknown: "var(--state-unknown)",
-  other: "var(--chart-3)",
+type Colour = { fill: string; swatch: string }
+
+/** A state's own colour: its word says it too. */
+const STATE: Record<Exclude<Part["state"], "other">, Colour> = {
+  cited: { fill: "var(--state-cited)", swatch: "bg-state-cited" },
+  proposed: { fill: "var(--state-proposed)", swatch: "bg-state-proposed" },
+  unknown: { fill: "var(--state-unknown)", swatch: "bg-state-unknown" },
 }
-const SWATCH: Record<Part["state"], string> = {
-  cited: "bg-state-cited",
-  proposed: "bg-state-proposed",
-  unknown: "bg-state-unknown",
-  other: "bg-chart-3",
+/**
+ * The parts that are not a state (groups of any fact: owners, voltages), in
+ * the order sent: the first the chart's grey-blue as Figma draws it, each
+ * after it a colour of its own, so no two groups share one.
+ */
+const OTHERS: readonly Colour[] = [
+  { fill: "var(--chart-3)", swatch: "bg-chart-3" },
+  { fill: "var(--chart-1)", swatch: "bg-chart-1" },
+  { fill: "var(--chart-2)", swatch: "bg-chart-2" },
+  { fill: "var(--chart-4)", swatch: "bg-chart-4" },
+]
+
+/** Each part's colour: its state's, or the next of the others'. */
+function coloursOf(parts: readonly Part[]): Colour[] {
+  let other = 0
+  return parts.map((p) =>
+    p.state === "other" ? OTHERS[other++ % OTHERS.length] : STATE[p.state]
+  )
 }
+
+/** A part's name in the middle: a state's word lowered ("cited"), a group's as sent. */
+const middleName = (p: Part) =>
+  p.state === "other" ? p.label : p.label.toLowerCase()
 
 /** A ring's part from one angle to another (radians, clockwise from the top). */
 function arc(from: number, to: number, outer: number, inner: number): string {
@@ -67,6 +86,7 @@ export function DonutBlock({
     ...block.parts.filter((p) => p.state !== "unknown"),
     ...block.parts.filter((p) => p.state === "unknown"),
   ]
+  const colours = coloursOf(parts)
   const whole = parts.reduce((sum, p) => sum + p.value, 0)
   const [pointed, setPointed] = useState<number | null>(null)
   const shown = parts[pointed ?? 0]
@@ -93,9 +113,9 @@ export function DonutBlock({
             const gap = parts.length > 1 && to - from > GAP * 2 ? GAP : 0
             return (
               <path
-                key={p.label}
+                key={i}
                 d={arc(from + gap / 2, to - gap / 2, OUTER, INNER)}
-                fill={FILL[p.state]}
+                fill={colours[i].fill}
                 fillOpacity={pointed === null || pointed === i ? 1 : 0.4}
                 className={cn(
                   // The part pointed at grows about 3 px outward from the
@@ -115,14 +135,14 @@ export function DonutBlock({
             {amount(shown.value)}
           </span>
           <span className="type-micro text-muted-foreground">
-            {shown.label.toLowerCase()} · {shareWords(shown.value, whole)}
+            {middleName(shown)} · {shareWords(shown.value, whole)}
           </span>
         </p>
       </div>
       <ChartLegend
-        entries={parts.map((p) => ({
+        entries={parts.map((p, i) => ({
           key: p.label,
-          swatch: SWATCH[p.state],
+          swatch: colours[i].swatch,
           label: p.label,
           unknown: p.state === "unknown",
           value: amount(p.value),

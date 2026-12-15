@@ -5,6 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { parseNetwork } from "@/data/schema"
 import { evidenceNetwork } from "@/test/network"
 
+// The conversation's code, loaded at collection rather than by the screen's
+// lazy import inside the first test, whose wait for "Reading the
+// conversation" to go it would otherwise spend under a full run's load (as
+// agent-widget-select's did).
+import "./panels/agent-conversation"
 import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 

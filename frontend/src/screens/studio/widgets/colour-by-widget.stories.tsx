@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, fn } from "storybook/test"
 
 import { controlled } from "@/test/controlled"
+import { settled } from "@/test/settled"
 
 import { ColourByWidget } from "./colour-by-widget"
 
@@ -51,12 +52,14 @@ export const ByOwner: Story = {
 /** A tab pressed: the map is coloured by that fact at once. */
 export const SwitchTab: Story = {
   name: "Switch tab",
-  play: async ({ canvas, userEvent, args }) => {
+  play: async ({ canvas, canvasElement, userEvent, args }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "First seen" }))
     await expect(args.onFact).toHaveBeenCalledWith("first_seen")
     await expect(
       canvas.getByRole("radio", { name: "First seen" })
     ).toBeChecked()
+    // The new legend fades in: checked at rest, not halfway.
+    await settled(canvasElement)
   },
 }
 

@@ -3,7 +3,7 @@ once. A change asked in words is code's card, with no model."""
 
 import re
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolCall, ToolMessage
 from langchain_core.runnables import RunnableConfig
@@ -17,6 +17,7 @@ from src.agent.question import carried as carried_from
 from src.agent.question import earlier_questions, last_message, question_of, to_read
 from src.agent.reply import STORE_FAILURES, Steps, finish
 from src.agent.state import AgentState
+from src.answer import prose
 from src.answer.grounding import problems_of, reads_from
 from src.answer.render import (
     ASKED_LIST,
@@ -232,6 +233,15 @@ def _read_attached(
     return [AIMessage(content="", tool_calls=calls), *results]
 
 
+def _texts(value: object) -> list[str]:
+    """The text items of a list an artifact holds; nothing when it holds none."""
+    return (
+        [v for v in cast(list[object], value) if isinstance(v, str)]
+        if isinstance(value, list)
+        else []
+    )
+
+
 def widgets_named(draft: Draft | None, artifacts: list[Json]) -> list[Statement]:
     """Every widget this turn's tools built, drawn by code from its tool's artifact, so
     the model never writes one (KTD2). The ones the draft names (W1) come first, in the
@@ -239,8 +249,11 @@ def widgets_named(draft: Draft | None, artifacts: list[Json]) -> list[Statement]
     only orders it: a gap table or a count it left unnamed is still drawn (the owner,
     2026-12-14: "Which sections have no owner?" came back as text alone). A handle
     named twice, or the same widget built twice, is drawn once; a handle no tool built
-    draws nothing."""
-    drawn: dict[str, Json] = {h: w for a in artifacts for h, w in object_in(a, "widgets").items()}
+    draws nothing. A set `show` drew again is drawn only as `show` drew it."""
+    replaced = {h for a in artifacts for h in _texts(a.get("replaces"))}
+    drawn: dict[str, Json] = {
+        h: w for a in artifacts for h, w in object_in(a, "widgets").items() if h not in replaced
+    }
     named = [
         ref.id.strip().upper()
         for statement in (draft.statements if draft is not None else [])
@@ -257,6 +270,21 @@ def widgets_named(draft: Draft | None, artifacts: list[Json]) -> list[Statement]
             if spec.id not in shown:
                 shown.add(spec.id)
                 out.append(Statement(kind="widget", text=spec.title, widget=spec))
+    return out
+
+
+def titled(drawn: list[Statement], artifacts: list[Json], read: Read) -> list[Statement]:
+    """A widget the model designed keeps its title only when the title passes the check
+    the model's prose passes (every number and name read this turn); otherwise code's
+    own title stands, and nothing unchecked reaches the screen (plan 2026-12-15-001)."""
+    own: dict[str, str] = {i: t for a in artifacts for i, t in object_in(a, "titles").items()}
+    out: list[Statement] = []
+    for statement in drawn:
+        spec = statement.widget
+        if spec is not None and spec.id in own and prose.problems(spec.title, read):
+            spec = spec.model_copy(update={"title": own[spec.id]})
+            statement = statement.model_copy(update={"widget": spec, "text": spec.title})
+        out.append(statement)
     return out
 
 
@@ -626,7 +654,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
             rendered = say_once(rendered)
             # What can be done next, as buttons; nothing spends until one is pressed.
             rendered, ways = next_steps.add_ways(rendered, read)
-            drawn = widgets_named(draft, artifacts)
+            drawn = titled(widgets_named(draft, artifacts), artifacts, read)
             cards, card_ways = section_cards(question.words, question.network, artifacts)
             ways = {**ways, **card_ways}
             histories = fact_histories(question.words, artifacts)

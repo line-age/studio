@@ -202,6 +202,8 @@ const barsBlock = z.object({
   /** Lying down (a label, a bar, a number per row) or upright (a column per group). */
   direction: z.enum(["across", "up"]),
   unit: z.string(),
+  /** What the groups are, as the table's first column says it: "Owner", "Voltage". */
+  group: z.string().min(1).nullish(),
   /** One per group; a null label is the Unknown group, always drawn last. */
   rows: z.array(
     z.object({
@@ -214,6 +216,11 @@ const barsBlock = z.object({
 const areaBlock = z.object({
   kind: z.literal("area"),
   unit: z.string(),
+  /**
+   * What one point is, in the network's words, said after its `at`: "1950
+   * edition", "1930s decade". Absent, "edition".
+   */
+  point: z.string().min(1).nullish(),
   /** The parts stacked, each with its colour. */
   series: z
     .array(
@@ -238,6 +245,10 @@ const donutBlock = z.object({
   kind: z.literal("donut"),
   /** The whole, said in the middle: "2,324 sections". */
   total: z.string().min(1),
+  /** What the parts count, as the table's column says it: "Lines"; else "Sections". */
+  unit: z.string().min(1).nullish(),
+  /** What the parts are, as the table's first column says it: "Owner"; else "Part". */
+  group: z.string().min(1).nullish(),
   parts: z
     .array(
       z.object({

@@ -544,6 +544,35 @@ def _together_problems(
     return problems, [*numbers, *states_said]
 
 
+# How code's sentence over a widget it drew begins (worked_out/widget_design.py).
+DRAWN = "Drawn by code from "
+
+
+def _drawn_problems(where: str, text: str, after: list[dict[str, Any]]) -> list[str]:
+    """A drawn widget's sentence says only numbers its widget shows."""
+    widget = next((s.get("widget") for s in after if s["kind"] == "widget"), None)
+    if widget is None:
+        return [f"{where}: says a widget was drawn, and none is"]
+
+    # What a person reads on it; its sets hold ids, whose digits are not numbers.
+    seen = [widget.get("title"), widget.get("meta"), widget.get("blocks")]
+
+    def plain(number: str) -> str:
+        number = number.replace(",", "")
+        return number.removesuffix(".0")
+
+    shown = {plain(n) for n in re.findall(r"\d[\d,]*(?:\.\d+)?", json.dumps(seen))}
+    # The whole, said as how many it counts: every section a click on it selects.
+    sets = widget.get("sets") or {}
+    shown.add(str(len({i for ids in sets.values() for i in ids})))
+    said = re.findall(r"\d[\d,]*(?:\.\d+)?", text)
+    return [
+        f"{where}: the number {n} is not in the widget drawn"
+        for n in dict.fromkeys(said)
+        if plain(n) not in shown
+    ]
+
+
 def _network_problems(
     where: str, text: str, features: list[str], world: dict[str, Any]
 ) -> tuple[list[str], list[str]] | None:
@@ -1114,6 +1143,11 @@ def ungrounded(
             for fid in features:
                 if fid in world["features"] and attribute and _held(world, fid, attribute):
                     problems.append(f"{where}: {_UNKNOWN_HELD} {attribute}")
+        elif kind == "worked_out" and text.startswith(DRAWN):
+            # Code's sentence over a widget it drew from a set (tools/show.py): every
+            # number in it is one the widget shows; the widget is code's (KTD2).
+            problems += _drawn_problems(where, text, answer["statements"][n + 1 :])
+            continue
         elif kind in ("worked_out", "lead"):
             counted = _network_problems(where, text, [], world)
             if counted is not None:

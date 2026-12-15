@@ -94,6 +94,7 @@ SCENARIOS = {
     41: "The passage is about a neighbouring line",
     42: "The person names a company as a guess",
     43: "A search that cannot start",
+    44: "Show it as a chart, a table or facts",
 }
 # Scenarios with no case yet.
 WAITING: frozenset[int] = frozenset()

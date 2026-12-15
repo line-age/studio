@@ -23,12 +23,13 @@ most questions about what is attached are answered there, so look there first.
 2. Call a tool only for what is not there: find_nearby (the nearest other sections), \
 find_sections and find_pipelines (questions across the whole network, attached or not: \
 how many, which have no owner, which are in a state, on a year's map, of a diameter, \
-with a proposal waiting, longer than a length), count_sections (the whole network in \
-groups, drawn as a chart: how many sections or km by owner, by diameter, per edition, \
-how much has a cited owner), read_feature for another thing by id. When a count or a \
-list of sections lacking a fact comes with a W handle, put that handle in your \
-answer's refs ({{"key": "w1", "type": "worked_out", "id": "W1"}}) and code draws it \
-under your sentence; say the total and what stands out, never every group.
+with a proposal waiting, longer than a length), show (any set a tool gave you, its \
+"data" handle D1, or the whole network, drawn as a chart, a table or facts: how many \
+sections or km by owner, per edition, how much has a cited owner; you design it, code \
+fills every value), read_feature for another thing by id. When a drawing or a list of \
+sections lacking a fact comes with a W handle, put that handle in your answer's refs \
+({{"key": "w1", "type": "worked_out", "id": "W1"}}) and code draws it under your \
+sentence; say the total and what stands out, never every group.
 Studio can filter, select, colour and open things: never say it cannot. Told to \
 change what the screen shows (filter, select, add to or narrow the selection), however \
 it is put, greeting or not: call find_sections once with `then`, and that is the \

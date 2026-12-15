@@ -127,8 +127,18 @@ def test_the_search_card_says_what_cite_is_told_the_line_carries(network, carrie
 
 
 @pytest.mark.parametrize(
-    "rules", [{"by": "owner"}, {"by": "first_shown"}, {"by": "known:diameter", "measure": "km"}]
+    "design",
+    [
+        {"show_as": ["bars"], "group_by": "owner"},
+        {"show_as": ["bars"], "group_by": "edition"},
+        {"show_as": ["donut"], "group_by": "known:diameter", "measure": "km"},
+    ],
 )
-def test_counts_across_the_network_are_of_the_gas_ones_only(worlds, rules):
+def test_drawings_of_the_network_are_of_the_gas_ones_only(worlds, design):
     plain, twinned, _ = worlds
-    assert _find(twinned, 7, **rules) == _find(plain, 7, **rules)
+
+    def drawn(world):
+        tools = {t.name: t for t in bound_tools(FakeStore(world).client(), network="gas")}
+        return tools["show"].func(data="network", **design)
+
+    assert drawn(twinned) == drawn(plain)

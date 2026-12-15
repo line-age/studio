@@ -60,4 +60,21 @@ describe("the summary line of a widget's table", () => {
       tableSums(["Part", "Sections"], [["Cited", "4"]], true).sums
     ).toEqual(["1 group", "Sum: 4"])
   })
+
+  it("sums a table by group as the Agent heads it, Km and Miles included", () => {
+    // words: the Agent's heading for a count of named lines
+    const columns = ["Owner", "Pipelines", "Km"]
+    const { sums } = tableSums(
+      columns,
+      [
+        ["Harlow Gas", "3", "1,040"],
+        [null, "2", "60"],
+      ],
+      false
+    )
+    expect(sums).toEqual(["Unknown: 1", "Sum: 5", "Sum: 1,100"])
+    expect(
+      tableSums(["Owner", "Miles"], [["Harlow Gas", "12"]], false).sums
+    ).toEqual(["", "Sum: 12"])
+  })
 })

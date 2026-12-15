@@ -1,8 +1,16 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn, screen } from "storybook/test"
+import { expect, fn, screen, waitFor } from "storybook/test"
 
 import { SelectionBar } from "./selection-bar"
 import { ToolBar } from "./tool-bar"
+
+/**
+ * The menu closed by its last pick has gone: reopened while it still fades
+ * out, its items take no pointer (seen under load in the Playwright image).
+ */
+async function menuGone() {
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+}
 
 /**
  * What is selected while several sections are, as one pill at the top centre
@@ -62,6 +70,7 @@ export const Plain: Story = {
     })
 
     await step("Clear selection from the menu", async () => {
+      await menuGone()
       await userEvent.click(
         canvas.getByRole("button", { name: "Selection menu" })
       )
@@ -124,6 +133,7 @@ export const WithHidden: Story = {
       await screen.findByRole("menuitem", { name: "Show 2 hidden" })
     )
     await expect(args.hidden?.onShow).toHaveBeenCalled()
+    await menuGone()
     await userEvent.click(
       canvas.getByRole("button", { name: "Selection menu" })
     )

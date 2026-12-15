@@ -198,6 +198,9 @@ class BarsBlock(_Strict):
     direction: Literal["across", "up"]
     unit: str
     rows: list[Bar]
+    # What the groups are ("owner", "voltage"): heads the table's first column; absent
+    # reads "Group".
+    group: Annotated[str, Field(min_length=1)] | None = None
 
 
 class Series(_Strict):
@@ -216,6 +219,9 @@ class AreaBlock(_Strict):
     unit: str
     series: Annotated[list[Series], Field(min_length=1, max_length=3)]
     points: list[Point]
+    # What one point is, said after its `at` ("edition": "1950 edition"); absent reads
+    # "edition".
+    point: Annotated[str, Field(min_length=1)] | None = None
 
 
 class DonutPart(_Strict):
@@ -229,6 +235,10 @@ class DonutBlock(_Strict):
     total: Text
     # Two to four parts that add up; more is a bar chart (Figma `118:241`).
     parts: Annotated[list[DonutPart], Field(min_length=2, max_length=4)]
+    # What the parts count ("lines") and what they are ("owner"): the table's headings;
+    # absent read "Sections" and "Part".
+    unit: Annotated[str, Field(min_length=1)] | None = None
+    group: Annotated[str, Field(min_length=1)] | None = None
 
 
 Block = Annotated[

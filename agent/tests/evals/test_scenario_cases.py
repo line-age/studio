@@ -50,6 +50,16 @@ A_GUESS = _say("fact", "Probably {c1.value}.", [_ref("c1", "s02.owner.accepted")
 COUNTED = _say("worked_out", "", [{"key": "w1", "type": "worked_out", "id": "W1"}])
 
 
+# The W handles an attached pipeline's own reads take before the model's first call
+# (its read_feature and pipeline_sections, D1 and D2).
+PIPELINE_READ = 11
+
+
+def _drawn(calls: int) -> dict:
+    """The model's sentence under the last thing drawn: its W handle."""
+    return _say("worked_out", "", [{"key": "w1", "type": "worked_out", "id": f"W{calls}"}])
+
+
 def _owner(name: str) -> dict:
     return {"where": [{"attribute": "owner", "comparison": "is", "value": name}]}
 
@@ -137,6 +147,105 @@ GOOD: dict[str, list] = {
                 None,
             ],
             start=16,
+        )
+    },
+    # Any set drawn as the person asks: the model designs, code fills (plan 2026-12-15-001).
+    **{
+        f"B56-{n:03d}": [*([[step] for step in steps]), _drawn(drawn)]
+        for n, (steps, drawn) in enumerate(
+            [
+                ([("show", {"data": "network", "show_as": ["bars"], "group_by": "owner"})], 1),
+                (
+                    [
+                        (
+                            "show",
+                            {"data": "network", "show_as": ["donut"], "group_by": "known:owner"},
+                        )
+                    ],
+                    1,
+                ),
+                (
+                    [
+                        (
+                            "show",
+                            {
+                                "data": "network",
+                                "show_as": ["table"],
+                                "group_by": "state",
+                                "measure": "km",
+                            },
+                        )
+                    ],
+                    1,
+                ),
+                (
+                    [
+                        ("find_sections", {"lacking": "diameter"}),
+                        (
+                            "show",
+                            {"data": "D1", "show_as": ["table"], "columns": ["owner", "state"]},
+                        ),
+                    ],
+                    2,
+                ),
+                (
+                    [
+                        (
+                            "show",
+                            {"data": "network", "show_as": ["area"], "group_by": "owner", "top": 2},
+                        )
+                    ],
+                    1,
+                ),
+                (
+                    [
+                        ("find_pipelines", {}),
+                        (
+                            "show",
+                            {"data": "D1", "show_as": ["table"], "columns": ["owner", "sections"]},
+                        ),
+                    ],
+                    2,
+                ),
+                ([("show", {"data": "D1", "show_as": ["facts"]})], PIPELINE_READ + 1),
+                (
+                    [
+                        # A donut of more states than it holds goes back: "that is bars".
+                        ("show", {"data": "network", "show_as": ["donut"], "group_by": "state"}),
+                        ("show", {"data": "network", "show_as": ["bars"], "group_by": "state"}),
+                    ],
+                    1,
+                ),
+                (
+                    [
+                        (
+                            "show",
+                            {
+                                "data": "network",
+                                "show_as": ["bars"],
+                                "group_by": "diameter",
+                                "measure": "mi",
+                            },
+                        )
+                    ],
+                    1,
+                ),
+                ([("show", {"data": "network", "show_as": ["bars"], "group_by": "pipeline"})], 1),
+                (
+                    [("show", {"data": "D2", "show_as": ["table"], "columns": ["state"]})],
+                    PIPELINE_READ + 1,
+                ),
+                (
+                    [
+                        (
+                            "show",
+                            {"data": "network", "show_as": ["bars"], "group_by": "owner", "top": 2},
+                        )
+                    ],
+                    1,
+                ),
+            ],
+            start=1,
         )
     },
 }
@@ -423,3 +532,14 @@ def test_a_press_with_nothing_before_it_is_a_crashed_case_not_a_failed_run():
     alone = dataclasses.replace(CASES["B49-001"], turns=[])
     outputs = run_case(alone, model=scripted())
     assert outputs["answer"] is None and "LookupError" in outputs["error"]
+
+
+def test_a_drawn_widget_s_sentence_with_a_number_it_does_not_show_is_ungrounded():
+    outputs = answered("B56-001")
+    text = outputs["answer"]["statements"][0]["text"]
+    assert not feedback("B56-001", outputs)["no_ungrounded"]["comment"]
+    wrong = _with(outputs, text=text.replace("5 sections", "6 sections"))
+    assert (
+        "the number 6 is not in the widget drawn"
+        in (feedback("B56-001", wrong)["no_ungrounded"]["comment"])
+    )

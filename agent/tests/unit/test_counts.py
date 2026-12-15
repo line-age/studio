@@ -9,9 +9,8 @@ import pytest
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.schemas import Answer
-from src.answer.widgets import BarsBlock
 from src.tools.network import WhereArg
-from src.worked_out import context, counts, facts, network
+from src.worked_out import context, facts, network, widget_build
 from tests.support import bound_tools, scripted, studio_message
 
 
@@ -20,11 +19,12 @@ def world():
     return load_world("small")
 
 
-def count(world, **args):
-    tool = next(t for t in bound_tools(FakeStore(world).client()) if t.name == "count_sections")
-    assert tool.name == "count_sections"
-    content, artifact = tool.func(**args)
-    return content, artifact
+def count(world, by, measure="sections", over_editions=False):
+    """The network counted into groups, as the model asks `show` for it."""
+    tool = next(t for t in bound_tools(FakeStore(world).client()) if t.name == "show")
+    group_by = "edition" if by == "first_shown" else by
+    show_as = ["area"] if over_editions else ["donut"] if by.startswith("known:") else ["bars"]
+    return tool.func(data="network", show_as=show_as, group_by=group_by, measure=measure)
 
 
 def widget_of(artifact):
@@ -75,7 +75,7 @@ def test_by_a_fact_each_group_is_what_the_rows_hold_now_and_unknown_is_last(worl
     actions = {a["id"] for a in widget_of(artifact)["actions"]}
     sets = {k: v for k, v in widget_of(artifact)["sets"].items() if k not in actions}
     for section in rows:
-        held = counts.values_of(section, "owner", lines)
+        held = widget_build.values_of(section, "owner", lines)
         for label, ids in sets.items():
             assert (section.id in ids) == (label in held or (label == "Unknown" and not held))
 
@@ -88,7 +88,7 @@ def test_the_unknown_group_is_every_section_find_sections_finds_with_no_known_ow
 
 
 def test_by_edition_the_bars_stand_up_oldest_first_and_say_first_shown_in(world):
-    content, artifact = count(world, by="first_shown")
+    _, artifact = count(world, by="first_shown")
     spec = widget_of(artifact)
     bars = spec["blocks"][0]
     assert bars["direction"] == "up"
@@ -96,16 +96,14 @@ def test_by_edition_the_bars_stand_up_oldest_first_and_say_first_shown_in(world)
     assert years == sorted(years)
     assert sum(r["value"] for r in bars["rows"]) == 20
     assert "first shown in" in spec["source"]
-    assert "the map that first shows them" in json.loads(content)["worked_out"][0]["text"]
 
 
 def test_km_are_as_drawn_and_the_foot_says_so(world):
-    content, artifact = count(world, by="diameter", measure="km")
+    _, artifact = count(world, by="diameter", measure="km")
     spec = widget_of(artifact)
     assert spec["blocks"][0]["unit"] == "km"
     assert "km as drawn" in spec["source"]
     assert spec["source"].startswith("From store")
-    assert "Lengths are as drawn." in json.loads(content)["worked_out"][0]["text"]
 
 
 def test_miles_asked_for_are_converted_by_code_and_said_in_miles(world):
@@ -119,7 +117,7 @@ def test_miles_asked_for_are_converted_by_code_and_said_in_miles(world):
         assert mile["label"] == kilo["label"]
         assert abs(mile["value"] - kilo["value"] / 1.609344) <= 1
     text = json.loads(content)["worked_out"][0]["text"]
-    assert " mi)" in text and " km)" not in text
+    assert " mi" in text and " km" not in text
 
 
 def test_how_far_a_fact_is_known_is_a_donut_of_cited_proposed_and_unknown(world):
@@ -131,17 +129,10 @@ def test_how_far_a_fact_is_known_is_a_donut_of_cited_proposed_and_unknown(world)
     assert donut["total"] == "20 sections"
 
 
-def test_one_part_alone_is_a_bar_not_a_donut():
-    section = network.Found("s1", [{"properties": {"section_id": "s1", "label": "A"}}])
-    groups = counts.how_known([section], "owner", {})
-    spec = counts.count_known([section], groups, "owner", "sections", False, lambda: "W1").widget
-    assert spec.blocks[0].kind == "bars"
-
-
 def test_over_editions_bands_are_the_largest_the_others_and_unknown(world):
     _, artifact = count(world, by="owner", over_editions=True)
     [area] = widget_of(artifact)["blocks"]
-    assert [s["key"] for s in area["series"]] == ["kept", "others", "unknown"]
+    assert [s["label"] for s in area["series"]] == ["Example Pipe Line Co.", "Others", "Unknown"]
     assert [s["colour"] for s in area["series"]] == ["chart-1", "muted", "unknown"]
     # Each section is in one band; those no map shows are left out and said so.
     assert sum(sum(p["values"].values()) for p in area["points"]) <= 21
@@ -152,7 +143,7 @@ def test_a_value_shown_by_a_map_alone_is_not_a_status():
     section = network.Found(
         "s1", [{"properties": {"section_id": "s1", "accepted": {"status": [claim]}}}]
     )
-    assert counts.values_of(section, "status", {}) == []
+    assert widget_build.values_of(section, "status", {}) == []
 
 
 def test_sizes_that_disagree_are_counted_by_the_latest_as_the_row_shows_it():
@@ -162,22 +153,9 @@ def test_sizes_that_disagree_are_counted_by_the_latest_as_the_row_shows_it():
         "s1",
         [{"properties": {"section_id": "s1", "accepted": {"diameter": [newer, older]}}}],
     )
-    held = counts.values_of(section, "diameter", {})
+    held = widget_build.values_of(section, "diameter", {})
     assert held == ["20 in"]
     assert facts.disagree("diameter", network.claims_of(section, "diameter", {}))
-
-
-@pytest.mark.parametrize(
-    ("args", "line"),
-    [
-        ({"by": "route"}, "by is first_shown"),
-        ({"by": "first_shown", "over_editions": True}, "give a fact"),
-        ({"by": "known:owner", "over_editions": True}, "does not go with"),
-    ],
-)
-def test_a_count_it_cannot_make_reads_nothing_and_says_what_is_allowed(world, args, line):
-    content, artifact = count(world, **args)
-    assert line in content and artifact == {}
 
 
 def test_a_store_that_lists_no_values_is_said_as_that(world):
@@ -197,28 +175,25 @@ def test_known_groups_are_ordered_by_the_measure_shown(monkeypatch):
     # About 11 km each for Alder, 550 km for Birch.
     sections = [section("a", 0.1), section("b", 0.1), section("c", 5), section("d", 9)]
     monkeypatch.setattr(
-        counts, "values_of", lambda s, key, lines: [owner[s.id]] if owner[s.id] else []
+        widget_build, "values_of", lambda s, key, lines: [owner[s.id]] if owner[s.id] else []
     )
 
-    by_count = [g.label for g in counts.by_fact(sections, "owner", {}, "sections")]
-    by_km = [g.label for g in counts.by_fact(sections, "owner", {}, "km")]
-    by_mi = [g.label for g in counts.by_fact(sections, "owner", {}, "mi")]
+    by_count = [g.label for g in widget_build.by_fact(sections, "owner", {}, "sections")]
+    by_km = [g.label for g in widget_build.by_fact(sections, "owner", {}, "km")]
+    by_mi = [g.label for g in widget_build.by_fact(sections, "owner", {}, "mi")]
     assert by_count == ["Alder", "Birch", None]
     assert by_km == by_mi == ["Birch", "Alder", None]
 
 
-def test_a_listing_cut_off_says_there_may_be_more():
-    section = network.Found("s1", [{"properties": {"section_id": "s1", "label": "A"}}])
-    groups = counts.by_edition([section])
-    fact = counts.count_by([section], groups, "x", "sections", True, lambda: "W1").fact
-    assert fact.text.endswith("so there may be more.")
+BY_OWNER = {"data": "network", "show_as": ["bars"], "group_by": "owner"}
+KNOWN_OWNER = {"data": "network", "show_as": ["donut"], "group_by": "known:owner"}
 
 
 # What the chat gets ---------------------------------------------------------------------
 
 
 def test_a_count_named_by_its_handle_is_drawn_under_the_answer(world):
-    said = ask(world, [("count_sections", {"by": "owner"})], ["W1"])
+    said = ask(world, [("show", BY_OWNER)], ["W1"])
     kinds = [s.kind for s in said.statements]
     assert kinds == ["answer", "widget"]
     widget = said.statements[1].widget
@@ -228,19 +203,19 @@ def test_a_count_named_by_its_handle_is_drawn_under_the_answer(world):
 def test_a_widget_the_answer_does_not_name_is_drawn_after_the_named_ones(world):
     # One turn each, so the owner count is W1 and the known count W2 whatever the order
     # the tests run in.
-    calls = [[("count_sections", {"by": "owner"})], [("count_sections", {"by": "known:owner"})]]
+    calls = [[("show", BY_OWNER)], [("show", KNOWN_OWNER)]]
     said = ask(world, calls, ["W2"], words="How many sections have a known owner?")
     assert [s.kind for s in said.statements] == ["answer", "widget", "widget"]
     titles = [s.widget.title for s in said.statements[1:] if s.widget]
     assert titles[1] == "Sections by owner", "the unnamed one comes after the named one"
 
-    said = ask(world, [("count_sections", {"by": "owner"})], [])
+    said = ask(world, [("show", BY_OWNER)], [])
     assert [s.kind for s in said.statements] == ["answer", "widget"]
 
 
 def test_the_same_count_asked_several_times_is_drawn_once(world):
     # Live: "How much of the network has a cited owner?" drew one donut four times.
-    known = [("count_sections", {"by": "known:owner"})]
+    known = [("show", KNOWN_OWNER)]
     said = ask(world, [known, known, known], ["W3", "W1"])
     assert [s.kind for s in said.statements] == ["answer", "widget"]
 
@@ -272,7 +247,7 @@ def test_gaps_told_to_be_selected_are_selected_and_come_with_their_table(world):
 
 
 def test_a_handle_named_twice_is_drawn_once_and_an_unknown_handle_draws_nothing(world):
-    said = ask(world, [("count_sections", {"by": "owner"})], ["W1", "w1", "W9"])
+    said = ask(world, [("show", BY_OWNER)], ["W1", "w1", "W9"])
     assert [s.kind for s in said.statements] == ["answer", "widget"]
 
 
@@ -307,55 +282,14 @@ def test_a_found_set_with_no_gap_keeps_its_select_button(world):
 # The foot (Figma `118:3`) ----------------------------------------------------------------
 
 
-def test_the_foot_is_short_and_selects_the_largest_group(world):
-    _, artifact = count(world, by="owner")
-    spec = widget_of(artifact)
-    assert spec["source"] == "From store · every section"
-    rows = spec["blocks"][0]["rows"]
-    largest = max((r for r in rows if r["label"] is not None), key=lambda r: r["value"])
-    [action] = spec["actions"]
-    assert action == {"id": "select", "label": f"Select {largest['value']:.0f}"}
-    assert spec["sets"]["select"] == spec["sets"][largest["label"]]
-
-
-def test_a_count_of_only_unknown_selects_the_unknown_group():
-    section = network.Found("s1", [{"properties": {"section_id": "s1", "label": "A"}}])
-    groups = counts.by_fact([section], "owner", {})
-    spec = counts.count_by([section], groups, "owner", "sections", False, lambda: "W1").widget
-    assert [a.label for a in spec.actions] == ["Select 1"]
-    assert spec.sets["select"] == ["s1"]
-
-
-def test_how_far_a_fact_is_known_selects_the_unknown_ones(world):
-    _, artifact = count(world, by="known:diameter")
-    spec = widget_of(artifact)
-    unknown = spec["sets"]["Unknown"]
-    assert spec["actions"] == [{"id": "select", "label": f"Select {len(unknown)}"}]
-    assert spec["sets"]["select"] == unknown
-
-
-def test_over_editions_the_foot_counts_the_editions_and_each_edition_selects(world):
-    _, artifact = count(world, by="owner", over_editions=True, measure="km")
-    spec = widget_of(artifact)
-    points = spec["blocks"][0]["points"]
-    assert spec["source"] == f"From store · {len(points)} editions · km as drawn"
-    assert spec["actions"] == []
-    every = {i for p in points for i in spec["sets"][p["at"]]}
-    assert sum(len(spec["sets"][p["at"]]) for p in points) == len(every)
-
-
 def test_bars_stand_upright_when_every_name_is_short_and_lie_down_when_one_is_long():
     def direction(*labels):
         sections = [
             network.Found(f"s{i}", [{"properties": {"section_id": f"s{i}", "label": "A"}}])
             for i, _ in enumerate(labels)
         ]
-        groups = [counts.Group(label, [s]) for label, s in zip(labels, sections, strict=True)]
-        [bars] = counts.count_by(
-            sections, groups, "x", "sections", False, lambda: "W1"
-        ).widget.blocks
-        assert isinstance(bars, BarsBlock)
-        return bars.direction
+        groups = [widget_build.Group(label, [s]) for label, s in zip(labels, sections, strict=True)]
+        return "up" if widget_build.upright(groups) else "across"
 
     assert direction("12 in", "16 in", None) == "up"
     assert direction("Example Pipe Line Co.", None) == "across"
@@ -370,7 +304,7 @@ OWNED = {"where": [{"attribute": "owner", "comparison": "is", "value": "Example 
 def on_the_way(then):
     """Two searches on the way, then the one the person's words told: its `then`."""
     return [
-        [("count_sections", {"by": "name"})],
+        [("show", {"data": "network", "show_as": ["bars"], "group_by": "name"})],
         [("find_sections", {"diameter": "20 in"})],
         [("find_sections", {**OWNED, "then": then})],
     ]

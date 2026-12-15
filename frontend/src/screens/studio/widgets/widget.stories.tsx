@@ -190,11 +190,13 @@ export const FilterUnknownSwitch: Story = {
 export const ColourBy: Story = {
   name: "Colour by",
   render: () => <Live spec={COLOUR_BY} />,
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "Diameter" }))
     await expect(
       canvas.getByRole("radio", { name: "Diameter" })
     ).toHaveAttribute("aria-checked", "true")
+    // The new legend fades in: checked at rest, not halfway.
+    await settled(canvasElement)
   },
 }
 
@@ -320,8 +322,10 @@ export const Past: Story = {
 export const BarsUp: Story = {
   name: "Bars, upright",
   render: () => <Live spec={PER_DIAMETER} />,
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "Table" }))
+    // The table fades in: checked at rest, not halfway.
+    await settled(canvasElement)
     const rows = canvas.getAllByRole("row")
     await expect(rows).toHaveLength(9)
     await expect(rows[7]).toHaveTextContent("Unknown412")

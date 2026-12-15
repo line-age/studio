@@ -13,7 +13,7 @@ from src.clients.store_client import StoreError, StoreReads, objects_in
 from src.config import CONTEXT_FOR
 from src.json_types import Json
 from src.tools.handles import Handles
-from src.tools.question import QuestionContext
+from src.tools.question import DataSet, QuestionContext
 from src.tools.views import not_found, own_claims, with_merged
 from src.worked_out import context, geometry, leads, pack, section_card
 
@@ -59,6 +59,10 @@ def read_context(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) ->
         # Not a section, or no such id: nothing was read, so it uses no slot.
         with question.lock:
             question.contexts_read.discard(section_id)
+        return content, artifact
+    section = artifact["features"][0]
+    kept = DataSet("sections", [section["id"]], feature_name(section), {section["id"]: section})
+    content = json.dumps({**json.loads(content), "data": question.keep(kept)}, ensure_ascii=False)
     return content, artifact
 
 
@@ -234,8 +238,14 @@ def find_nearby(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) -> 
         "some of them could not be read just now" if len(read) < len(near.found) else None
     )
     worked = context.nearby_facts(feature, found, unmeasured, handles.worked)
+    kept = DataSet(
+        "sections",
+        [other["id"] for other, _ in found],
+        f"the sections nearest {feature_name(feature)}",
+    )
     view: Json = {
         "section": feature_name(feature),
+        "data": question.keep(kept),
         "worked_out": [{"handle": w.handle, "text": w.text} for w in worked],
         "nearby": [
             {

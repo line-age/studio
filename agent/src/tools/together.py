@@ -6,9 +6,10 @@ from typing import Any
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 
+from src.answer.render import feature_name
 from src.clients.store_client import StoreError, objects_in
 from src.json_types import Json
-from src.tools.question import QuestionContext
+from src.tools.question import DataSet, QuestionContext
 from src.tools.views import not_found, with_merged
 from src.worked_out import context, together
 
@@ -43,7 +44,9 @@ def sections_together(
     line_ids = [p for s in sections for st in ("confirmed", "proposed") for p in s.pipelines(st)]
     lines = context.read_many(store, line_ids)
     facts = together.together_facts(sections, lines, handles.worked)
+    kept = DataSet("sections", ids, f"the {len(ids)} sections asked about together")
     view = {
+        "data": runtime.context.keep(kept),
         "sections": [s.name for s in sections],
         "worked_out": [
             {"handle": w.handle, "about": t, "says": together.says(w.text), "text": w.text}
@@ -122,7 +125,9 @@ def pipeline_sections(
         ]
     elif members:
         facts += [(w.what, w) for w in context.place_facts(read[member_ids[0]], handles.worked)]
+    kept = DataSet("sections", member_ids, f"the sections of {feature_name(line)}")
     view = {
+        "data": runtime.context.keep(kept),
         "pipeline": context.pipeline_words(line),
         "worked_out": [
             {

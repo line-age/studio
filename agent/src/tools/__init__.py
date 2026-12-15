@@ -6,10 +6,10 @@ from typing import Protocol
 
 from src.answer.widgets import ToolKey
 from src.tools.context import find_nearby, read_context
-from src.tools.count import count_sections
 from src.tools.features import read_feature
 from src.tools.filters import set_filters
 from src.tools.network import find_pipelines, find_sections
+from src.tools.show import show
 from src.tools.together import pipeline_sections, sections_together
 
 
@@ -42,8 +42,8 @@ TOOLS = _as_the_model_saw_them(
         pipeline_sections,
         find_sections,
         find_pipelines,
-        count_sections,
         set_filters,
+        show,
     ]
 )
 BY_NAME = {t.name: t for t in TOOLS}
@@ -60,6 +60,6 @@ TOOL_KEYS: dict[str, ToolKey] = {
     "pipeline_sections": "store",
     "find_sections": "filter",
     "set_filters": "filter",
+    "show": "count",
     "find_pipelines": "store",
-    "count_sections": "count",
 }

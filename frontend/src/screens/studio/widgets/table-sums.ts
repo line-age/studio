@@ -1,7 +1,9 @@
 /** A number as a table cell says it, with an optional unit: "1,040", "212 km". */
 const AMOUNT = /^(-?[\d,]+(?:\.\d+)?)(?: ([A-Za-z]+))?$/
 /** A column whose head names an amount: a count or a length, so it sums. */
-const AMOUNT_HEAD = /^(sections|km|mi|miles|length|(km|miles) as drawn)$/i
+// words: a count of the network's named lines is an amount too, as the Agent heads it
+const AMOUNT_HEAD =
+  /^(sections|pipelines|lines|km|mi|miles|length|(km|miles) as drawn)$/i
 
 const n = (v: number) => v.toLocaleString("en-GB")
 

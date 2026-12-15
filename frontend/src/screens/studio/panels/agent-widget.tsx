@@ -71,7 +71,6 @@ export function AgentWidget({
   const actions = spec.actions.filter(
     (action) => action.id in sets && (action.id !== SEARCH || action.offer)
   )
-  const isAction = (key: string) => actions.some((a) => a.id === key)
 
   const pointAtMany = useStudio((s) => s.pointAtMany)
   const setTableOpen = useStudio((s) => s.setTableOpen)
@@ -103,7 +102,9 @@ export function AgentWidget({
   const isPicked = (keys: readonly string[]) =>
     stillPicked && picked?.keys.join("\n") === keys.join("\n")
 
-  const pick = (key: string, keys: string[] = [key]) => {
+  // A chart's group is never read as a press of Studio's own, whatever its
+  // name: the model may group by any fact, and a group may be called "map".
+  const pick = (key: string, keys: string[] = [key], action = false) => {
     const ids = idsOf(keys)
     if (!ids) return
     setPicked((was) => {
@@ -113,14 +114,14 @@ export function AgentWidget({
         n,
         keys,
         change: viewChange.parse(
-          key === MAP
+          action && key === MAP
             ? { id, told: true, fit: { section_ids: ids, place: spec.title } }
             : {
                 id,
                 told: true,
                 select: "replace",
                 section_ids: ids,
-                rule: isAction(key)
+                rule: action
                   ? lowerFirst(spec.title)
                   : `${key} (${lowerFirst(spec.title)})`,
               }
@@ -149,7 +150,7 @@ export function AgentWidget({
       regions?.show("right")
       return
     }
-    pick(key)
+    pick(key, [key], true)
     if (key === SHOW_ALL) setTableOpen(true)
   }
 
@@ -164,9 +165,10 @@ export function AgentWidget({
         <WidgetBlocks
           blocks={spec.blocks}
           asTable={chosen === "Table"}
-          onPickGroup={pick}
+          onPickGroup={(key, keys) => pick(key, keys)}
           onPointGroup={point}
           isPicked={isPicked}
+          canPickGroup={(key) => key in sets}
         />
       </Widget>
       {picked ? (

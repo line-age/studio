@@ -8,7 +8,7 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
 from src.json_types import Json
-from src.tools.question import QuestionContext
+from src.tools.question import DataSet, QuestionContext
 from src.worked_out import context, counts, network
 
 
@@ -144,8 +144,13 @@ def find_sections(
     found, words = network.find(sections, rules, lacking_ids)
     fact = network.network_fact(sections, found, words, cut, handles.worked)
     named = {s.id: s for s in found}
-    view = {"worked_out": [{"handle": fact.handle, "text": fact.text}]}
     found_set = network.found_set(sections, found, rules, lacking_ids, cut)
+    kept = DataSet("sections", found_set["ids"], f"sections {found_set['rule']}", cut=cut)
+    view = {
+        "worked_out": [{"handle": fact.handle, "text": fact.text}],
+        # What `show` draws this set by.
+        "data": runtime.context.keep(kept),
+    }
     artifact: Json = {
         "network": len(sections),
         "context_features": [named[i].stub() for i in fact.rests_on],
@@ -169,6 +174,7 @@ def find_sections(
         rules_said += [("diameter", "is", inches)] if inches else []
         table = counts.sections_table(found, found_set["rule"], rules_said, cut)
         artifact["widgets"] = {fact.handle: table.model_dump(mode="json")}
+    kept.drawn = [fact.handle] if "widgets" in artifact else []
     return json.dumps(view, ensure_ascii=False), artifact
 
 
@@ -211,7 +217,18 @@ def find_pipelines(
     cut = links.cut or len(read) < len(counts)
     fact = network.pipelines_fact(pipelines, lacking, proposed_only, cut, handles.worked)
     by_id = {p.id: p.feature for p in pipelines}
-    view = {"worked_out": [{"handle": fact.handle, "text": fact.text}]}
+    matching = network.pipelines_matching(pipelines, lacking, proposed_only)
+    kept = DataSet(
+        "pipelines",
+        [p.id for p in matching],
+        "pipelines "
+        + (" and ".join(network.pipeline_rule_words(lacking, proposed_only)) or "in the network"),
+        {p.id: p.feature for p in matching},
+    )
+    view = {
+        "worked_out": [{"handle": fact.handle, "text": fact.text}],
+        "data": runtime.context.keep(kept),
+    }
     artifact = {
         "network_pipelines": len(pipelines),
         "context_features": [by_id[i] for i in fact.rests_on],

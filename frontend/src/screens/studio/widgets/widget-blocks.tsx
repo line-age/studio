@@ -36,6 +36,8 @@ type BlockHandlers = {
   onPointGroup?: (keys: string[] | null) => void
   /** Whether a bar's groups are what the person picked and still selected. */
   isPicked?: (keys: readonly string[]) => boolean
+  /** Whether a table row's sections were sent, by its first cell: only those rows pick. */
+  canPickGroup?: (key: string) => boolean
 }
 
 /**
@@ -69,7 +71,14 @@ export function WidgetBlocks({
       case "facts":
         return <FactsBlock key={i} block={block} />
       case "table":
-        return <TableBlock key={i} block={block} onShowAll={on.onShowAll} />
+        return (
+          <TableBlock
+            key={i}
+            block={block}
+            onShowAll={on.onShowAll}
+            {...rowPicks(on)}
+          />
+        )
       case "ticks":
         return <TickListBlock key={i} block={block} onTick={on.onTick} />
       case "timeline":
@@ -110,6 +119,7 @@ export function WidgetBlocks({
               block={chartAsTable(block)}
               groups
               onShowAll={on.onShowAll}
+              {...rowPicks(on)}
             />
           )
         }
@@ -139,4 +149,14 @@ export function WidgetBlocks({
         )
     }
   })
+}
+
+/** What a table's rows pick with: the same presses as a bar's. */
+function rowPicks(on: BlockHandlers) {
+  return {
+    canPick: on.canPickGroup,
+    onPick: on.onPickGroup,
+    onPoint: on.onPointGroup,
+    isPicked: on.isPicked,
+  }
 }

@@ -7,6 +7,25 @@ type ChartBlock = BlockOf<"bars"> | BlockOf<"area"> | BlockOf<"donut">
 const n = (v: number) => v.toLocaleString("en-GB")
 
 /**
+ * A word as a column's head says it: the tool sends its words lowercase
+ * ("owner", "first shown"), so the first letter is raised; a short unit keeps
+ * its case ("km", "mi").
+ */
+const heading = (word: string) =>
+  word.length > 2 ? word.charAt(0).toLocaleUpperCase() + word.slice(1) : word
+
+/**
+ * What a donut's parts count where the tool did not say (`unit`), from its
+ * whole as the head says it: "46 lines" is Lines, "2,324 sections"
+ * Sections, "412 km" km. A whole with no word after its number counts
+ * sections.
+ */
+function unitOf(total: string): string {
+  const word = /^[\d,.]+\s+(.+)$/.exec(total.trim())?.[1]
+  return word ? heading(word) : "Sections"
+}
+
+/**
  * The numbers behind a chart, as the table block draws them (Figma
  * `119:31`): the same groups in the same order, Unknown last as its own row,
  * its name the Unknown word (a null cell).
@@ -17,7 +36,7 @@ export function chartAsTable(block: ChartBlock): BlockOf<"table"> {
     case "bars":
       return {
         kind: "table",
-        columns: ["Group", block.unit],
+        columns: [heading(block.group ?? "Group"), heading(block.unit)],
         rows: foldBars(block.rows).map((b) => [
           b.unknown ? null : b.label,
           n(b.value),
@@ -26,7 +45,10 @@ export function chartAsTable(block: ChartBlock): BlockOf<"table"> {
     case "area":
       return {
         kind: "table",
-        columns: ["When", ...block.series.slice(0, 3).map((s) => s.label)],
+        columns: [
+          block.point ? heading(block.point) : "When",
+          ...block.series.slice(0, 3).map((s) => s.label),
+        ],
         rows: block.points.map((p) => [
           p.at,
           ...block.series
@@ -39,7 +61,10 @@ export function chartAsTable(block: ChartBlock): BlockOf<"table"> {
     case "donut":
       return {
         kind: "table",
-        columns: ["Part", "Sections"],
+        columns: [
+          heading(block.group ?? "Part"),
+          block.unit ? heading(block.unit) : unitOf(block.total),
+        ],
         rows: [
           ...block.parts.filter((p) => p.state !== "unknown"),
           ...block.parts.filter((p) => p.state === "unknown"),
