@@ -103,14 +103,18 @@ export const NoValue: Story = {
     block: {
       ...block,
       conditions: [
-        { fact: "A fact", comparison: "has a proposal waiting", value: "" },
+        {
+          fact: "A section",
+          comparison: "has a claim waiting for review",
+          value: "",
+        },
       ],
     },
   },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(
       canvas.getByRole("button", {
-        name: "Remove A fact has a proposal waiting",
+        name: "Remove A section has a claim waiting for review",
       })
     )
     await expect(args.onRemove).toHaveBeenCalledWith(0)

@@ -81,7 +81,7 @@ FIXED_LINES = {
         "- A pipeline as a whole: its sections, how long they are drawn, where they lie, "
         "what they share and which lack a fact\n"
         "- The whole network: how many sections have no owner, are in a state, first "
-        "appear on a year's map, or have a proposal waiting\n"
+        "appear on a year's map, or have a claim waiting for review\n"
         "- Who traced a section\n"
         "- What a word means here, and how to do a thing in Studio\n"
         "- What you asked earlier in this chat, and any of those questions again\n"

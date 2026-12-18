@@ -203,16 +203,11 @@ describe("status", () => {
   })
 })
 
-describe("Proposals waiting", () => {
-  it("keeps the sections with a proposal waiting", async () => {
-    expect(await passing({ needsDecisionOnly: true })).toEqual([
-      "s-0142",
-      "s-0146",
-      "s-0147",
-      "s-0900",
-      "s-0901",
-      "s-0902",
-    ])
+describe("Waiting for review", () => {
+  it("keeps the sections with a claim waiting, not one with only a proposed link", async () => {
+    // s-0146 to s-0902 wait only on a proposed pipeline or end: a link, not a
+    // claim (plan 2026-12-18-001, KTD6).
+    expect(await passing({ needsDecisionOnly: true })).toEqual(["s-0142"])
   })
 })
 

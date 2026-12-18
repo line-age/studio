@@ -174,7 +174,7 @@ exports[`the chat as it draws a saved thread (frozen) > answer-help 1`] = `
   "Where it lies: its state, today's towns along it, and its length as drawn",
   "What it is drawn touching, and which sections are nearby",
   "A pipeline as a whole: its sections, how long they are drawn, where they lie, what they share and which lack a fact",
-  "The whole network: how many sections have no owner, are in a state, first appear on a year's map, or have a proposal waiting",
+  "The whole network: how many sections have no owner, are in a state, first appear on a year's map, or have a claim waiting for review",
   "Who traced a section",
   "What a word means here, and how to do a thing in Studio",
   "What you asked earlier in this chat, and any of those questions again",

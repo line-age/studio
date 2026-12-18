@@ -79,7 +79,7 @@ describe("the chat's filter, condition by condition", () => {
     ).toEqual([
       "Owner | is | ",
       "Owner | is | cited",
-      "A fact | has a proposal waiting | ",
+      "A section | has a claim waiting for review | ",
       "Owner | is not | Alder Gas Co.",
       "Length | at most | 5 km",
     ])
@@ -100,7 +100,7 @@ describe("the chat's filter, condition by condition", () => {
     const conditions = conditionsOf(set, { ...off, ...set }, words)
     expect(conditions.map((c) => [c.fact, c.comparison, c.value])).toEqual([
       ["Left list", "on", "Unplaced"],
-      ["A fact", "has a proposal waiting", ""],
+      ["A section", "has a claim waiting for review", ""],
       ["First seen", "is", "1931 edition"],
     ])
     expect(conditions.map((c) => c.remove)).toEqual([

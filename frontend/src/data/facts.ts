@@ -38,6 +38,7 @@ export function entriesOf(claim: Claim): ClaimEntry[] {
       ...(p.id ? { id: p.id } : {}),
       value: p.value,
       state: "proposed",
+      ...(p.foundBy ? { foundBy: p.foundBy } : {}),
       replaced: [],
       citations: [p.citation],
     })),

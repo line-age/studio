@@ -1,5 +1,6 @@
-"""Who changed one fact of a section (Figma `128:429`, "Data activity"): every claim for it
-and every review of one, newest first, then what holds now. Drawn by code from the
+"""Who changed one fact of a section (Figma `128:429`, "Data activity"): what became known
+of it, newest first, then what holds now. A proposal and a value ruled out are not in it:
+they wait, or were never known (plan 2026-12-18-001, R4). Drawn by code from the
 section as store serves it (`GET /features/{id}`): a claim says who asserted it and when,
 a review says its verdict and when. The model never writes it.
 
@@ -94,6 +95,16 @@ def _backing(claim: Json) -> str:
     return _plural(len(sources), "source")
 
 
+def _found(claim: Json) -> str:
+    """Who found a value a person accepted, and when: "found by cite, 13 Dec 2026", or a
+    tool's name and its sources."""
+    made = claim.get("created_at")
+    since = f", {_day(made)}" if isinstance(made, str) and made else ""
+    if _by_cite(claim):
+        return f"found by cite{since}"
+    return f"found by {_asserter(claim)}{since} · {_backing(claim)}"
+
+
 def _day(at: str) -> str:
     """The day a change was made, for a reader with no clock of their own: "14 Dec 2026"."""
     try:
@@ -104,6 +115,9 @@ def _day(at: str) -> str:
 
 
 def _changes(key: str, claims: list[Json]) -> list[_Change]:
+    """What became known, as Studio's History tells it: a value a person set, a find a
+    person accepted (once, at the accept, with who found it and when) and a correction.
+    A proposal still waiting and a value ruled out never became known: neither is told."""
     by_id = {str(c.get("id")): c for c in claims}
     replacements = {
         str(r.get("replaced_by_claim_id"))
@@ -122,28 +136,28 @@ def _changes(key: str, claims: list[Json]) -> list[_Change]:
         value = _value(key, claim)
         if value is None:
             continue
-        # A value a person put in place of another is told by the review that replaced it.
-        if str(claim.get("id")) not in replacements:
-            # A person's claim is accepted as it is made, unless it was made a proposal:
-            # still one, or accepted later by a review.
-            proposal = (
-                claim.get("asserted_by_kind") == "pipeline"
-                or claim.get("status") == "candidate"
-                or any(r.get("verdict") == "accept" for r in objects_in(claim, "reviews"))
+        reviews = objects_in(claim, "reviews")
+        corrected = [r for r in reviews if r.get("verdict") == "correct"]
+        # Known once: accepted now, or accepted until a person corrected it.
+        if claim.get("status") != "accepted" and not corrected:
+            continue
+        accepts = [r for r in reviews if r.get("verdict") == "accept"]
+        if accepts:
+            add(accepts[-1].get("created_at"), 1, PERSON, "accepted", f"{value} · {_found(claim)}")
+        elif str(claim.get("id")) not in replacements:
+            # A value a person put in place of another is told by the review that
+            # replaced it.
+            add(claim.get("created_at"), 0, _asserter(claim), "set", f"{value} · {_backing(claim)}")
+        for review in corrected:
+            new = by_id.get(str(review.get("replaced_by_claim_id")))
+            instead = _value(key, new) if new is not None else None
+            add(
+                review.get("created_at"),
+                1,
+                PERSON,
+                "replaced",
+                f"{value} with {instead}" if instead else value,
             )
-            did: Did = "proposed" if proposal else "set"
-            add(claim.get("created_at"), 0, _asserter(claim), did, f"{value} · {_backing(claim)}")
-        for review in objects_in(claim, "reviews"):
-            verdict = review.get("verdict")
-            if verdict == "accept":
-                add(review.get("created_at"), 1, PERSON, "accepted", f"{value} · {_backing(claim)}")
-            elif verdict == "reject":
-                add(review.get("created_at"), 1, PERSON, "rejected", value)
-            elif verdict == "correct":
-                new = by_id.get(str(review.get("replaced_by_claim_id")))
-                instead = _value(key, new) if new is not None else None
-                what = f"{value} with {instead}" if instead else value
-                add(review.get("created_at"), 1, PERSON, "replaced", what)
     return sorted(out, key=lambda c: (c.at, c.rank), reverse=True)
 
 

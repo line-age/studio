@@ -22,7 +22,13 @@ import {
   type SectionCriteria,
 } from "./derive"
 import type { Network } from "./schema"
-import { STATUSES, groupStatus, needsDecision, sectionStatus } from "./status"
+import {
+  STATUSES,
+  claimWaiting,
+  groupStatus,
+  needsDecision,
+  sectionStatus,
+} from "./status"
 
 /*
  * The rules behind the numbers a person sees, on any small invented network:
@@ -103,7 +109,7 @@ describe("the counts", () => {
           )
         }
         expect(counts.needsDecision).toBe(
-          network.sections.filter(needsDecision).length
+          network.sections.filter(claimWaiting).length
         )
       })
     )

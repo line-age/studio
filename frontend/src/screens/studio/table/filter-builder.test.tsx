@@ -253,7 +253,7 @@ describe("a filter the chat set", { timeout: 30_000 }, () => {
     [
       "proposal_waiting",
       { words: "with a proposal", filter: "proposal_waiting" },
-      "Proposals waiting",
+      "Waiting for review",
     ],
     [
       "diameter", // words: the setting's key
@@ -329,7 +329,7 @@ describe("a filter the chat set", { timeout: 30_000 }, () => {
     ).toBeVisible()
     expect(
       within(
-        screen.getByRole("group", { name: "Proposals waiting" })
+        screen.getByRole("group", { name: "Waiting for review" })
       ).getByText("And")
     ).toBeVisible()
 

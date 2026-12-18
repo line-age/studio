@@ -172,7 +172,7 @@ export interface OpenCitation {
 export interface StudioState {
   /** Keep what has a section with this status. */
   status: SectionStatus | "all"
-  /** Keep what has a section with a proposal waiting. */
+  /** Keep what has a section with a claim waiting for review. */
   needsDecisionOnly: boolean
   /** The person's choice: the list follows the map. */
   onlyInView: boolean

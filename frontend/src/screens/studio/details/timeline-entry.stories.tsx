@@ -40,20 +40,29 @@ export const PersonSet: Story = {
   },
 }
 
-/** The Agent proposed a value, with the Agent's mark. */
-export const AgentProposed: Story = {
-  name: "Agent proposed",
+/**
+ * A person accepted what a tool found: said by who accepted it, the check
+ * mark, the time of the accept; who found it and when under the value.
+ */
+export const AcceptedFind: Story = {
+  name: "Accepted find",
   args: {
-    kind: "agent",
-    who: "The Agent",
-    verb: "proposed",
+    kind: "accepted",
+    who: "Reviewer One",
+    verb: "accepted",
     fact: "Diameter",
     thing: "Harlow to Brecken",
     value: "18 in",
-    time: "11:05",
+    found: "Found by example-cite, 3 Dec 2026",
+    time: "21:02",
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("proposed")).toBeVisible()
+    await expect(canvas.getByRole("listitem")).toHaveTextContent(
+      "Reviewer One accepted Diameter on Harlow to Brecken"
+    )
+    await expect(
+      canvas.getByText("Found by example-cite, 3 Dec 2026")
+    ).toBeVisible()
   },
 }
 
@@ -120,7 +129,7 @@ export const ClaimRecorded: Story = {
   },
 }
 
-/** A person's correction, found by a tool and accepted: what it replaced, who accepted. */
+/** A person's correction: what it replaced. */
 export const Replaced: Story = {
   args: {
     who: "Reviewer Two",
@@ -128,34 +137,12 @@ export const Replaced: Story = {
     fact: "Operator",
     value: "Calder Valley Gas Co.",
     replaced: ["Calder Pipe Line Co."],
-    accepted: "Accepted by Reviewer One, 22 Nov 2026",
     time: undefined,
   },
   play: async ({ canvas }) => {
     await expect(
       canvas.getByText("Replaced Calder Pipe Line Co.")
     ).toBeVisible()
-    await expect(
-      canvas.getByText("Accepted by Reviewer One, 22 Nov 2026")
-    ).toBeVisible()
-  },
-}
-
-/** A proposed claim: the purple word Proposed beside the value. */
-export const ClaimProposed: Story = {
-  name: "Claim proposed",
-  args: {
-    kind: "recorded",
-    who: undefined,
-    verb: "proposed",
-    fact: "Diameter",
-    thing: "Harlow to Brecken",
-    value: "12 in",
-    proposed: true,
-    time: undefined,
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Proposed")).toBeVisible()
   },
 }
 
@@ -174,7 +161,6 @@ export const SectionLink: Story = {
       </button>
     ),
     value: undefined,
-    proposed: true,
     time: undefined,
   },
   play: async ({ canvas }) => {

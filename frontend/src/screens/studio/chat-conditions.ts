@@ -22,7 +22,7 @@ import { leaves, SCOPE_WORD } from "./view-change"
 interface ChatCondition {
   fact: string
   comparison: string
-  /** null is Unknown; "" is no value at all ("has a proposal waiting"). */
+  /** null is Unknown; "" is no value at all ("has a claim waiting for review"). */
   value: string | null
   /** The filters with this condition taken away. */
   remove: Partial<FilterState>
@@ -46,7 +46,7 @@ const isSize = (fact: string, words: Words) =>
 
 /** A fact's name as the table's filter builder shows it. */
 function factLabel(fact: string, words: Words): string {
-  if (fact === "*") return "A fact"
+  if (fact === "*") return "A section"
   if (isSize(fact, words) && words.size) return words.size.attribute
   return words.facts.find((f) => f.key === fact)?.label ?? factWords(fact)
 }
@@ -77,7 +77,7 @@ function conditionOf(
     case "cited":
       return { fact, comparison: "is", value: "cited" }
     case "proposal-waiting":
-      return { fact, comparison: "has a proposal waiting", value: "" }
+      return { fact, comparison: "has a claim waiting for review", value: "" }
     case "between":
       return {
         fact,

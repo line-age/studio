@@ -13,6 +13,7 @@ import type {
 import {
   DEFAULT_REQUIRED,
   groupStatus,
+  claimWaiting,
   needsDecision,
   NOT_EDITABLE_ON_SECTION,
   sectionStatus,
@@ -1125,8 +1126,11 @@ function rowHolds(
     return true
   switch (r.comparison) {
     case "proposal-waiting":
+      // Waiting for review: a claim of the section's own waits. A proposed
+      // link (pipeline, end, cut) is not decided there (plan 2026-12-18-001,
+      // KTD6).
       return r.fact === "*"
-        ? needsDecision(section)
+        ? claimWaiting(section)
         : (claimRowOf(section, r.fact, criteria)?.proposals ?? 0) > 0
     case "unknown":
     case "cited": {
@@ -1432,7 +1436,8 @@ export function filterCounts(
       }
       if (!sectionMatches(section, others)) continue
       const own = sectionStatus(section, criteria.rule)
-      const decide = needsDecision(section)
+      // The filter's own test: a claim waiting (KTD6).
+      const decide = claimWaiting(section)
       if (!criteria.needsDecision || decide) {
         all += 1
         status[own] += 1

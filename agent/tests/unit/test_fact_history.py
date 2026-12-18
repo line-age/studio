@@ -63,7 +63,7 @@ def rows(widget):
 # What Figma draws ------------------------------------------------------------------------
 
 
-def test_a_proposal_accepted_after_another_was_rejected_reads_newest_first():
+def test_an_accepted_find_is_one_change_at_its_accept_and_a_ruled_out_one_is_none():
     widget = fact_history(
         [
             section(
@@ -91,12 +91,9 @@ def test_a_proposal_accepted_after_another_was_rejected_reads_newest_first():
     )
     assert widget is not None
     assert widget.tool == "history" and widget.title == "Owner of Pell Creek to Orrin"
-    assert isinstance(widget.meta, CountMeta) and widget.meta.text == "4 changes"
+    assert isinstance(widget.meta, CountMeta) and widget.meta.text == "1 change"
     assert rows(widget) == [
-        ("A person", "accepted", "Harlow Gas Company · found by cite"),
-        ("The Agent", "proposed", "Harlow Gas Company · found by cite"),
-        ("A person", "rejected", "Kansas Natural Gas"),
-        ("example-import", "proposed", "Kansas Natural Gas · 1 source"),
+        ("A person", "accepted", "Harlow Gas Company · found by cite, 13 Dec 2026"),
     ]
     first = timeline(widget).entries[0]
     # Studio says it in the reader's own day and time; the day is said where it cannot.
@@ -169,30 +166,57 @@ def test_a_correction_whose_new_claim_was_not_read_names_the_old_value_alone():
     assert rows(widget)[0] == ("A person", "replaced", "Alder Gas Co.")
 
 
-def test_a_person_proposal_still_waiting_reads_proposed_and_holds_as_proposed():
+def test_a_proposal_still_waiting_is_not_a_change():
+    waiting = claim("c1", "Alder Gas Co.", "2026-11-01T10:00:00+00:00", status="candidate")
+    assert fact_history([section(waiting)], "owner") is None
     widget = fact_history(
-        [section(claim("c1", "Alder Gas Co.", "2026-11-01T10:00:00+00:00", status="candidate"))],
-        "owner",
+        [section(claim("c0", "Birch Gas Co.", "2026-10-01T10:00:00+00:00"), waiting)], "owner"
     )
     assert widget is not None
-    assert rows(widget) == [("A person", "proposed", "Alder Gas Co. · 1 source")]
-    assert timeline(widget).holds is not None
-    assert timeline(widget).holds.model_dump() == {"value": "Alder Gas Co.", "cited": False}
+    assert rows(widget) == [("A person", "set", "Birch Gas Co. · 1 source")]
 
 
-def test_a_tool_with_no_name_is_a_tool():
+def test_with_nothing_accepted_now_what_holds_is_the_proposal_waiting():
     widget = fact_history(
         [
             section(
                 claim(
-                    "c1", "X Co.", "2026-11-01T10:00:00+00:00", kind="pipeline", status="candidate"
+                    "c1",
+                    "Alder Gas Co.",
+                    "2026-11-01T10:00:00+00:00",
+                    status="rejected",
+                    reviews=[review("correct", "2026-11-03T10:00:00+00:00", "gone")],
+                ),
+                claim("c2", "Birch Gas Co.", "2026-11-04T10:00:00+00:00", status="candidate"),
+            )
+        ],
+        "owner",
+    )
+    assert widget is not None
+    assert [r[1] for r in rows(widget)] == ["replaced", "set"]
+    assert timeline(widget).holds is not None
+    assert timeline(widget).holds.model_dump() == {"value": "Birch Gas Co.", "cited": False}
+
+
+def test_a_find_by_a_tool_with_no_name_is_a_tool_s():
+    widget = fact_history(
+        [
+            section(
+                claim(
+                    "c1",
+                    "X Co.",
+                    "2026-11-01T10:00:00+00:00",
+                    kind="pipeline",
+                    reviews=[review("accept", "2026-11-02T10:00:00+00:00")],
                 )
             )
         ],
         "owner",
     )
     assert widget is not None
-    assert rows(widget)[0][0] == "A tool"
+    assert rows(widget) == [
+        ("A person", "accepted", "X Co. · found by A tool, 1 Nov 2026 · 1 source"),
+    ]
 
 
 def test_nothing_ever_claimed_for_the_fact_has_no_widget():
@@ -279,20 +303,24 @@ def world():
 
 
 def test_asked_who_changed_the_owner_the_answer_comes_with_its_history(world):
-    s04 = world["codes"]["s04"]  # a tool's owner, rejected by a person
-    chat = Chat(world, answer(s04, "A proposed owner was rejected."))
-    out = chat.ask("Who changed the owner of this section?", [s04], press=False)
+    s02 = world["codes"]["s02"]  # an owner a person set
+    chat = Chat(world, answer(s02, "A person set the owner."))
+    out = chat.ask("Who changed the owner of this section?", [s02], press=False)
     statements = out["answer"]["statements"]
     assert [s["kind"] for s in statements] == ["answer", "widget"]
     widget = statements[1]["widget"]
-    assert widget["tool"] == "history" and widget["meta"]["text"] == "2 changes"
+    assert widget["tool"] == "history" and widget["meta"]["text"] == "1 change"
     [block] = widget["blocks"]
-    assert [(e["who"], e["did"]) for e in block["entries"]] == [
-        ("A person", "rejected"),
-        ("The Agent", "proposed"),
-    ]
-    assert block["holds"] == {"value": None, "cited": False}
-    assert widget["sets"] == {"history": [s04]}
+    assert [(e["who"], e["did"]) for e in block["entries"]] == [("A person", "set")]
+    assert block["holds"]["cited"] is True
+    assert widget["sets"] == {"history": [s02]}
+
+
+def test_a_value_only_ruled_out_has_no_history(world):
+    s04 = world["codes"]["s04"]  # a tool's owner, rejected by a person
+    chat = Chat(world, answer(s04, "No owner is known."))
+    out = chat.ask("Who changed the owner of this section?", [s04], press=False)
+    assert [s["kind"] for s in out["answer"]["statements"]] == ["answer"]
 
 
 def test_a_question_about_what_holds_now_has_no_history(world):

@@ -447,7 +447,7 @@ def test_told_to_filter_sends_each_rule_as_its_filter_and_selects_nothing(world)
         ),
         (
             {"proposal_waiting": True},
-            [("with a proposal waiting for a decision", "proposal_waiting", None, None, None)],
+            [("with a claim waiting for review", "proposal_waiting", None, None, None)],
         ),
         (
             {"end": "proposed"},

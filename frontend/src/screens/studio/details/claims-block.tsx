@@ -5,6 +5,7 @@ import {
   citedCount,
   formatValid,
   roleWords,
+  shortDay,
 } from "@/data/evidence"
 import type { ClaimEntry } from "@/data/schema"
 
@@ -31,13 +32,15 @@ function stateOf(entry: ClaimEntry): "cited" | "proposed" | "by hand" {
  * `8:549`). It folds at three levels: the row, each claim, each citation.
  * Accepted claims come before proposed ones; the first is open. Three
  * citations show, then "Show n more"; a citation's words show on its click,
- * one at a time. `children` close the block: Edit, or why the fact does
- * not edit.
+ * one at a time. A proposed claim, open, says who found it and when, then
+ * what `decide` gives it (Accept and Reject). `children` close the block:
+ * Edit, or why the fact does not edit.
  */
 export function ClaimsBlock({
   label,
   entries,
   empty,
+  decide,
   children,
 }: {
   /** The fact, for the block's spoken name: "Claims of Diameter". */
@@ -46,6 +49,11 @@ export function ClaimsBlock({
   entries: readonly ClaimEntry[]
   /** What to say when there is no claim at all. */
   empty?: string
+  /**
+   * The buttons that decide a proposed claim, given the claim and its place
+   * among the proposed ones; none where nothing is decided here.
+   */
+  decide?: (entry: ClaimEntry, index: number) => ReactNode
   children?: ReactNode
 }) {
   const [openClaim, setOpenClaim] = useState<number | null>(0)
@@ -62,6 +70,11 @@ export function ClaimsBlock({
       )}
       {entries.map((entry, i) => {
         const open = openClaim === i
+        const proposed = entry.state === "proposed"
+        // Its place among the proposed claims, as a decision names it.
+        const proposal = entries
+          .slice(0, i)
+          .filter((e) => e.state === "proposed").length
         const all = showAll.has(i)
         const citations = entry.citations.filter(
           (c) => c.source !== BY_HAND_SOURCE
@@ -110,6 +123,13 @@ export function ClaimsBlock({
                 )}
               </ol>
             )}
+            {open && proposed && entry.foundBy && (
+              <p className="pl-4.5 type-micro text-muted-foreground">
+                Found by {entry.foundBy}
+                {entry.madeAt ? `, ${shortDay(entry.madeAt)}` : ""}
+              </p>
+            )}
+            {open && proposed && decide?.(entry, proposal)}
           </Fragment>
         )
       })}

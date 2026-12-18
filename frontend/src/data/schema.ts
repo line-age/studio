@@ -101,6 +101,8 @@ const proposal = z.object({
   /** The candidate claim's id where the data has one. */
   id: z.string().min(1).optional(),
   value: z.string().min(1),
+  /** The tool that found it, where the data says. */
+  foundBy: z.string().min(1).optional(),
   citation,
 })
 
@@ -595,7 +597,7 @@ const historyEntry = z.object({
     kind: z.enum(["person", "agent", "you"]),
     name: z.string().min(1).optional(),
   }),
-  verb: z.enum(["set", "proposed", "added", "removed"]),
+  verb: z.enum(["set", "added", "removed"]),
   fact: z.string().min(1).optional(),
   thing: z.object({
     kind: z.enum(["section", "pipeline"]),

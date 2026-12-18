@@ -47,8 +47,8 @@ describe("each chip's words", () => {
     [
       "needs-decision",
       { needsDecisionOnly: true },
-      "Proposals waiting",
-      "Only sections with a proposal waiting for a person.",
+      "Waiting for review",
+      "Only sections with a claim waiting for a person.",
     ],
     [
       "unknown-in",

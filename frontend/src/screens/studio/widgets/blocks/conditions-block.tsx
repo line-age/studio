@@ -16,7 +16,7 @@ interface UnknownNote {
  * A filter's conditions (Figma `121:246`): each a fact, how it compares and a
  * value, read as a sentence and removable; "Add a condition"; then a share
  * bar and how many pass. An Unknown value is the orange word; a condition
- * with no value ("has a proposal waiting") draws no value chip. With
+ * with no value ("has a claim waiting for review") draws no value chip. With
  * `unknownNote`, a band says how many sections are Unknown on that fact and
  * are left out, with a switch to keep them; without it, the tool's own
  * Unknown switch, when it sends one.

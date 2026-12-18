@@ -88,7 +88,7 @@ export const COMPARISON_WORDS: Record<Comparison, string> = {
   "at-most": "at most",
   unknown: "is Unknown",
   cited: "is cited",
-  "proposal-waiting": "has a proposal waiting",
+  "proposal-waiting": "has a claim waiting for review",
 }
 
 /** A new row for a fact: the comparison it most often wants, nothing chosen yet. */

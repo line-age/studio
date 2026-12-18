@@ -151,8 +151,8 @@ export interface TimelineItem {
   at: Date | null
   /** Whether `at` carries a time of day; a claim has only its day. */
   timed: boolean
-  /** Its mark: a person, the Agent or a tool, sections, or no one recorded. */
-  kind: "person" | "agent" | "sections" | "recorded"
+  /** Its mark: a person, a person's accept, the Agent or a tool, sections, or no one recorded. */
+  kind: "person" | "accepted" | "agent" | "sections" | "recorded"
   /** Who, as recorded; none when the data does not say. */
   who?: string
   verb: string
@@ -163,13 +163,12 @@ export interface TimelineItem {
   /** The grey words before `to`: "to", "from the", "is the same section as". */
   toVerb?: string
   value?: string
-  proposed?: boolean
   /** The period the claim holds for, in words. */
   period?: string
   /** Values this claim took the place of. */
   replaced?: readonly string[]
-  /** "Accepted by Reviewer One, 1 Dec 2026". */
-  accepted?: string
+  /** Who found a claim a person accepted, and when: "Found by cite, 3 Dec 2026". */
+  found?: string
   citations?: readonly Citation[]
   /** The sources are still being read, or could not be. */
   reading?: "loading" | "failed"
@@ -212,44 +211,68 @@ const RELATION_WORDS: Record<SectionLink["relation"], string> = {
   cut_into: "was cut into",
 }
 
-/** One claim of a thing as a line: who found, set or accepted it, and when. */
+/**
+ * When a claim became known: its review's time when store keeps one (a time
+ * of day comes with it), else the day the claim was made.
+ */
+function knownAt(entry: ClaimEntry): { at: Date | null; timed: boolean } {
+  const reviewed = entry.acceptedAt
+  if (reviewed && reviewed.length > 10 && !Number.isNaN(Date.parse(reviewed)))
+    return { at: new Date(reviewed), timed: true }
+  return { at: dayOf(reviewed ?? entry.madeAt), timed: false }
+}
+
+/**
+ * One accepted claim of a thing as a line. A claim a tool found and a person
+ * accepted is said by who accepted it, when they did, with who found it and
+ * when under it; a value a person typed is "set"; a found claim no one
+ * reviewed is "found". A proposed claim is never a line (R1).
+ */
 function claimItem(
   thing: Thing,
   attribute: string,
   entry: ClaimEntry,
   key: string
 ): TimelineItem {
-  const proposed = entry.state === "proposed"
-  const who = entry.setBy ?? entry.foundBy
-  const verb = proposed
-    ? "proposed"
+  const accepted =
+    entry.setBy === undefined &&
+    entry.foundBy !== undefined &&
+    entry.acceptedBy !== undefined
+  const who = accepted ? entry.acceptedBy : (entry.setBy ?? entry.foundBy)
+  const verb = accepted
+    ? "accepted"
     : entry.setBy
       ? "set"
       : entry.foundBy
         ? "found"
         : "recorded"
-  const accepted =
-    entry.acceptedBy === undefined
-      ? undefined
-      : entry.acceptedAt
-        ? `Accepted by ${entry.acceptedBy}, ${shortDay(entry.acceptedAt)}`
-        : `Accepted by ${entry.acceptedBy}`
+  const { at, timed } = accepted
+    ? knownAt(entry)
+    : { at: dayOf(entry.madeAt), timed: false }
+  const found = accepted
+    ? `Found by ${entry.foundBy}${entry.madeAt ? `, ${shortDay(entry.madeAt)}` : ""}`
+    : undefined
   return {
     id: key,
-    at: dayOf(entry.madeAt),
-    timed: false,
-    kind: entry.setBy ? "person" : entry.foundBy ? "agent" : "recorded",
+    at,
+    timed,
+    kind: accepted
+      ? "accepted"
+      : entry.setBy
+        ? "person"
+        : entry.foundBy
+          ? "agent"
+          : "recorded",
     ...(who ? { who } : {}),
     verb,
     fact: attribute,
     thing,
     value: valueWords(attribute, entry.value),
-    ...(proposed ? { proposed } : {}),
     ...(entry.valid ? { period: formatValid(entry.valid) } : {}),
     ...(entry.replaced.length > 0
       ? { replaced: entry.replaced.map((v) => valueWords(attribute, v)) }
       : {}),
-    ...(accepted ? { accepted } : {}),
+    ...(found ? { found } : {}),
     citations: entry.citations.filter((c) => c.source !== BY_HAND_SOURCE),
   }
 }
@@ -260,7 +283,7 @@ function claimItems(thing: Thing, claims: readonly Claim[]): TimelineItem[] {
     if (claim.fromPipeline || claim.attribute === BUILD_DATE_ATTRIBUTE)
       return []
     return entriesOf(claim).flatMap((entry, i) =>
-      entry.fromPipeline
+      entry.fromPipeline || entry.state !== "accepted"
         ? []
         : [
             claimItem(
@@ -337,16 +360,18 @@ function sectionRecord(
       ),
     ]
   }
-  const links = (detail.links ?? []).map((link): TimelineItem => ({
-    id: `${section.id}-link-${link.id}`,
-    at: null,
-    timed: false,
-    kind: "sections",
-    verb: RELATION_WORDS[link.relation],
-    thing,
-    to: { kind: "section", id: link.otherSectionId },
-    ...(link.status === "proposed" ? { proposed: true } : {}),
-  }))
+  // A proposed link is not known yet: it waits in Details (R1).
+  const links = (detail.links ?? [])
+    .filter((link) => link.status !== "proposed")
+    .map((link): TimelineItem => ({
+      id: `${section.id}-link-${link.id}`,
+      at: null,
+      timed: false,
+      kind: "sections",
+      verb: RELATION_WORDS[link.relation],
+      thing,
+      to: { kind: "section", id: link.otherSectionId },
+    }))
   return [...traced, ...claimItems(thing, detail.claims), ...links]
 }
 

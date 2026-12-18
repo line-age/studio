@@ -1064,9 +1064,7 @@ function entryOf(
       ? { setBy: name }
       : {}),
     ...(accept?.reviewer_name ? { acceptedBy: accept.reviewer_name } : {}),
-    ...(accept?.created_at
-      ? { acceptedAt: accept.created_at.slice(0, 10) }
-      : {}),
+    ...(accept?.created_at ? { acceptedAt: accept.created_at } : {}),
     replaced,
     ...(claim.inherited_from ? { inheritedFrom: claim.inherited_from } : {}),
     citations: claim.citations.map((x) => toCitation(x, claim.inherited_from)),

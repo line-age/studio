@@ -698,7 +698,7 @@ def _network_problems(
             }
         elif rule in ("in a pipeline", "in no pipeline"):
             match = {f for f in match if placed(f) == (rule == "in a pipeline")}
-        elif rule == "with a proposal waiting for a decision":
+        elif rule == "with a claim waiting for review":
             match = {
                 f
                 for f in match

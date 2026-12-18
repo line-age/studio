@@ -9,7 +9,7 @@ import {
   pipelineDecision,
   sendChange,
 } from "./changes"
-import { parseNetwork, type Network } from "./schema"
+import { parseNetwork, withClaims, type Network } from "./schema"
 
 /* Changes on the invented test network: in memory, and as sent to store. */
 
@@ -156,9 +156,105 @@ describe("applyChange on the sample", () => {
     const claim = sectionOf(after, "s-2").claims!.find(
       (c) => c.attribute === "Diameter"
     )!
-    expect(claim.value).not.toBeNull()
+    expect(claim.value).toBe("8 in")
     expect(claim.citations.length).toBeGreaterThan(0)
     expect(claim.proposals).toEqual([])
+    // Who accepted it and when, as store keeps them: History tells it.
+    expect(claim.entries).toEqual([
+      expect.objectContaining({
+        value: "8 in",
+        state: "accepted",
+        acceptedBy: "You",
+        acceptedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+      }),
+    ])
+  })
+
+  /** s-2 with an accepted fact beside one proposed, as the test asks. */
+  function withFact(
+    attribute: string,
+    accepted: { value: string; valid?: string },
+    proposed: { value: string; valid?: string }
+  ) {
+    const network = testNetwork()
+    return {
+      ...network,
+      sections: network.sections.map((s) =>
+        s.id !== "s-2"
+          ? s
+          : withClaims(s, [
+              {
+                attribute,
+                ...accepted,
+                citations: [{ source: "1931 edition" }],
+                proposals: [
+                  {
+                    ...proposed,
+                    foundBy: "cite",
+                    citation: { source: "Plains Gas Review, 1953" },
+                  },
+                ],
+              },
+            ])
+      ),
+    }
+  }
+
+  const decided = (
+    network: Network,
+    attribute: string,
+    verdict: "confirm" | "reject"
+  ) =>
+    sectionOf(
+      applyChange(
+        network,
+        {
+          kind: "decide-claim",
+          at: { owner: "section", ownerId: "s-2", attribute, index: 0 },
+          verdict,
+        },
+        "k"
+      ),
+      "s-2"
+    ).claims!.find((c) => c.attribute === attribute)!
+
+  it("accepts beside the old value, never in its place; two sizes are marked", () => {
+    const claim = decided(
+      withFact("Diameter", { value: "16 in" }, { value: "18 in" }),
+      "Diameter",
+      "confirm"
+    )
+    expect(claim.entries!.map((e) => [e.value, e.state])).toEqual([
+      ["16 in", "accepted"],
+      ["18 in", "accepted"],
+    ])
+    expect(claim.entries![1].foundBy).toBe("cite")
+    expect(claim.notice).toMatch(/one size for its whole life/)
+  })
+
+  it("does not mark owners whose years follow each other", () => {
+    const claim = decided(
+      withFact(
+        "Owner",
+        { value: "Alder Gas Co.", valid: "1929/1935" },
+        { value: "Birch Gas Co.", valid: "1936/1950" }
+      ),
+      "Owner",
+      "confirm"
+    )
+    expect(claim.notice).toBeUndefined()
+    expect(claim.entries!.filter((e) => e.state === "accepted")).toHaveLength(2)
+  })
+
+  it("rejects a proposal: it is gone, and the value stays as it was", () => {
+    const claim = decided(
+      withFact("Diameter", { value: "16 in" }, { value: "18 in" }),
+      "Diameter",
+      "reject"
+    )
+    expect(claim.value).toBe("16 in")
+    expect(claim.proposals).toEqual([])
+    expect(claim.entries!.map((e) => e.value)).toEqual(["16 in"])
   })
 })
 

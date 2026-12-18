@@ -197,7 +197,7 @@ def parts(rules: Rules, lacking_ids: set[str] | None = None) -> list[Part]:
         )
     if rules.proposal_waiting:
         add(
-            "with a proposal waiting for a decision",
+            "with a claim waiting for review",
             lambda s: s.waiting,
             Setting("proposal_waiting"),
         )

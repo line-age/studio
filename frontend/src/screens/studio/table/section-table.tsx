@@ -20,11 +20,6 @@ import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { Button } from "@/components/ui/button"
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
-import {
   formatCount,
   lengthKm,
   NO_CRITERIA,
@@ -42,7 +37,7 @@ import { ALL_SECTIONS, useStudio } from "../studio-store"
 import { useWords } from "../words-context"
 import { columnsFor, footerOf, type TableColumn } from "./columns"
 import { ColumnsMenu } from "./columns-menu"
-import { FilterBuilder } from "./filter-builder"
+import { FilterButton } from "./filter-button"
 import { byGroupOrder, groupChoices, groupIdOf, groupKeyOf } from "./group-keys"
 import { GroupMenu } from "./group-menu"
 import { GroupRow } from "./group-row"
@@ -94,8 +89,6 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
   const filterCount = useFilterCount()
   const chosen = useStudio((s) => s.chosen)
   const choose = useStudio((s) => s.choose)
-  const filtersOpen = useStudio((s) => s.filtersOpen)
-  const setFiltersOpen = useStudio((s) => s.setFiltersOpen)
   const sort = useStudio((s) => s.sort)
   const setSort = useStudio((s) => s.setSort)
   const query = useStudio((s) => s.query)
@@ -217,27 +210,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
         chosen={chosenLabel}
         onRemoveChosen={() => choose(ALL_SECTIONS)}
       >
-        {/* Open from here, from the map bar's Filter or from the Agent. */}
-        <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
-          <PopoverTrigger
-            render={
-              <Button
-                variant="ghost"
-                className={cn(filterCount > 0 && "text-primary")}
-              >
-                <Icon name="filter" />
-                {filterCount > 0 ? `Filter · ${filterCount}` : "Filter"}
-              </Button>
-            }
-          />
-          <PopoverContent
-            aria-label="Filter"
-            align="end"
-            className="w-151 gap-2 rounded-xl px-3 py-2.5 shadow-float"
-          >
-            <FilterBuilder />
-          </PopoverContent>
-        </Popover>
+        <FilterButton />
         {(shown.length > 0 || groupKey) && (
           <GroupMenu
             choices={choices}

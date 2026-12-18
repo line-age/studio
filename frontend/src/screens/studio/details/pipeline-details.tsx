@@ -17,6 +17,7 @@ import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
 import { ClaimsBlock } from "./claims-block"
+import { ProposalDecide } from "./proposal-decide"
 import { FactEdit } from "./fact-edit"
 import { factEditKind, usedValues } from "./fact-edit-kind"
 import { useFindSource } from "./find-source"
@@ -115,6 +116,23 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
           <ClaimsBlock
             label={attribute}
             entries={entries}
+            decide={
+              pipeline
+                ? (entry, index) => (
+                    <ProposalDecide
+                      at={{
+                        owner: "pipeline",
+                        ownerId: pipeline.id,
+                        attribute,
+                        index,
+                        ...(entry.id ? { id: entry.id } : {}),
+                      }}
+                      value={entry.value}
+                      attribute={attribute}
+                    />
+                  )
+                : undefined
+            }
             empty={emptyWords.nothingYet("claim")}
           >
             {pipeline && (

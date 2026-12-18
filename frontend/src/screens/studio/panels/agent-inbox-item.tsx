@@ -1,5 +1,4 @@
-import { useRef, useState, type ReactElement } from "react"
-import { toast } from "sonner"
+import { type ReactElement } from "react"
 
 import {
   DecisionCard,
@@ -17,11 +16,10 @@ import type { Change, PipelineDecision, ProposalAt } from "@/data/changes"
 import { pipelineLabel, sectionLabel } from "@/data/derive"
 import { citationLine, yearOf } from "@/data/evidence"
 import type { Proposal, ProposedEnd, Section } from "@/data/schema"
-import { actionKey, WriteError, messageWords } from "@/data/store/write"
 
-import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
+import { useDecision } from "./use-decision"
 
 /*
  * One thing waiting in the Agent's inbox, and the buttons that decide it: the
@@ -245,56 +243,6 @@ function ClaimCard({ item }: { item: Extract<Item, { kind: "claim" }> }) {
       />
     </DecisionCard>
   )
-}
-
-/**
- * Sends one decision to store: one key for its retries, never two sends at
- * once. Nothing shows as done until store says so: the card goes with the new
- * data, and a decision someone else made since is read again and said in a
- * toast. Any other failure comes back as `error`, and the buttons work again.
- */
-function useDecision() {
-  const w = useWords()
-  const { change, reload } = useStudioData()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const key = useRef(actionKey())
-  // State disables the buttons on the next render; a second press in the
-  // same moment must not send a second decision.
-  const sending = useRef(false)
-  const send = async (c: Change) => {
-    if (sending.current) return
-    sending.current = true
-    setBusy(true)
-    setError(null)
-    const done = () => {
-      sending.current = false
-      setBusy(false)
-    }
-    try {
-      // Shown again: the card goes with the new data. Not shown again: the
-      // screen says so, and the buttons come back.
-      if (!(await change(c, key.current))) done()
-    } catch (e) {
-      if (e instanceof WriteError && e.kind === "decided") {
-        // Someone else decided it since this list was read: read it again,
-        // so it is gone here too, and say why.
-        toast(e.message)
-        await reload()
-        done()
-        return
-      }
-      setError(
-        e instanceof WriteError
-          ? messageWords(e, w)
-          : e instanceof Error
-            ? e.message
-            : String(e)
-      )
-      done()
-    }
-  }
-  return { busy, error, send }
 }
 
 /**

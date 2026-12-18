@@ -593,7 +593,8 @@ describe("a fact's claims, one entry each", () => {
     expect(cite).toMatchObject({
       foundBy: "cite",
       acceptedBy: "Sample Person",
-      acceptedAt: "2026-11-25",
+      // Whole, with its time: History says when the accept was made.
+      acceptedAt: "2026-11-25T09:00:00Z",
     })
     expect(cite.setBy).toBeUndefined()
     expect(hand).toMatchObject({ setBy: "Sample Person" })

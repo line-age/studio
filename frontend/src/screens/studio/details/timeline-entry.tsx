@@ -1,10 +1,13 @@
 import type { ReactNode } from "react"
 
 import { Icon, type IconName } from "@/components/icons/icon"
-import { StatusWord } from "@/components/status-word"
 
-const ICON: Record<"person" | "agent" | "sections" | "recorded", IconName> = {
+const ICON: Record<
+  "person" | "accepted" | "agent" | "sections" | "recorded",
+  IconName
+> = {
   person: "pencil",
+  accepted: "check",
   agent: "ask",
   sections: "section",
   recorded: "source",
@@ -14,7 +17,7 @@ const ICON: Record<"person" | "agent" | "sections" | "recorded", IconName> = {
  * One line in History (Figma TimelineEntry, `8:584`): a round icon on a
  * rail that joins it to the next line of the day, one sentence (who, the
  * verb in grey, the fact, the thing), the value under it where there is
- * one, with its state and period, what it replaced and who accepted it,
+ * one, with its period, what it replaced and who found it,
  * its citations (`children`), and the time. Every sentence names its thing,
  * so a line reads the same under a section, a pipeline or the network.
  * When the data does not say who, the sentence starts with the fact, or
@@ -29,19 +32,18 @@ export function TimelineEntry({
   to,
   toVerb,
   value,
-  proposed = false,
   period,
   replaced = [],
-  accepted,
+  found,
   time,
   joined = false,
   children,
 }: {
-  /** A person set a fact, the Agent or a tool found one, sections changed, or no one is recorded. */
-  kind: "person" | "agent" | "sections" | "recorded"
+  /** A person set a fact or accepted a found one, the Agent or a tool found one, sections changed, or no one is recorded. */
+  kind: "person" | "accepted" | "agent" | "sections" | "recorded"
   /** "You", "The Agent", a person's or a tool's name; none when not recorded. */
   who?: string
-  /** "set", "proposed", "found", "added", "traced", "overlaps". */
+  /** "set", "accepted", "found", "added", "traced", "overlaps". */
   verb: string
   /** The fact changed; none when sections changed. */
   fact?: string
@@ -51,16 +53,14 @@ export function TimelineEntry({
   to?: ReactNode
   /** The grey words before `to`: "to", "from the". */
   toVerb?: string
-  /** The value set, found or proposed. */
+  /** The value set, accepted or found. */
   value?: string
-  /** Waiting for a person: the purple word Proposed. */
-  proposed?: boolean
   /** The period the value holds for: "By 1936". */
   period?: string
   /** The values it took the place of. */
   replaced?: readonly string[]
-  /** "Accepted by Reviewer One, 1 Dec 2026". */
-  accepted?: string
+  /** Who found the value a person accepted, and when: "Found by cite, 3 Dec 2026". */
+  found?: string
   /** "14:20"; none when only the day is known. */
   time?: string
   /** Another line of the same day follows: the rail runs on to it. */
@@ -126,14 +126,13 @@ export function TimelineEntry({
         }
       >
         <p className="type-label text-strong-foreground">{sentence}</p>
-        {(value || proposed || period) && (
+        {(value || period) && (
           <p className="flex flex-wrap items-baseline gap-x-1.5">
             {value && (
               <span className="type-meta break-words text-strong-foreground">
                 {value}
               </span>
             )}
-            {proposed && <StatusWord kind="proposed" />}
             {period && (
               <span className="type-micro text-muted-foreground">{period}</span>
             )}
@@ -144,9 +143,7 @@ export function TimelineEntry({
             Replaced {replaced.join(", ")}
           </p>
         )}
-        {accepted && (
-          <p className="type-micro text-muted-foreground">{accepted}</p>
-        )}
+        {found && <p className="type-micro text-muted-foreground">{found}</p>}
         {children}
         {time && <p className="type-micro text-muted-foreground">{time}</p>}
       </div>

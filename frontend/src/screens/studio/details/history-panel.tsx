@@ -194,10 +194,9 @@ export function HistoryPanel({
                   to={toOf(item.to)}
                   toVerb={item.toVerb}
                   value={item.value}
-                  proposed={item.proposed}
                   period={item.period}
                   replaced={item.replaced}
-                  accepted={item.accepted}
+                  found={item.found}
                   time={item.at && item.timed ? timeWords(item.at) : undefined}
                   joined={i < day.entries.length - 1}
                 >

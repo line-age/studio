@@ -34,6 +34,23 @@
 >   height), its menu the ToolBar's tool and chevron, Ask 30 high; a menu closed with
 >   the mouse leaves no ring. `pipeline-actions.ts`
 >   is gone.
+> - History is what is known (the owner, 2026-12-18; plan `2026-12-18-001`, Figma
+>   `224:1508`): accepted claims and confirmed links only, never a proposed or rejected
+>   one. A claim a tool found and a person accepted is one line on the day of the accept,
+>   at its time when store keeps one ("Reviewer One accepted Owner on ..."), with "Found
+>   by cite, 3 Dec 2026" under it (`data/history.ts`). The Agent's "Who changed one fact"
+>   follows the same rule.
+> - A proposed claim is decided in Details: opened, it shows its source and who found
+>   it, then Accept and Reject (`details/proposal-decide.tsx`, through `decide-claim` and
+>   `panels/use-decision.ts`). Accept adds it beside the other values, never in their
+>   place; the warning mark says when two cannot both hold. No Undo. A typed value is
+>   accepted at once, as before.
+> - "Waiting for review" (the filter once called Proposals waiting, `needsDecisionOnly`)
+>   keeps sections with a claim of their own waiting (`claimWaiting`); a proposed link
+>   alone does not pass. While it is on the table is one row per claim waiting
+>   (`table/waiting-table.tsx`, chosen by `table/studio-table.tsx`): Section, Fact, Now,
+>   Proposed, Source, Found by, oldest first; a click opens Details at that fact; nothing
+>   is decided in the table. There is no "Waiting for review" set in the left list.
 > - A click on a section opens Details in the right panel (the owner, 2026-12-13); the
 >   SectionCard is not used for now.
 > - The map's controls share one size system (`map/map-control.ts`): 30 square buttons,
@@ -706,8 +723,8 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   pipeline "Confirm all n" (or "Confirm m" when some sections are already in another
   pipeline, which the card says) and "Reject all"; a proposed end and a candidate claim
   Confirm and Reject. A proposed cut is a line with Show on map. Past twenty, a line says how many more wait, with "Show n more". Read from
-  the network, no model; a decided proposal leaves the list at once. The claim detail
-  still decides nothing: its proposal points to the Agent.
+  the network, no model; a decided proposal leaves the list at once. A proposed claim
+  is also decided in Details (2026-12-18, see the note at the top).
 - What the Agent offers takes one of four shapes, by what the press does (Figma section
   36, `663:29079`; requirements `2026-12-06-agent-action-shapes`): a **card**
   (`components/decision-card.tsx`) writes or spends and waits for a person; a **line**

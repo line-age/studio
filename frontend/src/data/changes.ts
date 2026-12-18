@@ -1,16 +1,19 @@
 import { assertNever } from "@/lib/assert-never"
 
 import { claimsWith, ownDetail, type DetailLookup } from "./detail"
+import { contradiction, disagreeWords, entriesOf, shownValue } from "./facts"
 import { wordsOf } from "./network-words"
 import {
   withClaims,
   withDerivedRows,
   type Claim,
+  type ClaimEntry,
   type Network,
   type Pipeline,
   type Section,
 } from "./schema"
 import { shortId } from "./short-id"
+import { attributeStoreKey } from "./store/to-network"
 import { editsBundle, PIPELINE_KEYS } from "./store/write-edits"
 import {
   claimIdsOf,
@@ -291,23 +294,13 @@ export function applyChange(
       }
     case "decide-claim": {
       const { at } = change
+      const now = new Date().toISOString()
       const decide = (claims: Claim[]) =>
-        claims.map((c) => {
-          if (c.attribute !== at.attribute) return c
-          const proposal = c.proposals[at.index]
-          if (!proposal) return c
-          const proposals = c.proposals.filter((_, i) => i !== at.index)
-          if (change.verdict === "reject") return { ...c, proposals }
-          return {
-            ...c,
-            value:
-              c.value === null
-                ? proposal.value
-                : `${c.value}; ${proposal.value}`,
-            citations: [...c.citations, proposal.citation],
-            proposals,
-          }
-        })
+        claims.map((c) =>
+          c.attribute === at.attribute
+            ? decideOn(c, at.index, change.verdict, now)
+            : c
+        )
       return at.owner === "section"
         ? {
             ...network,
@@ -324,6 +317,55 @@ export function applyChange(
             ),
           }
     }
+  }
+}
+
+/**
+ * A proposal decided on the sample, as store would hold it after: rejected,
+ * it is gone; accepted, it is an accepted claim of the fact beside the others
+ * (nothing is replaced, R7), who found it kept, "You" accepted it now. The
+ * row is worded again by facts.ts: its value what holds now, its warning
+ * when two values cannot both hold.
+ */
+function decideOn(
+  claim: Claim,
+  index: number,
+  verdict: Verdict,
+  now: string
+): Claim {
+  const proposal = claim.proposals[index]
+  if (!proposal) return claim
+  const entries = entriesOf(claim)
+  const waiting = entries.filter((e) => e.state === "proposed")
+  const decided =
+    (proposal.id !== undefined
+      ? waiting.find((e) => e.id === proposal.id)
+      : undefined) ?? waiting[index]
+  const proposals = claim.proposals.filter((_, i) => i !== index)
+  if (verdict === "reject")
+    return {
+      ...claim,
+      proposals,
+      entries: entries.filter((e) => e !== decided),
+    }
+  const next = entries.map((e): ClaimEntry =>
+    e === decided
+      ? { ...e, state: "accepted", acceptedBy: "You", acceptedAt: now }
+      : e
+  )
+  const accepted = next.filter((e) => e.state === "accepted")
+  const key = attributeStoreKey(claim.attribute) ?? claim.attribute
+  const stated = accepted.map((e) => ({ value: e.value, valid: e.valid }))
+  const pair = contradiction(key, stated)
+  const rest = { ...claim }
+  delete rest.notice
+  return {
+    ...rest,
+    value: shownValue(key, stated),
+    citations: [...claim.citations, proposal.citation],
+    proposals,
+    entries: next,
+    ...(pair ? { notice: disagreeWords(pair, key) } : {}),
   }
 }
 

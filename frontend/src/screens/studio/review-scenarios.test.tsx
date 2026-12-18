@@ -136,13 +136,16 @@ describe("reviewing", () => {
     await user.click(diameter)
     const claims = details().getByRole("group", { name: "Claims of Diameter" })
     expect(
-      within(claims).getByRole("button", { name: /8 in/ })
+      within(claims).getByRole("button", { name: /^8 in/ })
     ).toHaveTextContent("Proposed")
     expect(claims).toHaveTextContent("1937 edition")
-    // Deciding is not built: nothing here pretends to accept or reject.
+    // It is decided where its evidence is read (plan 2026-12-18-001, R5).
     expect(
-      within(claims).queryByRole("button", { name: /Accept|Reject/ })
-    ).toBeNull()
+      within(claims).getByRole("button", { name: "Accept 8 in for Diameter" })
+    ).toBeEnabled()
+    expect(
+      within(claims).getByRole("button", { name: "Reject 8 in for Diameter" })
+    ).toBeEnabled()
   })
 
   it("works through the sections in no pipeline, one by one", async () => {
