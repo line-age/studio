@@ -534,6 +534,7 @@ function Frame({
     <>
       <TopBar
         networkName={networkName}
+        loading={busy}
         networks={
           networks
             ? {

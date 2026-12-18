@@ -45,6 +45,15 @@ describe("SessionGate", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it("says Studio is opening until it knows who is using it", async () => {
+    gate({ kind: "signed-out" })
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Opening Lineage Studio"
+    )
+    await screen.findByRole("heading", { name: "Sign in to Lineage Studio" })
+    expect(screen.queryByText("Opening Lineage Studio")).not.toBeInTheDocument()
+  })
+
   it("shows only the sign-in page to a person signed out", async () => {
     gate({ kind: "signed-out" })
     expect(

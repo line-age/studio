@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from "react"
 
+import { AppMarkTile } from "@/components/app-mark-tile"
 import { LoadBar } from "@/components/load-bar"
 import { dataSource } from "@/data/load-network"
 import { SessionContext } from "@/data/session-context"
@@ -76,8 +77,15 @@ export function SessionGate({
   if (!session) {
     if (pending) return pending
     return (
-      <div className="relative h-window">
+      <div className="relative flex h-window items-center justify-center">
         <LoadBar loading />
+        {/* Before anyone is known: the mark alone, moving, and its word. */}
+        <div role="status" className="flex flex-col items-center gap-3">
+          <AppMarkTile size="default" state="thinking" />
+          <span className="type-label text-muted-foreground">
+            Opening Lineage Studio
+          </span>
+        </div>
       </div>
     )
   }

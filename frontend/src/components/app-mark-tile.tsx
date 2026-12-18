@@ -13,8 +13,8 @@ export function AppMarkTile({
 }: {
   /** `sm` (22) in the top bar, `default` (24) on the sign-in page. */
   size?: "sm" | "default"
-  /** `grow` plays once, while signing in. */
-  state?: "still" | "grow"
+  /** `grow` plays once, while signing in; `thinking` while the network is read. */
+  state?: "still" | "grow" | "thinking"
   className?: string
 }) {
   return (
