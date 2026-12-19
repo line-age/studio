@@ -36,7 +36,9 @@ export function useDecision() {
       // Shown again: the card goes with the new data. Not shown again: the
       // screen says so, and the buttons come back.
       const shown = await change(c, key.current)
-      if (!shown) done()
+      // Done either way: a card that goes with the new data no longer cares, and
+      // one still drawn (the data not read again yet) must not stay off.
+      done()
       return shown
     } catch (e) {
       if (e instanceof WriteError && e.kind === "decided") {

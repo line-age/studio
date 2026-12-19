@@ -85,23 +85,32 @@ field is added (contract stays 5 if only optional fields). Tests: stories per bl
   each ended tool's line (done or failed), Stopped with Go on, Waiting for you under a card
   that waits. The plan is saved with the reply and stays above the answer folded as "n
   steps, done" (a planned step that never ran reads stopped); the tools' own lines are live
-  only. Left: Nothing found (Widen) has no step that
-  ends that way yet; a done line's word (Undo, Show) during the run waits for the widget
+  only. Nothing found built 2026-12-18 (`e6d848a`): a tool
+  whose kept sets are all empty ends "Read store: nothing found", with no Widen (a live
+  line goes with the answer, so a press would ask in the middle of a question); a done line's word (Undo, Show) during the run waits for the widget
   units. The custom stream was tested offline only: no question was sent to a running Agent.
 
 ## 121:101, the tools board
 
 | Unit | Board part | What is missing |
 |---|---|---|
-| C11b | 1. Change the style | The **Colour by** widget as a control: Owner / Diameter / First seen tabs, the six colours then "n more", Unknown dotted orange, toggles "Hide lines traced as gone" and "Label each line with its diameter", Undo and Reset. The **Colour a set** widget: set chip, the colour dots to pick, Fade toggle, Select n. Built: both widgets as live controls in the chat (`widgets/colour-by-widget.tsx`, `widgets/colour-set-widget.tsx`, made by `panels/agent-colour.tsx`); by a fact, the map's six line colours (Figma's, `PALETTE`) then "n more owners" in the sixth; a set's dots are the same six, and a colour named by word (red) beside them; both widgets draw the #91 blocks (`LegendBlock`, `SetColourBlock`), which now take any line colour (contract `LineColour`). Not built: "Hide lines traced as gone" (the map draws no line traced as gone outside a proposal being read, so nothing is behind it). Fade's note says what the map does (the rest drawn faint, in grey), not Figma's "at a third of their strength". Not kept across a reload yet. |
+| C11b | 1. Change the style | The **Colour by** widget as a control: Owner / Diameter / First seen tabs, the six colours then "n more", Unknown dotted orange, toggles "Hide lines traced as gone" and "Label each line with its diameter", Undo and Reset. The **Colour a set** widget: set chip, the colour dots to pick, Fade toggle, Select n. Built: both widgets as live controls in the chat (`widgets/colour-by-widget.tsx`, `widgets/colour-set-widget.tsx`, made by `panels/agent-colour.tsx`); by a fact, the map's six line colours (Figma's, `PALETTE`) then "n more owners" in the sixth; a set's dots are the same six, and a colour named by word (red) beside them; both widgets draw the #91 blocks (`LegendBlock`, `SetColourBlock`), which now take any line colour (contract `LineColour`). Not built: "Hide lines traced as gone" (the map draws no line traced as gone outside a proposal being read, so nothing is behind it). Fade's note says what the map does (the rest drawn faint, in grey), not Figma's "at a third of their strength". Kept across a reload since 2026-12-18, per network in this browser (`studio.chat-colour`); its Undo is not. |
 | C9b | 2. Build a filter | The **Filter** widget: conditions as sentences, each removable, "+ Add a condition", Unknown note with "Keep sections with Unknown", n of total, Undo, Open in Filters, Select n. Today: a done line only. Places conditions (near, crosses) wait for C14 |
 | C10a | 3. Read store | A **section card** widget (facts with sources, Cited/Proposed/Unknown counts, Show on map, Search for a fact) and a **sections table** widget (Select, Show all). Today: text answer |
 | C10 | 4. Data activity | **Who changed one fact** (accepted, proposed, rejected, with sources, Show in History) and **Changes** over Today / Week / Month (stacked bars by day, bars per person, Select). Read from claims; store's `/history` is not needed (the owner: "we already have claims") |
-| C12 | 5. Context from the map | **Context for this chat** (selection, map view, editions shown; each removable; Pick on the map; Clear) and the same three as chips in the composer. Sent with the next question only |
+| C12 | 5. Context from the map | **Context for this chat** (selection, map view, editions shown; each removable; Pick on the map; Clear) and the same three as chips in the composer. Sent with the next question only | **Built 2026-12-18 (`5f759e1`), as the owner chose: the selection (as before, Ask and #) and the map view as a composer chip ("Around Tulsa", Mapbox reverse geocoding; "This part of the map" without a token), sent as `map_view` and said back by the Agent; no editions. The "Context for this chat" card (above the message box while the question carries a section or sections are being picked; × per thing, Clear) and Pick on the map (a click adds a section to the question or takes it off; the selection is untouched; Done or Esc ends it) built 2026-12-19 on the owner's word.**
 | C14 | 5. Places along the line | Places widget (town, county, state, river; ticked ones used in search; Show on map, Use in search). Needs the places data; store branch `feat/agent-writes-history-places` (PR #20 closed) |
 | C13 | 6. Journals and the web | **Journals** widget (passages, terms as chips, Narrow, Show all) from corpus, free; the web search card below |
 
 ## C5, C6. The citation search card, `132:433`
+
+**Status 2026-12-18.** C5 built (`3d99db3`): the chat's search is studio#91's
+SearchCard, request to end; Studio works out the fact, its value and the code, so
+the Agent's contract is unchanged. **C6 waits for store:** Accept as one write
+(`found_by` on a person's bundle) and adding a source to a claim are on store branch
+`feat/agent-writes-history-places`, whose PR (line-age/store#20) was closed unmerged on
+2026-12-14. The owner will open a store PR later (2026-12-18); C6 starts once it is
+open. The same branch serves C10's Changes (`/history`) and C14's places.
 
 - A. One search card, three states: the request (Given: years, towns, pipeline; Where, in
   order: our journals (free) then the web (paid); "Stop after the journals if they answer";

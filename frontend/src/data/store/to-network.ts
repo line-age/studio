@@ -149,6 +149,17 @@ const ATTRIBUTES: { attribute: string; key: string | null }[] = [
   { attribute: "Geometry", key: "route" },
 ]
 
+/**
+ * The reader's own day of a time store gives, as "2026-12-19": a claim made at
+ * 23:49 UTC is the next day in Europe, as History's clock says it.
+ */
+export function localDay(at: string): string {
+  const when = new Date(at)
+  if (at.length <= 10 || Number.isNaN(when.getTime())) return at.slice(0, 10)
+  const two = (n: number) => String(n).padStart(2, "0")
+  return `${when.getFullYear()}-${two(when.getMonth() + 1)}-${two(when.getDate())}`
+}
+
 const ATTRIBUTE_KEYS = new Map(ATTRIBUTES.map((a) => [a.attribute, a.key]))
 
 /** The attributes listed on a network: no other network's size fact. */
@@ -544,7 +555,7 @@ export function toSummary(
             attribute,
             value: valueOf(statedFromClaim(c)),
             ...(c.valid_edtf ? { valid: c.valid_edtf } : {}),
-            ...(c.created_at ? { madeAt: c.created_at.slice(0, 10) } : {}),
+            ...(c.created_at ? { madeAt: localDay(c.created_at) } : {}),
             citations: c.citations.map((x) => toCitation(x)),
             proposals: index === 0 ? proposals : [],
           }))
@@ -590,7 +601,7 @@ export function toSummary(
         w
       ),
       proposedEnds: proposedEnds.get(id) ?? [],
-      ...(own.created_at ? { addedAt: own.created_at.slice(0, 10) } : {}),
+      ...(own.created_at ? { addedAt: localDay(own.created_at) } : {}),
       ...(own.traced_by ? { tracedBy: own.traced_by } : {}),
     }
   })
@@ -916,7 +927,7 @@ export function toDetail(
         ...(only?.id ? { id: only.id } : {}),
         attribute,
         ...(only?.valid ? { valid: only.valid } : {}),
-        ...(only?.createdAt ? { madeAt: only.createdAt.slice(0, 10) } : {}),
+        ...(only?.createdAt ? { madeAt: localDay(only.createdAt) } : {}),
         value,
         citations:
           value === null
@@ -1056,7 +1067,7 @@ function entryOf(
     value,
     state,
     ...(claim.valid_edtf ? { valid: claim.valid_edtf } : {}),
-    ...(claim.created_at ? { madeAt: claim.created_at.slice(0, 10) } : {}),
+    ...(claim.created_at ? { madeAt: localDay(claim.created_at) } : {}),
     ...(name && (!person || state === "proposed" || accept)
       ? { foundBy: name }
       : {}),

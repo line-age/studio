@@ -335,3 +335,52 @@ def test_a_fact_never_claimed_on_the_section_has_no_history(world):
     chat = Chat(world, answer(s01, "Nobody has set it."))
     out = chat.ask("Who set the owner?", [s01], press=False)
     assert [s["kind"] for s in out["answer"]["statements"]] == ["answer"]
+
+
+def test_a_proposal_a_person_corrected_tells_only_their_value():
+    widget = fact_history(
+        [
+            section(
+                claim(
+                    "c1",
+                    "Alder Gas Co.",
+                    "2026-11-01T10:00:00+00:00",
+                    status="rejected",
+                    kind="pipeline",
+                    name="cite@0.2",
+                    reviews=[review("correct", "2026-11-03T10:00:00+00:00", "c2")],
+                ),
+                claim("c2", "Birch Gas Co.", "2026-11-03T10:00:00+00:00"),
+            )
+        ],
+        "owner",
+    )
+    assert widget is not None
+    assert rows(widget) == [("A person", "set", "Birch Gas Co. · 1 source")]
+
+
+def test_a_value_accepted_then_withdrawn_is_told_both_times():
+    widget = fact_history(
+        [
+            section(
+                claim(
+                    "c1",
+                    "Alder Gas Co.",
+                    "2026-12-01T10:00:00+00:00",
+                    status="rejected",
+                    kind="pipeline",
+                    name="cite@0.2",
+                    reviews=[
+                        review("accept", "2026-12-02T10:00:00+00:00"),
+                        review("reject", "2026-12-10T10:00:00+00:00"),
+                    ],
+                )
+            )
+        ],
+        "owner",
+    )
+    assert widget is not None
+    assert rows(widget) == [
+        ("A person", "rejected", "Alder Gas Co."),
+        ("A person", "accepted", "Alder Gas Co. · found by cite, 1 Dec 2026"),
+    ]

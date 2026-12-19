@@ -567,3 +567,15 @@ def test_a_value_that_reads_as_code_s_own_group_is_quoted_and_kept_apart(world):
     keys = set(every["sets"])
     assert {'"Unknown"', '"Others"', "Unknown"} <= keys
     assert every["sets"]["Unknown"] != every["sets"]['"Unknown"']
+
+
+def test_a_timeline_of_a_fact_only_proposed_says_one_waits_for_review(world):
+    code = world["codes"]["s03"]  # only a proposal from a tool, for owner
+    said, widget, _, _ = shown(
+        world,
+        before=[("read_feature", {"feature_id": code})],
+        data="D1",
+        show_as=["timeline"],
+        group_by="owner",
+    )
+    assert widget is None and "one value waits for review in Details" in said

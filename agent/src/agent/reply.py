@@ -104,13 +104,15 @@ class Steps:
                 )
             self._sent()
 
-    def tool_ended(self, call_id: str, failed: bool = False) -> None:
+    def tool_ended(self, call_id: str, failed: bool = False, nothing: bool = False) -> None:
         with self._lock:
             mine = self._of(call_id)
             if mine is not None:
                 mine["done"] = True
                 if failed:
                     mine["failed"] = True
+                if nothing:
+                    mine["nothing"] = True
             self._sent()
 
     def reading(self) -> None:

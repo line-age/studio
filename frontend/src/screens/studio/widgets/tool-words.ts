@@ -137,7 +137,11 @@ export function runningWords(tool: ToolKey, progress?: string): string {
 }
 
 /** A finished tool's line: what it did, or that it could not and nothing changed. */
-export function finishedWords(tool: ToolKey, failed = false): string {
+export function finishedWords(
+  tool: ToolKey,
+  ending: "done" | "failed" | "nothing" = "done"
+): string {
   const { done, could } = TOOLS[tool]
-  return failed ? `Couldn't ${could}. Nothing was changed.` : done
+  if (ending === "failed") return `Couldn't ${could}. Nothing was changed.`
+  return ending === "nothing" ? `${done}: nothing found` : done
 }

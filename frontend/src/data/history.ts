@@ -5,8 +5,8 @@ import type { DetailLookup } from "./detail"
 import {
   BY_HAND_SOURCE,
   formatValid,
+  foundWords,
   MONTHS,
-  shortDay,
   valueWords,
 } from "./evidence"
 import { entriesOf } from "./facts"
@@ -249,9 +249,10 @@ function claimItem(
   const { at, timed } = accepted
     ? knownAt(entry)
     : { at: dayOf(entry.madeAt), timed: false }
-  const found = accepted
-    ? `Found by ${entry.foundBy}${entry.madeAt ? `, ${shortDay(entry.madeAt)}` : ""}`
-    : undefined
+  const found =
+    accepted && entry.foundBy
+      ? `Found by ${foundWords(entry.foundBy, entry.madeAt)}`
+      : undefined
   return {
     id: key,
     at,

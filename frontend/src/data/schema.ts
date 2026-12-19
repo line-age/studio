@@ -422,16 +422,27 @@ export function withDerivedRows<
         proposals: own?.proposals ?? [],
         ...(row.notice ? { notice: row.notice } : {}),
         fromPipeline: true,
-        entries: lineClaims.map((c) => ({
-          ...(c.id ? { id: c.id } : {}),
-          value: c.value,
-          state: "accepted" as const,
-          ...(c.valid ? { valid: c.valid } : {}),
-          ...(c.madeAt ? { madeAt: c.madeAt } : {}),
-          fromPipeline: line.id,
-          replaced: [],
-          citations: c.citations,
-        })),
+        entries: [
+          ...lineClaims.map((c) => ({
+            ...(c.id ? { id: c.id } : {}),
+            value: c.value,
+            state: "accepted" as const,
+            ...(c.valid ? { valid: c.valid } : {}),
+            ...(c.madeAt ? { madeAt: c.madeAt } : {}),
+            fromPipeline: line.id,
+            replaced: [],
+            citations: c.citations,
+          })),
+          // The section's own proposals stay its own, to be decided there.
+          ...(own?.proposals ?? []).map((p) => ({
+            ...(p.id ? { id: p.id } : {}),
+            value: p.value,
+            state: "proposed" as const,
+            ...(p.foundBy ? { foundBy: p.foundBy } : {}),
+            replaced: [],
+            citations: [p.citation],
+          })),
+        ],
       }
     }
     const base: Claim = own ?? {

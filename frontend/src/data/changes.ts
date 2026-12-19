@@ -310,13 +310,31 @@ export function applyChange(
                 : s
             ),
           }
-        : {
-            ...network,
-            pipelines: network.pipelines.map((p) =>
-              p.id === at.ownerId ? { ...p, claims: decide(p.claims) } : p
-            ),
-          }
+        : withPipelineClaims(network, at.ownerId, decide)
     }
+  }
+}
+
+/**
+ * A pipeline's own claims changed on the sample; its sections read their
+ * Owner and Operator from it again.
+ */
+function withPipelineClaims(
+  network: Network,
+  pipelineId: string,
+  change: (claims: Claim[]) => Claim[]
+): Network {
+  const pipelines = network.pipelines.map((p) =>
+    p.id === pipelineId ? { ...p, claims: change(p.claims) } : p
+  )
+  return {
+    ...network,
+    pipelines,
+    sections: network.sections.map((s) =>
+      s.pipelineId === pipelineId
+        ? withDerivedRows(s, pipelines, wordsOf(network))
+        : s
+    ),
   }
 }
 
@@ -341,6 +359,8 @@ function decideOn(
     (proposal.id !== undefined
       ? waiting.find((e) => e.id === proposal.id)
       : undefined) ?? waiting[index]
+  // Nothing in the entries matches: nothing is decided, rather than half.
+  if (!decided) return claim
   const proposals = claim.proposals.filter((_, i) => i !== index)
   if (verdict === "reject")
     return {
@@ -354,17 +374,21 @@ function decideOn(
       : e
   )
   const accepted = next.filter((e) => e.state === "accepted")
+  // A value of the section's own now: the pipeline's no longer stands for it.
+  const own = accepted.filter((e) => !e.fromPipeline)
+  const holding = own.length > 0 ? own : accepted
   const key = attributeStoreKey(claim.attribute) ?? claim.attribute
-  const stated = accepted.map((e) => ({ value: e.value, valid: e.valid }))
+  const stated = holding.map((e) => ({ value: e.value, valid: e.valid }))
   const pair = contradiction(key, stated)
   const rest = { ...claim }
   delete rest.notice
+  if (own.length > 0) delete rest.fromPipeline
   return {
     ...rest,
     value: shownValue(key, stated),
     citations: [...claim.citations, proposal.citation],
     proposals,
-    entries: next,
+    entries: own.length > 0 ? next.filter((e) => !e.fromPipeline) : next,
     ...(pair ? { notice: disagreeWords(pair, key) } : {}),
   }
 }

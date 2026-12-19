@@ -30,6 +30,7 @@ type Step = {
   plan?: boolean
   waiting?: boolean
   failed?: boolean
+  nothing?: boolean
 }
 
 const agent = vi.hoisted(() => ({
@@ -154,6 +155,15 @@ describe("the working line", () => {
     agent.liveSteps = [count()]
     const { log } = await open()
     expect(log.queryByRole("region", { name: "Plan" })).toBeNull()
+  })
+
+  it("says a tool that found nothing, after what it did", async () => {
+    agent.liveSteps = [
+      count({ done: true, nothing: true }),
+      { text: "Reading the result", done: false, phase: "reading" },
+    ]
+    const { log } = await open()
+    expect(log.getByText("Counted from store: nothing found")).toBeVisible()
   })
 
   it("says a tool that failed and that nothing was changed", async () => {

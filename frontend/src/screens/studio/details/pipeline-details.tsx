@@ -84,7 +84,9 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
       )
     }
     const meta = isOpen
-      ? `Hide · ${entries.length === 1 ? "1 claim" : `${entries.length} claims`}`
+      ? entries.length === 0
+        ? "Hide"
+        : `Hide · ${entries.length === 1 ? "1 claim" : `${entries.length} claims`}`
       : proposals > 0
         ? `${proposals} proposed`
         : value === null
@@ -120,15 +122,11 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
               pipeline
                 ? (entry, index) => (
                     <ProposalDecide
-                      at={{
-                        owner: "pipeline",
-                        ownerId: pipeline.id,
-                        attribute,
-                        index,
-                        ...(entry.id ? { id: entry.id } : {}),
-                      }}
-                      value={entry.value}
+                      owner="pipeline"
+                      ownerId={pipeline.id}
                       attribute={attribute}
+                      entry={entry}
+                      index={index}
                     />
                   )
                 : undefined

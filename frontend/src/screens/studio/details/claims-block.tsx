@@ -4,6 +4,7 @@ import {
   BY_HAND_SOURCE,
   citedCount,
   formatValid,
+  foundWords,
   roleWords,
   shortDay,
 } from "@/data/evidence"
@@ -22,6 +23,31 @@ function sourcesWords(entry: ClaimEntry): string {
   return n === 1 ? "1 source" : `${n} sources`
 }
 
+/**
+ * The reader's own day of a time store gives ("2026-12-18T23:49:00Z" read in
+ * Europe is 19 Dec), as History says it; a bare day stays that day.
+ */
+function localDay(at: string): string {
+  const when = new Date(at)
+  if (at.length <= 10 || Number.isNaN(when.getTime())) return shortDay(at)
+  const two = (n: number) => String(n).padStart(2, "0")
+  return shortDay(
+    `${when.getFullYear()}-${two(when.getMonth() + 1)}-${two(when.getDate())}`
+  )
+}
+
+/**
+ * Who accepted a found claim and when, then who found it (Figma `224:1508`,
+ * frame B): "Accepted by You, 19 Dec 2026. Found by cite, 3 Dec 2026."
+ */
+function acceptedWords(entry: ClaimEntry): string {
+  const who = entry.acceptedBy === "You" ? "you" : entry.acceptedBy
+  const by = `Accepted by ${who}${entry.acceptedAt ? `, ${localDay(entry.acceptedAt)}` : ""}.`
+  return entry.foundBy
+    ? `${by} Found by ${foundWords(entry.foundBy, entry.madeAt)}.`
+    : by
+}
+
 function stateOf(entry: ClaimEntry): "cited" | "proposed" | "by hand" {
   if (entry.state === "proposed") return "proposed"
   return citedCount(entry.citations) === 0 ? "by hand" : "cited"
@@ -30,7 +56,8 @@ function stateOf(entry: ClaimEntry): "cited" | "proposed" | "by hand" {
 /**
  * A fact's claims, opened in place under its row (Figma ClaimsBlock,
  * `8:549`). It folds at three levels: the row, each claim, each citation.
- * Accepted claims come before proposed ones; the first is open. Three
+ * Accepted claims come before proposed ones; the first waiting for a
+ * decision is open, else the first. Three
  * citations show, then "Show n more"; a citation's words show on its click,
  * one at a time. A proposed claim, open, says who found it and when, then
  * what `decide` gives it (Accept and Reject). `children` close the block:
@@ -56,7 +83,12 @@ export function ClaimsBlock({
   decide?: (entry: ClaimEntry, index: number) => ReactNode
   children?: ReactNode
 }) {
-  const [openClaim, setOpenClaim] = useState<number | null>(0)
+  // Open at first: the first claim waiting for a decision, so Accept and Reject
+  // are in view (Figma `224:1508`, frame A); else the first. Worked out while the
+  // person has not chosen, so claims read after opening count too.
+  const [chosen, setOpenClaim] = useState<number | null | "first">("first")
+  const waiting = entries.findIndex((e) => e.state === "proposed")
+  const openClaim = chosen === "first" ? (waiting === -1 ? 0 : waiting) : chosen
   const [openCitation, setOpenCitation] = useState<string | null>(null)
   const [showAll, setShowAll] = useState<ReadonlySet<number>>(new Set())
   return (
@@ -81,7 +113,9 @@ export function ClaimsBlock({
         )
         const shown = all ? citations : citations.slice(0, SHOWN)
         return (
-          <Fragment key={entry.id ?? i}>
+          // Keyed by the claim, not its place: one decided must not hand its
+          // buttons to the next.
+          <Fragment key={entry.id ?? `${entry.state}-${entry.value}`}>
             {i > 0 && <div className="h-px bg-border-subtle" />}
             <ClaimLine
               value={entry.value}
@@ -123,10 +157,14 @@ export function ClaimsBlock({
                 )}
               </ol>
             )}
+            {open && !proposed && entry.acceptedBy && (
+              <p className="pl-4.5 type-micro text-muted-foreground">
+                {acceptedWords(entry)}
+              </p>
+            )}
             {open && proposed && entry.foundBy && (
               <p className="pl-4.5 type-micro text-muted-foreground">
-                Found by {entry.foundBy}
-                {entry.madeAt ? `, ${shortDay(entry.madeAt)}` : ""}
+                Found by {foundWords(entry.foundBy, entry.madeAt)}
               </p>
             )}
             {open && proposed && decide?.(entry, proposal)}

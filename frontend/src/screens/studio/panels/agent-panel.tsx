@@ -19,7 +19,13 @@ import {
   sectionLabel,
   unionBounds,
 } from "@/data/derive"
-import { buildQuestion, refKey, refWords, type AgentRef } from "@/data/question"
+import {
+  buildQuestion,
+  refKey,
+  refWords,
+  type AgentRef,
+  type Looking,
+} from "@/data/question"
 import type { ThreadItem } from "@/data/schema"
 
 import { ensureDetails, useDetailLookup } from "@/data/detail-store"
@@ -34,9 +40,11 @@ import { AgentInbox } from "./agent-inbox"
 import { INBOX_SHOWN } from "./inbox-shown"
 import { AGENT_PLACEHOLDER } from "./agent-placeholder"
 import { AttachPicker } from "./attach-picker"
+import { AgentContextCard } from "./agent-context-card"
 import { SendWhenFree } from "./send-when-free"
 import { useRevealSection, useStudioData } from "../studio-data"
 import { lookingOf } from "../looking"
+import { mapViewNow, useMapViewChip, useNameMapView } from "../use-map-view"
 import { useStudio, type SentQuestion } from "../studio-store"
 import { useWords } from "../words-context"
 
@@ -54,6 +62,8 @@ interface Waiting {
   words: string
   attachments: ReturnType<typeof useStudio.getState>["agentAttachments"]
   refs: AgentRef[]
+  /** What the screen showed, and where the map was, when Send was pressed. */
+  view: Looking
 }
 
 /*
@@ -254,7 +264,31 @@ function PendingAttachments() {
         onRemove={detach}
         onRemoveRef={detachRef}
       />
+      <MapViewChip />
     </>
+  )
+}
+
+/**
+ * Where the map is, as a chip on the question being written (Figma
+ * `122:291`, "In the composer"): it goes with the next question unless taken
+ * off, and comes back for the one after. Nothing of the map is sent that is
+ * not shown here.
+ */
+function MapViewChip() {
+  useNameMapView()
+  const chip = useMapViewChip()
+  const leaveOut = useStudio((s) => s.leaveOutMapView)
+  if (!chip) return null
+  const { value, note } = chip
+  return (
+    <Chip
+      kind="selection"
+      onRemove={leaveOut}
+      removeLabel={`Do not send the map view, ${value.toLowerCase()}`}
+    >
+      <span title={`The map view, ${note}`}>{value}</span>
+    </Chip>
   )
 }
 
@@ -379,7 +413,10 @@ export function AgentPanel() {
   // A message sent while the Agent answers waits here, with what was attached,
   // and goes as soon as the Agent is free (plan 2026-11-24-001, B). One at a time.
   const [waiting, setWaiting] = useState<Waiting | null>(null)
-  const sendNow = (agent: Agent, { words, attachments, refs }: Waiting) => {
+  const sendNow = (
+    agent: Agent,
+    { words, attachments, refs, view }: Waiting
+  ) => {
     // A claim, a source or a proposal goes by its id: the sections they are on
     // are read first, if they are not yet.
     const sectionIds = [
@@ -402,8 +439,7 @@ export function AgentPanel() {
           network,
           details,
         }),
-        // What the screen shows, in counts and words: so "these" has a meaning.
-        view: lookingOf(useStudio.getState(), network, size),
+        view,
       }
       // If it never gets an answer, the words and what was attached come back
       // to the box.
@@ -437,6 +473,7 @@ export function AgentPanel() {
       {held === "down" && fromStore && !agent && (
         <DoneLine sentence="The Agent is not running. Your message waits here." />
       )}
+      <AgentContextCard />
       <Composer
         placeholder={AGENT_PLACEHOLDER}
         attachments={<PendingAttachments />}
@@ -458,6 +495,14 @@ export function AgentPanel() {
           const s = useStudio.getState()
           const attachments = s.agentAttachments
           const refs = s.agentRefs
+          // What the screen shows, in counts and words: so "these" has a
+          // meaning; and where the map is, unless its chip was taken off: so
+          // "here" has one. Read on Send, also for a message that waits.
+          const map_view = mapViewNow()
+          const view: Looking = {
+            ...lookingOf(s, network, size),
+            ...(map_view ? { map_view } : {}),
+          }
           if (agent) {
             if (agent.working) {
               // One message waits at a time; a second stays in the box.
@@ -465,12 +510,12 @@ export function AgentPanel() {
                 setHeld("working")
                 return false
               }
-              setWaiting({ words, attachments, refs })
+              setWaiting({ words, attachments, refs, view })
               s.clearAgentDraft()
               return
             }
             setHeld(null)
-            sendNow(agent, { words, attachments, refs })
+            sendNow(agent, { words, attachments, refs, view })
             s.clearAgentDraft()
             return
           }

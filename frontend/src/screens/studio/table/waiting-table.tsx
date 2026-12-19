@@ -1,18 +1,22 @@
 import { useEffect, useMemo } from "react"
 
-import { Icon } from "@/components/icons/icon"
-import { IconButton } from "@/components/icon-button"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { requestDetails, useDetailLookup } from "@/data/detail-store"
-import { shortDay } from "@/data/evidence"
+import {
+  requestDetails,
+  useDetailLookup,
+  useDetails,
+} from "@/data/detail-store"
 import type { Section } from "@/data/schema"
 
+import { WAITING_FOR_REVIEW } from "../filters"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { Cell, Filler } from "./cell"
 import { FilterButton } from "./filter-button"
 import { HeadCell } from "./head-cell"
 import { TableBar } from "./table-bar"
+import { CloseTable, TableFrame } from "./table-frame"
 import { useShownSections } from "./use-shown-sections"
 import { waitingRows } from "./waiting-rows"
 
@@ -37,6 +41,7 @@ export function WaitingTable({ onClose }: { onClose: () => void }) {
   const { sectionById } = useStudioData()
   const { shown } = useShownSections()
   const details = useDetailLookup()
+  const entries = useDetails((s) => s.entries)
   const openCitation = useStudio((s) => s.openCitation)
   const takeOff = useStudio((s) => s.takeOff)
   const sections = useMemo(
@@ -48,124 +53,111 @@ export function WaitingTable({ onClose }: { onClose: () => void }) {
     [shown, sectionById]
   )
   // On store's data the proposals are in each section's detail.
-  useEffect(() => {
-    requestDetails(
+  const toRead = useMemo(
+    () =>
       sections
         .filter((s) => !s.claims && s.values.some((v) => v.proposals > 0))
-        .map((s) => s.id)
-    )
-  }, [sections])
-  const rows = useMemo(
-    () => waitingRows(sections, details),
-    [sections, details]
+        .map((s) => s.id),
+    [sections]
   )
+  useEffect(() => {
+    requestDetails(toRead)
+  }, [toRead])
+  const rows = useMemo(
+    () =>
+      waitingRows(
+        sections,
+        details,
+        (id) => entries[id]?.status === "failed" && !entries[id]?.detail
+      ),
+    [sections, details, entries]
+  )
+  const pending = (cells: number) =>
+    Array.from({ length: cells }, (_, i) => (
+      <Cell key={i} value="">
+        <Skeleton aria-label="Reading the proposal" className="mx-2 h-3 w-20" />
+      </Cell>
+    ))
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <TableBar
         title="Claims waiting"
         shown={rows.length}
-        chosen="Waiting for review"
+        chosen={WAITING_FOR_REVIEW}
         removeLabel="Show every section, not only those waiting for review"
         onRemoveChosen={() => takeOff("needs-decision")}
       >
         <FilterButton />
-        <IconButton
-          label="Close the table"
-          onClick={onClose}
-          className="size-6"
-        >
-          <Icon name="close" className="size-4" />
-        </IconButton>
+        <CloseTable onClose={onClose} />
       </TableBar>
-      <div className="min-h-0 flex-1 overflow-auto">
-        <table
-          aria-label="Claims waiting for review"
-          className="table-fixed border-separate border-spacing-0"
-          style={{
-            width: `max(100%, ${32 + COLUMNS.reduce((n, c) => n + c.width, 0)}px)`,
-          }}
-        >
-          <colgroup>
-            <col style={{ width: 32 }} />
-            {COLUMNS.map((c) => (
-              <col key={c.id} style={{ width: c.width }} />
-            ))}
-            <col />
-          </colgroup>
-          <thead className="sticky top-0 z-10">
-            <tr>
-              <th
-                scope="col"
-                className="h-table-head w-8 border-r border-b border-border-subtle bg-band p-0"
-              >
-                <span className="sr-only">Row</span>
-              </th>
-              {COLUMNS.map((c) => (
-                <HeadCell
-                  key={c.id}
-                  label={c.label}
-                  type="text"
-                  width={c.width}
-                  name={c.id === "section"}
-                />
-              ))}
-              <Filler head />
+      <TableFrame
+        label="Claims waiting for review"
+        columns={COLUMNS}
+        head={COLUMNS.map((c) => (
+          <HeadCell
+            key={c.id}
+            label={c.label}
+            type="text"
+            width={c.width}
+            name={c.id === "section"}
+          />
+        ))}
+      >
+        {rows.length === 0 ? (
+          <tr>
+            <td colSpan={COLUMNS.length + 2} className="p-0">
+              <p className="py-8 text-center type-body-strong text-strong-foreground">
+                Nothing waiting for review.
+              </p>
+            </td>
+          </tr>
+        ) : (
+          rows.map((row, i) => (
+            <tr key={row.key}>
+              <Cell kind="index" value={String(i + 1)} />
+              <Cell
+                kind="name"
+                value={row.section}
+                label={`Read ${row.attribute} of ${row.section} in Details`}
+                onClick={() => openCitation(row.sectionId, row.attribute)}
+              />
+              <Cell value={row.attribute} />
+              <Cell value={row.now} />
+              {row.failed ? (
+                <Cell value="">
+                  <span className="flex items-center gap-1.5 px-2">
+                    <span className="type-label text-muted-foreground">
+                      Could not read it.
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      onClick={() =>
+                        requestDetails([row.sectionId], { again: true })
+                      }
+                    >
+                      Try again
+                    </Button>
+                  </span>
+                </Cell>
+              ) : row.proposed === null ? (
+                pending(1)
+              ) : (
+                <Cell value={row.proposed} proposals={1} />
+              )}
+              {row.proposed === null ? (
+                pending(2)
+              ) : (
+                <>
+                  <Cell value={row.source ?? "No source given"} />
+                  <Cell value={row.found ?? "Not recorded"} />
+                </>
+              )}
+              <Filler />
             </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={COLUMNS.length + 2} className="p-0">
-                  <p className="py-8 text-center type-body-strong text-strong-foreground">
-                    Nothing waiting for review.
-                  </p>
-                </td>
-              </tr>
-            ) : (
-              rows.map((row, i) => (
-                <tr key={row.key}>
-                  <Cell kind="index" value={String(i + 1)} />
-                  <Cell
-                    kind="name"
-                    value={row.section}
-                    label={`Read ${row.attribute} of ${row.section} in Details`}
-                    onClick={() => openCitation(row.sectionId, row.attribute)}
-                  />
-                  <Cell value={row.attribute} />
-                  <Cell value={row.now} />
-                  {row.proposed === null ? (
-                    <>
-                      {["proposed", "source", "found"].map((id) => (
-                        <Cell key={id} value="">
-                          <Skeleton
-                            aria-label="Reading the proposal"
-                            className="mx-2 h-3 w-20"
-                          />
-                        </Cell>
-                      ))}
-                    </>
-                  ) : (
-                    <>
-                      <Cell value={row.proposed} proposals={1} />
-                      <Cell value={row.source ?? "No source given"} />
-                      <Cell
-                        value={
-                          row.foundBy === null
-                            ? "Not recorded"
-                            : row.madeAt
-                              ? `${row.foundBy}, ${shortDay(row.madeAt)}`
-                              : row.foundBy
-                        }
-                      />
-                    </>
-                  )}
-                  <Filler />
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+          ))
+        )}
+      </TableFrame>
     </div>
   )
 }

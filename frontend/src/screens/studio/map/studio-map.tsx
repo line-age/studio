@@ -46,6 +46,8 @@ import {
   type SectionFeature,
 } from "./section-features"
 import { AgentBar } from "./selection-bar"
+import { PickForAgentBar } from "./pick-for-agent-bar"
+import { useQuestionSectionCount } from "../add-to-agent"
 import { ToolBar } from "./tool-bar"
 import { ZoomControl } from "./zoom-control"
 
@@ -147,6 +149,25 @@ export function StudioMap({ token }: { token: string }) {
   // until it is put away (see AgentBar).
   const barShown = useStudio(agentBarShown)
   const dismissAgentBar = useStudio((s) => s.dismissAgentBar)
+  const agentPicking = useStudio((s) => s.agentPicking)
+  const pickForAgent = useStudio((s) => s.pickForAgent)
+  const onQuestion = useQuestionSectionCount()
+  const attachments = useStudio((s) => s.agentAttachments)
+  // While picking, the sections on the question wear the pointed halo, so a
+  // person sees what a click has put on it.
+  const pickedIds = useMemo(
+    () =>
+      agentPicking
+        ? attachments.flatMap((a) =>
+            a.sectionIds === "all"
+              ? (everySection
+                  .find((r) => r.id === a.pipelineId)
+                  ?.sections.map((s) => s.id) ?? [])
+              : [...a.sectionIds]
+          )
+        : [],
+    [agentPicking, attachments, everySection]
+  )
   // A click can follow the release that ends a loop; it must not select.
   const skipClick = useRef(false)
   const setView = useStudio((s) => s.setView)
@@ -429,7 +450,9 @@ export function StudioMap({ token }: { token: string }) {
         event.preventDefault()
         setMeasure((m) => (m ? endMeasure(m) : m))
       } else if (event.key === "Escape") {
+        const s = useStudio.getState()
         if (loopRef.current) cancelLoop()
+        else if (s.agentPicking) s.setAgentPicking(false)
         else if (searching) setSearching(false)
         else if (measureOn) setMeasure(null)
         else if (barShown) dismissAgentBar()
@@ -461,7 +484,21 @@ export function StudioMap({ token }: { token: string }) {
       setMeasure(addPoint(measure, [event.lngLat.lng, event.lngLat.lat]))
       return
     }
-    if (skipClick.current || tool === "lasso") return
+    if (skipClick.current) return
+    // Picking for the question: a section goes on it or comes off; the
+    // selection stays as it was, whatever tool is in hand.
+    if (agentPicking) {
+      const row = id
+        ? everySection.find((r) => r.sections.some((s) => s.id === id))
+        : undefined
+      if (id && row)
+        pickForAgent(id, {
+          id: row.id,
+          sectionIds: row.sections.map((s) => s.id),
+        })
+      return
+    }
+    if (tool === "lasso") return
     // A click selects one section, marks it blue and opens it in Details in
     // the right panel, open or not (the owner, 2026-12-13: the section card
     // is not used for now). With Shift (or Cmd, Ctrl off a Mac) held it adds
@@ -578,7 +615,8 @@ export function StudioMap({ token }: { token: string }) {
           style={{ width: "100%", height: "100%" }}
         >
           <Source id="sections" type="geojson" data={lines}>
-            {/* A line pointed at, here or in a panel: a wide pale halo. */}
+            {/* A line pointed at, here or in a panel, or picked for the
+                question: a wide pale halo. */}
             <Layer
               id="sections-pointed"
               type="line"
@@ -587,7 +625,12 @@ export function StudioMap({ token }: { token: string }) {
                 ["get", "id"],
                 [
                   "literal",
-                  [...(pointedIds ?? []), pointedId ?? "", hoveredId ?? ""],
+                  [
+                    ...(pointedIds ?? []),
+                    ...pickedIds,
+                    pointedId ?? "",
+                    hoveredId ?? "",
+                  ],
                 ],
               ]}
               layout={{ "line-cap": "round", "line-join": "round" }}
@@ -768,7 +811,7 @@ export function StudioMap({ token }: { token: string }) {
         </svg>
       )}
 
-      <AgentBar />
+      {agentPicking ? <PickForAgentBar count={onQuestion} /> : <AgentBar />}
 
       {/* Every control on the map shares one size system and one inset
           (`map-control.ts`): 12 from the sides. The tiles stand at the top

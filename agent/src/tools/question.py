@@ -1,6 +1,9 @@
 """What one question owns while its tools run, passed to the loop on each run."""
 
 import threading
+from collections.abc import Generator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -28,6 +31,23 @@ class DataSet:
     drawn: list[str] = field(default_factory=lambda: list[str]())
     # Store's list of sections was cut off when it was read: there may be more.
     cut: bool = False
+
+
+# The sets kept by the tool call running in this thread, while the step reporting
+# watches it (`kept_by_this_call`). Parallel tool calls each run in their own thread, so
+# each sees only its own.
+_this_call: ContextVar[list[DataSet] | None] = ContextVar("_this_call", default=None)
+
+
+@contextmanager
+def kept_by_this_call() -> Generator[list[DataSet]]:
+    """Collects the sets the tool call running inside it keeps, and only those."""
+    mine: list[DataSet] = []
+    token = _this_call.set(mine)
+    try:
+        yield mine
+    finally:
+        _this_call.reset(token)
 
 
 @dataclass
@@ -58,10 +78,14 @@ class QuestionContext:
     data: dict[str, DataSet] = field(default_factory=dict)
 
     def keep(self, data: DataSet) -> str:
-        """Keep a set for `show` and give it its handle."""
+        """Keep a set for `show` and give it its handle; the tool call running now
+        is told it kept it (`kept_by_this_call`)."""
         handle = self.handles.data()
         with self.lock:
             self.data[handle] = data
+        mine = _this_call.get()
+        if mine is not None:
+            mine.append(data)
         return handle
 
     def sections(self, network: str | None, summary: bool) -> Listing:

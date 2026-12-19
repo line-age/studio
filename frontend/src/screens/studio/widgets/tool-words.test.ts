@@ -42,8 +42,12 @@ describe("a finished tool's line", () => {
   })
 
   it("says what it could not do, and that nothing was changed", () => {
-    expect(finishedWords("places", true)).toBe(
+    expect(finishedWords("places", "failed")).toBe(
       "Couldn't read the places along the line. Nothing was changed."
     )
+  })
+
+  it("says it found nothing, after what it did", () => {
+    expect(finishedWords("store", "nothing")).toBe("Read store: nothing found")
   })
 })

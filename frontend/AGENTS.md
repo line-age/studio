@@ -45,6 +45,17 @@
 >   `panels/use-decision.ts`). Accept adds it beside the other values, never in their
 >   place; the warning mark says when two cannot both hold. No Undo. A typed value is
 >   accepted at once, as before.
+> - What goes with a question (plan `2026-12-14-003`, C12; Figma `122:291`): what is
+>   attached, and where the map is as a chip ("Around Tulsa", `use-map-view.ts`,
+>   Mapbox reverse geocoding; "This part of the map" without a token), sent as the
+>   view's `map_view`, beside the question so an older Agent answers as before, unless
+>   taken off; it comes back for the next question. While a
+>   section is attached, or sections are being picked, the "Context for this chat" card
+>   stands above the message box (`panels/agent-context-card.tsx`): each thing with its
+>   ×, Pick on the map and Clear. Picking (`agentPicking`): a click on a section puts it
+>   on the question or takes it off and selects nothing; the pick bar stands where the
+>   selection bar does (`map/pick-for-agent-bar.tsx`); Done or Esc ends it. No editions
+>   (the owner, 2026-12-18).
 > - "Waiting for review" (the filter once called Proposals waiting, `needsDecisionOnly`)
 >   keeps sections with a claim of their own waiting (`claimWaiting`); a proposed link
 >   alone does not pass. While it is on the table is one row per claim waiting
@@ -832,7 +843,8 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   does a set the chat was only asked about, beside "Select these n".
   Colouring from the chat (R18, KTD9; `panels/agent-colour.tsx`): "colour the map by
   owner" or "colour the Alder pipeline red" sets `chatColour` in the store, for this
-  person only, through `chatView` (Undo puts it back). Every rule is in
+  person only, through `chatView` (Undo puts it back). It is kept in this browser per network
+  (`studio.chat-colour`) and comes back after a reload; its Undo does not. Every rule is in
   `chat-colours.ts`: up to six groups get the map's six line colours (Figma
   `121:105`; `PALETTE` in `map/pipeline-style.ts`, not tokens yet); past six, the
   five largest and the rest as one "n more owners" row in the sixth; Unknown keeps

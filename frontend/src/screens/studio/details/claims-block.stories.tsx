@@ -48,10 +48,14 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Accepted first and open; three citations, then "Show 2 more". */
+/**
+ * Accepted first, the proposed one open (it waits for a decision); the
+ * accepted one opened shows three citations, then "Show 2 more".
+ */
 export const TwoClaims: Story = {
   name: "Two claims",
   play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^16 in/ }))
     await expect(canvas.getAllByRole("listitem")).toHaveLength(4)
     await userEvent.click(canvas.getByRole("button", { name: "Show 2 more" }))
     await expect(canvas.getAllByRole("listitem")).toHaveLength(5)
@@ -62,6 +66,7 @@ export const TwoClaims: Story = {
 export const QuoteOpen: Story = {
   name: "Quote open",
   play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^16 in/ }))
     await userEvent.click(canvas.getByRole("button", { name: /1931/ }))
     await expect(canvas.getByText(/1th notice/)).toBeVisible()
     await userEvent.click(canvas.getByRole("button", { name: /1932/ }))
@@ -89,15 +94,36 @@ export const ProposalOpen: Story = {
       </div>
     )),
   },
-  play: async ({ args, canvas, userEvent }) => {
-    await expect(canvas.queryByRole("button", { name: "Accept" })).toBeNull()
-    await userEvent.click(canvas.getByRole("button", { name: /18 in/ }))
+  play: async ({ args, canvas }) => {
+    // It waits for a decision, so it is the one open.
     await expect(
       canvas.getByText("Found by example-cite, 3 Dec 2026")
     ).toBeVisible()
     await expect(canvas.getByRole("button", { name: "Accept" })).toBeVisible()
     await expect(canvas.getByText("18 in is proposal 0")).toBeInTheDocument()
     await expect(args.decide).toHaveBeenCalled()
+  },
+}
+
+/** A found claim a person accepted: who accepted it and when, then who found it. */
+export const AcceptedFind: Story = {
+  name: "Accepted find",
+  args: {
+    entries: [
+      {
+        ...proposed,
+        state: "accepted",
+        acceptedBy: "You",
+        acceptedAt: "2026-12-18T12:02:00Z",
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(
+        "Accepted by you, 18 Dec 2026. Found by example-cite, 3 Dec 2026."
+      )
+    ).toBeVisible()
   },
 }
 

@@ -43,7 +43,7 @@ export type SeriesColour = z.infer<typeof seriesColour>
  * A line's colour on the map: a series colour, a set's state colour, or one
  * of the map's six line colours a group by a fact takes (Figma `121:105`).
  */
-const lineColour = z.enum([
+export const lineColour = z.enum([
   ...seriesColour.options,
   "red",
   "green",

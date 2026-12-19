@@ -5,7 +5,7 @@ on both sides so the service and Studio cannot drift apart.
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.answer.widgets import WidgetSpec
 from src.clients.screen_commands import FilterKey
@@ -147,6 +147,29 @@ class Action(_Strict):
 NETWORKS = ("gas", "oil", "refined", "electric", "road", "water")
 
 
+class MapView(_Strict):
+    """Where the map is, when the question went with it (Figma `122:291`): the place
+    Mapbox names at its centre and how wide it is, so "here" has a meaning. Sent only
+    while its chip is on the question."""
+
+    # The town or city at the map's centre, by Mapbox's geocoder; None when none. Capped:
+    # it is the geocoder's text, and it reaches the model's prompt.
+    place: str | None = Field(default=None, max_length=80)
+    # How wide the map shows, in km, rounded.
+    across_km: int = Field(ge=1)
+    # West, south, east, north, in degrees.
+    bounds: list[float] = Field(min_length=4, max_length=4)
+
+    @field_validator("bounds")
+    @classmethod
+    def _in_order(cls, bounds: list[float]) -> list[float]:
+        """West to east and south to north, on the globe: a view Studio's map can draw."""
+        west, south, east, north = bounds
+        if not (-180 <= west <= east <= 180 and -90 <= south <= north <= 90):
+            raise ValueError("bounds are west, south, east, north, in order, in degrees")
+        return bounds
+
+
 class Looking(_Strict):
     """What the screen shows when the question is asked, as counts and words, never ids:
     the Agent says what it is told here and reads no section from it."""
@@ -168,6 +191,8 @@ class Looking(_Strict):
     filters: list[str] = Field(default_factory=list)
     # What is typed in the search box.
     query: str | None = None
+    # Where the map is, when the person left its chip on the question.
+    map_view: MapView | None = None
 
 
 class Question(_Strict):

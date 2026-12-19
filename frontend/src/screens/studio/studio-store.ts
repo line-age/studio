@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { z } from "zod"
 
-import type { LineColour } from "@/data/agent/widget-spec"
+import { lineColour, type LineColour } from "@/data/agent/widget-spec"
 import type { Bounds, FilterRow, ProposedEndKind, Scope } from "@/data/derive"
 import {
   refKey,
@@ -408,6 +408,30 @@ export interface StudioState {
   sendQuestion: (sent: SentQuestion) => void
   /** Empty the composer after a question went to the Agent service. */
   clearAgentDraft: () => void
+  /**
+   * The person took the map view's chip off the question being written; it
+   * comes back with the next one (plan 003, C12).
+   */
+  mapViewOff: boolean
+  leaveOutMapView: () => void
+  /**
+   * Pick on the map (Figma `122:291`): while on, a click on a section adds it
+   * to the question being written, or takes it off, and selects nothing.
+   */
+  agentPicking: boolean
+  setAgentPicking: (on: boolean) => void
+  /**
+   * Adds one section to the question, or takes it off: `group` is its row, by
+   * id and sections, so one can come off a whole pipeline.
+   */
+  pickForAgent: (
+    sectionId: string,
+    group: { id: string; sectionIds: readonly string[] }
+  ) => void
+  /** Takes every section and thing off the question being written. */
+  detachAllFromAgent: () => void
+  /** Takes everything off the question being written, the map view too, and ends picking. */
+  clearAgentContext: () => void
   /** Open a change's modal, or close it (null). */
   edit: (editing: Editing | null) => void
   /** Open one fact of a section in place in Details, showing that section. */
@@ -476,31 +500,93 @@ const LAYERS_KEY = "studio.map-key"
 /** Where this browser keeps the pipelines hidden on the map, by network. */
 export const HIDDEN_KEY = "studio.map-hidden"
 
-/** By network, the ids of the pipelines hidden. */
-const HIDDEN_HELD = z.record(z.string(), z.array(z.string()))
-
-/** The pipelines this browser last hid in a network. */
-export function readHidden(network: string): ReadonlySet<string> {
-  try {
-    const held = HIDDEN_HELD.safeParse(
-      JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "{}")
-    )
-    return new Set(held.success ? (held.data[network] ?? []) : [])
-  } catch {
-    return new Set()
+/**
+ * One thing this browser keeps per network under `key`: each network's entry
+ * read on its own, so a bad one loses only that network's (a blocked or full
+ * storage keeps it for this visit only).
+ */
+function perNetwork<T>(key: string, schema: z.ZodType<T>) {
+  const record = z.record(z.string(), z.unknown())
+  const all = (): Record<string, unknown> => {
+    try {
+      const held = record.safeParse(
+        JSON.parse(localStorage.getItem(key) ?? "{}")
+      )
+      return held.success ? held.data : {}
+    } catch {
+      return {}
+    }
+  }
+  return {
+    read(network: string): T | undefined {
+      const entry = schema.safeParse(all()[network])
+      return entry.success ? entry.data : undefined
+    },
+    write(network: string, value: T | undefined) {
+      const held = all()
+      if (value === undefined) delete held[network]
+      else held[network] = value
+      try {
+        localStorage.setItem(key, JSON.stringify(held))
+      } catch {
+        // Storage blocked or full: kept for this visit only.
+      }
+    },
   }
 }
 
+/** By network, the ids of the pipelines hidden. */
+const hiddenHeld = perNetwork(HIDDEN_KEY, z.array(z.string()))
+
+/** The pipelines this browser last hid in a network. */
+export function readHidden(network: string): ReadonlySet<string> {
+  return new Set(hiddenHeld.read(network) ?? [])
+}
+
 function writeHidden(network: string, hidden: ReadonlySet<string>) {
-  try {
-    const held = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "{}")
-    localStorage.setItem(
-      HIDDEN_KEY,
-      JSON.stringify({ ...held, [network]: [...hidden] })
-    )
-  } catch {
-    // Storage blocked or full: hidden holds for this visit only.
-  }
+  hiddenHeld.write(network, [...hidden])
+}
+
+/** Where this browser keeps how the chat coloured the map, by network. */
+export const COLOUR_KEY = "studio.chat-colour"
+
+/** A colouring as kept: a set's sections as a list. */
+const colourHeld = perNetwork(
+  COLOUR_KEY,
+  z.union([
+    z.object({
+      kind: z.literal("by"),
+      fact: z.string(),
+      labels: z.boolean().optional(),
+    }),
+    z.object({
+      kind: z.literal("set"),
+      sectionIds: z.array(z.string()),
+      label: z.string(),
+      colour: lineColour,
+      fade: z.boolean(),
+    }),
+  ])
+)
+
+/** How the chat last coloured the map in a network, in this browser; null for none. */
+export function readColour(network: string): ChatColour | null {
+  const colour = colourHeld.read(network)
+  if (!colour) return null
+  return colour.kind === "set"
+    ? { ...colour, sectionIds: new Set(colour.sectionIds) }
+    : colour
+}
+
+function writeColour(network: string, colour: ChatColour | null) {
+  colourHeld.write(
+    network,
+    colour === null
+      ? undefined
+      : colour.kind === "set"
+        ? { ...colour, sectionIds: [...colour.sectionIds] }
+        : colour
+  )
 }
 
 /** The two switches as this browser last left them. */
@@ -552,7 +638,7 @@ export const useStudio = create<StudioState>((set) => ({
   // Kept in this browser per network, as a pipeline's colour is (the
   // owner, 2026-12-13).
   hiddenPipelines: readHidden(openingNetwork()),
-  chatColour: null,
+  chatColour: readColour(openingNetwork()),
   selectedPipelineId: null,
   selection: new Set(),
   agentBarDismissed: null,
@@ -585,6 +671,7 @@ export const useStudio = create<StudioState>((set) => ({
       tool: s.tool,
       tableOpen: s.tableOpen,
       hiddenPipelines: readHidden(networkKey),
+      chatColour: readColour(networkKey),
       networkKey,
     })),
   setStatus: (status) =>
@@ -836,9 +923,51 @@ export const useStudio = create<StudioState>((set) => ({
       agentAttachments: [],
       agentRefs: [],
       agentDraft: null,
+      mapViewOff: false,
     })),
   clearAgentDraft: () =>
-    set({ agentAttachments: [], agentRefs: [], agentDraft: null }),
+    set({
+      agentAttachments: [],
+      agentRefs: [],
+      agentDraft: null,
+      mapViewOff: false,
+    }),
+  mapViewOff: false,
+  leaveOutMapView: () => set({ mapViewOff: true }),
+  agentPicking: false,
+  setAgentPicking: (agentPicking) => set({ agentPicking }),
+  pickForAgent: (sectionId, group) =>
+    set((s) => {
+      const groupId = group.id
+      const had = s.agentAttachments.find((a) => a.pipelineId === groupId)
+      // A whole pipeline on the question: a click takes that one section off.
+      const ids = had?.sectionIds === "all" ? group.sectionIds : had?.sectionIds
+      if (ids?.includes(sectionId)) {
+        const left = ids.filter((id) => id !== sectionId)
+        return {
+          agentAttachments: s.agentAttachments.flatMap((a) =>
+            a.pipelineId !== groupId
+              ? [a]
+              : left.length > 0
+                ? [{ pipelineId: groupId, sectionIds: left }]
+                : []
+          ),
+        }
+      }
+      return {
+        agentAttachments: mergeAttachments(s.agentAttachments, [
+          { pipelineId: groupId, sectionIds: [sectionId] },
+        ]),
+      }
+    }),
+  detachAllFromAgent: () => set({ agentAttachments: [], agentRefs: [] }),
+  clearAgentContext: () =>
+    set({
+      agentAttachments: [],
+      agentRefs: [],
+      mapViewOff: true,
+      agentPicking: false,
+    }),
   edit: (editing) => set({ editing }),
   detachFromAgent: (pipelineId) =>
     set((s) => ({
@@ -864,6 +993,12 @@ useStudio.subscribe((now, before) => {
     now.networkKey === before.networkKey
   )
     writeHidden(now.networkKey, now.hiddenPipelines)
+  // And how the chat coloured the map, kept across a reload (plan 003, C11b).
+  if (
+    now.chatColour !== before.chatColour &&
+    now.networkKey === before.networkKey
+  )
+    writeColour(now.networkKey, now.chatColour)
 })
 
 /** Zoom and centre change on every frame of a pan, so they get their own store. */

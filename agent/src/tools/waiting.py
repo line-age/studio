@@ -1,0 +1,105 @@
+"""The claims waiting for review, one by one (plan 2026-12-18-001, review F6): what Studio's
+table lists while "Waiting for review" is on, for the Agent to say."""
+
+import json
+from typing import Any
+
+from langchain.tools import ToolRuntime
+from langchain_core.tools import tool
+
+from src.answer.render import feature_name
+from src.clients.store_client import objects_in
+from src.json_types import Json
+from src.tools.handles import Handles
+from src.tools.question import QuestionContext
+from src.worked_out import context, facts, network
+
+# The most sections read for one answer, and the most rows shown; the rest are counted.
+SECTIONS = 40
+ROWS = 20
+PERSON = "a person"
+
+
+def _found_by(claim: Json) -> str:
+    """Who proposed it: a tool by its name, a person never by theirs."""
+    if claim.get("asserted_by_kind") != "pipeline":
+        return PERSON
+    return str(claim.get("asserted_by_name") or "a tool").split("@")[0]
+
+
+def _value(key: str, claim: Json) -> str | None:
+    said = facts.stated(key, claim)
+    return said.value if said else None
+
+
+def rows_of(features: list[Json], handles: Handles) -> list[Json]:
+    """Every candidate claim of these sections, oldest first, with what holds now."""
+    rows: list[Json] = []
+    for feature in features:
+        claims = objects_in(feature, "claims")
+        for claim in claims:
+            key = str(claim.get("attribute_key") or "")
+            proposed = _value(key, claim)
+            # As Studio's table lists them: a cited candidate with a value.
+            if (
+                claim.get("status") != "candidate"
+                or proposed is None
+                or not objects_in(claim, "citations")
+            ):
+                continue
+            accepted = [
+                s
+                for c in claims
+                if c.get("attribute_key") == key
+                and c.get("status") == "accepted"
+                and (s := facts.stated(key, c)) is not None
+            ]
+            held = facts.holding(key, accepted)
+            cited = objects_in(claim, "citations")
+            source: Json = cited[0] if cited else {}
+            rows.append(
+                {
+                    "claim": handles.of(claim["id"]),
+                    "section": feature_name(feature),
+                    "fact": key,
+                    "now": ", ".join(s.value for s in held) if held else "Unknown",
+                    "proposed": proposed,
+                    "source": ", ".join(
+                        str(source[k]) for k in ("source_title", "locator") if source.get(k)
+                    )
+                    or None,
+                    "found_by": _found_by(claim),
+                    "made": str(claim.get("created_at") or "")[:10] or None,
+                }
+            )
+    return sorted(rows, key=lambda r: r["made"] or "\uffff")
+
+
+@tool(response_format="content_and_artifact")
+def waiting_claims(
+    runtime: ToolRuntime[QuestionContext, Any], data: str | None = None
+) -> tuple[str, Json]:
+    """The claims waiting for review, one row each, oldest first: the section, the fact,
+    what holds now, the value proposed, its source and who found it, with the claim's
+    handle (C1) for your refs. Of the sections of `data` (a D handle another tool gave),
+    or of the whole network without it. A person decides each, with Accept or Reject on
+    the claim in Details; you never do. Say how many wait and name the first few."""
+    question = runtime.context
+    if data is not None:
+        kept = question.data.get(data)
+        if kept is None or kept.kind != "sections":
+            return f"{data} is not a set of sections a tool gave in this question.", {}
+        ids = kept.ids
+    else:
+        listing = question.sections(question.network, True)
+        ids = [s.id for s in network.sections_of(listing.rows) if s.waiting]
+    read = context.read_many(question.store, ids[:SECTIONS])
+    features = [read[i] for i in ids[:SECTIONS] if i in read]
+    rows = rows_of(features, question.handles)
+    view: Json = {
+        "waiting": len(rows),
+        "claims": rows[:ROWS],
+        **({"more_claims_not_listed": len(rows) - ROWS} if len(rows) > ROWS else {}),
+        **({"sections_not_read": len(ids) - SECTIONS} if len(ids) > SECTIONS else {}),
+    }
+    return json.dumps(view, ensure_ascii=False), {"features": features}

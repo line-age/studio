@@ -1,6 +1,7 @@
 """Who changed one fact of a section (Figma `128:429`, "Data activity"): what became known
-of it, newest first, then what holds now. A proposal and a value ruled out are not in it:
-they wait, or were never known (plan 2026-12-18-001, R4). Drawn by code from the
+of it, and a known value withdrawn, newest first, then what holds now. A proposal and a
+value ruled out before it was known are not in it: they wait, or were never known
+(plan 2026-12-18-001, R4). Drawn by code from the
 section as store serves it (`GET /features/{id}`): a claim says who asserted it and when,
 a review says its verdict and when. The model never writes it.
 
@@ -40,7 +41,7 @@ CITE = "cite"
 PERSON = "A person"
 AGENT = "The Agent"
 
-Did = Literal["accepted", "proposed", "rejected", "set", "replaced"]
+Did = Literal["accepted", "rejected", "set", "replaced"]
 
 
 @dataclass(frozen=True)
@@ -137,27 +138,36 @@ def _changes(key: str, claims: list[Json]) -> list[_Change]:
         if value is None:
             continue
         reviews = objects_in(claim, "reviews")
-        corrected = [r for r in reviews if r.get("verdict") == "correct"]
-        # Known once: accepted now, or accepted until a person corrected it.
-        if claim.get("status") != "accepted" and not corrected:
-            continue
         accepts = [r for r in reviews if r.get("verdict") == "accept"]
+        corrected = [r for r in reviews if r.get("verdict") == "correct"]
+        # A person's own value is known as it is written; a tool's only once accepted.
+        own = claim.get("asserted_by_kind") != "pipeline"
+        known = bool(accepts) or (own and (claim.get("status") == "accepted" or corrected))
         if accepts:
             add(accepts[-1].get("created_at"), 1, PERSON, "accepted", f"{value} · {_found(claim)}")
-        elif str(claim.get("id")) not in replacements:
+        elif known and str(claim.get("id")) not in replacements:
             # A value a person put in place of another is told by the review that
             # replaced it.
             add(claim.get("created_at"), 0, _asserter(claim), "set", f"{value} · {_backing(claim)}")
-        for review in corrected:
-            new = by_id.get(str(review.get("replaced_by_claim_id")))
-            instead = _value(key, new) if new is not None else None
-            add(
-                review.get("created_at"),
-                1,
-                PERSON,
-                "replaced",
-                f"{value} with {instead}" if instead else value,
-            )
+        for review in reviews:
+            verdict = review.get("verdict")
+            if verdict == "reject" and known:
+                # A value once known and withdrawn later: that is a change too.
+                add(review.get("created_at"), 2, PERSON, "rejected", value)
+            elif verdict == "correct":
+                new = by_id.get(str(review.get("replaced_by_claim_id")))
+                instead = _value(key, new) if new is not None else None
+                if known:
+                    add(
+                        review.get("created_at"),
+                        1,
+                        PERSON,
+                        "replaced",
+                        f"{value} with {instead}" if instead else value,
+                    )
+                elif instead and new is not None:
+                    # A proposal a person corrected was never known: their value is.
+                    add(review.get("created_at"), 1, PERSON, "set", f"{instead} · {_backing(new)}")
     return sorted(out, key=lambda c: (c.at, c.rank), reverse=True)
 
 

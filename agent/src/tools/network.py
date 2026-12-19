@@ -106,7 +106,10 @@ def find_sections(
         return refused, {}
     checked = [w for w in named if not isinstance(w, str)]
     # Sizes that disagree are blank on the row: their sizes are in the summary.
-    listing = runtime.context.sections(network_key, bool(checked) or bool(inches))
+    # The summary also says, per fact, which claims wait as Studio counts them.
+    listing = runtime.context.sections(
+        network_key, bool(checked) or bool(inches) or bool(proposal_waiting)
+    )
     sections = network.sections_of(listing.rows)
     if checked and sections and not any(s.summarised for s in sections):
         return NO_SUMMARY, {}

@@ -126,16 +126,22 @@ function Working({
   return (
     <div className="flex flex-col gap-2">
       {plan.length > 1 ? <PlanSteps steps={plan.map(planStep)} /> : null}
-      {ended.map((step, i) =>
-        step.tool ? (
+      {ended.map((step, i) => {
+        if (!step.tool) return null
+        const ending = step.failed
+          ? "failed"
+          : step.nothing
+            ? "nothing"
+            : "done"
+        return (
           <StepEnd
             key={`${step.tool}-${i}`}
-            ending={step.failed ? "failed" : "done"}
+            ending={ending}
             icon={TOOLS[step.tool].icon}
-            sentence={finishedWords(step.tool, step.failed)}
+            sentence={finishedWords(step.tool, ending)}
           />
-        ) : null
-      )}
+        )
+      })}
       <WorkingLine
         onStop={onStop}
         searching={line.searching}

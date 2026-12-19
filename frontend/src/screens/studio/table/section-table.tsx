@@ -43,11 +43,11 @@ import { GroupMenu } from "./group-menu"
 import { GroupRow } from "./group-row"
 import { COLUMN_MAX, COLUMN_MIN, HeadCell } from "./head-cell"
 import { keep, keptSizes } from "./kept"
-import { Filler } from "./cell"
 import { SectionRow } from "./section-row"
 import { ShowMore } from "./show-more"
 import { SearchField } from "./search-field"
 import { TableBar } from "./table-bar"
+import { CloseTable, TableFrame } from "./table-frame"
 import { TableFooter, type ColumnSum } from "./table-footer"
 import {
   useColumnContext,
@@ -252,106 +252,75 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
             }))}
           onToggle={(id, on) => setHidden((was) => ({ ...was, [id]: on }))}
         />
-        <IconButton
-          label="Close the table"
-          onClick={onClose}
-          className="size-6"
-        >
-          <Icon name="close" className="size-4" />
-        </IconButton>
+        <CloseTable onClose={onClose} />
       </TableBar>
-      <div ref={roomOf} className="min-h-0 flex-1 overflow-auto">
-        <table
-          // The footer follows the last row, and sticks to the drawer's foot
-          // once the rows run past it (the owner, 2026-12-13).
-          className="table-fixed border-separate border-spacing-0"
-          // Each column keeps at least its width; spread, they reach the edge.
-          // Wider than the drawer, it scrolls. The filler column after the
-          // last takes any pixel left (before the drawer is measured).
-          style={{
-            width: `max(100%, ${32 + visible.reduce((sum, c) => sum + c.width, 0)}px)`,
-          }}
-        >
-          <colgroup>
-            <col style={{ width: 32 }} />
+      <TableFrame
+        columns={visible}
+        roomRef={roomOf}
+        head={
+          <>
             {visible.map((c) => (
-              <col key={c.id} style={{ width: c.width }} />
+              <HeadCell
+                key={c.id}
+                label={c.label(w)}
+                type={c.type}
+                width={c.width}
+                name={c.name}
+                sorted={
+                  sort?.fact === c.id ? (sort.desc ? "desc" : "asc") : false
+                }
+                onSort={(desc) => setSort({ fact: c.id, desc })}
+                onHide={
+                  c.name
+                    ? undefined
+                    : () => setHidden((was) => ({ ...was, [c.id]: false }))
+                }
+                onResize={(width) => resizeColumn(c.id, width)}
+                onResetWidth={() => resizeColumn(c.id, null)}
+              />
             ))}
-            <col />
-          </colgroup>
-          <thead className="sticky top-0 z-10">
-            <tr>
-              <th
-                scope="col"
-                className="h-table-head w-8 border-r border-b border-border-subtle bg-band p-0"
-              >
-                <span className="sr-only">Row</span>
-              </th>
-              {visible.map((c) => (
-                <HeadCell
-                  key={c.id}
-                  label={c.label(w)}
-                  type={c.type}
-                  width={c.width}
-                  name={c.name}
-                  sorted={
-                    sort?.fact === c.id ? (sort.desc ? "desc" : "asc") : false
-                  }
-                  onSort={(desc) => setSort({ fact: c.id, desc })}
-                  onHide={
-                    c.name
-                      ? undefined
-                      : () => setHidden((was) => ({ ...was, [c.id]: false }))
-                  }
-                  onResize={(width) => resizeColumn(c.id, width)}
-                  onResetWidth={() => resizeColumn(c.id, null)}
-                />
-              ))}
-              <Filler head />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <NothingMatches
-                columns={visible.length + 2}
-                leftOut={total - shown.length}
-                filters={filterCount}
-                onClear={clearAll}
+          </>
+        }
+        footer={
+          <>
+            {rows.length > 0 && (
+              <TableFooter
+                sums={visible.map((c): ColumnSum =>
+                  c.footer === "unknown"
+                    ? {
+                        id: c.id,
+                        fact: c.label(w),
+                        unknown: unknownIn.get(c.id) ?? 0,
+                        onShowUnknown: () => showUnknown(c.id),
+                      }
+                    : { id: c.id, text: footerOf(c, shown, ctx) }
+                )}
               />
-            ) : groupKey ? (
-              <GroupedRows
-                groups={rows}
-                groupKey={groupKey}
-                columns={visible}
-              />
-            ) : (
-              rows.map((row, i) => (
-                <SectionRow
-                  key={row.id}
-                  section={row.original}
-                  index={i + 1}
-                  columns={visible}
-                  selected={selection.has(row.id)}
-                />
-              ))
             )}
-          </tbody>
-          {rows.length > 0 && (
-            <TableFooter
-              sums={visible.map((c): ColumnSum =>
-                c.footer === "unknown"
-                  ? {
-                      id: c.id,
-                      fact: c.label(w),
-                      unknown: unknownIn.get(c.id) ?? 0,
-                      onShowUnknown: () => showUnknown(c.id),
-                    }
-                  : { id: c.id, text: footerOf(c, shown, ctx) }
-              )}
+          </>
+        }
+      >
+        {rows.length === 0 ? (
+          <NothingMatches
+            columns={visible.length + 2}
+            leftOut={total - shown.length}
+            filters={filterCount}
+            onClear={clearAll}
+          />
+        ) : groupKey ? (
+          <GroupedRows groups={rows} groupKey={groupKey} columns={visible} />
+        ) : (
+          rows.map((row, i) => (
+            <SectionRow
+              key={row.id}
+              section={row.original}
+              index={i + 1}
+              columns={visible}
+              selected={selection.has(row.id)}
             />
-          )}
-        </table>
-      </div>
+          ))
+        )}
+      </TableFrame>
     </div>
   )
 }

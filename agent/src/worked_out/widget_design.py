@@ -479,6 +479,16 @@ def _block(
         return f"timeline needs group_by: the fact whose changes are shown, one of {', '.join(attributes)}."
     history = fact_history.fact_history(features, key)
     if history is None:
+        waiting = any(
+            c.get("attribute_key") == key and c.get("status") == "candidate"
+            for f in features
+            for c in objects_in(f, "claims")
+        )
+        if waiting:
+            return (
+                f"Nobody has set the {_word(key)} of {rows[0].name}; one value waits for "
+                "review in Details: say so in words."
+            )
         return f"Nobody has set the {_word(key)} of {rows[0].name}: say so in words."
     block = history.blocks[0]
     return (

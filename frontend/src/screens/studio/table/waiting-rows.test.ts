@@ -53,7 +53,7 @@ describe("waitingRows", () => {
         attribute: "Diameter",
         now: null,
         proposed: "12 in",
-        foundBy: "cite",
+        found: "cite",
         source: expect.stringContaining("grid ref. F-7"),
       }),
     ])
@@ -94,6 +94,67 @@ describe("waitingRows", () => {
         source: null,
       }),
     ])
+  })
+
+  it("says a section's read failed, so its row can try again", () => {
+    expect(
+      waitingRows(
+        [harlow],
+        () => null,
+        () => true
+      )
+    ).toEqual([
+      expect.objectContaining({ attribute: "Diameter", failed: true }),
+    ])
+  })
+
+  it("lists a proposal on a row read from the pipeline: it is the section's own", () => {
+    const citation = { source: "Plains Gas Review, 1951" }
+    const proposal = { value: "Harlow Fuel Co.", foundBy: "cite", citation }
+    const section: Section = {
+      ...harlow,
+      claims: [
+        ...harlow.claims!.filter((c) => c.attribute !== "Owner"),
+        {
+          attribute: "Owner",
+          value: "Calder Valley Gas Co.",
+          fromPipeline: true,
+          citations: [{ source: "Plains Gas Review, 1936" }],
+          proposals: [proposal],
+          entries: [
+            {
+              value: "Calder Valley Gas Co.",
+              state: "accepted",
+              fromPipeline: "p-012",
+              replaced: [],
+              citations: [{ source: "Plains Gas Review, 1936" }],
+            },
+            {
+              value: "Harlow Fuel Co.",
+              state: "proposed",
+              foundBy: "cite",
+              replaced: [],
+              citations: [citation],
+            },
+          ],
+        },
+      ],
+      values: [
+        ...harlow.values.filter((v) => v.attribute !== "Owner"),
+        {
+          attribute: "Owner",
+          value: "Calder Valley Gas Co.",
+          proposals: 1,
+          fromPipeline: true,
+        },
+      ],
+    }
+    expect(
+      waitingRows([section], ownDetail).find((r) => r.attribute === "Owner")
+    ).toMatchObject({
+      now: "Calder Valley Gas Co.",
+      proposed: "Harlow Fuel Co.",
+    })
   })
 
   it("has nothing for a section with no claim waiting", () => {

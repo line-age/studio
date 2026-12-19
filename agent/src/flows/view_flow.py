@@ -23,6 +23,7 @@ from src.answer.schemas import (
     FoundPart,
     Look,
     MapColour,
+    MapView,
     Question,
     Setting,
     Statement,
@@ -499,6 +500,8 @@ def _the_view(question: Question) -> str:
     )
     if view.query:
         out.append(f'The search box holds "{view.query}".')
+    if view.map_view:
+        out.append(f"The map shows {_where(view.map_view)}.")
     if view.selected:
         n = view.selected
         by = f", by the rule: {view.selected_by}" if view.selected_by else ""
@@ -508,17 +511,31 @@ def _the_view(question: Question) -> str:
     return " ".join(out)
 
 
+def _where(map_view: MapView) -> str:
+    """Where the map is, in words: "around Tulsa, about 80 km across"."""
+    at = f"around {map_view.place}" if map_view.place else "a part of the network"
+    return f"{at}, about {map_view.across_km} km across"
+
+
 def note_for(question: Question) -> str:
-    """What the model is told about the selection, so "these" has a meaning and "of
-    these, only" can be done. Counts and code's own words only."""
+    """What the model is told about the selection and the map, so "these" and "here"
+    have a meaning and "of these, only" can be done. Counts and code's own words only."""
     view = question.view
-    if view is None or not view.selected:
+    if view is None:
         return ""
-    by = f", selected by the rule: {view.selected_by}" if view.selected_by else ""
-    return (
-        f'\n\nOn the screen, {view.selected} sections are selected{by}. "These" and '
-        '"of these" mean them. You cannot read them; Studio holds them.'
-    )
+    out = ""
+    if view.selected:
+        by = f", selected by the rule: {view.selected_by}" if view.selected_by else ""
+        out += (
+            f'\n\nOn the screen, {view.selected} sections are selected{by}. "These" and '
+            '"of these" mean them. You cannot read them; Studio holds them.'
+        )
+    if view.map_view:
+        out += (
+            f'\n\nThe map shows {_where(view.map_view)}. "Here" and "on the map" mean '
+            "that place; you cannot read sections by where the map is."
+        )
+    return out
 
 
 # find_sections' `then`, as the kind of change it tells the screen to make.

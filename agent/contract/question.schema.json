@@ -201,9 +201,59 @@
           ],
           "default": null,
           "title": "Query"
+        },
+        "map_view": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MapView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "title": "Looking",
+      "type": "object"
+    },
+    "MapView": {
+      "additionalProperties": false,
+      "description": "Where the map is, when the question went with it (Figma `122:291`): the place\nMapbox names at its centre and how wide it is, so \"here\" has a meaning. Sent only\nwhile its chip is on the question.",
+      "properties": {
+        "place": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Place"
+        },
+        "across_km": {
+          "minimum": 1,
+          "title": "Across Km",
+          "type": "integer"
+        },
+        "bounds": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Bounds",
+          "type": "array"
+        }
+      },
+      "required": [
+        "across_km",
+        "bounds"
+      ],
+      "title": "MapView",
       "type": "object"
     },
     "QuestionItem": {

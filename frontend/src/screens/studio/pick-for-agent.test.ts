@@ -1,0 +1,60 @@
+import { beforeEach, describe, expect, it } from "vitest"
+
+import { sectionsOn } from "@/data/question"
+import { useStudio } from "./studio-store"
+
+/*
+ * Picking sections on the map for the question (Figma `122:291`): a click
+ * puts a section on the question, a second takes it off; the selection is
+ * not touched.
+ */
+
+beforeEach(() => {
+  useStudio.setState(useStudio.getInitialState(), true)
+})
+
+const on = () => useStudio.getState().agentAttachments
+/** A pipeline of three sections, as the map's row gives it. */
+const P1 = { id: "p-1", sectionIds: ["s-1", "s-2", "s-3"] }
+
+describe("picking for the question", () => {
+  it("adds a section, then takes it off on a second click", () => {
+    useStudio.getState().pickForAgent("s-1", P1)
+    useStudio.getState().pickForAgent("s-2", P1)
+    expect(on()).toEqual([{ pipelineId: "p-1", sectionIds: ["s-1", "s-2"] }])
+    useStudio.getState().pickForAgent("s-1", P1)
+    expect(on()).toEqual([{ pipelineId: "p-1", sectionIds: ["s-2"] }])
+    useStudio.getState().pickForAgent("s-2", P1)
+    expect(on()).toEqual([])
+    expect(useStudio.getState().selection.size).toBe(0)
+  })
+
+  it("takes one section off a whole pipeline on the question", () => {
+    useStudio.setState({
+      agentAttachments: [{ pipelineId: "p-1", sectionIds: "all" }],
+    })
+    useStudio.getState().pickForAgent("s-1", P1)
+    expect(on()).toEqual([{ pipelineId: "p-1", sectionIds: ["s-2", "s-3"] }])
+  })
+
+  it("counts what the question carries, a whole pipeline by its size", () => {
+    expect(
+      sectionsOn(
+        [
+          { pipelineId: "p-1", sectionIds: "all" },
+          { pipelineId: "e-1", sectionIds: ["s-9"] },
+        ],
+        (id) => (id === "p-1" ? 4 : 0)
+      )
+    ).toBe(5)
+  })
+
+  it("clears it all off, the map view too, and ends picking", () => {
+    useStudio.getState().setAgentPicking(true)
+    useStudio.getState().pickForAgent("s-1", P1)
+    useStudio.getState().clearAgentContext()
+    expect(on()).toEqual([])
+    expect(useStudio.getState().mapViewOff).toBe(true)
+    expect(useStudio.getState().agentPicking).toBe(false)
+  })
+})

@@ -147,3 +147,37 @@ def test_every_change_is_sent_as_it_happens():
     steps.tool_ended("c1")
     assert [len(s["steps"]) for s in sent] == [1, 2, 2]
     assert sent[-1]["steps"][-1]["done"] is True
+
+
+def test_a_find_that_keeps_an_empty_set_ends_in_nothing_found(world):
+    sent, _ = run(world, [("find_sections", {"diameter": "999 in"})])
+    ended = [s for steps in sent for s in steps if s.get("phase") == "tool" and s["done"]]
+    assert ended and all(s.get("nothing") for s in ended)
+
+
+def test_a_find_that_keeps_sections_does_not(world):
+    sent, _ = run(world, [("find_sections", {"lacking": "owner"})])
+    ended = [s for steps in sent for s in steps if s.get("phase") == "tool" and s["done"]]
+    assert ended and not any(s.get("nothing") for s in ended)
+
+
+def test_a_step_ended_in_nothing_says_so():
+    steps = Steps()
+    steps.tool_started("a", "store")
+    steps.tool_ended("a", nothing=True)
+    [step] = [s for s in steps.items if s.get("phase") == "tool"]
+    assert step["nothing"] and step["done"] and not step.get("failed")
+
+
+def test_two_finds_at_once_each_end_on_their_own_sets(world):
+    sent, _ = run(
+        world,
+        [
+            ("find_sections", {"diameter": "999 in"}),
+            ("find_sections", {"lacking": "owner"}),
+        ],
+    )
+    last = {s.get("text"): s for steps in sent for s in steps if s.get("phase") == "tool"}
+    ended = [s for steps in sent[-1:] for s in steps if s.get("phase") == "tool" and s["done"]]
+    assert len(ended) == 2, last
+    assert sorted(bool(s.get("nothing")) for s in ended) == [False, True]

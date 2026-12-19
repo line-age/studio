@@ -185,13 +185,24 @@ export function useSharedThread(epoch: number): "ready" | "down" | "starting" {
  * The message a question is sent as. A key or token in the words is replaced first, so
  * it never reaches the service, its saved runs or a trace.
  */
+/**
+ * The message a question goes in. Where the map is travels beside the question,
+ * under its own key: an Agent older than the map view refuses a question with a
+ * field it does not know, and reads only `question`, so it answers as before.
+ */
 export function questionMessage(question: Question, id: string) {
   const words = redact(question.words)
+  const map_view = question.view?.map_view
+  const sent: Question = { ...question, words }
+  if (question.view) {
+    sent.view = { ...question.view }
+    delete sent.view.map_view
+  }
   return {
     type: "human" as const,
     id,
     content: words,
-    additional_kwargs: { question: { ...question, words } },
+    additional_kwargs: { question: sent, ...(map_view ? { map_view } : {}) },
   }
 }
 

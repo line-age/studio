@@ -175,6 +175,18 @@ export function FilterBuilder() {
               </Button>
             }
           />
+          {!state.needsDecisionOnly && (
+            // The claims waiting for a person, one table row each (plan
+            // 2026-12-18-001, R8a).
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => useStudio.setState({ needsDecisionOnly: true })}
+            >
+              <Icon name="check" />
+              Waiting for review
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="xs"

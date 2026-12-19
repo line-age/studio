@@ -30,6 +30,34 @@ All units built on `feat/agent-in-chat`, not pushed: U1 `eaa4f7b`, U2 `3db1603`,
   store's data, and a decision someone else made since (`use-decision`'s "decided"
   path, the inbox's). Not checked in a browser yet.
 
+## Review, 2026-12-19
+
+`ce:review` (five reviewers) on `92cd367..HEAD` and a check by hand on the sample.
+Fixed, each in its own commit: nothing found across parallel tools; corrected
+proposals and withdrawn values in the Agent's history; a waiting value's words;
+Waiting for review unreachable (a foot button, and the Agent's filter lands as it);
+the claim table dropping proposals on pipeline-read rows and pulsing forever on a
+failed read; buttons staying off after a decision; the sample's pipeline-read rows;
+the accepted line in Details (Figma B); a stale place name; a waiting message's view;
+picking; the search card's ways on; shared storage, frame, words and counts.
+Then, closing what was left (2026-12-19, later):
+- The Agent lists the claims waiting one by one (`waiting_claims`), and the system
+  prompt says "with a claim waiting for review". What the model sees changed on
+  purpose: every recorded eval is stale until the next re-record (owner's yes, with
+  its cost); no model was called.
+- The Agent counts a section as waiting the way Studio does (store's summary
+  `candidates`, cited and with a value), not by `has_candidates` (any candidate).
+- Checked by hand on the local store too: the claim table read each section's
+  detail; a fact opened from it now opens on the claim to decide (it opened on the
+  first accepted one); Accept wrote to store, History said who accepted it and when;
+  days are the reader's own (an accept at 00:49 read as the UTC day before). The
+  loading frame's mark moves (`data-state="thinking"`); the gate's own opening screen,
+  never shown in the app, went.
+- Deploy order (F34), fixed: an Agent already deployed refused `view.map_view`
+  (its models forbid extra fields). Studio now sends it beside the question, as
+  the message's own `map_view`, which an older Agent never reads; the new Agent
+  folds it back in. Either may be released first.
+
 ## Why
 
 History mixes what is known with what a tool only proposed, and dates a found claim by

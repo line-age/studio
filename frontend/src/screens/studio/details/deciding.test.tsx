@@ -118,6 +118,10 @@ describe("deciding a proposed claim in Details", () => {
       details().getByRole("button", { name: /^Diameter: Unknown/ })
     ).toBeVisible()
     expect(claims().queryByText("12 in")).toBeNull()
+    // No claim is left to count: the row says only Hide.
+    expect(
+      details().getByRole("button", { name: /^Diameter: Unknown/ })
+    ).not.toHaveTextContent("0 claims")
     await user.click(screen.getByRole("tab", { name: "History" }))
     expect(
       within(screen.getByRole("tabpanel", { name: "History" })).queryByText(
@@ -188,7 +192,6 @@ describe("deciding a proposed claim in Details", () => {
     const owner = within(
       details().getByRole("group", { name: "Claims of Owner" })
     )
-    await user.click(owner.getByRole("button", { name: /^Harlow Fuel Co\./ }))
     await user.click(
       owner.getByRole("button", { name: "Accept Harlow Fuel Co. for Owner" })
     )

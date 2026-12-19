@@ -20,6 +20,7 @@ from langgraph.types import Command
 from src.agent.reply import Steps
 from src.answer.widgets import ToolKey
 from src.tools import TOOL_KEYS
+from src.tools.question import kept_by_this_call
 
 
 def _steps(runtime: object) -> Steps | None:
@@ -55,7 +56,8 @@ def report_tool_steps(
     request: ToolCallRequest,
     handler: Callable[[ToolCallRequest], ToolMessage | Command[Any]],
 ) -> ToolMessage | Command[Any]:
-    """A tool runs, then ends: done, or failed when it raised or said it failed."""
+    """A tool runs, then ends: done; failed when it raised or said it failed; or nothing
+    found, when every set it kept for `show` this call is empty (its D handles)."""
     # The runtime's state is typed by LangGraph as dict[Unknown, Unknown]; only its
     # context is read, and `_steps` checks what it finds.
     steps = _steps(request.runtime)  # pyright: ignore[reportUnknownArgumentType, reportUnknownMemberType]
@@ -64,13 +66,16 @@ def report_tool_steps(
     if steps is None or key is None:
         return handler(request)
     steps.tool_started(call_id, key)
-    try:
-        result = handler(request)
-    except Exception:
-        steps.tool_ended(call_id, failed=True)
-        raise
+    with kept_by_this_call() as kept:
+        try:
+            result = handler(request)
+        except Exception:
+            steps.tool_ended(call_id, failed=True)
+            raise
     failed = isinstance(result, ToolMessage) and result.status == "error"
-    steps.tool_ended(call_id, failed=failed)
+    # Only the sets this call kept: a tool running beside it keeps its own.
+    nothing = not failed and bool(kept) and all(not data.ids for data in kept)
+    steps.tool_ended(call_id, failed=failed, nothing=nothing)
     return result
 
 

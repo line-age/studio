@@ -52,6 +52,19 @@ beforeEach(() => {
 
 // The whole screen renders for each: slow on a busy machine.
 describe("the filter", { timeout: 30_000 }, () => {
+  it("turns on Waiting for review, and the table lists the claims waiting", async () => {
+    const user = userEvent.setup()
+    await act(async () => {
+      render(<StudioScreen />)
+    })
+    await user.click(screen.getByRole("button", { name: "Table" }))
+    const table = within(screen.getByRole("region", { name: "Table" }))
+    await user.click(table.getByRole("button", { name: "Filter" }))
+    await user.click(screen.getByRole("button", { name: "Waiting for review" }))
+    expect(table.getByRole("heading", { name: "Claims waiting" })).toBeVisible()
+    expect(useStudio.getState().needsDecisionOnly).toBe(true)
+  })
+
   it("shows the left list's choice as the first row, and its cross brings back all sections", async () => {
     const user = userEvent.setup()
     await act(async () => {

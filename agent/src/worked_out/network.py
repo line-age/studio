@@ -34,7 +34,15 @@ class Found:
         years = [int(p["time_start"][:4]) for p in props if p.get("time_start")]
         self.first = min(years) if years else None
         self.line_id = next((p["line_id"] for p in props if p.get("line_id")), None)
-        self.waiting = any(p.get("has_candidates") for p in props)
+        # A claim waiting for review, as Studio counts it (claimWaiting): a cited candidate
+        # with a value, per fact, from the summary. Without the summary only store's
+        # has_candidates is there, which also counts uncited ones.
+        summaries = [p["candidates"] for p in props if isinstance(p.get("candidates"), dict)]
+        self.waiting = (
+            any(n for counts in summaries for n in counts.values())
+            if summaries
+            else any(p.get("has_candidates") for p in props)
+        )
         # Store's size, in inches; blank when two accepted sizes disagree. Without the
         # summary it is all there is to find a size by.
         self.sizes_disagree = any(p.get("diameter_conflict") for p in props)

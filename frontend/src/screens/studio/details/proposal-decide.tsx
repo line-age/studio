@@ -1,7 +1,8 @@
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import type { ProposalAt } from "@/data/changes"
+import { valueWords } from "@/data/evidence"
+import type { ClaimEntry } from "@/data/schema"
 import { NOT_SAVED } from "@/data/store/write"
 
 import { useDecision } from "../panels/use-decision"
@@ -14,18 +15,31 @@ import { useDecision } from "../panels/use-decision"
  * a decision cannot be taken back (plan 2026-12-18-001, KTD3).
  */
 export function ProposalDecide({
-  at,
-  value,
+  owner,
+  ownerId,
   attribute,
+  entry,
+  index,
 }: {
-  /** The proposed claim, by its owner, fact, place and id. */
-  at: ProposalAt
-  /** The proposed value, as the row words it: for the toast. */
-  value: string
+  /** Whose claim it is: a section's, or a pipeline's own. */
+  owner: "section" | "pipeline"
+  ownerId: string
   /** The fact: for the toast and the buttons' spoken names. */
   attribute: string
+  /** The proposed claim. */
+  entry: ClaimEntry
+  /** Its place among the fact's proposals. */
+  index: number
 }) {
   const { busy, error, send } = useDecision()
+  const at = {
+    owner,
+    ownerId,
+    attribute,
+    index,
+    ...(entry.id ? { id: entry.id } : {}),
+  }
+  const value = valueWords(attribute, entry.value)
   const decide = async (verdict: "confirm" | "reject") => {
     const done = await send({ kind: "decide-claim", at, verdict })
     if (done)

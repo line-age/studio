@@ -246,6 +246,78 @@ describe("applyChange on the sample", () => {
     expect(claim.entries!.filter((e) => e.state === "accepted")).toHaveLength(2)
   })
 
+  it("decides nothing when no claim matches the proposal, rather than half", () => {
+    const network = withFact("Diameter", { value: "16 in" }, { value: "18 in" })
+    const before = sectionOf(network, "s-2").claims!.find(
+      (c) => c.attribute === "Diameter"
+    )!
+    const after = sectionOf(
+      applyChange(
+        network,
+        {
+          kind: "decide-claim",
+          at: {
+            owner: "section",
+            ownerId: "s-2",
+            attribute: "Diameter",
+            index: 3,
+          },
+          verdict: "confirm",
+        },
+        "k"
+      ),
+      "s-2"
+    ).claims!.find((c) => c.attribute === "Diameter")!
+    expect(after).toEqual(before)
+  })
+
+  it("an Operator accepted on a pipeline reaches its sections at once", () => {
+    const network = testNetwork()
+    const proposed = {
+      ...network,
+      pipelines: network.pipelines.map((p) =>
+        p.id !== "p-1"
+          ? p
+          : {
+              ...p,
+              claims: [
+                ...p.claims,
+                {
+                  attribute: "Operator",
+                  value: null,
+                  citations: [],
+                  proposals: [
+                    {
+                      value: "Birch Pipe Co.",
+                      foundBy: "cite",
+                      citation: { source: "Invented Gas Review, 1940" },
+                    },
+                  ],
+                },
+              ],
+            }
+      ),
+    }
+    const after = applyChange(
+      proposed,
+      {
+        kind: "decide-claim",
+        at: {
+          owner: "pipeline",
+          ownerId: "p-1",
+          attribute: "Operator",
+          index: 0,
+        },
+        verdict: "confirm",
+      },
+      "k"
+    )
+    const member = after.sections.find((s) => s.pipelineId === "p-1")!
+    expect(member.values.find((v) => v.attribute === "Operator")?.value).toBe(
+      "Birch Pipe Co."
+    )
+  })
+
   it("rejects a proposal: it is gone, and the value stays as it was", () => {
     const claim = decided(
       withFact("Diameter", { value: "16 in" }, { value: "18 in" }),

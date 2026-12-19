@@ -5,7 +5,7 @@ import pytest
 
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
-from src.answer.schemas import Answer
+from src.answer.schemas import Answer, Looking, MapView, Question
 from src.flows import view_flow
 from src.flows.view_flow import Intent, read_intent
 from tests.support import recording, scripted, studio_message
@@ -572,6 +572,33 @@ def test_a_bare_view_and_a_question_with_none(world):
 
     answer, _, _ = ask(world, scripted(), "which filters are on?")
     assert look_of(answer)[1] == view_flow.LINES["no_view"]
+
+
+def test_the_map_view_sent_with_a_question_is_said_back(world):
+    view = {
+        "selected": 0,
+        "map_view": {"place": "Sampleton", "across_km": 80, "bounds": [-97, 35, -96, 36]},
+    }
+    answer, _, _ = ask(world, scripted(), "what am I looking at?", view=view)
+    assert look_of(answer)[1] == (
+        "No filters are on. The map shows around Sampleton, about 80 km across. "
+        "Nothing is selected."
+    )
+
+
+def test_the_model_is_told_what_here_means_and_that_it_cannot_read_by_place():
+    question = Question(
+        words="which of these here have no owner?",
+        view=Looking(
+            selected=3,
+            map_view=MapView(place=None, across_km=12, bounds=[-97, 35, -96.9, 35.1]),
+        ),
+    )
+    note = view_flow.note_for(question)
+    assert '3 sections are selected. "These"' in note
+    assert "The map shows a part of the network, about 12 km across." in note
+    assert "you cannot read sections by where the map is" in note
+    assert view_flow.note_for(Question(words="hi")) == ""
 
 
 def test_a_thing_named_goes_to_studio_in_the_persons_words(world):
@@ -1211,3 +1238,34 @@ def test_words_about_the_selection_are_never_read_as_a_change_to_a_pipeline(
     [statement] = answer.statements
     assert statement.kind == "view_change" and statement.view.select == then
     assert len(model.sent) == 1
+
+
+@pytest.mark.parametrize(
+    "bounds",
+    [[-96, 35, -97, 36], [-97, 36, -96, 35], [-200, 35, -96, 36], [-97, 35, -96, 95]],
+)
+def test_a_map_view_out_of_order_or_off_the_globe_is_refused(bounds):
+    with pytest.raises(ValueError, match="west, south, east, north"):
+        MapView(place=None, across_km=10, bounds=bounds)
+
+
+def test_where_the_map_is_is_read_from_beside_the_question():
+    from langchain_core.messages import HumanMessage
+
+    from src.agent.question import question_of
+
+    message = HumanMessage(
+        content="what is here?",
+        additional_kwargs={
+            "question": {
+                "words": "what is here?",
+                "about": [],
+                "network": "gas",
+                "view": {"selected": 0, "filters": []},
+            },
+            "map_view": {"place": "Tulsa", "across_km": 40, "bounds": [-96, 36, -95, 37]},
+        },
+    )
+    view = question_of(message).view
+    assert view is not None and view.map_view is not None
+    assert view.map_view.place == "Tulsa"

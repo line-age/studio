@@ -11,6 +11,7 @@ from src.tools.filters import set_filters
 from src.tools.network import find_pipelines, find_sections
 from src.tools.show import show
 from src.tools.together import pipeline_sections, sections_together
+from src.tools.waiting import waiting_claims
 
 
 class _Described(Protocol):
@@ -42,6 +43,7 @@ TOOLS = _as_the_model_saw_them(
         pipeline_sections,
         find_sections,
         find_pipelines,
+        waiting_claims,
         set_filters,
         show,
     ]
@@ -58,6 +60,7 @@ TOOL_KEYS: dict[str, ToolKey] = {
     "find_nearby": "store",
     "sections_together": "store",
     "pipeline_sections": "store",
+    "waiting_claims": "store",
     "find_sections": "filter",
     "set_filters": "filter",
     "show": "count",

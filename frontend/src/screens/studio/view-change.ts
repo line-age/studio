@@ -339,6 +339,12 @@ export function planFilters(
   const rows: FilterRow[] = []
   for (const setting of settings) {
     const { words, filter, low, high } = setting
+    // Any claim waiting for review is the filter of that name, which turns
+    // the table into one row per claim (plan 2026-12-18-001, R8a), not a row.
+    if (setting.fact === "*" && setting.comparison === "proposal-waiting") {
+      set.needsDecisionOnly = true
+      continue
+    }
     // Version 4: the setting carries the row it means; it lands as one.
     if (setting.fact && setting.comparison && !setting.kept) {
       rows.push({

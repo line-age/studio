@@ -6,7 +6,7 @@ from typing import Any
 from langchain_core.messages import HumanMessage
 
 from src.agent.state import AgentState
-from src.answer.schemas import Action, Question
+from src.answer.schemas import Action, MapView, Question
 
 
 def _canonical(feature_id: str | None) -> str | None:
@@ -20,6 +20,11 @@ def question_of(message: HumanMessage) -> Question:
     """The question Studio sent. Raises ValueError if it is not one."""
     raw = message.additional_kwargs.get("question")
     question = Question.model_validate(raw) if raw else Question(words=str(message.content))
+    # Where the map is comes beside the question, so an older Agent (whose models
+    # forbid a field they do not know) reads the question as before.
+    beside = message.additional_kwargs.get("map_view")
+    if beside is not None and question.view is not None and question.view.map_view is None:
+        question.view.map_view = MapView.model_validate(beside)
     for item in question.about:
         item.id = _canonical(item.id)
         if item.on and item.on.sectionId:

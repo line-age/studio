@@ -56,8 +56,9 @@ LINES = {
         "rename this pipeline to a name, or set their diameter to a value."
     ),
     "person_decides": (
-        "What a tool proposed is decided by a person, in the inbox above the chat. A change "
-        "you ask for in words comes back as a card for you to approve."
+        "What a tool proposed is decided by a person, with Accept or Reject on the claim in "
+        "Details; Waiting for review lists them. A change you ask for in words comes back "
+        "as a card for you to approve."
     ),
 }
 

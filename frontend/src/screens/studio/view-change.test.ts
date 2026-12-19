@@ -473,6 +473,19 @@ describe("the Agent's filter rows", () => {
     })
   })
 
+  it("lands a claim waiting for review as that filter, which turns the table to claims", () => {
+    const waiting = {
+      words: "with a claim waiting for review",
+      filter: "proposal_waiting" as const,
+      fact: "*",
+      comparison: "proposal-waiting" as const,
+    }
+    expect(planFilters([waiting], [])).toEqual({
+      set: { needsDecisionOnly: true },
+      none: [],
+    })
+  })
+
   it("keeps a part the Agent kept as the old filter, or names it", () => {
     expect(
       planFilters(

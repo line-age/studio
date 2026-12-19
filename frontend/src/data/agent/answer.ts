@@ -76,6 +76,8 @@ export const agentStep = z.object({
   waiting: z.boolean().optional(),
   /** Ended without its result. */
   failed: z.boolean().optional(),
+  /** Ended, and every set it found was empty. */
+  nothing: z.boolean().optional(),
 })
 export type AgentStep = z.infer<typeof agentStep>
 

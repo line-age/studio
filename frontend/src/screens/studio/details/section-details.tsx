@@ -135,7 +135,9 @@ export function SectionDetails({ section }: { section: Section }) {
     const n = citedCount(claim?.citations)
     const proposals = value?.proposals ?? 0
     const meta = open
-      ? `Hide · ${claimsWords(entries.length)}`
+      ? entries.length > 0
+        ? `Hide · ${claimsWords(entries.length)}`
+        : "Hide"
       : shown === null
         ? proposals > 0
           ? `${proposals} proposed`
@@ -178,15 +180,11 @@ export function SectionDetails({ section }: { section: Section }) {
             decide={(entry, index) =>
               entry.inheritedFrom ? null : (
                 <ProposalDecide
-                  at={{
-                    owner: "section",
-                    ownerId: section.id,
-                    attribute,
-                    index,
-                    ...(entry.id ? { id: entry.id } : {}),
-                  }}
-                  value={valueWords(attribute, entry.value)}
+                  owner="section"
+                  ownerId={section.id}
                   attribute={attribute}
+                  entry={entry}
+                  index={index}
                 />
               )
             }

@@ -99,6 +99,9 @@ export interface Filter {
 
 const range = <T>(from: T | null, to: T | null) => from !== null || to !== null
 
+/** The filter of claims waiting for a person, in its words (plan 2026-12-18-001, R8). */
+export const WAITING_FOR_REVIEW = "Waiting for review"
+
 export const FILTERS: readonly Filter[] = [
   {
     key: "status",
@@ -122,7 +125,7 @@ export const FILTERS: readonly Filter[] = [
     isOn: (s) => s.needsDecisionOnly,
     off: { needsDecisionOnly: false },
     chip: () => ({
-      label: "Waiting for review",
+      label: WAITING_FOR_REVIEW,
       hint: "Only sections with a claim waiting for a person.",
     }),
     criteria: (s) => ({ needsDecision: s.needsDecisionOnly }),
