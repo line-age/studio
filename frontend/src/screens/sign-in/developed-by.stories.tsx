@@ -12,7 +12,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The name leads to Tight Line's site, in a new tab. */
+/** The logo leads to Tight Line's site, in a new tab. */
 export const Default: Story = {
   play: async ({ canvas }) => {
     const link = canvas.getByRole("link", { name: /Tight Line/ })
