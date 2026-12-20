@@ -62,7 +62,12 @@ export function SignInScreen({
       <div className="flex min-w-0 flex-col overflow-y-auto px-20 py-10 max-lg:flex-1 max-sm:px-6 lg:w-130 lg:shrink-0">
         <SignInCard
           className="my-auto"
-          mark={<AppMarkTile size="default" />}
+          mark={
+            <AppMarkTile
+              size="default"
+              state={signing ? "thinking" : "still"}
+            />
+          }
           heading={HEADING}
           description={DESCRIPTION}
         >
@@ -123,9 +128,8 @@ function Signing() {
     <>
       <p
         role="status"
-        className="flex h-control-lg items-center gap-2.5 type-body-strong text-strong-foreground"
+        className="flex h-control-lg items-center type-body-strong text-strong-foreground"
       >
-        <AppMarkTile size="default" state="thinking" />
         Signing in..
       </p>
       <LoadBar loading looping className="static h-0.5 bg-border-subtle" />
