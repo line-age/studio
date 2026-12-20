@@ -1,7 +1,10 @@
 # syntax=docker/dockerfile:1
 
-# Build the static bundle.
-FROM node:22-alpine AS build
+# Build the static bundle. It is the same files for every platform, so it is
+# built once on the builder's own platform: building it for arm64 under QEMU took
+# the image job past its 20 minutes on main (2026-12-20). Only the nginx stage
+# below is per platform, and it runs nothing, so it needs no emulation.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /app
 RUN corepack enable
 
