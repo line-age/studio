@@ -43,7 +43,8 @@ import { RegionsContext, useRegions, type Region } from "./left-panel-context"
 import { MapArea } from "./map/map-area"
 import { preloadMap } from "./map/map-code"
 import { MapBar, type Crumb } from "./map/map-bar"
-import { SectionTable } from "./table/section-table"
+import { LazySectionTable } from "./table/lazy-section-table"
+import { loadSectionTable } from "./table/table-code"
 import { TableDrawer } from "./table/table-drawer"
 import { useFilterCount } from "./table/use-shown-sections"
 import { AgentPanel } from "./panels/agent-panel"
@@ -89,6 +90,7 @@ let started: Opening | null = null
 function begin(asked: string | null): Opening {
   // The map's code comes down while the data is read, not after it.
   preloadMap()
+  void loadSectionTable().catch(() => undefined)
   const chosen = (key: string) => useStudio.setState({ networkKey: key })
   if (dataSource() === "store") {
     // So does the Agent conversation's, which only store's data shows.
@@ -724,7 +726,11 @@ function Loaded({ linked }: { linked: UrlView }) {
       }
       list={<NetworkList />}
       right={<DetailsPanel />}
-      table={<SectionTable onClose={() => setTableOpen(false)} />}
+      table={
+        <Suspense fallback={<TableLoading />}>
+          <LazySectionTable onClose={() => setTableOpen(false)} />
+        </Suspense>
+      }
     >
       <MapArea />
     </Frame>
