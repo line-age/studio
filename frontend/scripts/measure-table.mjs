@@ -7,7 +7,15 @@ if (!url) {
   process.exit(1)
 }
 
-const browser = await chromium.launch()
+const browser = await chromium.launch({
+  args: process.env.GPU
+    ? [
+        "--use-angle=metal",
+        "--enable-gpu-rasterization",
+        "--ignore-gpu-blocklist",
+      ]
+    : [],
+})
 const page = await browser.newPage({ viewport: { width: 1728, height: 1000 } })
 page.setDefaultTimeout(Number(process.env.TIMEOUT ?? 120000))
 if (process.env.NO_BASEMAP) await page.route(/mapbox\.com/, (r) => r.abort())
@@ -155,7 +163,7 @@ const groupButton = () => table.getByRole("button", { name: /^Group/ }).first()
 await measure(
   "group by line",
   () =>
-    menuItem(/^(Pipeline|Line)\d/)
+    menuItem(/^(Pipeline|Line)\b/)
       .first()
       .click(),
   {
