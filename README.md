@@ -138,8 +138,12 @@ pnpm dev
 On a local store: start [store](https://github.com/line-age/store) with the fake GitHub
 in [`dev/fake-github`](dev/fake-github), add `VITE_DATA_SOURCE=store` and
 `VITE_AUTH=local` to `.env.local`, then `pnpm dev`. You are "Local developer", who reads
-and decides. With a sign-in gate in front (`GATE_URL`), a person signs in with GitHub
-and must be in the team; the gate is not in this repository.
+and decides.
+
+Signing in with GitHub: the [backend](backend) stands in front of Studio, signs a person in and
+adds their token to every request to store; store decides who may sign in. To try it on
+this machine you need a GitHub OAuth App of your own; [`backend/README.md`](backend/README.md)
+says how, and `compose.backend.yaml` runs Studio behind it at <http://localhost:47191>.
 
 With the Agent (store's data only):
 
@@ -152,6 +156,10 @@ uv sync && uv run python serve.py   # port 47190
 In Docker: `docker compose --env-file frontend/.env.local up --build`, then
 <http://localhost:8080>. Add `-f compose.yaml -f compose.store.yaml` for store.
 
+Images for a deployment are published from `main`: `ghcr.io/line-age/studio-frontend`,
+`studio-backend` and `studio-agent`. The frontend's Mapbox token and network are set when
+its container starts (`STUDIO_MAPBOX_TOKEN`, `STUDIO_STORE_NETWORK`).
+
 Keep store and the Agent on your own machine: the Agent's service has no sign-in of its
 own, and a search with Cite and every answer spend on a paid model. Real data never goes
 into this repository. More in [`frontend/README.md`](frontend/README.md) and
@@ -162,10 +170,12 @@ into this repository. More in [`frontend/README.md`](frontend/README.md) and
 ```sh
 cd frontend && pnpm check     # tokens, types, lint, format, tests and every story
 cd agent && uv run pytest -q  # offline: no key, no network
+cd backend && dotnet test     # sign-in and the proxy, against stand-ins; .NET 11
 ```
 
 The design lives in Figma and the code follows it. Rules for people and coding agents:
-[`frontend/AGENTS.md`](frontend/AGENTS.md), [`agent/AGENTS.md`](agent/AGENTS.md).
+[`frontend/AGENTS.md`](frontend/AGENTS.md), [`agent/AGENTS.md`](agent/AGENTS.md),
+[`backend/AGENTS.md`](backend/AGENTS.md).
 
 ## Not there yet
 
@@ -176,7 +186,6 @@ The design lives in Figma and the code follows it. Rules for people and coding a
 - The list as a table: built and switched off for now.
 - The Agent on the sample, and in the Docker image.
 - Saving changes on the sample (memory only).
-- The sign-in gate itself, in this repository.
 
 ## Licence
 

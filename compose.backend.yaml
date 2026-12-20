@@ -1,0 +1,48 @@
+# Lineage Studio behind the backend, signing in with real GitHub, on a local store.
+# Needs a GitHub OAuth App of your own (backend/README.md) and its values in
+# backend/.env.local (copy backend/.env.example). Start store without the fake GitHub
+# and with LINEAGE_GITHUB_TEAMS set (tools/gas-stack.sh backend does both), then:
+#
+#   docker compose -f compose.backend.yaml --env-file frontend/.env.local up --build
+#
+# and open http://localhost:47191.
+
+name: studio-backend
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_DATA_SOURCE: store
+    image: lineage-studio-frontend:backend
+    environment:
+      STUDIO_MAPBOX_TOKEN: ${VITE_MAPBOX_TOKEN:-}
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    image: lineage-studio-backend:local
+    env_file: backend/.env.local
+    environment:
+      Studio__PublicUrl: http://localhost:${BACKEND_PORT:-47191}
+      Upstreams__Store: ${STORE_URL:-http://api:8000}
+      Upstreams__Frontend: http://frontend:8080
+      Upstreams__Agent: ${AGENT_URL:-http://host.docker.internal:47190}
+    volumes:
+      - backend-keys:/keys
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-47191}:8080"
+    depends_on: [frontend]
+    networks: [default, store]
+    restart: unless-stopped
+
+volumes:
+  backend-keys:
+
+networks:
+  store:
+    name: store_default
+    external: true

@@ -38,8 +38,10 @@ Lineage store through its own `/store` path. Store refuses a request with no tok
 nothing in the browser holds one. With `VITE_AUTH=local` the dev server (and the local
 image's nginx, `nginx.local.conf.template`) adds a fixed token that a store started with
 the fake GitHub (`../dev/fake-github`) takes as "Local developer". With `GATE_URL` set,
-sign-in, `/store` and `/agent` all go through a sign-in gate in place of that: a person
-signs in with GitHub and must be in the team. `.env.example` lists the settings. `src/data/store/client.ts` fetches,
+sign-in, `/store` and `/agent` all go through the backend (`../backend`) in place of that: a
+person signs in with GitHub and must be in the team. The backend checks that a write comes
+from its own address, so with `pnpm dev` it needs a GitHub OAuth App whose callback is
+the dev server's address. `.env.example` lists the settings. `src/data/store/client.ts` fetches,
 `src/data/store/to-network.ts` turns the answers into the fixture schema, and nothing
 else in the app knows the difference. The repo `README.md` has the commands.
 
@@ -58,7 +60,11 @@ pnpm storybook      # the components and their states, port 6006
 (`nginx.conf.template`, filled in from the environment when the container starts).
 Run it from the repo root with `compose.yaml`; the repo `README.md` has the command.
 `VITE_MAPBOX_TOKEN` and `VITE_FIXTURE_URL` are build arguments, because Vite writes them
-into the bundle. `public/fixtures/local/` is never copied into the image; `compose.yaml`
+into the bundle. Two settings can also be given when the container starts:
+`STUDIO_MAPBOX_TOKEN` and `STUDIO_STORE_NETWORK`. nginx answers `/config.json` with them,
+the app reads it once before it draws, and an empty value leaves the one built in
+(`src/data/settings.ts`). Their values must be plain: letters, digits, dot, dash and
+underscore. `public/fixtures/local/` is never copied into the image; `compose.yaml`
 has a commented-out mount for it.
 
 ## Design tokens
