@@ -1,7 +1,6 @@
 import { AgentHeader } from "@/components/agent-header"
-import { DoneLine } from "@/components/done-line"
+import { AppMark } from "@/components/app-mark"
 import { WaitingRow } from "@/components/waiting-row"
-import { WorkingLine } from "@/components/working-line"
 import { YourMessage } from "@/components/your-message"
 
 import basemap from "./assets/basemap.svg"
@@ -13,10 +12,11 @@ import { PersonCursor } from "./person-cursor"
  * line with a section of it selected, the Agent finding an owner, and two
  * invented people's pointers hovering over it. Everything on it is invented;
  * the Agent is drawn with the app's own parts (AgentHeader, YourMessage,
- * DoneLine, WorkingLine, WaitingRow). Nothing in it can be pressed or
- * reached (`inert`), so the picture is hidden from assistive technology and
- * only the words are read. The basemap is our own drawing, so it owes no
- * map credit. Hidden on narrow screens. The headline and its line are a first wording (Plan `32:747`).
+ * WaitingRow) and a small copy of the search card. Nothing in it can be
+ * pressed or reached (`inert`), so the picture is hidden from assistive
+ * technology and only the words are read. The basemap is our own drawing,
+ * so it owes no map credit. Hidden on narrow screens. The headline and its
+ * line are a first wording (Plan `32:747`).
  */
 
 /** The one line on the map, in three parts: before, the selected section, after. */
@@ -26,19 +26,72 @@ const LINE = {
   after: "M439 395C540 455 650 480 784 525",
 }
 
+/**
+ * The search, drawn as the app's search card is while it runs (Figma
+ * `132:774`): the mark, what it looks for, the time, the section and its
+ * years, then the corpus being read, its latest lines and how far it is.
+ */
+function SearchAtWork() {
+  return (
+    <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-background px-2.5 py-2">
+      <div className="flex items-center gap-2">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-agent-working-subtle text-agent-working">
+          <AppMark state="searching" fit="icon" className="size-4" />
+        </span>
+        <span className="min-w-0 flex-1 truncate type-body-strong text-strong-foreground">
+          Finding a source: Owner
+        </span>
+        <span className="type-label text-muted-foreground tabular-nums">
+          0:42
+        </span>
+      </div>
+      <p className="flex items-baseline gap-2 border-b border-border-subtle pb-2.5 type-label">
+        <span className="type-label-strong text-strong-foreground">
+          Pell Creek to Orrin
+        </span>
+        <span className="text-muted-foreground">1947 to 1953 · 3 towns</span>
+      </p>
+      <div className="flex gap-2">
+        <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2 border-agent-working">
+          <span className="size-1.5 rounded-full bg-agent-working" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex items-baseline gap-2 type-label">
+            <span className="type-label-strong text-agent-working">
+              The corpus
+            </span>
+            <span className="flex-1" />
+            <span className="text-muted-foreground tabular-nums">
+              passage 3 of 12
+            </span>
+          </span>
+          <span className="type-label text-muted-foreground">
+            Read a trade journal, 1953
+          </span>
+          <span className="type-label text-agent-working">
+            Checking a passage that names Adair Gas Co.
+          </span>
+        </div>
+      </div>
+      <div className="h-1 overflow-hidden rounded-full bg-border-subtle">
+        <div className="h-full w-1/4 rounded-full bg-agent-working" />
+      </div>
+    </div>
+  )
+}
+
 function AgentAtWork() {
   return (
     <div
       inert
-      className="absolute top-138 left-6 flex w-95 flex-col overflow-hidden rounded-xl border border-border-subtle bg-card shadow-float"
+      className="absolute top-120 left-6 flex w-88 flex-col overflow-hidden rounded-xl border border-border-subtle bg-card shadow-float"
     >
       <div className="border-b border-border-subtle">
         <AgentHeader title="Who owned Pell Creek to Orrin?" />
       </div>
       <div className="flex flex-col gap-2.5 px-3 pt-2 pb-3">
         <YourMessage>Who owned this section in 1953?</YourMessage>
-        <DoneLine icon="journal" sentence="Read GS-0413 and its pipeline" />
-        <WorkingLine searching words="Searching the web · source 3 of 5.." />
+        <SearchAtWork />
         <WaitingRow
           title="Owner: Adair Gas Co."
           detail="Trade journal, 1953 · p. 88 · how sure 0.85"
