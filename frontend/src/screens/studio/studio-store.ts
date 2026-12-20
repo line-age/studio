@@ -199,8 +199,6 @@ export interface StudioState {
   tracers: readonly string[]
   /** Keep sections changed since a person last reviewed them. */
   changedOnly: boolean
-  /** Keep sections whose cited diameter is one of these. */
-  diameters: readonly string[]
   /** Keep sections running through one of these states. */
   states: readonly string[]
   layers: Record<LayerId, boolean>
@@ -299,7 +297,6 @@ export interface StudioState {
   setLength: (from: number | null, to: number | null) => void
   setTracers: (tracers: readonly string[]) => void
   setChangedOnly: (on: boolean) => void
-  setDiameters: (diameters: readonly string[]) => void
   clearFilters: () => void
   /**
    * Switch to another network: nothing selected, no filter, no search, All,
@@ -624,7 +621,6 @@ export const useStudio = create<StudioState>((set) => ({
   proposedEnd: [],
   tracers: [],
   changedOnly: false,
-  diameters: [],
   states: [],
   layers: readLayers(),
   query: "",
@@ -689,7 +685,6 @@ export const useStudio = create<StudioState>((set) => ({
   setLength: (lengthFrom, lengthTo) => set({ lengthFrom, lengthTo }),
   setTracers: (tracers) => set({ tracers }),
   setChangedOnly: (changedOnly) => set({ changedOnly }),
-  setDiameters: (diameters) => set({ diameters }),
   // Every filter behind the filter button, the status among them.
   clearFilters: () => set(ALL_OFF),
   takeOff: (filterKey) =>

@@ -31,6 +31,48 @@ def in_base_unit(key: str, num: float, unit: str | None) -> float | None:
     return round(num / factors[unit], _BASE_UNIT_PLACES)
 
 
+_READ_AS_BUILT = "status"
+_STATED_TYPES = ("text", "enum", "quantity")
+
+
+def stated_facts(network: str | None) -> tuple[str, ...]:
+    return tuple(
+        key
+        for key, rule in RULES.items()
+        if "section" in rule["feature_kinds"]
+        and rule["value_type"] in _STATED_TYPES
+        and (rule["value_type"] != "enum" or rule["enum_values"])
+        and key != _READ_AS_BUILT
+        and (rule["networks"] is None or network is None or network in rule["networks"])
+    )
+
+
+def _said(key: str) -> str:
+    rule = RULES[key]
+    if rule["value_type"] == "quantity":
+        units: list[str] = rule.get("units") or []
+        return (
+            f"{key} (a number with its unit: {' or '.join(units)})"
+            if units
+            else f"{key} (a number)"
+        )
+    if rule["value_type"] == "enum":
+        return f"{key} (one of: {', '.join(rule['enum_values'])})"
+    return f"{key} (words)"
+
+
+def facts_line(network: str | None) -> str:
+    said = "; ".join(_said(key) for key in stated_facts(network))
+    return (
+        f"The facts a section of this network ({network or 'unknown'}) can have: {said}. "
+        "Use these keys for a fact, never another network's."
+    )
+
+
+def fact_label(key: str) -> str:
+    return key.replace("_", " ").capitalize()
+
+
 def fixed_for_life(key: str) -> bool:
     """Whether a section has one value of this attribute for its whole life (diameter)."""
     return (RULES.get(key) or {}).get("fixed_for_life") is True

@@ -55,6 +55,12 @@ _COUNT = re.compile(
     r"(sections?|pipelines?|of them|of these)\b",
     re.IGNORECASE,
 )
+_COUNT_OF = re.compile(r"\b(\d+) of the (\d+)(?=\s*[:;,.])")
+_DISTANCE = re.compile(
+    r"\bwithin (\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\b|"
+    r"(\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\s+(?:away|apart|from|off)\b",
+    re.IGNORECASE,
+)
 _DECADE = re.compile(r"\b(1[89]\d)0s\b")
 _FIRST = re.compile(
     r"first (?:shown|shows|appears?|appeared|drawn|seen)[^.;\n]*?\b(1[89]\d\d)\b|"
@@ -191,6 +197,7 @@ OPENERS = frozenset(
         "You",
         "Your",
         "After",
+        "Among",
         "Although",
         "Apart",
         "Based",
@@ -200,6 +207,12 @@ OPENERS = frozenset(
         "Yet",
         "Four",
         "Five",
+        "Six",
+        "Seven",
+        "Eight",
+        "Nine",
+        "Ten",
+        "Sources",
         "Several",
         "Many",
         "Per",
@@ -283,8 +296,13 @@ def _clauses(text: str) -> list[str]:
 def _sentences(text: str) -> list[str]:
     """Sentences and labelled lines. A full stop inside a name ("Co.") ends nothing: it
     ends a sentence only before a capital that is not part of a name's tail."""
-    marked = re.sub(r"\b(Co|Corp|Inc|Ltd|vol|no|p|pp|St|Mt)\.", lambda m: m.group(1) + "\x01", text)
-    parts = re.split(r"(?<=[.!?])\s+|\n+", marked)
+    opener = "|".join(sorted(OPENERS - {"A", "I"}, key=len, reverse=True))
+    marked = re.sub(
+        rf"\b(Co|Corp|Inc|Ltd|vol|no|p|pp|St|Mt)\.(?![\"”’')\]]*\s+(?:{opener})\b)",
+        lambda m: m.group(1) + "\x01",
+        text,
+    )
+    parts = re.split(r"(?<=[.!?])\s+|(?<=[.!?][\"”’')\]])\s+|\n+", marked)
     return [p.replace("\x01", ".").strip() for p in parts if p.strip()]
 
 
@@ -441,11 +459,30 @@ def _unbacked(where: str, text: str, sheet: Sheet, question: str, beside: str) -
         plain = sheet.without_names(sentence)
         known_numbers = set(_NUMBER.findall(words))
         typed: set[str] = set()
-        for told, unit in _LENGTH.findall(plain):
+        for found in _DISTANCE.finditer(plain):
+            told = found.group(1) or found.group(3)
+            unit = found.group(2) or found.group(4)
+            typed.add(told)
+            said_by = f"{beside} {question}"
+            size = 1_000.0 if unit.lower().startswith("k") else 1_609.344
+            if not re.search(rf"\b{re.escape(told)}[\s-]*{re.escape(unit)}\b", said_by) and not any(
+                abs(float(told.replace(",", "")) - m / size) <= 0.6 for m in sheet.lengths(fids)
+            ):
+                problems.append(f"{where}: nothing gave a distance of {told} {unit}")
+        plain_lengths = _DISTANCE.sub(" ", plain)
+        for told, of in _COUNT_OF.findall(plain):
+            for n in (told, of):
+                typed.add(n)
+                if int(n) not in sheet.counts("sections") and n not in _NUMBER.findall(beside):
+                    problems.append(f"{where}: the count {n} sections is not what the world has")
+        for told, unit in _LENGTH.findall(plain_lengths):
             size = 1_000.0 if unit.lower().startswith("k") else 1_609.344
             value = float(told.replace(",", ""))
             typed.add(told)
-            if not any(
+            shown = told in _NUMBER.findall(beside) and re.search(
+                rf"\b{re.escape(unit)}\b", beside, re.IGNORECASE
+            )
+            if not shown and not any(
                 abs(value - m / size) <= max(0.6, 0.02 * m / size) for m in sheet.lengths(fids)
             ):
                 problems.append(f"{where}: nothing it speaks of is {told} {unit} long")
@@ -496,7 +533,7 @@ def _unbacked(where: str, text: str, sheet: Sheet, question: str, beside: str) -
     return problems
 
 
-def _asserted(where: str, text: str, sheet: Sheet) -> list[str]:
+def _asserted(where: str, text: str, sheet: Sheet, beside: str = "") -> list[str]:
     """An owner, operator or name that is said must be one a claim of that attribute
     gives, of the thing asked about or one the clause names."""
     problems = []
@@ -523,7 +560,9 @@ def _asserted(where: str, text: str, sheet: Sheet) -> list[str]:
                 said = _loose(sheet.without_names(phrase))
                 if n == 2 and not re.search(r"[A-Za-z]", said):
                     continue  # only a thing's name: "Sampletown lateral is called ..."
-                if not any(value and value in _loose(phrase) for value in values):
+                capitals = re.findall(r"\b[A-Z][A-Za-z]*", sheet.without_names(phrase))
+                shown = bool(capitals) and set(capitals) <= _tokens(beside)
+                if not shown and not any(value and value in _loose(phrase) for value in values):
                     problems.append(f"{where}: says an {attribute} no {attribute} claim gives")
                 break
     return list(dict.fromkeys(problems))
@@ -673,7 +712,7 @@ def problems(
     text = statement["text"]
     return [
         *_unbacked(where, text, sheet, question, beside),
-        *_asserted(where, text, sheet),
+        *_asserted(where, text, sheet, beside),
         *_drawn(where, text, sheet),
         *_unknown_held(where, text, sheet),
         *_undecided_as_decided(where, text, sheet),

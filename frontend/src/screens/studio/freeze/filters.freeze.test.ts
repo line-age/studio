@@ -1,3 +1,4 @@
+import { sizeRow } from "@/test/size-row"
 import { act, renderHook } from "@testing-library/react"
 import { createElement, Suspense, type ReactNode } from "react"
 import { beforeEach, describe, expect, it } from "vitest"
@@ -424,7 +425,7 @@ describe("Proposed end", () => {
 
 describe("Diameter", () => {
   it("keeps the sections with one cited diameter", async () => {
-    expect(await passing({ diameters: ["16 in"] })).toEqual([
+    expect(await passing({ rows: [sizeRow("16 in")] })).toEqual([
       "s-0150",
       "s-0151",
       "s-0152",
@@ -437,7 +438,7 @@ describe("Diameter", () => {
   })
 
   it("keeps the sections with either of two diameters", async () => {
-    expect(await passing({ diameters: ["6 in", "10 in"] })).toEqual([
+    expect(await passing({ rows: [sizeRow("6 in", "10 in")] })).toEqual([
       "s-0146",
       "s-0147",
       "s-0149",
@@ -452,7 +453,7 @@ describe("Diameter", () => {
 describe("two filters together", () => {
   it("keeps only what passes both a diameter and a tracer", async () => {
     expect(
-      await passing({ diameters: ["8 in"], tracers: ["tracer-1"] })
+      await passing({ rows: [sizeRow("8 in")], tracers: ["tracer-1"] })
     ).toEqual(["s-0158", "s-0167", "s-0411"])
   })
 
@@ -473,11 +474,11 @@ describe("two filters together", () => {
     ])
   })
 
-  it("names both filters in force, in chip order", () => {
-    useStudio.setState({ diameters: ["8 in"], tracers: ["tracer-1"] })
+  it("names the panel's filter in force; a size asked for is a row, not a chip", () => {
+    useStudio.setState({ rows: [sizeRow("8 in")], tracers: ["tracer-1"] })
     expect(
       filtersInForce(useStudio.getState()).map((filter) => filter.key)
-    ).toEqual(["traced-by", "diameters"])
+    ).toEqual(["traced-by"])
   })
 })
 
@@ -504,7 +505,9 @@ describe("the switch", () => {
   })
 
   it("keeps a filter that is not about a section on its own in force on Pipelines", async () => {
-    expect(await passing({ scope: "pipelines", diameters: ["8 in"] })).toEqual([
+    expect(
+      await passing({ scope: "pipelines", rows: [sizeRow("8 in")] })
+    ).toEqual([
       "s-0145",
       "s-0158",
       "s-0166",
@@ -552,14 +555,14 @@ describe("the switch", () => {
       firstSeenEditions: ["ed-1931"],
       lengthFrom: 1,
       proposedEnd: ["cut"],
-      diameters: ["8 in"],
+      rows: [sizeRow("8 in")],
     })
     expect(criteria.tracers).toBeUndefined()
     expect(criteria.states).toBeUndefined()
     expect(criteria.firstSeenEditions).toBeUndefined()
     expect(criteria.lengthFrom).toBeUndefined()
     expect(criteria.proposedEnd).toBeUndefined()
-    expect(criteria.diameters).toEqual(["8 in"])
+    expect(criteria.rows).toEqual([sizeRow("8 in")])
   })
 
   it("does not change the selection", () => {
@@ -582,17 +585,17 @@ describe("taking filters off", () => {
   it("turns one filter off by its key and leaves the others", () => {
     useStudio.setState({
       status: "done",
-      diameters: ["8 in"],
+      rows: [sizeRow("8 in")],
       lengthFrom: 1,
       lengthTo: 9,
     })
     useStudio.getState().takeOff("length")
     const s = useStudio.getState()
-    expect([s.lengthFrom, s.lengthTo, s.status, s.diameters]).toEqual([
+    expect([s.lengthFrom, s.lengthTo, s.status, s.rows]).toEqual([
       null,
       null,
       "done",
-      ["8 in"],
+      [sizeRow("8 in")],
     ])
   })
 
@@ -620,7 +623,7 @@ describe("taking filters off", () => {
       lengthFrom: 1,
       lengthTo: 2,
       proposedEnd: ["end"],
-      diameters: ["8 in"],
+      rows: [sizeRow("8 in")],
     })
     useStudio.getState().clearFilters()
     expect(filterState(useStudio.getState())).toEqual({
@@ -641,7 +644,6 @@ describe("taking filters off", () => {
       lengthTo: null,
       proposedEnd: [],
       rows: [],
-      diameters: [],
     })
     expect(Object.keys(ALL_OFF)).not.toContain("scope")
   })
@@ -649,7 +651,7 @@ describe("taking filters off", () => {
 
 describe("the counts behind the Filters panel", () => {
   it("counts tracers through optionCounts with another filter in force", async () => {
-    useStudio.setState({ diameters: ["8 in"] })
+    useStudio.setState({ rows: [sizeRow("8 in")] })
     const { data, criteria } = await read()
     expect(optionCounts(data.scoped, criteria, "tracers", tracerOf)).toEqual([
       { name: "tracer-1", count: 3 },

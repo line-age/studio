@@ -6,6 +6,8 @@ import re
 import httpx
 import pytest
 
+from src.agent.nodes.answer import _prompt
+from src.answer.schemas import Question
 from src.clients import store_writer, value_rules
 from src.clients.store_client import StoreError
 from tests.unit.test_pipeline import load_world
@@ -143,3 +145,42 @@ def test_each_limit_sits_only_on_its_own_value_type():
         assert (rule["enum_values"] is not None) == (rule["value_type"] == "enum"), rule["key"]
         if rule["value_type"] != "quantity":
             assert rule["units"] is None and rule["min_value"] is None, rule["key"]
+
+
+@pytest.mark.parametrize(
+    ("network", "facts"),
+    [
+        ("gas", ("name", "owner", "operator", "diameter")),
+        ("electric", ("name", "owner", "operator", "voltage")),
+        ("road", ("name", "owner", "operator", "gauge", "lanes")),
+        (None, ("name", "owner", "operator", "diameter", "voltage", "gauge", "lanes")),
+    ],
+)
+def test_the_facts_a_source_states_are_the_networks_own(network, facts):
+    assert value_rules.stated_facts(network) == facts
+
+
+@pytest.mark.parametrize(
+    ("network", "has", "never"),
+    [
+        (
+            "gas",
+            ["owner (words)", "operator (words)", "diameter (a number with its unit: in or mm)"],
+            "voltage",
+        ),
+        ("electric", ["owner (words)", "voltage (a number with its unit: kV)"], "diameter"),
+        ("road", ["gauge (a number)", "lanes (a number)"], "diameter"),
+    ],
+)
+def test_the_model_is_told_the_facts_of_its_own_network_only(network, has, never):
+    line = value_rules.facts_line(network)
+    assert f"({network})" in line
+    assert all(fact in line for fact in has)
+    assert never not in line
+    assert "status" not in line and "route" not in line
+
+
+def test_every_question_tells_the_model_its_networks_facts():
+    prompt = _prompt(Question(words="Which are over 100 kV?", network="electric"))
+    assert prompt.endswith(value_rules.facts_line("electric"))
+    assert "diameter" not in prompt

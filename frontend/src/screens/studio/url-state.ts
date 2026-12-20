@@ -1,3 +1,4 @@
+import { factKeyIn } from "@/data/fact-catalogue"
 import { z } from "zod"
 
 import {
@@ -9,7 +10,7 @@ import {
   type Scope,
 } from "@/data/derive"
 import { openingNetwork } from "@/data/load-network"
-import { NETWORK_KEYS } from "@/data/network-words"
+import { NETWORK_KEYS, wordsOf } from "@/data/network-words"
 import { STATUSES, type SectionStatus } from "@/data/status"
 
 import {
@@ -57,7 +58,6 @@ export interface UrlView {
   /** Store's ids of the people; never a name. */
   tracers: string[]
   changedOnly: boolean
-  diameters: string[]
   states: string[]
   followMap: boolean
   /** Longitude, latitude and zoom of the map. */
@@ -96,7 +96,6 @@ export const DEFAULT_VIEW: UrlView = {
   proposedEnd: [],
   tracers: [],
   changedOnly: false,
-  diameters: [],
   states: [],
   followMap: false,
   camera: null,
@@ -137,6 +136,16 @@ const endOf = (text: string): number | string | null => {
   const plain = decodeURIComponent(text)
   return /^-?\d+(\.\d+)?$/.test(plain) ? Number(plain) : plain
 }
+
+const sizeRow = (fact: string, sizes: readonly string[]): FilterRow => ({
+  fact,
+  comparison: "any-of",
+  values: sizes,
+  low: null,
+  high: null,
+  inAnyGroup: false,
+  from: "person",
+})
 
 /** A row read from a link; null when it cannot be read or is not whole. */
 function rowFromText(text: string): FilterRow | null {
@@ -190,7 +199,6 @@ export function toSearchParams(view: UrlView): URLSearchParams {
   // A person is named in a link by store's id, never by name.
   for (const id of view.tracers) params.append("tb", id)
   if (view.changedOnly) params.set("ch", "1")
-  for (const d of view.diameters) params.append("d", d)
   for (const state of view.states) params.append("st", state)
   // The list holds the whole network unless the person asked it to follow the
   // map (the owner, 2026-11-23). An older link's v=0 reads as the default.
@@ -248,7 +256,6 @@ export function fromSearchParams(params: URLSearchParams): UrlView {
     view.lengthTo = read(km, length[1])
   }
   view.changedOnly = params.get("ch") === "1"
-  view.diameters = [...new Set(params.getAll("d").filter(Boolean))]
   view.states = [...new Set(params.getAll("st").filter(Boolean))]
   view.followMap = params.get("v") === "1"
   view.section = params.get("sel") || null
@@ -264,11 +271,23 @@ export function fromSearchParams(params: URLSearchParams): UrlView {
       : chosen
         ? { kind: "pipeline", id: chosen }
         : ALL_SECTIONS
-  view.rows = params.getAll("r").flatMap((t) => rowFromText(t) ?? [])
-  view.group = params.get("g") || null
+  const w = wordsOf({ network: view.network ?? openingNetwork() })
+  const keyOf = (fact: string) => factKeyIn(fact, w)
+  const sizes = [...new Set(params.getAll("d").filter(Boolean))]
+  view.rows = [
+    ...(sizes.length > 0 ? [sizeRow(keyOf("size"), sizes)] : []),
+    ...params
+      .getAll("r")
+      .flatMap((t) => rowFromText(t) ?? [])
+      .map((r) => ({ ...r, fact: keyOf(r.fact) })),
+  ]
+  const group = params.get("g")
+  view.group = group ? keyOf(group) : null
   const order = params.get("o")
   const fact = order?.replace(/^-/, "")
-  view.sort = fact ? { fact, desc: order?.startsWith("-") ?? false } : null
+  view.sort = fact
+    ? { fact: keyOf(fact), desc: order?.startsWith("-") ?? false }
+    : null
   view.table = params.get("t") === "1"
 
   const built = params.get("b")?.split("-")
@@ -309,7 +328,6 @@ export function currentView(): UrlView {
     proposedEnd: [...s.proposedEnd],
     tracers: [...s.tracers],
     changedOnly: s.changedOnly,
-    diameters: [...s.diameters],
     states: [...s.states],
     followMap: s.onlyInView,
     camera:
@@ -352,7 +370,6 @@ export function applyUrl(search: string): UrlView {
     proposedEnd: view.proposedEnd,
     tracers: view.tracers,
     changedOnly: view.changedOnly,
-    diameters: view.diameters,
     states: view.states,
     onlyInView: view.followMap,
     scope: view.scope,

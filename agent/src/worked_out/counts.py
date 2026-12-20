@@ -4,9 +4,10 @@ sections find_sections' sentence counts. Any other drawing of a set is `show`'s
 (`widget_design.py`)."""
 
 from src.answer.widgets import WidgetAction, WidgetSpec
+from src.json_types import Json
 from src.worked_out import facts
 from src.worked_out import widget_build as draw
-from src.worked_out.network import Found
+from src.worked_out.network import Found, claims_of
 
 # How many sections a table of gaps lists; the rest are counted.
 GAP_ROWS = 10
@@ -51,9 +52,9 @@ def gaps_table(found: list[Found], rule: str, cut: bool) -> WidgetSpec:
 FOUND_ROWS = 8
 
 
-def _diameter(section: Found) -> str | None:
-    """The size the section's row shows now; several sizes held at once are joined."""
-    return "; ".join(sorted(section.diameters)) or None
+def _shown(section: Found, key: str, lines: dict[str, dict[str, list[Json]]]) -> str | None:
+    held = facts.holding(key, claims_of(section, key, lines))
+    return "; ".join(sorted({h.value for h in held if h.value})) or None
 
 
 def _found_title(rule: str, where: list[tuple[str, str, str | None]]) -> str:
@@ -69,6 +70,7 @@ def sections_table(
     rule: str,
     where: list[tuple[str, str, str | None]],
     cut: bool,
+    lines: dict[str, dict[str, list[Json]]] | None = None,
 ) -> WidgetSpec:
     """Sections a rule on a fact's value found ("owned by X"), as a table with Select and
     Show all (Figma `122:140`). `where` is each rule as (attribute, comparison, value).
@@ -82,6 +84,7 @@ def sections_table(
         else "as each row shows it"
     )
     more = total > len(shown)
+    asked = list(dict.fromkeys(a for a, _, _ in where))
     return draw.widget(
         id=draw.widget_id("found", rule, [s.id for s in found]),
         tool="store",
@@ -89,8 +92,11 @@ def sections_table(
         meta=draw.count_meta(f"{len(shown)} of {total:,}" if more else draw.sections_said(total)),
         blocks=[
             draw.table(
-                ["Section", "Diameter", "Length"],
-                [[s.name, _diameter(s), f"{s.km:,.0f} km"] for s in shown],
+                ["Section", *(a.replace("_", " ").capitalize() for a in asked), "Length"],
+                [
+                    [s.name, *(_shown(s, a, lines or {}) for a in asked), f"{s.km:,.0f} km"]
+                    for s in shown
+                ],
                 total,
             )
         ],

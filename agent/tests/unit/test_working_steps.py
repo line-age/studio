@@ -150,7 +150,15 @@ def test_every_change_is_sent_as_it_happens():
 
 
 def test_a_find_that_keeps_an_empty_set_ends_in_nothing_found(world):
-    sent, _ = run(world, [("find_sections", {"diameter": "999 in"})])
+    sent, _ = run(
+        world,
+        [
+            (
+                "find_sections",
+                {"where": [{"attribute": "diameter", "comparison": "is", "value": "999 in"}]},
+            )
+        ],
+    )
     ended = [s for steps in sent for s in steps if s.get("phase") == "tool" and s["done"]]
     assert ended and all(s.get("nothing") for s in ended)
 
@@ -173,7 +181,10 @@ def test_two_finds_at_once_each_end_on_their_own_sets(world):
     sent, _ = run(
         world,
         [
-            ("find_sections", {"diameter": "999 in"}),
+            (
+                "find_sections",
+                {"where": [{"attribute": "diameter", "comparison": "is", "value": "999 in"}]},
+            ),
             ("find_sections", {"lacking": "owner"}),
         ],
     )

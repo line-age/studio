@@ -19,6 +19,7 @@ export const NETWORK_KEYS = [
 ] as const
 
 export interface NetworkWords {
+  key: string
   /** The network as the top bar names it: "Natural gas". */
   name: string
   /** A line as a whole, as written inside a sentence: "pipeline". */
@@ -54,6 +55,7 @@ export interface SizeFact {
 }
 
 export const GAS_WORDS: NetworkWords = {
+  key: "gas",
   name: "Natural gas",
   line: "pipeline",
   lines: "pipelines",
@@ -73,6 +75,7 @@ export const GAS_WORDS: NetworkWords = {
 }
 
 export const ELECTRIC_WORDS: NetworkWords = {
+  key: "electric",
   name: "Electricity",
   line: "line",
   lines: "lines",
@@ -130,6 +133,7 @@ export function wordsOf(network: { network?: string }): NetworkWords {
   // Kept, so a network's words are one object however often they are asked for.
   return (WORDS[key] ??= {
     ...ELECTRIC_WORDS,
+    key,
     name: key.charAt(0).toLocaleUpperCase() + key.slice(1),
     kind: key,
     whole: "One named line as a whole",

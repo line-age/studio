@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest"
 
-import { ELECTRIC_WORDS } from "@/data/network-words"
-
 import {
   FILTERS,
   filterState,
@@ -158,36 +156,8 @@ describe("each chip's words", () => {
       "Proposed end: the whole section or part of it",
       "Only sections a tool proposes an end for.",
     ],
-    [
-      "diameters",
-      { diameters: ["6 in", "8 in"] },
-      "Diameter 6 in, 8 in",
-      "Only sections with one of these cited diameters. Unknown is left out.",
-    ],
   ])("%s %j", (key, on, label, hint) => {
     expect(chip(key, on)).toEqual({ label, hint })
-  })
-
-  it("names the size fact of the network the screen is on", () => {
-    expect(
-      chip(
-        "diameters",
-        { diameters: ["132 kV"] },
-        { ...words, size: ELECTRIC_WORDS.size }
-      )
-    ).toEqual({
-      label: "Voltage 132 kV",
-      hint: "Only sections with one of these cited voltages. Unknown is left out.",
-    })
-  })
-
-  it("still reads for a network with no size fact", () => {
-    expect(
-      chip("diameters", { diameters: ["x"] }, { ...words, size: null })
-    ).toEqual({
-      label: "Size x",
-      hint: "Only sections with one of these cited sizes. Unknown is left out.",
-    })
   })
 })
 
@@ -215,7 +185,6 @@ describe("filterState", () => {
         "lengthTo",
         "proposedEnd",
         "rows",
-        "diameters",
       ].sort()
     )
     for (const key of keys) {

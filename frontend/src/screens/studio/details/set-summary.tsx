@@ -197,7 +197,7 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
               key={attribute}
               label={attribute}
               initial={one ? valueWords(attribute, one) : ""}
-              kind={factEditKind(attribute, w, usedValues(network, attribute))}
+              kind={factEditKind(attribute, usedValues(network, attribute))}
               errorOf={(text) => typedError(attribute, text)}
               onSave={(text) => save(attribute, text)}
               onCancel={() => setEditing(null)}

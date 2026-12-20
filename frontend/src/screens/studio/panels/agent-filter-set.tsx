@@ -16,11 +16,12 @@ import {
   leavesAlone,
   matchCompanies,
   namesOf,
-  planFilters,
+  planFiltersIn,
   sayAllCleared,
   sayFilters,
   type Said,
 } from "../view-change"
+import { factLabelIn } from "../table/filter-facts"
 import { useWords } from "../words-context"
 import { AgentFilterWidget } from "./agent-filter-widget"
 import { useMadeOnArrival, useViewChange } from "./use-view-change"
@@ -40,10 +41,11 @@ export function useChatFilters(change: ViewChange) {
   const { sectionById, network, shows } = useStudioData()
   const criteria = useCriteria()
   const state = useStudio(useShallow(filterState))
-  const size = useWords().size
+  const w = useWords()
+  const factLabel = factLabelIn(w)
   const sections = [...sectionById.values()]
   const matched = matchCompanies(
-    planFilters(change.settings, network.editions),
+    planFiltersIn(change.settings, network.editions, w),
     heldCompanies(sections, criteria.owners)
   )
   const plan = matched.plan
@@ -64,7 +66,7 @@ export function useChatFilters(change: ViewChange) {
     pipelineName: (id: string) => pipelines.get(id) ?? id,
     // No setting names a tracer, so no chip here does.
     tracerName: () => "",
-    size,
+    factLabel,
   }
 
   /** How many sections show once `next` is set over the state now. */

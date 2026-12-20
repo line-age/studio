@@ -86,7 +86,7 @@ describe("the table", { timeout: 30_000 }, () => {
     expect(
       table.getByRole("columnheader", { name: /Diameter/ })
     ).toHaveAttribute("aria-sort", "descending")
-    expect(window.location.search).toContain("o=-size")
+    expect(window.location.search).toContain("o=-diameter")
   })
 
   it("narrows by code as the search is typed, and counts it as a filter", async () => {

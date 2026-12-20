@@ -590,7 +590,7 @@ def offered_change(found: Json, attached: list[str]) -> Statement | None:
     attached. A search the model ran on its way to an answer, which found nothing or only
     the attached thing, offers nothing (seen live, 2026-12-06: "which pipeline might this
     belong to?" gained "In a pipeline: select 9")."""
-    if not set(found["ids"]) - set(attached):
+    if found["rule"] == network.EVERY or not set(found["ids"]) - set(attached):
         return None
     return _change(found, "replace", [], told=False)
 

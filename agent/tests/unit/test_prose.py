@@ -174,3 +174,74 @@ def test_saying_studio_cannot_filter_select_or_colour_is_sent_back(world, text):
 def test_saying_what_cannot_be_told_is_not_taken_for_it(world):
     _, problems = said(world, "No source names its operator, so I cannot tell who ran it.", "s02")
     assert not any("never say it cannot" in p for p in problems)
+
+
+def test_a_refused_word_inside_a_quotation_that_was_read_passes(world):
+    _, problems = said(
+        world,
+        "Example Pipe Line Co. owns it, as of March 1932. Example Gazette, vol. 32 no. 3, "
+        'p. 41 says: "The Example Pipe Line Co. has completed its line to Sampletown."',
+        "s02",
+    )
+    assert not any("goes beyond what was read" in p for p in problems), problems
+
+
+def test_a_refused_word_outside_the_quotation_is_still_blocked(world):
+    _, problems = said(
+        world,
+        "It was built by Example Pipe Line Co.: the source says "
+        '"The Example Pipe Line Co. has completed its line to Sampletown."',
+        "s02",
+    )
+    assert any("'built' goes beyond what was read" in p for p in problems), problems
+    assert not any("'completed'" in p for p in problems), problems
+
+
+def test_a_refused_word_in_a_quotation_that_was_not_read_is_still_blocked(world):
+    _, problems = said(world, 'The source says "the line was completed in 1931".', "s02")
+    assert any("a quotation is in nothing that was read" in p for p in problems), problems
+
+
+def test_an_ordinary_word_that_opens_a_sentence_after_a_quotation_is_not_a_name(world):
+    _, problems = said(
+        world,
+        "The pipeline it is part of, Example trunk line, is owned by Example Pipe Line Co., "
+        "according to Example Gazette, vol. 32 no. 3, p. 40: "
+        '"The Example trunk line is owned by the Example Pipe Line Co.." '
+        "That is the pipeline's owner.",
+        pipeline="l01",
+    )
+    assert not any("the name" in p for p in problems), problems
+
+
+def test_a_name_that_opens_a_sentence_after_a_quotation_is_still_checked(world):
+    _, problems = said(
+        world,
+        'Example Gazette, vol. 32 no. 3, p. 40 says: "The Example trunk line is owned by '
+        'the Example Pipe Line Co.." Standard Oil ran it.',
+        pipeline="l01",
+    )
+    assert any("'Standard'" in p for p in problems), problems
+
+
+def test_a_denial_that_lists_several_things_reaches_the_last_of_them(world):
+    _, problems = said(
+        world,
+        "Not known: No source gives its name, its operator, when it ended or when it was built.",
+        "s02",
+    )
+    assert not any("goes beyond what was read" in p for p in problems), problems
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "No source names its owner, though it was built in 1932.",
+        "No source names its owner, yet it was built in 1932.",
+        "No source names its operator but it was built in 1932.",
+        "No source names its owner, while the line drawn west of it is joined to it.",
+    ],
+)
+def test_a_denial_reaches_no_further_than_its_own_clause(world, text):
+    _, problems = said(world, text, "s02")
+    assert any("goes beyond what was read" in p for p in problems), problems

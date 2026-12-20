@@ -1,3 +1,4 @@
+import { factKeyIn } from "@/data/fact-catalogue"
 import { Fragment, useMemo, useState } from "react"
 
 import { spreadWidths } from "./spread-widths"
@@ -100,13 +101,20 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
   const [searching, setSearching] = useState(query.trim() !== "")
   const [hidden, setHidden] = useState<ColumnVisibilityState>({})
   const sizesKey = `studio.table-columns.${networkKey(network)}`
+  const kept = (key: string) =>
+    Object.fromEntries(
+      Object.entries(keptSizes(key)).map(([id, width]) => [
+        factKeyIn(id, w),
+        width,
+      ])
+    )
   const [sized, setSized] = useState(() => ({
     key: sizesKey,
-    sizes: keptSizes(sizesKey),
+    sizes: kept(sizesKey),
   }))
   // Another network keeps its own widths.
   const sizes: ColumnSizingState =
-    sized.key === sizesKey ? sized.sizes : keptSizes(sizesKey)
+    sized.key === sizesKey ? sized.sizes : kept(sizesKey)
   const resizeColumn = (id: string, width: number | null) => {
     const next = { ...sizes }
     if (width === null) delete next[id]

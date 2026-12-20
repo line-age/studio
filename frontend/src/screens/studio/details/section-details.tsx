@@ -125,7 +125,7 @@ export function SectionDetails({ section }: { section: Section }) {
           key={attribute}
           label={attribute}
           initial={editStart(attribute, shown)}
-          kind={factEditKind(attribute, w, usedValues(network, attribute))}
+          kind={factEditKind(attribute, usedValues(network, attribute))}
           errorOf={(text) => typedError(attribute, text)}
           onSave={(text) => save(attribute, text)}
           onCancel={() => setEditing(null)}

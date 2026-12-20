@@ -206,7 +206,15 @@ _LACKS = re.compile(
 # and "no source says when it was built" say what the refused words would claim is not
 # known, which is what the check asks for.
 _DENIES = re.compile(r"\b(not|never|no|nothing|nor|cannot)\b|n't\b", re.IGNORECASE)
-_DENIAL_REACH = 8  # words between the denial and the refused word, within one clause
+_DENIAL_REACH = 14  # words between the denial and the refused word, within one clause
+
+
+_CLAUSE_ENDS = re.compile(r"[.;:!?]|, (?:but|and|so|though|although|while|yet|whereas)\b|\bbut\b")
+_QUOTATION = re.compile(r"[\"“]([^\"”]{3,})[\"”]")
+
+
+def _without_quotations_read(text: str, held: str) -> str:
+    return _QUOTATION.sub(lambda m: " " if m.group(1) in held else m.group(0), text)
 
 
 def _overclaims(text: str) -> list[str]:
@@ -214,7 +222,7 @@ def _overclaims(text: str) -> list[str]:
     same clause, takes back."""
     said: list[str] = []
     for match in _NEVER.finditer(text):
-        clause = re.split(r"[.;:!?]|, (?:but|and|so)\b", text[: match.start()])[-1]
+        clause = re.split(_CLAUSE_ENDS, text[: match.start()])[-1]
         words = clause.split()[-(_DENIAL_REACH + 1) :]
         if not _DENIES.search(" ".join(words)):
             said.append(match.group())
@@ -286,7 +294,7 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
             f"{where}: Studio can filter, select, colour and open; never say it cannot. "
             "Find the set with find_sections and code offers it"
         )
-    for word in dict.fromkeys(w.lower() for w in _overclaims(text)):
+    for word in dict.fromkeys(w.lower() for w in _overclaims(_without_quotations_read(text, held))):
         found.append(
             f"{where}: {word!r} goes beyond what was read: lines drawn touching do not "
             'prove pipes joined, and a map year is never a build date; say "shown '
@@ -304,7 +312,7 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
     for code in set(re.findall(r"\b[0-9a-f]{8}\b", text)):
         if code not in held:
             found.append(f"{where}: the code {code} is in nothing that was read")
-    for quoted in re.findall(r"[\"“]([^\"”]{3,})[\"”]", text):
+    for quoted in _QUOTATION.findall(text):
         if quoted not in held:
             found.append(f"{where}: a quotation is in nothing that was read: {quoted[:50]!r}")
     lowered = held.lower()
@@ -314,7 +322,7 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
             continue
         # A word that only opens a sentence, a line or a label is an ordinary word when
         # it is one: "Section 1a2b…", "Known:", "Together they…". A name is not.
-        opens = re.search(r"(^|[.!?:]\s+|\n\s*(?:- )?)$", text[: found_name.start()])
+        opens = re.search(r"(^|[.!?:][\"”’')\]]*\s+|\n\s*(?:- )?)$", text[: found_name.start()])
         ordinary = bare.lower() in _COMMON or re.search(rf"\b{re.escape(bare.lower())}\b", lowered)
         if opens and ordinary:
             continue

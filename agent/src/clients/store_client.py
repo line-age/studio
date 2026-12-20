@@ -22,27 +22,11 @@ from typing import Any, Protocol
 import httpx
 from pydantic import TypeAdapter, ValidationError
 
+from src.clients.value_rules import RULES
 from src.json_types import Json
 
 # store's attribute registry. `/missing` accepts anything, so the check is ours.
-ATTRIBUTE_KEYS = frozenset(
-    {
-        "name",
-        "owner",
-        "operator",
-        "status",
-        "route",
-        "location",
-        "diameter",
-        "voltage",
-        "gauge",
-        "lanes",
-        "station_kind",
-        "serves",
-        "flow_direction",
-        "commodity",
-    }
-)
+ATTRIBUTE_KEYS = frozenset(RULES)
 LINK_STATUSES = frozenset({"proposed", "confirmed", "rejected"})
 MAX_LIMIT = 10_000
 
@@ -111,12 +95,7 @@ _SECTION = (
     "end_status",
     "date_conflict",
     "line_id",
-    # In inches whatever unit the sources gave; blank when two accepted sizes disagree,
-    # which `diameter_conflict` then says.
-    "diameter",
     "has_candidates",
-    "diameter_unit",
-    "diameter_conflict",
 )
 # Only with `include=summary`: per attribute, the accepted claims with a citation (raw)
 # and how many candidates wait. Kept as store gives them.

@@ -83,7 +83,7 @@ def test_named_filters_are_the_whole_answer_with_one_model_call_and_no_store_rea
         ({"filter": "pipeline", "value": "none"}, "in no pipeline"),
         ({"filter": "lacking", "value": "owner"}, "with no known owner"),
         ({"filter": "proposal_waiting"}, "with a claim waiting for review"),
-        ({"filter": "diameter", "value": "20 inch"}, "with a diameter of 20 in"),
+        ({"filter": "diameter", "value": "20 inch"}, "whose diameter is 20 in"),
         ({"filter": "proposed_end"}, "with an end proposed, not decided yet"),
         ({"filter": "length", "low": 10, "high": 50}, "longer than 10 km as drawn"),
     ],

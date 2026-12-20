@@ -105,15 +105,18 @@ def test_a_section_with_no_owner_of_its_own_reads_its_pipelines(world):
         (where("name", "known"), "with a known name", ["s06", "s07", "s11", "s16"]),
         (where("diameter", "is", "20 in"), "whose diameter is 20 in", ["s02"]),
         (where("diameter", "at_least", "18 in"), "with a diameter of at least 18 in", ["s02"]),
-        # s07's sources disagree (16 in, then 20 in): it has no number to compare.
-        (where("diameter", "at_most", "20 in"), "with a diameter of at most 20 in", ["s02"]),
+        # s07's sources disagree (16 in, then 20 in): it is compared by the 16 in it shows.
+        (where("diameter", "at_most", "20 in"), "with a diameter of at most 20 in", ["s02", "s07"]),
         (
             where("diameter", "between", "10 in", "20 in"),
             "with a diameter of 10 to 20 in",
-            ["s02"],
+            ["s02", "s07"],
         ),
-        # Another unit is not converted: nothing is compared across units.
-        (where("diameter", "at_least", "100 mm"), "with a diameter of at least 100 mm", []),
+        (
+            where("diameter", "at_least", "100 mm"),
+            "with a diameter of at least 100 mm",
+            ["s02", "s07"],
+        ),
     ],
 )
 def test_each_comparison_finds_what_the_rows_hold_now(world, rules, rule, ids):
@@ -131,12 +134,12 @@ def test_each_comparison_finds_what_the_rows_hold_now(world, rules, rule, ids):
         where("diameter", "is", "16 in"),
     ],
 )
-def test_a_size_whose_sources_disagree_has_no_number_as_in_studios_filter(world, rules):
+def test_a_size_whose_sources_disagree_is_compared_by_the_one_its_row_shows(world, rules):
     # s07 holds 16 in (written last) and 20 in: a section has one size for life, so
-    # they disagree, and Studio's filter (`numberOf`) gives it no number to compare.
+    # they disagree, and Studio's filter (`numberOf`) compares the 16 in its row shows.
     _, ids, _, _, _ = found(world, rules)
 
-    assert "s07" not in ids
+    assert "s07" in ids
 
 
 def test_unknown_counts_the_pipelines_value_and_is_every_section_not_known(world):

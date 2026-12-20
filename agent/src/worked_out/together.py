@@ -15,6 +15,7 @@ from collections.abc import Callable
 from src.answer.render import feature_name, one_full_stop, value_words
 from src.answer.schemas import WorkedOut
 from src.clients.store_client import objects_in
+from src.clients.value_rules import stated_facts
 from src.json_types import Json
 from src.worked_out import geometry, places, states
 from src.worked_out.context import (
@@ -29,7 +30,9 @@ from src.worked_out.context import (
     route_lines,
 )
 
-ATTRIBUTES = ("name", "owner", "operator", "diameter")
+
+def _stated(sections: list["Section"]) -> tuple[str, ...]:
+    return stated_facts(sections[0].feature.get("network") if sections else None)
 
 
 class Section:
@@ -389,7 +392,7 @@ def other_attributes(sections: list[Section]) -> list[str]:
         for c in objects_in(f, "claims")
         if c["status"] in ("accepted", "candidate")
     }
-    return sorted(held - set(ATTRIBUTES) - NOT_SUMMARISED)
+    return sorted(held - set(_stated(sections)) - NOT_SUMMARISED)
 
 
 def says(text: str) -> str:
@@ -420,7 +423,7 @@ def together_facts(
     made: list[tuple[str, tuple[str, list[str]] | None]] = [
         *(
             (a, (_with_proposals(found[0], sections, a), found[1]))
-            for a in (*ATTRIBUTES, *other_attributes(sections))
+            for a in (*_stated(sections), *other_attributes(sections))
             for found in [_attribute(sections, a)]
         ),
         ("first_map", _first_map(sections)),

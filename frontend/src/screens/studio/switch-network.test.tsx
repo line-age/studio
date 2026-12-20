@@ -1,3 +1,4 @@
+import { sizeRow } from "@/test/size-row"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
@@ -148,14 +149,14 @@ describe("the network in the top bar", () => {
     selectNorthLine()
     act(() => {
       useStudio.getState().choose({ kind: "pipeline", id: "p-1" })
-      useStudio.getState().setDiameters(["6 in"])
+      useStudio.getState().setRows([sizeRow("6 in")])
       useStudio.getState().setQuery("north")
     })
-    expect(window.location.search).toContain("d=6+in")
+    expect(window.location.search).toContain("r=diameter")
 
     await pick(user, "Electricity")
     const s = useStudio.getState()
-    expect([s.selection.size, s.diameters, s.query, s.chosen]).toEqual([
+    expect([s.selection.size, s.rows, s.query, s.chosen]).toEqual([
       0,
       [],
       "",

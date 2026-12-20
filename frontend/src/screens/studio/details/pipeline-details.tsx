@@ -76,7 +76,7 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
           key={attribute}
           label={attribute}
           initial={value ?? ""}
-          kind={factEditKind(attribute, w, usedValues(network, attribute))}
+          kind={factEditKind(attribute, usedValues(network, attribute))}
           errorOf={(text) => pipelineTypedError(attribute, text)}
           onSave={(text) => save(attribute, text)}
           onCancel={() => setEditing(null)}

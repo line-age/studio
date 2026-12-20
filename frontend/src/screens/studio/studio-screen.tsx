@@ -55,6 +55,7 @@ import { DetailsLoading } from "./details/details-loading"
 import { TableLoading } from "./table/table-loading"
 import { NetworkList } from "./panels/network-list"
 import { DetailsPanel } from "./details/details-panel"
+import { factOf, quantitiesOf } from "@/data/fact-catalogue"
 import { networkKey, wordsOf } from "@/data/network-words"
 import { requiredFor } from "@/data/status"
 import { SidePanel } from "./side-panel"
@@ -765,8 +766,12 @@ function useLinkedView(linked: UrlView) {
         ),
         companies: s.companies.filter((name) => companies.has(name)),
         unknownIn: s.unknownIn.filter((name) => attributes.has(name)),
-        // A size asked for means nothing on a network with no size fact.
-        ...(wordsOf(network).size ? {} : { diameters: [] }),
+        rows: s.rows.filter(
+          (r) =>
+            factOf(r.fact)?.type !== "number" ||
+            factOf(r.fact)?.workedOut ||
+            quantitiesOf(wordsOf(network).key).includes(r.fact)
+        ),
       })
       const section = linked.section ? sectionById.get(linked.section) : null
       // A link that names a pipeline opens on it, with the pipelines listed.

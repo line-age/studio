@@ -1,0 +1,636 @@
+[
+  {
+    "held": {
+      "added": {
+        "num": "2026-11-12",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 109.50573519924353,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [
+          "end",
+        ],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "Shown by June 1931",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "aaaaaaaa-0000-4000-8000-000000000001",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Shown by June 1931",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Traced line",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-11-12",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 12,
+        "texts": [
+          "12 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 155.9414301963512,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [
+          "Alder Gas Co.",
+        ],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [
+          "cut",
+        ],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 12,
+        "texts": [
+          "12 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "Shown by June 1937",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "bbbbbbbb-0000-4000-8000-000000000002",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Alder Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 12,
+        "proposals": 1,
+        "value": "12 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Shown by June 1937",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Traced line",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": null,
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 109.50573519924353,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "decommissioned",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "cccccccc-0000-4000-8000-000000000003",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "decommissioned",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition, not on 1937",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Traced line",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": null,
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 157.2495984740402,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "Shown by 1931",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "60000000-0000-4000-8000-000000000001",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": true,
+        "num": 8,
+        "proposals": 1,
+        "value": "8 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Shown by 1931",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Traced line",
+      },
+    ],
+  },
+]

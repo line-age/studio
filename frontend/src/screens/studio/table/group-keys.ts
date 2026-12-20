@@ -1,3 +1,4 @@
+import { factKeyIn } from "@/data/fact-catalogue"
 import type { ListedSection } from "@/data/derive"
 import type { NetworkWords } from "@/data/network-words"
 
@@ -61,7 +62,9 @@ function groupKeys(w: NetworkWords): GroupKey[] {
 
 /** The key a group is kept under in the address, for these words. */
 export const groupKeyOf = (key: string | null, w: NetworkWords) =>
-  key === null ? undefined : groupKeys(w).find((g) => g.key === key)
+  key === null
+    ? undefined
+    : groupKeys(w).find((g) => g.key === factKeyIn(key, w))
 
 /** A section's group id, Unknown's when it has no value. */
 export const groupIdOf = (

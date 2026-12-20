@@ -15,7 +15,9 @@ from src.worked_out import context, counts, network
 class WhereArg(BaseModel):
     """One rule on a fact of a section."""
 
-    attribute: str = Field(description="The fact: name, owner, operator, status or diameter.")
+    attribute: str = Field(
+        description="The fact: one the message lists for this network, or status."
+    )
     comparison: str = Field(
         description=(
             "is, is_not, contains (words); at_least, at_most, between (a quantity); "
@@ -45,7 +47,6 @@ def find_sections(
     state: str | None = None,
     in_pipeline: bool | None = None,
     proposal_waiting: bool | None = None,
-    diameter: str | None = None,
     end: str | None = None,
     longer_than_km: float | None = None,
     shorter_than_km: float | None = None,
@@ -58,18 +59,18 @@ def find_sections(
 ) -> tuple[str, Json]:
     """Sections across the whole network that match a rule, counted by code, the first
     ten named; nothing needs to be attached. Rules, together: `lacking` (a fact no
-    source gives: name, owner, operator, diameter); `first_shown` (year of the map
+    source gives, one the message lists for this network); `first_shown` (year of the map
     that first shows them), or `first_shown_from` and `first_shown_to` (a span, both
     counted, either alone); `state` (a US state's full name); `in_pipeline`;
     `proposal_waiting` (a value proposed, not decided: also "what should I work on
-    next"); `diameter` (inches, "31 in"); `end` ("proposed", or "no_longer_shown":
+    next"); `end` ("proposed", or "no_longer_shown":
     dropped by a later map); `longer_than_km`, `shorter_than_km` (as drawn; miles as
     km); `near` (a US town, "Moffat, Colorado") with `within_km` (default 5; miles as
     km); `where`: on a fact's value as the row shows it now (its own, or its
     pipeline's name, owner, operator): `attribute`, `comparison`, `value`. Words by
     is, is_not, contains ("owned by Example Co.": owner is Example Co.); status by
-    is, is_not; a quantity by is, at_least, at_most, between with its unit
-    (diameter at_least "20 in"); any fact by unknown, known, proposal_waiting,
+    is, is_not; a number by is, at_least, at_most, between with its unit ("20 in",
+    "66 kV"); any fact by unknown, known, proposal_waiting,
     disagree, no value. No rule: how many sections there are. Say the one-sentence
     result in your own words, with its counts and names.
 
@@ -87,14 +88,12 @@ def find_sections(
     )
     if then is not None and then not in THEN:
         return f"then is one of {', '.join(THEN)}, or left out for a question.", {}
-    if lacking is not None and lacking not in network.LACKABLE:
-        return f"lacking is one of {', '.join(network.LACKABLE)}.", {}
+    lackable = network.lackable(network_key)
+    if lacking is not None and lacking not in lackable:
+        return f"lacking is one of {', '.join(lackable)}.", {}
     spelled = network.state_named(state) if state else None
     if state and not spelled:
         return f"There is no US state called {state}. Give its full name.", {}
-    inches = network.diameter_named(diameter) if diameter else None
-    if diameter and not inches:
-        return 'Give the diameter in inches, as "31 in".', {}
     if end is not None and end not in network.END_STATUS:
         return "end is proposed or no_longer_shown.", {}
     named = [
@@ -107,9 +106,7 @@ def find_sections(
     checked = [w for w in named if not isinstance(w, str)]
     # Sizes that disagree are blank on the row: their sizes are in the summary.
     # The summary also says, per fact, which claims wait as Studio counts them.
-    listing = runtime.context.sections(
-        network_key, bool(checked) or bool(inches) or bool(proposal_waiting)
-    )
+    listing = runtime.context.sections(network_key, bool(checked) or bool(proposal_waiting))
     sections = network.sections_of(listing.rows)
     if checked and sections and not any(s.summarised for s in sections):
         return NO_SUMMARY, {}
@@ -133,7 +130,6 @@ def find_sections(
         state=spelled,
         in_pipeline=in_pipeline,
         proposal_waiting=proposal_waiting,
-        diameter=inches,
         end=end,
         longer_than_km=longer_than_km,
         shorter_than_km=shorter_than_km,
@@ -170,12 +166,11 @@ def find_sections(
         artifact["widgets"] = {
             fact.handle: counts.gaps_table(found, found_set["rule"], cut).model_dump(mode="json")
         }
-    elif found and (checked or inches):
+    elif found and checked:
         # Found by a fact's value ("owned by X"): the sections as a table with Select and
         # Show all (Figma `122:140`). Every other found set keeps its Select button.
         rules_said = [(w.attribute, w.comparison, w.text) for w in checked]
-        rules_said += [("diameter", "is", inches)] if inches else []
-        table = counts.sections_table(found, found_set["rule"], rules_said, cut)
+        table = counts.sections_table(found, found_set["rule"], rules_said, cut, lines)
         artifact["widgets"] = {fact.handle: table.model_dump(mode="json")}
     kept.drawn = [fact.handle] if "widgets" in artifact else []
     return json.dumps(view, ensure_ascii=False), artifact

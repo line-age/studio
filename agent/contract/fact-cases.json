@@ -367,6 +367,59 @@
       ],
       "holds": ["31 in"],
       "disagree": true
+    },
+    {
+      "name": "two voltages whose years overlap disagree, as words do: the one in force latest holds",
+      "key": "voltage",
+      "claims": [
+        {
+          "value": "132 kV",
+          "valid": "1950/1960",
+          "num": 132,
+          "unit": "kV"
+        },
+        {
+          "value": "220 kV",
+          "valid": "1955",
+          "num": 220,
+          "unit": "kV"
+        }
+      ],
+      "holds": ["132 kV"],
+      "disagree": true
+    },
+    {
+      "name": "voltages whose years follow each other are history: the later holds",
+      "key": "voltage",
+      "claims": [
+        {
+          "value": "66 kV",
+          "valid": "1930/1940",
+          "num": 66,
+          "unit": "kV"
+        },
+        {
+          "value": "132 kV",
+          "valid": "1941",
+          "num": 132,
+          "unit": "kV"
+        }
+      ],
+      "holds": ["132 kV"],
+      "disagree": false
+    },
+    {
+      "name": "a count of lanes with no unit holds like any value",
+      "key": "lanes",
+      "claims": [
+        {
+          "value": "2",
+          "valid": "1960",
+          "num": 2
+        }
+      ],
+      "holds": ["2"],
+      "disagree": false
     }
   ]
 }

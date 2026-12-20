@@ -14,6 +14,8 @@ import {
   type FilterRow,
   type SectionCriteria,
 } from "@/data/derive"
+import { factKeyIn } from "@/data/fact-catalogue"
+import type { NetworkWords } from "@/data/network-words"
 import type { Edition, Network, Section } from "@/data/schema"
 import { isScreenFilter } from "@/data/screen-commands"
 
@@ -320,7 +322,22 @@ export const SETS_FILTER: Record<
       ? { unknownIn: [ATTRIBUTE_LABEL[value]] }
       : null,
   proposal_waiting: () => ({ needsDecisionOnly: true }),
-  diameter: ({ value }) => (value ? { diameters: [value] } : null),
+  diameter: ({ value }) =>
+    value
+      ? {
+          rows: [
+            {
+              fact: "size",
+              comparison: "any-of",
+              values: [value],
+              low: null,
+              high: null,
+              inAnyGroup: false,
+              from: "agent",
+            },
+          ],
+        }
+      : null,
   proposed_end: () => ({ proposedEnd: [...PROPOSED_ENDS] }),
   length: ({ low, high }) => ({
     ...(low != null ? { lengthFrom: low } : {}),
@@ -364,8 +381,26 @@ export function planFilters(
     if (made) Object.assign(set, made)
     else none.push(words)
   }
-  if (rows.length > 0) set.rows = rows
+  if (rows.length > 0) set.rows = [...(set.rows ?? []), ...rows]
   return { set, none }
+}
+
+export function planFiltersIn(
+  settings: readonly ViewSetting[],
+  editions: readonly Edition[],
+  w: NetworkWords
+): FilterPlan {
+  const plan = planFilters(settings, editions)
+  const rows = plan.set.rows
+  return rows
+    ? {
+        ...plan,
+        set: {
+          ...plan.set,
+          rows: rows.map((r) => ({ ...r, fact: factKeyIn(r.fact, w) })),
+        },
+      }
+    : plan
 }
 
 const nameKey = (words: string) =>
@@ -530,7 +565,9 @@ export function namesOf(
     ...filtersOf(set).map((filter) => filter.chip(after, words).label),
     // A row the Agent sent, as the filter builder words it ("Pipeline is
     // Gas Company"); live, it was left out and the line read "Filters set: .".
-    ...(set.rows ?? []).map((row) => rowWords(row, words.pipelineName)),
+    ...(set.rows ?? []).map((row) =>
+      rowWords(row, words.pipelineName, words.factLabel)
+    ),
   ]
 }
 

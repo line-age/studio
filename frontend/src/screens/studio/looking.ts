@@ -1,4 +1,3 @@
-import type { SizeFact } from "@/data/network-words"
 import type { Looking } from "@/data/question"
 import type { Network } from "@/data/schema"
 
@@ -27,8 +26,7 @@ export function lookingOf(
     },
   network: Pick<Network, "editions"> & {
     pipelines: readonly { id: string; code: string; name: string | null }[]
-  },
-  size: SizeFact | null
+  }
 ): Looking {
   const editions = new Map(network.editions.map((e) => [e.id, e.label]))
   const pipelines = new Map(
@@ -60,7 +58,6 @@ export function lookingOf(
           filter.chip(state, {
             editionLabel: (id) => editions.get(id) ?? id,
             tracerName: () => "a person chosen in Studio",
-            size,
           }).label
       ),
       ...state.rows

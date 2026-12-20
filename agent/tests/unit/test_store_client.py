@@ -64,7 +64,7 @@ def test_a_section_whose_pipeline_has_an_owner_is_not_missing_one(small):
     assert in_owned and not (missing & in_owned)
 
 
-def test_the_size_its_unit_and_its_flag_are_kept():
+def test_stores_size_columns_are_not_read_the_claims_are():
     row = {
         "row_id": "a",
         "section_id": "a",
@@ -83,13 +83,7 @@ def test_the_size_its_unit_and_its_flag_are_kept():
         )
     )
     [kept] = client.sections().rows
-    assert kept["properties"] == {
-        "row_id": "a",
-        "section_id": "a",
-        "diameter": None,
-        "diameter_unit": None,
-        "diameter_conflict": True,
-    }
+    assert kept["properties"] == {"row_id": "a", "section_id": "a"}
 
 
 def test_rows_are_derived_as_store_derives_them(small):

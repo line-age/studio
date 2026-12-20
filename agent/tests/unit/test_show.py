@@ -329,6 +329,15 @@ def test_on_electric_voltage_groups_and_no_gas_word_is_offered(electric):
             "A table has at most 4 columns",
         ),
         ({"data": "network", "show_as": ["table"], "columns": ["colour"]}, "columns are of"),
+        (
+            {
+                "data": "network",
+                "show_as": ["table"],
+                "group_by": "pipeline",
+                "columns": ["owner", "sections"],
+            },
+            "A table grouped by pipeline has a row per group and its count: no columns",
+        ),
         ({"data": "network", "show_as": ["bars"], "group_by": "owner", "top": 0}, "top is 1"),
         ({"data": "network", "show_as": ["bars"], "group_by": "owner", "sort": "age"}, "sort is"),
         (

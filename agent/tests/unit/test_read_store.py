@@ -3,6 +3,8 @@ it with its sources, drawn when the person asks about the section as a whole; an
 sections a fact's value finds ("owned by X") as a table with Select and Show all. Code
 builds both; the model never writes a value or a number of them. On the invented world."""
 
+import json
+
 import pytest
 
 from evals.world import FakeStore, load_world
@@ -58,6 +60,7 @@ def test_the_card_shows_each_fact_as_the_row_does_with_its_sources(world):
     assert list(rows_of(card)) == [
         "Pipeline",
         "Owner",
+        "Operator",
         "Diameter",
         "First seen",
         "Last seen",
@@ -70,7 +73,8 @@ def test_the_card_shows_each_fact_as_the_row_does_with_its_sources(world):
     assert rows["Diameter"] == ("20 in", "1 source")
     assert rows["First seen"] == ("1932 edition", "1 map")
     assert rows["Length"][1] == "worked out" and rows["Length"][0].endswith(" km")
-    assert widget["blocks"][0]["summary"] == {"cited": 3, "proposed": 0, "unknown": 2}
+    assert rows["Operator"] == (None, None)
+    assert widget["blocks"][0]["summary"] == {"cited": 3, "proposed": 0, "unknown": 3}
     assert widget["source"] == "From store · 3 claims, 2 sources"
 
 
@@ -80,13 +84,28 @@ def test_unknown_is_never_filled_and_a_section_with_no_name_is_called_by_its_cod
     assert rows["Owner"] == (None, None) and rows["Built"] == (None, None)
     assert card["widget"]["meta"] is None
     assert card["widget"]["title"] == feature_name({"id": world["codes"]["s01"], "kind": "section"})
-    assert card["unknown"] == ["owner", "diameter", "status"]
+    assert card["unknown"] == ["owner", "operator", "diameter", "status"]
 
 
 def test_a_proposal_waiting_is_counted_as_proposed_and_never_shown_as_the_value(world):
     card = card_of(world, "s03")
     assert rows_of(card)["Owner"] == (None, "1 proposed")
-    assert card["widget"]["blocks"][0]["summary"] == {"cited": 1, "proposed": 1, "unknown": 3}
+    assert card["widget"]["blocks"][0]["summary"] == {"cited": 1, "proposed": 1, "unknown": 4}
+
+
+def test_an_electricity_card_shows_its_own_facts_never_diameter(world):
+    text = json.dumps(world)
+    for old, new in (
+        ('"network": "gas"', '"network": "electric"'),
+        ('"attribute_key": "diameter"', '"attribute_key": "voltage"'),
+        ('"value_unit": "in"', '"value_unit": "kV"'),
+    ):
+        text = text.replace(old, new)
+    card = card_of(json.loads(text), "s02")
+    rows = rows_of(card)
+    assert rows["Voltage"] == ("20 kV", "1 source")
+    assert "Diameter" not in rows
+    assert list(rows)[1:4] == ["Owner", "Operator", "Voltage"]
 
 
 def test_an_owner_read_from_the_pipeline_says_so(world):
@@ -209,7 +228,8 @@ def test_sections_owned_by_a_company_are_a_table_with_select(world):
     [spec] = artifact["widgets"].values()
     assert spec["title"] == "Owned by Example Pipe Line Co."
     [table] = spec["blocks"]
-    assert table["columns"] == ["Section", "Diameter", "Length"]
+    assert table["columns"] == ["Section", "Owner", "Length"]
+    assert {row[1] for row in table["rows"]} == {"Example Pipe Line Co."}
     ids = artifact["found"]["ids"]
     assert len(table["rows"]) == len(ids) <= counts.FOUND_ROWS
     assert all(row[2].endswith(" km") for row in table["rows"])
@@ -243,7 +263,9 @@ def test_a_list_cut_off_says_there_may_be_more(world):
 
 
 def test_a_size_found_is_a_table_too_with_the_size_each_row_shows(world):
-    _, artifact = find(world, diameter="20 in")
+    _, artifact = find(
+        world, where=[WhereArg(attribute="diameter", comparison="is", value="20 in")]
+    )
     [spec] = artifact["widgets"].values()
     assert all(row[1] == "20 in" for row in spec["blocks"][0]["rows"])
     assert spec["title"].startswith("Sections ")

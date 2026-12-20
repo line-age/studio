@@ -1,3 +1,4 @@
+import { sizeRow } from "@/test/size-row"
 import { describe, expect, it } from "vitest"
 
 import { testNetwork } from "@/test/network"
@@ -363,7 +364,7 @@ describe("planFilters", () => {
     ).toEqual({
       set: {
         states: ["Ohio"],
-        diameters: ["24 in"],
+        rows: [{ ...sizeRow("24 in"), fact: "size", from: "agent" }],
         companies: ["Alder Gas Co."],
         unknownIn: ["Owner"],
         needsDecisionOnly: true,

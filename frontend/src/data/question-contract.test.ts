@@ -47,8 +47,7 @@ describe("what the screen shows, as the Agent reads it", () => {
         group: "first_seen",
         hiddenPipelines: new Set(["p1"]),
       },
-      network,
-      null
+      network
     )
     expect(told).toMatchObject({
       chosen: "P-2",
@@ -59,7 +58,7 @@ describe("what the screen shows, as the Agent reads it", () => {
   })
 
   it("sends All sections with nothing grouped or hidden, and still validates", () => {
-    const told = lookingOf({ ...state(), chosen: ALL_SECTIONS }, network, null)
+    const told = lookingOf({ ...state(), chosen: ALL_SECTIONS }, network)
     expect(told.chosen).toBe("All sections")
     expect(told).not.toHaveProperty("grouped_by")
     expect(told).not.toHaveProperty("hidden")
@@ -74,7 +73,7 @@ describe("what the screen shows, as the Agent reads it", () => {
       across_km: 91,
       bounds: view,
     })
-    const told = { ...lookingOf(state(), network, null), map_view }
+    const told = { ...lookingOf(state(), network), map_view }
     expect(looking.safeParse(told).success).toBe(true)
     // Taken off, or no map drawn: nothing of the map goes.
     expect(mapViewOf(view, true, "Sampleton")).toBeUndefined()
@@ -82,7 +81,7 @@ describe("what the screen shows, as the Agent reads it", () => {
   })
 
   it("is refused by the contract when it sends a field the Agent does not read", () => {
-    const told = { ...lookingOf(state(), network, null), extra: 1 }
+    const told = { ...lookingOf(state(), network), extra: 1 }
     expect(looking.safeParse(told).success).toBe(false)
   })
 })

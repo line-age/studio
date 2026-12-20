@@ -1,3 +1,4 @@
+import { factKeyIn } from "@/data/fact-catalogue"
 import {
   heldOf,
   type Comparison,
@@ -170,11 +171,18 @@ export const factWords = (key: string) => {
   return words.charAt(0).toLocaleUpperCase() + words.slice(1)
 }
 
+export const factLabelIn = (w: NetworkWords) => {
+  const facts = filterFacts(w)
+  return (key: string) =>
+    facts.find((f) => f.key === factKeyIn(key, w))?.label ?? factWords(key)
+}
+
 /** A filter row as the builder words it; a tracer is never named. */
 export const rowWords = (
   row: FilterRow,
   /** A pipeline's name by its id, as the filter's own list shows it. */
-  pipelineName?: (id: string) => string
+  pipelineName?: (id: string) => string,
+  label: (key: string) => string = factWords
 ) => {
   const named =
     row.fact === "pipeline" && pipelineName
@@ -187,7 +195,7 @@ export const rowWords = (
         ? [named.join(", ")]
         : [row.low, row.high].filter((v) => v !== null).map(String)
   return [
-    factWords(row.fact),
+    label(row.fact),
     COMPARISON_WORDS[row.comparison],
     values.join(" and "),
     row.keepsUnknown ? "or Unknown" : "",

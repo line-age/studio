@@ -38,7 +38,7 @@ def show(
     every number and value, you choose what to show. `data`: a D handle a tool gave
     ("D1"), or "network" for every section. `show_as`: one or two of bars, donut,
     area, table, facts, timeline; the second draws the same set again. `group_by`:
-    a fact of the network's rows (owner, diameter, voltage, ...), edition, state,
+    a fact the message lists for this network, edition, state,
     pipeline, or "known:" and a fact for how far it is known; bars, donut and area need
     it, a table with it has a row per group. `measure`: sections, km or mi. `columns`:
     a table's facts, in your order, at most 3 (edition, length, state, pipeline too;

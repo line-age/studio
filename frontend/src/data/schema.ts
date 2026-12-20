@@ -3,12 +3,12 @@ import { z } from "zod"
 import {
   GAS_WORDS,
   NETWORK_KEYS,
-  SIZE_FACTS,
   wordsOf,
   type NetworkWords,
 } from "./network-words"
 
 import { statusWords } from "./evidence"
+import { statedKeyOf } from "./fact-catalogue"
 import {
   buildDateOf,
   entriesOf,
@@ -329,7 +329,7 @@ export function claimValues(
   }[]
 ): ClaimValue[] {
   return claims.map((c) => {
-    const size = SIZE_FACTS.find((fact) => fact.attribute === c.attribute)
+    const key = statedKeyOf(c.attribute)
     // The accepted claims behind the row: kept apart in store's detail,
     // folded into the row itself in the sample.
     const accepted = c.entries
@@ -343,7 +343,7 @@ export function claimValues(
       proposals: c.proposals.length,
       ...(c.notice ? { notice: c.notice } : {}),
       ...(c.fromPipeline ? { fromPipeline: c.fromPipeline } : {}),
-      ...(size && numberOf(size.key, accepted)),
+      ...(key && numberOf(key, accepted)),
     }
   })
 }

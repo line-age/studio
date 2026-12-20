@@ -1,0 +1,3588 @@
+[
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-01",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1933",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 33.168477313763304,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [
+          "Northgate Power Co.",
+        ],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-001",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 132,
+        "texts": [
+          "132 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-4",
+        ],
+      },
+      "voltage": {
+        "num": 132,
+        "texts": [
+          "132 kV",
+        ],
+      },
+    },
+    "id": "e-0001",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Northgate Power Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Northgate Power Co.",
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 132,
+        "proposals": 0,
+        "value": "132 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1934 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1933",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-04",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1933",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 36.40758143228785,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [
+          "Northgate Power Co.",
+        ],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-001",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 132,
+        "texts": [
+          "132 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-5",
+        ],
+      },
+      "voltage": {
+        "num": 132,
+        "texts": [
+          "132 kV",
+        ],
+      },
+    },
+    "id": "e-0002",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Northgate Power Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Northgate Power Co.",
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 132,
+        "proposals": 0,
+        "value": "132 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1934 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1933",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "4 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-07",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [
+          "yes",
+        ],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 37.78174987177796,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [
+          "Northgate Power Co.",
+        ],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-001",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-4",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "e-0003",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Northgate Power Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Northgate Power Co.",
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": null,
+        "proposals": 1,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1946 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-10",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1941",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 33.918408697114856,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [
+          "Northgate Power Co.",
+        ],
+      },
+      "owner": {
+        "num": null,
+        "texts": [
+          "Marlow Power Co.",
+        ],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-001",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 132,
+        "texts": [
+          "132 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-5",
+        ],
+      },
+      "voltage": {
+        "num": 132,
+        "texts": [
+          "132 kV",
+        ],
+      },
+    },
+    "id": "e-0004",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Marlow Power Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Northgate Power Co.",
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 132,
+        "proposals": 0,
+        "value": "132 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1946 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1941",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-13",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 33.09721151050397,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [
+          "Northgate Power Co.",
+        ],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-001",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": 132,
+        "texts": [
+          "132 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-4",
+        ],
+      },
+      "voltage": {
+        "num": 132,
+        "texts": [
+          "132 kV",
+        ],
+      },
+    },
+    "id": "e-0005",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Northgate Power Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Northgate Power Co.",
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 132,
+        "proposals": 0,
+        "value": "132 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-16",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1947",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 44.760634887750726,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [
+          "Northgate Power Co.",
+        ],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-001",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 132,
+        "texts": [
+          "132 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-5",
+        ],
+      },
+      "voltage": {
+        "num": 132,
+        "texts": [
+          "132 kV",
+        ],
+      },
+    },
+    "id": "e-0006",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Northgate Power Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Northgate Power Co.",
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 132,
+        "proposals": 0,
+        "value": "132 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1946 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1947",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-19",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1941",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 42.59526387899061,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-002",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 66,
+        "texts": [
+          "66 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-4",
+        ],
+      },
+      "voltage": {
+        "num": 66,
+        "texts": [
+          "66 kV",
+        ],
+      },
+    },
+    "id": "e-0007",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 66,
+        "proposals": 0,
+        "value": "66 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1946 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1941",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-22",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1941",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 42.66407636736803,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-002",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 66,
+        "texts": [
+          "66 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-5",
+        ],
+      },
+      "voltage": {
+        "num": 66,
+        "texts": [
+          "66 kV",
+        ],
+      },
+    },
+    "id": "e-0008",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 66,
+        "proposals": 0,
+        "value": "66 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1946 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1941",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "4 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-25",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 28.701590493928087,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-002",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-4",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "e-0009",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-28",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 49.492488550014706,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-002",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-5",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "e-0010",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-31",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1928",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 47.62509026186573,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-003",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 33,
+        "texts": [
+          "33 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-4",
+        ],
+      },
+      "voltage": {
+        "num": 33,
+        "texts": [
+          "33 kV",
+        ],
+      },
+    },
+    "id": "e-0011",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Prairie Electric Co., Halden Light Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 33,
+        "proposals": 0,
+        "value": "33 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1934 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1928",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-11-03",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1928",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 39.54375289653332,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-003",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 33,
+        "texts": [
+          "33 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-5",
+        ],
+      },
+      "voltage": {
+        "num": 33,
+        "texts": [
+          "33 kV",
+        ],
+      },
+    },
+    "id": "e-0012",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Prairie Electric Co., Halden Light Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 33,
+        "proposals": 0,
+        "value": "33 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1934 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1928",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-11-06",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1928",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 43.29020654430356,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-003",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 33,
+        "texts": [
+          "33 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-4",
+        ],
+      },
+      "voltage": {
+        "num": 33,
+        "texts": [
+          "33 kV",
+        ],
+      },
+    },
+    "id": "e-0013",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Prairie Electric Co., Halden Light Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 33,
+        "proposals": 0,
+        "value": "33 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1934 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1928",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-11-09",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1928",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 53.34246014008387,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-003",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 33,
+        "texts": [
+          "33 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-5",
+        ],
+      },
+      "voltage": {
+        "num": 33,
+        "texts": [
+          "33 kV",
+        ],
+      },
+    },
+    "id": "e-0014",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Prairie Electric Co., Halden Light Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 33,
+        "proposals": 0,
+        "value": "33 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1934 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1928",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "4 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-03",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1928",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 57.201157070418624,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-003",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 33,
+        "texts": [
+          "33 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-4",
+        ],
+      },
+      "voltage": {
+        "num": 33,
+        "texts": [
+          "33 kV",
+        ],
+      },
+    },
+    "id": "e-0015",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Prairie Electric Co., Halden Light Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 33,
+        "proposals": 0,
+        "value": "33 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1934 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1928",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-06",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1941",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 45.66645231126668,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-004",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 66,
+        "texts": [
+          "66 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-5",
+        ],
+      },
+      "voltage": {
+        "num": 66,
+        "texts": [
+          "66 kV",
+        ],
+      },
+    },
+    "id": "e-0016",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Coyle Electric Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 66,
+        "proposals": 0,
+        "value": "66 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1946 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1941",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-09",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 44.899548457166645,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-004",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": 66,
+        "texts": [
+          "66 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-4",
+        ],
+      },
+      "voltage": {
+        "num": 66,
+        "texts": [
+          "66 kV",
+        ],
+      },
+    },
+    "id": "e-0017",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Coyle Electric Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 66,
+        "proposals": 0,
+        "value": "66 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1946 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-12",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1941",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 35.085586592933296,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "l-004",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 66,
+        "texts": [
+          "66 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-5",
+        ],
+      },
+      "voltage": {
+        "num": 66,
+        "texts": [
+          "66 kV",
+        ],
+      },
+    },
+    "id": "e-0018",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Coyle Electric Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 66,
+        "proposals": 0,
+        "value": "66 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1941",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-15",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 35.59848553333677,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-4",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "e-0019",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-18",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 43.13408840158475,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-5",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "e-0020",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-21",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 42.961676935693234,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": 33,
+        "texts": [
+          "33 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-4",
+        ],
+      },
+      "voltage": {
+        "num": 33,
+        "texts": [
+          "33 kV",
+        ],
+      },
+    },
+    "id": "e-0021",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": false,
+        "num": 33,
+        "proposals": 0,
+        "value": "33 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-24",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1941",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 51.78469487494503,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 132,
+        "texts": [
+          "132 kV",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-5",
+        ],
+      },
+      "voltage": {
+        "num": 132,
+        "texts": [
+          "132 kV",
+        ],
+      },
+    },
+    "id": "e-0022",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Voltage",
+        "conflict": true,
+        "num": 132,
+        "proposals": 0,
+        "value": "132 kV",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1946 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1958 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1941",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+]

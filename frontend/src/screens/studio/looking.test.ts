@@ -11,7 +11,7 @@ const state = () => useStudio.getInitialState()
 
 describe("lookingOf", () => {
   it("says how many are selected, the switch and nothing else by default", () => {
-    expect(lookingOf(state(), testNetwork(), null)).toEqual({
+    expect(lookingOf(state(), testNetwork())).toEqual({
       selected: 0,
       chosen: "All sections",
       filters: [],
@@ -29,12 +29,10 @@ describe("lookingOf", () => {
       after: {} as never,
     }
     expect(
-      lookingOf({ ...state(), selection, chatView }, testNetwork(), null)
+      lookingOf({ ...state(), selection, chatView }, testNetwork())
     ).toMatchObject({ selected: 2, selected_by: "in no group" })
     const changed = { ...state(), selection: new Set(["s-1"]), chatView }
-    expect(lookingOf(changed, testNetwork(), null)).not.toHaveProperty(
-      "selected_by"
-    )
+    expect(lookingOf(changed, testNetwork())).not.toHaveProperty("selected_by")
   })
 
   it("words each filter in force as its chip does, and the search", () => {
@@ -47,8 +45,7 @@ describe("lookingOf", () => {
         lengthTo: 50,
         query: "  alder ",
       },
-      testNetwork(),
-      null
+      testNetwork()
     )
     expect(looking.chosen).toBe("Unplaced")
     expect(looking.query).toBe("alder")
@@ -60,8 +57,7 @@ describe("lookingOf", () => {
   it("never sends a tracer's name or id", () => {
     const looking = lookingOf(
       { ...state(), tracers: ["agent-id-123"] },
-      testNetwork(),
-      null
+      testNetwork()
     )
     expect(looking.filters).toHaveLength(1)
     expect(looking.filters[0]).not.toContain("agent-id-123")
@@ -96,8 +92,7 @@ describe("lookingOf", () => {
           { ...row, fact: "state", comparison: "is" },
         ],
       },
-      testNetwork(),
-      null
+      testNetwork()
     )
     expect(looking.filters).toEqual([
       "Owner is Alder Gas Co.",

@@ -36,6 +36,7 @@ from src.answer.tracer import name_tracers
 from src.answer.widgets import WidgetSpec
 from src.clients import model_errors
 from src.clients.store_client import StoreError, object_in, objects_in
+from src.clients.value_rules import facts_line
 from src.config import (
     CONTEXT_FOR,
     HISTORY_ANSWER_CHARS,
@@ -99,6 +100,7 @@ def _prompt(question: Question, steering: Json | None = None, carried: bool = Fa
         )
     else:
         lines.append("Nothing is attached.")
+    lines += ["", facts_line(question.network)]
     return "\n".join(lines)
 
 

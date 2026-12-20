@@ -1,3 +1,5 @@
+import { factLabelIn } from "../table/filter-facts"
+import { sizeRow } from "@/test/size-row"
 import { beforeEach, describe, expect, it } from "vitest"
 
 import { viewChange } from "@/data/agent/answer"
@@ -144,12 +146,12 @@ describe("its Undo", () => {
   })
 
   it("puts back every filter, not only the ones the change touched", () => {
-    store().setDiameters(["8 in"])
+    store().setRows([sizeRow("8 in")])
     store().setTracers(["tracer-1"])
     const was = filterState(store())
     store().applyChatView({
       id: "vc-1",
-      show: { diameters: [], tracers: [], status: "all" },
+      show: { rows: [], tracers: [], status: "all" },
     })
     store().undoChatView()
     expect(filterState(store())).toEqual(was)
@@ -251,9 +253,9 @@ describe("whether its Undo still stands", () => {
   })
 
   it("turns false when a list filter is set again to an equal, new list", () => {
-    store().setDiameters(["8 in"])
+    store().setRows([sizeRow("8 in")])
     store().applyChatView({ id: "vc-1", select: ["s-0150"] })
-    store().setDiameters(["8 in"])
+    store().setRows([sizeRow("8 in")])
     expect(stands()).toBe(false)
   })
 
@@ -271,7 +273,7 @@ describe("whether its Undo still stands", () => {
 
   it("turns false when the person changes a filter", () => {
     store().applyChatView({ id: "vc-1", select: ["s-0150"] })
-    store().setDiameters(["8 in"])
+    store().setRows([sizeRow("8 in")])
     expect(stands()).toBe(false)
   })
 
@@ -313,7 +315,7 @@ describe("what the chat's lines are made of, on the sample", () => {
     editionLabel: (id: string) =>
       network.editions.find((e) => e.id === id)?.label ?? id,
     tracerName: (id: string) => id,
-    size: words.size,
+    factLabel: factLabelIn(words),
   }
   /** The person's view: done sections, on Unplaced. */
   const state = (): FilterState => filterState(store())
@@ -362,7 +364,7 @@ describe("what the chat's lines are made of, on the sample", () => {
     expect(
       ids(
         leavesAlone(
-          { diameters: ["6 in"] },
+          { rows: [sizeRow("6 in")] },
           state(),
           network.sections,
           criteria
@@ -407,7 +409,7 @@ describe("what the chat's lines are made of, on the sample", () => {
     expect(
       filtersRefused(
         { ...base, settings, cut_short: true },
-        { set: { diameters: ["6 in"] }, none: [] },
+        { set: { rows: [sizeRow("6 in")] }, none: [] },
         [],
         exists
       )
@@ -419,11 +421,11 @@ describe("what the chat's lines are made of, on the sample", () => {
   it("names what a plan sets as its chips read, the switch first", () => {
     expect(
       namesOf(
-        { scope: "unplaced", diameters: ["6 in"], states: ["Oklahoma"] },
+        { scope: "unplaced", rows: [sizeRow("6 in")], states: ["Oklahoma"] },
         state(),
         chipWords
       )
-    ).toEqual(["the switch on Unplaced", "Oklahoma", "Diameter 6 in"])
+    ).toEqual(["the switch on Unplaced", "Oklahoma", "Diameter is any of 6 in"])
   })
 
   it("words the lines for filters set and cleared", () => {

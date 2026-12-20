@@ -845,21 +845,21 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
     if draft.kind == "citation_request":
         refs = [_ref(ref.type, ref.id, read) for ref in draft.refs]
         features = [r.id for r in refs if r.type == "feature"]
-        if len(features) != 1 or not draft.attribute:
-            raise Unfillable("a citation request names one feature you read and one attribute")
+        if len(features) != 1:
+            raise Unfillable("a citation request names one feature you read")
         subject = feature_name(read.features[features[0]])
-        words = draft.attribute.replace("_", " ")
+        sought = f"the {draft.attribute.replace('_', ' ')} of " if draft.attribute else ""
         return Statement(
             kind="citation_request",
             text=(
                 f"I cannot look for new sources yet. This is what I would ask for: "
-                f"a source for the {words} of {subject}."
+                f"a source for {sought}{subject}."
             ),
             refs=refs,
             attribute=draft.attribute,
             request=CitationRequest(
                 feature_id=features[0],
-                attribute_keys=[draft.attribute],
+                attribute_keys=[draft.attribute] if draft.attribute else [],
                 # The section's leads for this attribute, and when to search: hints for
                 # cite, never claims.
                 hints=[

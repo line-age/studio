@@ -522,6 +522,11 @@ def _table(
     unit: str,
 ) -> tuple[Block, str, str, dict[str, list[str]]] | str:
     key, measure, top = design.group_by, design.measure, design.top or ROWS
+    if key is not None and design.columns:
+        return (
+            f"A table grouped by {key} has a row per group and its count: no columns. "
+            "To list each one with its columns, leave group_by out."
+        )
     if key is not None:
         groups = _top(_group(rows, key, measure, design.sort), design.top)
         label = _label(key)

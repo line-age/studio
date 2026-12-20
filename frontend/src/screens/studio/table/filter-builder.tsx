@@ -109,7 +109,6 @@ export function FilterBuilder() {
     editionLabel: (id: string) => editions.get(id) ?? id,
     tracerName: (id: string) => tracers.get(id) ?? id,
     pipelineName: labelOf("pipeline"),
-    size: w.size,
   }
   const set = [
     ...(state.scope === "all"

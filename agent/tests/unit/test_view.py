@@ -234,6 +234,21 @@ def test_a_set_asked_about_is_offered_only_when_it_holds_more_than_what_is_attac
     assert told.view.told
 
 
+def test_the_whole_network_found_on_the_way_to_an_answer_is_not_offered():
+    every = {"ids": ["s-1", "s-2"], "rule": "in the network", "parts": []}
+    assert view_flow.offered_change(every, []) is None
+    told = view_flow.told_change(every, Intent(kind="replace"))
+    assert told.view.told and told.view.section_ids == ["s-1", "s-2"]
+
+
+def test_a_question_that_reads_the_whole_network_offers_no_button(world):
+    model = scripted([("find_sections", {})], WORKED_OUT)
+
+    answer, _, _ = ask(world, model, "How many sections are there?")
+
+    assert "view_change" not in [s.kind for s in answer.statements]
+
+
 def test_a_question_about_what_is_attached_offers_nothing(world):
     s01 = world["codes"]["s01"]
     draft = {
@@ -1001,10 +1016,6 @@ def where(attribute, comparison, value=None, value_to=None):
         (
             {"proposal_waiting": True},
             [("proposal_waiting", None, None, None, "*", "proposal-waiting", [], None)],
-        ),
-        (
-            {"diameter": "20 in"},
-            [("diameter", "20 in", None, None, "diameter", "is", ["20 in"], None)],
         ),
         (
             {"end": "proposed"},

@@ -5,6 +5,7 @@ import {
   plural,
   type ListedSection,
 } from "@/data/derive"
+import { factLabel, factOf, quantitiesOf } from "@/data/fact-catalogue"
 import type { NetworkWords } from "@/data/network-words"
 import type { Network } from "@/data/schema"
 import type { StatesLookup } from "@/data/us-states"
@@ -95,6 +96,8 @@ export interface Group {
 }
 
 /** Lengths fall into these bands, in km. */
+const QUANTITIES = Symbol("quantities")
+
 const BANDS = [
   { below: 10, label: "Under 10 km" },
   { below: 50, label: "10 to 50 km" },
@@ -166,7 +169,7 @@ const pipelineName = (s: ListedSection, network: Network) => {
   return line ? (line.name ?? line.code) : null
 }
 
-const COLUMNS: readonly TableColumn[] = [
+const COLUMNS: readonly (TableColumn | typeof QUANTITIES)[] = [
   {
     id: "name",
     label: () => "Section",
@@ -216,14 +219,7 @@ const COLUMNS: readonly TableColumn[] = [
     ...claimColumn("operator", () => "Operator", 150),
     filter: { type: "text", plural: () => "operators" },
   },
-  {
-    ...claimColumn("size", (w) => w.size?.attribute ?? null, 124, "number"),
-    filter: {
-      type: "number",
-      plural: (w) => w.size?.words ?? "sizes",
-      unit: (w) => w.size?.unit,
-    },
-  },
+  QUANTITIES,
   {
     id: "first_seen",
     label: () => "First seen",
@@ -292,9 +288,25 @@ const COLUMNS: readonly TableColumn[] = [
   },
 ]
 
-/** The columns this network has: no size column where it has no size fact. */
-export const columnsFor = (w: NetworkWords) =>
-  COLUMNS.filter((column) => column.id !== "size" || w.size !== null)
+function quantityColumn(key: string, w: NetworkWords): TableColumn {
+  const label = factLabel(key)
+  const named = w.size?.key === key ? w.size : null
+  return {
+    ...claimColumn(key, () => named?.attribute ?? label, 124, "number"),
+    filter: {
+      type: "number",
+      plural: () => named?.words ?? `${label.toLocaleLowerCase()} values`,
+      unit: () => named?.unit ?? factOf(key)?.unit,
+    },
+  }
+}
+
+export const columnsFor = (w: NetworkWords): TableColumn[] =>
+  COLUMNS.flatMap((column) =>
+    column === QUANTITIES
+      ? quantitiesOf(w.key).map((key) => quantityColumn(key, w))
+      : [column]
+  )
 
 /**
  * One column's footer over the sections shown, in words; null for none.

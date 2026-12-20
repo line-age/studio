@@ -366,7 +366,6 @@ function AttachmentChips({
 
 export function AgentPanel() {
   const { network } = useStudioData()
-  const size = useWords().size
   const asked = useStudio((s) => s.agentAsked)
   const draft = useStudio((s) => s.agentDraft)
   const sent = useStudio((s) => s.sentQuestions)
@@ -500,7 +499,7 @@ export function AgentPanel() {
           // "here" has one. Read on Send, also for a message that waits.
           const map_view = mapViewNow()
           const view: Looking = {
-            ...lookingOf(s, network, size),
+            ...lookingOf(s, network),
             ...(map_view ? { map_view } : {}),
           }
           if (agent) {

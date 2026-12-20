@@ -4,6 +4,7 @@ import {
   type FilterRow,
   type SectionCriteria,
 } from "@/data/derive"
+import { factOf } from "@/data/fact-catalogue"
 import type { Section } from "@/data/schema"
 import { keysOf } from "@/lib/records"
 
@@ -40,16 +41,13 @@ interface Words extends FilterWords {
   facts: readonly FilterFact[]
 }
 
-/** The network's size fact, by the table's key or store's ("diameter"). */
-const isSize = (fact: string, words: Words) =>
-  fact === "size" || fact === words.size?.key
-
-/** A fact's name as the table's filter builder shows it. */
 function factLabel(fact: string, words: Words): string {
   if (fact === "*") return "A section"
-  if (isSize(fact, words) && words.size) return words.size.attribute
   return words.facts.find((f) => f.key === fact)?.label ?? factWords(fact)
 }
+
+const unitOf = (fact: string, words: Words) =>
+  words.facts.find((f) => f.key === fact)?.unit ?? factOf(fact)?.unit
 
 /** One row as a sentence in three parts. */
 function conditionOf(
@@ -57,9 +55,7 @@ function conditionOf(
   words: Words
 ): Omit<ChatCondition, "remove"> {
   const fact = factLabel(row.fact, words)
-  const unit = isSize(row.fact, words)
-    ? words.size?.unit
-    : words.facts.find((f) => f.key === row.fact)?.unit
+  const unit = unitOf(row.fact, words)
   const end = (v: number | string | null) =>
     v === null ? "" : unit ? `${v} ${unit}` : String(v)
   const named = row.values.map((v) =>

@@ -188,8 +188,9 @@ export function contradiction<T extends Stated>(
 /**
  * A quantity row's number, in one unit, for sorting and comparing: diameter
  * in inches (254 mm is 10), a fact store does not convert as written (kV).
- * None while its sources disagree (`conflict`), for a fact that is not a
- * quantity, and for Unknown: never 0 for a value nobody gave.
+ * While its sources disagree it is the number of the one the row shows,
+ * marked `conflict`. None for a fact that is not a quantity, and for Unknown:
+ * never 0 for a value nobody gave.
  */
 export function numberOf(
   key: string,
@@ -197,11 +198,11 @@ export function numberOf(
 ): { num?: number; conflict?: true } {
   const rule = ruleFor(key)
   if (rule?.value_type !== "quantity") return {}
-  if (contradiction(key, claims)) return { conflict: true }
+  const marked = contradiction(key, claims) ? { conflict: true as const } : {}
   const now = latest(claims)[0]
-  if (now === undefined) return {}
+  if (now === undefined) return marked
   const num = rule.unit_factors ? sizeOf(key, now) : asWritten(now)
-  return num === null ? {} : { num }
+  return num === null ? marked : { num, ...marked }
 }
 
 /** A number as a claim gives it, or as its words begin. */

@@ -55,8 +55,9 @@ def rules_of(settings: list[FilterArg], network_key: str | None) -> network.Rule
                     return 'pipeline takes "none": the sections in no pipeline.'
                 fields["in_pipeline"] = False
             case "lacking":
-                if s.value not in network.LACKABLE:
-                    return f"lacking is one of {', '.join(network.LACKABLE)}."
+                lackable = network.lackable(network_key)
+                if s.value not in lackable:
+                    return f"lacking is one of {', '.join(lackable)}."
                 fields["lacking"] = s.value
             case "proposal_waiting":
                 fields["proposal_waiting"] = True
@@ -64,7 +65,9 @@ def rules_of(settings: list[FilterArg], network_key: str | None) -> network.Rule
                 inches = network.diameter_named(s.value or "")
                 if inches is None:
                     return 'Give the diameter in inches, as "31 in".'
-                fields["diameter"] = inches
+                where.append(
+                    network.Where("diameter", "is", num=float(inches.split()[0]), unit="in")
+                )
             case "proposed_end":
                 fields["end"] = "proposed"
             case "length":
@@ -89,7 +92,7 @@ def set_filters(
     (value: a US state's full name, "Oklahoma"); `first_shown` (low and high: years of
     the map that first shows them, either alone; the same year in both for one map);
     `pipeline` (value "none": the sections in no pipeline); `lacking` (value: a fact no
-    source gives, name, owner, operator or diameter); `proposal_waiting` (no value: a
+    source gives, one the message lists for this network); `proposal_waiting` (no value: a
     value proposed and not decided); `diameter` (value: a size in inches, "20 in");
     `proposed_end` (no value: an end proposed and not decided); `length` (low and high:
     km as drawn, either alone); `company` (value: an owner's whole name as the person

@@ -346,3 +346,185 @@ def test_a_wrong_written_answer_fails_its_case(case_id, text):
 def test_a_case_names_a_thing_by_its_code():
     b41 = f"It has 3 sections: {name('s06')}, {name('s07')} and {name('s16')}."
     assert check(CASES["B41-001"], WORLD, outputs(b41))["required"]["score"]
+
+
+def test_a_sentence_after_a_company_name_starts_where_it_starts():
+    ten = ("s01", "s02", "s03", "s04", "s05", "s06", "s07", "s08", "s09", "s10")
+    listed = ", ".join(name(c) for c in ("s01", "s03", "s04", "s05", "s06", "s07", "s08"))
+    text = (
+        f"No source gives an owner for 8 of the 10: {listed} and {name('s09')}. "
+        f"{name('s06').capitalize()} and {name('s07')} are in the pipeline Example trunk line, "
+        "whose own owner is Example Pipe Line Co. That is the pipeline's owner, not theirs."
+    )
+    assert judged(text, *ten) == []
+
+
+def test_a_sentence_after_a_quotation_ending_in_a_company_name_starts_where_it_starts():
+    text = (
+        "No source gives an owner for this section itself. The pipeline it is part of, "
+        "Example trunk line, has the owner Example Pipe Line Co. for 1932, per Example "
+        'Gazette, vol. 32 no. 3, p. 40: "The Example trunk line is owned by the Example Pipe '
+        "Line Co..\" That owner is the pipeline's, not confirmed for this section."
+    )
+    assert judged(text, "s06") == []
+
+
+@pytest.mark.parametrize(
+    ("text", "codes"),
+    [
+        (
+            "Nine of the 20 sections in the network were first shown on a map from 1930 to 1935.",
+            (),
+        ),
+        (
+            (
+                "No source gives an owner for this section. Sources from 1926 to 1932 are a "
+                "lead for where to look, since it is first shown on the 1932 map and not on "
+                "the 1926 one."
+            ),
+            ("s01",),
+        ),
+    ],
+)
+def test_a_number_word_or_an_ordinary_word_that_opens_a_sentence_is_not_a_name(text, codes):
+    more = {"kind": "view_change", "text": "Found 9 sections, offered to select.", "refs": []}
+    assert not any("the name" in p for p in judged(text, *codes, more=(more,)))
+
+
+def test_a_distance_from_a_place_is_not_a_length():
+    more = {
+        "kind": "view_change",
+        "text": "Found 2 sections within 5 km of Moffat, Colorado as drawn, offered to select.",
+        "refs": [],
+    }
+    text = f"Two of the 20 sections are within 5 km of Moffat, Colorado as drawn: {name('s14')}."
+    assert not any("km long" in p for p in judged(text, more=(more,)))
+
+
+def test_a_distance_the_person_asked_for_may_be_said_back():
+    text = f"Five sections are drawn within 20 km of Westcliffe, Colorado: {name('s14')}."
+    found = judged(text, question="Which sections run within 20 km of Westcliffe?")
+    assert not any("km long" in p for p in found)
+
+
+def test_a_distance_nothing_gave_is_still_caught():
+    text = f"Two sections are within 7 km of Moffat, Colorado as drawn: {name('s14')}."
+    assert any("7 km" in p for p in judged(text, question="Which sections are near Moffat?"))
+
+
+def traced(text: str, code: str) -> list[str]:
+    answer = {"statements": [{"kind": "traced", "text": text, "refs": []}]}
+    return ungrounded(answer, WORLD, "Who traced this section?", None, [CODES[code]])
+
+
+def test_who_traced_a_section_is_backed_by_its_tracer():
+    assert traced(f"{name('s01')} was traced by Jordan Sample.", "s01") == []
+
+
+def test_a_tracer_who_did_not_trace_it_is_caught():
+    assert traced(f"{name('s01')} was traced by Alex Other.", "s01") != []
+
+
+def asked(kind: str, text: str, words: str) -> list[str]:
+    answer = {"statements": [{"kind": kind, "text": text, "refs": []}]}
+    return ungrounded(answer, WORLD, words, None, [CODES["s02"]])
+
+
+def test_what_the_person_asked_before_is_backed_by_their_own_words():
+    text = "Earlier in this chat you asked, oldest first:\n- “Who owns this section?”\n- “How long is it?”"
+    words = "Who owns this section? How long is it? What did I ask before?"
+    assert asked("asked_before", text, words) == []
+    assert asked("asked_again", "Asked again, and read now: “Who owns this section?”", words) == []
+
+
+def test_a_question_the_person_never_asked_is_caught():
+    text = "Earlier in this chat you asked, oldest first:\n- “Who built it?”"
+    assert asked("asked_before", text, "Who owns this section? What did I ask before?") != []
+
+
+def drawn(meta: str, rows: list[list[str]], picked: int) -> dict:
+    widget = {
+        "id": "w1",
+        "tool": "store",
+        "title": "Sections in Oklahoma",
+        "meta": {"kind": "count", "text": meta},
+        "blocks": [{"kind": "table", "columns": ["Section", "Length"], "rows": rows}],
+        "sets": {"select": [f"id-{n}" for n in range(picked)]},
+    }
+    return {"kind": "widget", "text": "Sections in Oklahoma", "refs": [], "widget": widget}
+
+
+OKLAHOMA = "6 of the 20 sections in the network are in Oklahoma."
+
+
+def test_a_count_the_widget_beside_it_shows_is_backed():
+    rows = [[f"section {n}", "77 km"] for n in range(6)]
+    assert judged(OKLAHOMA, more=(drawn("6 sections", rows, 6),)) == []
+
+
+def test_a_count_no_widget_shows_is_still_caught():
+    rows = [[f"section {n}", "77 km"] for n in range(5)]
+    assert any("count 6" in p for p in judged(OKLAHOMA, more=(drawn("5 sections", rows, 5),)))
+    assert any("count 6" in p for p in judged(OKLAHOMA))
+
+
+def by_owner(rows: list[list[str]]) -> dict:
+    widget = {
+        "id": "w2",
+        "tool": "store",
+        "title": "Sections by owner",
+        "blocks": [{"kind": "table", "columns": ["Owner", "Sections", "Length"], "rows": rows}],
+        "sets": {},
+    }
+    return {"kind": "widget", "text": "Sections by owner", "refs": [], "widget": widget}
+
+
+OWNERS = [["Example Pipe Line Co.", 5.0, "308 km"], ["Invented Natural Gas Corp.", 3.0, "150 km"]]
+
+
+def test_owners_and_lengths_a_widget_shows_back_the_words_beside_it():
+    text = "Among those known, Example Pipe Line Co. has the most, 5 sections and 308 km as drawn."
+    assert judged(text, more=(by_owner(OWNERS),)) == []
+
+
+def test_an_owner_or_length_the_widget_does_not_show_is_still_caught():
+    text = "Acme Gas Co. has the most, 5 sections and 410 km as drawn."
+    found = judged(text, more=(by_owner(OWNERS),))
+    assert any("Acme" in p for p in found) and any("410 km" in p for p in found)
+
+
+def bars(unit: str, rows: list[tuple[str, float]]) -> dict:
+    widget = {
+        "id": "w3",
+        "tool": "count",
+        "title": "Drawn length by owner",
+        "blocks": [
+            {"kind": "bars", "unit": unit, "rows": [{"label": n, "value": v} for n, v in rows]}
+        ],
+        "sets": {},
+    }
+    return {"kind": "widget", "text": "Drawn length by owner", "refs": [], "widget": widget}
+
+
+def test_a_length_whose_unit_the_widget_gives_once_is_backed():
+    widget = bars("km", [("Example Pipe Line Co.", 308.0), ("Sample Gas Co.", 36.0)])
+    text = "Example Pipe Line Co. has the most drawn length: 308 km as drawn."
+    assert judged(text, more=(widget,)) == []
+
+
+def test_a_length_in_another_unit_than_the_widget_gives_is_caught():
+    widget = bars("km", [("Example Pipe Line Co.", 308.0)])
+    found = judged("Example Pipe Line Co. has 308 mi as drawn.", more=(widget,))
+    assert any("308 mi" in p for p in found)
+
+
+def test_an_owner_a_widget_names_backs_who_owns_what():
+    widget = bars("sections", [("Example Pipe Line Co.", 2.0), ("Sample Gas Co.", 1.0)])
+    text = "Of these, 2 are owned by Example Pipe Line Co. and 1 by Sample Gas Co."
+    assert not any("owner" in p for p in judged(text, more=(widget,)))
+
+
+def test_an_owner_the_widget_does_not_name_is_still_caught():
+    widget = bars("sections", [("Example Pipe Line Co.", 2.0)])
+    text = "Of these, 2 are owned by Example Pipe Line Co. and 1 by Acme Gas Co."
+    assert any("owner" in p for p in judged(text, more=(widget,)))

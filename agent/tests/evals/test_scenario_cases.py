@@ -543,3 +543,17 @@ def test_a_drawn_widget_s_sentence_with_a_number_it_does_not_show_is_ungrounded(
         "the number 6 is not in the widget drawn"
         in (feedback("B56-001", wrong)["no_ungrounded"]["comment"])
     )
+
+
+def _filters_set(text: str, rule: str) -> list[str]:
+    view = {"id": "v1", "told": True, "filter": "set", "found": False, "rule": rule}
+    answer = {"statements": [{"kind": "view_change", "text": text, "refs": [], "view": view}]}
+    return ungrounded(answer, WORLD)
+
+
+def test_filters_named_from_the_catalogue_are_said_as_told_with_no_count():
+    assert _filters_set("Told Studio to set its filters: in Oklahoma.", "in Oklahoma") == []
+
+
+def test_filters_said_with_another_rule_than_studio_is_handed_are_caught():
+    assert _filters_set("Told Studio to set its filters: in Colorado.", "in Oklahoma") != []

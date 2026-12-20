@@ -1,0 +1,6178 @@
+[
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-01",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1934",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 12,
+        "texts": [
+          "12 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 32.49222239684471,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [
+          "Calder Valley Gas Co.",
+        ],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-012",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 12,
+        "texts": [
+          "12 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-1",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0140",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 12,
+        "proposals": 0,
+        "value": "12 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1934",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-06",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1934",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 12,
+        "texts": [
+          "12 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 66.21881531275514,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [
+          "Calder Valley Gas Co.",
+        ],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-012",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 12,
+        "texts": [
+          "12 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-2",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0141",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 12,
+        "proposals": 0,
+        "value": "12 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1934",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "4 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-11",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [
+          "yes",
+        ],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 41.29430336670366,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [
+          "Calder Valley Gas Co.",
+        ],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-012",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-3",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0142",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": null,
+        "proposals": 1,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-16",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1934",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 12,
+        "texts": [
+          "12 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 82.61129798580407,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [
+          "Calder Valley Gas Co.",
+        ],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-012",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 12,
+        "texts": [
+          "12 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-1",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0143",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 12,
+        "proposals": 0,
+        "value": "12 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1934",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "4 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-21",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 12,
+        "texts": [
+          "12 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 28.844218257049338,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [
+          "Calder Valley Gas Co.",
+        ],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-012",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 12,
+        "texts": [
+          "12 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-2",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0144",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 12,
+        "proposals": 0,
+        "value": "12 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-26",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1934",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 18.525293945497477,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [
+          "Calder Valley Gas Co.",
+        ],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-012",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-3",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0145",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 8,
+        "proposals": 0,
+        "value": "8 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1934",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-01",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1929",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 10,
+        "texts": [
+          "10 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 31.813321085122542,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-013",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [
+          "end",
+        ],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 10,
+        "texts": [
+          "10 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-1",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0146",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 10,
+        "proposals": 0,
+        "value": "10 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1929",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-06",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 10,
+        "texts": [
+          "10 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 29.314683392208284,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-013",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [
+          "cut",
+        ],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 10,
+        "texts": [
+          "10 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-2",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0147",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 10,
+        "proposals": 0,
+        "value": "10 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-11",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1929",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 36.615113922790286,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-013",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-3",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0148",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1929",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-16",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 10,
+        "texts": [
+          "10 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 42.05717708662495,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-013",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 10,
+        "texts": [
+          "10 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-1",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0149",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 10,
+        "proposals": 0,
+        "value": "10 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-21",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1930",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 43.07042253721891,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-014",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-2",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0150",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Adair Pipe Line Co., Harlow Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 16,
+        "proposals": 0,
+        "value": "16 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1930",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "4 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-26",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1930",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 63.610315718432155,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-014",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-3",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0151",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Adair Pipe Line Co., Harlow Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 16,
+        "proposals": 0,
+        "value": "16 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1930",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-31",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1930",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 31.871531089404208,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-014",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-1",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0152",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Adair Pipe Line Co., Harlow Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 16,
+        "proposals": 0,
+        "value": "16 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1930",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-11-05",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1930",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 33.18774551519766,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-014",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-2",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0153",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Adair Pipe Line Co., Harlow Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 16,
+        "proposals": 0,
+        "value": "16 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1930",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-01",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1930",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 30.948864440716612,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-014",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-3",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0154",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Adair Pipe Line Co., Harlow Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 16,
+        "proposals": 0,
+        "value": "16 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1930",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-06",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1930",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 39.55277909574011,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-014",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-1",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0155",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Adair Pipe Line Co., Harlow Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 16,
+        "proposals": 0,
+        "value": "16 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1930",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-11",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1930",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 54.66289056784958,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-014",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-2",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0156",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Adair Pipe Line Co., Harlow Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 16,
+        "proposals": 0,
+        "value": "16 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1930",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-16",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1930",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 26.922187155265995,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-014",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 16,
+        "texts": [
+          "16 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-3",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0157",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Adair Pipe Line Co., Harlow Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 16,
+        "proposals": 0,
+        "value": "16 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1930",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-21",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1930",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 23.12921471101494,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-014",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-1",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0158",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Adair Pipe Line Co., Harlow Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 8,
+        "proposals": 0,
+        "value": "8 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1930",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-26",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 37.779402669436664,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-015",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-2",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0159",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-01",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 43.474921800362274,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-015",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-3",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0160",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-06",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 6,
+        "texts": [
+          "6 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 30.53200140158045,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-016",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 6,
+        "texts": [
+          "6 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-1",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0161",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Marsh Fork Gathering Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 6,
+        "proposals": 0,
+        "value": "6 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-11",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1935",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 33.72433108347507,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-016",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-2",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0162",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Marsh Fork Gathering Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1935",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-16",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1935",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 6,
+        "texts": [
+          "6 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 63.776163382364786,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-016",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 6,
+        "texts": [
+          "6 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-3",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0163",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Marsh Fork Gathering Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 6,
+        "proposals": 0,
+        "value": "6 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1935",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "4 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-21",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1935",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 6,
+        "texts": [
+          "6 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 29.297863625832335,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-016",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 6,
+        "texts": [
+          "6 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-1",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0164",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Marsh Fork Gathering Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 6,
+        "proposals": 0,
+        "value": "6 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1935",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-26",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 6,
+        "texts": [
+          "6 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 57.34311353773552,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-016",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 6,
+        "texts": [
+          "6 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-2",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0165",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Marsh Fork Gathering Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 6,
+        "proposals": 0,
+        "value": "6 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-31",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1933",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 33.96844253953976,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-017",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-3",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0166",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Brecken Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 8,
+        "proposals": 0,
+        "value": "8 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1933",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-11-05",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1933",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 36.870219803581136,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-017",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-1",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0167",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Brecken Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 8,
+        "proposals": 0,
+        "value": "8 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1933",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-01",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1933",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 46.57559390146774,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-017",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-2",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0168",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Brecken Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 8,
+        "proposals": 0,
+        "value": "8 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1933",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-06",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1936",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 37.86274234888116,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-041",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-3",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0410",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Harlow Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 8,
+        "proposals": 0,
+        "value": "8 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1936",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-11",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 82.98626970319097,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-041",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "in-progress",
+        ],
+      },
+      "size": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-1",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0411",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Harlow Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 8,
+        "proposals": 0,
+        "value": "8 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "4 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-16",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [
+          "In service by 1936",
+        ],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 44.34095508485227,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-041",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "done",
+        ],
+      },
+      "size": {
+        "num": 8,
+        "texts": [
+          "8 in",
+        ],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [
+          "operational",
+        ],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-2",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0412",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Harlow Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": 8,
+        "proposals": 0,
+        "value": "8 in",
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "operational",
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "In service by 1936",
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-21",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 72.65825109357743,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-3",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0900",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-09-26",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 38.76033248285692,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-1",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0901",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-01",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 43.024450292187254,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-2",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0902",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-06",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 24.22695057021123,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-3",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0903",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1937 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-11",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 49.91150413723492,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [
+          "Calder Valley Gas Co.",
+        ],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [
+          "p-012",
+        ],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-1",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0904",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "Calder Valley Gas Co.",
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition, not on 1937",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "4 points, traced",
+      },
+    ],
+  },
+  {
+    "held": {
+      "added": {
+        "num": "2026-10-16",
+        "texts": [],
+      },
+      "build_date": {
+        "num": null,
+        "texts": [],
+      },
+      "changed_since_review": {
+        "num": null,
+        "texts": [],
+      },
+      "commodity": {
+        "num": null,
+        "texts": [],
+      },
+      "diameter": {
+        "num": null,
+        "texts": [],
+      },
+      "first_seen": {
+        "num": null,
+        "texts": [],
+      },
+      "flow_direction": {
+        "num": null,
+        "texts": [],
+      },
+      "gauge": {
+        "num": null,
+        "texts": [],
+      },
+      "lanes": {
+        "num": null,
+        "texts": [],
+      },
+      "length": {
+        "num": 24.612512082981873,
+        "texts": [],
+      },
+      "name": {
+        "num": null,
+        "texts": [],
+      },
+      "operator": {
+        "num": null,
+        "texts": [],
+      },
+      "owner": {
+        "num": null,
+        "texts": [],
+      },
+      "pipeline": {
+        "num": null,
+        "texts": [],
+      },
+      "proposed_end": {
+        "num": null,
+        "texts": [],
+      },
+      "section_status": {
+        "num": null,
+        "texts": [
+          "not-started",
+        ],
+      },
+      "size": {
+        "num": null,
+        "texts": [],
+      },
+      "state": {
+        "num": null,
+        "texts": [],
+      },
+      "station_kind": {
+        "num": null,
+        "texts": [],
+      },
+      "status": {
+        "num": null,
+        "texts": [],
+      },
+      "traced_by": {
+        "num": null,
+        "texts": [
+          "tracer-2",
+        ],
+      },
+      "voltage": {
+        "num": null,
+        "texts": [],
+      },
+    },
+    "id": "s-0905",
+    "rows": [
+      {
+        "attribute": "Owner",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Operator",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Diameter",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Status",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "First seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Last seen",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "1931 edition",
+      },
+      {
+        "attribute": "Build date",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": null,
+      },
+      {
+        "attribute": "Geometry",
+        "conflict": false,
+        "num": null,
+        "proposals": 0,
+        "value": "3 points, traced",
+      },
+    ],
+  },
+]

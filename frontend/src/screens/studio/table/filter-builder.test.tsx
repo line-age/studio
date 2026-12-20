@@ -1,3 +1,4 @@
+import { GAS_WORDS } from "@/data/network-words"
 import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -8,7 +9,7 @@ import type { ViewSetting } from "@/data/agent/answer"
 
 import { StudioScreen } from "../studio-screen"
 import { useCamera, useStudio } from "../studio-store"
-import { planFilters } from "../view-change"
+import { planFiltersIn } from "../view-change"
 
 vi.mock("@/data/load-network", async (original) => ({
   ...(await original<typeof import("@/data/load-network")>()),
@@ -215,7 +216,9 @@ describe("a filter the chat set", { timeout: 30_000 }, () => {
   /** Sets what the chat's plan for one setting sets, as the chat does. */
   const chatSets = (setting: ViewSetting) =>
     act(() =>
-      useStudio.setState(planFilters([setting], testNetwork().editions).set)
+      useStudio.setState(
+        planFiltersIn([setting], testNetwork().editions, GAS_WORDS).set
+      )
     )
   const mapBar = () => within(screen.getByRole("group", { name: "Map bar" }))
 
@@ -271,7 +274,7 @@ describe("a filter the chat set", { timeout: 30_000 }, () => {
     [
       "diameter", // words: the setting's key
       { words: "of 24 in", filter: "diameter", value: "24 in" },
-      "24 in",
+      "Diameter",
     ],
     [
       "proposed_end",

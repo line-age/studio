@@ -61,6 +61,32 @@ def test_a_proposal_waiting_is_said_beside_what_is_missing(world):
     assert "A value is proposed, and not decided yet, for the owner." in missing.text
 
 
+def _known(feature, network, attributes):
+    claim = next(c for c in feature["claims"] if c["status"] == "accepted")
+    feature["network"] = network
+    feature["claims"] = [
+        *feature["claims"],
+        *({**claim, "attribute_key": a, "value_text": "Known"} for a in attributes),
+    ]
+    return feature
+
+
+def test_a_section_of_another_network_lacks_its_own_size(world):
+    feature = FakeStore(world).client().feature(world["codes"]["s01"])
+    feature["network"] = "electric"
+    counter = iter(range(1, 9))
+    missing = {f.what: f for f in context.gap_facts(feature, [], lambda: f"W{next(counter)}")}
+    assert ": the name, the owner, the operator and the voltage." in missing["missing"].text
+
+
+def test_a_section_with_every_fact_known_says_a_source_gives_each(world):
+    feature = FakeStore(world).client().feature(world["codes"]["s02"])
+    feature = _known(feature, "electric", ["name", "owner", "operator", "voltage"])
+    counter = iter(range(1, 9))
+    facts = {f.what: f for f in context.gap_facts(feature, [], lambda: f"W{next(counter)}")}
+    assert "A source gives the name, owner, operator and voltage of " in facts["missing"].text
+
+
 @pytest.mark.parametrize("topic", ["towns", "map_year", "touching", "drawn_length", "unknown"])
 def test_a_why_question_gets_its_fixed_line_whatever_the_model_wrote(topic):
     draft = DraftStatement.model_validate(

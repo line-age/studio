@@ -11,7 +11,6 @@ import {
 
 import {
   companiesOf,
-  diameterOf,
   editionRows,
   filterCounts,
   optionCounts,
@@ -170,11 +169,10 @@ describe("a filter", () => {
         const criteria = criteriaFor(network, s)
         const rows = editionRows(network)
         const groups: [
-          "companies" | "diameters" | "unknownIn" | "tracers",
+          "companies" | "unknownIn" | "tracers",
           Parameters<typeof optionCounts>[3],
         ][] = [
           ["companies", (x) => companiesOf(x, criteria.owners ?? new Map())],
-          ["diameters", (x) => diameterOf(x, criteria.words)],
           ["unknownIn", unknownAttributesOf],
           ["tracers", tracerOf],
         ]

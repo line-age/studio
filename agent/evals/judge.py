@@ -54,8 +54,15 @@ def _claims(world: dict[str, Any]) -> dict[str, dict[str, Any]]:
     }
 
 
-def _sizes_held(world: dict[str, Any], section_id: str) -> set[str]:
-    """A section's diameter as its row shows it: its accepted sizes in its scope, its own
+def _amount(key: str, num: float, unit: str | None) -> tuple[float, str | None]:
+    base = value_rules.in_base_unit(key, num, unit)
+    return (num, unit) if base is None else (base, value_rules.RULES[key].get("base_unit"))
+
+
+def _amounts_held(
+    world: dict[str, Any], section_id: str, key: str
+) -> set[tuple[float, str | None]]:
+    """A section's quantity as its row shows it: its accepted values in its scope, its own
     first, each newest written first (store's order), and the one that holds now."""
     own, *others = scope(world["links"], section_id)
     accepted = [
@@ -64,12 +71,12 @@ def _sizes_held(world: dict[str, Any], section_id: str) -> set[str]:
         for c in sorted(
             world["features"][fid]["claims"], key=lambda c: c["created_at"], reverse=True
         )
-        if c["attribute_key"] == "diameter" and c["status"] == "accepted"
+        if c["attribute_key"] == key and c["status"] == "accepted"
     ]
     return {
-        held.value
-        for held in facts.holding("diameter", facts.of_section("diameter", accepted))
-        if held.num is not None and held.unit
+        _amount(key, held.num, held.unit)
+        for held in facts.holding(key, facts.of_section(key, accepted))
+        if held.num is not None
     }
 
 
@@ -553,24 +560,40 @@ def _drawn_problems(where: str, text: str, after: list[dict[str, Any]]) -> list[
     widget = next((s.get("widget") for s in after if s["kind"] == "widget"), None)
     if widget is None:
         return [f"{where}: says a widget was drawn, and none is"]
-
-    # What a person reads on it; its sets hold ids, whose digits are not numbers.
-    seen = [widget.get("title"), widget.get("meta"), widget.get("blocks")]
-
-    def plain(number: str) -> str:
-        number = number.replace(",", "")
-        return number.removesuffix(".0")
-
-    shown = {plain(n) for n in re.findall(r"\d[\d,]*(?:\.\d+)?", json.dumps(seen))}
-    # The whole, said as how many it counts: every section a click on it selects.
-    sets = widget.get("sets") or {}
-    shown.add(str(len({i for ids in sets.values() for i in ids})))
+    shown = widget_numbers(widget)
     said = re.findall(r"\d[\d,]*(?:\.\d+)?", text)
     return [
         f"{where}: the number {n} is not in the widget drawn"
         for n in dict.fromkeys(said)
-        if plain(n) not in shown
+        if _plain(n) not in shown
     ]
+
+
+def _plain(number: str) -> str:
+    return number.replace(",", "").removesuffix(".0")
+
+
+def widget_text(widget: dict[str, Any]) -> str:
+    """What a person reads on a widget, and how many sections a click on it selects.
+    Its sets hold ids, whose digits are not numbers."""
+
+    def strings(value: object) -> list[str]:
+        if isinstance(value, dict):
+            return [t for v in value.values() for t in strings(v)]
+        if isinstance(value, list):
+            return [t for v in value for t in strings(v)]
+        if isinstance(value, float) and value.is_integer():
+            return [str(int(value))]
+        return [str(value)] if value is not None else []
+
+    sets = widget.get("sets") or {}
+    picked = len({i for ids in sets.values() for i in ids})
+    seen = strings([widget.get("title"), widget.get("meta"), widget.get("blocks")])
+    return " ".join([*seen, str(picked)])
+
+
+def widget_numbers(widget: dict[str, Any]) -> set[str]:
+    return {_plain(n) for n in re.findall(r"\d[\d,]*(?:\.\d+)?", widget_text(widget))}
 
 
 def _network_problems(
@@ -651,7 +674,7 @@ def _network_problems(
     match = set(everything)
     known = 0
     for rule in rules.split(" and "):
-        if lacking := re.fullmatch(r"with no known (name|owner|operator|diameter)", rule):
+        if lacking := re.fullmatch(r"with no known (\w+)", rule):
             # as store's `/missing` sees it: a pipeline's name, owner or operator counts
             match = {f for f in match if not held(world, f, lacking.group(1))}
         elif year := re.fullmatch(r"first shown on the (\d{4}) map", rule):
@@ -708,10 +731,13 @@ def _network_problems(
                     for c in world["features"][g]["claims"]
                 )
             }
-        elif inches := re.fullmatch(r"with a diameter of ([\d.]+ in)", rule):
-            allowed += re.findall(r"[\d.]+", inches.group(1))
-            # The size the row shows: the one that holds now, never an older one.
-            match = {f for f in match if inches.group(1) in _sizes_held(world, f)}
+        elif (amount := re.fullmatch(r"whose (\w+) is ([\d.]+) (\S+)", rule)) and (
+            value_rules.RULES.get(amount.group(1), {}).get("value_type") == "quantity"
+        ):
+            key, num, unit = amount.group(1), float(amount.group(2)), amount.group(3)
+            allowed.append(amount.group(2))
+            # The value the row shows: the one that holds now, never an older one.
+            match = {f for f in match if _amount(key, num, unit) in _amounts_held(world, f, key)}
         elif rule in ("with an end proposed, not decided yet", "no longer shown on a later map"):
             wanted = "proposed" if rule.startswith("with an end") else "confirmed"
             ended = {
@@ -986,7 +1012,9 @@ def _view_problems(where: str, statement: dict[str, Any], world: dict[str, Any])
     else:
         # A found set: its count, its rule in code's words, and what Studio does with it.
         found = f"Found {len(ids)} section{'' if len(ids) == 1 else 's'} {view.get('rule')}"
-        if view.get("filter") == "set":
+        if view.get("found") is False:
+            expected = f"Told Studio to set its filters: {str(view.get('rule')).rstrip('.')}."
+        elif view.get("filter") == "set":
             expected = f"{found}, for Studio to set its filters to."
         elif not view.get("told"):
             expected = f"{found}, offered to select."
@@ -1070,7 +1098,14 @@ def ungrounded(
         where = f"statement {n + 1} ({kind})"
         if kind == "answer":
             # Only a code-made statement vouches for a number: another written one does not.
-            beside = " ".join(s["text"] for s in answer["statements"] if s["kind"] != "answer")
+            beside = " ".join(
+                [s["text"] for s in answer["statements"] if s["kind"] != "answer"]
+                + [
+                    widget_text(s["widget"])
+                    for s in answer["statements"]
+                    if s["kind"] == "widget" and s.get("widget")
+                ]
+            )
             problems += written.problems(where, statement, world, about or [], question, beside)
             for ref in refs:
                 known = claims if ref["type"] == "claim" else world["features"]
@@ -1112,6 +1147,22 @@ def ungrounded(
                 problems.append(f"{where}: not a fixed line")
             if refs:
                 problems.append(f"{where}: a fixed line carries a reference")
+            continue
+
+        if kind == "traced":
+            tracers = {
+                str(c.get("asserted_by_name"))
+                for fid in about or []
+                for c in world["features"].get(fid, {}).get("claims", [])
+                if c["attribute_key"] == "route" and c.get("asserted_by_name")
+            }
+            if not any(t in text for t in tracers):
+                problems.append(f"{where}: no section asked about was traced by whom it says")
+            continue
+        if kind in ("asked_before", "asked_again"):
+            for quoted in re.findall(r"[“\"]([^”\"]+)[”\"]", text):
+                if quoted not in question:
+                    problems.append(f"{where}: the person never asked {quoted!r}")
             continue
 
         backing = []

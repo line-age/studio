@@ -1,8 +1,9 @@
 import { z } from "zod"
 
+import { factLabel, statedFacts } from "@/data/fact-catalogue"
 import {
   GAS_WORDS,
-  SIZE_FACTS,
+  networkKey,
   wordsOf,
   type NetworkWords,
 } from "@/data/network-words"
@@ -137,11 +138,7 @@ interface Detail {
 /** The attributes Studio lists for a section, in order, and store's key for each. */
 const ATTRIBUTES: { attribute: string; key: string | null }[] = [
   // Name only when the section holds a name claim: it stands in its heading.
-  { attribute: "Name", key: "name" },
-  { attribute: "Owner", key: "owner" },
-  { attribute: "Operator", key: "operator" },
-  // The size fact of whichever network the section is in.
-  ...SIZE_FACTS.map(({ attribute, key }) => ({ attribute, key })),
+  ...statedFacts().map((key) => ({ attribute: factLabel(key), key })),
   { attribute: "Status", key: "status" },
   { attribute: "First seen", key: null },
   { attribute: "Last seen", key: null },
@@ -162,12 +159,14 @@ export function localDay(at: string): string {
 
 const ATTRIBUTE_KEYS = new Map(ATTRIBUTES.map((a) => [a.attribute, a.key]))
 
-/** The attributes listed on a network: no other network's size fact. */
-const listedFor = (w: NetworkWords) =>
-  ATTRIBUTES.filter(
-    ({ key }) =>
-      key === w.size?.key || !SIZE_FACTS.some((fact) => fact.key === key)
+/** The attributes listed on a network: no other network's facts. */
+const listedFor = (network: string) => {
+  const own = new Set(statedFacts(network))
+  const any = new Set(statedFacts())
+  return ATTRIBUTES.filter(
+    ({ key }) => key === null || own.has(key) || !any.has(key)
   )
+}
 
 /** Store's attribute_key for a section attribute Studio shows; null when the
  * attribute is narrative or computed and has no claim of its own to write. */
@@ -598,7 +597,8 @@ export function toSummary(
       values: rowValues(
         own,
         pipelineClaimsOf.get(pipelineOf(id) ?? "") ?? null,
-        w
+        w,
+        networkKey({ network })
       ),
       proposedEnds: proposedEnds.get(id) ?? [],
       ...(own.created_at ? { addedAt: localDay(own.created_at) } : {}),
@@ -692,11 +692,12 @@ function pipelineSaid(
 function rowValues(
   row: StoreSectionRow,
   pipeline: Pipeline["claims"] | null,
-  w: NetworkWords
+  w: NetworkWords,
+  network: string
 ): ClaimValue[] {
   const holdsName =
     (row.accepted.name ?? []).length > 0 || (row.candidates.name ?? 0) > 0
-  return listedFor(w)
+  return listedFor(network)
     .filter(({ attribute }) => attribute !== "Name" || holdsName)
     .map(({ attribute, key }) => {
       if (attribute === "First seen") {
@@ -726,31 +727,12 @@ function rowValues(
       if (key === null) return { attribute, value: null, proposals: 0 }
       const stated = (row.accepted[key] ?? []).map((c) => statedFromRow(key, c))
       const words = rowWords(key, stated, pipelineSaid(pipeline, attribute), w)
-      const kept = key === "diameter" ? keptDiameter(row) : null
-      // Store's kept number replaces Studio's reading, conflict and all.
-      const { num, conflict, ...rest } = words
       return {
         attribute,
-        ...rest,
-        ...(kept ?? {
-          ...(num !== undefined && { num }),
-          ...(conflict && { conflict }),
-        }),
+        ...words,
         proposals: row.candidates[key] ?? 0,
       }
     })
-}
-
-/**
- * Store's own reading of a section's diameter, where it keeps one (its
- * section attributes): inches, or a conflict and no number. It wins over
- * Studio's reading of the claims; without it the claims are read.
- */
-function keptDiameter(
-  row: StoreSectionRow
-): { num?: number; conflict?: true } | null {
-  if (row.diameter_conflict) return { conflict: true }
-  return typeof row.diameter === "number" ? { num: row.diameter } : null
 }
 
 /**
@@ -766,9 +748,11 @@ export function toDetail(
     pipeline = null,
     isSection = () => false,
     words: w = GAS_WORDS,
+    network = "gas",
   }: {
     /** The words of the section's network. */
     words?: NetworkWords
+    network?: string
     /** The lines traced as gone its proposed ends point at. */
     removals?: readonly StoreFeature[]
     /** The section's pipeline as the network has it; null when it is in none. */
@@ -824,7 +808,7 @@ export function toDetail(
         c.citations.length > 0 &&
         valueOf(statedFromClaim(c)) !== null
     )
-  const claims: Claim[] = listedFor(w)
+  const claims: Claim[] = listedFor(network)
     .filter(({ attribute }) => attribute !== "Name" || holdsName)
     .map(({ attribute, key }) => {
       if (attribute === "First seen") {

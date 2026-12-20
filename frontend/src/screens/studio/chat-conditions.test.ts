@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { FilterRow } from "@/data/derive"
-import { GAS_WORDS } from "@/data/network-words"
+import { ELECTRIC_WORDS, GAS_WORDS } from "@/data/network-words"
 
 import { conditionsOf, sameRow } from "./chat-conditions"
 import { filterState } from "./filters"
@@ -17,7 +17,6 @@ const words = {
   editionLabel: (id: string) => (id === "ed-1931" ? "1931 edition" : id),
   tracerName: () => "",
   pipelineName: (id: string) => (id === "p-1" ? "North line" : id),
-  size: GAS_WORDS.size,
   facts: filterFacts(GAS_WORDS),
 }
 const off = filterState(useStudio.getInitialState())
@@ -64,6 +63,29 @@ describe("the chat's filter, condition by condition", () => {
       "First seen | is any of | 1931 edition, x",
       "Pipeline | is | North line",
       "Length | between | 1 km and 9 km",
+    ])
+  })
+
+  it("names any quantity and its unit from the rules file", () => {
+    const electric = { ...words, facts: filterFacts(ELECTRIC_WORDS) }
+    const rows = [
+      row({ fact: "voltage", comparison: "any-of", values: ["132 kV"] }),
+      row({
+        fact: "voltage",
+        comparison: "at-least",
+        values: [],
+        low: 66,
+      }),
+      row({ fact: "lanes", comparison: "at-most", values: [], high: 2 }),
+    ]
+    expect(
+      conditionsOf({ rows }, { ...off, rows }, electric).map((c) =>
+        [c.fact, c.comparison, c.value].join(" | ")
+      )
+    ).toEqual([
+      "Voltage | is | 132 kV",
+      "Voltage | at least | 66 kV",
+      "Lanes | at most | 2",
     ])
   })
 

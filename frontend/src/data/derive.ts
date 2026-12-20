@@ -1,3 +1,4 @@
+import { factKeyIn, factLabel } from "./fact-catalogue"
 import { GAS_WORDS, wordsOf, type NetworkWords } from "./network-words"
 import { buildSpanOf } from "./facts"
 import { withClaims, withDerivedRows } from "./schema"
@@ -744,8 +745,6 @@ export interface SectionCriteria {
   tracers: readonly string[]
   /** The section changed since a person last reviewed it. */
   changedOnly: boolean
-  /** The section's cited diameter is one of these. */
-  diameters: readonly string[]
   /** The section runs through one of these states. */
   states: readonly string[]
   /** Rows built one by one, beside today's filters. */
@@ -780,7 +779,6 @@ export const NO_CRITERIA: SectionCriteria = {
   proposedEnd: [],
   tracers: [],
   changedOnly: false,
-  diameters: [],
   states: [],
   rows: [],
   rule: DEFAULT_REQUIRED,
@@ -892,7 +890,6 @@ export function hasCriteria(criteria: SectionCriteria): boolean {
     criteria.proposedEnd.length > 0 ||
     criteria.tracers.length > 0 ||
     criteria.changedOnly ||
-    criteria.diameters.length > 0 ||
     criteria.states.length > 0 ||
     criteria.rows.some((r) => rowState(r) === "whole")
   )
@@ -1010,8 +1007,6 @@ export function rowsOf(criteria: SectionCriteria): FilterRow[] {
   anyOf("traced_by", criteria.tracers)
   if (criteria.changedOnly)
     rows.push(row("changed_since_review", "is", ["yes"]))
-  // The network's size fact (Diameter, Voltage), read through its words.
-  anyOf("size", criteria.diameters)
   anyOf("state", criteria.states)
   return [...rows, ...criteria.rows.filter((r) => rowState(r) === "whole")]
 }
@@ -1026,13 +1021,10 @@ function claimRowOf(
   fact: string,
   criteria: SectionCriteria
 ) {
-  const size = (criteria.words ?? GAS_WORDS).size
-  const wanted = fact === "size" ? size?.attribute : fact
+  const key = factKeyIn(fact, criteria.words ?? GAS_WORDS)
+  const wanted = key === fact ? fact : factLabel(key)
   return section.values.find(
-    (v) =>
-      v.attribute === wanted ||
-      keyOfRow(v.attribute) === wanted ||
-      (size !== null && fact === size.key && v.attribute === size.attribute)
+    (v) => v.attribute === wanted || keyOfRow(v.attribute) === wanted
   )
 }
 
@@ -1084,10 +1076,6 @@ export function heldOf(
       )
   }
   const own = claimRowOf(section, fact, criteria)
-  if (fact === "size" || own?.attribute === criteria.words?.size?.attribute) {
-    // An Unknown size is none of these; one of several cited is enough.
-    return { texts: diameterOf(section, criteria.words), num: own?.num ?? null }
-  }
   return {
     texts: own?.value ? [own.value] : [],
     num: own?.num ?? null,

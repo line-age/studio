@@ -23,13 +23,23 @@ from src.answer.widgets import (
     WidgetSpec,
 )
 from src.clients.store_client import objects_in
+from src.clients.value_rules import fact_label, stated_facts
 from src.json_types import Json
 from src.worked_out import facts, geometry
 from src.worked_out.context import map_year, removal_links, route_lines
 
-# The facts a card shows a state for, by label and store key (Built reads the status).
-CLAIMED = (("Owner", "owner"), ("Diameter", "diameter"))
+# The card's title already names the section; Built reads the status.
+TITLED = "name"
 BUILT = "Built"
+
+
+def claimed(network: str | None) -> tuple[str, ...]:
+    """The facts a card shows a state for: the network's own, from the rules file."""
+    return tuple(key for key in stated_facts(network) if key != TITLED)
+
+
+def label_of(key: str) -> str:
+    return BUILT if key == "status" else fact_label(key)
 
 
 @dataclass
@@ -41,15 +51,11 @@ class Card:
     unknown: list[str]
 
 
-# A fact a search may look for, as its row is labelled.
-LABELS = {key: label for label, key in (*CLAIMED, (BUILT, "status"))}
-
-
 def with_search(widget: WidgetSpec, key: str, offer: str) -> WidgetSpec:
     """The card with "Search for <fact>": a press asks the Agent for the search card
     kept under `offer`, and spends nothing."""
     section = widget.sets["map"]
-    action = WidgetAction(id="search", label=f"Search for {LABELS[key]}", offer=offer)
+    action = WidgetAction(id="search", label=f"Search for {label_of(key)}", offer=offer)
     return widget.model_copy(
         update={"actions": [*widget.actions, action], "sets": widget.sets | {"search": section}}
     )
@@ -201,7 +207,8 @@ def section_card(
         for c in objects_in(p, "claims")
         if c.get("status") == "accepted" and _cited(c)
     ]
-    for label, key in CLAIMED:
+    for key in claimed(feature.get("network")):
+        label = fact_label(key)
         own = [c for c in accepted if c.get("attribute_key") == key]
         read_from = own
         if not own and key in facts.FROM_PIPELINE:
