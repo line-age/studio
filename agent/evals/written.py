@@ -109,7 +109,7 @@ _ASSERTS = {
 _NO_VALUE = re.compile(
     r"^\W*(?:not|unknown|undecided|proposed|no\b|none|the pipeline'?s?|its pipeline|that of|"
     r"the same|only|still|also not|who\b|which\b|what\b|it\b|nobody|no one|"
-    r"recorded as of\b|dated\b(?! as)|cited\b)",
+    r"recorded as of\b|dated\b(?! as)|cited\b|\d+ of\b)",
     re.IGNORECASE,
 )
 _SUBJECT_ONLY = re.compile(

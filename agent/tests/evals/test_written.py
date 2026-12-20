@@ -680,3 +680,9 @@ def test_a_word_that_counts_the_steps_of_an_answer_is_not_a_name(opening):
         judged(f"First, it has no recorded owner. {opening}, no source gives its operator.", "s01")
         == []
     )
+
+
+def test_a_count_after_owner_names_no_owner():
+    said = "Example Pipe Line Co. has the most sections with a known owner: 5 of the 20."
+    assert not [p for p in judged(said) if "no owner claim gives" in p]
+    assert judged("Its owner: Acme Gas.", "s01")
