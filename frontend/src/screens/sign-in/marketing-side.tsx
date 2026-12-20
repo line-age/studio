@@ -1,5 +1,3 @@
-import { useLayoutEffect, useRef, useState } from "react"
-
 import { AppMark } from "@/components/app-mark"
 import { Attachment } from "@/components/attachment"
 import { Icon } from "@/components/icons/icon"
@@ -27,7 +25,7 @@ import { PersonCursor } from "./person-cursor"
 const LINE = {
   before: "M0 112C120 130 200 170 249 215",
   section: "M249 215C320 280 380 360 439 395",
-  after: "M439 395C540 455 650 480 784 525S1300 690 1920 900",
+  after: "M439 395C540 455 650 480 784 525",
 }
 
 /**
@@ -62,7 +60,7 @@ function SearchAtWork() {
 /** The map's SelectionBar as the app draws it, for the one selected section. */
 function AskBar() {
   return (
-    <div className="absolute top-3 left-98 flex -translate-x-1/2 items-center gap-2 rounded-xl border bg-background py-1 pr-1.5 pl-3 whitespace-nowrap shadow-float">
+    <div className="absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-xl border bg-background py-1 pr-1.5 pl-3 whitespace-nowrap shadow-float">
       <span className="type-label-strong text-strong-foreground">
         1 section selected
       </span>
@@ -100,108 +98,87 @@ function AgentAtWork() {
   )
 }
 
-const STAGE = { width: 960, height: 780 }
-
-function useStageScale() {
-  const ref = useRef<HTMLElement>(null)
-  const [scale, setScale] = useState(1)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el || typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect
-      setScale(
-        Math.max(0.75, Math.min(width / STAGE.width, height / STAGE.height))
-      )
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-  return { ref, scale }
-}
+const ENDS = [
+  { left: "31.8%", top: "34.5%" },
+  { left: "56%", top: "63.3%" },
+]
 
 export function MarketingSide() {
-  const { ref, scale } = useStageScale()
   return (
     <section
-      ref={ref}
       aria-labelledby="sign-in-marketing"
       className="relative min-w-0 flex-1 overflow-hidden bg-dark max-lg:hidden"
     >
-      <div
-        className="absolute top-0 left-0 origin-top-left"
-        style={{ width: STAGE.width, height: STAGE.height, scale }}
+      <h2
+        id="sign-in-marketing"
+        className="absolute top-16 left-14 w-150 type-display text-primary-foreground"
+        // The redesign's text/hero (32 on 38): no utility for it yet.
+        style={{ fontSize: 32, lineHeight: "38px", letterSpacing: "-0.48px" }}
       >
-        <h2
-          id="sign-in-marketing"
-          className="absolute top-16 left-14 w-150 type-display text-primary-foreground"
-          // The redesign's text/hero (32 on 38): no utility for it yet.
-          style={{ fontSize: 32, lineHeight: "38px", letterSpacing: "-0.48px" }}
-        >
-          The studio for traced network data.
-        </h2>
-        <p className="absolute top-28 left-14 w-117.5 type-body text-off-foreground">
-          Review traces, manage their facts and sources, and work with the
-          Agent.
-        </p>
-        <div aria-hidden="true" inert>
-          <div className="absolute top-42.5 left-14 h-320 w-480 overflow-hidden rounded-tl-xl shadow-float">
-            <img
-              src={basemap}
-              alt=""
-              className="absolute top-0 left-0 h-320 w-480 max-w-none"
+        The studio for traced network data.
+      </h2>
+      <p className="absolute top-28 left-14 w-117.5 type-body text-off-foreground">
+        Review traces, manage their facts and sources, and work with the Agent.
+      </p>
+      <div aria-hidden="true" inert>
+        <div className="absolute top-42.5 right-0 bottom-0 left-14 overflow-hidden rounded-tl-xl shadow-float">
+          <img
+            src={basemap}
+            alt=""
+            className="absolute inset-0 size-full object-cover"
+          />
+          <svg
+            viewBox="0 0 784 624"
+            preserveAspectRatio="none"
+            className="absolute inset-0 size-full"
+            fill="none"
+            strokeLinecap="round"
+          >
+            <path
+              d={LINE.before}
+              className="stroke-map-line"
+              strokeWidth={2}
+              vectorEffect="non-scaling-stroke"
             />
-            <svg
-              viewBox="0 0 1920 1280"
-              className="absolute top-0 left-0 h-320 w-480"
-              fill="none"
-              strokeLinecap="round"
-            >
-              <path
-                d={LINE.before}
-                className="stroke-map-line"
-                strokeWidth={2}
-              />
-              <path
-                d={LINE.after}
-                className="stroke-map-line"
-                strokeWidth={2}
-              />
-              <path
-                d={LINE.section}
-                className="stroke-map-selected"
-                strokeWidth={9}
-              />
-              {[
-                [249, 215],
-                [439, 395],
-              ].map(([cx, cy]) => (
-                <circle
-                  key={cx}
-                  cx={cx}
-                  cy={cy}
-                  r={4}
-                  strokeWidth={2}
-                  className="fill-card stroke-map-selected"
-                />
-              ))}
-            </svg>
-            <span className="absolute top-148 left-160 type-micro whitespace-nowrap text-foreground">
-              Invented map and sample data
-            </span>
-            <AskBar />
-            <PersonCursor name="Julia" tone="rose" x={314} y={202} />
+            <path
+              d={LINE.after}
+              className="stroke-map-line"
+              strokeWidth={2}
+              vectorEffect="non-scaling-stroke"
+            />
+            <path
+              d={LINE.section}
+              className="stroke-map-selected"
+              strokeWidth={9}
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {ENDS.map((at) => (
+            <span
+              key={at.left}
+              className="absolute size-2.5 -translate-1/2 rounded-full border-2 border-map-selected bg-card"
+              style={at}
+            />
+          ))}
+          <span className="absolute right-3 bottom-2 type-micro whitespace-nowrap text-foreground">
+            Invented map and sample data
+          </span>
+          <AskBar />
+          <div className="absolute" style={{ left: "45%", top: "36%" }}>
+            <PersonCursor name="Julia" tone="rose" x={0} y={0} />
+          </div>
+          <div className="absolute" style={{ left: "66%", top: "80%" }}>
             <PersonCursor
               name="Jacob"
               tone="teal"
-              x={464}
-              y={536}
+              x={0}
+              y={0}
               seconds={8}
               delay={3}
             />
           </div>
-          <AgentAtWork />
         </div>
+        <AgentAtWork />
       </div>
     </section>
   )
