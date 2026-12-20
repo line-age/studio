@@ -6,6 +6,7 @@ import { toast } from "sonner"
 
 import { Toaster } from "@/components/ui/sonner"
 import { testNetwork } from "@/test/network"
+import { openAgent } from "@/test/open-agent"
 
 import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
@@ -72,6 +73,7 @@ async function open() {
       </>
     )
   })
+  await openAgent()
   return userEvent.setup()
 }
 

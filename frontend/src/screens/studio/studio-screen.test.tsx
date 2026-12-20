@@ -44,10 +44,10 @@ describe("the regions", () => {
     window.innerWidth = 1024
   })
 
-  it("opens with the Agent and the list; the right panel and the table closed", async () => {
+  it("opens with the list alone; the Agent, the right panel and the table closed", async () => {
     await renderScreen()
     expect(sidePanels()).toEqual([
-      { name: "Agent", open: true },
+      { name: "Agent", open: false },
       { name: "List", open: true },
       { name: "Details", open: false },
     ])
@@ -70,32 +70,32 @@ describe("the regions", () => {
     expect(sidePanels()[2]).toEqual({ name: "Details", open: false })
   })
 
-  it("closes and opens the Agent with its button; opened, the cursor is in it", async () => {
+  it("opens and closes the Agent with its button; opened, the cursor is in it", async () => {
     const user = userEvent.setup()
     await renderScreen()
     const agent = screen.getByRole("button", { name: /^Agent/ })
-    await user.click(agent)
-    expect(agent).toHaveAttribute("aria-pressed", "false")
-    expect(sidePanels()[0]).toEqual({ name: "Agent", open: false })
-
     await user.click(agent)
     expect(agent).toHaveAttribute("aria-pressed", "true")
     expect(sidePanels()[0]).toEqual({ name: "Agent", open: true })
     await waitFor(() =>
       expect(screen.getByLabelText("Message to the Agent")).toHaveFocus()
     )
+
+    await user.click(agent)
+    expect(agent).toHaveAttribute("aria-pressed", "false")
+    expect(sidePanels()[0]).toEqual({ name: "Agent", open: false })
   })
 
   it("closes and opens the list and the right panel from the bar above the map", async () => {
     const user = userEvent.setup()
     await renderScreen()
     await user.click(screen.getByRole("button", { name: "Details" }))
-    expect(sidePanels().map((p) => p.open)).toEqual([true, true, true])
+    expect(sidePanels().map((p) => p.open)).toEqual([false, true, true])
     await user.click(screen.getByRole("button", { name: "List" }))
     await user.click(screen.getByRole("button", { name: "Details" }))
-    expect(sidePanels().map((p) => p.open)).toEqual([true, false, false])
+    expect(sidePanels().map((p) => p.open)).toEqual([false, false, false])
     await user.click(screen.getByRole("button", { name: "List" }))
-    expect(sidePanels().map((p) => p.open)).toEqual([true, true, false])
+    expect(sidePanels().map((p) => p.open)).toEqual([false, true, false])
   })
 
   it("opens the table from its toggle, the link says t=1, and its own Close shuts it", async () => {

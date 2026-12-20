@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { parseNetwork } from "@/data/schema"
 import { evidenceNetwork } from "@/test/network"
+import { openAgent } from "@/test/open-agent"
 
 import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
@@ -80,6 +81,7 @@ async function open() {
   await act(async () => {
     render(<StudioScreen />)
   })
+  await openAgent()
   // The conversation's code comes in its own chunk.
   await waitFor(
     () => expect(screen.queryByText("Reading the conversation")).toBeNull(),

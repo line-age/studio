@@ -15,8 +15,9 @@
 > - The fact window: a fact's claims and sources show in Details and History.
 > - "Not designed means not built" is read against the redesign file, not the first
 >   Figma file.
-> - Studio opens with the Agent and the left list; the table and the right panel start
->   closed, and the right panel opens on the first click (the owner, 2026-12-13).
+> - Studio opens with the left list alone; the Agent, the table and the right panel
+>   start closed (the owner, 2026-12-20; the Agent was open until then), and the right
+>   panel opens on the first click (the owner, 2026-12-13).
 > - The right-click menu on a section is gone, on the map and in the menus below
 >   (the owner, 2026-12-13): which pipeline a section is in is changed in Details'
 >   Pipeline row, and changes to several sections in Details' set view. The map has no

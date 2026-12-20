@@ -357,9 +357,10 @@ function useWindow<T>(measure: () => T): T {
  */
 function useRegionState() {
   // The table and the right panel start closed (the owner, 2026-12-13):
-  // the right panel opens when something is clicked or selected.
+  // the right panel opens when something is clicked or selected. The Agent
+  // starts closed too (the owner, 2026-12-20): only the list shows.
   const [open, setOpen] = useState<Record<Region, boolean>>({
-    agent: true,
+    agent: false,
     list: true,
     right: false,
   })
