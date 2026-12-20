@@ -233,3 +233,14 @@
 @utility h-window {
   height: calc(100svh / var(--ui-scale));
 }
+
+@utility popup-layer {
+  zoom: calc(1 / var(--ui-scale));
+}
+
+@utility popup-zoom {
+  zoom: var(--ui-scale);
+  --popup-available-height: calc(var(--available-height) / var(--ui-scale));
+  --popup-available-width: calc(var(--available-width) / var(--ui-scale));
+  --popup-anchor-width: calc(var(--anchor-width) / var(--ui-scale));
+}
