@@ -355,7 +355,7 @@ describe("planFilters", () => {
     expect(
       plan(
         { words: "in Ohio", filter: "state", value: "Ohio" },
-        { words: "of 24 in", filter: "diameter", value: "24 in" },
+        { words: "of 24 in", filter: "size", value: "24 in" },
         { words: "owned by Alder", filter: "company", value: "Alder Gas Co." },
         { words: "with no known owner", filter: "lacking", value: "owner" },
         { words: "with a proposal waiting", filter: "proposal_waiting" },

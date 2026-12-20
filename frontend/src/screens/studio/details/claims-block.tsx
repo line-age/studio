@@ -70,7 +70,7 @@ export function ClaimsBlock({
   decide,
   children,
 }: {
-  /** The fact, for the block's spoken name: "Claims of Diameter". */
+  /** The fact, for the block's spoken name: "Claims of Owner". */
   label: string
   /** Every claim behind the row, accepted first. */
   entries: readonly ClaimEntry[]

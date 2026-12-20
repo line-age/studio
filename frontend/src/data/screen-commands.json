@@ -32,10 +32,10 @@
       "networks": null
     },
     {
-      "key": "diameter",
-      "value": "a size as store spells it, with its unit",
+      "key": "size",
+      "value": "the network's size fact, a number with its unit",
       "comparisons": ["is"],
-      "networks": ["gas", "oil", "refined", "water"]
+      "networks": null
     },
     {
       "key": "proposed_end",

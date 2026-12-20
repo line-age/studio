@@ -283,7 +283,21 @@ def test_an_unnamed_section_is_called_by_its_code():
     ],
 )
 def test_words_that_ask_who_changed_a_fact(words, key):
-    assert asks_history(words) == key
+    assert asks_history(words, "gas") == key
+
+
+@pytest.mark.parametrize(
+    ("network", "words", "key"),
+    [
+        ("electric", "who set the voltage?", "voltage"),
+        ("electric", "who changed the size", "voltage"),
+        ("road", "history of its lanes", "lanes"),
+        ("road", "who changed the gauge", "gauge"),
+        ("electric", "who changed its diameter", None),
+    ],
+)
+def test_the_facts_asked_about_are_the_networks_own(network, words, key):
+    assert asks_history(words, network) == key
 
 
 @pytest.mark.parametrize(
@@ -291,7 +305,7 @@ def test_words_that_ask_who_changed_a_fact(words, key):
     ["Who owns it?", "Show me the history", "What changed this week?", "What is its diameter?"],
 )
 def test_words_that_do_not(words):
-    assert asks_history(words) is None
+    assert asks_history(words, "gas") is None
 
 
 # Through the graph -----------------------------------------------------------------------

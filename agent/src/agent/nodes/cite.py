@@ -19,6 +19,7 @@ from src.clients.cite_service import CiteBusy, CiteService
 from src.clients.store_client import StoreError, object_in, objects_in
 from src.config import CITE_STEPS
 from src.flows import change_flow, cite_flow, cite_input
+from src.flows.cite_networks import cite_network
 from src.flows.cite_result import CiteResult
 from src.json_types import Json
 from src.tools.views import with_merged
@@ -192,7 +193,9 @@ def with_search(
             pipeline = store.feature(pipeline_id) if pipeline_id else None
         except StoreError:
             return [d.attribute for d, _ in pairs if d.attribute] or list(cite_input.TO_CITE)
-        return context.search_gaps(feature, merged, pipeline)
+        searched = cite_network(feature.get("network"))
+        facts = searched.facts if searched else tuple(cite_input.TO_CITE)
+        return context.search_gaps(feature, merged, pipeline, facts)
 
     verdict = cite_flow.check_request(
         [d for d, _ in pairs],

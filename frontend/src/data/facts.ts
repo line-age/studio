@@ -145,7 +145,7 @@ export function allowsSeveral(key: string): boolean {
   return ruleFor(key)?.cardinality === "many"
 }
 
-/** Whether a section has one value of this fact for its whole life (diameter). */
+/** Whether a section has one value of this fact for its whole life (`fixed_for_life`). */
 function fixedForLife(key: string): boolean {
   return ruleFor(key)?.fixed_for_life === true
 }
@@ -154,7 +154,7 @@ function fixedForLife(key: string): boolean {
  * Two accepted claims of a fact store allows one of at a time, with
  * different values, whose years overlap or are missing: the first such pair,
  * latest first. Claims whose years follow each other are history: none. A
- * fact fixed for a section's life (diameter) is store's rule instead: any
+ * fact fixed for a section's life (`fixed_for_life`) is store's rule instead: any
  * two different sizes disagree, whatever their years, compared in the base
  * unit, so 10 in and 254 mm agree; a size with no unit is never compared.
  */
@@ -186,8 +186,8 @@ export function contradiction<T extends Stated>(
 }
 
 /**
- * A quantity row's number, in one unit, for sorting and comparing: diameter
- * in inches (254 mm is 10), a fact store does not convert as written (kV).
+ * A quantity row's number, in one unit, for sorting and comparing: the
+ * rules file's first unit (254 mm is 10 in), a fact store does not convert as written (kV).
  * While its sources disagree it is the number of the one the row shows,
  * marked `conflict`. None for a fact that is not a quantity, and for Unknown:
  * never 0 for a value nobody gave.

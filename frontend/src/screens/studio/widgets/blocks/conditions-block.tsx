@@ -6,7 +6,7 @@ import { plural } from "@/data/derive"
 
 /** The facts a value of which is Unknown on sections the filter leaves out. */
 interface UnknownNote {
-  /** The fact as its condition reads: "Diameter". */
+  /** The fact as its condition reads: "Owner". */
   fact: string
   /** How many sections are Unknown on it and pass every other condition. */
   count: number

@@ -1726,6 +1726,7 @@
             "name",
             "owner",
             "operator",
+            "commodity",
             "status",
             "route",
             "location",
@@ -1735,8 +1736,7 @@
             "lanes",
             "station_kind",
             "serves",
-            "flow_direction",
-            "commodity"
+            "flow_direction"
           ],
           "title": "Attribute",
           "type": "string"
@@ -1969,7 +1969,7 @@
                 "pipeline",
                 "lacking",
                 "proposal_waiting",
-                "diameter",
+                "size",
                 "proposed_end",
                 "length",
                 "company"

@@ -68,7 +68,7 @@ def propose(deps: Deps, state: AgentState) -> Json:
     except StoreError as error:
         return say("failure", FIXED_LINES[STORE_FAILURES.get(error.kind, "store_unreachable")])
     # Where it goes: its section, or the pipeline that section is confirmed part of.
-    # An owner belongs to the pipeline; a diameter or a build date to the section.
+    # An owner belongs to the pipeline; a size or a build date to the section.
     target = (action.target or "").strip() or feature["id"]
     if target != feature["id"]:
         in_it = any(

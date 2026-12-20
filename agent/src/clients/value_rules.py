@@ -23,7 +23,7 @@ _BASE_UNIT_PLACES = 3
 
 
 def in_base_unit(key: str, num: float, unit: str | None) -> float | None:
-    """A quantity in its attribute's base unit (diameter in inches), as store works it
+    """A quantity in its attribute's base unit (the rules file's first unit), as store works it
     out; None when the attribute is not converted or the unit is not one it converts."""
     factors: dict[str, float] = (RULES.get(key) or {}).get("unit_factors") or {}
     if unit is None or unit not in factors:
@@ -73,8 +73,60 @@ def fact_label(key: str) -> str:
     return key.replace("_", " ").capitalize()
 
 
+def quantities(network: str | None) -> tuple[str, ...]:
+    return tuple(k for k in stated_facts(network) if RULES[k]["value_type"] == "quantity")
+
+
+_SIZE_WORDS = ("size", "pipe size")
+
+
+def fact_words(network: str | None) -> dict[str, str]:
+    words: dict[str, str] = {}
+    for key in stated_facts(network):
+        word = fact_label(key).lower()
+        words[word] = key
+        words[word[:-1] if word.endswith("s") else f"{word}s"] = key
+    sized = quantities(network)
+    if sized:
+        for word in _SIZE_WORDS:
+            words[word] = words[f"{word}s"] = sized[0]
+    return words
+
+
+ON_PIPELINE = ("name", "owner", "operator")
+_TYPED = ("text", "quantity")
+
+
+def on_section(network: str | None) -> tuple[str, ...]:
+    return tuple(
+        k
+        for k in stated_facts(network)
+        if RULES[k]["value_type"] in _TYPED and k not in ON_PIPELINE
+    )
+
+
+_UNIT_SPELLINGS = {
+    "in": re.compile(r"^(\d+(?:\.\d+)?)\s*(?:-\s*)?(?:inch(?:es)?|in\.?|\"|”)$", re.IGNORECASE),
+    "mm": re.compile(r"^(\d+(?:\.\d+)?)\s*(?:mm|millimet(?:er|re)s?)$", re.IGNORECASE),
+    "kV": re.compile(r"^(\d+(?:\.\d+)?)\s*(?:-\s*)?(?:kv|kilovolts?)$", re.IGNORECASE),
+}
+
+
+def spelled(key: str, words: str) -> str:
+    units: list[str] = (RULES.get(key) or {}).get("units") or []
+    for unit in units:
+        pattern = _UNIT_SPELLINGS.get(unit)
+        if pattern and (m := pattern.match(words.strip())):
+            return f"{m.group(1)} {unit}"
+    return words
+
+
+def words_pattern(words: dict[str, str]) -> str:
+    return "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
+
+
 def fixed_for_life(key: str) -> bool:
-    """Whether a section has one value of this attribute for its whole life (diameter)."""
+    """Whether a section has one value of this attribute for its whole life (`fixed_for_life` in the rules file)."""
     return (RULES.get(key) or {}).get("fixed_for_life") is True
 
 

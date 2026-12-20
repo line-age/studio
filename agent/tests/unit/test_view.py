@@ -27,10 +27,25 @@ WORKED_OUT = {
 }
 
 
-def ask(world, model, words, about=(), view=None, action=None, graph=None, config=None, id="q1"):
+def ask(
+    world,
+    model,
+    words,
+    about=(),
+    view=None,
+    action=None,
+    graph=None,
+    config=None,
+    id="q1",
+    network="gas",
+):
     store = FakeStore(world)
     graph = graph or build_graph(store=store.client(), model=model)
-    question = {"words": words, "about": [{"kind": "section", "id": i} for i in about]}
+    question = {
+        "words": words,
+        "about": [{"kind": "section", "id": i} for i in about],
+        "network": network,
+    }
     if view is not None:
         question["view"] = view
     if action is not None:
@@ -411,7 +426,7 @@ def test_a_change_to_the_data_code_cannot_read_is_still_refused(world, words):
     answer, _, _ = ask(world, scripted(), words)
 
     assert [(s.kind, s.text) for s in answer.statements] == [
-        ("refusal", change_flow.LINES["cannot_read"])
+        ("refusal", change_flow.cannot_read("gas"))
     ]
 
 
@@ -813,7 +828,8 @@ def test_colouring_an_attached_pipeline_names_it_by_id(world):
     ("words", "fact"),
     [
         ("Colour the map by owner", "owner"),
-        ("color by diameter", "size"),
+        ("color by diameter", "diameter"),
+        ("colour the map by pipe size", "diameter"),
         ("Colour the lines by their first shown", "first_seen"),
         ("can we colour the sections by state", "state"),
         ("Colour by who traced them", "traced_by"),
@@ -831,8 +847,36 @@ def test_a_fact_the_map_cannot_colour_by_gets_the_fixed_line(world):
     answer, _, _ = ask(world, scripted(), "Colour the map by mood")
 
     assert [(s.kind, s.text) for s in answer.statements] == [
-        ("refusal", view_flow.LINES["no_colour_by"])
+        ("refusal", view_flow.no_colour_by("gas"))
     ]
+    assert view_flow.no_colour_by("gas") == (
+        "I can colour the map by Owner, Operator, Diameter, First seen, Last seen, State, "
+        "Length, Pipeline or Traced by."
+    )
+
+
+@pytest.mark.parametrize(
+    ("network", "words", "fact"),
+    [
+        ("electric", "colour by voltage", "voltage"),
+        ("electric", "colour the map by size", "voltage"),
+        ("road", "colour by lanes", "lanes"),
+        ("road", "colour by gauge", "gauge"),
+    ],
+)
+def test_colouring_by_a_fact_is_the_networks_own(world, network, words, fact):
+    answer, _, _ = ask(world, scripted(), words, network=network)
+
+    [statement] = answer.statements
+    assert statement.view.colour_by is not None and statement.view.colour_by.fact == fact
+
+
+def test_another_networks_fact_is_not_one_to_colour_by(world):
+    answer, _, _ = ask(world, scripted(), "colour by diameter", network="electric")
+
+    [statement] = answer.statements
+    assert statement.kind == "refusal" and "Voltage" in statement.text
+    assert "Diameter" not in statement.text
 
 
 def test_a_question_about_colours_stays_a_question():
@@ -1054,7 +1098,7 @@ def where(attribute, comparison, value=None, value_to=None):
         ),
         (
             where("diameter", "is", "20 in"),
-            [("diameter", "20 in", None, None, "diameter", "is", ["20 in"], None)],
+            [(None, None, None, None, "diameter", "is", ["20 in"], None)],
         ),
         (
             where("diameter", "at_least", "13 in"),

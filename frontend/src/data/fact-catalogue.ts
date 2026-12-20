@@ -18,7 +18,7 @@ interface Fact {
   type: FactType
   /** Worked out by Studio, not a claim a source makes: never edited. */
   workedOut: boolean
-  /** The one unit a number is compared in (diameter in inches). */
+  /** The one unit a number is compared in, the rules file's first. */
   unit?: string
 }
 

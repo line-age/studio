@@ -210,7 +210,7 @@ def _card(card: section_card.Card) -> Json:
 @tool(response_format="content_and_artifact")
 def find_nearby(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) -> tuple[str, Json]:
     """The sections in store nearest one section, however far away, nearest first, each with how far it is and what it shares with the section or
-    differs in (owner, operator, diameter, the first printing that shows it), and its
+    differs in (owner, operator, size, the first printing that shows it), and its
     own claims. Use it when asked which other sections are near, nearby, close, in the
     area, or similar or like this one. Say the nearest ones and how far, in your
     own words; add what they share only when asked."""

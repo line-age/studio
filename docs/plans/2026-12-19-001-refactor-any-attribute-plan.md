@@ -195,30 +195,31 @@ Everything else reads the network's facts from the rules file (`stated_facts`,
 
 - S0. **Freeze** (tests only), on gas and electricity, through the flows: what the chat
   offers to set, whose history it reads, what it colours by, the old `diameter` filter
-  from an answer (Agent and Studio), and what the prose and grounding checks catch.
+  from an answer (Agent and Studio), and what the prose and grounding checks catch. Done (`95c0231`).
 - S1. **Refactor: one place for a network's fact words.** Words that name a fact ("size",
   "pipe size", the fact's label and key) from the rules file, `size` to the network's
   quantity; `read_flow`, `view_flow`, `prose`, `grounding` read it. Gas unchanged; S0
-  untouched.
+  untouched. Folded into S2 (`7d62f8e`): there was no shared shape to refactor first, so the words were built where S2 needed them (`fact_words`, `words_pattern` in `value_rules`).
 - S2. **History of any fact.** `fact_history`'s labels and `read_flow`'s facts from the
-  rules file: "who set the voltage" works on electricity.
+  rules file: "who set the voltage" works on electricity. Done (`7d62f8e`).
 - S3. **Colour by any fact.** `view_flow`'s Colour by words and its "I can colour by"
-  line from the network's facts.
+  line from the network's facts. Done (`c9aa64a`); Studio's Colour by tabs were keyed `size` and doubled Diameter when the Agent sent `diameter`: fixed in the same commit.
 - S4. **Set any fact from the chat.** `EDITABLE` and `change_flow` take the facts a
   section's Edit form takes (Studio's rules file), each value read by its own rule
   (units from the rules file, not inches and mm by hand). Studio's change card checked
-  for any attribute.
+  for any attribute. Done (`f1e5594`).
 - S5. **One filter for a quantity.** `set_filters`' `diameter` becomes a fact and a
-  value (contract change in `answer.schema.json` and Studio's `answer.ts`); Studio still
-  reads an old `diameter` from a thread already saved. `network.py`'s legacy mapping and
-  `diameter_named` go.
+  value (contract change in `answer.schema.json` and Studio's `answer.ts`). `network.py`'s
+  legacy mapping and `diameter_named` go. Done (`e321515`), changed: the key is `size`, the
+  network's quantity read by its own rule; Studio reads no old `diameter` (see the change
+  log).
 - S6. **Checks on answers.** `prose`'s "no known ..." and `grounding`'s attribute words
-  from the network's facts.
-- S7. **What the model reads.** `render.py`'s capability lines, `system.py`'s edit_offer
+  from the network's facts. Done (`026b722`).
+- S7. **Done** (`add0378`). **What the model reads.** `render.py`'s capability lines, `system.py`'s edit_offer
   and the composer examples say "a fact listed for this network". With S4 and S5 this
   changes what the model sees: one paid eval for S4, S5 and S7 together, on the owner's
   yes, with its cost first.
-- S8. **Guard.** A test fails on `diameter` in Studio or the Agent outside the places
+- S8. **Done** (`95f914b`, `1d1244a`). **Guard.** A test fails on `diameter` in Studio or the Agent outside the places
   above; comments reworded; Studio's `diameterOf` named for what it is (any size fact).
   Planted once to see it fail. S0's freeze retired, coverage measured with and without.
 
@@ -243,6 +244,8 @@ Everything else reads the network's facts from the rules file (`stated_facts`,
 
 ## Change log
 
+- 2026-12-20: S7 and S8 done, free. S7: the capability lines, edit_offer's instructions and the composer's do-examples say "size" or fill the network's own fact; voltage asked of a line gets the section-only line. Studio no longer reads `contract/composer-examples.json`; only an Agent test does. S8: the attribute enum is built from the rules file (same 14 keys); cite's finding facts moved to `answer/finding_facts.py` and Studio's `finding-facts.ts`, so `answer` and `worked_out` import no flow; `search_gaps` takes cite's facts from its caller; the nearby sentence and the tools' text read the network's facts. Studio's `diameterOf` had no caller outside tests: deleted, and its two tests now check the filter itself. The guard (`tests/unit/test_any_network_guard.py`) lists its allowed places by reason (the rules file, a network's own words, cite's facts, invented samples); planted once in an Agent and a Studio file, it failed on both. S0's freeze passed and was retired: removing it loses no line or branch in the 22 Agent files changed. Merged the evals-audit branch (`1b6705c`, evals/ only). Checks: `./scripts/check` 2,196 passed, 1 failed (the known recordings test); `pnpm check` 2,514 of 2,515, the one a MoreButton story that passed when rerun alone. The re-record: all 134 cases stale, 144 questions, about 444 calls, nine runs under the 50-question and 60-call caps; waits for the owner.
+- 2026-12-20: S0 to S6 done, free (`95c0231` to `dfd542f`). Each re-recorded S0's freeze on purpose and read the diff case by case; gas changed only where meant. S1 folded into S2 (no shared shape existed to refactor). S3: the Agent sends a fact's own key (`diameter`, `voltage`), not `size`; found and fixed, Studio's Colour by tabs doubled Diameter for it. S4: the chat sets any typed fact a section's Edit form takes on its network (voltage on electricity; a diameter on electricity is refused with what can be set), units read from the rules file (in, mm, kV). S5 changed from the plan: the filter key is `size`, not "a fact and a value", since every setting already carries its row (fact, comparison, values) and Studio uses the row first; only the legacy `filter`/`value` pair goes. Corrected: the plan said Studio keeps reading an old `diameter` from a saved thread; the catalogue is not on `main`, so no saved thread outside this branch's local use holds one, and it is dropped. S5 changes text the model reads (`set_filters`' description names `size`), so `test_model_view_freeze` moved and the 133 local recordings are stale until S7's paid re-record. S6: the prose check catches "no known voltage" on electricity; the attribute-word check reads every network's quantities, so "voltage" beside a diameter claim is now caught on gas and "diameter" beside a voltage claim stays caught on electricity. Checks: `./scripts/check` 2,181 passed, 1 failed (the known recordings test); `pnpm check` passed, 334 files, 2,515 tests.
 - 2026-12-20: Part 3 planned (the owner: "yes" to the sweep; A9's eval stays skipped). Corrected from the A10 entry: `store_writer`'s diameter branch and `context.py`'s `search_gaps` are cite's facts (cite looks for owner, diameter and build date), so they stay. Open questions 3 and 4 withdrawn: the owner asked why they were asked; "any attribute, the rules file decides" answers both.
 - 2026-12-20: A10 in part. Retired the plan's four freezes (Studio `any-attribute.frozen`, `sizes.freeze`, `quantity-columns.freeze`; the Agent's `test_any_attribute_frozen` and its JSON), after they passed one last time on the change below. `test_model_view_freeze` stays: an earlier plan's, it keys the recordings. Coverage of the files this plan changed, measured with and without them: the Agent lost nothing (20 files); Studio lost four branches on two files, each now held by a test that says the behaviour (a First seen year row keeps nothing without the editions' years; a size whose sources disagree groups under its words), so 0 lost. `looking.ts`'s `size` row mapping and its argument removed: every way in turns `size` into the network's key first. The guard not built: outside the rules file, network words, cite's facts and fixtures, 47 source files name diameter. Diameter-only logic among them: the chat's edits (`change_flow`, `store_writer`, `EDITABLE`), the facts a section lacks (`context.py`), history labels (`fact_history.py`), `read_flow`'s size, `view_flow`'s colour sentence and size words, the legacy `diameter` filter (`network.py`, `filters.py`, Studio `view-change.ts`), the prose and grounding checks, and text the model reads (`render.py`, `system.py`); the rest are comments and examples. Several change what the model sees. A9's eval: skipped (the owner, 2026-12-20: "wait why, skip that"); A9 is unit tested, not measured on the model.
 - 2026-12-20: A9 built (`656798a`), its eval not yet run. Every question ends with the network's facts from the rules file (`facts_line`: gas diameter in in or mm, electricity voltage in kV, road gauge and lanes); `find_sections` loses `diameter` (a size is a `where` rule, the same row); the tool descriptions and the system prompt no longer name diameter as the size. All 134 recordings are stale. Found, left as contracts with Studio (KTD7), not A9: `set_filters`' `diameter` filter (`screen-commands.json`) and `edit_offer`'s sections taking diameter only (`EDITABLE` in `render.py`).

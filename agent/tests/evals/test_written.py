@@ -528,3 +528,106 @@ def test_an_owner_the_widget_does_not_name_is_still_caught():
     widget = bars("sections", [("Example Pipe Line Co.", 2.0)])
     text = "Of these, 2 are owned by Example Pipe Line Co. and 1 by Acme Gas Co."
     assert any("owner" in p for p in judged(text, more=(widget,)))
+
+
+@pytest.mark.parametrize(
+    ("text", "codes"),
+    [
+        (
+            (
+                "Example Pipe Line Co. owns it. The owner is recorded as of March 1932, from the "
+                "Example Gazette, vol. 32 no. 3, p. 41."
+            ),
+            ("s02",),
+        ),
+        (
+            (
+                "Its owner is Example Pipe Line Co. Both the name and the owner are dated 1932 and "
+                "cited to the Example Gazette, vol. 32 no. 3, p. 40."
+            ),
+            ("l01",),
+        ),
+    ],
+)
+def test_when_and_where_an_owner_is_recorded_is_not_an_owner(text, codes):
+    assert not any("owner" in p for p in judged(text, *codes))
+
+
+def test_a_count_then_a_denial_then_a_list_of_sections_is_not_an_owner():
+    ten = ("s01", "s02", "s03", "s04", "s05", "s06", "s07", "s08", "s09", "s10")
+    listed = ", ".join(name(c) for c in ("s01", "s03", "s04", "s05", "s06", "s07", "s08"))
+    text = f"8 of the 10 have no owner given by any source: {listed} and {name('s09')}."
+    assert judged(text, *ten) == []
+
+
+def test_an_owner_said_beside_when_it_was_recorded_is_still_checked():
+    text = "The owner is Acme Gas Co., recorded as of March 1932."
+    assert any("owner" in p for p in judged(text, "s02"))
+
+
+def test_a_sentence_saying_no_source_after_a_company_name_denies_only_its_own_fact():
+    text = (
+        "Its owner is Example Pipe Line Co. No source gives its operator. The owner is dated "
+        "1932 and cited to the Example Gazette, vol. 32 no. 3, p. 40."
+    )
+    assert judged(text, "l01") == []
+
+
+def citing(text: str, claim: str, *codes: str) -> list[str]:
+    ref = {"key": "c1", "type": "claim", "id": claim, "status": "rejected"}
+    answer = {"statements": [{"kind": "answer", "text": text, "refs": [ref]}]}
+    return ungrounded(answer, WORLD, "Who owns this?", None, [CODES[c] for c in codes])
+
+
+REJECTED_ON_S04 = next(
+    c["id"]
+    for c in WORLD["features"][CODES["s04"]]["claims"]
+    if c["attribute_key"] == "owner" and c["status"] == "rejected"
+)
+
+
+def test_a_sentence_may_lean_on_a_claim_the_answer_cites_without_naming_its_section():
+    text = (
+        "No source gives an accepted owner for it. A person rejected Sample Gas Co. as owner "
+        f"for the nearby {name('s04')}. That was a different claim, from p. 113."
+    )
+    assert not any("113" in p for p in citing(text, REJECTED_ON_S04, "s03"))
+
+
+def test_a_page_no_cited_claim_gives_is_still_caught():
+    text = "No source gives an accepted owner for it. That was a different claim, from p. 117."
+    assert any("117" in p for p in citing(text, REJECTED_ON_S04, "s03"))
+
+
+def test_a_greeting_said_back_is_not_a_name():
+    more = {"kind": "view_change", "text": "Found 2 sections, offered to select.", "refs": []}
+    text = "Good morning! Yes, 2 of the 20 sections have a claim waiting for review."
+    assert not any("the name" in p for p in judged(text, more=(more,)))
+
+
+@pytest.mark.parametrize(("km", "true"), [(18, True), (30, False)])
+def test_a_distance_to_a_section_the_sentence_names_is_its_gap_as_drawn(km, true):
+    text = f"As a lead only, the nearest section, {name('s02')}, lies about {km} km away as drawn."
+    found = [p for p in judged(text, "s01") if "distance" in p]
+    assert (found == []) is true
+
+
+OWNER_OF_S02 = next(
+    c["id"]
+    for c in WORLD["features"][CODES["s02"]]["claims"]
+    if c["attribute_key"] == "owner" and c["status"] == "accepted"
+)
+
+
+@pytest.mark.parametrize(
+    ("owner", "true"), [("Example Pipe Line Co.", True), ("Acme Gas Co.", False)]
+)
+def test_an_owner_of_a_cited_claim_may_be_said_of_it_by_pronoun(owner, true):
+    text = (
+        f"No source gives an owner for this section. The nearest section, {name('s02')}, lies "
+        f"about 18 km away as drawn. Its owner is recorded as {owner}"
+    )
+    ref = {"key": "c1", "type": "claim", "id": OWNER_OF_S02, "status": "accepted"}
+    answer = {"statements": [{"kind": "answer", "text": text, "refs": [ref]}]}
+    found = ungrounded(answer, WORLD, "Who owns this section?", None, [CODES["s01"]])
+    assert (not any("owner" in p for p in found)) is true

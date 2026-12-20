@@ -37,7 +37,7 @@ export function ColourByWidget({
   rows: readonly LegendRow[]
   /**
    * The size labels' switch: its words ("Label each line with its
-   * diameter") and whether it is on. None on a network with no size fact.
+   * voltage") and whether it is on. None on a network with no size fact.
    */
   labels?: { words: string; on: boolean } | null
   state?: WidgetState

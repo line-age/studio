@@ -73,7 +73,7 @@ FIXED_LINES = {
     # know the word.
     "capabilities": (
         "I can tell you about the sections and pipelines you select:\n"
-        "- What is known, such as the owner, diameter and name, each with its source\n"
+        "- What is known, such as the owner, the name and the size, each with its source\n"
         "- What is still unknown or only proposed, and where to look next\n"
         "- Which map editions show a section, and the first one that does\n"
         "- Where it lies: its state, today's towns along it, and its length as drawn\n"
@@ -89,10 +89,10 @@ FIXED_LINES = {
         "which is shown earlier, which is longer\n"
         "\n"
         "I can also:\n"
-        "- Search the trade journals for an owner, diameter or build date, and offer what "
+        "- Search the trade journals for an owner, size or build date, and offer what "
         "I find for you to accept or reject\n"
         "- Make two or more sections one pipeline, once you confirm\n"
-        "- Count the whole network in a chart: sections or km by owner, diameter or the "
+        "- Count the whole network in a chart: sections or km by owner, size or the "
         "map that first shows them\n"
         "- Colour the map by a fact, or one pipeline or set in a colour of its own, for "
         "you only, with Undo\n"
@@ -151,7 +151,7 @@ FIXED_LINES = {
         "pipeline and ask again."
     ),
     "edit_on_section": (
-        "A diameter is set on a section, not on a pipeline. Select the section and ask again."
+        "That fact is set on a section, not on a pipeline. Select the section and ask again."
     ),
     # What the Agent cannot do yet, one line per topic (B31). A line leaves when its
     # behaviour is built; the wording waits for the owner's review of B31's cases.
@@ -186,7 +186,6 @@ UNKNOWN_WORDS = {
     "owner": "who owns it",
     "operator": "who operates it",
     "name": "what it is called",
-    "diameter": "what its diameter is",
     "status": "what its status is",
 }
 
@@ -587,6 +586,10 @@ class Read:
         # only thing a list of them, or one asked again, may come from (R16).
         self.earlier: list[str] = []
 
+    @property
+    def network(self) -> str | None:
+        return next((f["network"] for f in self.features.values() if f.get("network")), None)
+
     def only_subject(self) -> str | None:
         """The one thing the question is about, if there is exactly one: a person who
         attached one section is told "it", not its code. Its pipeline, read with it, is
@@ -986,9 +989,10 @@ def _answer(draft: DraftStatement, read: "Read") -> Statement:
     return Statement(kind="answer", text=text, refs=refs)
 
 
-# Facts a person may set through Studio's Edit forms, by what the form is for: a
-# section's form has its diameter; name, owner and operator are the pipeline's.
-EDITABLE = {"section": ("diameter",), "line": ("name", "owner", "operator")}
+def editable(kind: str, network: str | None) -> tuple[str, ...]:
+    if kind == "line":
+        return value_rules.ON_PIPELINE
+    return value_rules.on_section(network) if kind == "section" else ()
 
 
 def _plain(text: str) -> str:
@@ -1001,7 +1005,8 @@ def _edit_offer(draft: DraftStatement, read: "Read") -> Statement:
     refs = [_ref(ref.type, ref.id, read) for ref in draft.refs if ref.type == "feature"]
     features = [read.features[r.id] for r in refs]
     kinds = {str(f.get("kind")) for f in features}
-    if not features or len(kinds) != 1 or kinds - set(EDITABLE):
+    on = next((f.get("network") for f in features if f.get("network")), None)
+    if not features or len(kinds) != 1 or kinds - {"section", "line"}:
         raise Unfillable("an edit is for attached sections, or for one attached pipeline")
     kind = kinds.pop()
     if kind == "line" and len(features) > 1:
@@ -1009,9 +1014,9 @@ def _edit_offer(draft: DraftStatement, read: "Read") -> Statement:
     value = (draft.value or "").strip()
     if not draft.attribute or not value:
         raise Unfillable("an edit names the attribute and the value")
-    if draft.attribute not in EDITABLE[kind]:
+    if draft.attribute not in editable(kind, on):
         other = "section" if kind == "line" else "line"
-        if draft.attribute in EDITABLE[other]:
+        if draft.attribute in editable(other, on):
             # Asked of the wrong thing: say where it is set, in a fixed line.
             line = "edit_on_pipeline" if kind == "section" else "edit_on_section"
             return Statement(kind="refusal", text=FIXED_LINES[line])

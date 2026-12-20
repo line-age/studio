@@ -1333,7 +1333,10 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
         answer = {"statements": []}
 
     kinds = [s["kind"] for s in answer["statements"]]
-    text = "\n".join(s["text"] for s in answer["statements"])
+    text = "\n".join(
+        [s["text"] for s in answer["statements"]]
+        + [(s.get("change") or {}).get("note") or "" for s in answer["statements"]]
+    )
 
     def named(words: str) -> str:
         """`{name:s07}` in a case's words is that thing's name, as Studio shows it."""

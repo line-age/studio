@@ -23,6 +23,7 @@ from src.answer.render import (
     writes_itself,
 )
 from src.answer.schemas import Answer, Draft, Statement
+from src.clients import value_rules
 from src.json_types import Json
 
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
@@ -82,7 +83,6 @@ VOCABULARY = {
     "However",
     "Owner",
     "Operator",
-    "Diameter",
     "Name",
     "Status",
     "Route",
@@ -93,13 +93,23 @@ VOCABULARY = {
     "Who",
     "When",
 }
-# Words that name an attribute in a sentence, and the attribute they name.
-ATTRIBUTE_WORDS = {
-    "owner": re.compile(r"\bown(s|ed|er|ers|ership)?\b", re.IGNORECASE),
-    "operator": re.compile(r"\boperat(es|ed|or|ors|ion)\b", re.IGNORECASE),
-    "diameter": re.compile(r"\bdiameter\b", re.IGNORECASE),
-    "name": re.compile(r"\b(called|named|name)\b", re.IGNORECASE),
-}
+_OWNED = re.compile(r"\bown(s|ed|er|ers|ership)?\b", re.IGNORECASE)
+_OPERATED = re.compile(r"\boperat(es|ed|or|ors|ion)\b", re.IGNORECASE)
+_NAMED = re.compile(r"\b(called|named|name)\b", re.IGNORECASE)
+
+
+def attribute_words() -> dict[str, re.Pattern[str]]:
+    sized = {
+        key: re.compile(rf"\b{re.escape(value_rules.fact_label(key))}\b", re.IGNORECASE)
+        for key in value_rules.quantities(None)
+    }
+    return {"owner": _OWNED, "operator": _OPERATED, **sized, "name": _NAMED}
+
+
+def _vocabulary(network: str | None) -> set[str]:
+    return VOCABULARY | {value_rules.fact_label(k) for k in value_rules.stated_facts(network)}
+
+
 FIXED = ("refusal", "failure", "greeting", "clarify", "not_implemented", "help")
 # What the person asked earlier (R16): code's text, from the thread, never from store.
 # Each is the whole answer; an earlier question asked again is answered after the check.
@@ -122,7 +132,7 @@ _INTERNAL = re.compile(
 )
 
 
-def own_words_problems(draft: Draft) -> list[str]:
+def own_words_problems(draft: Draft, network: str | None = None) -> list[str]:
     """What the model wrote outside slots: no digit, quotation, id, name or number word."""
     problems: list[str] = []
     for n, statement in enumerate(draft.statements, 1):
@@ -159,7 +169,7 @@ def own_words_problems(draft: Draft) -> list[str]:
             problems.append(f"statement {n}: a quotation in your own words; use {{c1.quote}}")
         if _UUID.search(own):
             problems.append(f"statement {n}: an id written in the text; put it in refs")
-        names = [w for w in _CAPITALISED.findall(own) if w not in VOCABULARY]
+        names = [w for w in _CAPITALISED.findall(own) if w not in _vocabulary(network)]
         if names:
             problems.append(
                 f"statement {n}: a name or capitalised word in your own words "
@@ -219,7 +229,7 @@ def fact_problems(draft: Draft, read: Read) -> list[str]:
                     f"statement {n}: {key} was rejected; say so, or use {{{key}.status}}"
                 )
         attributes = {c["attribute_key"] for c in claims.values() if c}
-        for attribute, words in ATTRIBUTE_WORDS.items():
+        for attribute, words in attribute_words().items():
             if words.search(own) and attributes and attribute not in attributes:
                 problems.append(
                     f"statement {n}: the words speak of the {attribute}, but no claim in "
@@ -389,7 +399,7 @@ def _prose_problems(draft: Draft, read: Read) -> list[str]:
 def problems_of(draft: Draft, answer: Answer, read: Read) -> list[str]:
     return (
         _prose_problems(draft, read)
-        + own_words_problems(draft)
+        + own_words_problems(draft, read.network)
         + fact_problems(draft, read)
         + answer_problems(answer, read)
         + worked_out_problems(draft, answer, read)

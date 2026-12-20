@@ -116,7 +116,7 @@ export type ChatColour =
   | {
       kind: "by"
       fact: string
-      /** Each line labelled with its size (diameter, voltage). */
+      /** Each line labelled with its size (its network's size fact). */
       labels?: boolean
     }
   | {

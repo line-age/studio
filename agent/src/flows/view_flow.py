@@ -31,6 +31,7 @@ from src.answer.schemas import (
     ViewChange,
 )
 from src.clients.store_client import objects_in
+from src.clients.value_rules import fact_label, fact_words, words_pattern
 from src.json_types import Json
 from src.worked_out import network, places, states
 from src.worked_out.network import Found
@@ -88,10 +89,6 @@ LINES = {
     "no_group": (
         "I can group the table by First seen, State, Traced by, Length or Proposed pipeline."
     ),
-    "no_colour_by": (
-        "I can colour the map by Owner, Operator, Diameter, First seen, Last seen, State, "
-        "Length, Pipeline or Traced by."
-    ),
     "no_pipeline": (
         "Nothing is attached, so I cannot tell which pipeline. Attach one, or name it."
     ),
@@ -126,7 +123,7 @@ _DATA_CHANGE = re.compile(
     rf"^{_POLITE}(?:drop|remove|take\s+out|take\s+away|exclude)\b.*\bfrom\s+(?!{_SELECTION_WORDS})|"
     rf"^{_POLITE}(?:also\s+)?(?:add|include|drop|remove|take\s+(?:out|away))\s+"
     r"(?:a|an|the|its|their|this\s+section's)\s+"
-    r"(?:note|owner|operator|name|diameter|source|citation|claim|value|status|date|year)s?\b",
+    rf"(?:{words_pattern(fact_words(None))}|note|source|citation|claim|value|status|date|year)s?\b",
     re.IGNORECASE,
 )
 
@@ -296,13 +293,23 @@ _COLOUR_BY = re.compile(
 )
 # What the map may be coloured by, in the person's words, to the table's key for it.
 COLOUR_BY: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("owner", re.compile(r"^owners?$", re.IGNORECASE)),
-    ("operator", re.compile(r"^operators?$", re.IGNORECASE)),
-    ("size", re.compile(r"^(?:diameters?|sizes?|pipe\s+sizes?)$", re.IGNORECASE)),
     ("last_seen", re.compile(r"^last\s+(?:seen|shown)$", re.IGNORECASE)),
     ("pipeline", re.compile(r"^pipelines?$", re.IGNORECASE)),
     *(group for group in GROUPS if group[0] != "proposed_pipeline"),
 )
+_NOT_COLOURED = "name"
+_COLOURED_TOO = ("First seen", "Last seen", "State", "Length", "Pipeline", "Traced by")
+
+
+def colourable(network: str | None) -> dict[str, str]:
+    return {w: k for w, k in fact_words(network).items() if k != _NOT_COLOURED}
+
+
+def no_colour_by(network: str | None) -> str:
+    said = [*(fact_label(k) for k in dict.fromkeys(colourable(network).values())), *_COLOURED_TOO]
+    return f"I can colour the map by {', '.join(said[:-1])} or {said[-1]}."
+
+
 # The thing to colour, past "the" and "pipeline" on either side of its name.
 _PIPELINE_AFTER = re.compile(r"\s+(?:pipe)?line$", re.IGNORECASE)
 _UNLABEL = re.compile(
@@ -346,9 +353,7 @@ def _read_view(said: str) -> Intent | None:
         return Intent("choose", _thing(_A_PIPELINE.sub("", thing, count=1)), choice="pipeline")
     by = _COLOUR_BY.match(said)
     if by:
-        fact = by.group("fact").strip()
-        key = next((k for k, pattern in COLOUR_BY if pattern.match(fact)), "")
-        return Intent("colour_by", choice=key)
+        return Intent("colour_by", choice=" ".join(by.group("fact").lower().split()))
     colour = _COLOUR.match(said)
     if colour:
         word = " ".join(colour.group("colour").lower().split())
@@ -660,8 +665,6 @@ def _row_of(setting: network.Setting) -> Json:
             return {"fact": setting.value, "comparison": "unknown"}
         case "proposal_waiting":
             return {"fact": "*", "comparison": "proposal-waiting"}
-        case "diameter":
-            return {"fact": "diameter", "comparison": "is", "values": [setting.value]}
         case "proposed_end":
             return {"fact": "proposed_end", "comparison": "any-of", "values": ["end", "cut"]}
         case _:
@@ -734,10 +737,14 @@ def colour(question: Question, intent: Intent) -> Statement:
     with every other line faint when they said so. Studio words the line and the
     legend: only it knows what the screen shows."""
     if intent.kind == "colour_by":
-        if not intent.choice:
-            return Statement(kind="refusal", text=LINES["no_colour_by"])
-        view = ViewChange(id=str(uuid4()), told=True, colour_by=ColourBy(fact=intent.choice))
-        said = f"Told Studio to colour the map by {intent.choice.replace('_', ' ')}."
+        facts = colourable(question.network)
+        key = facts.get(intent.choice) or next(
+            (k for k, pattern in COLOUR_BY if pattern.match(intent.choice)), None
+        )
+        if key is None:
+            return Statement(kind="refusal", text=no_colour_by(question.network))
+        view = ViewChange(id=str(uuid4()), told=True, colour_by=ColourBy(fact=key))
+        said = f"Told Studio to colour the map by {key.replace('_', ' ')}."
         return Statement(kind="view_change", text=said, view=view)
     known = COLOURS.get(intent.colour)
     drawn = ColourSet(

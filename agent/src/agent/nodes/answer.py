@@ -77,7 +77,7 @@ def _prompt(question: Question, steering: Json | None = None, carried: bool = Fa
         lines.append(
             "Nothing is attached to this message. The person's last question was about "
             "these, read again for you now. If this message goes on about them (a "
-            'follow-up, "try again", "and its diameter?"), answer about them. If it '
+            'follow-up, "try again", "and its owner?"), answer about them. If it '
             "asks for something else, answer it as if nothing were attached:"
             if carried
             else "Attached:"
@@ -333,11 +333,11 @@ def section_cards(
     return out, kept
 
 
-def fact_histories(words: str, artifacts: list[Json]) -> list[Statement]:
+def fact_histories(words: str, network: str | None, artifacts: list[Json]) -> list[Statement]:
     """Who changed one fact of each section read for this question (Figma `128:429`), when
     the person asks it ("who set the owner?"); none for a question about what holds now.
     A section whose fact was never claimed has none: the answer says so in words."""
-    key = read_flow.asks_history(words)
+    key = read_flow.asks_history(words, network)
     if key is None:
         return []
     read: dict[str, list[Json]] = {}
@@ -478,7 +478,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
         question.words
     ):
         # A change code could not read: a fixed line, never a wrong card (R9).
-        line = Statement(kind="refusal", text=change_flow.LINES["cannot_read"])
+        line = Statement(kind="refusal", text=change_flow.cannot_read(question.network))
         return finish(Answer(statements=[line]), message, [], seen)
     if cite_state.get("findings") and _PROPOSE_WORDS.search(question.words):
         # A go-ahead is a button, never words (plan D6).
@@ -659,7 +659,7 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
             drawn = titled(widgets_named(draft, artifacts), artifacts, read)
             cards, card_ways = section_cards(question.words, question.network, artifacts)
             ways = {**ways, **card_ways}
-            histories = fact_histories(question.words, artifacts)
+            histories = fact_histories(question.words, question.network, artifacts)
             rendered.statements += cards + histories + drawn
             # A widget with its own Select takes the set: no second button for it.
             selects = any(w.widget and w.widget.sets for w in drawn)

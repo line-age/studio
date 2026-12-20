@@ -8,7 +8,7 @@ import { useStudio } from "../studio-store"
 
 type EditOffer = NonNullable<AgentStatement["edit"]>
 
-/** The form's fields are named as Studio shows them: "Diameter", "Owner". */
+/** The form's fields are named as Studio shows them: "Owner", "Operator". */
 function fieldOf(attribute: string): string {
   return attribute.charAt(0).toUpperCase() + attribute.slice(1)
 }

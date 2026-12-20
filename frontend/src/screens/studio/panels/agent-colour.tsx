@@ -80,19 +80,22 @@ export function AgentColour({ change }: { change: ViewChange }) {
         }
       />
     )
-  const facts: ColourFact[] = [
-    ...(TABS.some((tab) => tab === colour.fact) ? [] : [colour.fact]),
-    ...TABS,
-  ].flatMap((key) => {
+  const tabs: ColourFact[] = TABS.flatMap((key) => {
     const group = groupKeyOf(key, w)
-    return group ? [{ key, label: group.label(w) }] : []
+    return group ? [{ key: group.key, label: group.label(w) }] : []
   })
+  const asked = groupKeyOf(colour.fact, w)
+  const chosen = asked?.key ?? colour.fact
+  const facts: ColourFact[] =
+    !asked || tabs.some((tab) => tab.key === chosen)
+      ? tabs
+      : [{ key: chosen, label: asked.label(w) }, ...tabs]
   return (
     <ColourByWidget
       // A fact asked for beside the three would make four tabs: the head
       // holds three, so the last gives way.
       facts={facts.slice(0, 3)}
-      chosen={colour.fact}
+      chosen={chosen}
       rows={colouring.legend}
       labels={
         w.size

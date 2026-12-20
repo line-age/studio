@@ -322,7 +322,7 @@ export const SETS_FILTER: Record<
       ? { unknownIn: [ATTRIBUTE_LABEL[value]] }
       : null,
   proposal_waiting: () => ({ needsDecisionOnly: true }),
-  diameter: ({ value }) =>
+  size: ({ value }) =>
     value
       ? {
           rows: [

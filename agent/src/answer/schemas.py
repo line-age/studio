@@ -3,12 +3,14 @@ Studio renders. `contract/` holds the same shapes as JSON Schema with examples, 
 on both sides so the service and Studio cannot drift apart.
 """
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, WithJsonSchema, field_validator
 
+from src.answer.finding_facts import FindingFact
 from src.answer.widgets import WidgetSpec
 from src.clients.screen_commands import FilterKey
+from src.clients.value_rules import RULES
 from src.config import CITE_PAGE_READS, CITE_WEB_SEARCHES
 
 CONTRACT_VERSION = 5
@@ -224,21 +226,14 @@ class DraftRef(_Strict):
 
 # store's attribute keys. A closed list in the schema also keeps the model's output from
 # running on inside this one field.
-AttributeKey = Literal[
-    "name",
-    "owner",
-    "operator",
-    "status",
-    "route",
-    "location",
-    "diameter",
-    "voltage",
-    "gauge",
-    "lanes",
-    "station_kind",
-    "serves",
-    "flow_direction",
-    "commodity",
+def _a_key(key: str) -> str:
+    if key not in RULES:
+        raise ValueError(f"{key!r} is not an attribute store has")
+    return key
+
+
+AttributeKey = Annotated[
+    str, AfterValidator(_a_key), WithJsonSchema({"enum": list(RULES), "type": "string"})
 ]
 
 
@@ -303,7 +298,7 @@ class DraftStatement(_Strict):
         default=None,
         description=(
             "For kind unknown: the store attribute key that was checked. For "
-            "citation_request: the one to search for (owner, diameter, or status for when "
+            "citation_request: the one to search for (owner, the size, or status for when "
             "it was built)."
         ),
     )
@@ -425,7 +420,7 @@ class Finding(_Strict):
 
     handle: str
     section_id: str
-    attribute: Literal["owner", "diameter", "built"]
+    attribute: FindingFact
     value: str
     # When, as the passage gives it: "laying in 1939", "completed in 1939", "by 1939".
     date_words: str
@@ -591,8 +586,8 @@ class Setting(_Strict):
     words: str
     # One of the filters of contract/screen-commands.json, by its key.
     filter: FilterKey | None = None
-    # state: its full name. pipeline: "none". lacking: the attribute's key. diameter:
-    # as store spells it.
+    # state: its full name. pipeline: "none". lacking: the attribute's key. size: the
+    # network's size fact with its unit.
     value: str | None = None
     # first_shown: years of the map, either end open. length: km, either end open.
     # For a row: the number or year compared.

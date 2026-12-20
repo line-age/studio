@@ -100,7 +100,7 @@ export function writeFor(offer: ChangeOffer): OfferWrite {
   }
 }
 
-/** Store's attribute key as Studio names it: diameter is Diameter. */
+/** Store's attribute key as Studio names it: owner is Owner. */
 export function labelOf(attribute: string | null | undefined): string {
   const key = attribute ?? ""
   return ATTRIBUTE_LABEL[key] ?? key.charAt(0).toUpperCase() + key.slice(1)

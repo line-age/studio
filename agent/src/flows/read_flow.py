@@ -6,6 +6,8 @@ it?") is answered in words alone. Reading is free and changes nothing."""
 
 import re
 
+from src.clients.value_rules import fact_words, words_pattern
+
 # Words that ask about a thing as a whole, not one fact of it.
 _WHOLE = re.compile(
     r"\b("
@@ -35,19 +37,14 @@ _CHANGED = re.compile(
     r"|\bwhen\s+was\b.*\b(?:set|changed|added|entered|edited|updated|accepted|proposed|rejected)\b",
     re.IGNORECASE,
 )
-# The facts whose history a person asks for, by the words that name them.
-_FACT = re.compile(r"\b(owners?|operators?|diameter|size|name)\b", re.IGNORECASE)
-_KEY = {"owner": "owner", "operator": "operator", "diameter": "diameter", "size": "diameter"}
 
 
-def asks_history(words: str) -> str | None:
+def asks_history(words: str, network: str | None) -> str | None:
     """The fact (store's key) whose changes the person asks about ("who set the owner?",
-    "history of its diameter"), or None: a question about what holds now ("who owns
+    "history of its owner"), or None: a question about what holds now ("who owns
     it?") or the history of a whole thing is not this."""
     if not _CHANGED.search(words):
         return None
-    fact = _FACT.search(words)
-    if fact is None:
-        return None
-    word = fact.group(1).lower().rstrip("s")
-    return _KEY.get(word, word)
+    named = fact_words(network)
+    fact = re.search(rf"\b({words_pattern(named)})\b", words, re.IGNORECASE)
+    return named[" ".join(fact.group(1).lower().split())] if fact else None

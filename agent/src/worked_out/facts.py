@@ -96,7 +96,7 @@ def _size(key: str, claim: Stated) -> float | None:
 
 def disagree(key: str, claims: list[Stated]) -> bool:
     """Two claims of a one-at-a-time fact with different values whose years overlap,
-    or that do not both say when. A fact fixed for a section's life (diameter) is store's
+    or that do not both say when. A fact fixed for a section's life (`fixed_for_life`) is store's
     rule instead: any two different sizes disagree whatever their years, compared in the
     base unit; a size with no unit is never compared."""
     if several(key):

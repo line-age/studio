@@ -19,7 +19,7 @@ def sections_together(
     section_ids: list[str], runtime: ToolRuntime[QuestionContext, Any]
 ) -> tuple[str, Json]:
     """Two or more sections taken together, worked out by code: for name, owner,
-    operator and diameter whether they are the same, differ or are not known; which
+    operator and the size whether they are the same, differ or are not known; which
     map first shows each and which is shown earlier; how long each is drawn and which
     is longer; which are in a pipeline and whether it is the same one; for two,
     whether they are drawn touching or how far apart; the states they lie in. More
@@ -71,11 +71,11 @@ def pipeline_sections(
 ) -> tuple[str, Json]:
     """A pipeline's sections, worked out by code: how many it has and which, and,
     taking them together, what they share and where they differ (owner, operator,
-    diameter, first map, the states they lie in), how long they are drawn in all,
+    size, first map, the states they lie in), how long they are drawn in all,
     and which of them lack a fact. Use it for any question about a pipeline as a
     whole: which sections are in it, how long it is, where it runs, when it first
     appears on a map, what its sections have in common, which of them have no
-    diameter, what is missing. Each sentence says what it is `about` and is labelled
+    known size, what is missing. Each sentence says what it is `about` and is labelled
     `says` (same, differs, nothing_known, all_of_them). Say what answers the question
     in your own words, with these values as given."""
     store, handles = runtime.context.store, runtime.context.handles

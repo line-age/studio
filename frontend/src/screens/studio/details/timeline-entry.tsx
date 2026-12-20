@@ -21,7 +21,7 @@ const ICON: Record<
  * its citations (`children`), and the time. Every sentence names its thing,
  * so a line reads the same under a section, a pipeline or the network.
  * When the data does not say who, the sentence starts with the fact, or
- * with the thing: "Diameter recorded on Harlow to Brecken".
+ * with the thing: "Owner recorded on Harlow to Brecken".
  */
 export function TimelineEntry({
   kind,

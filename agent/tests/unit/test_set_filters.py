@@ -83,7 +83,6 @@ def test_named_filters_are_the_whole_answer_with_one_model_call_and_no_store_rea
         ({"filter": "pipeline", "value": "none"}, "in no pipeline"),
         ({"filter": "lacking", "value": "owner"}, "with no known owner"),
         ({"filter": "proposal_waiting"}, "with a claim waiting for review"),
-        ({"filter": "diameter", "value": "20 inch"}, "whose diameter is 20 in"),
         ({"filter": "proposed_end"}, "with an end proposed, not decided yet"),
         ({"filter": "length", "low": 10, "high": 50}, "longer than 10 km as drawn"),
     ],
@@ -102,7 +101,8 @@ def test_each_filter_of_the_catalogue_goes_as_find_sections_would_send_it(world,
     [
         ({"filter": "voltage", "value": "230 kV"}, "'voltage' is not one of the filters"),
         ({"filter": "state", "value": "Atlantis"}, "There is no US state called Atlantis"),
-        ({"filter": "diameter", "value": "wide"}, 'Give the diameter in inches, as "31 in".'),
+        ({"filter": "size", "value": "wide"}, "Diameter wide: Give a number and a unit"),
+        ({"filter": "size", "value": "20 kV"}, "Diameter 20 kV: Give the unit: in or mm."),
         ({"filter": "pipeline", "value": "Sample trunk"}, 'pipeline takes "none"'),
         ({"filter": "lacking", "value": "colour"}, "lacking is one of name, owner"),
         ({"filter": "company", "value": " "}, "company takes an owner's whole name"),
@@ -116,11 +116,24 @@ def test_a_filter_studio_does_not_have_or_a_bad_value_is_sent_back(world, settin
     assert why in said and artifact == {} and store.requests == []
 
 
-def test_a_filter_of_another_network_is_refused(world):
-    said, artifact, _ = set_filters(world, [{"filter": "diameter", "value": "20 in"}], "electric")
+@pytest.mark.parametrize(
+    ("network", "value", "words", "fact", "values"),
+    [
+        ("gas", "20 inch", "whose diameter is 20 in", "diameter", ("20 in",)),
+        ("gas", "20", "whose diameter is 20 in", "diameter", ("20 in",)),
+        ("gas", "508 mm", "whose diameter is 508 mm", "diameter", ("508 mm",)),
+        ("electric", "132 kilovolts", "whose voltage is 132 kV", "voltage", ("132 kV",)),
+    ],
+)
+def test_the_size_filter_is_the_networks_own_quantity(world, network, value, words, fact, values):
+    said, artifact, store = set_filters(world, [{"filter": "size", "value": value}], network)
 
-    assert said == "'diameter' is not one of the filters this network has." and artifact == {}
-    assert FILTERS["diameter"]["networks"] is not None
+    [made] = artifact["set_filters"]["settings"]
+    assert made["words"] == words
+    assert (made["setting"].fact, made["setting"].comparison) == (fact, "is")
+    assert made["setting"].values == values
+    assert said.startswith("Studio sets its filters: ") and store.requests == []
+    assert FILTERS["size"]["networks"] is None
 
 
 def test_a_refused_filter_goes_back_to_the_model_and_nothing_moves(world):

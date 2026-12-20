@@ -215,6 +215,12 @@ describe("the Agent colours the map", () => {
     expect(screen.getByRole("radio", { name: "Diameter" })).toBeChecked()
   })
 
+  it("colours by the size fact named by its own key", async () => {
+    await show(view({ colour_by: { fact: "diameter" } }))
+    expect(state().chatColour).toEqual({ kind: "by", fact: "diameter" })
+    expect(screen.getByRole("radio", { name: "Diameter" })).toBeChecked()
+  })
+
   it("folds to its line once a later change takes its place", async () => {
     await show(view({ colour_by: { fact: "owner" } }))
     useStudio.getState().applyChatView({ id: "v-2", select: ["s-1"] })

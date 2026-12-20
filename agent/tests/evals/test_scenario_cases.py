@@ -12,6 +12,7 @@ from evals.ask import _key, _pressed, run_case
 from evals.cases import load
 from evals.judge import check, ungrounded
 from evals.world import load_world
+from src.answer.render import feature_name
 from tests.support import scripted
 
 WORLD = load_world("small")
@@ -557,3 +558,32 @@ def test_filters_named_from_the_catalogue_are_said_as_told_with_no_count():
 
 def test_filters_said_with_another_rule_than_studio_is_handed_are_caught():
     assert _filters_set("Told Studio to set its filters: in Colorado.", "in Oklahoma") != []
+
+
+def _card(note: str) -> dict:
+    s16, s14, l01 = (WORLD["codes"][c] for c in ("s16", "s14", "l01"))
+    change = {
+        "id": "c1",
+        "kind": "add",
+        "section_ids": [s14],
+        "pipeline_id": l01,
+        "left_out": [s16],
+        "note": note,
+        "basis": [{"section_id": s14, "pipeline_id": None}],
+    }
+    text = "Add section to Example trunk line"
+    return {
+        "answer": {
+            "statements": [{"kind": "change_offer", "text": text, "refs": [], "change": change}]
+        }
+    }
+
+
+def test_words_a_case_requires_may_be_the_note_on_its_change_card():
+    note = f"{feature_name(WORLD['features'][WORLD['codes']['s16']])} is already in Example trunk line."
+    case = CASES["B44-003"]
+    said = check(case, WORLD, _card(note))["required"]["comment"]
+    assert "is already in Example trunk line." not in said
+    assert (
+        "is already in Example trunk line." in check(case, WORLD, _card(""))["required"]["comment"]
+    )

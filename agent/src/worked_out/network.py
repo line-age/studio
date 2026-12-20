@@ -290,9 +290,6 @@ class Where:
             legacy = Setting("lacking", value=self.attribute)
         elif self.comparison == "is" and self.attribute == "owner":
             legacy = Setting("company", value=self.text)
-        elif self.comparison == "is" and self.attribute == "diameter" and self.num is not None:
-            inches = in_base_unit("diameter", self.num, self.unit)
-            legacy = Setting("diameter", value=f"{self.num if inches is None else inches:g} in")
         row = self._row()
         return Setting(
             legacy.filter if legacy else None,
@@ -573,14 +570,6 @@ END_WORDS = {
     "proposed": "with an end proposed, not decided yet",
     "no_longer_shown": "no longer shown on a later map",
 }
-
-
-def diameter_named(words: str) -> str | None:
-    """A diameter as store words it ("31 in"), from "31", "31 in", "31-inch", '31"'."""
-    import re
-
-    said = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*(?:-?\s*(?:in|inch|inches|\"))?\.?\s*", words)
-    return f"{float(said.group(1)):g} in" if said else None
 
 
 class Pipeline:

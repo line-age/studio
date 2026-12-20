@@ -8,7 +8,8 @@ sources and its prompt until one needs others: those become fields of the entry 
 
 import re
 from dataclasses import dataclass
-from typing import Literal
+
+from src.answer.finding_facts import FindingFact
 
 
 @dataclass(frozen=True)
@@ -22,7 +23,7 @@ class CiteNetwork:
 @dataclass(frozen=True)
 class CiteFact:
     cite: str
-    finding: Literal["owner", "diameter", "built"]
+    finding: FindingFact
     offer: str
     asked: re.Pattern[str]
 

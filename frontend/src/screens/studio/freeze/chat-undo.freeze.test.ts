@@ -378,9 +378,7 @@ describe("what the chat's lines are made of, on the sample", () => {
       id: "vc-1",
       told: true,
       section_ids: ["s-0161", "s-0163", "s-0164", "s-0165"],
-      settings: [
-        { words: "diameter = 6 in", filter: "diameter", value: "6 in" },
-      ],
+      settings: [{ words: "diameter = 6 in", filter: "size", value: "6 in" }],
     })
     const plan = planFilters(change.settings, network.editions)
     const alone = leavesAlone(plan.set, state(), network.sections, criteria)

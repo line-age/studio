@@ -12,7 +12,6 @@ from src.answer.grounding import problems_of, reads_from
 from src.answer.render import render
 from src.answer.schemas import Draft
 from src.tools.network import WhereArg
-from src.worked_out import network
 from tests.support import bound_tools
 
 RULES = [
@@ -180,10 +179,7 @@ def test_pipelines_are_counted_named_and_a_wrong_count_is_caught():
     assert pipelines(world, lacking="diameter")[1] == {}
 
 
-def test_a_diameter_is_taken_as_a_person_writes_it():
-    for said in ("31", "31 in", "31-inch", "31 inches", '31"', " 31 in. "):
-        assert network.diameter_named(said) == "31 in", said
-    assert network.diameter_named("big") is None
+def test_a_size_that_is_not_a_number_is_sent_back():
     world = load_world("small")
     big = [WhereArg(attribute="diameter", comparison="is", value="big")]
     assert find(world, where=big) == ("Give a number and a unit, like 12 in.", {})
@@ -294,10 +290,11 @@ def test_a_size_is_found_in_any_unit_the_rules_file_converts():
     )
 
 
-def test_a_size_in_mm_sets_studios_size_filter_in_inches():
+def test_a_size_goes_to_studio_as_a_row_of_its_own_fact_in_the_unit_asked():
     _, artifact = find(load_world("small"), where=_sized("406.4 mm"))
     [said] = artifact["found"]["settings"]
-    assert (said["setting"].filter, said["setting"].value) == ("diameter", "16 in")
+    assert said["setting"].filter is None
+    assert (said["setting"].fact, said["setting"].values) == ("diameter", ("406.4 mm",))
 
 
 def test_a_voltage_is_found_and_never_set_as_a_size():

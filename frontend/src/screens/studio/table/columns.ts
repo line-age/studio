@@ -127,8 +127,8 @@ function yearIn(text: string): number | undefined {
 }
 
 /**
- * How a claim row sorts: as words, by its quantity's number (a diameter in
- * inches, so 8 before 10), or by the year it names (Last seen).
+ * How a claim row sorts: as words, by its quantity's number (in its first
+ * unit, so 8 before 10), or by the year it names (Last seen).
  */
 type SortBy = "text" | "number" | "year"
 

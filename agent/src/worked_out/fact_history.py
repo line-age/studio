@@ -26,11 +26,10 @@ from src.answer.widgets import (
     WidgetSpec,
 )
 from src.clients.store_client import objects_in
+from src.clients.value_rules import fact_label
 from src.json_types import Json
 from src.worked_out import facts
 
-# The facts a person asks the history of, by the words that name them.
-LABELS = {"owner": "Owner", "operator": "Operator", "diameter": "Diameter", "name": "Name"}
 # The most changes drawn; the rest are in Studio's History.
 ENTRIES = 6
 # A source a person typed in Studio: the value has no source.
@@ -214,7 +213,7 @@ def fact_history(features: list[Json], key: str) -> WidgetSpec | None:
             json.dumps(["history", section["id"], key, block.model_dump()], sort_keys=True).encode()
         ).hexdigest()[:16],
         tool="history",
-        title=f"{LABELS.get(key, key.capitalize())} of {feature_name(section)}",
+        title=f"{fact_label(key)} of {feature_name(section)}",
         meta=CountMeta(kind="count", text=_plural(len(changes), "change")),
         blocks=[block],
         source="From the claims and their sources",

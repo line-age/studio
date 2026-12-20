@@ -1,12 +1,14 @@
 """Setting Studio's filters straight from the person's words, with no store read: each
 filter one of the catalogue's (`contract/screen-commands.json`), checked by code."""
 
+import re
 from typing import Any
 
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
+from src.clients import value_rules
 from src.clients.screen_commands import FILTERS
 from src.json_types import Json
 from src.tools.question import QuestionContext
@@ -61,12 +63,21 @@ def rules_of(settings: list[FilterArg], network_key: str | None) -> network.Rule
                 fields["lacking"] = s.value
             case "proposal_waiting":
                 fields["proposal_waiting"] = True
-            case "diameter":
-                inches = network.diameter_named(s.value or "")
-                if inches is None:
-                    return 'Give the diameter in inches, as "31 in".'
+            case "size":
+                sized = value_rules.quantities(network_key)
+                if not sized:
+                    return "'size' is not one of the filters this network has."
+                key = sized[0]
+                units = value_rules.RULES[key]["units"] or [""]
+                amount = value_rules.spelled(key, s.value or "")
+                if re.fullmatch(r"\s*\d+(?:\.\d+)?\s*", amount):
+                    amount = f"{amount.strip()} {units[0]}"
+                try:
+                    read = value_rules.read_typed(key, amount)
+                except value_rules.RuleError as error:
+                    return f"{value_rules.fact_label(key)} {s.value}: {error}"
                 where.append(
-                    network.Where("diameter", "is", num=float(inches.split()[0]), unit="in")
+                    network.Where(key, "is", num=read["value_num"], unit=read["value_unit"])
                 )
             case "proposed_end":
                 fields["end"] = "proposed"
@@ -93,7 +104,8 @@ def set_filters(
     the map that first shows them, either alone; the same year in both for one map);
     `pipeline` (value "none": the sections in no pipeline); `lacking` (value: a fact no
     source gives, one the message lists for this network); `proposal_waiting` (no value: a
-    value proposed and not decided); `diameter` (value: a size in inches, "20 in");
+    value proposed and not decided); `size` (value: the network's size fact with its unit,
+    "20 in");
     `proposed_end` (no value: an end proposed and not decided); `length` (low and high:
     km as drawn, either alone); `company` (value: an owner's whole name as the person
     gives it, "Sample Gas Co."). Anything else, or part of a name ("the gas companies"),

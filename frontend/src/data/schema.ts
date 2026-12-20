@@ -219,7 +219,7 @@ const claimValue = z.object({
   notice: z.string().min(1).optional(),
   /** No value of the section's own: read from its pipeline. */
   fromPipeline: z.literal(true).optional(),
-  /** A quantity's number in one unit (diameter in inches); none for Unknown. */
+  /** A quantity's number in one unit (the rules file's first); none for Unknown. */
   num: z.number().optional(),
   /** A quantity whose sources disagree: no single number. */
   conflict: z.literal(true).optional(),
@@ -550,7 +550,7 @@ export const agentRef = z.discriminatedUnion("kind", [
     kind: z.literal("proposal"),
     sectionId: z.string().min(1),
     what: z.enum(["value", "end", "cut", "pipeline"]),
-    /** The attribute it waits on: "Diameter", "Last seen", "Pipeline". */
+    /** The attribute it waits on: "Owner", "Last seen", "Pipeline". */
     attribute: z.string().min(1),
     /** The proposal's id, or a candidate's index on the claim. */
     key: z.string().min(1),

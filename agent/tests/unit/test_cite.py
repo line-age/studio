@@ -559,6 +559,7 @@ def test_a_search_cite_was_too_busy_to_start_can_be_pressed_again(world):
 
 def test_what_a_section_is_missing_is_worked_out_from_what_store_holds(world):
     from src.clients.store_client import StoreClient  # noqa: F401 - the fake store is its client
+    from src.flows.cite_networks import CITE_NETWORKS
     from src.worked_out.context import search_gaps
 
     store = FakeStore(world).client()
@@ -574,7 +575,7 @@ def test_what_a_section_is_missing_is_worked_out_from_what_store_holds(world):
             None,
         )
         pipeline = store.feature(pipeline_id) if pipeline_id else None
-        return search_gaps(feature, [], pipeline)
+        return search_gaps(feature, [], pipeline, CITE_NETWORKS["gas"].facts)
 
     assert gaps("s01") == ["owner", "diameter", "status"]
     # s02 has an accepted owner and diameter: only when it was built is missing.

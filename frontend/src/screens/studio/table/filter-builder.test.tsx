@@ -273,7 +273,7 @@ describe("a filter the chat set", { timeout: 30_000 }, () => {
     ],
     [
       "diameter", // words: the setting's key
-      { words: "of 24 in", filter: "diameter", value: "24 in" },
+      { words: "of 24 in", filter: "size", value: "24 in" },
       "Diameter",
     ],
     [

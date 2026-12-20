@@ -20,7 +20,7 @@ from typing import Any, Literal
 from src.answer.render import dates_a_build, feature_name, is_traced_as_gone, value_words
 from src.answer.schemas import WorkedOut
 from src.clients.store_client import MAX_LIMIT, StoreError, StoreReads, objects_in
-from src.clients.value_rules import stated_facts
+from src.clients.value_rules import fact_label, stated_facts
 from src.json_types import Json
 from src.worked_out import geometry, places, states
 
@@ -312,24 +312,27 @@ def link_facts(
 PIPELINE_ATTRIBUTES = ("name", "owner", "operator")
 
 
-def search_gaps(feature: Json, merged: list[Json], pipeline: Json | None) -> list[str]:
-    """What cite could look for that no source gives yet, in cite's order: the owner
-    (the section's, its merged traces' or its pipeline's), the diameter, and when it was
-    built (status; a map year is never one). For a search asked with no attribute named."""
+def search_gaps(
+    feature: Json, merged: list[Json], pipeline: Json | None, facts: Sequence[str]
+) -> list[str]:
+    """Which of `facts` (what cite looks for, in its order) no source gives yet:
+    a fact of the pipeline's (the section's, its merged traces' or its pipeline's), a fact
+    of the section's own, and when it was built (status; a map year is never one). For a
+    search asked with no attribute named."""
     claims = [c for f in (feature, *merged) for c in objects_in(f, "claims")]
     on_pipeline = objects_in(pipeline, "claims") if pipeline else []
 
     def accepted(key: str, among: list[Json]) -> bool:
         return any(c["attribute_key"] == key and c["status"] == "accepted" for c in among)
 
-    out: list[str] = []
-    if not accepted("owner", claims) and not accepted("owner", on_pipeline):
-        out.append("owner")
-    if not accepted("diameter", claims):
-        out.append("diameter")
-    if not any(dates_a_build(c) for c in claims):
-        out.append("status")
-    return out
+    def known(key: str) -> bool:
+        if key == "status":
+            return any(dates_a_build(c) for c in claims)
+        if key in PIPELINE_ATTRIBUTES:
+            return accepted(key, claims) or accepted(key, on_pipeline)
+        return accepted(key, claims)
+
+    return [k for k in facts if not known(k)]
 
 
 def gap_facts(
@@ -339,7 +342,7 @@ def gap_facts(
     pipelines: Sequence[Json] = (),
 ) -> list[WorkedOut]:
     """What is not known yet, each said once: when the section was built (a map year is
-    never one), and which of its name, owner, operator and diameter no source gives. A
+    never one), and which of the network's facts (`stated_facts`) no source gives. A
     section with no name, owner or operator of its own reads its pipeline's, as Studio's
     rows do, so one its pipeline has is known."""
     name = feature_name(feature)
@@ -536,6 +539,10 @@ def compared_on(network: str | None) -> list[str]:
     return [a for a in stated_facts(network) if a not in NOT_COMPARED]
 
 
+def _compared_words(feature: Json) -> list[str]:
+    return [fact_label(k).lower() for k in compared_on(feature.get("network"))]
+
+
 def distance_m(mine: list[list[geometry.Point]], theirs: list[list[geometry.Point]]) -> float:
     """The shortest gap between two traced lines, in metres; 0 where they cross or meet.
     Measured from each line's points to the other line: close enough at map scale."""
@@ -663,8 +670,8 @@ def nearby_facts(
                 handle=handle(),
                 what="nearby",
                 text=(
-                    f"{me} has no accepted owner, operator, diameter or first map to "
-                    "compare with, so only the distance is known."
+                    f"{me} has no accepted {', '.join(_compared_words(feature))} or first "
+                    "map to compare with, so only the distance is known."
                 ),
                 rests_on=[feature["id"]],
             )

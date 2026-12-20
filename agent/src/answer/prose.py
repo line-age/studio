@@ -13,6 +13,7 @@ telling, and this check is what keeps the telling true.
 import re
 
 from src.answer.render import Read, feature_name, period_words, source_of, value_words
+from src.clients import value_rules
 from src.clients.store_client import objects_in
 from src.json_types import Json
 
@@ -195,11 +196,17 @@ _INTERNAL = re.compile(
     r"find_pipelines|find_nearby|traced as gone)\b",
     re.IGNORECASE,
 )
-_LACKS = re.compile(
-    r"\bno (?:known |recorded |accepted )?(name|owner|operator|diameter)\b|"
-    r"\b(name|owner|operator|diameter)(?: is| are)? (?:not known|unknown|not recorded)\b",
-    re.IGNORECASE,
-)
+
+
+def _lacks(network: str | None) -> re.Pattern[str]:
+    facts = "|".join(
+        re.escape(value_rules.fact_label(k).lower()) for k in value_rules.stated_facts(network)
+    )
+    return re.compile(
+        rf"\bno (?:known |recorded |accepted )?({facts})\b|"
+        rf"\b({facts})(?: is| are)? (?:not known|unknown|not recorded)\b",
+        re.IGNORECASE,
+    )
 
 
 # A word that denies what follows it in the same clause: "do not prove the pipes joined"
@@ -355,8 +362,9 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
             found.append(f"{where}: {value} was rejected, and must be said as rejected")
     # "No owner is known" only where none is.
     asked = read.asked_about or []
-    for lacking in _LACKS.finditer(text):
-        attribute = (lacking.group(1) or lacking.group(2)).lower()
+    named = value_rules.fact_words(read.network)
+    for lacking in _lacks(read.network).finditer(text):
+        attribute = named[(lacking.group(1) or lacking.group(2)).lower()]
         holders = {h for fid in asked for h in (fid, *read.scope.get(fid, []))}
         if len(asked) == 1 and any(
             c["feature_id"] in holders

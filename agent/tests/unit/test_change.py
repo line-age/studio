@@ -255,14 +255,34 @@ def test_set_the_owner_of_the_attached_pipeline(world):
         ("Rename this pipeline to North main", ["s01"], "attach_pipeline"),
         ("Set their owner to Sample Gas Co.", ["s01", "s02"], "owner_on_pipeline"),
         ("Set its operator to Sample Gas Co.", ["s01"], "owner_on_pipeline"),
-        ("Set its status to abandoned", ["s01"], "not_from_chat"),
-        ("Set their diameter to 12 in", ["l01"], "diameter_on_sections"),
     ],
 )
 def test_what_cannot_be_offered_gets_its_line(world, words, about, line):
     chat = Chat(world)
     s = only(chat.ask(words, about))
     assert (s.kind, s.text) == ("refusal", change_flow.LINES[line])
+    assert chat.store.bundles == []
+
+
+def test_a_fact_the_chat_cannot_set_says_what_it_can(world):
+    chat = Chat(world)
+    s = only(chat.ask("Set its status to abandoned", ["s01"]))
+    assert (s.kind, s.text) == (
+        "refusal",
+        (
+            "From the chat I can set a section's diameter, and a pipeline's name, owner and "
+            "operator. Use Edit for the rest."
+        ),
+    )
+
+
+def test_a_sections_fact_asked_of_a_pipeline_is_sent_to_its_sections(world):
+    chat = Chat(world)
+    s = only(chat.ask("Set their diameter to 12 in", ["l01"]))
+    assert (s.kind, s.text) == (
+        "refusal",
+        "Diameter is set on sections. Attach the sections and ask again.",
+    )
     assert chat.store.bundles == []
 
 
@@ -366,12 +386,21 @@ def test_an_offer_for_a_section_not_attached_fails_the_case(world):
 def test_every_example_the_message_box_offers_is_read_as_it_means():
     import json
 
+    from src.clients import value_rules
     from src.config import ROOT
 
     examples = json.loads((ROOT / "contract" / "composer-examples.json").read_text())
     for attached in ("none", "section", "sections", "pipeline"):
         for words in examples[attached]["do"]:
-            assert change_flow.read_request(words) is not None, words
+            for key in value_rules.quantities(None):
+                said = words.format(
+                    size=value_rules.fact_label(key).lower(),
+                    amount=f"12 {(value_rules.RULES[key]['units'] or [''])[0]}".strip(),
+                )
+                request = change_flow.read_request(said)
+                assert request is not None, said
+                if "{size}" in words:
+                    assert request.kind == "edit", said
         for words in examples[attached]["ask"]:
             assert change_flow.read_request(words) is None, words
             assert not change_flow.sounds_like_a_change(words), words

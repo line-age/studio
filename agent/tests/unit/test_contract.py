@@ -334,9 +334,9 @@ def test_the_answer_names_only_the_catalogues_filters():
     assert named["enum"] == list(FILTERS)
 
 
-def test_a_filter_of_another_network_says_which_it_is_for():
+def test_the_size_filter_is_every_networks_own_quantity():
     from src.clients.screen_commands import FILTERS
     from src.clients.value_rules import RULES
 
-    # The size filter is the gas networks' size fact; another network has its own.
-    assert FILTERS["diameter"]["networks"] == RULES["diameter"]["networks"]
+    assert FILTERS["size"]["networks"] is None
+    assert any(r["value_type"] == "quantity" for r in RULES.values())

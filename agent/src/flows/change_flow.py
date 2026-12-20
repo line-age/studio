@@ -45,22 +45,41 @@ LINES = {
     "owner_on_pipeline": (
         "An owner or operator belongs to the pipeline. Attach the pipeline and ask again."
     ),
-    "diameter_on_sections": "A diameter is set on sections. Attach the sections and ask again.",
-    "not_from_chat": (
-        "From the chat I can set a section's diameter, and a pipeline's name, owner and "
-        "operator. Use Edit for the rest."
-    ),
-    "cannot_read": (
-        "I could not tell which change you mean. Ask as: add these to a pipeline by name, "
-        "move these to it, remove these from their pipeline, make these one pipeline, "
-        "rename this pipeline to a name, or set their diameter to a value."
-    ),
     "person_decides": (
         "What a tool proposed is decided by a person, with Accept or Reject on the claim in "
         "Details; Waiting for review lists them. A change you ask for in words comes back "
         "as a card for you to approve."
     ),
 }
+
+
+def _listed(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} or {words[-1]}"
+
+
+def _section_words(network: str | None) -> list[str]:
+    return [value_rules.fact_label(k).lower() for k in value_rules.on_section(network)]
+
+
+def on_sections_line(key: str) -> str:
+    return f"{value_rules.fact_label(key)} is set on sections. Attach the sections and ask again."
+
+
+def not_from_chat(network: str | None) -> str:
+    said = _section_words(network)
+    sections = f"a section's {_listed(said)}, and " if said else ""
+    return f"From the chat I can set {sections}a pipeline's name, owner and operator. Use Edit for the rest."
+
+
+def cannot_read(network: str | None) -> str:
+    said = _section_words(network)
+    tail = f", or set their {_listed(said)} to a value" if said else ""
+    return (
+        "I could not tell which change you mean. Ask as: add these to a pipeline by name, "
+        "move these to it, remove these from their pipeline, make these one pipeline, "
+        f"rename this pipeline to a name{tail}."
+    )
+
 
 OUTCOME_LINES = {
     "done": "Done.",
@@ -114,7 +133,9 @@ _RENAME = re.compile(
     r"|\b(?:call|name)\s+(?:this|that|the)\s+pipeline\s+(?P<name2>.+)$",
     re.IGNORECASE,
 )
-_ATTRIBUTES = r"(?P<attr>diameter|owner|operator|name|status|commodity)"
+_ATTRIBUTES = (
+    rf"(?P<attr>{value_rules.words_pattern(value_rules.fact_words(None))}|status|commodity)"
+)
 _SET = re.compile(
     r"\b(?:set|change|make|update|correct|fix)\s+(?:the\s+|their\s+|its\s+|this\s+\w+'s\s+)?"
     rf"{_ATTRIBUTES}\b(?:\s+of\s+(?:{_THEM}|the\s+pipeline|this\s+pipeline))?\s+(?:to|as)\s+"
@@ -140,10 +161,6 @@ _CHANGE_LIKE = re.compile(
     re.IGNORECASE,
 )
 _ABBREVIATION = re.compile(r"\b(?:co|inc|corp|ltd|bros|jr|sr|st|no)\.$", re.IGNORECASE)
-_INCH = re.compile(r"^(\d+(?:\.\d+)?)\s*(?:-\s*)?(?:inch(?:es)?|in\.?|\"|”)$", re.IGNORECASE)
-_MM = re.compile(r"^(\d+(?:\.\d+)?)\s*(?:mm|millimet(?:er|re)s?)$", re.IGNORECASE)
-
-
 # Politeness after the value: "12 in, please", "Example Co. please", "16 in thanks".
 _POLITE = re.compile(r"[,\s]+(?:please|thanks|thank\s+you|cheers)[.!]*$", re.IGNORECASE)
 
@@ -158,7 +175,7 @@ def _end(text: str) -> str:
     return text
 
 
-# "The name is wrong", "the diameter is unknown": a verdict on a value, never a value.
+# "The name is wrong", "the owner is unknown": a verdict on a value, never a value.
 _VERDICT = re.compile(
     r"^(?:wrong|right|correct|incorrect|unknown|missing|empty|blank|off|bad|fine|ok|okay|"
     r"who|what|which|when|where|why|how|not\b.*|probably\b.*|maybe\b.*)$",
@@ -169,16 +186,6 @@ _VERDICT = re.compile(
 def _clean(text: str) -> str:
     """A name as written, without the sentence's own end or quotes."""
     return _end(text).strip("'\"‘’“” ").strip()
-
-
-def _typed(attribute: str, value: str) -> str:
-    """A diameter as Studio's rules read it: "12 inches", "12-inch" and 12" are 12 in."""
-    if attribute == "diameter":
-        if m := _INCH.match(value):
-            return f"{m.group(1)} in"
-        if m := _MM.match(value):
-            return f"{m.group(1)} mm"
-    return value
 
 
 @dataclass
@@ -204,9 +211,13 @@ def read_request(words: str) -> Request | None:
     if m := _RENAME.search(words):
         return Request("rename", name=_clean(m.group("name") or m.group("name2")))
     if m := _SET.search(words) or _stated(words):
-        attribute = m.group("attr").lower()
-        typed = _typed(attribute, _end(m.group("value")))
-        return Request("edit", attribute=attribute, value=_clean(typed))
+        attribute = " ".join(m.group("attr").lower().split())
+        key = value_rules.fact_words(None).get(attribute, attribute)
+        return Request(
+            "edit",
+            attribute=attribute,
+            value=_clean(value_rules.spelled(key, _end(m.group("value")))),
+        )
     if m := _MOVE.search(words):
         return Request("move", target=_clean(m.group("target")))
     if m := _ADD.search(words):
@@ -219,7 +230,7 @@ def read_request(words: str) -> Request | None:
 
 
 def _stated(words: str) -> re.Match[str] | None:
-    """ "The diameter is 300 mm": a value stated, not asked ("is it?") or judged ("wrong")."""
+    """ "The owner is Example Co.": a value stated, not asked ("is it?") or judged ("wrong")."""
     if words.strip().endswith("?"):
         return None
     m = _IS.search(words)
@@ -464,8 +475,10 @@ def _target(
 
 
 def _edit(request: Request, sections: list[Json], pipelines: list[Json]) -> Statement:
-    key = request.attribute or ""
-    value = request.value or ""
+    on = next((f.get("network") for f in (*sections, *pipelines) if f.get("network")), None)
+    word = request.attribute or ""
+    key = value_rules.fact_words(on).get(word, word)
+    value = _clean(value_rules.spelled(key, request.value or ""))
     if key in ("owner", "operator"):
         if not pipelines:
             return _refusal(LINES["owner_on_pipeline"])
@@ -492,14 +505,14 @@ def _edit(request: Request, sections: list[Json], pipelines: list[Json]) -> Stat
         )
     if key == "name":
         return _refusal(LINES["attach_pipeline"])
-    if key != "diameter":
-        return _refusal(LINES["not_from_chat"])
+    if key not in value_rules.on_section(on):
+        return _refusal(not_from_chat(on))
     if not sections:
-        return _refusal(LINES["diameter_on_sections" if pipelines else "nothing_attached"])
+        return _refusal(on_sections_line(key) if pipelines else LINES["nothing_attached"])
     try:
         value_rules.read_typed(key, value)
     except value_rules.RuleError as error:
-        return _refusal(f"Diameter {value}: {error} Nothing was offered.")
+        return _refusal(f"{value_rules.fact_label(key)} {value}: {error} Nothing was offered.")
     replaced: list[str] = []
     for s in sections:
         for claim in _accepted(s, key):
@@ -507,7 +520,7 @@ def _edit(request: Request, sections: list[Json], pipelines: list[Json]) -> Stat
             if words != value:
                 replaced.append(f"{words} on {feature_name(s)}")
     return _offer(
-        f"Set the diameter of {_sections_words(sections)}",
+        f"Set the {value_rules.fact_label(key).lower()} of {_sections_words(sections)}",
         kind="edit",
         section_ids=[s["id"] for s in sections],
         attribute=key,

@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { SIZE_FACTS } from "@/data/network-words"
 import { toolKey, widgetSpec } from "./widget-spec"
+import { findingFact } from "./finding-facts"
 
 /*
  * The answer the Agent service gives (studio/agent/contract/answer.schema.json).
@@ -100,7 +101,7 @@ const leadRule = z.enum([
 export const agentFinding = z.object({
   handle: z.string(),
   section_id: z.string(),
-  attribute: z.enum(["owner", "diameter", "built"]),
+  attribute: findingFact,
   value: z.string(),
   date_words: z.string(),
   /** The document's own words, as cite's verifier aligned them. */
@@ -251,7 +252,7 @@ const viewSetting = z.object({
       "pipeline", // words: a key
       "lacking",
       "proposal_waiting",
-      "diameter", // words: a key
+      "size",
       "proposed_end",
       "length",
       "company",

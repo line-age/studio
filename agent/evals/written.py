@@ -38,7 +38,10 @@ ATTRIBUTES = {
     "name": r"name|named|called",
 }
 # D1: the phrasings that say a value is not known.
-_NO = r"no (?:source|record|known|recorded|accepted)|not known|unknown|not recorded|nothing says"
+_NO = (
+    r"no (?:source|record|known|recorded|accepted)|not known|unknown|not recorded|nothing says"
+    r"|no (?:owner|operator|name|diameter) given"
+)
 _NOT_KNOWN = re.compile(rf"\b(?:{_NO})\b", re.IGNORECASE)
 # A clause that refuses what it names: the person's own words may be said back in one.
 _DENIES = re.compile(rf"\b(?:{_NO}|not|no|never|nothing|cannot|neither|nor)\b|n't\b", re.IGNORECASE)
@@ -55,7 +58,9 @@ _COUNT = re.compile(
     r"(sections?|pipelines?|of them|of these)\b",
     re.IGNORECASE,
 )
-_COUNT_OF = re.compile(r"\b(\d+) of the (\d+)(?=\s*[:;,.])")
+_COUNT_OF = re.compile(
+    r"\b(\d+) of the (\d+)(?=\s*[:;,.]|\s+(?:have|has|are|were|is|was|lie|run)\b)"
+)
 _DISTANCE = re.compile(
     r"\bwithin (\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\b|"
     r"(\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\s+(?:away|apart|from|off)\b",
@@ -103,7 +108,8 @@ _ASSERTS = {
 # What an asserting phrase may open with when it gives no value of its own.
 _NO_VALUE = re.compile(
     r"^\W*(?:not|unknown|undecided|proposed|no\b|none|the pipeline'?s?|its pipeline|that of|"
-    r"the same|only|still|also not|who\b|which\b|what\b|it\b|nobody|no one)",
+    r"the same|only|still|also not|who\b|which\b|what\b|it\b|nobody|no one|"
+    r"recorded as of\b|dated\b(?! as)|cited\b)",
     re.IGNORECASE,
 )
 _SUBJECT_ONLY = re.compile(
@@ -154,6 +160,8 @@ OPENERS = frozenset(
         "Most",
         "Neither",
         "Nothing",
+        "No",
+        "Good",
         "None",
         "Nobody",
         "Of",
@@ -385,6 +393,16 @@ class Sheet:
             together.append(sum(parts))
         return [*each.values(), *together, *gaps]
 
+    def gaps_to(self, fids: list[str]) -> list[float]:
+        """Metres as drawn from each section asked about to each other thing spoken of."""
+        drawn = [f for f in fids if _routes(self.world, f)]
+        return [
+            self.judge._gap_km(self.world, a, b) * 1_000
+            for a in self.sections
+            for b in drawn
+            if a != b and _routes(self.world, a)
+        ]
+
     def touching(self, fid: str) -> set[str]:
         return {
             other
@@ -440,7 +458,9 @@ def _has_marker(text: str, marker: re.Pattern[str]) -> bool:
     return False
 
 
-def _unbacked(where: str, text: str, sheet: Sheet, question: str, beside: str) -> list[str]:
+def _unbacked(
+    where: str, text: str, sheet: Sheet, question: str, beside: str, cited: list[str]
+) -> list[str]:
     """Each sentence against the things it is about."""
     problems = []
     for short in _SHORT_ID.findall(text):
@@ -448,7 +468,7 @@ def _unbacked(where: str, text: str, sheet: Sheet, question: str, beside: str) -
             problems.append(f"{where}: names {short}, which is not in store")
     for sentence in _sentences(re.sub(r"(?m)^\s*(?:[-*•]|\d+\.)\s+|\*\*", "", text)):
         named = sheet.named_in(sentence)
-        fids = list(dict.fromkeys([*sheet.own, *named]))
+        fids = list(dict.fromkeys([*sheet.own, *named, *cited]))
         if _has_marker(sentence, _SAYS_PROPOSED):
             fids += [f for f in sheet.proposed if f not in fids]
         words = f"{sheet.words(fids)} {beside}"
@@ -465,8 +485,10 @@ def _unbacked(where: str, text: str, sheet: Sheet, question: str, beside: str) -
             typed.add(told)
             said_by = f"{beside} {question}"
             size = 1_000.0 if unit.lower().startswith("k") else 1_609.344
+            value = float(told.replace(",", ""))
             if not re.search(rf"\b{re.escape(told)}[\s-]*{re.escape(unit)}\b", said_by) and not any(
-                abs(float(told.replace(",", "")) - m / size) <= 0.6 for m in sheet.lengths(fids)
+                abs(value - m / size) <= max(0.6, 0.02 * m / size)
+                for m in [*sheet.lengths(fids), *sheet.gaps_to(fids)]
             ):
                 problems.append(f"{where}: nothing gave a distance of {told} {unit}")
         plain_lengths = _DISTANCE.sub(" ", plain)
@@ -533,7 +555,9 @@ def _unbacked(where: str, text: str, sheet: Sheet, question: str, beside: str) -
     return problems
 
 
-def _asserted(where: str, text: str, sheet: Sheet, beside: str = "") -> list[str]:
+def _asserted(
+    where: str, text: str, sheet: Sheet, beside: str = "", cited: tuple[str, ...] | list[str] = ()
+) -> list[str]:
     """An owner, operator or name that is said must be one a claim of that attribute
     gives, of the thing asked about or one the clause names."""
     problems = []
@@ -541,7 +565,7 @@ def _asserted(where: str, text: str, sheet: Sheet, beside: str = "") -> list[str
     for clause in _clauses(own_words):
         if _NOT_KNOWN.search(clause) or clause.rstrip().endswith("?"):
             continue
-        fids = list(dict.fromkeys([*sheet.own, *sheet.proposed, *sheet.named_in(clause)]))
+        fids = list(dict.fromkeys([*sheet.own, *sheet.proposed, *sheet.named_in(clause), *cited]))
         for attribute, patterns in _ASSERTS.items():
             values = [
                 _loose(str(c["value_text"]))
@@ -710,9 +734,15 @@ def problems(
     checked by their own rules."""
     sheet = Sheet(world, about)
     text = statement["text"]
+    of_claim = {c["id"]: fid for fid, f in world["features"].items() for c in f["claims"]}
+    cited = [
+        of_claim[r["id"]]
+        for r in statement.get("refs") or []
+        if r.get("type") == "claim" and r.get("id") in of_claim
+    ]
     return [
-        *_unbacked(where, text, sheet, question, beside),
-        *_asserted(where, text, sheet, beside),
+        *_unbacked(where, text, sheet, question, beside, cited),
+        *_asserted(where, text, sheet, beside, cited),
         *_drawn(where, text, sheet),
         *_unknown_held(where, text, sheet),
         *_undecided_as_decided(where, text, sheet),
