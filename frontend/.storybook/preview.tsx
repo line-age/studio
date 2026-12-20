@@ -1,6 +1,7 @@
 import type { Preview } from "@storybook/react-vite"
 
 import { TooltipProvider } from "../src/components/ui/tooltip"
+import { loadStateOutlines } from "../src/data/us-states"
 import "../src/index.css"
 
 /**
@@ -25,6 +26,7 @@ export type StoryWidth = keyof typeof WIDTHS
 const preview: Preview = {
   // A docs page per component: its props and every story, beside Figma.
   tags: ["autodocs"],
+  loaders: [() => loadStateOutlines()],
   // The app's one light theme, at the width the story asks for.
   decorators: [
     (Story, { parameters }) => (
