@@ -94,6 +94,7 @@ def fact_words(network: str | None) -> dict[str, str]:
 
 
 ON_PIPELINE = ("name", "owner", "operator")
+READ_FROM_PIPELINE = ("owner", "operator")
 _TYPED = ("text", "quantity")
 
 

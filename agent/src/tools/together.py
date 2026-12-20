@@ -43,6 +43,8 @@ def sections_together(
     sections = [together.Section(read[i], merged_of[i]) for i in ids]
     line_ids = [p for s in sections for st in ("confirmed", "proposed") for p in s.pipelines(st)]
     lines = context.read_many(store, line_ids)
+    for s in sections:
+        s.pipeline = next((lines[p] for p in s.pipelines("confirmed") if p in lines), None)
     facts = together.together_facts(sections, lines, handles.worked)
     kept = DataSet("sections", ids, f"the {len(ids)} sections asked about together")
     view = {
@@ -100,7 +102,7 @@ def pipeline_sections(
     read = context.read_many(store, [*ends("confirmed"), *ends("proposed")])
     member_ids = [i for i in ends("confirmed") if i in read]
     merged_of = {i: with_merged(store, read[i])[0] for i in member_ids}
-    members = [together.Section(read[i], merged_of[i]) for i in member_ids]
+    members = [together.Section(read[i], merged_of[i], line) for i in member_ids]
     waiting = [read[i] for i in ends("proposed") if i in read]
     facts = [("sections", together.members_fact(line, members, waiting, handles.worked))]
     total = together.total_length(members)

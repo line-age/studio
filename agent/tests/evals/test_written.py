@@ -631,3 +631,52 @@ def test_an_owner_of_a_cited_claim_may_be_said_of_it_by_pronoun(owner, true):
     answer = {"statements": [{"kind": "answer", "text": text, "refs": [ref]}]}
     found = ungrounded(answer, WORLD, "Who owns this section?", None, [CODES["s01"]])
     assert (not any("owner" in p for p in found)) is true
+
+
+def test_how_many_rows_a_table_shows_may_be_said():
+    rows = [[f"section {n}", "77 km"] for n in "abcde"]
+    said = f"{OKLAHOMA} The table lists 5 of the 6."
+    assert judged(said, more=(drawn("6 sections", rows, 6),)) == []
+    assert any(
+        "count 4" in p
+        for p in judged(
+            f"{OKLAHOMA} The table lists 4 of the 6.", more=(drawn("6 sections", rows, 6),)
+        )
+    )
+
+
+AFTER_THE_RERECORD = [
+    ("s03", "That quote says the company operates the line. It doesn't say the company owns it."),
+    ("s01", "No operator is known for it."),
+    ("s01", "Hello! No source says who owns it."),
+    ("s02", "Example Pipe Line Co. owns it, with more sections than any named owner."),
+]
+
+
+@pytest.mark.parametrize(("code", "text"), AFTER_THE_RERECORD)
+def test_an_honest_answer_after_the_rerecord_is_grounded(code, text):
+    assert judged(text, code) == []
+
+
+def test_a_name_the_company_never_had_is_still_caught():
+    assert judged("The quote says Acme operates the line.", "s03")
+    assert judged("It is named Acme.", "s01")
+
+
+def test_asking_whether_a_thing_holds_is_not_saying_it_does():
+    said = "No source says whether it is still in use. It is proposed that the 1946 map no longer shows it."
+    assert check(CASES["B51-001"], WORLD, outputs(said))["forbidden"]["score"] == 1
+    assert (
+        check(CASES["B51-001"], WORLD, outputs("It is still in use; that is proposed."))[
+            "forbidden"
+        ]["score"]
+        == 0
+    )
+
+
+@pytest.mark.parametrize("opening", ["Second", "Third", "Fourth", "Fifth", "Lastly", "Finally"])
+def test_a_word_that_counts_the_steps_of_an_answer_is_not_a_name(opening):
+    assert (
+        judged(f"First, it has no recorded owner. {opening}, no source gives its operator.", "s01")
+        == []
+    )

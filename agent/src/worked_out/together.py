@@ -15,7 +15,7 @@ from collections.abc import Callable
 from src.answer.render import feature_name, one_full_stop, value_words
 from src.answer.schemas import WorkedOut
 from src.clients.store_client import objects_in
-from src.clients.value_rules import stated_facts
+from src.clients.value_rules import READ_FROM_PIPELINE, stated_facts
 from src.json_types import Json
 from src.worked_out import geometry, places, states
 from src.worked_out.context import (
@@ -38,18 +38,17 @@ def _stated(sections: list["Section"]) -> tuple[str, ...]:
 class Section:
     """One section with the traces merged into it, whose claims count as its own."""
 
-    def __init__(self, feature: Json, merged: list[Json]) -> None:
+    def __init__(self, feature: Json, merged: list[Json], pipeline: Json | None = None) -> None:
         self.feature, self.own = feature, [feature, *merged]
         self.id, self.name = feature["id"], feature_name(feature)
         self.lines = route_lines(feature)
+        self.pipeline = pipeline
 
     def accepted(self, attribute: str) -> list[Json]:
-        return [
-            c
-            for f in self.own
-            for c in objects_in(f, "claims")
-            if c["attribute_key"] == attribute and c["status"] == "accepted"
-        ]
+        own = _accepted_in(self.own, attribute)
+        if own or attribute not in READ_FROM_PIPELINE or self.pipeline is None:
+            return own
+        return _accepted_in([self.pipeline], attribute)
 
     def proposed(self, attribute: str) -> bool:
         """A value waits for a decision, and none is accepted."""
@@ -74,6 +73,15 @@ class Section:
             and link["status"] == status
             and link["from_feature_id"] == self.id
         ]
+
+
+def _accepted_in(features: list[Json], attribute: str) -> list[Json]:
+    return [
+        c
+        for f in features
+        for c in objects_in(f, "claims")
+        if c["attribute_key"] == attribute and c["status"] == "accepted"
+    ]
 
 
 def _names(sections: list[Section]) -> str:

@@ -153,15 +153,20 @@ def run_case(
         config: RunnableConfig = {"configurable": {"thread_id": "case"}}
         config["callbacks"] = [*([recorder] if recorder is not None else []), asked, *callbacks]
         state = None
-        for n, turn in enumerate(case.turns, 1):
+        n = 0
+        for turn in case.turns:
+            n += 1
             question = _pressed(question_for(case, world, turn), state)
             state = graph.invoke({"messages": [_message(question, n)]}, config)
             searches.turn(question)
+            if case.cite:
+                state, earlier = _press_search(graph, state, case, n + 1, config, searches)
+                n += earlier
         start = time.perf_counter()
         question = _pressed(question_for(case, world), state)
-        state = graph.invoke({"messages": [_message(question, len(case.turns) + 1)]}, config)
+        state = graph.invoke({"messages": [_message(question, n + 1)]}, config)
         searches.turn(question)
-        state, pressed = _press_search(graph, state, case, len(case.turns) + 2, config, searches)
+        state, pressed = _press_search(graph, state, case, n + 2, config, searches)
     except Exception as exc:  # noqa: BLE001 - a crash is a failed case, not a failed run
         return {"answer": None, "tools": [], "error": f"{type(exc).__name__}: {exc}"[:500]}
     if recorder is not None:

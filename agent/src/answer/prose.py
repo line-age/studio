@@ -50,6 +50,11 @@ _ALWAYS = frozenset(
 # Ordinary words that may open a sentence, a line or a label.
 _COMMON = frozenset(
     [
+        "last",
+        "lastly",
+        "next",
+        "second",
+        "third",
         "a",
         "an",
         "and",
@@ -67,7 +72,10 @@ _COMMON = frozenset(
         "each",
         "either",
         "every",
+        "fifth",
+        "finally",
         "first",
+        "fourth",
         "for",
         "from",
         "here",

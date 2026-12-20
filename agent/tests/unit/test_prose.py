@@ -245,3 +245,18 @@ def test_a_denial_that_lists_several_things_reaches_the_last_of_them(world):
 def test_a_denial_reaches_no_further_than_its_own_clause(world, text):
     _, problems = said(world, text, "s02")
     assert any("goes beyond what was read" in p for p in problems), problems
+
+
+@pytest.mark.parametrize(
+    "opening", ["Second", "Third", "Fourth", "Fifth", "Next", "Last", "Lastly", "Finally"]
+)
+def test_a_word_that_counts_the_steps_of_an_answer_is_not_a_name(world, opening):
+    _, problems = said(
+        world, f"First, it is drawn as a line. {opening}, it is part of a pipeline.", "s02"
+    )
+    assert not [p for p in problems if f"'{opening}'" in p]
+
+
+def test_a_name_after_a_word_that_counts_the_steps_is_still_checked(world):
+    _, problems = said(world, "Second, Standard Oil owns it.", "s02")
+    assert any("'Standard'" in p for p in problems)

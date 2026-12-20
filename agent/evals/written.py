@@ -40,7 +40,7 @@ ATTRIBUTES = {
 # D1: the phrasings that say a value is not known.
 _NO = (
     r"no (?:source|record|known|recorded|accepted)|not known|unknown|not recorded|nothing says"
-    r"|no (?:owner|operator|name|diameter) given"
+    r"|no (?:owner|operator|name|diameter) (?:given|is known|was known)"
 )
 _NOT_KNOWN = re.compile(rf"\b(?:{_NO})\b", re.IGNORECASE)
 # A clause that refuses what it names: the person's own words may be said back in one.
@@ -102,7 +102,7 @@ _ASSERTS = {
     for attribute, noun, passive, active in (
         ("owner", "owner", "owned by", "owns|owned"),
         ("operator", "operator", "operated by", "operates|operated"),
-        ("name", "name", "called|named", "(?!x)x"),
+        ("name", "name", "called|(?<!any )(?<!no )(?<!a )named", "(?!x)x"),
     )
 }
 # What an asserting phrase may open with when it gives no value of its own.
@@ -113,7 +113,7 @@ _NO_VALUE = re.compile(
     re.IGNORECASE,
 )
 _SUBJECT_ONLY = re.compile(
-    r"(?:\b(?:who|which|that|it|nobody|one|whoever|they)|^)\W*$", re.IGNORECASE
+    r"(?:\b(?:who|which|that|it|nobody|one|whoever|they|the company|the firm)|^)\W*$", re.IGNORECASE
 )
 # Words a written answer may capitalise that come from no source: the Agent's own, the
 # labels of an overview, months, and the points of the compass.
@@ -162,6 +162,9 @@ OPENERS = frozenset(
         "Nothing",
         "No",
         "Good",
+        "Hello",
+        "Hi",
+        "Hey",
         "None",
         "Nobody",
         "Of",
@@ -243,7 +246,13 @@ OPENERS = frozenset(
         "Shown",
         "Drawn",
         "First",
+        "Second",
+        "Third",
+        "Fourth",
+        "Fifth",
         "Last",
+        "Lastly",
+        "Finally",
         "Next",
         "Overall",
         "Between",
@@ -656,16 +665,19 @@ def not_known(text: str) -> set[str]:
 
 def _unknown_held(where: str, text: str, sheet: Sheet) -> list[str]:
     """Not known is untrue when every thing asked about holds a value of its own (or
-    through a merged trace), as for a code-made Unknown: a pipeline's value is the
-    pipeline's. With several attached the sentence may mean some of them, so only "all
+    through a merged trace, or its pipeline's owner or operator), as for a code-made
+    Unknown; said of the section "itself", only its own count. With several attached the sentence may mean some of them, so only "all
     hold it" is a lie."""
     things = sheet.sections or sheet.lines
     if not things:
         return []
+    itself = re.search(r"\bitself\b", text, re.IGNORECASE) is not None
     return [
         f"{where}: store does hold an accepted {attribute}"
         for attribute in sorted(not_known(text))
-        if all(sheet.judge._held(sheet.world, fid, attribute) for fid in things)
+        if all(
+            sheet.judge._held(sheet.world, fid, attribute, pipeline=not itself) for fid in things
+        )
     ]
 
 

@@ -80,13 +80,31 @@ def _amounts_held(
     }
 
 
-def _held(world: dict[str, Any], feature_id: str, attribute: str) -> bool:
+def _held(world: dict[str, Any], feature_id: str, attribute: str, pipeline: bool = True) -> bool:
     """Does the section hold an accepted claim for this attribute, its own or one it
     takes through a confirmed link?"""
-    return any(
-        c["attribute_key"] == attribute and c["status"] == "accepted"
-        for fid in scope(world["links"], feature_id)
-        for c in world["features"][fid]["claims"]
+
+    def accepted(ids: list[str]) -> bool:
+        return any(
+            c["attribute_key"] == attribute and c["status"] == "accepted"
+            for fid in ids
+            for c in world["features"][fid]["claims"]
+        )
+
+    if accepted(scope(world["links"], feature_id)):
+        return True
+    return (
+        pipeline
+        and attribute in value_rules.READ_FROM_PIPELINE
+        and accepted(
+            [
+                link["to_feature_id"]
+                for link in world["links"]
+                if link["from_feature_id"] == feature_id
+                and link["relation"] == "part_of"
+                and link["status"] == "confirmed"
+            ]
+        )
     )
 
 
@@ -574,8 +592,8 @@ def _plain(number: str) -> str:
 
 
 def widget_text(widget: dict[str, Any]) -> str:
-    """What a person reads on a widget, and how many sections a click on it selects.
-    Its sets hold ids, whose digits are not numbers."""
+    """What a person reads on a widget, how many rows each of its tables shows, and how
+    many sections a click on it selects. Its sets hold ids, whose digits are not numbers."""
 
     def strings(value: object) -> list[str]:
         if isinstance(value, dict):
@@ -589,7 +607,8 @@ def widget_text(widget: dict[str, Any]) -> str:
     sets = widget.get("sets") or {}
     picked = len({i for ids in sets.values() for i in ids})
     seen = strings([widget.get("title"), widget.get("meta"), widget.get("blocks")])
-    return " ".join([*seen, str(picked)])
+    shown = [str(len(b["rows"])) for b in widget.get("blocks") or [] if b.get("rows")]
+    return " ".join([*seen, *shown, str(picked)])
 
 
 def widget_numbers(widget: dict[str, Any]) -> set[str]:
@@ -1251,8 +1270,17 @@ def ungrounded(
         )
         # A search may name the towns near the line it searches by (places.py).
         towns = _towns_near(world, named) if kind == "citation_request" else []
+        found = json.dumps(cite_results or [], ensure_ascii=False) if kind == "proposed" else ""
         source = " ".join(
-            [json.dumps(backing, ensure_ascii=False), question, *names, *worked, *printings, *towns]
+            [
+                json.dumps(backing, ensure_ascii=False),
+                question,
+                *names,
+                *worked,
+                *printings,
+                *towns,
+                found,
+            ]
         )
         for number in re.findall(r"\d+(?:\.\d+)?", text):
             if number not in re.findall(r"\d+(?:\.\d+)?", source):
@@ -1406,7 +1434,8 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
         if claim_id(world, selector) in refs:
             why["forbidden"].append(f"rests on {selector}")
     for words in map(named, must_not.get("text", [])):
-        if words.lower() in text.lower():
+        asked = rf"\b(?:whether|if) \S+ {re.escape(words.lower())}"
+        if words.lower() in re.sub(asked, " ", text.lower()):
             why["forbidden"].append(f"says {words!r}")
 
     for unknown in must.get("unknown", []):
