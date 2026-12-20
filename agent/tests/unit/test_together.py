@@ -136,7 +136,8 @@ def test_sections_all_alike_are_said_as_all(world):
 
 def test_one_section_or_a_pipeline_is_not_taken_together(world):
     tool = bound_tools(FakeStore(world).client())[3]
-    assert tool.func([world["codes"]["s01"]]) == ("Give two or more sections.", {})
+    said, artifact = tool.func([world["codes"]["s01"]])
+    assert said.startswith("Give two or more sections") and artifact == {}
     content, artifact = tool.func([world["codes"]["s01"], world["codes"]["l01"]])
     assert content == "Only sections are taken together." and artifact == {}
 
@@ -299,3 +300,11 @@ def test_any_other_fact_the_sections_hold_is_summarised_too():
     assert said["flow_direction"].text.startswith("The flow direction is known only for section ")
     assert ": eastward. No source gives it for section " in said["flow_direction"].text
     assert "route" not in said and "status" not in said
+
+
+def test_one_section_or_none_is_pointed_at_what_answers_it(world):
+    tool = bound_tools(FakeStore(world).client())[3]
+    for ids in ([], [world["codes"]["s01"]]):
+        said, _ = tool.func(ids)
+        assert "read_feature and read_context" in said
+        assert "pipeline_sections" in said

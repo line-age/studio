@@ -32,7 +32,11 @@ def sections_together(
     store, handles = runtime.context.store, runtime.context.handles
     ids = list(dict.fromkeys(section_ids))
     if len(ids) < 2:
-        return "Give two or more sections.", {}
+        return (
+            "Give two or more sections, by their full ids. One section is answered from "
+            "its read_feature and read_context, already above; a pipeline from "
+            "pipeline_sections."
+        ), {}
     read = context.read_many(store, ids)
     gone = [i for i in ids if i not in read]
     if gone:
