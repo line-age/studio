@@ -74,7 +74,7 @@ function AskBar() {
 
 function AgentAtWork() {
   return (
-    <div className="absolute bottom-6 left-6 flex w-76 flex-col overflow-hidden rounded-xl border border-border-subtle bg-card shadow-float">
+    <div className="absolute bottom-6 -left-8 flex w-76 flex-col overflow-hidden rounded-xl border border-border-subtle bg-card shadow-float">
       <div className="flex flex-col gap-2.5 px-3 pt-3 pb-2">
         <div className="flex flex-col items-end gap-1.5">
           <Attachment title="Pell Creek to Orrin" meta="GS-0413" />
@@ -102,68 +102,83 @@ export function MarketingSide() {
   return (
     <section
       aria-labelledby="sign-in-marketing"
-      className="relative min-w-0 flex-1 overflow-hidden bg-dark max-lg:hidden"
+      className="flex min-w-0 flex-1 flex-col items-center justify-center overflow-hidden bg-dark p-14 max-lg:hidden"
     >
-      <h2
-        id="sign-in-marketing"
-        className="absolute top-16 left-14 w-150 type-display text-primary-foreground"
-        // The redesign's text/hero (32 on 38): no utility for it yet.
-        style={{ fontSize: 32, lineHeight: "38px", letterSpacing: "-0.48px" }}
-      >
-        The studio for traced network data.
-      </h2>
-      <p className="absolute top-28 left-14 w-117.5 type-body text-off-foreground">
-        Review traces, manage their facts and sources, and work with the Agent.
-      </p>
-      <div aria-hidden="true" inert>
-        <div className="absolute top-42.5 left-14 h-156 w-196 overflow-hidden rounded-xl shadow-float">
-          <img
-            src={basemap}
-            alt=""
-            className="absolute inset-0 size-full object-cover"
-          />
-          <svg
-            viewBox="0 0 784 624"
-            className="absolute inset-0 size-full"
-            fill="none"
-            strokeLinecap="round"
-          >
-            <path d={LINE.before} className="stroke-map-line" strokeWidth={2} />
-            <path d={LINE.after} className="stroke-map-line" strokeWidth={2} />
-            <path
-              d={LINE.section}
-              className="stroke-map-selected"
-              strokeWidth={9}
+      <div className="flex min-h-0 w-196 max-w-full flex-col">
+        <h2
+          id="sign-in-marketing"
+          className="max-w-150 type-display text-primary-foreground"
+          // The redesign's text/hero (32 on 38): no utility for it yet.
+          style={{ fontSize: 32, lineHeight: "38px", letterSpacing: "-0.48px" }}
+        >
+          The studio for traced network data.
+        </h2>
+        <p className="mt-2.5 max-w-117.5 type-body text-off-foreground">
+          Review traces, manage their facts and sources, and work with the
+          Agent.
+        </p>
+        <div
+          aria-hidden="true"
+          inert
+          className="relative mt-10 max-h-156 min-h-0 w-full flex-1 basis-156"
+        >
+          <div className="absolute inset-0 overflow-hidden rounded-xl shadow-float">
+            <img
+              src={basemap}
+              alt=""
+              className="absolute top-0 left-0 h-156 w-196 max-w-none"
             />
-            {[
-              [249, 215],
-              [439, 395],
-            ].map(([cx, cy]) => (
-              <circle
-                key={cx}
-                cx={cx}
-                cy={cy}
-                r={4}
+            <svg
+              viewBox="0 0 784 624"
+              className="absolute top-0 left-0 h-156 w-196"
+              fill="none"
+              strokeLinecap="round"
+            >
+              <path
+                d={LINE.before}
+                className="stroke-map-line"
                 strokeWidth={2}
-                className="fill-card stroke-map-selected"
               />
-            ))}
-          </svg>
-          <span className="absolute bottom-2 left-135 type-micro whitespace-nowrap text-foreground">
-            Invented map and sample data
-          </span>
-          <AskBar />
+              <path
+                d={LINE.after}
+                className="stroke-map-line"
+                strokeWidth={2}
+              />
+              <path
+                d={LINE.section}
+                className="stroke-map-selected"
+                strokeWidth={9}
+              />
+              {[
+                [249, 215],
+                [439, 395],
+              ].map(([cx, cy]) => (
+                <circle
+                  key={cx}
+                  cx={cx}
+                  cy={cy}
+                  r={4}
+                  strokeWidth={2}
+                  className="fill-card stroke-map-selected"
+                />
+              ))}
+            </svg>
+            <span className="absolute right-3 bottom-2 type-micro whitespace-nowrap text-foreground">
+              Invented map and sample data
+            </span>
+            <AskBar />
+            <PersonCursor name="Julia" tone="rose" x={314} y={202} />
+            <PersonCursor
+              name="Jacob"
+              tone="teal"
+              x={464}
+              y={536}
+              seconds={8}
+              delay={3}
+            />
+          </div>
+          <AgentAtWork />
         </div>
-        <AgentAtWork />
-        <PersonCursor name="Julia" tone="rose" x={370} y={372} />
-        <PersonCursor
-          name="Jacob"
-          tone="teal"
-          x={520}
-          y={706}
-          seconds={8}
-          delay={3}
-        />
       </div>
     </section>
   )
