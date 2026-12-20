@@ -18,7 +18,7 @@ from src.agent.question import earlier_questions, last_message, question_of, to_
 from src.agent.reply import STORE_FAILURES, Steps, finish
 from src.agent.state import AgentState
 from src.answer import prose
-from src.answer.grounding import problems_of, reads_from
+from src.answer.grounding import ASKED, FIXED, problems_of, reads_from
 from src.answer.render import (
     ASKED_LIST,
     FIXED_LINES,
@@ -654,6 +654,8 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
                     deps, state, draft, rendered, read, message, tools, seen, blocked, steps
                 )
             rendered = say_once(rendered)
+            if any(st.kind in (*FIXED, *ASKED) for st in rendered.statements):
+                return finish(rendered, message, tools, seen, blocked, steps=steps)
             # What can be done next, as buttons; nothing spends until one is pressed.
             rendered, ways = next_steps.add_ways(rendered, read)
             drawn = titled(widgets_named(draft, artifacts), artifacts, read)
