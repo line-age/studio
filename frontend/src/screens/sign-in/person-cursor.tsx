@@ -1,13 +1,14 @@
 import { cn } from "@/lib/utils"
 
 const TONE = {
-  blue: { arrow: "text-chart-4", tag: "bg-chart-4 text-strong-foreground" },
-  slate: { arrow: "text-chart-5", tag: "bg-chart-5 text-primary-foreground" },
+  rose: { arrow: "text-presence-1", tag: "bg-presence-1" },
+  teal: { arrow: "text-presence-2", tag: "bg-presence-2" },
 } as const
 
 /**
- * An invented person's pointer and name, drifting slowly back and forth
- * along `path` on the sign-in page's picture. Decoration only: hidden from
+ * An invented person's pointer and name, resting on the sign-in page's
+ * picture and now and then drifting a little way along `path` and back, as a
+ * hand on a mouse does. Decoration only: hidden from
  * assistive technology, takes no pointer, and stands at the path's start
  * under reduced motion.
  */
@@ -21,11 +22,11 @@ export function PersonCursor({
 }: {
   /** The first name on the tag. Invented. */
   name: string
-  /** One of two neutral token colours; no state colour, since those mean something in Studio. */
+  /** One of the two presence colours, which mean nothing else in Studio. */
   tone: keyof typeof TONE
-  /** An SVG path, in the picture's pixels, that the pointer's tip follows there and back. */
+  /** A short SVG path, in the picture's pixels: the pointer rests at points along it and drifts between them. */
   path: string
-  /** How long one way along the path takes. */
+  /** How long one round of rests and drifts takes. */
   seconds: number
   /** How far into its drift the pointer starts, in seconds, so two never move in step. */
   delay?: number
@@ -35,7 +36,7 @@ export function PersonCursor({
     <div
       aria-hidden="true"
       className={cn(
-        "pointer-events-none absolute top-0 left-0 animate-[person-drift_ease-in-out_infinite_alternate] motion-reduce:animate-none",
+        "pointer-events-none absolute top-0 left-0 animate-[person-wander_ease-in-out_infinite] motion-reduce:animate-none",
         className
       )}
       style={{
@@ -62,7 +63,7 @@ export function PersonCursor({
       </svg>
       <span
         className={cn(
-          "absolute top-4.25 left-3.75 rounded-full px-1.75 py-px type-micro-strong whitespace-nowrap shadow-map-control",
+          "absolute top-4.25 left-3.75 rounded-full px-1.75 py-px type-micro-strong whitespace-nowrap text-primary-foreground shadow-map-control",
           TONE[tone].tag
         )}
       >

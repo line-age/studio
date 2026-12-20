@@ -156,9 +156,22 @@
     opacity: 0;
   }
 }
-@keyframes person-drift {
-  to {
+@keyframes person-wander {
+  0%,
+  16% {
+    offset-distance: 0%;
+  }
+  24%,
+  44% {
+    offset-distance: 45%;
+  }
+  50%,
+  70% {
     offset-distance: 100%;
+  }
+  80%,
+  100% {
+    offset-distance: 0%;
   }
 }
 @keyframes load-bar-run {

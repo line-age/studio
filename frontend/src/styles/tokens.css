@@ -98,6 +98,10 @@
   --agent-working: #7721da;
   --agent-working-subtle: #f6f1f4;
 
+  /* Color: presence */
+  --presence-1: #c93a86;
+  --presence-2: #0e7c7b;
+
   /* Color: chart */
   --chart-1: #2463df;
   --chart-2: #093da1;
@@ -247,6 +251,8 @@
   --color-state-proposed: var(--state-proposed);
   --color-agent-working: var(--agent-working);
   --color-agent-working-subtle: var(--agent-working-subtle);
+  --color-presence-1: var(--presence-1);
+  --color-presence-2: var(--presence-2);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

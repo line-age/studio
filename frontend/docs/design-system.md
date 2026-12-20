@@ -126,6 +126,7 @@ is missing in Figma: say so, do not add a one-off.
 | State     | `state-ai`, `state-cited`, `state-unknown`, `state-rejected`, `state-note` (+ `-foreground`, `-subtle`) | What a fact or proposal is: always with its word                                           |
 | Map       | `map-*`                                                                                                 | Lines, proposed lines, selection, pins on the map. Provisional: not yet tested over a scan |
 | Overlay   | `overlay`                                                                                               | Behind the tour and dialogs                                                                |
+| Presence  | `presence-1`, `presence-2`                                                                              | The invented people's pointers on the sign-in page's picture only; they mean nothing else  |
 
 Rules:
 

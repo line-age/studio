@@ -4,13 +4,13 @@ import { expect } from "storybook/test"
 import { PersonCursor } from "./person-cursor"
 
 /**
- * An invented person's pointer on the sign-in page's picture, drifting slowly
- * along its path. Hidden from assistive technology.
+ * An invented person's pointer on the sign-in page's picture, resting and now
+ * and then drifting a little way along its path. Hidden from assistive technology.
  */
 const meta = {
   title: "Sign in/PersonCursor",
   component: PersonCursor,
-  args: { path: "M40 40 C120 20 200 80 240 60", seconds: 6 },
+  args: { path: "M80 50 C110 40 150 60 170 80", seconds: 20 },
   decorators: [
     (Story) => (
       <div className="relative h-40 w-80 bg-muted">
@@ -23,17 +23,17 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Julia, in the soft blue. */
-export const Blue: Story = {
-  args: { name: "Julia", tone: "blue" },
+/** Julia, in rose. */
+export const Rose: Story = {
+  args: { name: "Julia", tone: "rose" },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Julia")).toBeInTheDocument()
   },
 }
 
-/** Jacob, in the dark slate. */
-export const Slate: Story = {
-  args: { name: "Jacob", tone: "slate", delay: 3 },
+/** Jacob, in teal. */
+export const Teal: Story = {
+  args: { name: "Jacob", tone: "teal", delay: 3 },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Jacob")).toBeInTheDocument()
   },
