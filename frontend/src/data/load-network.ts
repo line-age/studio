@@ -16,6 +16,7 @@ import {
 } from "./store/client"
 import { removalIdsOf, toDetail, toSummary } from "./store/to-network"
 import { NETWORK_KEYS, wordsOf } from "./network-words"
+import { loadStateOutlines } from "./us-states"
 
 /*
  * The one place the app gets its data. By default it reads a fixture file.
@@ -72,9 +73,11 @@ export function loadNetwork(
   key: string = openingNetwork(),
   signal?: AbortSignal
 ): Promise<Network> {
-  return dataSource() === "store"
-    ? loadFromStore(key, storeArea(), signal)
-    : loadFixture(fixtureUrlOf(key))
+  const read =
+    dataSource() === "store"
+      ? loadFromStore(key, storeArea(), signal)
+      : loadFixture(fixtureUrlOf(key))
+  return Promise.all([read, loadStateOutlines()]).then(([network]) => network)
 }
 
 /** The file a network of the sample is read from; a fixture of one's own is the one file. */

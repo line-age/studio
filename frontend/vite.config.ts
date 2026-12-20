@@ -30,6 +30,16 @@ export default defineConfig(({ mode }) => {
     : null
   return {
     plugins: [react(), tailwindcss()],
+    build: {
+      rolldownOptions: {
+        treeshake: {
+          moduleSideEffects: (id) =>
+            /\/node_modules\/(langsmith|@langchain\/core)\//.test(id)
+              ? false
+              : undefined,
+        },
+      },
+    },
     resolve: {
       alias: {
         "@": resolve(import.meta.dirname, "./src"),

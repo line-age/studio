@@ -1,6 +1,5 @@
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson"
-import { feature } from "topojson-client"
-import states from "us-atlas/states-10m.json"
+import type { feature } from "topojson-client"
 
 import type { Geometry } from "./schema"
 
@@ -29,9 +28,24 @@ interface State {
 const STEP = 0.05
 
 let cache: State[] | null = null
+let loading: Promise<void> | undefined
+
+export function loadStateOutlines(): Promise<void> {
+  loading ??= Promise.all([
+    import("us-atlas/states-10m.json"),
+    import("topojson-client"),
+  ]).then(([states, topojson]) => {
+    cache = outlinesOf(states.default, topojson.feature)
+  })
+  return loading
+}
 
 function load(): State[] {
-  if (cache) return cache
+  if (!cache) throw new Error("loadStateOutlines() has not finished")
+  return cache
+}
+
+function outlinesOf(states: unknown, toFeatures: typeof feature): State[] {
   type Topo = Parameters<typeof feature>[0]
   type Obj = Parameters<typeof feature>[1]
   // A JSON import is typed by its values, not as the TopoJSON it is, and
@@ -40,7 +54,7 @@ function load(): State[] {
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
   const topology = states as unknown as Topo & { objects: { states: Obj } }
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
-  const collection = feature(
+  const collection = toFeatures(
     topology,
     topology.objects.states
   ) as unknown as FeatureCollection<Polygon | MultiPolygon, { name: string }>
@@ -65,7 +79,6 @@ function load(): State[] {
     const bounds: State["bounds"] = [west, south, east, north]
     return [{ name: f.properties.name, bounds, polygons }]
   })
-  cache = loaded
   return loaded
 }
 

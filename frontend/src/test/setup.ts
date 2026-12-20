@@ -1,11 +1,15 @@
 import "@testing-library/jest-dom/vitest"
 
 import { cleanup } from "@testing-library/react"
-import { afterEach, beforeEach } from "vitest"
+import { afterEach, beforeAll, beforeEach } from "vitest"
 
 import { HIDDEN_KEY } from "@/screens/studio/studio-store"
 
 import { useHelp } from "@/screens/studio/help/help-store"
+import { loadStateOutlines } from "@/data/us-states"
+import { loadSectionTable } from "@/screens/studio/table/table-code"
+
+beforeAll(() => Promise.all([loadSectionTable(), loadStateOutlines()]))
 
 // jsdom has no layout, so it has neither of these.
 Element.prototype.scrollIntoView ??= () => {}
