@@ -12,7 +12,7 @@ builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
-app.ValidateSettings();
+await app.ValidateSettings();
 
 app.UsePublicAddress();
 app.UseHttpLogging();
@@ -24,4 +24,4 @@ app.MapHealthChecks("/healthz").AllowAnonymous();
 app.MapControllers().RequireAuthorization();
 app.MapStudioProxy();
 
-app.Run();
+await app.RunAsync();

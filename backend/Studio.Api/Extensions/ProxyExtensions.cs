@@ -45,8 +45,8 @@ public static class ProxyExtensions
         return raw.StartsWith('/') ? raw : null;
     }
 
-    public static void ValidateSettings(this WebApplication app) =>
-        app.Services.GetRequiredService<IStartupValidator>().Validate();
+    public static Task ValidateSettings(this WebApplication app) =>
+        app.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(app.Lifetime.ApplicationStopping);
 
     public static void MapStudioProxy(this WebApplication app)
     {
