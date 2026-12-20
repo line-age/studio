@@ -613,7 +613,7 @@ def test_the_same_widget_asked_again_without_a_title_keeps_the_title_it_had(worl
     t["show"].func(**design, title="Pipe by state")
     said, again = t["show"].func(**design)
 
-    assert "already drawn as" in said and again == {}
+    assert "already drawn as" in said and again == {"repeat": True}
 
 
 def test_a_table_asked_again_in_its_own_default_columns_is_not_drawn_again(world):

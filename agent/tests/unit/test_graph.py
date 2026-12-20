@@ -698,3 +698,77 @@ def test_past_the_tool_limit_the_model_may_call_no_tool_so_it_answers(world):
     tools, choice = model._offered[-1]
     assert tools > 0 and choice == NO_TOOLS
     assert len(model._offered) <= agent_module.TOOL_CALLS + 1
+
+
+def _asks(world, calls_for):
+    """A model that makes the calls `calls_for(n)` gives on its n-th turn unless told it
+    may call no tool; then it answers. It keeps the tool choice of every turn."""
+    from langchain_core.messages import AIMessage
+    from langchain_core.outputs import ChatGeneration, ChatResult
+    from pydantic import PrivateAttr
+
+    from src.middleware.limits import NO_TOOLS
+    from tests.support import ScriptedModel
+
+    s01 = world["codes"]["s01"]
+
+    class Asks(ScriptedModel):
+        _offered: list[object] = PrivateAttr(default_factory=list)
+
+        def bind_tools(self, tools, **kwargs):
+            self._offered.append(kwargs.get("tool_choice"))
+            return self
+
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            n = len(self._offered)
+            calls = calls_for(n) if self._offered[-1] != NO_TOOLS else []
+            if calls:
+                tool_calls = [
+                    {"name": name, "args": args, "id": f"c{n}_{i}", "type": "tool_call"}
+                    for i, (name, args) in enumerate(calls)
+                ]
+                message = AIMessage(content="", tool_calls=tool_calls)
+            else:
+                message = AIMessage(content=json.dumps(unknown_owner(s01)))
+            return ChatResult(generations=[ChatGeneration(message=message)])
+
+    return Asks(messages=iter([]))
+
+
+def test_a_turn_of_only_repeats_is_followed_by_the_answer_with_no_tool(world):
+    """Live, the model read the attached section again after code had read it, up to
+    twelve times, and drew the same widget again up to four times. A turn whose every
+    call repeats one made this question adds nothing: the next call is the answer."""
+    from src.middleware.limits import NO_TOOLS
+
+    s01 = world["codes"]["s01"]
+    model = _asks(world, lambda n: [("read_feature", {"feature_id": s01})])
+
+    out, _ = ask(world, model, "Who owns it?", [s01])
+
+    assert out["answer"]["statements"][0]["kind"] == "unknown"
+    assert model._offered[1:] == [NO_TOOLS]
+
+
+def test_a_turn_with_one_new_call_is_not_cut_off(world):
+    from src.middleware.limits import NO_TOOLS
+
+    s01, s02 = world["codes"]["s01"], world["codes"]["s02"]
+    first = [("read_feature", {"feature_id": s01}), ("read_feature", {"feature_id": s02})]
+    model = _asks(world, lambda n: first if n == 1 else [])
+
+    ask(world, model, "Who owns it?", [s01])
+
+    assert NO_TOOLS not in model._offered
+
+
+def test_the_same_widget_drawn_again_ends_the_turn_with_the_answer(world):
+    from src.middleware.limits import NO_TOOLS
+
+    s01 = world["codes"]["s01"]
+    draw = [("show", {"data": "network", "show_as": ["bars"], "group_by": "owner"})]
+    model = _asks(world, lambda n: draw)
+
+    ask(world, model, "Who owns it?", [s01])
+
+    assert model._offered[:3] == [None, None, NO_TOOLS]

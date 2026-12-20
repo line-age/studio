@@ -8,7 +8,7 @@ from langchain_core.tools import tool
 
 from src.answer.render import feature_name
 from src.clients.store_client import StoreError
-from src.config import FULL_VIEWS
+from src.config import FULL_VIEWS, REPEAT
 from src.json_types import Json
 from src.tools.question import DataSet, QuestionContext
 from src.tools.views import feature_view, not_found, with_merged
@@ -24,7 +24,7 @@ def read_feature(feature_id: str, runtime: ToolRuntime[QuestionContext, Any]) ->
     question = runtime.context
     if feature_id in question.features_read:
         note = f"You already read {feature_id} for this question. Use that result."
-        return note, {}
+        return note, {REPEAT: True}
     store = question.store
     try:
         feature = store.feature(feature_id)
