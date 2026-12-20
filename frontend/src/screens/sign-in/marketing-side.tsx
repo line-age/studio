@@ -1,6 +1,6 @@
-import { AgentHeader } from "@/components/agent-header"
 import { AppMark } from "@/components/app-mark"
-import { WaitingRow } from "@/components/waiting-row"
+import { Icon } from "@/components/icons/icon"
+import { Button } from "@/components/ui/button"
 import { YourMessage } from "@/components/your-message"
 
 import basemap from "./assets/basemap.svg"
@@ -11,10 +11,10 @@ import { PersonCursor } from "./person-cursor"
  * a headline, one line under it, and Studio at work on an invented map: one
  * line with a section of it selected, the Agent finding an owner, and two
  * invented people's pointers hovering over it. Everything on it is invented;
- * the Agent is drawn with the app's own parts (AgentHeader, YourMessage,
- * WaitingRow) and a small copy of the search card. Nothing in it can be
- * pressed or reached (`inert`), so the picture is hidden from assistive
- * technology and only the words are read. The basemap is our own drawing,
+ * the Agent is drawn with the app's own parts (YourMessage),
+ * with small copies of the search card and the map's SelectionBar. Nothing
+ * in it can be pressed or reached (`inert`), so the picture is hidden from
+ * assistive technology and only the words are read. The basemap is our own drawing,
  * so it owes no map credit. Hidden on narrow screens. The headline and its
  * line are a first wording (Plan `32:747`).
  */
@@ -36,7 +36,7 @@ function SearchAtWork() {
     <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-background px-2.5 py-2">
       <div className="flex items-center gap-2">
         <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-agent-working-subtle text-agent-working">
-          <AppMark state="searching" fit="icon" className="size-4" />
+          <AppMark state="thinking" fit="icon" className="size-4" />
         </span>
         <span className="min-w-0 flex-1 truncate type-body-strong text-strong-foreground">
           Finding a source: Owner
@@ -49,7 +49,7 @@ function SearchAtWork() {
         <span className="type-label-strong text-strong-foreground">
           Pell Creek to Orrin
         </span>
-        <span className="text-muted-foreground">1947 to 1953 · 3 towns</span>
+        <span className="text-muted-foreground">1947 to 1953</span>
       </p>
       <div className="flex gap-2">
         <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2 border-agent-working">
@@ -62,14 +62,11 @@ function SearchAtWork() {
             </span>
             <span className="flex-1" />
             <span className="text-muted-foreground tabular-nums">
-              passage 3 of 12
+              3 of 12
             </span>
           </span>
-          <span className="type-label text-muted-foreground">
-            Read a trade journal, 1953
-          </span>
           <span className="type-label text-agent-working">
-            Checking a passage that names Adair Gas Co.
+            Checking a passage on Adair Gas Co.
           </span>
         </div>
       </div>
@@ -80,26 +77,27 @@ function SearchAtWork() {
   )
 }
 
+/** The map's SelectionBar as the app draws it, for the one selected section. */
+function AskBar() {
+  return (
+    <div className="absolute top-3 left-98 flex -translate-x-1/2 items-center gap-2 rounded-xl border bg-background py-1 pr-1.5 pl-3 whitespace-nowrap shadow-float">
+      <span className="type-label-strong text-strong-foreground">
+        1 section selected
+      </span>
+      <Button size="sm">
+        <Icon name="ask" />
+        Ask
+      </Button>
+    </div>
+  )
+}
+
 function AgentAtWork() {
   return (
-    <div
-      inert
-      className="absolute top-120 left-6 flex w-88 flex-col overflow-hidden rounded-xl border border-border-subtle bg-card shadow-float"
-    >
-      <div className="border-b border-border-subtle">
-        <AgentHeader title="Who owned Pell Creek to Orrin?" />
-      </div>
-      <div className="flex flex-col gap-2.5 px-3 pt-2 pb-3">
+    <div className="absolute bottom-6 left-6 flex w-72 flex-col overflow-hidden rounded-xl border border-border-subtle bg-card shadow-float">
+      <div className="flex flex-col gap-2.5 p-3">
         <YourMessage>Who owned this section in 1953?</YourMessage>
         <SearchAtWork />
-        <WaitingRow
-          title="Owner: Adair Gas Co."
-          detail="Trade journal, 1953 · p. 88 · how sure 0.85"
-          action="Propose"
-          onAction={() => {}}
-          refuse="Decline"
-          onRefuse={() => {}}
-        />
       </div>
     </div>
   )
@@ -122,7 +120,7 @@ export function MarketingSide() {
       <p className="absolute top-28 left-14 w-117.5 type-body text-off-foreground">
         Review traces, manage their facts and sources, and work with the Agent.
       </p>
-      <div aria-hidden="true">
+      <div aria-hidden="true" inert>
         <div className="absolute top-42.5 left-14 h-156 w-196 overflow-hidden rounded-xl shadow-float">
           <img
             src={basemap}
@@ -159,6 +157,7 @@ export function MarketingSide() {
           <span className="absolute bottom-2 left-135 type-micro whitespace-nowrap text-foreground">
             Invented map and sample data
           </span>
+          <AskBar />
         </div>
         <AgentAtWork />
         <PersonCursor name="Julia" tone="rose" x={370} y={372} />
