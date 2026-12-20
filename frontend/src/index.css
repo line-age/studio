@@ -156,6 +156,11 @@
     opacity: 0;
   }
 }
+@keyframes person-drift {
+  to {
+    offset-distance: 100%;
+  }
+}
 @keyframes load-bar-run {
   from {
     transform: translateX(-100%);

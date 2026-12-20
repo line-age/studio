@@ -24,7 +24,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The headline, the map with one section selected, its card and the Agent. */
+/** The headline, the map with one section selected, its card, the Agent and two people's pointers. */
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(
