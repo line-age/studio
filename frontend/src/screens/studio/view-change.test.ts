@@ -12,6 +12,7 @@ import {
   matchCompanies,
   holds,
   landing,
+  namesOf,
   planFilters,
   planSelect,
   saySelect,
@@ -501,6 +502,19 @@ describe("the Agent's filter rows", () => {
       typeof landing
     >[1]
     expect(landing({ rows: [theirs] }, state)).toEqual({ rows: [mine, theirs] })
+  })
+
+  it("names only the rows it set, never the person's own", () => {
+    const state = { scope: "all", rows: [mine] } as unknown as Parameters<
+      typeof landing
+    >[1]
+    const words = {
+      editionLabel: (id: string) => id,
+      tracerName: (id: string) => id,
+    }
+    const named = namesOf(landing({ rows: [theirs] }, state), state, words)
+    expect(named).toHaveLength(1)
+    expect(named[0]).toMatch(/Alder Gas/)
   })
 
   it("holds while its rows are there, beside the person's", () => {

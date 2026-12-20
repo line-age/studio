@@ -66,6 +66,39 @@ describe("bars, on any grouping", () => {
     expect(heads.join("|")).toMatch(/Voltage.*\|.*Lines/)
   })
 
+  it("reads every group in its table, past the bars a chart has room for", () => {
+    const rows = Array.from({ length: 12 }, (_, i) => ({
+      label: `${100 + i * 10} kV`,
+      value: 12 - i,
+    }))
+    draw([{ ...byVoltage, rows: [...rows, { label: null, value: 4 }] }], true)
+    // A header row, every group, and Unknown last.
+    const body = screen.getAllByRole("row").slice(1)
+    expect(
+      body.map((r) => within(r).getAllByRole("cell")[0].textContent)
+    ).toEqual(expect.arrayContaining(["100 kV", "210 kV", "Unknown"]))
+    expect(body[12]).toHaveTextContent("Unknown")
+  })
+
+  it("reads every edition of an area chart in its table", () => {
+    const points = Array.from({ length: 17 }, (_, i) => ({
+      at: String(1929 + i * 4),
+      values: { known: 100 + i },
+    }))
+    draw(
+      [
+        {
+          kind: "area",
+          unit: "km",
+          series: [{ key: "known", label: "Owner known", colour: "chart-1" }],
+          points,
+        },
+      ],
+      true
+    )
+    expect(screen.getByRole("cell", { name: "1993" })).toBeInTheDocument()
+  })
+
   it("heads the table with Group where no grouping was named", () => {
     draw([{ ...byVoltage, group: null }], true)
     expect(screen.getAllByRole("columnheader")[0]).toHaveTextContent("Group")

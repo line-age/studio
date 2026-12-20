@@ -12,4 +12,3 @@ src/styles/tokens.css
 
 # Studio's value rules, shared with the Agent; the two copies are kept byte for byte.
 src/data/attribute-rules.json
-src/test/frozen

@@ -1,7 +1,5 @@
 import type { BlockOf } from "@/data/agent/widget-spec"
 
-import { foldBars } from "./fold-bars"
-
 type ChartBlock = BlockOf<"bars"> | BlockOf<"area"> | BlockOf<"donut">
 
 const n = (v: number) => v.toLocaleString("en-GB")
@@ -28,7 +26,8 @@ function unitOf(total: string): string {
 /**
  * The numbers behind a chart, as the table block draws them (Figma
  * `119:31`): the same groups in the same order, Unknown last as its own row,
- * its name the Unknown word (a null cell).
+ * its name the Unknown word (a null cell). Bars a chart folds into "n others"
+ * are each a row here.
  * A chart is never the only way to read its numbers.
  */
 export function chartAsTable(block: ChartBlock): BlockOf<"table"> {
@@ -37,10 +36,12 @@ export function chartAsTable(block: ChartBlock): BlockOf<"table"> {
       return {
         kind: "table",
         columns: [heading(block.group ?? "Group"), heading(block.unit)],
-        rows: foldBars(block.rows).map((b) => [
-          b.unknown ? null : b.label,
-          n(b.value),
-        ]),
+        // Every group, not folded as the bars are: the table is where the
+        // groups a chart folds into "n others" are read.
+        rows: [
+          ...block.rows.filter((r) => r.label !== null),
+          ...block.rows.filter((r) => r.label === null),
+        ].map((r) => [r.label, n(r.value)]),
       }
     case "area":
       return {

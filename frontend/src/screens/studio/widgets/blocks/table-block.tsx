@@ -16,7 +16,8 @@ const TABLE_ROWS_SHOWN = 8
  * per value with Unknown as its word, then the summary line (how many
  * groups, how many are Unknown, the sums of lengths and counts). Up to four
  * columns and eight rows; over eight, or when more were found than sent, it
- * ends in "Show all", which opens Studio's table.
+ * ends in "Show all", which opens Studio's table. A chart's numbers (`groups`)
+ * are shown whole, every row, as the chart shows them.
  *
  * A row whose sections the tool sent (`canPick`, by its first cell; Unknown
  * by its word) is picked as a bar is: a click anywhere on it, or its name's
@@ -54,7 +55,8 @@ export function TableBlock({
   const keyOf = (row: readonly (string | null)[]) => row[0] ?? "Unknown"
   const pickable = (row: readonly (string | null)[]) =>
     onPick !== undefined && (canPick?.(keyOf(row)) ?? false)
-  const shown = block.rows.slice(0, TABLE_ROWS_SHOWN)
+  // A chart's numbers are read whole: the chart shows every one of them.
+  const shown = groups ? block.rows : block.rows.slice(0, TABLE_ROWS_SHOWN)
   const total = Math.max(block.total ?? 0, block.rows.length)
   const { types, sums } = tableSums(block.columns, shown, groups)
   return (
@@ -140,7 +142,7 @@ export function TableBlock({
           </tr>
         </tfoot>
       </table>
-      {total > TABLE_ROWS_SHOWN && onShowAll ? (
+      {!groups && total > TABLE_ROWS_SHOWN && onShowAll ? (
         <button
           type="button"
           onClick={onShowAll}
