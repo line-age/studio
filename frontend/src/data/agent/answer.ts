@@ -244,20 +244,27 @@ export type SearchOffer = z.infer<typeof searchOffer>
 const viewSetting = z.object({
   /** The part in the Agent's code's words. */
   words: z.string(),
-  /** Which filter says the same; none when Studio has no such filter. */
+  /**
+   * Which filter says the same; none when Studio has no such filter. An answer
+   * kept from before `size` named the network's own size fact: read as `size`.
+   */
   filter: z
-    .enum([
-      "state",
-      "first_shown",
-      "pipeline", // words: a key
-      "lacking",
-      "proposal_waiting",
-      "size",
-      "proposed_end",
-      "length",
-      "company",
-    ])
-    .nullable()
+    .preprocess(
+      (key) => (SIZE_FACTS.some((fact) => fact.key === key) ? "size" : key),
+      z
+        .enum([
+          "state",
+          "first_shown",
+          "pipeline", // words: a key
+          "lacking",
+          "proposal_waiting",
+          "size",
+          "proposed_end",
+          "length",
+          "company",
+        ])
+        .nullable()
+    )
     .optional(),
   value: z.string().nullable().optional(),
   low: z.number().nullable().optional(),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { acrossKm, mapViewWords } from "./map-view"
+import { acrossKm, mapViewOf, mapViewWords } from "./map-view"
 
 describe("the map view's words", () => {
   it("measures the map across its middle, narrower away from the equator", () => {
@@ -18,5 +18,28 @@ describe("the map view's words", () => {
     expect(mapViewWords(null, [-97, 35, -96, 36]).value).toBe(
       "This part of the map"
     )
+  })
+})
+
+describe("the map view sent with a question", () => {
+  it("keeps a view on the globe as it is", () => {
+    expect(mapViewOf([-97, 35, -96, 36], false, null)?.bounds).toEqual([
+      -97, 35, -96, 36,
+    ])
+  })
+
+  it("brings a view on a copy of the world back onto the globe", () => {
+    expect(mapViewOf([263, 35, 264, 36], false, null)?.bounds).toEqual([
+      -97, 35, -96, 36,
+    ])
+  })
+
+  it("cuts a view wider than the world, or past a pole, at the globe's edge", () => {
+    expect(mapViewOf([-250, -95, 140, 95], false, null)?.bounds).toEqual([
+      -180, -90, 180, 90,
+    ])
+    expect(mapViewOf([170, 10, 200, 20], false, null)?.bounds).toEqual([
+      170, 10, 180, 20,
+    ])
   })
 })

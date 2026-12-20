@@ -34,5 +34,18 @@ export function mapViewOf(
   place: string | null
 ): Looking["map_view"] {
   if (!view || off) return undefined
-  return { place, across_km: acrossKm(view), bounds: [...view] }
+  const bounds = onTheGlobe(view)
+  return { place, across_km: acrossKm(bounds), bounds }
+}
+
+/**
+ * The view as the Agent takes it, -180 to 180 and -90 to 90: a map panned onto
+ * a copy of the world is moved back by whole turns, and what still lies past
+ * the edge (zoomed out wider than the world, or across the date line) is cut.
+ */
+function onTheGlobe([west, south, east, north]: Bounds): Bounds {
+  const [s, n] = [Math.max(-90, south), Math.min(90, north)]
+  if (east - west >= 360) return [-180, s, 180, n]
+  const turns = Math.floor((west + 180) / 360)
+  return [west - turns * 360, s, Math.min(180, east - turns * 360), n]
 }
