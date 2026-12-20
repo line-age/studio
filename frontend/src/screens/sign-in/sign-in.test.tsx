@@ -48,7 +48,7 @@ describe("SessionGate", () => {
   it("shows only the sign-in page to a person signed out", async () => {
     gate({ kind: "signed-out" })
     expect(
-      await screen.findByRole("heading", { name: "Sign in to Lineage Studio" })
+      await screen.findByRole("heading", { name: "Lineage Studio" })
     ).toBeInTheDocument()
     expect(screen.queryByText("The Studio screen")).not.toBeInTheDocument()
   })
@@ -104,9 +104,6 @@ describe("SignInScreen", () => {
     const go = vi.fn()
     render(<SignInScreen session={{ kind: "signed-out" }} go={go} />)
     expect(buttons()).toEqual(["Continue with GitHub"])
-    expect(
-      screen.getByText(/Only members of the team can open Studio\./)
-    ).toBeInTheDocument()
     await userEvent.click(
       screen.getByRole("button", { name: "Continue with GitHub" })
     )
@@ -143,7 +140,7 @@ describe("SignInScreen", () => {
       />
     )
     expect(
-      screen.getByRole("heading", { name: "Sign in to Lineage Studio" })
+      screen.getByRole("heading", { name: "Lineage Studio" })
     ).toBeInTheDocument()
     expect(
       screen.getByText("ada-example is not in a team that can open Studio.")

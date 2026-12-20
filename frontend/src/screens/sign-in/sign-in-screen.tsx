@@ -21,9 +21,7 @@ import { SignInMessage } from "./sign-in-message"
  * asks for the password; Studio never sees it.
  */
 
-const HEADING = "Sign in to Lineage Studio"
-const DESCRIPTION =
-  "Review traced pipelines, attach cited facts and decide on what the Agent proposes." // words: shown before any network is chosen
+const HEADING = "Lineage Studio"
 
 /** The press that leaves for GitHub: dark, with GitHub's mark. */
 const DARK =
@@ -60,12 +58,12 @@ export function SignInScreen({
   }
   return (
     <main className="flex h-window min-h-0 bg-background">
-      <div className="flex min-w-0 flex-col justify-between overflow-y-auto px-20 py-10 max-lg:flex-1 max-sm:px-6 lg:w-130 lg:shrink-0">
-        <p className="flex items-center gap-2 type-title text-strong-foreground">
-          <AppMarkTile size="default" />
-          Lineage Studio
-        </p>
-        <SignInCard heading={HEADING} description={DESCRIPTION}>
+      <div className="flex min-w-0 flex-col overflow-y-auto px-20 py-10 max-lg:flex-1 max-sm:px-6 lg:w-130 lg:shrink-0">
+        <SignInCard
+          className="my-auto"
+          mark={<AppMarkTile size="default" />}
+          heading={HEADING}
+        >
           {signing ? (
             <Signing />
           ) : session.kind === "not-in-team" ? (
@@ -100,20 +98,14 @@ export function SignInScreen({
               </Button>
             </>
           ) : (
-            <>
-              <Button
-                size="lg"
-                className={`${DARK} self-start`}
-                onClick={() => signIn()}
-              >
-                <GitHubMark />
-                Continue with GitHub
-              </Button>
-              <p className="type-label text-muted-foreground">
-                Only members of the team can open Studio. Nothing of the network
-                shows before you are in.
-              </p>
-            </>
+            <Button
+              size="lg"
+              className={`${DARK} self-start`}
+              onClick={() => signIn()}
+            >
+              <GitHubMark />
+              Continue with GitHub
+            </Button>
           )}
         </SignInCard>
         <DevelopedBy />
