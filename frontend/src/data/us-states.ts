@@ -34,15 +34,9 @@ export function loadStateOutlines(): Promise<void> {
   loading ??= Promise.all([
     import("us-atlas/states-10m.json"),
     import("topojson-client"),
-  ]).then(
-    ([states, topojson]) => {
-      cache = outlinesOf(states.default, topojson.feature)
-    },
-    (error: unknown) => {
-      loading = undefined
-      throw error
-    }
-  )
+  ]).then(([states, topojson]) => {
+    cache = outlinesOf(states.default, topojson.feature)
+  })
   return loading
 }
 
