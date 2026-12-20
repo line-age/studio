@@ -24,6 +24,12 @@ server {
     try_files $uri =404;
   }
 
+  location = /config.json {
+    default_type application/json;
+    add_header Cache-Control "no-store";
+    return 200 '{"mapboxToken":"${STUDIO_MAPBOX_TOKEN}","storeNetwork":"${STUDIO_STORE_NETWORK}"}';
+  }
+
   # No /store or /agent here: on store's data the gate sits in front of this
   # container and answers them, adding the signed-in person's token. This
   # image never adds a token of its own.

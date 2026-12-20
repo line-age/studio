@@ -3,10 +3,11 @@
  * its own, since together they are larger than the rest of Studio.
  */
 
+import { setting } from "@/data/settings"
+
 /** The public Mapbox token, or null when none is set: then no map is drawn. */
 export function mapboxToken(): string | null {
-  const token: unknown = import.meta.env.VITE_MAPBOX_TOKEN
-  return typeof token === "string" && token.length > 0 ? token : null
+  return setting("VITE_MAPBOX_TOKEN") || null
 }
 
 /** The screen's map, fetched once however often it is asked for. */

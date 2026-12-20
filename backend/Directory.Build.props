@@ -1,0 +1,10 @@
+<Project>
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <WarningsAsErrors>Nullable, CS8509</WarningsAsErrors>
+        <NoWarn>CS8524</NoWarn>
+    </PropertyGroup>
+</Project>

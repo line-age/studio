@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import type { DataSource } from "./load-network"
+import { setting } from "./settings"
 
 /*
  * Who is using Studio, and the one place that hears a sign-in end.
@@ -134,7 +135,7 @@ export async function loadSession(): Promise<Session> {
   // Locally a 401 also lands on the sign-in page, whose button leads to a
   // gate that is not there: store is not on the fake GitHub, or the proxy
   // sends no token. Studio does not open either way (R15).
-  const local = import.meta.env.VITE_AUTH === "local"
+  const local = setting("VITE_AUTH") === "local"
   let response: Response
   try {
     response = await fetch(local ? "/store/me" : "/auth/me", {

@@ -7,7 +7,8 @@ name: frontend
 #   frontend-storybook  Storybook builds on its own ("build in isolation"); the
 #                       build is kept as an artifact to download and open
 #   frontend-e2e        the user flows: the built app in a browser, on the sample
-#   frontend-image      the Docker image Studio runs from, in store mode
+#   frontend-image      the Docker image Studio runs from, in store mode; on main
+#                       published to ghcr.io/line-age/studio-frontend
 # All run on the invented sample only.
 #
 # No path filter: the frontend reads agent/contract and agent/data, so a change
@@ -108,14 +109,47 @@ jobs:
   image:
     name: frontend-image
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      # As compose.store.yaml builds it; nothing is pushed.
-      - run: >-
+      - name: The local build (compose.store.yaml) still builds
+        run: >-
           docker build
           --build-arg VITE_DATA_SOURCE=store
           --build-arg VITE_AUTH=local
-          --tag lineage-studio-frontend:ci .
+          --tag lineage-studio-frontend:local .
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/studio-frontend
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix=sha-
+          labels: |
+            org.opencontainers.image.description=Lineage Studio: the web app, reading store through the gate
+            org.opencontainers.image.licenses=MIT
+      - if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: frontend
+          build-args: |
+            VITE_DATA_SOURCE=store
+          platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          cache-from: type=gha,scope=studio-frontend
+          cache-to: type=gha,mode=max,scope=studio-frontend
