@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils"
 
 /**
  * The app mark on its blue tile (Figma AppMarkTile, `4:54`). It stands still
- * in the top bar and beside the app's name; on the sign-in page it grows
- * once while signing in.
+ * in the top bar and beside the app's name; on the sign-in page it breathes
+ * while signing in, until GitHub's page comes.
  */
 export function AppMarkTile({
   size = "sm",
@@ -13,8 +13,8 @@ export function AppMarkTile({
 }: {
   /** `sm` (22) in the top bar, `default` (24) on the sign-in page. */
   size?: "sm" | "default"
-  /** `grow` plays once, while signing in. */
-  state?: "still" | "grow"
+  /** `thinking` breathes until it is taken away, while signing in. */
+  state?: "still" | "thinking"
   className?: string
 }) {
   return (

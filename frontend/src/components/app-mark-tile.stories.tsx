@@ -27,7 +27,7 @@ export const TopBar: Story = {
 /** Beside the app's name on the sign-in page, 24. */
 export const SignIn: Story = { name: "Sign in", args: { size: "default" } }
 
-/** Signing in: the mark grows once. */
+/** Signing in: the mark breathes until GitHub's page comes. */
 export const Signing: Story = {
-  args: { size: "default", state: "grow" },
+  args: { size: "default", state: "thinking" },
 }

@@ -125,10 +125,10 @@ function Signing() {
         role="status"
         className="flex h-control-lg items-center gap-2.5 type-body-strong text-strong-foreground"
       >
-        <AppMarkTile size="default" state="grow" />
+        <AppMarkTile size="default" state="thinking" />
         Signing in..
       </p>
-      <LoadBar loading className="static h-0.5 bg-border-subtle" />
+      <LoadBar loading looping className="static h-0.5 bg-border-subtle" />
       <p className="type-label text-muted-foreground">
         Waiting for GitHub. This takes a few seconds.
       </p>

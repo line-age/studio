@@ -30,6 +30,16 @@ export const Loading: Story = {
   },
 }
 
+/** Looping: a stripe runs across again and again, for a wait with no end in sight. */
+export const Looping: Story = {
+  args: { looping: true },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("progressbar", { name: "Loading" })
+    ).toHaveAttribute("aria-valuetext", "Loading")
+  },
+}
+
 /** Loaded: it completes and fades away. */
 export const Loaded: Story = {
   args: { loading: false },

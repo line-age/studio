@@ -156,6 +156,14 @@
     opacity: 0;
   }
 }
+@keyframes load-bar-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .app-mark path {
