@@ -40,9 +40,6 @@ def read_context(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) ->
     question = runtime.context
     with question.lock:
         if section_id in question.contexts_read:
-            earlier = question.said.get(f"context:{section_id}")
-            if earlier is not None:
-                return earlier, {}
             return f"You already read the context of {section_id}. Use that result.", {}
         if len(question.contexts_read) >= CONTEXT_FOR:
             # Full context for a few sections; the rest are answered from their claims
@@ -66,8 +63,6 @@ def read_context(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) ->
     section = artifact["features"][0]
     kept = DataSet("sections", [section["id"]], feature_name(section), {section["id"]: section})
     content = json.dumps({**json.loads(content), "data": question.keep(kept)}, ensure_ascii=False)
-    with question.lock:
-        question.said[f"context:{section_id}"] = content
     return content, artifact
 
 
