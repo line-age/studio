@@ -25,6 +25,7 @@ dist-ssr
 
 # Local fixture files may hold real names. Never commit them.
 public/fixtures/local/
+public/fixtures/large/
 coverage/
 storybook-static/
 
