@@ -1,4 +1,4 @@
-import tightLine from "./assets/tight-line.svg"
+import { TightLineLogo } from "./tight-line-logo"
 
 /** Tight Line's own site, where the credit leads. */
 export const TIGHT_LINE_URL = "https://tightlinesoftware.com/"
@@ -18,7 +18,7 @@ export function DevelopedBy() {
         rel="noreferrer"
         className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <img src={tightLine} alt="Tight Line" className="h-4 w-auto" />
+        <TightLineLogo className="h-4 w-auto text-primary" />
         <span className="sr-only"> (opens in a new tab)</span>
       </a>
     </p>
