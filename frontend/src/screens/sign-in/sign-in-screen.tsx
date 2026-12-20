@@ -22,6 +22,7 @@ import { SignInMessage } from "./sign-in-message"
  */
 
 const HEADING = "Lineage Studio"
+const DESCRIPTION = "Sign in with your GitHub account to continue."
 
 /** The press that leaves for GitHub: dark, with GitHub's mark. */
 const DARK =
@@ -63,6 +64,7 @@ export function SignInScreen({
           className="my-auto"
           mark={<AppMarkTile size="default" />}
           heading={HEADING}
+          description={DESCRIPTION}
         >
           {signing ? (
             <Signing />

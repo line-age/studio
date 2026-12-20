@@ -14,6 +14,7 @@ const meta = {
   args: {
     mark: <AppMarkTile size="default" />,
     heading: "Lineage Studio",
+    description: "Sign in with your GitHub account to continue.",
     children: <Button size="lg">Continue with GitHub</Button>,
   },
 } satisfies Meta<typeof SignInCard>
@@ -21,7 +22,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** On the sign-in page: the app's mark and name, then the button. */
+/** On the sign-in page: the app's mark and name, a line, then the button. */
 export const OnThePage: Story = { name: "On the page" }
 
 /** With a refusal in its grey block. */

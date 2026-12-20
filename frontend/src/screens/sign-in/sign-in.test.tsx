@@ -104,6 +104,9 @@ describe("SignInScreen", () => {
     const go = vi.fn()
     render(<SignInScreen session={{ kind: "signed-out" }} go={go} />)
     expect(buttons()).toEqual(["Continue with GitHub"])
+    expect(
+      screen.getByText("Sign in with your GitHub account to continue.")
+    ).toBeInTheDocument()
     await userEvent.click(
       screen.getByRole("button", { name: "Continue with GitHub" })
     )
