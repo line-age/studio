@@ -1,22 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784 624" width="784" height="624">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1280" width="1920" height="1280">
   <!-- An invented plain basemap for the sign-in page: land, a few faint
-       roads, two lakes and one boundary. No map provider's data. -->
-  <rect width="784" height="624" fill="#f4f5f3"/>
+       roads, lakes and one boundary. No map provider's data. Large enough
+       to fill the dark half of a wide screen without scaling. -->
+  <rect width="1920" height="1280" fill="#f4f5f3"/>
   <g fill="#dfe6ec">
     <path d="M150 360c18-10 40-6 46 8s-8 30-28 30-34-28-18-38z"/>
     <path d="M610 250c14-6 30 0 32 12s-10 22-24 20-22-26-8-32z"/>
     <path d="M300 520c22-8 52-4 58 10s-16 26-40 24-38-26-18-34z"/>
+    <path d="M1040 180c20-8 46-2 50 14s-14 28-36 26-34-30-14-40z"/>
+    <path d="M1260 640c26-10 60-4 66 12s-18 32-46 30-44-30-20-42z"/>
+    <path d="M820 860c16-6 36 0 38 12s-12 24-28 22-24-26-10-34z"/>
+    <path d="M1580 360c18-8 42-2 46 12s-12 26-32 24-32-26-14-36z"/>
+    <path d="M1500 1040c24-10 56-4 60 12s-16 30-42 28-40-30-18-40z"/>
   </g>
   <g fill="none" stroke="#e4e6e3" stroke-width="2">
-    <path d="M0 300C120 290 240 330 380 320S640 270 784 280"/>
-    <path d="M120 0C130 140 100 280 140 420S170 560 160 624"/>
-    <path d="M520 0C510 120 560 240 540 380S500 540 520 624"/>
+    <path d="M0 300C120 290 240 330 380 320S640 270 784 280S1200 330 1500 300S1800 260 1920 280"/>
+    <path d="M120 0C130 140 100 280 140 420S170 560 160 624S130 900 150 1280"/>
+    <path d="M520 0C510 120 560 240 540 380S500 540 520 624S560 900 540 1280"/>
     <path d="M0 470C160 450 300 480 460 470S700 440 784 450"/>
+    <path d="M0 760C300 740 600 790 900 770S1500 720 1920 740"/>
+    <path d="M980 0C990 200 950 420 990 640S1020 1000 1000 1280"/>
+    <path d="M1420 0C1410 260 1460 520 1430 780S1400 1100 1420 1280"/>
+    <path d="M0 1080C400 1060 800 1110 1200 1090S1700 1050 1920 1070"/>
   </g>
   <g fill="none" stroke="#ebedea" stroke-width="1">
-    <path d="M0 210C200 230 420 190 784 200"/>
-    <path d="M330 0C340 200 300 400 320 624"/>
-    <path d="M660 0C650 180 690 420 670 624"/>
+    <path d="M0 210C200 230 420 190 784 200S1400 230 1920 210"/>
+    <path d="M330 0C340 200 300 400 320 624S340 1000 320 1280"/>
+    <path d="M660 0C650 180 690 420 670 624S640 1000 660 1280"/>
+    <path d="M1200 0C1210 300 1180 600 1210 900S1190 1150 1200 1280"/>
+    <path d="M1700 0C1690 300 1720 700 1700 1280"/>
+    <path d="M0 920C500 940 1000 900 1920 930"/>
   </g>
-  <path d="M0 168H784" fill="none" stroke="#c9cfd4" stroke-width="1" stroke-dasharray="4 3"/>
+  <path d="M0 168H1920" fill="none" stroke="#c9cfd4" stroke-width="1" stroke-dasharray="4 3"/>
 </svg>
