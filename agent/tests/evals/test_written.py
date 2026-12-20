@@ -680,3 +680,21 @@ def test_a_word_that_counts_the_steps_of_an_answer_is_not_a_name(opening):
         judged(f"First, it has no recorded owner. {opening}, no source gives its operator.", "s01")
         == []
     )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The owner is cited as Acme Gas Co.",
+        "The owner is dated as Acme Gas Co.",
+        "The owner is cited by the Example Gazette as Acme Gas Co.",
+    ],
+)
+def test_an_owner_said_after_cited_or_dated_is_still_checked(text):
+    assert any("owner" in p for p in judged(text, "s02"))
+
+
+def test_an_owner_a_widget_gives_for_other_sections_does_not_back_one_named_section():
+    widget = bars("sections", [("Example Pipe Line Co.", 2.0), ("Sample Gas Co.", 1.0)])
+    text = f"{name('s02')} is owned by Sample Gas Co."
+    assert any("owner" in p for p in judged(text, "s02", more=(widget,)))
