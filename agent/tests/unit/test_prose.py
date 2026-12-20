@@ -257,6 +257,11 @@ def test_a_word_that_counts_the_steps_of_an_answer_is_not_a_name(world, opening)
     assert not [p for p in problems if f"'{opening}'" in p]
 
 
+def test_very_opening_a_sentence_is_not_a_name(world):
+    _, problems = said(world, "It is drawn as a line. Very little is known of it.", "s02")
+    assert not [p for p in problems if "'Very'" in p]
+
+
 def test_a_name_after_a_word_that_counts_the_steps_is_still_checked(world):
     _, problems = said(world, "Second, Standard Oil owns it.", "s02")
     assert any("'Standard'" in p for p in problems)

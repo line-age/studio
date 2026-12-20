@@ -55,6 +55,7 @@ _COMMON = frozenset(
         "next",
         "second",
         "third",
+        "very",
         "a",
         "an",
         "and",
