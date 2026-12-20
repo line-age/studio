@@ -588,3 +588,51 @@ def test_a_timeline_of_a_fact_only_proposed_says_one_waits_for_review(world):
         group_by="owner",
     )
     assert widget is None and "one value waits for review in Details" in said
+
+
+# Drawn once -----------------------------------------------------------------------------
+
+
+def test_the_same_widget_asked_for_again_is_not_drawn_again(world):
+    _, t = tools(world)
+    design = {"data": "network", "show_as": ["table"], "group_by": "state", "measure": "km"}
+    _, first = t["show"].func(**design, title="Pipe by state")
+    said, again = t["show"].func(**design, title="Kilometres of pipe in each state")
+
+    [(handle, widget)] = first["widgets"].items()
+    assert f"already drawn as {handle}" in said
+    assert "worked_out" not in again
+    [(same, retitled)] = again["widgets"].items()
+    assert same == handle and retitled["id"] == widget["id"]
+    assert retitled["title"] == "Kilometres of pipe in each state"
+
+
+def test_the_same_widget_asked_again_without_a_title_keeps_the_title_it_had(world):
+    _, t = tools(world)
+    design = {"data": "network", "show_as": ["table"], "group_by": "state"}
+    t["show"].func(**design, title="Pipe by state")
+    said, again = t["show"].func(**design)
+
+    assert "already drawn as" in said and again == {}
+
+
+def test_a_table_asked_again_in_its_own_default_columns_is_not_drawn_again(world):
+    _, t = tools(world)
+    t["find_sections"].func(lacking="owner")
+    _, first = t["show"].func(data="D1", show_as=["table"])
+    [(handle, widget)] = first["widgets"].items()
+    columns = [
+        c.lower().replace("first shown", "edition") for c in widget["blocks"][0]["columns"][1:]
+    ]
+    said, again = t["show"].func(data="D1", show_as=["table"], columns=columns, title="Unowned")
+
+    assert f"already drawn as {handle}" in said
+    assert list(again["widgets"]) == [handle] and "worked_out" not in again
+
+
+def test_a_different_widget_of_the_same_set_is_still_drawn(world):
+    _, t = tools(world)
+    t["show"].func(data="network", show_as=["table"], group_by="state")
+    _, second = t["show"].func(data="network", show_as=["bars"], group_by="state")
+
+    assert len(second["widgets"]) == 1
