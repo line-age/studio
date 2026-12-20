@@ -67,6 +67,20 @@ def sections_together(
     return json.dumps(view, ensure_ascii=False), artifact
 
 
+def _pipelines_known(question: QuestionContext) -> str:
+    known: dict[str, None] = {}
+    for kept in question.data.values():
+        for feature in kept.features.values():
+            if feature.get("kind") == "line":
+                known[feature["id"]] = None
+            for link in objects_in(feature, "links"):
+                if link.get("relation") == "part_of" and link.get("status") == "confirmed":
+                    known[link["to_feature_id"]] = None
+    if not known:
+        return "No pipeline was read for this question: find one with find_pipelines first."
+    return "The pipelines this question read: " + ", ".join(known) + "."
+
+
 @tool(response_format="content_and_artifact")
 def pipeline_sections(
     pipeline_id: str, runtime: ToolRuntime[QuestionContext, Any]
@@ -85,7 +99,8 @@ def pipeline_sections(
         line = store.feature(pipeline_id)
     except StoreError as error:
         if error.kind in ("not_found", "bad_request"):
-            return not_found(pipeline_id)
+            said, artifact = not_found(pipeline_id)
+            return said + " " + _pipelines_known(runtime.context), artifact
         raise
     if line.get("kind") != "line":
         return "Only a pipeline has sections.", {}
