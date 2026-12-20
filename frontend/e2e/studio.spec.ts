@@ -19,11 +19,13 @@ const table = (page: Page) => page.getByRole("region", { name: "Table" })
 const sectionRows = (page: Page) =>
   table(page).locator("tbody tr[aria-selected]")
 
-test("Studio opens with the Agent and the list; the table and Details closed", async ({
+test("Studio opens with the list alone; the Agent, the table and Details closed", async ({
   page,
 }) => {
   await page.goto("/")
-  await expect(page.getByRole("complementary", { name: "Agent" })).toBeVisible()
+  await expect(page.getByRole("complementary", { name: "Agent" })).toHaveCount(
+    0
+  )
   await expect(page.getByRole("navigation", { name: "Network" })).toBeVisible()
   await expect(table(page)).toHaveCount(0)
   await expect(
