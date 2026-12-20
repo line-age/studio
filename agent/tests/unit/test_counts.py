@@ -163,7 +163,7 @@ def test_a_store_that_lists_no_values_is_said_as_that(world):
     assert artifact == {} and "cannot be found by a fact's value" in content
 
 
-def test_known_groups_are_ordered_by_the_measure_shown(monkeypatch):
+def test_known_groups_are_ordered_by_the_measure_shown():
     # Two short sections of one owner, one long section of another: by sections the
     # first leads, by length the second. Unknown stays last either way.
     def section(sid: str, degrees: float) -> network.Found:
@@ -174,13 +174,14 @@ def test_known_groups_are_ordered_by_the_measure_shown(monkeypatch):
     owner = {"a": "Alder", "b": "Alder", "c": "Birch", "d": None}
     # About 11 km each for Alder, 550 km for Birch.
     sections = [section("a", 0.1), section("b", 0.1), section("c", 5), section("d", 9)]
-    monkeypatch.setattr(
-        widget_build, "values_of", lambda s, key, lines: [owner[s.id]] if owner[s.id] else []
-    )
 
-    by_count = [g.label for g in widget_build.by_fact(sections, "owner", {}, "sections")]
-    by_km = [g.label for g in widget_build.by_fact(sections, "owner", {}, "km")]
-    by_mi = [g.label for g in widget_build.by_fact(sections, "owner", {}, "mi")]
+    def by(measure: widget_build.Measure) -> list[str | None]:
+        groups: dict[str | None, widget_build.Group] = {}
+        for s in sections:
+            groups.setdefault(owner[s.id], widget_build.Group(owner[s.id])).sections.append(s)
+        return [g.label for g in widget_build.ordered(groups, measure)]
+
+    by_count, by_km, by_mi = by("sections"), by("km"), by("mi")
     assert by_count == ["Alder", "Birch", None]
     assert by_km == by_mi == ["Birch", "Alder", None]
 

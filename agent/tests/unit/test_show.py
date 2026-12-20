@@ -166,6 +166,16 @@ def test_a_donut_of_how_far_a_fact_is_known(world):
     assert donut["total"] == "20 sections" and widget["title"] == "How far the owner is known"
 
 
+@pytest.mark.parametrize("show_as", [["donut"], ["bars"]])
+def test_how_far_a_fact_is_known_keeps_its_three_parts_whatever_top_is_given(world, show_as):
+    # Cited, only proposed and Unknown are the whole of it: never folded into Others.
+    _, widget, _, _ = shown(world, data="network", show_as=show_as, group_by="known:owner", top=1)
+
+    [block] = widget["blocks"]
+    labels = [p["label"] for p in block.get("parts", block.get("rows", []))]
+    assert "Others" not in labels and "Cited" in labels
+
+
 def test_an_area_over_editions_keeps_top_bands_then_others_and_unknown(world):
     _, widget, _, _ = shown(
         world, data="network", show_as=["area"], group_by="owner", top=2, measure="km"

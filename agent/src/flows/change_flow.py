@@ -160,6 +160,9 @@ _CHANGE_LIKE = re.compile(
     r"\b(?:add|move|put|take|remove|drop|rename|set)\b[^.?!]*\b(?:pipe)?line\b|\bset\s+(?:the|their|its)\b",
     re.IGNORECASE,
 )
+_OF_THE_SELECTION = re.compile(
+    r"\b(?:from|to|into|out of)\s+(?:my|the|this)\s+selection\b", re.IGNORECASE
+)
 _ABBREVIATION = re.compile(r"\b(?:co|inc|corp|ltd|bros|jr|sr|st|no)\.$", re.IGNORECASE)
 # Politeness after the value: "12 in, please", "Example Co. please", "16 in thanks".
 _POLITE = re.compile(r"[,\s]+(?:please|thanks|thank\s+you|cheers)[.!]*$", re.IGNORECASE)
@@ -247,6 +250,8 @@ def asks_to_decide(words: str) -> bool:
 def sounds_like_a_change(words: str) -> bool:
     """Words that ask for a change code could not read: they get a fixed line."""
     words = _IN_NO_PIPELINE.sub("", words)
+    if _OF_THE_SELECTION.search(words):
+        return False  # a selection command, for the model and find_sections' `then`
     return not _ASKING.search(words) and bool(_CHANGE_LIKE.search(words))
 
 

@@ -1280,6 +1280,13 @@ def test_the_model_is_told_to_say_then_and_that_a_question_has_none():
         ("include those in Oklahoma", {"state": "Oklahoma"}, "add"),
         ("remove these from the selection", {"state": "Oklahoma"}, "drop"),
         ("take away those in no pipeline", {"in_pipeline": False}, "drop"),
+        ("remove the Alder pipeline from my selection", {"in_pipeline": True}, "drop"),
+        ("add the Alder pipeline to the selection", {"in_pipeline": True}, "add"),
+        (
+            "drop the sections of the Alder pipeline from the selection",
+            {"in_pipeline": True},
+            "drop",
+        ),
     ],
 )
 def test_words_about_the_selection_are_never_read_as_a_change_to_a_pipeline(
@@ -1324,3 +1331,43 @@ def test_where_the_map_is_is_read_from_beside_the_question():
     view = question_of(message).view
     assert view is not None and view.map_view is not None
     assert view.map_view.place == "Tulsa"
+
+
+def test_a_map_view_off_the_globe_is_left_out_and_the_question_still_read():
+    from langchain_core.messages import HumanMessage
+
+    from src.agent.question import question_of
+
+    message = HumanMessage(
+        content="what is here?",
+        additional_kwargs={
+            "question": {
+                "words": "what is here?",
+                "about": [],
+                "network": "gas",
+                "view": {"selected": 0, "filters": []},
+            },
+            "map_view": {"place": None, "across_km": 9000, "bounds": [-250, 10, 40, 70]},
+        },
+    )
+    question = question_of(message)
+    assert question.words == "what is here?"
+    assert question.view is not None and question.view.map_view is None
+
+
+def test_a_told_set_found_beside_a_question_set_in_one_step_is_still_made(world):
+    # The loop ends when any set is told (told_ends_the_loop), so the change is built
+    # from the told one, not from the last set found.
+    model = scripted(
+        [
+            ("find_sections", {"then": "select", "state": "Oklahoma"}),
+            ("find_sections", {"in_pipeline": False}),
+        ],
+        WORKED_OUT,
+    )
+
+    answer, _, _ = ask(world, model, "select the sections in Oklahoma")
+
+    view = answer.statements[0].view
+    assert answer.statements[0].kind == "view_change" and view.select == "replace"
+    assert view.section_ids == in_oklahoma(world)

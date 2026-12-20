@@ -553,13 +553,17 @@ _TOLD: dict[str, Kind] = {
 }
 
 
-def told_by(artifacts: list[Json]) -> Intent | None:
-    """What the person told the screen to do with the set the last find_sections
-    found, as the model read it from their words (its `then`); None for a question."""
-    made = next((a for a in reversed(artifacts) if a.get("found")), None)
-    then = made.get("then") if made is not None else None
-    kind = _TOLD.get(then) if isinstance(then, str) else None
-    return Intent(kind) if kind is not None else None
+def told_by(artifacts: list[Json]) -> tuple[Intent, Json] | None:
+    """What the person told the screen to do, as the model read it from their words
+    (find_sections' `then`), with that call's artifact: the last told call, as
+    told_ends_the_loop reads it, even when a question's call ran beside it. None when
+    no call was told."""
+    for made in reversed(artifacts):
+        then, found = made.get("then"), made.get("found")
+        kind = _TOLD.get(then) if isinstance(then, str) else None
+        if kind is not None and found:
+            return Intent(kind), made
+    return None
 
 
 def filters_set(artifacts: list[Json]) -> Statement | None:

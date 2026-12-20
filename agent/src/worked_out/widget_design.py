@@ -49,7 +49,6 @@ OTHERS = "Others"
 NO_PIPELINE = "In no pipeline"
 # Labels code gives its own groups: a value that reads the same is quoted.
 RESERVED = frozenset({UNKNOWN, OTHERS, NO_PIPELINE})
-# How a fact's state reads on a donut's part and in its sets.
 # The tile's icon, by the first block: a chart is a count, a table or facts read store,
 # a timeline is a history. Never a key of its own.
 TOOL_OF: dict[As, ToolKey] = {
@@ -61,6 +60,7 @@ TOOL_OF: dict[As, ToolKey] = {
     "timeline": "history",
     "legend": "store",
 }
+# How a fact's state reads on a donut's part and in its sets.
 KNOWN_WORDS = {"cited": "Cited", "proposed": "Only proposed", None: UNKNOWN}
 KNOWN_STATE: dict[str | None, PartState] = {
     "cited": "cited",
@@ -233,10 +233,11 @@ def _group(rows: list[Row], key: str, measure: Measure, sort: str) -> list[Group
     return draw.ordered(groups, measure)
 
 
-def _top(groups: list[Group], top: int | None) -> list[Group]:
-    """The `top` largest known groups, the rest as Others, and Unknown last."""
+def _top(groups: list[Group], top: int | None, key: str) -> list[Group]:
+    """The `top` largest known groups, the rest as Others, and Unknown last. How far a
+    fact is known (cited, only proposed, Unknown) is never folded: it is the whole."""
     known = [g for g in groups if g.label is not None]
-    if top is None or len(known) <= top:
+    if top is None or len(known) <= top or key.startswith(KNOWN):
         return groups
     rest = Group(OTHERS, [s for g in known[top:] for s in g.sections])
     return [*known[:top], rest, *[g for g in groups if g.label is None]]
@@ -347,7 +348,7 @@ def _foot(rows: list[Row], design: Design) -> tuple[list[WidgetAction], dict[str
         return [], {}
     if key is None:
         return draw.select(Group(None, list[draw.Item](rows)))
-    groups = _top(_group(rows, key, design.measure, design.sort), design.top)
+    groups = _top(_group(rows, key, design.measure, design.sort), design.top, key)
     if key.startswith(KNOWN):
         return draw.select(next((g for g in groups if g.label is None), None))
     known = [g for g in groups if g.label is not None and g.label != OTHERS]
@@ -387,7 +388,7 @@ def _block(
     if kind_of in ("facts", "timeline") and len(rows) != 1:
         return f"{kind_of} is for one thing; {about} are {len(rows)}: that is a table."
     if kind_of == "bars" and key is not None:
-        groups = _top(_group(rows, key, measure, design.sort), design.top)
+        groups = _top(_group(rows, key, measure, design.sort), design.top, key)
         label = _label(key)
         upright = key == EDITION or draw.upright(groups)
         block = draw.bars(
@@ -404,7 +405,7 @@ def _block(
             {label(g): g.ids for g in groups},
         )
     if kind_of == "donut" and key is not None:
-        groups = _top(_group(rows, key, measure, design.sort), design.top)
+        groups = _top(_group(rows, key, measure, design.sort), design.top, key)
         low, high = DONUT_PARTS
         if not low <= len(groups) <= high:
             return (
@@ -528,7 +529,7 @@ def _table(
             "To list each one with its columns, leave group_by out."
         )
     if key is not None:
-        groups = _top(_group(rows, key, measure, design.sort), design.top)
+        groups = _top(_group(rows, key, measure, design.sort), design.top, key)
         label = _label(key)
         columns = [_word(key).capitalize(), unit.capitalize()]
         if kind == "sections":
