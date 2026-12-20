@@ -37,6 +37,8 @@ RUN if [ "$VITE_AUTH" = "local" ]; then cp nginx.local.conf.template nginx.conf.
 FROM nginxinc/nginx-unprivileged:stable-alpine
 # Where /store is passed on to, read when the container starts.
 ENV STORE_URL=http://api:8000
+ENV STUDIO_MAPBOX_TOKEN="" \
+    STUDIO_STORE_NETWORK=""
 COPY --from=build /app/nginx.conf.chosen /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080

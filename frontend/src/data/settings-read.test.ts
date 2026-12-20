@@ -22,7 +22,7 @@ function sectionsAsked(): string[] {
   return asked
 }
 
-describe("Studio's settings, as built", () => {
+describe("how Studio reads its settings", () => {
   it.each([
     ["store", "store"],
     ["", "fixture"],
