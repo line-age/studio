@@ -6,17 +6,17 @@ const TONE = {
 } as const
 
 /**
- * An invented person's pointer and name, resting on the sign-in page's
- * picture and now and then drifting a little way along `path` and back, as a
- * hand on a mouse does. Decoration only: hidden from
+ * An invented person's pointer and name, hovering a few pixels about one spot
+ * on the sign-in page's picture, as a hand resting on a mouse does. Decoration only: hidden from
  * assistive technology, takes no pointer, and stands at the path's start
  * under reduced motion.
  */
 export function PersonCursor({
   name,
   tone,
-  path,
-  seconds,
+  x,
+  y,
+  seconds = 7,
   delay = 0,
   className,
 }: {
@@ -24,11 +24,12 @@ export function PersonCursor({
   name: string
   /** One of the two presence colours, which mean nothing else in Studio. */
   tone: keyof typeof TONE
-  /** A short SVG path, in the picture's pixels: the pointer rests at points along it and drifts between them. */
-  path: string
-  /** How long one round of rests and drifts takes. */
-  seconds: number
-  /** How far into its drift the pointer starts, in seconds, so two never move in step. */
+  /** Where the pointer's tip rests, in the picture's pixels. */
+  x: number
+  y: number
+  /** How long one round of the hover takes. */
+  seconds?: number
+  /** How far into its hover the pointer starts, in seconds, so two never move in step. */
   delay?: number
   className?: string
 }) {
@@ -36,13 +37,12 @@ export function PersonCursor({
     <div
       aria-hidden="true"
       className={cn(
-        "pointer-events-none absolute top-0 left-0 animate-[person-wander_ease-in-out_infinite] motion-reduce:animate-none",
+        "pointer-events-none absolute animate-[person-hover_ease-in-out_infinite] motion-reduce:animate-none",
         className
       )}
       style={{
-        offsetPath: `path("${path}")`,
-        offsetRotate: "0deg",
-        offsetAnchor: "3px 3px",
+        left: x - 3,
+        top: y - 3,
         animationDuration: `${seconds}s`,
         animationDelay: `${-delay}s`,
       }}

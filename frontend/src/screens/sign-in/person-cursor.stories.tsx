@@ -4,13 +4,13 @@ import { expect } from "storybook/test"
 import { PersonCursor } from "./person-cursor"
 
 /**
- * An invented person's pointer on the sign-in page's picture, resting and now
- * and then drifting a little way along its path. Hidden from assistive technology.
+ * An invented person's pointer on the sign-in page's picture, hovering a few
+ * pixels about one spot. Hidden from assistive technology.
  */
 const meta = {
   title: "Sign in/PersonCursor",
   component: PersonCursor,
-  args: { path: "M80 50 C110 40 150 60 170 80", seconds: 20 },
+  args: { x: 120, y: 60 },
   decorators: [
     (Story) => (
       <div className="relative h-40 w-80 bg-muted">

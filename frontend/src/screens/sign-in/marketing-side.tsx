@@ -8,8 +8,8 @@ import { PersonCursor } from "./person-cursor"
  * The dark half of the sign-in page (Figma "A2. Marketing view", `28:2337`):
  * a headline, one line under it, and Studio at work on an invented map: one
  * line with a section of it selected, that section's card, the Agent
- * finding an owner, and two invented people's pointers resting and drifting a little over it. Everything on it is invented and drawn from the
- * library's look (SectionCard `6:204`, YourMessage `8:790`, WorkingLine
+ * finding an owner, and two invented people's pointers hovering over it.
+ * Everything on it is invented and drawn from the library's look (SectionCard `6:204`, YourMessage `8:790`, WorkingLine
  * `8:902`, WaitingRow `8:892`); nothing in it can be pressed, so the picture
  * is hidden from assistive technology and only the words are read. The
  * basemap is our own drawing, so it owes no map credit. Hidden on narrow
@@ -182,18 +182,14 @@ export function MarketingSide() {
         </div>
         <SectionCard />
         <AgentAtWork />
-        <PersonCursor
-          name="Julia"
-          tone="rose"
-          seconds={22}
-          path="M345 360C362 352 380 362 392 380C400 394 396 410 384 418"
-        />
+        <PersonCursor name="Julia" tone="rose" x={370} y={372} />
         <PersonCursor
           name="Jacob"
           tone="teal"
-          seconds={26}
-          delay={9}
-          path="M468 700C488 712 512 716 536 708C548 703 556 694 560 684"
+          x={520}
+          y={706}
+          seconds={8}
+          delay={3}
         />
       </div>
     </section>
