@@ -261,6 +261,10 @@
   zoom: calc(1 / var(--ui-scale));
 }
 
+.popup-layer .popup-layer {
+  zoom: 1;
+}
+
 @utility popup-zoom {
   zoom: var(--ui-scale);
   --popup-available-height: calc(var(--available-height) / var(--ui-scale));

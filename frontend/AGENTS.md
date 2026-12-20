@@ -55,7 +55,9 @@
 >   A popup's Portal is `popup-layer` and its Popup `popup-zoom`: Base UI places popups
 >   in the window's own pixels, so the layer takes the zoom off and the popup puts it
 >   back; inside, read `--popup-available-height`, `--popup-available-width` and
->   `--popup-anchor-width`, never Base UI's own. A new popup wrapper does the same.
+>   `--popup-anchor-width`, never Base UI's own. A new popup wrapper does the same
+>   A popup opened from inside another (the fact menu in the table's Filter) has its
+>   layer inside the first one's, so a nested layer takes nothing off again (`index.css`).
 
 The web app for reviewing traced pipelines: a map desk where a person checks sections,
 attaches cited claims and decides on what the AI proposes. This directory is the React
