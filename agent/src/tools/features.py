@@ -23,6 +23,9 @@ def read_feature(feature_id: str, runtime: ToolRuntime[QuestionContext, Any]) ->
     read it by its id to see the pipeline's own claims."""
     question = runtime.context
     if feature_id in question.features_read:
+        earlier = question.said.get(f"feature:{feature_id}")
+        if earlier is not None:
+            return earlier, {}
         note = f"You already read {feature_id} for this question. Use that result."
         return note, {}
     store = question.store
@@ -45,4 +48,6 @@ def read_feature(feature_id: str, runtime: ToolRuntime[QuestionContext, Any]) ->
     if feature.get("kind") in ("line", "section"):
         kept = DataSet(kind, [feature["id"]], feature_name(feature), {feature["id"]: feature})
         view["data"] = question.keep(kept)
-    return json.dumps(view, ensure_ascii=False), {"features": [feature, *merged]}
+    content = json.dumps(view, ensure_ascii=False)
+    question.said[f"feature:{feature_id}"] = content
+    return content, {"features": [feature, *merged]}
