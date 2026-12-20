@@ -1,4 +1,5 @@
 import { AppMark } from "@/components/app-mark"
+import { Attachment } from "@/components/attachment"
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
 import { YourMessage } from "@/components/your-message"
@@ -11,12 +12,13 @@ import { PersonCursor } from "./person-cursor"
  * a headline, one line under it, and Studio at work on an invented map: one
  * line with a section of it selected, the Agent finding an owner, and two
  * invented people's pointers hovering over it. Everything on it is invented;
- * the Agent is drawn with the app's own parts (YourMessage),
- * with small copies of the search card and the map's SelectionBar. Nothing
- * in it can be pressed or reached (`inert`), so the picture is hidden from
- * assistive technology and only the words are read. The basemap is our own drawing,
- * so it owes no map credit. Hidden on narrow screens. The headline and its
- * line are a first wording (Plan `32:747`).
+ * the Agent is drawn with the app's own parts (Attachment, YourMessage),
+ * with small copies of the search card, the message box and the map's
+ * SelectionBar. Nothing in it can be pressed or reached (`inert`), so the
+ * picture is hidden from assistive technology and only the words are read.
+ * The basemap is our own drawing, so it owes no map credit. Hidden on
+ * narrow screens. The headline and its line are a first wording (Plan
+ * `32:747`).
  */
 
 /** The one line on the map, in three parts: before, the selected section, after. */
@@ -27,49 +29,27 @@ const LINE = {
 }
 
 /**
- * The search, drawn as the app's search card is while it runs (Figma
- * `132:774`): the mark, what it looks for, the time, the section and its
- * years, then the corpus being read, its latest lines and how far it is.
+ * The search, a smaller copy of the app's search card while it runs (Figma
+ * `132:774`): the mark, what it looks for, the time, where it is reading and
+ * how far it is.
  */
 function SearchAtWork() {
   return (
-    <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-background px-2.5 py-2">
+    <div className="flex flex-col gap-2 rounded-lg border border-border bg-background px-2.5 py-2">
       <div className="flex items-center gap-2">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-agent-working-subtle text-agent-working">
-          <AppMark state="thinking" fit="icon" className="size-4" />
+        <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-agent-working-subtle text-agent-working">
+          <AppMark state="thinking" fit="icon" className="size-3.5" />
         </span>
-        <span className="min-w-0 flex-1 truncate type-body-strong text-strong-foreground">
+        <span className="min-w-0 flex-1 truncate type-label-strong text-strong-foreground">
           Finding a source: Owner
         </span>
         <span className="type-label text-muted-foreground tabular-nums">
           0:42
         </span>
       </div>
-      <p className="flex items-baseline gap-2 border-b border-border-subtle pb-2.5 type-label">
-        <span className="type-label-strong text-strong-foreground">
-          Pell Creek to Orrin
-        </span>
-        <span className="text-muted-foreground">1947 to 1953</span>
+      <p className="truncate type-label text-agent-working">
+        Reading the corpus · passage 3 of 12
       </p>
-      <div className="flex gap-2">
-        <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2 border-agent-working">
-          <span className="size-1.5 rounded-full bg-agent-working" />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-baseline gap-2 type-label">
-            <span className="type-label-strong text-agent-working">
-              The corpus
-            </span>
-            <span className="flex-1" />
-            <span className="text-muted-foreground tabular-nums">
-              3 of 12
-            </span>
-          </span>
-          <span className="type-label text-agent-working">
-            Checking a passage on Adair Gas Co.
-          </span>
-        </div>
-      </div>
       <div className="h-1 overflow-hidden rounded-full bg-border-subtle">
         <div className="h-full w-1/4 rounded-full bg-agent-working" />
       </div>
@@ -94,10 +74,25 @@ function AskBar() {
 
 function AgentAtWork() {
   return (
-    <div className="absolute bottom-6 left-6 flex w-72 flex-col overflow-hidden rounded-xl border border-border-subtle bg-card shadow-float">
-      <div className="flex flex-col gap-2.5 p-3">
-        <YourMessage>Who owned this section in 1953?</YourMessage>
+    <div className="absolute bottom-6 left-6 flex w-76 flex-col overflow-hidden rounded-xl border border-border-subtle bg-card shadow-float">
+      <div className="flex flex-col gap-2.5 px-3 pt-3 pb-2">
+        <div className="flex flex-col items-end gap-1.5">
+          <Attachment title="Pell Creek to Orrin" meta="GS-0413" />
+          <YourMessage>Who owned this section in 1953?</YourMessage>
+        </div>
+        <p className="flex items-center gap-2 type-label text-muted-foreground">
+          <Icon name="ask" className="size-3.5 shrink-0" />
+          Read the section and its pipeline
+        </p>
         <SearchAtWork />
+      </div>
+      <div className="m-2 mt-1 flex items-center gap-2 rounded-xl border border-border bg-card py-1.5 pr-1.5 pl-3">
+        <span className="min-w-0 flex-1 truncate type-label text-muted-foreground">
+          Ask anything, @ for a section
+        </span>
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          <Icon name="arrow-up" className="size-3.5" />
+        </span>
       </div>
     </div>
   )
