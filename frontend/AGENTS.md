@@ -320,7 +320,9 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   store as much as the list and held the screen back about 2 s (measured 2026-12-06).
   The map's code is fetched beside that read, not after it (`map/map-code.ts`), and so is
   the Agent conversation's (`panels/agent-conversation-code.ts`: the service's client, a
-  chunk of its own the sample never loads). On store's data that read starts while
+  chunk of its own the sample never loads). The table's code (`table/table-code.ts`) and the US state outlines
+  (`loadStateOutlines` in `src/data/us-states.ts`, which `loadNetwork` waits for) come
+  the same way; tests and Storybook load both before they run. On store's data that read starts while
   `SessionGate` still asks who is using Studio (`StudioLoading`), never after; nothing read
   shows before there is a session. Until the network is in, the screen's frame is drawn
   with each region's skeleton where its content will be, the same size, so nothing moves
