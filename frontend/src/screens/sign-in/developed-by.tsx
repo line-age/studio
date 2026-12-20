@@ -18,7 +18,7 @@ export function DevelopedBy() {
         rel="noreferrer"
         className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <TightLineLogo className="h-4 w-auto text-primary" />
+        <TightLineLogo className="h-3.5 w-auto text-primary" />
         <span className="sr-only"> (opens in a new tab)</span>
       </a>
     </p>
