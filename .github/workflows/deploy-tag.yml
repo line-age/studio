@@ -1,0 +1,102 @@
+name: deploy-tag
+
+# One tag for a deployment, published only once BOTH the frontend and the backend images of a
+# commit on main exist. The two images are built by separate workflows and both are tagged
+# sha-<commit>, so a deployment watching either image's sha- tag can start on a commit whose
+# other image is still building, or whose build failed, and that pod then cannot pull it.
+#
+# This runs when either workflow finishes. The first to finish finds the other image missing
+# and stops without failing; the second publishes deploy-<commit> to both images, the backend
+# first and the frontend last, so a deployment that watches the frontend's deploy- tags never
+# sees one the backend lacks. The tag points at the same image as sha-<commit>: nothing is
+# rebuilt. Running twice is harmless: a tag already pointing at the right image is left alone,
+# and one pointing anywhere else fails the run.
+on:
+  workflow_run:
+    workflows: [frontend, backend]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-tag-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-tag:
+    name: deploy-tag
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish deploy-<commit> once both images exist
+        shell: bash
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          short=${SHA:0:7}
+          prefix="ghcr.io/${OWNER,,}/studio"
+
+          # Prints the digest, or nothing when the tag does not exist. Any other error fails.
+          digest_of() {
+            local out
+            if out=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$1" 2>&1); then
+              printf '%s\n' "$out"
+            elif [[ "$out" == *"not found"* ]]; then
+              :
+            else
+              printf '%s\n' "$out" >&2
+              exit 1
+            fi
+          }
+
+          declare -A source
+          for part in backend frontend; do
+            d=$(digest_of "$prefix-$part:sha-$short")
+            if [[ -z "$d" ]]; then
+              echo "studio-$part:sha-$short is not published yet; the other workflow will publish the deploy tag."
+              exit 0
+            fi
+            if [[ ! "$d" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "::error::studio-$part:sha-$short has no usable digest: $d"
+              exit 1
+            fi
+            source[$part]=$d
+          done
+
+          # The order matters: the deployment watches the frontend.
+          for part in backend frontend; do
+            image="$prefix-$part"
+            want=${source[$part]}
+            have=$(digest_of "$image:deploy-$short")
+            if [[ "$have" == "$want" ]]; then
+              echo "$image:deploy-$short already points at $want"
+              continue
+            fi
+            if [[ -n "$have" ]]; then
+              echo "::error::$image:deploy-$short points at $have, expected $want"
+              exit 1
+            fi
+            docker buildx imagetools create --tag "$image:deploy-$short" "$image@$want"
+            have=$(digest_of "$image:deploy-$short")
+            if [[ "$have" != "$want" ]]; then
+              echo "::error::$image:deploy-$short resolved to $have after tagging, expected $want"
+              exit 1
+            fi
+            echo "$image:deploy-$short -> $want"
+          done
