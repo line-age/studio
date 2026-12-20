@@ -16,6 +16,7 @@ import {
 } from "./store/client"
 import { removalIdsOf, toDetail, toSummary } from "./store/to-network"
 import { NETWORK_KEYS, wordsOf } from "./network-words"
+import { setting } from "./settings"
 import { loadStateOutlines } from "./us-states"
 
 /*
@@ -31,20 +32,16 @@ const DEFAULT_URL = "/fixtures/sample.json"
 export type DataSource = "fixture" | "store"
 
 export function dataSource(): DataSource {
-  return import.meta.env.VITE_DATA_SOURCE === "store" ? "store" : "fixture"
+  return setting("VITE_DATA_SOURCE") === "store" ? "store" : "fixture"
 }
 
 function fixtureUrl(): string {
-  const fromEnv: unknown = import.meta.env.VITE_FIXTURE_URL
-  return typeof fromEnv === "string" && fromEnv.length > 0
-    ? fromEnv
-    : DEFAULT_URL
+  return setting("VITE_FIXTURE_URL") || DEFAULT_URL
 }
 
 /** Which of store's networks to show: "gas" unless the environment says. */
 export function storeNetwork(): string {
-  const fromEnv: unknown = import.meta.env.VITE_STORE_NETWORK
-  return typeof fromEnv === "string" && fromEnv.length > 0 ? fromEnv : "gas"
+  return setting("VITE_STORE_NETWORK") || "gas"
 }
 
 /**
@@ -54,9 +51,7 @@ export function storeNetwork(): string {
  * a real part of the network and not an arbitrary cut of the list.
  */
 function storeArea(): string | null {
-  const fromEnv: unknown = import.meta.env.VITE_STORE_BBOX
-  if (typeof fromEnv !== "string") return null
-  const parts = fromEnv.split(",").map(Number)
+  const parts = setting("VITE_STORE_BBOX").split(",").map(Number)
   return parts.length === 4 && parts.every(Number.isFinite)
     ? parts.join(",")
     : null
