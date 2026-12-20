@@ -1,6 +1,11 @@
-import { useMemo, useState } from "react"
+import { useLayoutEffect, useMemo, useState, type RefObject } from "react"
+import {
+  defaultRangeExtractor,
+  useVirtualizer,
+  type Range,
+} from "@tanstack/react-virtual"
 
-import { formatCount, plural } from "@/data/derive"
+import { formatCount, plural, type ListedSection } from "@/data/derive"
 
 import { useStudio } from "../studio-store"
 import type { TableColumn } from "./columns"
@@ -13,7 +18,11 @@ import {
   type SectionGroup,
   type TableItem,
 } from "./table-items"
-import type { ListedSection } from "@/data/derive"
+
+const SECTION_HEIGHT = 30
+const BAND_HEIGHT = 28
+const MARGIN_ROWS = 12
+const FIRST_BODY_ROW = 2
 
 const flip = (set: ReadonlySet<string>, id: string) => {
   const next = new Set(set)
@@ -21,25 +30,53 @@ const flip = (set: ReadonlySet<string>, id: string) => {
   return next
 }
 
+const withPinned = (range: Range, pinned: number) => {
+  const indexes = defaultRangeExtractor(range)
+  if (pinned < 0 || indexes.includes(pinned)) return indexes
+  return [...indexes, pinned].sort((a, b) => a - b)
+}
+
 export function TableBody({
   sections,
   groups,
   columns,
+  scroller,
+  onRowCount,
 }: {
   sections: readonly ListedSection[]
   groups: readonly SectionGroup[] | null
   columns: readonly TableColumn[]
+  scroller: RefObject<HTMLElement | null>
+  onRowCount: (count: number) => void
 }) {
   const selection = useStudio((s) => s.selection)
   const toggleSelected = useStudio((s) => s.toggleSelected)
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
+  const [focused, setFocused] = useState<string | null>(null)
   const items = useMemo(
     () => (groups ? groupedItems(groups, folded, opened) : flatItems(sections)),
     [groups, sections, folded, opened]
   )
+  useLayoutEffect(() => onRowCount(items.length), [items.length, onRowCount])
+  const pinned = useMemo(
+    () => (focused === null ? -1 : items.findIndex((i) => i.key === focused)),
+    [items, focused]
+  )
+  const virtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => scroller.current,
+    estimateSize: (i) =>
+      items[i].kind === "section" ? SECTION_HEIGHT : BAND_HEIGHT,
+    getItemKey: (i) => items[i].key,
+    overscan: MARGIN_ROWS,
+    rangeExtractor: (range) => withPinned(range, pinned),
+    useFlushSync: false,
+  })
   const span = columns.length + 2
-  const itemRow = (item: TableItem) => {
+
+  const itemRow = (item: TableItem, at: number) => {
+    const rowIndex = FIRST_BODY_ROW + at
     switch (item.kind) {
       case "section":
         return (
@@ -49,6 +86,8 @@ export function TableBody({
             index={item.index}
             columns={columns}
             selected={selection.has(item.section.id)}
+            rowIndex={rowIndex}
+            onFocus={() => setFocused(item.key)}
           />
         )
       case "group": {
@@ -70,6 +109,7 @@ export function TableBody({
             }
             onToggleOpen={() => setFolded((was) => flip(was, id))}
             onToggleSelected={() => toggleSelected(item.ids)}
+            rowIndex={rowIndex}
           />
         )
       }
@@ -80,9 +120,27 @@ export function TableBody({
             columns={span}
             more={item.more}
             onShow={() => setOpened((was) => flip(was, item.group))}
+            rowIndex={rowIndex}
           />
         )
     }
   }
-  return items.map(itemRow)
+
+  const gap = (height: number, key: string) =>
+    height > 0 ? (
+      <tr key={key} aria-hidden style={{ height }}>
+        <td colSpan={span} className="p-0" />
+      </tr>
+    ) : null
+
+  const drawn = virtualizer.getVirtualItems()
+  const rows = []
+  let end = 0
+  for (const v of drawn) {
+    rows.push(gap(v.start - end, `gap:${v.key}`))
+    rows.push(itemRow(items[v.index], v.index))
+    end = v.end
+  }
+  rows.push(gap(virtualizer.getTotalSize() - end, "gap:end"))
+  return rows
 }

@@ -1,5 +1,5 @@
 import { factKeyIn } from "@/data/fact-catalogue"
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 
 import { spreadWidths } from "./spread-widths"
 import {
@@ -175,7 +175,15 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
   // Each shown column at the width TanStack resolves: the kept one, or its own.
   // Narrower than the drawer, they spread to fill it (the row number does not).
   const [room, setRoom] = useState(0)
-  const roomOf = useMemo(() => measure(setRoom), [])
+  const scroller = useRef<HTMLDivElement | null>(null)
+  const roomOf = useMemo(() => {
+    const observe = measure(setRoom)
+    return (element: HTMLDivElement | null) => {
+      scroller.current = element
+      return observe(element)
+    }
+  }, [])
+  const [bodyRows, setBodyRows] = useState(0)
   const visible = spreadWidths(
     all
       .filter((c) => columnVisibility[c.id] !== false)
@@ -277,6 +285,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
       <TableFrame
         columns={visible}
         roomRef={roomOf}
+        rowCount={rows.length > 0 ? bodyRows + 2 : undefined}
         head={
           <>
             {visible.map((c) => (
@@ -305,6 +314,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
           <>
             {rows.length > 0 && (
               <TableFooter
+                rowIndex={bodyRows + 2}
                 sums={visible.map((c): ColumnSum =>
                   c.footer === "unknown"
                     ? {
@@ -333,6 +343,8 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
             sections={listed}
             groups={groups}
             columns={visible}
+            scroller={scroller}
+            onRowCount={setBodyRows}
           />
         )}
       </TableFrame>
