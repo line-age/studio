@@ -194,13 +194,11 @@ describe("selecting several on the map", () => {
     expect(useStudio.getState().clicked).toEqual({ kind: "selection" })
   })
 
-  it("has no Clear: clicks on empty map step back to none, and the bar goes", async () => {
+  it("has no Clear: a click on empty map clears the selection, and the bar goes", async () => {
     await renderMap()
     clickLine("s-1")
     clickLine("s-3", { shiftKey: true })
     expect(screen.queryByRole("button", { name: "Clear" })).toBeNull()
-    // The first widens to every section in view, the second empties.
-    clickLine(null)
     clickLine(null)
     expect(useStudio.getState().selection.size).toBe(0)
     expect(screen.queryByRole("group", { name: "Selection" })).toBeNull()
