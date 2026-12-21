@@ -126,6 +126,20 @@ describe("the write for a card", () => {
       )
     )
   })
+
+  it("sets any other network's quantity by its own name", () => {
+    const card = offer({
+      kind: "edit",
+      section_ids: ["s-3"],
+      attribute: "voltage",
+      value: "132 kV",
+    })
+    expect(writeFor(card)).toEqual({
+      kind: "section-edits",
+      sectionIds: ["s-3"],
+      edits: [{ attribute: "Voltage", value: "132 kV" }],
+    })
+  })
 })
 
 describe("whether the card is still true", () => {

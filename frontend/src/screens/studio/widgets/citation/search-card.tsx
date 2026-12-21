@@ -1,6 +1,8 @@
 import { useState } from "react"
 
+import { Icon } from "@/components/icons/icon"
 import { StatusWord } from "@/components/status-word"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 
@@ -17,6 +19,24 @@ export type SearchPlace = {
   count?: string
   /** While it runs: its latest lines, the running one last. */
   lines?: string[]
+  /** While and after: how far it got, as the mark before its name. */
+  state?: "done" | "running" | "waiting"
+}
+
+/** A place's mark (Figma `132:774`): a tick done, a purple dot running, a ring waiting. */
+function PlaceMark({ state }: { state: SearchPlace["state"] }) {
+  if (!state) return null
+  return state === "done" ? (
+    <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
+      <Icon name="check" className="size-2.5" />
+    </span>
+  ) : (
+    <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-border">
+      {state === "running" ? (
+        <span className="size-2 rounded-full bg-agent-working" />
+      ) : null}
+    </span>
+  )
 }
 
 /** What the search starts from, each with where it came from. */
@@ -62,6 +82,11 @@ export function SearchCard({
   onStop,
   onWay,
   onStopAfterJournals,
+  searchDisabled = false,
+  notNowDisabled = false,
+  blocked,
+  onChangeTowns,
+  onSearchAgain,
 }: {
   state: SearchState
   /** The fact looked for: "Owner". */
@@ -94,6 +119,16 @@ export function SearchCard({
   onStop?: () => void
   onWay?: (way: string) => void
   onStopAfterJournals?: (on: boolean) => void
+  /** Search is off: nothing to search by yet, or the Agent is busy. */
+  searchDisabled?: boolean
+  /** Not now is off while the Agent is busy. */
+  notNowDisabled?: boolean
+  /** Why Search is off, said under what is given. */
+  blocked?: string
+  /** Puts the towns in the message box for the person to change. */
+  onChangeTowns?: () => void
+  /** Done: a new request for the same search, at the foot. */
+  onSearchAgain?: () => void
 }) {
   const [showAll, setShowAll] = useState(false)
   const request = state === "request"
@@ -101,21 +136,38 @@ export function SearchCard({
     <CardFrame
       icon="search"
       title={TITLE[state](fact)}
-      status={status}
+      status={
+        request ? (
+          <Badge variant="ai">{status}</Badge>
+        ) : state === "done" ? (
+          <Badge variant="cited">{status}</Badge>
+        ) : (
+          status
+        )
+      }
       footNote={note}
       foot={
         request ? (
           <>
-            <Button size="sm" variant="ghost" onClick={onNotNow}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={notNowDisabled}
+              onClick={onNotNow}
+            >
               Not now
             </Button>
-            <Button size="sm" variant="outline" onClick={onSearch}>
+            <Button size="sm" disabled={searchDisabled} onClick={onSearch}>
               Search
             </Button>
           </>
         ) : state === "searching" ? (
           <Button size="sm" variant="outline" onClick={onStop}>
             Stop
+          </Button>
+        ) : state === "done" && onSearchAgain ? (
+          <Button size="sm" variant="outline" onClick={onSearchAgain}>
+            Search again
           </Button>
         ) : null
       }
@@ -166,6 +218,19 @@ export function SearchCard({
                 </div>
               ))}
             </dl>
+            {blocked ? (
+              <p className="type-label text-muted-foreground">{blocked}</p>
+            ) : null}
+            {onChangeTowns ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="self-start"
+                onClick={onChangeTowns}
+              >
+                Change towns
+              </Button>
+            ) : null}
           </div>
           <div className="flex flex-col gap-2">
             <CardHeading>Where, in this order</CardHeading>
@@ -176,12 +241,12 @@ export function SearchCard({
                     {i + 1}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="flex items-baseline gap-2 type-label">
-                      <span className="type-label-strong text-strong-foreground">
+                    <span className="flex items-center gap-2 type-label">
+                      <span className="flex-1 type-label-strong text-strong-foreground">
                         {p.name}
                       </span>
                       {p.cost ? (
-                        <span className="text-muted-foreground">{p.cost}</span>
+                        <Badge variant="secondary">{p.cost}</Badge>
                       ) : null}
                     </span>
                     <span className="type-micro text-muted-foreground">
@@ -207,37 +272,42 @@ export function SearchCard({
       ) : (
         <ol className="flex flex-col gap-2">
           {places.map((p) => (
-            <li key={p.name} className="flex flex-col gap-0.5">
-              <span className="flex items-baseline gap-2 type-label">
-                <span className="type-label-strong text-strong-foreground">
-                  {p.name}
-                </span>
-                <span className="flex-1" />
-                {p.count ? (
-                  <span className="text-muted-foreground tabular-nums">
-                    {p.count}
+            <li key={p.name} className="flex gap-2">
+              <PlaceMark state={p.state} />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex items-baseline gap-2 type-label">
+                  <span className="type-label-strong text-strong-foreground">
+                    {p.name}
                   </span>
+                  <span className="flex-1" />
+                  {p.count ? (
+                    <span className="text-muted-foreground tabular-nums">
+                      {p.count}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="type-micro text-muted-foreground">
+                  {p.note}
+                </span>
+                {p.lines?.length ? (
+                  <ul className="mt-1 flex flex-col gap-0.5 border-l-2 border-border-subtle pl-2">
+                    {(showAll ? p.lines : p.lines.slice(-3)).map(
+                      (line, i, shown) => (
+                        <li
+                          key={`${line}-${i}`}
+                          className={
+                            state === "searching" && i === shown.length - 1
+                              ? "type-micro text-agent-working motion-safe:animate-pulse"
+                              : "type-micro text-muted-foreground"
+                          }
+                        >
+                          {line}
+                        </li>
+                      )
+                    )}
+                  </ul>
                 ) : null}
               </span>
-              <span className="type-micro text-muted-foreground">{p.note}</span>
-              {p.lines?.length ? (
-                <ul className="mt-1 flex flex-col gap-0.5 border-l-2 border-border-subtle pl-2">
-                  {(showAll ? p.lines : p.lines.slice(-3)).map(
-                    (line, i, shown) => (
-                      <li
-                        key={`${line}-${i}`}
-                        className={
-                          state === "searching" && i === shown.length - 1
-                            ? "type-micro text-agent-working motion-safe:animate-pulse"
-                            : "type-micro text-muted-foreground"
-                        }
-                      >
-                        {line}
-                      </li>
-                    )
-                  )}
-                </ul>
-              ) : null}
             </li>
           ))}
           {allSteps && !showAll ? (

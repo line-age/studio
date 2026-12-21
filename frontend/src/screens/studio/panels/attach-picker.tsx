@@ -25,17 +25,27 @@ interface Choice {
   key: string
   label: string
   meta: string
-  attachment: AgentAttachment
+  /** What a pick attaches; none for Pick on the map, which starts picking. */
+  attachment?: AgentAttachment
+}
+
+/** Picking sections by clicking them on the map (Figma `122:291`). */
+const PICK_ON_MAP: Choice = {
+  key: "pick",
+  label: "Pick on the map",
+  meta: "Click sections",
 }
 
 /**
  * Picks a pipeline or a section to attach to the message being written: what
  * the composer's attach button and "#" open. A pick attaches it and closes.
+ * Its first choice starts picking sections on the map instead.
  */
 export function AttachPicker({ onClose }: { onClose: () => void }) {
   const w = useWords()
   const { network } = useStudioData()
   const attach = useStudio((s) => s.attachToAgent)
+  const setPicking = useStudio((s) => s.setAgentPicking)
 
   const choices = useMemo<Choice[]>(() => {
     const pipelines = network.pipelines.map((pipeline) => {
@@ -58,7 +68,7 @@ export function AttachPicker({ onClose }: { onClose: () => void }) {
         sectionIds: [section.id],
       },
     }))
-    return [...pipelines, ...sections]
+    return [PICK_ON_MAP, ...pipelines, ...sections]
   }, [network, w.Line])
   const [query, setQuery] = useState("")
 
@@ -72,7 +82,8 @@ export function AttachPicker({ onClose }: { onClose: () => void }) {
       onInputValueChange={setQuery}
       onValueChange={(choice) => {
         if (!choice) return
-        attach([choice.attachment])
+        if (choice.attachment) attach([choice.attachment])
+        else setPicking(true)
         onClose()
       }}
       onOpenChange={(open) => {

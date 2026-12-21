@@ -124,3 +124,21 @@ def test_the_search_card_says_what_cite_is_told_the_line_carries(network, carrie
     out = chat.ask("Find who owned it; it runs through Sampleton.", [s01])
     assert out["offer"]["search"]["line_type"] == carries
     assert [i["line_type"] for i in chat.cite.inputs] == [carries]
+
+
+@pytest.mark.parametrize(
+    "design",
+    [
+        {"show_as": ["bars"], "group_by": "owner"},
+        {"show_as": ["bars"], "group_by": "edition"},
+        {"show_as": ["donut"], "group_by": "known:diameter", "measure": "km"},
+    ],
+)
+def test_drawings_of_the_network_are_of_the_gas_ones_only(worlds, design):
+    plain, twinned, _ = worlds
+
+    def drawn(world):
+        tools = {t.name: t for t in bound_tools(FakeStore(world).client(), network="gas")}
+        return tools["show"].func(data="network", **design)
+
+    assert drawn(twinned) == drawn(plain)

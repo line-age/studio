@@ -196,7 +196,7 @@ export function SectionRow({
             label={`${label} of ${name}`}
             fact={label}
             initial={editStart(attribute, value)}
-            kind={factEditKind(attribute, w, usedValues(network, attribute))}
+            kind={factEditKind(attribute, usedValues(network, attribute))}
             check={(text) => typedError(attribute, text)}
             onSave={saveText(attribute)}
             onCancel={() => setEditing(null)}

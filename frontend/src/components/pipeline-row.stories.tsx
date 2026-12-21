@@ -95,3 +95,14 @@ export const Coloured: Story = {
     ).toBeVisible()
   },
 }
+
+/** Coloured by the chat: its circle takes the chat's colour, a token, while it is on. */
+export const ColouredByTheChat: Story = {
+  name: "Coloured by the chat",
+  args: { name: "Harlow lateral", colour: "var(--state-rejected)" },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: /Harlow lateral/ })
+    ).toBeVisible()
+  },
+}

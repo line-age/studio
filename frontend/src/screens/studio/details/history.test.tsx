@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { Toaster } from "@/components/ui/sonner"
 import { useVisitHistory } from "@/data/history"
-import { parseNetwork } from "@/data/schema"
+import { parseNetwork, type Network } from "@/data/schema"
 
 import sample from "../../../../public/fixtures/sample.json"
 import { StudioScreen } from "../studio-screen"
@@ -17,10 +17,15 @@ import { useCamera, useStudio } from "../studio-store"
  */
 
 const source = vi.hoisted(() => ({ value: "fixture" }))
+/** A test's change to the sample before Studio reads it; none by default. */
+const sampleAs = vi.hoisted(() => ({
+  change: (network: unknown) => network,
+}))
 
 vi.mock("@/data/load-network", async (original) => ({
   ...(await original<typeof import("@/data/load-network")>()),
-  loadNetwork: () => Promise.resolve(parseNetwork(sample)),
+  loadNetwork: () =>
+    Promise.resolve(sampleAs.change(parseNetwork(sample)) as Network),
   dataSource: () => source.value,
 }))
 vi.mock("../map/map-area", () => ({ MapArea: () => null }))
@@ -41,11 +46,23 @@ const panel = (name: "Details" | "History") =>
   within(screen.getByRole("tabpanel", { name }))
 const list = () => within(screen.getByRole("navigation", { name: "Network" }))
 
+/** Every day of the open History, older ones included. */
+async function showAll(user: ReturnType<typeof userEvent.setup>) {
+  let more: HTMLElement | null
+  while (
+    (more = panel("History").queryByRole("button", {
+      name: "Show older changes",
+    }))
+  )
+    await user.click(more)
+}
+
 beforeEach(() => {
   // A fixed today, a week after the sample's latest change; only the clock.
   vi.useFakeTimers({ toFake: ["Date"] })
   vi.setSystemTime(new Date("2026-12-20T12:00:00Z"))
   source.value = "fixture"
+  sampleAs.change = (network) => network
   localStorage.clear()
   window.history.replaceState(null, "", "/")
   useStudio.setState(useStudio.getInitialState(), true)
@@ -65,7 +82,10 @@ describe("History", () => {
     const days = panel("History").getAllByRole("region")
     expect(days[0]).toHaveAccessibleName("12 Dec 2026")
     expect(within(days[0]).getByText("Reviewer One")).toBeVisible()
-    expect(panel("History").getByText("Harlow to Brecken")).toBeVisible()
+    // A section's change is the pipeline's too.
+    expect(
+      panel("History").getByText("Harlow to Brecken, earlier route")
+    ).toBeVisible()
   })
 
   it("loads an earlier day on Show older changes", async () => {
@@ -153,10 +173,15 @@ describe("History", () => {
     const set = panel("History").getByRole("region", { name: "25 Nov 2026" })
     expect(set).toHaveTextContent("Reviewer Two set Operator on Calder Valley")
     expect(within(set).getByText("Replaced Calder Pipe Line Co.")).toBeVisible()
-    const found = panel("History").getByRole("region", { name: "20 Nov 2026" })
-    expect(found).toHaveTextContent("cite found Name on Calder Valley")
+    // Found by a tool and accepted: on the day it was accepted, by who did.
+    const accepted = panel("History").getByRole("region", {
+      name: "22 Nov 2026",
+    })
+    expect(accepted).toHaveTextContent(
+      "Reviewer One accepted Name on Calder Valley"
+    )
     expect(
-      within(found).getByText("Accepted by Reviewer One, 22 Nov 2026")
+      within(accepted).getByText("Found by cite, 20 Nov 2026")
     ).toBeVisible()
     await older()
     expect(
@@ -164,30 +189,34 @@ describe("History", () => {
     ).toHaveTextContent("Diameter recorded on Marsh Fork to Calder Jct")
   })
 
-  it("says a proposed claim is proposed, and lists claims with no date last", async () => {
+  it("never shows a proposed claim or a proposed link, and lists claims with no date last", async () => {
     const user = await renderScreen()
     act(() => useStudio.getState().selectSection("s-0142"))
     await user.click(screen.getByRole("tab", { name: "History" }))
-    await user.click(
-      panel("History").getByRole("button", { name: "Show older changes" })
-    )
+    await showAll(user)
     const days = panel("History").getAllByRole("region")
-    const undated = days.at(-1)
-    expect(undated).toHaveAccessibleName("Undated")
-    const proposal = within(undated!)
-      .getAllByRole("listitem")
-      .find((li) => li.textContent?.startsWith("Diameter proposed on"))
-    expect(proposal).toHaveTextContent("12 in")
-    expect(within(proposal!).getByText("Proposed")).toBeVisible()
+    expect(days.at(-1)).toHaveAccessibleName("Undated")
+    // s-0142 has a proposed diameter of 12 in and a proposed same-section link.
+    expect(panel("History").queryByText(/proposed/i)).toBeNull()
+    expect(panel("History").queryByText("12 in")).toBeNull()
+    expect(panel("History").queryByText(/is the same section as/)).toBeNull()
   })
 
-  it("opens a linked section in Details from its link", async () => {
+  it("opens a linked section in Details from its confirmed link", async () => {
+    sampleAs.change = (network) => {
+      const n = network as Network
+      return {
+        ...n,
+        sections: n.sections.map((s) => ({
+          ...s,
+          links: s.links?.map((l) => ({ ...l, status: "confirmed" as const })),
+        })),
+      }
+    }
     const user = await renderScreen()
     act(() => useStudio.getState().selectSection("s-0142"))
     await user.click(screen.getByRole("tab", { name: "History" }))
-    await user.click(
-      panel("History").getByRole("button", { name: "Show older changes" })
-    )
+    await showAll(user)
     const undated = panel("History").getByRole("region", { name: "Undated" })
     expect(undated).toHaveTextContent(
       "Harlow to Brecken is the same section as Harlow to Brecken, earlier route"

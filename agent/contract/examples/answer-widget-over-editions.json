@@ -1,0 +1,42 @@
+{
+  "version": 5,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "answer",
+      "text": "Example Pipe Line Co. has the most sections, 5; 12 sections have no known owner.",
+      "refs": []
+    },
+    {
+      "kind": "widget",
+      "text": "Sections added per edition, by owner",
+      "refs": [],
+      "widget": {
+        "id": "9e2d4b10-7c3f-4a8e-b1d2-5f6a7c8d9e01",
+        "tool": "count",
+        "title": "Sections added per edition, by owner",
+        "meta": { "kind": "switch", "options": ["Chart", "Table"], "chosen": "Chart" },
+        "blocks": [
+          {
+            "kind": "area",
+            "unit": "sections",
+            "series": [
+              { "key": "kept", "label": "Example Pipe Line Co.", "colour": "chart-1" },
+              { "key": "others", "label": "Others", "colour": "muted" },
+              { "key": "unknown", "label": "Unknown", "colour": "unknown" }
+            ],
+            "points": [
+              { "at": "1926", "values": { "kept": 0, "others": 1, "unknown": 1 } },
+              { "at": "1932", "values": { "kept": 3, "others": 2, "unknown": 4 } },
+              { "at": "1938", "values": { "kept": 2, "others": 1, "unknown": 5 } }
+            ]
+          }
+        ],
+        "source": "From store · 3 editions",
+        "undo": false,
+        "actions": [],
+        "sets": {}
+      }
+    }
+  ]
+}

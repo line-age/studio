@@ -36,7 +36,7 @@ from src.answer.schemas import (
 )
 from src.clients.store_client import objects_in
 from src.flows.cite_input import FROM_CITE, TO_CITE, WORDS, CiteAsk, years_in
-from src.flows.cite_networks import cite_network
+from src.flows.cite_networks import CITE_FACTS, cite_network
 from src.flows.cite_result import CiteClaim, CiteResult, CiteSearchStep
 from src.json_types import Json
 from src.worked_out.context import route_lines
@@ -121,11 +121,7 @@ CITE_LINES = {
 _SPACE = re.compile(r"\s+")
 # Asking about what cite cannot look for yet, and the words for what it can.
 _ASKED_ONLY = re.compile(r"\b(operat\w*|called|named)\b", re.IGNORECASE)
-_WORDS_FOR = {
-    "owner": re.compile(r"\bown", re.IGNORECASE),
-    "diameter": re.compile(r"\b(diameter|size|inch|in\.)", re.IGNORECASE),
-    "status": re.compile(r"\b(built|laid|construct|complet|when)", re.IGNORECASE),
-}
+_WORDS_FOR = {store: fact.asked for store, fact in CITE_FACTS.items()}
 # The person saying, in so many words, to search with no towns.
 _WITHOUT_TOWNS = re.compile(
     r"\bwithout (?:any |the )?(?:towns?|places?|place names)\b", re.IGNORECASE
@@ -190,6 +186,8 @@ def check_request(
     # towns being steered: search for what the section is missing, never a guess
     # (2026-11-23). Code reads the words; the model's attribute is not trusted here.
     named = bool(words) and any(rx.search(words[-1]) for rx in _WORDS_FOR.values())
+    if named and not attributes and not asked:
+        attributes = [a for a, rx in _WORDS_FOR.items() if rx.search(words[-1])]
     steering = any(r["section_id"] == sections[0] for r in runs or []) or (
         bool(pending) and pending.get("section_id") == sections[0]
     )
@@ -274,7 +272,7 @@ def _years(window: tuple[int, int] | list[int] | None) -> str:
     return str(start) if start == end else f"{start} to {end}"
 
 
-_OFFER_WORDS = {"owner": "the owner", "diameter": "the diameter", "status": "when it was built"}
+_OFFER_WORDS = {store: fact.offer for store, fact in CITE_FACTS.items()}
 
 
 def offer_line(attributes: list[str]) -> str:

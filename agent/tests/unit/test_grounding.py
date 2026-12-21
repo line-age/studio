@@ -1,6 +1,7 @@
 """The review's findings on the grounding check, one test each."""
 
 import copy
+import json
 
 import pytest
 from pydantic import ValidationError
@@ -294,3 +295,63 @@ def test_a_sentence_about_what_a_claim_rests_on_is_a_fact(world):
         }
     )
     assert problems_of(draft, render(draft, read), read) == []
+
+
+def _on(world, network):
+    if network == "gas":
+        return world
+    text = json.dumps(world).replace('"network": "gas"', f'"network": "{network}"')
+    return json.loads(text.replace('"attribute_key": "diameter"', '"attribute_key": "voltage"'))
+
+
+@pytest.mark.parametrize(
+    ("network", "text", "spoken"),
+    [
+        ("gas", "The voltage is {c1.value}.", "voltage"),
+        ("electric", "The diameter is {c1.value}.", "diameter"),
+        ("electric", "The voltage is {c1.value}.", None),
+        ("gas", "The diameter is {c1.value}.", None),
+    ],
+)
+def test_a_size_is_said_by_its_own_networks_word(world, network, text, spoken):
+    world = _on(world, network)
+    read = read_of(world, "s02")
+    size = "diameter" if network == "gas" else "voltage"
+    ref = {"key": "c1", "type": "claim", "id": claim(world, "s02", size)}
+    problems = check(world, read, statement(text=text, refs=[ref]))
+    flagged = [p for p in problems if "speak of the" in p]
+    assert flagged == (
+        []
+        if spoken is None
+        else [
+            f"statement 1: the words speak of the {spoken}, but no claim in refs is about the {spoken}"
+        ]
+    )
+
+
+@pytest.mark.parametrize(
+    ("network", "text", "unknown"),
+    [
+        ("electric", "It has no known voltage.", "voltage"),
+        ("electric", "Its voltage is unknown.", "voltage"),
+        ("gas", "It has no known diameter.", "diameter"),
+        ("gas", "It has no known voltage.", None),
+    ],
+)
+def test_a_fact_read_is_never_said_unknown_in_any_network(world, network, text, unknown):
+    world = _on(world, network)
+    read = read_of(world, "s02")
+    read.asked_about = [world["codes"]["s02"]]
+    problems = check(world, read, statement(kind="answer", text=text))
+    said = [p for p in problems if "it is not unknown" in p]
+    assert said == (
+        []
+        if unknown is None
+        else [f"statement 1: an accepted {unknown} was read; it is not unknown"]
+    )
+
+
+def test_a_networks_own_fact_name_is_not_a_name(world):
+    draft = Draft.model_validate({"statements": [statement(text="Voltage is not known here.")]})
+    assert own_words_problems(draft, "electric") == []
+    assert any("Voltage" in p for p in own_words_problems(draft, "gas"))

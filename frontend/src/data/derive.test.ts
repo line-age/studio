@@ -190,8 +190,9 @@ describe("filters", () => {
     expect(counts).toEqual({
       all: 5,
       status: { "not-started": 3, "in-progress": 0, sufficient: 0, done: 2 },
-      // A diameter proposed on one, a pipeline proposed for another.
-      needsDecision: 2,
+      // A diameter proposed on one. A pipeline proposed for another is a
+      // link, not a claim waiting for review (plan 2026-12-18-001, KTD6).
+      needsDecision: 1,
     })
     // The Sections list counts the same sections.
     expect(filterCounts(sectionGroups, two)).toEqual(counts)
@@ -205,10 +206,10 @@ describe("filters", () => {
     const done = filterCounts(summaries, { ...two, status: "done" })
     expect(done.status["not-started"]).toBe(3)
     expect(done.needsDecision).toBe(0)
-    // The mark narrows the status counts to sections with a proposal.
+    // The filter narrows the status counts to sections with a claim waiting.
     const waiting = filterCounts(summaries, { ...two, needsDecision: true })
-    expect(waiting.all).toBe(2)
-    expect(waiting.status["not-started"]).toBe(2)
+    expect(waiting.all).toBe(1)
+    expect(waiting.status["not-started"]).toBe(1)
   })
 
   it("counts only the sections in view of a group by first seen", () => {

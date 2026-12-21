@@ -1,0 +1,24 @@
+{
+  "version": 5,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "view_change",
+      "text": "Told Studio to colour \"Alder trunk\" red on the map, every other line faint.",
+      "refs": [],
+      "view": {
+        "id": "8a3f2c10-5b6d-4e7f-9a01-2b3c4d5e6f70",
+        "told": true,
+        "colour_set": {
+          "section_ids": [],
+          "pipeline_id": null,
+          "named": "Alder trunk",
+          "selection": false,
+          "colour": "red",
+          "fade_others": true,
+          "asked": null
+        }
+      }
+    }
+  ]
+}

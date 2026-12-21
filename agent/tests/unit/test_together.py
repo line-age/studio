@@ -104,8 +104,8 @@ MANY = ("s01", "s02", "s03", "s04", "s05", "s06", "s07", "s08", "s09", "s10")
 
 def test_many_sections_are_counted_with_the_exceptions_by_name(world):
     said, _ = together(world, *MANY)
-    assert said["owner"].startswith("The owner is known for 2 of the 10 sections: ")
-    assert "No source gives it for 8: " in said["owner"]
+    assert said["owner"].startswith("The owner is known for 4 of the 10 sections: ")
+    assert "No source gives it for 6: " in said["owner"]
     assert said["name"] == "No source names any of the 10 sections."
     assert said["pipeline"].startswith("2 of the 10 sections are in a pipeline: ")
     assert "Not in a pipeline: " in said["pipeline"]
@@ -239,8 +239,8 @@ def test_the_score_passes_every_sentence_code_makes(world, codes):
         (("s12", "s16"), "length", "so section a9121d7a is", "so section 7707ea05 is"),
         (("s12", "s16"), "length", "45 km", "95 km"),
         (("s01", "s02"), "owner", "Sampletown lateral: ", "section 06a875ca: "),
-        (MANY, "owner", "2 of the 10", "4 of the 10"),
-        (MANY, "owner", "for 8: section 06a875ca, ", "for 8: "),
+        (MANY, "owner", "4 of the 10", "2 of the 10"),
+        (MANY, "owner", "for 6: section 06a875ca, ", "for 6: "),
         (MANY, "pipeline", "2 of the 10", "3 of the 10"),
         (MANY, "length", "756 km", "956 km"),
         (MANY, "states", "5 lie in Arkansas", "7 lie in Arkansas"),
@@ -274,7 +274,7 @@ def test_each_sentence_is_labelled_same_differs_or_nothing_known(world):
     said, _ = together(world, "s06", "s07")
     labels = {about: module.says(text) for about, text in said.items()}
     assert labels["first_map"] == labels["pipeline"] == labels["touching"] == "same"
-    assert labels["diameter"] == "differs" and labels["owner"] == "nothing_known"
+    assert labels["diameter"] == "differs" and labels["owner"] == "same"
     said, _ = together(world, "s02", "s05")
     labels = {about: module.says(text) for about, text in said.items()}
     assert labels["first_map"] == labels["length"] == labels["states"] == "differs"

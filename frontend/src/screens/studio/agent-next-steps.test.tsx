@@ -152,8 +152,8 @@ describe("a next step, in the conversation", () => {
     // The line keeps its words and loses its button: the card is below it.
     expect(log.queryByRole("button", { name: LABEL })).toBeNull()
     expect(log.getByRole("button", { name: "Search" })).toBeVisible()
-    // The search's row, and no message of the person's with the line's words.
-    expect(log.getByRole("article", { name: LABEL })).toBeVisible()
+    // The search's card, and no message of the person's with the line's words.
+    expect(log.getByRole("region", { name: /^Find a source: / })).toBeVisible()
     expect(log.queryAllByText(LABEL)).toHaveLength(0)
   })
 })

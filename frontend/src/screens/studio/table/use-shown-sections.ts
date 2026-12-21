@@ -2,6 +2,7 @@ import { useMemo } from "react"
 
 import { rowState, sectionMatches, type ListedSection } from "@/data/derive"
 
+import { filtersInForce } from "../filters"
 import { useCriteria, useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import type { ColumnContext } from "./columns"
@@ -34,12 +35,16 @@ export function useShownSections(): {
 
 /**
  * How many filters are applied: the left choice (when it is not All
- * sections), every whole row and the search. What "Filter · n" says.
+ * sections), a switch the chat moved off All, every filter set outside the
+ * rows (by the chat, or a link), every whole row and the search. What
+ * "Filter · n" says.
  */
 export function useFilterCount(): number {
   return useStudio(
     (s) =>
       (s.chosen.kind === "all" ? 0 : 1) +
+      (s.scope === "all" ? 0 : 1) +
+      filtersInForce(s).length +
       s.rows.filter((r) => rowState(r) === "whole").length +
       (s.query.trim() === "" ? 0 : 1)
   )

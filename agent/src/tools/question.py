@@ -1,15 +1,53 @@
 """What one question owns while its tools run, passed to the loop on each run."""
 
 import threading
+from collections.abc import Generator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from langchain.tools import ToolRuntime
 from langchain_core.messages import ToolCall, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
 
+from src.clients.store_client import Listing
 from src.tools.handles import Handles
+
+
+@dataclass
+class DataSet:
+    """A set a tool found or read this question, kept for `show` to draw (D1): sections by
+    id (read again from the section list kept for the question), or pipelines and single
+    features as store gave them. `about` says what it is, in code's words."""
+
+    kind: Literal["sections", "pipelines"]
+    ids: list[str]
+    about: str
+    features: dict[str, Any] = field(default_factory=dict)
+    # The widgets the finding tool drew of this set (W handles): a set drawn again by
+    # `show` is drawn once, as the model designed it.
+    drawn: list[str] = field(default_factory=lambda: list[str]())
+    # Store's list of sections was cut off when it was read: there may be more.
+    cut: bool = False
+
+
+# The sets kept by the tool call running in this thread, while the step reporting
+# watches it (`kept_by_this_call`). Parallel tool calls each run in their own thread, so
+# each sees only its own.
+_this_call: ContextVar[list[DataSet] | None] = ContextVar("_this_call", default=None)
+
+
+@contextmanager
+def kept_by_this_call() -> Generator[list[DataSet]]:
+    """Collects the sets the tool call running inside it keeps, and only those."""
+    mine: list[DataSet] = []
+    token = _this_call.set(mine)
+    try:
+        yield mine
+    finally:
+        _this_call.reset(token)
 
 
 @dataclass
@@ -30,11 +68,38 @@ class QuestionContext:
     nearby_read: set[str] = field(default_factory=set)
     # Context reads run in parallel; one section must never take two of their places.
     lock: Any = field(default_factory=threading.Lock)
+    # The question's steps (`src.agent.reply.Steps`), so the loop can say which tool runs
+    # while it runs. Typed Any for the same reason as `store`.
+    steps: Any = None
+    # The network's section list as store gave it, by (network, summary): read once per
+    # question, however many finds and counts the model makes (plan 2026-12-14-002, 4a).
+    listings: dict[tuple[str | None, bool], Listing] = field(default_factory=dict)
+    # Each set a tool found or read, by its D handle, for `show` (plan 2026-12-15-001).
+    data: dict[str, DataSet] = field(default_factory=dict)
+
+    def keep(self, data: DataSet) -> str:
+        """Keep a set for `show` and give it its handle; the tool call running now
+        is told it kept it (`kept_by_this_call`)."""
+        handle = self.handles.data()
+        with self.lock:
+            self.data[handle] = data
+        mine = _this_call.get()
+        if mine is not None:
+            mine.append(data)
+        return handle
+
+    def sections(self, network: str | None, summary: bool) -> Listing:
+        """The network's section list, read from store once per question."""
+        key = (network, summary)
+        with self.lock:
+            if key not in self.listings:
+                self.listings[key] = self.store.sections(network=network, summary=summary)
+            return self.listings[key]
 
     def fresh(self) -> "QuestionContext":
         """The same question with nothing read yet, for a try after the model failed;
         the handles stay, so C1 still means C1."""
-        return QuestionContext(self.store, self.handles, self.network)
+        return QuestionContext(self.store, self.handles, self.network, steps=self.steps)
 
 
 def runtime_for(

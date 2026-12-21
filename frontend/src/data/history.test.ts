@@ -27,6 +27,33 @@ function withoutClaims(id: string) {
   }
 }
 
+/** The sample, with p-012's Name entry changed. */
+function withNameEntry(change: Record<string, string | undefined>) {
+  return {
+    ...network,
+    pipelines: network.pipelines.map((p) =>
+      p.id !== "p-012"
+        ? p
+        : {
+            ...p,
+            claims: p.claims.map((c) =>
+              c.attribute !== "Name" || !c.entries
+                ? c
+                : {
+                    ...c,
+                    entries: c.entries.map((e) => {
+                      const next: Record<string, unknown> = { ...e, ...change }
+                      for (const k of Object.keys(change))
+                        if (change[k] === undefined) delete next[k]
+                      return next as typeof e
+                    }),
+                  }
+            ),
+          }
+    ),
+  }
+}
+
 describe("recordOf", () => {
   it("shows a section's values while its sources are read", () => {
     const items = recordOf(
@@ -50,6 +77,43 @@ describe("recordOf", () => {
       () => "failed"
     )
     expect(items.find((i) => i.fact === "Status")?.reading).toBe("failed")
+  })
+
+  it("dates an accepted find by its accept, with the time store keeps", () => {
+    const name = (acceptedAt: string | undefined) =>
+      recordOf(
+        { kind: "pipeline", id: "p-012" },
+        withNameEntry({ acceptedAt }),
+        ownDetail
+      ).find((i) => i.fact === "Name")
+    expect(name("2026-11-22T21:02:00Z")).toMatchObject({
+      verb: "accepted",
+      who: "Reviewer One",
+      kind: "accepted",
+      timed: true,
+      at: new Date("2026-11-22T21:02:00Z"),
+      found: "Found by cite, 20 Nov 2026",
+    })
+    // An accept with only its day: that day, no time.
+    expect(name("2026-11-22")).toMatchObject({
+      timed: false,
+      at: new Date(2026, 10, 22),
+    })
+    // No time of the accept at all: the day the claim was made.
+    expect(name(undefined)).toMatchObject({
+      verb: "accepted",
+      at: new Date(2026, 10, 20),
+    })
+  })
+
+  it("says a find no person reviewed was found, on the day it was made", () => {
+    const item = recordOf(
+      { kind: "pipeline", id: "p-012" },
+      withNameEntry({ acceptedBy: undefined, acceptedAt: undefined }),
+      ownDetail
+    ).find((i) => i.fact === "Name")
+    expect(item).toMatchObject({ verb: "found", who: "cite", kind: "agent" })
+    expect(item?.found).toBeUndefined()
   })
 
   it("has nothing of its own for a set", () => {

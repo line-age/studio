@@ -1,35 +1,11 @@
-import type { SizeFact } from "@/data/network-words"
 import type { Looking } from "@/data/question"
 import type { Network } from "@/data/schema"
 
-import { rowState, type FilterRow } from "@/data/derive"
+import { rowState } from "@/data/derive"
 
 import { filtersInForce, type FilterState } from "./filters"
-import { COMPARISON_WORDS } from "./table/filter-facts"
+import { factWords, rowWords } from "./table/filter-facts"
 import type { ChatView, StudioState } from "./studio-store"
-
-/** A fact's key as the Group menu words it: "first_seen" is "First seen". */
-const factWords = (key: string) => {
-  const words = key.replaceAll("_", " ")
-  return words.charAt(0).toLocaleUpperCase() + words.slice(1)
-}
-
-/** A filter row as the builder words it; a tracer is never named. */
-const rowWords = (row: FilterRow) => {
-  const values =
-    row.fact === "traced_by"
-      ? ["a person chosen in Studio"]
-      : row.values.length > 0
-        ? [row.values.join(", ")]
-        : [row.low, row.high].filter((v) => v !== null).map(String)
-  return [
-    factWords(row.fact),
-    COMPARISON_WORDS[row.comparison],
-    values.join(" and "),
-  ]
-    .filter((part) => part !== "")
-    .join(" ")
-}
 
 /**
  * What the screen shows, for the Agent, with a question (plan 2026-12-06-004):
@@ -50,8 +26,7 @@ export function lookingOf(
     },
   network: Pick<Network, "editions"> & {
     pipelines: readonly { id: string; code: string; name: string | null }[]
-  },
-  size: SizeFact | null
+  }
 ): Looking {
   const editions = new Map(network.editions.map((e) => [e.id, e.label]))
   const pipelines = new Map(
@@ -83,10 +58,11 @@ export function lookingOf(
           filter.chip(state, {
             editionLabel: (id) => editions.get(id) ?? id,
             tracerName: () => "a person chosen in Studio",
-            size,
           }).label
       ),
-      ...state.rows.filter((row) => rowState(row) === "whole").map(rowWords),
+      ...state.rows
+        .filter((row) => rowState(row) === "whole")
+        .map((row) => rowWords(row)),
     ],
     ...(query ? { query } : {}),
   }

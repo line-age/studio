@@ -185,7 +185,7 @@ def test_a_free_run_judges_the_recorded_cases_and_names_the_stale_one(tmp_path, 
     assert done.returncode == 0, done.stdout + done.stderr
     assert "Not offline" not in done.stdout
     assert "Not checked (1): B01-002" in done.stdout
-    assert "stale: no recording for it as it is now" in done.stdout
+    assert "no recording fits this code" in done.stdout
     cases = saved_run(tmp_path)["cases"]
     assert {cid: [r["stale"] for r in c["repeats"]] for cid, c in cases.items()} == {
         "B48-001": [False],

@@ -1,3 +1,4 @@
+import { factKeyIn } from "@/data/fact-catalogue"
 import {
   heldOf,
   type Comparison,
@@ -88,7 +89,7 @@ export const COMPARISON_WORDS: Record<Comparison, string> = {
   "at-most": "at most",
   unknown: "is Unknown",
   cited: "is cited",
-  "proposal-waiting": "has a proposal waiting",
+  "proposal-waiting": "has a claim waiting for review",
 }
 
 /** A new row for a fact: the comparison it most often wants, nothing chosen yet. */
@@ -119,27 +120,6 @@ const factHeld = (
   fact: string,
   criteria: SectionCriteria
 ) => heldOf(section, fact, criteria)
-
-/**
- * Whether a fact tells the sections apart: two of them hold different
- * values, or one holds a value and another none. One that does not is not
- * offered; Pipeline always is (a person may want it whatever it does).
- */
-export function factNarrows(
-  fact: FilterFact,
-  sections: readonly ListedSection[],
-  criteria: SectionCriteria
-): boolean {
-  if (fact.key === "pipeline") return true
-  let first: string | null = null
-  for (const section of sections) {
-    const held = factHeld(section, fact.key, criteria)
-    const key = `${held.texts.join("|")}#${held.num ?? ""}`
-    if (first === null) first = key
-    else if (key !== first) return true
-  }
-  return false
-}
 
 export interface ValueOption {
   value: string
@@ -183,4 +163,43 @@ export function rowNote(
   if (state === "needs-value") return "Not applied yet"
   if (state === "cannot-be-true") return "From is after To"
   return null
+}
+
+/** A fact's key as the Group menu words it: "first_seen" is "First seen". */
+export const factWords = (key: string) => {
+  const words = key.replaceAll("_", " ")
+  return words.charAt(0).toLocaleUpperCase() + words.slice(1)
+}
+
+export const factLabelIn = (w: NetworkWords) => {
+  const facts = filterFacts(w)
+  return (key: string) =>
+    facts.find((f) => f.key === factKeyIn(key, w))?.label ?? factWords(key)
+}
+
+/** A filter row as the builder words it; a tracer is never named. */
+export const rowWords = (
+  row: FilterRow,
+  /** A pipeline's name by its id, as the filter's own list shows it. */
+  pipelineName?: (id: string) => string,
+  label: (key: string) => string = factWords
+) => {
+  const named =
+    row.fact === "pipeline" && pipelineName
+      ? row.values.map(pipelineName)
+      : row.values
+  const values =
+    row.fact === "traced_by"
+      ? ["a person chosen in Studio"]
+      : named.length > 0
+        ? [named.join(", ")]
+        : [row.low, row.high].filter((v) => v !== null).map(String)
+  return [
+    label(row.fact),
+    COMPARISON_WORDS[row.comparison],
+    values.join(" and "),
+    row.keepsUnknown ? "or Unknown" : "",
+  ]
+    .filter((part) => part !== "")
+    .join(" ")
 }

@@ -21,20 +21,18 @@ from typing import Literal
 from src.answer.render import Unfillable, value_words
 from src.clients.store_client import objects_in
 from src.config import CITE_WINDOW_YEARS
-from src.flows.cite_networks import cite_network
+from src.flows.cite_networks import CITE_FACTS, cite_network
 from src.json_types import Json
 from src.worked_out import geometry, places
 from src.worked_out.context import Editions, first_shown, route_lines
 
 # Store's attribute, as the person asks for it, to cite's (plan D1). Built is a status
 # claim in store: under construction or operational, with when.
-TO_CITE = {"owner": "Ownership", "diameter": "Size", "status": "YearConstructed"}
+TO_CITE = {store: fact.cite for store, fact in CITE_FACTS.items()}
 FROM_CITE = {cite: store for store, cite in TO_CITE.items()}
 # The finding's word for each, as Studio shows it.
 WORDS: dict[str, Literal["owner", "diameter", "built"]] = {
-    "owner": "owner",
-    "diameter": "diameter",
-    "status": "built",
+    store: fact.finding for store, fact in CITE_FACTS.items()
 }
 _YEAR = re.compile(r"\d{4}")
 

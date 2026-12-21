@@ -43,7 +43,7 @@ const box = () =>
     name: "Find a section or pipeline to attach",
   })
 
-/** Opened: pipelines first, then sections, the cursor in the box. */
+/** Opened: Pick on the map, pipelines, then sections, the cursor in the box. */
 export const Open: Story = {
   play: async () => {
     await waitFor(async () => expect(await box()).toHaveFocus())
@@ -87,6 +87,20 @@ export const Pick: Story = {
     await expect(useStudio.getState().agentAttachments).toEqual([
       { pipelineId: "p-2", sectionIds: ["s-3"] },
     ])
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
+  },
+}
+
+/** Pick on the map starts picking sections by clicking them, and closes. */
+export const PickOnTheMap: Story = {
+  name: "Pick on the map",
+  play: async ({ userEvent, args }) => {
+    await box()
+    await userEvent.click(
+      await screen.findByRole("option", { name: /Pick on the map/ })
+    )
+    await expect(args.onClose).toHaveBeenCalled()
+    await expect(useStudio.getState().agentPicking).toBe(true)
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
   },
 }

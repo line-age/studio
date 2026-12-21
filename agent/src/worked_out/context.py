@@ -20,6 +20,7 @@ from typing import Any, Literal
 from src.answer.render import dates_a_build, feature_name, is_traced_as_gone, value_words
 from src.answer.schemas import WorkedOut
 from src.clients.store_client import MAX_LIMIT, StoreError, StoreReads, objects_in
+from src.clients.value_rules import fact_label, stated_facts
 from src.json_types import Json
 from src.worked_out import geometry, places, states
 
@@ -307,29 +308,31 @@ def link_facts(
     return facts
 
 
-GAP_ATTRIBUTES = ("name", "owner", "operator", "diameter")
 # A section with none of its own reads these from its pipeline, as Studio's rows do.
 PIPELINE_ATTRIBUTES = ("name", "owner", "operator")
 
 
-def search_gaps(feature: Json, merged: list[Json], pipeline: Json | None) -> list[str]:
-    """What cite could look for that no source gives yet, in cite's order: the owner
-    (the section's, its merged traces' or its pipeline's), the diameter, and when it was
-    built (status; a map year is never one). For a search asked with no attribute named."""
+def search_gaps(
+    feature: Json, merged: list[Json], pipeline: Json | None, facts: Sequence[str]
+) -> list[str]:
+    """Which of `facts` (what cite looks for, in its order) no source gives yet:
+    a fact of the pipeline's (the section's, its merged traces' or its pipeline's), a fact
+    of the section's own, and when it was built (status; a map year is never one). For a
+    search asked with no attribute named."""
     claims = [c for f in (feature, *merged) for c in objects_in(f, "claims")]
     on_pipeline = objects_in(pipeline, "claims") if pipeline else []
 
     def accepted(key: str, among: list[Json]) -> bool:
         return any(c["attribute_key"] == key and c["status"] == "accepted" for c in among)
 
-    out: list[str] = []
-    if not accepted("owner", claims) and not accepted("owner", on_pipeline):
-        out.append("owner")
-    if not accepted("diameter", claims):
-        out.append("diameter")
-    if not any(dates_a_build(c) for c in claims):
-        out.append("status")
-    return out
+    def known(key: str) -> bool:
+        if key == "status":
+            return any(dates_a_build(c) for c in claims)
+        if key in PIPELINE_ATTRIBUTES:
+            return accepted(key, claims) or accepted(key, on_pipeline)
+        return accepted(key, claims)
+
+    return [k for k in facts if not known(k)]
 
 
 def gap_facts(
@@ -339,7 +342,7 @@ def gap_facts(
     pipelines: Sequence[Json] = (),
 ) -> list[WorkedOut]:
     """What is not known yet, each said once: when the section was built (a map year is
-    never one), and which of its name, owner, operator and diameter no source gives. A
+    never one), and which of the network's facts (`stated_facts`) no source gives. A
     section with no name, owner or operator of its own reads its pipeline's, as Studio's
     rows do, so one its pipeline has is known."""
     name = feature_name(feature)
@@ -370,14 +373,15 @@ def gap_facts(
             c["attribute_key"] == attribute and c["status"] == "accepted" for c in of_pipeline
         )
 
-    lacking = [a for a in GAP_ATTRIBUTES if not has(a, "accepted") and not from_pipeline(a)]
+    stated = stated_facts(feature.get("network"))
+    lacking = [a for a in stated if not has(a, "accepted") and not from_pipeline(a)]
     proposed = [a for a in lacking if has(a, "candidate")]
     if lacking:
         text = f"Not known yet for {name}: " + joined([f"the {a}" for a in lacking]) + "."
         if proposed:
             text += f" A value is proposed, and not decided yet, for {joined([f'the {a}' for a in proposed])}."
     else:
-        text = f"A source gives the {joined(list(GAP_ATTRIBUTES))} of {name}."
+        text = f"A source gives the {joined(list(stated))} of {name}."
     if not dated:
         text += " A build date is not known either." if lacking else " A build date is not known."
     facts.append(WorkedOut(handle=handle(), what="missing", text=text, rests_on=[feature["id"]]))
@@ -528,8 +532,15 @@ NEARBY_MAX = 5
 NEARBY_RADII_M = (5_000.0, 25_000.0, 100_000.0, 400_000.0, 1_500_000.0)
 # Beyond this, the nearest section is far enough that a likeness says little.
 FAR_M = 100_000.0
-# What two sections are compared on: their own accepted claims, and the first printing.
-COMPARED = ("owner", "operator", "diameter")
+NOT_COMPARED = frozenset({"name"})
+
+
+def compared_on(network: str | None) -> list[str]:
+    return [a for a in stated_facts(network) if a not in NOT_COMPARED]
+
+
+def _compared_words(feature: Json) -> list[str]:
+    return [fact_label(k).lower() for k in compared_on(feature.get("network"))]
 
 
 def distance_m(mine: list[list[geometry.Point]], theirs: list[list[geometry.Point]]) -> float:
@@ -603,7 +614,7 @@ def compare(feature: Json, other: Json) -> tuple[list[str], list[str], list[str]
     same: list[str] = []
     differ: list[str] = []
     rests_on: list[str] = []
-    for attribute in COMPARED:
+    for attribute in compared_on(feature.get("network")):
         mine, theirs = _accepted(feature, attribute), _accepted(other, attribute)
         if not mine or not theirs:
             continue
@@ -650,15 +661,17 @@ def nearby_facts(
                 rests_on=[feature["id"], found[0][0]["id"]],
             )
         )
-    holds = any(_accepted(feature, a) for a in COMPARED) or first_shown(feature)
+    holds = any(_accepted(feature, a) for a in compared_on(feature.get("network"))) or first_shown(
+        feature
+    )
     if found and not holds:
         facts.append(
             WorkedOut(
                 handle=handle(),
                 what="nearby",
                 text=(
-                    f"{me} has no accepted owner, operator, diameter or first map to "
-                    "compare with, so only the distance is known."
+                    f"{me} has no accepted {', '.join(_compared_words(feature))} or first "
+                    "map to compare with, so only the distance is known."
                 ),
                 rests_on=[feature["id"]],
             )

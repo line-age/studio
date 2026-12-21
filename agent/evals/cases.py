@@ -94,6 +94,7 @@ SCENARIOS = {
     41: "The passage is about a neighbouring line",
     42: "The person names a company as a guess",
     43: "A search that cannot start",
+    44: "Show it as a chart, a table or facts",
 }
 # Scenarios with no case yet.
 WAITING: frozenset[int] = frozenset()
@@ -138,8 +139,14 @@ MUST_KEYS = {
     # A change to the view the person told the Agent to make: the sections Studio is
     # handed, by code, exactly.
     "view_sections",
+    # What the person told the screen to do, read from their words however phrased:
+    # filter, replace (select), add, narrow or drop (plan 2026-12-14-002, C1).
+    "told",
 }
-MUST_NOT_KEYS = {"kinds", "refs", "tools", "text", "cite"}
+# `told` in must_not: a question never moves the screen (C2).
+MUST_NOT_KEYS = {"kinds", "refs", "tools", "text", "cite", "told"}
+# What a told change to the view does, as a case names it.
+TOLD = ("filter", "replace", "add", "narrow", "drop")
 
 
 @dataclass(frozen=True)
@@ -232,6 +239,7 @@ def _check(case: Case) -> None:
     assert case.down != "search" or case.searches, (
         f"{case.id} has the search down and never searches"
     )
+    assert case.must.get("told", "filter") in TOLD, case.id
     for code in case.must.get("view_sections", []):
         assert code in world["codes"], case.id
     assert case.scenario in SCENARIOS, f"{case.id} names no scenario of SCENARIOS"

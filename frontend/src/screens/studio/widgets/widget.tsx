@@ -8,6 +8,7 @@ import type { WidgetMeta, WidgetSpec } from "@/data/agent/widget-spec"
 import { cn } from "@/lib/utils"
 
 import { TOOLS } from "./tool-words"
+import { useSwitchGlide } from "./use-switch-glide"
 
 /** Where a widget is in its life (Figma `114:1422`, strips 1 and 6). */
 export type WidgetState =
@@ -34,6 +35,7 @@ export function Widget({
   onUndo,
   onAction,
   onMeta,
+  count,
   arrive = false,
   children,
 }: {
@@ -49,6 +51,8 @@ export function Widget({
   onAction?: (id: string) => void
   /** A choice in the head's switch. */
   onMeta?: (option: string) => void
+  /** The whole, said in the head before the switch: "2,324 sections" (a donut's). */
+  count?: string
   /**
    * Shown for the first time in this visit: the frame rises in, the tile's
    * icon cross-fades from the mark, the foot comes last (Figma `114:1422`).
@@ -59,6 +63,9 @@ export function Widget({
   children?: ReactNode
 }) {
   const tool = TOOLS[spec.tool]
+  const { body, before: beforeSwitch } = useSwitchGlide<HTMLDivElement>(
+    spec.meta?.kind === "switch" ? spec.meta.chosen : undefined
+  )
   if (state === "folded") {
     return (
       <p className="flex animate-widget-fade items-center gap-2 type-label text-muted-foreground">
@@ -73,7 +80,9 @@ export function Widget({
       aria-label={spec.title}
       aria-busy={state === "loading" || undefined}
       className={cn(
-        "flex w-full flex-col overflow-hidden rounded-lg border border-border bg-background",
+        // A container: its blocks follow the chat's width, not the window's
+        // (`@md/widget:`). Capped where the chat's cards are, 560.
+        "@container/widget flex w-full max-w-140 flex-col overflow-hidden rounded-lg border border-border bg-background",
         arrive && "animate-widget-arrive"
       )}
     >
@@ -94,8 +103,19 @@ export function Widget({
         <h3 className="min-w-0 flex-1 truncate type-body-strong text-strong-foreground">
           {spec.title}
         </h3>
+        {count && state !== "loading" ? (
+          <span className="shrink-0 type-label text-muted-foreground">
+            {count}
+          </span>
+        ) : null}
         {spec.meta && state !== "loading" ? (
-          <Meta meta={spec.meta} onChoose={onMeta} />
+          <Meta
+            meta={spec.meta}
+            onChoose={(option) => {
+              beforeSwitch()
+              onMeta?.(option)
+            }}
+          />
         ) : null}
       </header>
       {state === "loading" ? (
@@ -105,7 +125,9 @@ export function Widget({
           <Skeleton className="h-4 w-2/3" />
         </div>
       ) : (
-        <div className="flex flex-col gap-3 pb-2.5">{children}</div>
+        <div ref={body} className="flex flex-col gap-3 pb-2.5">
+          {children}
+        </div>
       )}
       {state !== "loading" ? (
         <footer
@@ -153,8 +175,23 @@ function Meta({
       </span>
     )
   }
+  const at = Math.max(0, meta.options.indexOf(meta.chosen))
   return (
-    <div role="radiogroup" aria-label="Show" className="flex shrink-0 gap-0.5">
+    <div
+      role="radiogroup"
+      aria-label="Show"
+      className="relative grid shrink-0 auto-cols-fr grid-flow-col rounded-md bg-input p-0.5"
+    >
+      {/* The white thumb slides to the new choice, 150 ms (Figma `114:1422`, strip 3). */}
+      <span
+        aria-hidden
+        className="absolute inset-y-0.5 left-0.5 rounded-sm bg-background shadow-panel motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out"
+        style={{
+          // The track's padding, 2 px a side, is one spacing step.
+          width: `calc((100% - var(--spacing)) / ${meta.options.length})`,
+          transform: `translateX(${at * 100}%)`,
+        }}
+      />
       {meta.options.map((option) => {
         const chosen = option === meta.chosen
         return (
@@ -163,12 +200,14 @@ function Meta({
             type="button"
             role="radio"
             aria-checked={chosen}
-            onClick={() => onChoose?.(option)}
+            onClick={() => {
+              if (!chosen) onChoose?.(option)
+            }}
             className={cn(
-              "rounded-sm px-1.5 py-0.5 type-label transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+              "relative rounded-sm px-2 py-0.5 transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
               chosen
-                ? "bg-input text-strong-foreground"
-                : "text-muted-foreground hover:text-foreground"
+                ? "type-label-strong text-strong-foreground"
+                : "type-label text-muted-foreground hover:text-foreground"
             )}
           >
             {option}

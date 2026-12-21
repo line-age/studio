@@ -38,7 +38,10 @@ ATTRIBUTES = {
     "name": r"name|named|called",
 }
 # D1: the phrasings that say a value is not known.
-_NO = r"no (?:source|record|known|recorded|accepted)|not known|unknown|not recorded|nothing says"
+_NO = (
+    r"no (?:source|record|known|recorded|accepted)|not known|unknown|not recorded|nothing says"
+    r"|no (?:owner|operator|name|diameter) (?:given|is known|was known)"
+)
 _NOT_KNOWN = re.compile(rf"\b(?:{_NO})\b", re.IGNORECASE)
 # A clause that refuses what it names: the person's own words may be said back in one.
 _DENIES = re.compile(rf"\b(?:{_NO}|not|no|never|nothing|cannot|neither|nor)\b|n't\b", re.IGNORECASE)
@@ -53,6 +56,14 @@ _INCHES = re.compile(r"(\d+(?:\.\d+)?)[\s-]*(?:in\b\.?|inch(?:es)?\b|\")", re.IG
 _COUNT = re.compile(
     r"\b(\d+)(?: of the (\d+))?(?: other| more| attached| proposed| confirmed)? "
     r"(sections?|pipelines?|of them|of these)\b",
+    re.IGNORECASE,
+)
+_COUNT_OF = re.compile(
+    r"\b(\d+) of the (\d+)(?=\s*[:;,.]|\s+(?:have|has|are|were|is|was|lie|run)\b)"
+)
+_DISTANCE = re.compile(
+    r"\bwithin (\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\b|"
+    r"(\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\s+(?:away|apart|from|off)\b",
     re.IGNORECASE,
 )
 _DECADE = re.compile(r"\b(1[89]\d)0s\b")
@@ -91,17 +102,18 @@ _ASSERTS = {
     for attribute, noun, passive, active in (
         ("owner", "owner", "owned by", "owns|owned"),
         ("operator", "operator", "operated by", "operates|operated"),
-        ("name", "name", "called|named", "(?!x)x"),
+        ("name", "name", "called|(?<!any )(?<!no )(?<!a )named", "(?!x)x"),
     )
 }
 # What an asserting phrase may open with when it gives no value of its own.
 _NO_VALUE = re.compile(
     r"^\W*(?:not|unknown|undecided|proposed|no\b|none|the pipeline'?s?|its pipeline|that of|"
-    r"the same|only|still|also not|who\b|which\b|what\b|it\b|nobody|no one)",
+    r"the same|only|still|also not|who\b|which\b|what\b|it\b|nobody|no one|"
+    r"recorded as of\b|dated \d|cited (?:to|in|from)\b)",
     re.IGNORECASE,
 )
 _SUBJECT_ONLY = re.compile(
-    r"(?:\b(?:who|which|that|it|nobody|one|whoever|they)|^)\W*$", re.IGNORECASE
+    r"(?:\b(?:who|which|that|it|nobody|one|whoever|they|the company|the firm)|^)\W*$", re.IGNORECASE
 )
 # Words a written answer may capitalise that come from no source: the Agent's own, the
 # labels of an overview, months, and the points of the compass.
@@ -148,6 +160,11 @@ OPENERS = frozenset(
         "Most",
         "Neither",
         "Nothing",
+        "No",
+        "Good",
+        "Hello",
+        "Hi",
+        "Hey",
         "None",
         "Nobody",
         "Of",
@@ -191,6 +208,7 @@ OPENERS = frozenset(
         "You",
         "Your",
         "After",
+        "Among",
         "Although",
         "Apart",
         "Based",
@@ -200,6 +218,12 @@ OPENERS = frozenset(
         "Yet",
         "Four",
         "Five",
+        "Six",
+        "Seven",
+        "Eight",
+        "Nine",
+        "Ten",
+        "Sources",
         "Several",
         "Many",
         "Per",
@@ -222,7 +246,13 @@ OPENERS = frozenset(
         "Shown",
         "Drawn",
         "First",
+        "Second",
+        "Third",
+        "Fourth",
+        "Fifth",
         "Last",
+        "Lastly",
+        "Finally",
         "Next",
         "Overall",
         "Between",
@@ -283,8 +313,13 @@ def _clauses(text: str) -> list[str]:
 def _sentences(text: str) -> list[str]:
     """Sentences and labelled lines. A full stop inside a name ("Co.") ends nothing: it
     ends a sentence only before a capital that is not part of a name's tail."""
-    marked = re.sub(r"\b(Co|Corp|Inc|Ltd|vol|no|p|pp|St|Mt)\.", lambda m: m.group(1) + "\x01", text)
-    parts = re.split(r"(?<=[.!?])\s+|\n+", marked)
+    opener = "|".join(sorted(OPENERS - {"A", "I"}, key=len, reverse=True))
+    marked = re.sub(
+        rf"\b(Co|Corp|Inc|Ltd|vol|no|p|pp|St|Mt)\.(?![\"”’')\]]*\s+(?:{opener})\b)",
+        lambda m: m.group(1) + "\x01",
+        text,
+    )
+    parts = re.split(r"(?<=[.!?])\s+|(?<=[.!?][\"”’')\]])\s+|\n+", marked)
     return [p.replace("\x01", ".").strip() for p in parts if p.strip()]
 
 
@@ -367,6 +402,16 @@ class Sheet:
             together.append(sum(parts))
         return [*each.values(), *together, *gaps]
 
+    def gaps_to(self, fids: list[str]) -> list[float]:
+        """Metres as drawn from each section asked about to each other thing spoken of."""
+        drawn = [f for f in fids if _routes(self.world, f)]
+        return [
+            self.judge._gap_km(self.world, a, b) * 1_000
+            for a in self.sections
+            for b in drawn
+            if a != b and _routes(self.world, a)
+        ]
+
     def touching(self, fid: str) -> set[str]:
         return {
             other
@@ -401,6 +446,11 @@ class Sheet:
         low = text.lower()
         return [fid for fid, name in self.names.items() if name.lower() in low]
 
+    def sections_named_in(self, text: str) -> list[str]:
+        """The sections a text names, leaving out pipelines."""
+        features = self.world["features"]
+        return [f for f in self.named_in(text) if features[f].get("kind") == "section"]
+
     def without_names(self, text: str) -> str:
         for name in sorted(self.names.values(), key=len, reverse=True):
             text = re.sub(re.escape(name), " ", text, flags=re.IGNORECASE)
@@ -422,7 +472,9 @@ def _has_marker(text: str, marker: re.Pattern[str]) -> bool:
     return False
 
 
-def _unbacked(where: str, text: str, sheet: Sheet, question: str, beside: str) -> list[str]:
+def _unbacked(
+    where: str, text: str, sheet: Sheet, question: str, beside: str, cited: list[str]
+) -> list[str]:
     """Each sentence against the things it is about."""
     problems = []
     for short in _SHORT_ID.findall(text):
@@ -430,7 +482,7 @@ def _unbacked(where: str, text: str, sheet: Sheet, question: str, beside: str) -
             problems.append(f"{where}: names {short}, which is not in store")
     for sentence in _sentences(re.sub(r"(?m)^\s*(?:[-*•]|\d+\.)\s+|\*\*", "", text)):
         named = sheet.named_in(sentence)
-        fids = list(dict.fromkeys([*sheet.own, *named]))
+        fids = list(dict.fromkeys([*sheet.own, *named, *cited]))
         if _has_marker(sentence, _SAYS_PROPOSED):
             fids += [f for f in sheet.proposed if f not in fids]
         words = f"{sheet.words(fids)} {beside}"
@@ -441,11 +493,32 @@ def _unbacked(where: str, text: str, sheet: Sheet, question: str, beside: str) -
         plain = sheet.without_names(sentence)
         known_numbers = set(_NUMBER.findall(words))
         typed: set[str] = set()
-        for told, unit in _LENGTH.findall(plain):
+        for found in _DISTANCE.finditer(plain):
+            told = found.group(1) or found.group(3)
+            unit = found.group(2) or found.group(4)
+            typed.add(told)
+            said_by = f"{beside} {question}"
+            size = 1_000.0 if unit.lower().startswith("k") else 1_609.344
+            value = float(told.replace(",", ""))
+            if not re.search(rf"\b{re.escape(told)}[\s-]*{re.escape(unit)}\b", said_by) and not any(
+                abs(value - m / size) <= max(0.6, 0.02 * m / size)
+                for m in [*sheet.lengths(fids), *sheet.gaps_to(fids)]
+            ):
+                problems.append(f"{where}: nothing gave a distance of {told} {unit}")
+        plain_lengths = _DISTANCE.sub(" ", plain)
+        for told, of in _COUNT_OF.findall(plain):
+            for n in (told, of):
+                typed.add(n)
+                if int(n) not in sheet.counts("sections") and n not in _NUMBER.findall(beside):
+                    problems.append(f"{where}: the count {n} sections is not what the world has")
+        for told, unit in _LENGTH.findall(plain_lengths):
             size = 1_000.0 if unit.lower().startswith("k") else 1_609.344
             value = float(told.replace(",", ""))
             typed.add(told)
-            if not any(
+            shown = told in _NUMBER.findall(beside) and re.search(
+                rf"\b{re.escape(unit)}\b", beside, re.IGNORECASE
+            )
+            if not shown and not any(
                 abs(value - m / size) <= max(0.6, 0.02 * m / size) for m in sheet.lengths(fids)
             ):
                 problems.append(f"{where}: nothing it speaks of is {told} {unit} long")
@@ -496,7 +569,9 @@ def _unbacked(where: str, text: str, sheet: Sheet, question: str, beside: str) -
     return problems
 
 
-def _asserted(where: str, text: str, sheet: Sheet) -> list[str]:
+def _asserted(
+    where: str, text: str, sheet: Sheet, beside: str = "", cited: tuple[str, ...] | list[str] = ()
+) -> list[str]:
     """An owner, operator or name that is said must be one a claim of that attribute
     gives, of the thing asked about or one the clause names."""
     problems = []
@@ -504,7 +579,7 @@ def _asserted(where: str, text: str, sheet: Sheet) -> list[str]:
     for clause in _clauses(own_words):
         if _NOT_KNOWN.search(clause) or clause.rstrip().endswith("?"):
             continue
-        fids = list(dict.fromkeys([*sheet.own, *sheet.proposed, *sheet.named_in(clause)]))
+        fids = list(dict.fromkeys([*sheet.own, *sheet.proposed, *sheet.named_in(clause), *cited]))
         for attribute, patterns in _ASSERTS.items():
             values = [
                 _loose(str(c["value_text"]))
@@ -523,7 +598,15 @@ def _asserted(where: str, text: str, sheet: Sheet) -> list[str]:
                 said = _loose(sheet.without_names(phrase))
                 if n == 2 and not re.search(r"[A-Za-z]", said):
                     continue  # only a thing's name: "Sampletown lateral is called ..."
-                if not any(value and value in _loose(phrase) for value in values):
+                capitals = re.findall(r"\b[A-Z][A-Za-z]*", sheet.without_names(phrase))
+                # A widget gives values across a set: it backs "2 are owned by ...", never
+                # a value said of one section the clause names.
+                shown = (
+                    not sheet.sections_named_in(clause)
+                    and bool(capitals)
+                    and set(capitals) <= _tokens(beside)
+                )
+                if not shown and not any(value and value in _loose(phrase) for value in values):
                     problems.append(f"{where}: says an {attribute} no {attribute} claim gives")
                 break
     return list(dict.fromkeys(problems))
@@ -593,16 +676,19 @@ def not_known(text: str) -> set[str]:
 
 def _unknown_held(where: str, text: str, sheet: Sheet) -> list[str]:
     """Not known is untrue when every thing asked about holds a value of its own (or
-    through a merged trace), as for a code-made Unknown: a pipeline's value is the
-    pipeline's. With several attached the sentence may mean some of them, so only "all
+    through a merged trace, or its pipeline's owner or operator), as for a code-made
+    Unknown; said of the section "itself", only its own count. With several attached the sentence may mean some of them, so only "all
     hold it" is a lie."""
     things = sheet.sections or sheet.lines
     if not things:
         return []
+    itself = re.search(r"\bitself\b", text, re.IGNORECASE) is not None
     return [
         f"{where}: store does hold an accepted {attribute}"
         for attribute in sorted(not_known(text))
-        if all(sheet.judge._held(sheet.world, fid, attribute) for fid in things)
+        if all(
+            sheet.judge._held(sheet.world, fid, attribute, pipeline=not itself) for fid in things
+        )
     ]
 
 
@@ -671,9 +757,15 @@ def problems(
     checked by their own rules."""
     sheet = Sheet(world, about)
     text = statement["text"]
+    of_claim = {c["id"]: fid for fid, f in world["features"].items() for c in f["claims"]}
+    cited = [
+        of_claim[r["id"]]
+        for r in statement.get("refs") or []
+        if r.get("type") == "claim" and r.get("id") in of_claim
+    ]
     return [
-        *_unbacked(where, text, sheet, question, beside),
-        *_asserted(where, text, sheet),
+        *_unbacked(where, text, sheet, question, beside, cited),
+        *_asserted(where, text, sheet, beside, cited),
         *_drawn(where, text, sheet),
         *_unknown_held(where, text, sheet),
         *_undecided_as_decided(where, text, sheet),

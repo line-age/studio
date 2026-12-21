@@ -86,6 +86,18 @@ export interface AgentAttachment {
   sectionIds: readonly string[] | "all"
 }
 
+/** How many sections the question being written carries: a whole pipeline by its size. */
+export function sectionsOn(
+  attachments: readonly AgentAttachment[],
+  sizeOf: (groupId: string) => number
+): number {
+  return attachments.reduce(
+    (n, a) =>
+      n + (a.sectionIds === "all" ? sizeOf(a.pipelineId) : a.sectionIds.length),
+    0
+  )
+}
+
 /** One attached thing as the service receives it: its kind and store id. */
 export interface QuestionItem {
   kind: "pipeline" | "section" | "claim" | "citation" | "link"
@@ -153,6 +165,15 @@ export interface Looking {
   filters: string[]
   /** What is typed in the search box. */
   query?: string
+  /**
+   * Where the map is, while its chip is on the question: the place at its
+   * centre (null where none is named), its width and its bounds.
+   */
+  map_view?: {
+    place: string | null
+    across_km: number
+    bounds: [number, number, number, number]
+  }
 }
 
 /** Everything a question carries. Nothing else is sent. */

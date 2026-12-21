@@ -1,3 +1,4 @@
+import { factKeyIn } from "@/data/fact-catalogue"
 import { Fragment, useMemo, useState } from "react"
 
 import { spreadWidths } from "./spread-widths"
@@ -20,11 +21,6 @@ import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { Button } from "@/components/ui/button"
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
-import {
   formatCount,
   lengthKm,
   NO_CRITERIA,
@@ -42,17 +38,17 @@ import { ALL_SECTIONS, useStudio } from "../studio-store"
 import { useWords } from "../words-context"
 import { columnsFor, footerOf, type TableColumn } from "./columns"
 import { ColumnsMenu } from "./columns-menu"
-import { FilterBuilder } from "./filter-builder"
+import { FilterButton } from "./filter-button"
 import { byGroupOrder, groupChoices, groupIdOf, groupKeyOf } from "./group-keys"
 import { GroupMenu } from "./group-menu"
 import { GroupRow } from "./group-row"
 import { COLUMN_MAX, COLUMN_MIN, HeadCell } from "./head-cell"
 import { keep, keptSizes } from "./kept"
-import { Filler } from "./cell"
 import { SectionRow } from "./section-row"
 import { ShowMore } from "./show-more"
 import { SearchField } from "./search-field"
 import { TableBar } from "./table-bar"
+import { CloseTable, TableFrame } from "./table-frame"
 import { TableFooter, type ColumnSum } from "./table-footer"
 import {
   useColumnContext,
@@ -94,8 +90,6 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
   const filterCount = useFilterCount()
   const chosen = useStudio((s) => s.chosen)
   const choose = useStudio((s) => s.choose)
-  const filtersOpen = useStudio((s) => s.filtersOpen)
-  const setFiltersOpen = useStudio((s) => s.setFiltersOpen)
   const sort = useStudio((s) => s.sort)
   const setSort = useStudio((s) => s.setSort)
   const query = useStudio((s) => s.query)
@@ -107,13 +101,20 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
   const [searching, setSearching] = useState(query.trim() !== "")
   const [hidden, setHidden] = useState<ColumnVisibilityState>({})
   const sizesKey = `studio.table-columns.${networkKey(network)}`
+  const kept = (key: string) =>
+    Object.fromEntries(
+      Object.entries(keptSizes(key)).map(([id, width]) => [
+        factKeyIn(id, w),
+        width,
+      ])
+    )
   const [sized, setSized] = useState(() => ({
     key: sizesKey,
-    sizes: keptSizes(sizesKey),
+    sizes: kept(sizesKey),
   }))
   // Another network keeps its own widths.
   const sizes: ColumnSizingState =
-    sized.key === sizesKey ? sized.sizes : keptSizes(sizesKey)
+    sized.key === sizesKey ? sized.sizes : kept(sizesKey)
   const resizeColumn = (id: string, width: number | null) => {
     const next = { ...sizes }
     if (width === null) delete next[id]
@@ -217,27 +218,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
         chosen={chosenLabel}
         onRemoveChosen={() => choose(ALL_SECTIONS)}
       >
-        {/* Open from here, from the map bar's Filter or from the Agent. */}
-        <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
-          <PopoverTrigger
-            render={
-              <Button
-                variant="ghost"
-                className={cn(filterCount > 0 && "text-primary")}
-              >
-                <Icon name="filter" />
-                {filterCount > 0 ? `Filter · ${filterCount}` : "Filter"}
-              </Button>
-            }
-          />
-          <PopoverContent
-            aria-label="Filter"
-            align="end"
-            className="w-151 gap-2 rounded-xl px-3 py-2.5 shadow-float"
-          >
-            <FilterBuilder />
-          </PopoverContent>
-        </Popover>
+        <FilterButton />
         {(shown.length > 0 || groupKey) && (
           <GroupMenu
             choices={choices}
@@ -279,106 +260,75 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
             }))}
           onToggle={(id, on) => setHidden((was) => ({ ...was, [id]: on }))}
         />
-        <IconButton
-          label="Close the table"
-          onClick={onClose}
-          className="size-6"
-        >
-          <Icon name="close" className="size-4" />
-        </IconButton>
+        <CloseTable onClose={onClose} />
       </TableBar>
-      <div ref={roomOf} className="min-h-0 flex-1 overflow-auto">
-        <table
-          // The footer follows the last row, and sticks to the drawer's foot
-          // once the rows run past it (the owner, 2026-12-13).
-          className="table-fixed border-separate border-spacing-0"
-          // Each column keeps at least its width; spread, they reach the edge.
-          // Wider than the drawer, it scrolls. The filler column after the
-          // last takes any pixel left (before the drawer is measured).
-          style={{
-            width: `max(100%, ${32 + visible.reduce((sum, c) => sum + c.width, 0)}px)`,
-          }}
-        >
-          <colgroup>
-            <col style={{ width: 32 }} />
+      <TableFrame
+        columns={visible}
+        roomRef={roomOf}
+        head={
+          <>
             {visible.map((c) => (
-              <col key={c.id} style={{ width: c.width }} />
+              <HeadCell
+                key={c.id}
+                label={c.label(w)}
+                type={c.type}
+                width={c.width}
+                name={c.name}
+                sorted={
+                  sort?.fact === c.id ? (sort.desc ? "desc" : "asc") : false
+                }
+                onSort={(desc) => setSort({ fact: c.id, desc })}
+                onHide={
+                  c.name
+                    ? undefined
+                    : () => setHidden((was) => ({ ...was, [c.id]: false }))
+                }
+                onResize={(width) => resizeColumn(c.id, width)}
+                onResetWidth={() => resizeColumn(c.id, null)}
+              />
             ))}
-            <col />
-          </colgroup>
-          <thead className="sticky top-0 z-10">
-            <tr>
-              <th
-                scope="col"
-                className="h-table-head w-8 border-r border-b border-border-subtle bg-band p-0"
-              >
-                <span className="sr-only">Row</span>
-              </th>
-              {visible.map((c) => (
-                <HeadCell
-                  key={c.id}
-                  label={c.label(w)}
-                  type={c.type}
-                  width={c.width}
-                  name={c.name}
-                  sorted={
-                    sort?.fact === c.id ? (sort.desc ? "desc" : "asc") : false
-                  }
-                  onSort={(desc) => setSort({ fact: c.id, desc })}
-                  onHide={
-                    c.name
-                      ? undefined
-                      : () => setHidden((was) => ({ ...was, [c.id]: false }))
-                  }
-                  onResize={(width) => resizeColumn(c.id, width)}
-                  onResetWidth={() => resizeColumn(c.id, null)}
-                />
-              ))}
-              <Filler head />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <NothingMatches
-                columns={visible.length + 2}
-                leftOut={total - shown.length}
-                filters={filterCount}
-                onClear={clearAll}
+          </>
+        }
+        footer={
+          <>
+            {rows.length > 0 && (
+              <TableFooter
+                sums={visible.map((c): ColumnSum =>
+                  c.footer === "unknown"
+                    ? {
+                        id: c.id,
+                        fact: c.label(w),
+                        unknown: unknownIn.get(c.id) ?? 0,
+                        onShowUnknown: () => showUnknown(c.id),
+                      }
+                    : { id: c.id, text: footerOf(c, shown, ctx) }
+                )}
               />
-            ) : groupKey ? (
-              <GroupedRows
-                groups={rows}
-                groupKey={groupKey}
-                columns={visible}
-              />
-            ) : (
-              rows.map((row, i) => (
-                <SectionRow
-                  key={row.id}
-                  section={row.original}
-                  index={i + 1}
-                  columns={visible}
-                  selected={selection.has(row.id)}
-                />
-              ))
             )}
-          </tbody>
-          {rows.length > 0 && (
-            <TableFooter
-              sums={visible.map((c): ColumnSum =>
-                c.footer === "unknown"
-                  ? {
-                      id: c.id,
-                      fact: c.label(w),
-                      unknown: unknownIn.get(c.id) ?? 0,
-                      onShowUnknown: () => showUnknown(c.id),
-                    }
-                  : { id: c.id, text: footerOf(c, shown, ctx) }
-              )}
+          </>
+        }
+      >
+        {rows.length === 0 ? (
+          <NothingMatches
+            columns={visible.length + 2}
+            leftOut={total - shown.length}
+            filters={filterCount}
+            onClear={clearAll}
+          />
+        ) : groupKey ? (
+          <GroupedRows groups={rows} groupKey={groupKey} columns={visible} />
+        ) : (
+          rows.map((row, i) => (
+            <SectionRow
+              key={row.id}
+              section={row.original}
+              index={i + 1}
+              columns={visible}
+              selected={selection.has(row.id)}
             />
-          )}
-        </table>
-      </div>
+          ))
+        )}
+      </TableFrame>
     </div>
   )
 }

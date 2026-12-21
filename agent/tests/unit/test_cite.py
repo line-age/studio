@@ -96,7 +96,7 @@ def press_search(chat, out) -> dict:
     return {**after, "answer": {**after["answer"], "statements": merged}, "offer": offer}
 
 
-def request(section_id, attribute="owner", **steer):
+def request(section_id, attribute: str | None = "owner", **steer):
     return {
         "statements": [
             {
@@ -559,6 +559,7 @@ def test_a_search_cite_was_too_busy_to_start_can_be_pressed_again(world):
 
 def test_what_a_section_is_missing_is_worked_out_from_what_store_holds(world):
     from src.clients.store_client import StoreClient  # noqa: F401 - the fake store is its client
+    from src.flows.cite_networks import CITE_NETWORKS
     from src.worked_out.context import search_gaps
 
     store = FakeStore(world).client()
@@ -574,7 +575,7 @@ def test_what_a_section_is_missing_is_worked_out_from_what_store_holds(world):
             None,
         )
         pipeline = store.feature(pipeline_id) if pipeline_id else None
-        return search_gaps(feature, [], pipeline)
+        return search_gaps(feature, [], pipeline, CITE_NETWORKS["gas"].facts)
 
     assert gaps("s01") == ["owner", "diameter", "status"]
     # s02 has an accepted owner and diameter: only when it was built is missing.
@@ -598,6 +599,20 @@ def test_naming_an_attribute_searches_for_that_one_only(world):
     chat = Chat(world, request(s01, attribute="diameter", places=["Sampleton"]))
     out = chat.ask("Find the diameter; it runs through Sampleton.", [s01], press=False)
     assert offered(out)["search"]["attributes"] == ["diameter"]
+
+
+def test_an_attribute_the_model_left_empty_is_read_from_the_persons_words(world):
+    s01 = world["codes"]["s01"]
+    chat = Chat(world, request(s01, attribute=None, places=["Sampleton"]))
+    words = "Find who owned this section in the journals. It runs through Sampleton."
+    assert offered(chat.ask(words, [s01], press=False))["search"]["attributes"] == ["owner"]
+
+
+def test_no_attribute_from_the_model_or_the_person_searches_for_every_one_missing(world):
+    s01 = world["codes"]["s01"]
+    chat = Chat(world, request(s01, attribute=None, places=["Sampleton"]))
+    out = chat.ask("Find a citation for it; it runs through Sampleton.", [s01], press=False)
+    assert offered(out)["search"]["attributes"] == ["owner", "diameter", "status"]
 
 
 def test_nothing_missing_is_said_and_nothing_is_searched(world):

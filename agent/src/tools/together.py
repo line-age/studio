@@ -6,9 +6,10 @@ from typing import Any
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 
+from src.answer.render import feature_name
 from src.clients.store_client import StoreError, objects_in
 from src.json_types import Json
-from src.tools.question import QuestionContext
+from src.tools.question import DataSet, QuestionContext
 from src.tools.views import not_found, with_merged
 from src.worked_out import context, together
 
@@ -18,7 +19,7 @@ def sections_together(
     section_ids: list[str], runtime: ToolRuntime[QuestionContext, Any]
 ) -> tuple[str, Json]:
     """Two or more sections taken together, worked out by code: for name, owner,
-    operator and diameter whether they are the same, differ or are not known; which
+    operator and the size whether they are the same, differ or are not known; which
     map first shows each and which is shown earlier; how long each is drawn and which
     is longer; which are in a pipeline and whether it is the same one; for two,
     whether they are drawn touching or how far apart; the states they lie in. More
@@ -42,8 +43,12 @@ def sections_together(
     sections = [together.Section(read[i], merged_of[i]) for i in ids]
     line_ids = [p for s in sections for st in ("confirmed", "proposed") for p in s.pipelines(st)]
     lines = context.read_many(store, line_ids)
+    for s in sections:
+        s.pipeline = next((lines[p] for p in s.pipelines("confirmed") if p in lines), None)
     facts = together.together_facts(sections, lines, handles.worked)
+    kept = DataSet("sections", ids, f"the {len(ids)} sections asked about together")
     view = {
+        "data": runtime.context.keep(kept),
         "sections": [s.name for s in sections],
         "worked_out": [
             {"handle": w.handle, "about": t, "says": together.says(w.text), "text": w.text}
@@ -68,11 +73,11 @@ def pipeline_sections(
 ) -> tuple[str, Json]:
     """A pipeline's sections, worked out by code: how many it has and which, and,
     taking them together, what they share and where they differ (owner, operator,
-    diameter, first map, the states they lie in), how long they are drawn in all,
+    size, first map, the states they lie in), how long they are drawn in all,
     and which of them lack a fact. Use it for any question about a pipeline as a
     whole: which sections are in it, how long it is, where it runs, when it first
     appears on a map, what its sections have in common, which of them have no
-    diameter, what is missing. Each sentence says what it is `about` and is labelled
+    known size, what is missing. Each sentence says what it is `about` and is labelled
     `says` (same, differs, nothing_known, all_of_them). Say what answers the question
     in your own words, with these values as given."""
     store, handles = runtime.context.store, runtime.context.handles
@@ -97,7 +102,7 @@ def pipeline_sections(
     read = context.read_many(store, [*ends("confirmed"), *ends("proposed")])
     member_ids = [i for i in ends("confirmed") if i in read]
     merged_of = {i: with_merged(store, read[i])[0] for i in member_ids}
-    members = [together.Section(read[i], merged_of[i]) for i in member_ids]
+    members = [together.Section(read[i], merged_of[i], line) for i in member_ids]
     waiting = [read[i] for i in ends("proposed") if i in read]
     facts = [("sections", together.members_fact(line, members, waiting, handles.worked))]
     total = together.total_length(members)
@@ -122,7 +127,9 @@ def pipeline_sections(
         ]
     elif members:
         facts += [(w.what, w) for w in context.place_facts(read[member_ids[0]], handles.worked)]
+    kept = DataSet("sections", member_ids, f"the sections of {feature_name(line)}")
     view = {
+        "data": runtime.context.keep(kept),
         "pipeline": context.pipeline_words(line),
         "worked_out": [
             {

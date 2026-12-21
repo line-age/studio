@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react"
+import { use, useEffect, useRef, useState } from "react"
 
 import { AgentHeader } from "@/components/agent-header"
 import { Chip } from "@/components/chip"
 import { DoneLine } from "@/components/done-line"
 import { SkeletonThread } from "@/components/skeleton-thread"
+import { WaitingLine } from "@/components/waiting-line"
 import { WaitingRow } from "@/components/waiting-row"
 import { YourMessage } from "@/components/your-message"
 import {
@@ -45,12 +46,14 @@ import {
   outcomesIn,
   searchesIn,
   shownOfSearch,
+  waitingFor,
   waysTakenIn,
   WaysTaken,
   type AgentCardsValue,
 } from "./agent-cards"
 import { AgentStatementView, ProposeFinding } from "./agent-statement"
 import { AgentSteps } from "./agent-steps"
+import { StepEnd } from "../widgets/step-end"
 import { useOutcomeQueue } from "./use-outcome-queue"
 import { EmptyChat } from "./empty-chat"
 import { STATEMENT_KINDS } from "./statement-kinds"
@@ -417,9 +420,25 @@ function Turn({
       ) : now ? (
         <AgentSteps steps={liveSteps} working onStop={stop} />
       ) : (
-        <DoneLine sentence="Not answered." />
+        <StoppedLine question={turn.question} />
       )}
     </>
+  )
+}
+
+/**
+ * A question the Agent stopped on before it answered (Figma `127:801`,
+ * Stopped): nothing was written, and Go on asks it again.
+ */
+function StoppedLine({ question }: { question: Question }) {
+  const cards = use(AgentCards)
+  const ask = cards.ask
+  return (
+    <StepEnd
+      ending="stopped"
+      sentence="Stopped before an answer. Nothing was changed."
+      onPress={ask ? () => ask(question) : undefined}
+    />
   )
 }
 
@@ -610,6 +629,7 @@ function Conversation({
           <DoneLine sentence="The Agent could not answer. Send the question again to retry." />
         )}
         <StudioWaitingRows />
+        {!agent.working && waitingFor(agent.turns) && <WaitingLine />}
       </div>
       {composer(agent)}
     </div>

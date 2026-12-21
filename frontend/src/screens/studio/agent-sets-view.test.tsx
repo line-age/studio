@@ -1,7 +1,9 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { ViewChange } from "@/data/agent/answer"
 import type { AgentTurn } from "@/data/agent/use-agent"
 import { parseNetwork } from "@/data/schema"
 import { testNetwork } from "@/test/network"
@@ -40,7 +42,32 @@ vi.mock("@/data/load-network", async (original) => ({
   dataSource: () => "store",
   loadNetwork: () => Promise.resolve(parseNetwork(testNetwork())),
 }))
-vi.mock("./map/map-area", () => ({ MapArea: () => null }))
+/** What each of the map's sources was last given to draw, by its id. */
+const map = vi.hoisted(() => ({ sources: {} as Record<string, unknown> }))
+
+// The map is Studio's own; Mapbox draws no WebGL in jsdom, so it is a plain
+// box that keeps what each source was given.
+vi.mock("mapbox-gl/dist/mapbox-gl.css", () => ({}))
+vi.mock("react-map-gl/mapbox", () => ({
+  default: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  Layer: () => null,
+  Source: ({
+    children,
+    id,
+    data,
+  }: {
+    children?: ReactNode
+    id: string
+    data: unknown
+  }) => {
+    map.sources[id] = data
+    return <>{children}</>
+  },
+}))
+vi.mock("./map/map-area", async () => {
+  const { StudioMap } = await import("./map/studio-map")
+  return { MapArea: () => <StudioMap token="pk.test" /> }
+})
 vi.mock("@/data/agent/use-agent", async () => {
   const { useSyncExternalStore } = await import("react")
   return {
@@ -110,6 +137,15 @@ const selected = () => [...useStudio.getState().selection].sort()
 beforeEach(() => {
   // jsdom does not scroll; the conversation keeps its newest turn in view.
   Element.prototype.scrollTo = () => undefined
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  )
+  map.sources = {}
   localStorage.clear()
   window.history.replaceState(null, "", "/")
   useStudio.setState(useStudio.getInitialState(), true)
@@ -207,6 +243,135 @@ describe("the Agent sets the view", () => {
     )
 
     expect(selected()).toEqual(["s-1", "s-2"])
+  })
+})
+
+/*
+ * What a person sees once a change arrives, across the screen (from the
+ * plan 2026-12-14-002 freeze): the table's rows, the table's filter, the
+ * lines the map draws and Details. On the invented test network s-1 (Alder
+ * to Birch) and s-5 (Old route) are first shown by the 1931 edition.
+ */
+describe("a change the Agent was told to make, across the screen", () => {
+  const arrives = (view: Partial<ViewChange>) => {
+    act(() => service.set(true))
+    act(() =>
+      service.set(false, [
+        {
+          ...answered(true)[0],
+          answer: {
+            ...answered(true)[0].answer!,
+            statements: [
+              {
+                kind: "view_change",
+                text: "For Studio.",
+                refs: [],
+                view: {
+                  id: "v-1",
+                  told: true,
+                  section_ids: [],
+                  rule: "",
+                  cut_short: false,
+                  parts: [],
+                  settings: [],
+                  ...view,
+                },
+              },
+            ],
+          },
+        },
+      ])
+    )
+  }
+  /** The sections the table lists, by the names on their boxes. */
+  const tableRows = () =>
+    within(screen.getByRole("region", { name: "Table" }))
+      .queryAllByRole("checkbox", { name: /^Select / })
+      .map((box) => box.getAttribute("aria-label")!.replace(/^Select /, ""))
+      .sort()
+  type Drawn = { features: { properties: { id: string; faint: boolean } }[] }
+  /** The sections the map draws in full. */
+  const drawn = () =>
+    (map.sources.sections as Drawn).features
+      .filter((f) => !f.properties.faint)
+      .map((f) => f.properties.id)
+      .sort()
+  const ALL = [
+    "Alder to Birch",
+    "Birch to Cedar",
+    "Dale to Elm",
+    "Old route",
+    "Unnamed section",
+  ]
+
+  async function openWithTable() {
+    const opened = await open()
+    act(() => useStudio.getState().setTableOpen(true))
+    await waitFor(() => expect(map.sources.sections).toBeDefined())
+    return opened
+  }
+
+  it("filters the table and the map, says Studio's count, and Undo puts them back", async () => {
+    const { user, agent } = await openWithTable()
+    const everyLine = drawn()
+    expect(tableRows()).toEqual(ALL)
+
+    arrives({
+      filter: "set",
+      section_ids: ["s-1", "s-5"],
+      rule: "first shown on the 1931 map",
+      settings: [
+        {
+          words: "first shown on the 1931 map",
+          filter: "first_shown",
+          low: 1931,
+          high: 1931,
+        },
+      ],
+    })
+
+    await waitFor(() =>
+      expect(tableRows()).toEqual(["Alder to Birch", "Old route"])
+    )
+    expect(drawn()).toEqual(["s-1", "s-5"])
+    expect(selected()).toEqual([])
+    await waitFor(() =>
+      expect(service.ask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: {
+            kind: "outcome",
+            offer: "v-1",
+            state: "done",
+            detail:
+              "Filters set: First shown by the 1931 edition. 2 sections show.",
+          },
+        }),
+        expect.anything()
+      )
+    )
+    await user.click(
+      within(agent).getByRole("button", { name: "Open in Filters" })
+    )
+    const filter = await screen.findByRole("dialog", { name: "Filter" })
+    expect(within(filter).getByText(/^2 of 5 sections$/)).toBeVisible()
+    await user.keyboard("{Escape}")
+
+    await user.click(within(agent).getByRole("button", { name: "Undo" }))
+
+    expect(tableRows()).toEqual(ALL)
+    expect(drawn()).toEqual(everyLine)
+  })
+
+  it("opens a section named by its code in Details", async () => {
+    const { agent } = await openWithTable()
+
+    arrives({ look: { what: "section", named: "S-0001" } })
+
+    expect(
+      await within(agent).findByText("Opened Alder to Birch.")
+    ).toBeVisible()
+    const details = screen.getByRole("complementary", { name: "Details" })
+    expect(within(details).getAllByText("Alder to Birch")[0]).toBeVisible()
   })
 })
 

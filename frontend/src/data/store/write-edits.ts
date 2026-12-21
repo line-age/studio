@@ -14,7 +14,7 @@ import {
  * Saving a person's Edit to store, as a bundle, through write.ts like every
  * other write. What can be written, and how typed text becomes a value, is
  * store's own registry (`../edit-rules.ts`): an attribute whose value is
- * typed (a diameter today; Status is chosen from store's words and Geometry
+ * typed (a size today; Status is chosen from store's words and Geometry
  * is a line, so neither is typed) and that applies to a section. Build date
  * has no claim of its own: a year typed is saved as status "operational"
  * from that year (R8). First seen and Last seen have no claim slot yet.

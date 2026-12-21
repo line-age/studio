@@ -21,7 +21,7 @@ export function CellEdit({
 }: {
   /** The field's spoken name: "Owner of Alder to Birch". */
   label: string
-  /** The fact, for the unit's spoken name: "Unit of Diameter". */
+  /** The fact, for the unit's spoken name: "Unit of Voltage". */
   fact: string
   /** What the cell held; empty for Unknown. */
   initial: string

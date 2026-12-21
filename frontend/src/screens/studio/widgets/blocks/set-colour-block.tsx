@@ -1,45 +1,34 @@
+import { Icon } from "@/components/icons/icon"
 import { Switch } from "@/components/ui/switch"
-import type { BlockOf, SeriesColour } from "@/data/agent/widget-spec"
+import type { BlockOf, LineColour } from "@/data/agent/widget-spec"
 import { cn } from "@/lib/utils"
 
-import { SERIES_BG } from "../series-colour"
-
-const COLOURS: SeriesColour[] = [
-  "chart-1",
-  "chart-2",
-  "chart-3",
-  "chart-4",
-  "chart-5",
-]
-const NAMES: Record<SeriesColour, string> = {
-  "chart-1": "Blue",
-  "chart-2": "Deep blue",
-  "chart-3": "Slate",
-  "chart-4": "Light blue",
-  "chart-5": "Dark slate",
-  unknown: "Orange",
-  muted: "Grey",
-}
+import { COLOUR_NAMES, colourCss, SET_COLOURS } from "../../chat-colours"
 
 /**
- * One set in a colour of its own (Figma `121:105`, "Colour a set"; not decided
- * by the owner): the set in its rule's words, a colour from the chart colours
- * and whether every other line is drawn faint. Your view only.
+ * One set in a colour of its own (Figma `121:105`, "Colour a set"): the set
+ * in its rule's words, the map's six line colours to pick from (the picked
+ * one ringed; a colour the person named by word, as red, comes first) and
+ * whether every other line is drawn faint, with what that does. Your view
+ * only.
  */
 export function SetColourBlock({
   block,
   onColour,
   onFade,
 }: {
-  block: BlockOf<"set-colour">
+  block: Omit<BlockOf<"set-colour">, "kind">
   /** A colour chosen. */
-  onColour?: (colour: SeriesColour) => void
+  onColour?: (colour: LineColour) => void
   /** The faint switch turned. */
   onFade?: (fade: boolean) => void
 }) {
+  const colours: readonly LineColour[] = SET_COLOURS.includes(block.colour)
+    ? SET_COLOURS
+    : [block.colour, ...SET_COLOURS]
   return (
     <div className="flex flex-col gap-2 px-2.5">
-      <p className="flex items-center gap-1.5 type-label">
+      <p className="flex min-w-0 items-center gap-1.5 type-label">
         <span className="text-muted-foreground">Set</span>
         <span className="truncate rounded-sm bg-input px-1.5 py-0.5 text-foreground">
           {block.set}
@@ -48,28 +37,37 @@ export function SetColourBlock({
       <div
         role="radiogroup"
         aria-label="Colour"
-        className="flex items-center gap-2"
+        className="flex flex-wrap items-center gap-x-2 gap-y-1"
       >
         <span className="type-label text-muted-foreground">Colour</span>
-        {COLOURS.map((colour) => (
-          <button
-            key={colour}
-            type="button"
-            role="radio"
-            aria-checked={block.colour === colour}
-            aria-label={NAMES[colour]}
-            onClick={() => onColour?.(colour)}
-            className={cn(
-              "flex size-5.5 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-              block.colour === colour && "ring-2 ring-border"
-            )}
-          >
-            <span className={cn("size-3.5 rounded-full", SERIES_BG[colour])} />
-          </button>
-        ))}
+        {colours.map((colour) => {
+          const picked = block.colour === colour
+          return (
+            <button
+              key={colour}
+              type="button"
+              role="radio"
+              aria-checked={picked}
+              aria-label={COLOUR_NAMES[colour]}
+              onClick={() => {
+                if (!picked) onColour?.(colour)
+              }}
+              className={cn(
+                "flex size-5.5 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                picked && "ring-2 ring-primary"
+              )}
+            >
+              <span
+                className="size-4 rounded-full"
+                style={{ backgroundColor: colourCss(colour) }}
+              />
+            </button>
+          )
+        })}
       </div>
       <label className="flex items-center gap-2 type-label text-foreground">
-        <span className="flex-1">Fade every other line</span>
+        <Icon name="eye-off" className="text-muted-foreground" />
+        <span className="min-w-0 flex-1">Fade every other line</span>
         <Switch checked={block.fade} onCheckedChange={(on) => onFade?.(on)} />
       </label>
       {block.note ? (

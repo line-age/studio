@@ -14,18 +14,25 @@ export function WaitingLine({
 }: {
   /** What it waits for: "Waiting for you". */
   words?: string
-  /** The buttons: a quiet Not now, then the act (Search, Approve). */
-  children: ReactNode
+  /**
+   * The buttons: a quiet Not now, then the act (Search, Approve). None at the
+   * foot of the thread, where the card above holds them.
+   */
+  children?: ReactNode
 }) {
   return (
-    <div role="status" className="flex w-full items-center gap-1.75">
-      <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-agent-working-subtle text-agent-working">
-        <AppMark state="still" fit="icon" className="size-4" />
-      </span>
-      <span className="min-w-0 flex-1 truncate type-body-strong text-primary">
+    <div role="status" className="flex w-full items-center gap-1.5">
+      <AppMark
+        state="still"
+        fit="icon"
+        className="size-4 shrink-0 text-agent-working"
+      />
+      <span className="min-w-0 flex-1 truncate type-label-strong text-agent-working">
         {words}
       </span>
-      <span className="flex shrink-0 items-center gap-1.5">{children}</span>
+      {children ? (
+        <span className="flex shrink-0 items-center gap-1.5">{children}</span>
+      ) : null}
     </div>
   )
 }

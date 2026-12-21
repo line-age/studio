@@ -49,7 +49,7 @@ export function ruleFor(key: string): AttributeRule | undefined {
 const BASE_UNIT_PLACES = 1000
 
 /**
- * A quantity in its attribute's base unit (diameter in inches), as store
+ * A quantity in its attribute's base unit (the rules file's first unit), as store
  * works it out; null when the attribute is not converted or the unit is not
  * one it converts (a value written without a unit).
  */

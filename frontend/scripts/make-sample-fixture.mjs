@@ -309,6 +309,7 @@ harlowBrecken.claims
   .proposals.push({
     value: "12 in",
     id: "c-s-0142-diameter-candidate",
+    foundBy: "cite",
     citation: {
       ...mapSource("ed-1937", "grid ref. F-7", "states"),
       quote: '"12 IN."',
@@ -692,15 +693,6 @@ const network = {
       fact: "Owner",
       thing: { kind: "pipeline", id: "p-012" },
       value: "Calder Valley Gas Co.",
-    },
-    {
-      id: "h-002",
-      at: "2026-12-12T11:05:00Z",
-      who: { kind: "agent" },
-      verb: "proposed",
-      fact: "Diameter",
-      thing: { kind: "section", id: harlowBrecken.id },
-      value: "18 in",
     },
     {
       id: "h-003",

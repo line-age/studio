@@ -1,3 +1,4 @@
+import { sizeRow } from "./size-row"
 import fc from "fast-check"
 
 import {
@@ -183,7 +184,9 @@ const arbitraryFilters = (network: Network): fc.Arbitrary<FilterState> =>
       needsDecisionOnly: sometimes(fc.constant(true), false),
       changedOnly: sometimes(fc.constant(true), false),
       companies: some(OWNERS),
-      diameters: some(DIAMETERS),
+      rows: some(DIAMETERS).map((sizes) =>
+        sizes.length > 0 ? [sizeRow(...sizes)] : []
+      ),
       unknownIn: some(["Owner", "Diameter", "Build date"]),
       builtFrom: sometimes(fc.integer({ min: 1920, max: 1960 }), null),
       builtTo: sometimes(fc.integer({ min: 1920, max: 1960 }), null),

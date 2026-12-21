@@ -127,3 +127,8 @@ def test_two_sections_also_get_their_length_in_all():
     assert _worked_out_problems("statement", text, refs, world)[0] == []
     assert _worked_out_problems("statement", text.replace("122", "222"), refs, world)[0] != []
     assert together.total_length(pair[:1]) is None
+
+
+def test_its_sections_with_no_owner_of_their_own_have_the_pipelines(world):
+    said, _ = sections_of(world, "l01")
+    assert said["owner"] == "All 3 sections have the same owner: Example Pipe Line Co."

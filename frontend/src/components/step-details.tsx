@@ -4,7 +4,7 @@
  * the towns, where, what was found. For "Read": the things read.
  */
 /** One pair of a step's details. */
-export interface StepRow {
+interface StepRow {
   label: string
   value: string
   note?: string | null

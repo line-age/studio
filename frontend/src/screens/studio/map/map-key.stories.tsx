@@ -53,3 +53,25 @@ export const LinesOnly: Story = {
     await expect(canvas.queryByText(/^Colour:/)).toBeNull()
   },
 }
+
+/**
+ * The chat coloured the map by a fact: its colours follow the key, each a
+ * filled circle, Unknown last in its own orange.
+ */
+export const WithChatColours: Story = {
+  args: {
+    colours: [
+      { label: "Alder Gas Co.", count: 12, colour: "chart-1" },
+      { label: "Birch Fuel Co.", count: 5, colour: "chart-2" },
+      { label: "2 others", count: 3, colour: "muted" },
+      { label: "Unknown", count: 7, colour: "unknown" },
+    ],
+  },
+  play: async ({ canvas }) => {
+    const colours = canvas.getByRole("region", {
+      name: "Colours from the chat",
+    })
+    await expect(colours).toHaveTextContent("Alder Gas Co.12")
+    await expect(colours).toHaveTextContent("Unknown7")
+  },
+}

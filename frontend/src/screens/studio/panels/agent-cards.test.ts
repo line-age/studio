@@ -9,6 +9,7 @@ import {
   outcomesIn,
   searchesIn,
   shownOfSearch,
+  waitingFor,
   waysTakenIn,
 } from "./agent-cards"
 
@@ -182,5 +183,44 @@ describe("the next steps pressed", () => {
       turn({ kind: "way" }),
     ])
     expect([...taken]).toEqual(["w-1"])
+  })
+})
+
+describe("waiting for a press", () => {
+  const offer: AgentStatement = {
+    kind: "search_offer",
+    text: "Search our sources for the owner",
+    refs: [],
+    search: {
+      id: "offer-9",
+      section_id: "s",
+      attributes: ["owner"],
+      years: [],
+      places: [],
+      from_line: false,
+      ready: true,
+      ruled_out: [],
+      web_searches: 0,
+      pages: 0,
+    },
+  }
+
+  it("waits while the last answer offers a card no press answered", () => {
+    expect(waitingFor([turn(undefined, [offer])])).toBe(true)
+  })
+
+  it("waits no more once the card was pressed", () => {
+    expect(
+      waitingFor([
+        turn(undefined, [offer]),
+        turn({ kind: "search", offer: "offer-9" }, [started]),
+      ])
+    ).toBe(false)
+  })
+
+  it("does not wait on an answer with no card, or on no answer", () => {
+    expect(waitingFor([turn(undefined, [finding])])).toBe(false)
+    expect(waitingFor([turn()])).toBe(false)
+    expect(waitingFor([])).toBe(false)
   })
 })

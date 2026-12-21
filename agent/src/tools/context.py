@@ -13,9 +13,9 @@ from src.clients.store_client import StoreError, StoreReads, objects_in
 from src.config import CONTEXT_FOR
 from src.json_types import Json
 from src.tools.handles import Handles
-from src.tools.question import QuestionContext
+from src.tools.question import DataSet, QuestionContext
 from src.tools.views import not_found, own_claims, with_merged
-from src.worked_out import context, geometry, leads, pack
+from src.worked_out import context, geometry, leads, pack, section_card
 
 
 def confirmed_lines(feature: Json, ends: Json) -> list[Json]:
@@ -59,6 +59,10 @@ def read_context(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) ->
         # Not a section, or no such id: nothing was read, so it uses no slot.
         with question.lock:
             question.contexts_read.discard(section_id)
+        return content, artifact
+    section = artifact["features"][0]
+    kept = DataSet("sections", [section["id"]], feature_name(section), {section["id"]: section})
+    content = json.dumps({**json.loads(content), "data": question.keep(kept)}, ensure_ascii=False)
     return content, artifact
 
 
@@ -180,6 +184,9 @@ def _context_of(store: StoreReads, handles: Handles, section_id: str) -> tuple[s
         ],
         "worked_out": [w.model_dump() for w in worked],
         "leads": [lead.model_dump() for lead in found_leads],
+        # The section's card (Figma `122:140`), drawn by code when the person asks about
+        # the section as a whole; never shown to the model.
+        "cards": {feature["id"]: _card(section_card.section_card(feature, merged, lines, ends))},
         # The same, kept whole: cite's brief (contract/section-pack.schema.json).
         "pack": pack.build_pack(
             feature,
@@ -196,10 +203,14 @@ def _context_of(store: StoreReads, handles: Handles, section_id: str) -> tuple[s
     return json.dumps(view, ensure_ascii=False), artifact
 
 
+def _card(card: section_card.Card) -> Json:
+    return {"widget": card.widget.model_dump(mode="json"), "unknown": card.unknown}
+
+
 @tool(response_format="content_and_artifact")
 def find_nearby(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) -> tuple[str, Json]:
     """The sections in store nearest one section, however far away, nearest first, each with how far it is and what it shares with the section or
-    differs in (owner, operator, diameter, the first printing that shows it), and its
+    differs in (owner, operator, size, the first printing that shows it), and its
     own claims. Use it when asked which other sections are near, nearby, close, in the
     area, or similar or like this one. Say the nearest ones and how far, in your
     own words; add what they share only when asked."""
@@ -227,8 +238,14 @@ def find_nearby(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) -> 
         "some of them could not be read just now" if len(read) < len(near.found) else None
     )
     worked = context.nearby_facts(feature, found, unmeasured, handles.worked)
+    kept = DataSet(
+        "sections",
+        [other["id"] for other, _ in found],
+        f"the sections nearest {feature_name(feature)}",
+    )
     view: Json = {
         "section": feature_name(feature),
+        "data": question.keep(kept),
         "worked_out": [{"handle": w.handle, "text": w.text} for w in worked],
         "nearby": [
             {

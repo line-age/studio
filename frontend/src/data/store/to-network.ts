@@ -1,8 +1,9 @@
 import { z } from "zod"
 
+import { factLabel, statedFacts } from "@/data/fact-catalogue"
 import {
   GAS_WORDS,
-  SIZE_FACTS,
+  networkKey,
   wordsOf,
   type NetworkWords,
 } from "@/data/network-words"
@@ -137,11 +138,7 @@ interface Detail {
 /** The attributes Studio lists for a section, in order, and store's key for each. */
 const ATTRIBUTES: { attribute: string; key: string | null }[] = [
   // Name only when the section holds a name claim: it stands in its heading.
-  { attribute: "Name", key: "name" },
-  { attribute: "Owner", key: "owner" },
-  { attribute: "Operator", key: "operator" },
-  // The size fact of whichever network the section is in.
-  ...SIZE_FACTS.map(({ attribute, key }) => ({ attribute, key })),
+  ...statedFacts().map((key) => ({ attribute: factLabel(key), key })),
   { attribute: "Status", key: "status" },
   { attribute: "First seen", key: null },
   { attribute: "Last seen", key: null },
@@ -149,14 +146,27 @@ const ATTRIBUTES: { attribute: string; key: string | null }[] = [
   { attribute: "Geometry", key: "route" },
 ]
 
+/**
+ * The reader's own day of a time store gives, as "2026-12-19": a claim made at
+ * 23:49 UTC is the next day in Europe, as History's clock says it.
+ */
+export function localDay(at: string): string {
+  const when = new Date(at)
+  if (at.length <= 10 || Number.isNaN(when.getTime())) return at.slice(0, 10)
+  const two = (n: number) => String(n).padStart(2, "0")
+  return `${when.getFullYear()}-${two(when.getMonth() + 1)}-${two(when.getDate())}`
+}
+
 const ATTRIBUTE_KEYS = new Map(ATTRIBUTES.map((a) => [a.attribute, a.key]))
 
-/** The attributes listed on a network: no other network's size fact. */
-const listedFor = (w: NetworkWords) =>
-  ATTRIBUTES.filter(
-    ({ key }) =>
-      key === w.size?.key || !SIZE_FACTS.some((fact) => fact.key === key)
+/** The attributes listed on a network: no other network's facts. */
+const listedFor = (network: string) => {
+  const own = new Set(statedFacts(network))
+  const any = new Set(statedFacts())
+  return ATTRIBUTES.filter(
+    ({ key }) => key === null || own.has(key) || !any.has(key)
   )
+}
 
 /** Store's attribute_key for a section attribute Studio shows; null when the
  * attribute is narrative or computed and has no claim of its own to write. */
@@ -544,7 +554,7 @@ export function toSummary(
             attribute,
             value: valueOf(statedFromClaim(c)),
             ...(c.valid_edtf ? { valid: c.valid_edtf } : {}),
-            ...(c.created_at ? { madeAt: c.created_at.slice(0, 10) } : {}),
+            ...(c.created_at ? { madeAt: localDay(c.created_at) } : {}),
             citations: c.citations.map((x) => toCitation(x)),
             proposals: index === 0 ? proposals : [],
           }))
@@ -587,10 +597,11 @@ export function toSummary(
       values: rowValues(
         own,
         pipelineClaimsOf.get(pipelineOf(id) ?? "") ?? null,
-        w
+        w,
+        networkKey({ network })
       ),
       proposedEnds: proposedEnds.get(id) ?? [],
-      ...(own.created_at ? { addedAt: own.created_at.slice(0, 10) } : {}),
+      ...(own.created_at ? { addedAt: localDay(own.created_at) } : {}),
       ...(own.traced_by ? { tracedBy: own.traced_by } : {}),
     }
   })
@@ -681,11 +692,12 @@ function pipelineSaid(
 function rowValues(
   row: StoreSectionRow,
   pipeline: Pipeline["claims"] | null,
-  w: NetworkWords
+  w: NetworkWords,
+  network: string
 ): ClaimValue[] {
   const holdsName =
     (row.accepted.name ?? []).length > 0 || (row.candidates.name ?? 0) > 0
-  return listedFor(w)
+  return listedFor(network)
     .filter(({ attribute }) => attribute !== "Name" || holdsName)
     .map(({ attribute, key }) => {
       if (attribute === "First seen") {
@@ -715,31 +727,12 @@ function rowValues(
       if (key === null) return { attribute, value: null, proposals: 0 }
       const stated = (row.accepted[key] ?? []).map((c) => statedFromRow(key, c))
       const words = rowWords(key, stated, pipelineSaid(pipeline, attribute), w)
-      const kept = key === "diameter" ? keptDiameter(row) : null
-      // Store's kept number replaces Studio's reading, conflict and all.
-      const { num, conflict, ...rest } = words
       return {
         attribute,
-        ...rest,
-        ...(kept ?? {
-          ...(num !== undefined && { num }),
-          ...(conflict && { conflict }),
-        }),
+        ...words,
         proposals: row.candidates[key] ?? 0,
       }
     })
-}
-
-/**
- * Store's own reading of a section's diameter, where it keeps one (its
- * section attributes): inches, or a conflict and no number. It wins over
- * Studio's reading of the claims; without it the claims are read.
- */
-function keptDiameter(
-  row: StoreSectionRow
-): { num?: number; conflict?: true } | null {
-  if (row.diameter_conflict) return { conflict: true }
-  return typeof row.diameter === "number" ? { num: row.diameter } : null
 }
 
 /**
@@ -755,9 +748,11 @@ export function toDetail(
     pipeline = null,
     isSection = () => false,
     words: w = GAS_WORDS,
+    network = "gas",
   }: {
     /** The words of the section's network. */
     words?: NetworkWords
+    network?: string
     /** The lines traced as gone its proposed ends point at. */
     removals?: readonly StoreFeature[]
     /** The section's pipeline as the network has it; null when it is in none. */
@@ -813,7 +808,7 @@ export function toDetail(
         c.citations.length > 0 &&
         valueOf(statedFromClaim(c)) !== null
     )
-  const claims: Claim[] = listedFor(w)
+  const claims: Claim[] = listedFor(network)
     .filter(({ attribute }) => attribute !== "Name" || holdsName)
     .map(({ attribute, key }) => {
       if (attribute === "First seen") {
@@ -916,7 +911,7 @@ export function toDetail(
         ...(only?.id ? { id: only.id } : {}),
         attribute,
         ...(only?.valid ? { valid: only.valid } : {}),
-        ...(only?.createdAt ? { madeAt: only.createdAt.slice(0, 10) } : {}),
+        ...(only?.createdAt ? { madeAt: localDay(only.createdAt) } : {}),
         value,
         citations:
           value === null
@@ -1056,7 +1051,7 @@ function entryOf(
     value,
     state,
     ...(claim.valid_edtf ? { valid: claim.valid_edtf } : {}),
-    ...(claim.created_at ? { madeAt: claim.created_at.slice(0, 10) } : {}),
+    ...(claim.created_at ? { madeAt: localDay(claim.created_at) } : {}),
     ...(name && (!person || state === "proposed" || accept)
       ? { foundBy: name }
       : {}),
@@ -1064,9 +1059,7 @@ function entryOf(
       ? { setBy: name }
       : {}),
     ...(accept?.reviewer_name ? { acceptedBy: accept.reviewer_name } : {}),
-    ...(accept?.created_at
-      ? { acceptedAt: accept.created_at.slice(0, 10) }
-      : {}),
+    ...(accept?.created_at ? { acceptedAt: accept.created_at } : {}),
     replaced,
     ...(claim.inherited_from ? { inheritedFrom: claim.inherited_from } : {}),
     citations: claim.citations.map((x) => toCitation(x, claim.inherited_from)),

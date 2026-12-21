@@ -593,7 +593,8 @@ describe("a fact's claims, one entry each", () => {
     expect(cite).toMatchObject({
       foundBy: "cite",
       acceptedBy: "Sample Person",
-      acceptedAt: "2026-11-25",
+      // Whole, with its time: History says when the accept was made.
+      acceptedAt: "2026-11-25T09:00:00Z",
     })
     expect(cite.setBy).toBeUndefined()
     expect(hand).toMatchObject({ setBy: "Sample Person" })
@@ -638,6 +639,7 @@ describe("a row: what holds now", () => {
     expect(row("Diameter")).toEqual({
       attribute: "Diameter",
       value: "8 in",
+      num: 8,
       conflict: true,
       proposals: 1,
       notice:
@@ -816,10 +818,9 @@ describe("a quantity's number", () => {
     expect(diameterOf(features)).toMatchObject({ value: "254 mm", num: 10 })
   })
 
-  it("gives no number while two sizes disagree, and says so", () => {
+  it("gives the number of the size the row shows while two sizes disagree, and says so", () => {
     const row = diameterOf(factFeatures())
-    expect(row.conflict).toBe(true)
-    expect(row.num).toBeUndefined()
+    expect(row).toMatchObject({ value: "8 in", num: 8, conflict: true })
   })
 
   it("leaves an Unknown diameter Unknown: no number, never 0", () => {
@@ -829,36 +830,46 @@ describe("a quantity's number", () => {
     expect(row).not.toHaveProperty("conflict")
   })
 
-  it("takes store's kept diameter over its own reading of the claims", () => {
-    const features = withDiameters(
-      factClaim("d-in", "diameter", { value_num: 12, value_unit: "in" })
-    )
-    const rows = rowsFor(features).map((r) => ({ ...r, diameter: 12.5 }))
-    expect(diameterOf(features, rows)).toMatchObject({
-      value: "12 in",
-      num: 12.5,
-    })
-  })
-
-  it("takes store's word that the sizes disagree, with no number", () => {
-    const features = withDiameters(
-      factClaim("d-in", "diameter", { value_num: 12, value_unit: "in" })
-    )
-    const rows = rowsFor(features).map((r) => ({
-      ...r,
-      diameter: null,
-      diameter_conflict: true,
-    }))
-    const row = diameterOf(features, rows)
-    expect(row.conflict).toBe(true)
-    expect(row).not.toHaveProperty("num")
-  })
-
-  it("reads the claims when store keeps no diameter of its own", () => {
+  it("reads the diameter from its claims", () => {
     const features = withDiameters(
       factClaim("d-in", "diameter", { value_num: 12, value_unit: "in" })
     )
     expect(diameterOf(features)).toMatchObject({ num: 12 })
+  })
+
+  it("lists a road's gauge and lanes, each with its number", () => {
+    const features = factFeatures()
+    features[0].claims = [
+      ...features[0].claims.filter((c) => c.attribute_key !== "diameter"),
+      factClaim("g", "gauge", { value_num: 7, value_unit: "m" }),
+      factClaim("l", "lanes", { value_num: 2, value_unit: "lanes" }),
+    ]
+    const values = toSummary("Road network", rowsFor(features), {
+      network: "road",
+    }).sections[0].values
+    expect(values.find((v) => v.attribute === "Gauge")).toMatchObject({
+      num: 7,
+    })
+    expect(values.find((v) => v.attribute === "Lanes")).toMatchObject({
+      num: 2,
+    })
+    expect(values.map((v) => v.attribute)).not.toContain("Diameter")
+    expect(values.map((v) => v.attribute)).not.toContain("Voltage")
+  })
+
+  it("marks two operators that do not say when, with why", () => {
+    const features = factFeatures()
+    features[0].claims = [
+      ...features[0].claims,
+      factClaim("o1", "operator", { value_text: "Sample Gas Co." }),
+      factClaim("o2", "operator", { value_text: "Other Gas Co." }),
+    ]
+    const operator = toNetwork(
+      "Fact test network",
+      rowsFor(features),
+      features
+    ).sections[0].values.find((v) => v.attribute === "Operator")
+    expect(operator?.notice).toMatch(/Sample Gas Co\. and Other Gas Co\./)
   })
 
   it("gives the opened section the same number as its row", () => {

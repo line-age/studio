@@ -341,3 +341,8 @@ def test_the_report_is_run_on_the_log_named_or_refuses_when_flags_are_off(
     monkeypatch.setenv("AGENT_FLAGS_LOG", "off")
     with pytest.raises(SystemExit, match="no flags are kept"):
         flags_report.main([])
+
+
+def test_saying_studio_cannot_filter_has_its_own_code():
+    said = "statement 1: Studio can filter, select, colour and open; never say it cannot."
+    assert flags.blocked_code(said) == "says_studio_cannot"

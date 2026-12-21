@@ -4,10 +4,14 @@ from. What a question owns reaches them as the loop's context (`QuestionContext`
 
 from typing import Protocol
 
+from src.answer.widgets import ToolKey
 from src.tools.context import find_nearby, read_context
 from src.tools.features import read_feature
+from src.tools.filters import set_filters
 from src.tools.network import find_pipelines, find_sections
+from src.tools.show import show
 from src.tools.together import pipeline_sections, sections_together
+from src.tools.waiting import waiting_claims
 
 
 class _Described(Protocol):
@@ -39,6 +43,26 @@ TOOLS = _as_the_model_saw_them(
         pipeline_sections,
         find_sections,
         find_pipelines,
+        waiting_claims,
+        set_filters,
+        show,
     ]
 )
 BY_NAME = {t.name: t for t in TOOLS}
+
+# What Studio calls each tool on the working line (Figma "Agent: working states", board 2,
+# `127:368`): the Agent names the kind, Studio says the words and draws the icon, so a
+# tool's code name never reaches a person. Reads of store are Store; finding sections by
+# a rule is Filter; counting is Count.
+TOOL_KEYS: dict[str, ToolKey] = {
+    "read_feature": "store",
+    "read_context": "store",
+    "find_nearby": "store",
+    "sections_together": "store",
+    "pipeline_sections": "store",
+    "waiting_claims": "store",
+    "find_sections": "filter",
+    "set_filters": "filter",
+    "show": "count",
+    "find_pipelines": "store",
+}

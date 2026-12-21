@@ -321,6 +321,105 @@
       ],
       "holds": ["12 in"],
       "disagree": true
+    },
+    {
+      "name": "an older size under two newer that agree: only the newest holds, and they disagree, so no comparison by number finds it",
+      "key": "diameter",
+      "claims": [
+        {
+          "value": "18 in",
+          "valid": null,
+          "num": 18,
+          "unit": "in"
+        },
+        {
+          "value": "18 in",
+          "valid": null,
+          "num": 18,
+          "unit": "in"
+        },
+        {
+          "value": "31 in",
+          "valid": null,
+          "num": 31,
+          "unit": "in"
+        }
+      ],
+      "holds": ["18 in"],
+      "disagree": true
+    },
+    {
+      "name": "a larger size written last beside a smaller one: the larger holds, they disagree, and a filter by number finds neither",
+      "key": "diameter",
+      "claims": [
+        {
+          "value": "31 in",
+          "valid": null,
+          "num": 31,
+          "unit": "in"
+        },
+        {
+          "value": "12 in",
+          "valid": null,
+          "num": 12,
+          "unit": "in"
+        }
+      ],
+      "holds": ["31 in"],
+      "disagree": true
+    },
+    {
+      "name": "two voltages whose years overlap disagree, as words do: the one in force latest holds",
+      "key": "voltage",
+      "claims": [
+        {
+          "value": "132 kV",
+          "valid": "1950/1960",
+          "num": 132,
+          "unit": "kV"
+        },
+        {
+          "value": "220 kV",
+          "valid": "1955",
+          "num": 220,
+          "unit": "kV"
+        }
+      ],
+      "holds": ["132 kV"],
+      "disagree": true
+    },
+    {
+      "name": "voltages whose years follow each other are history: the later holds",
+      "key": "voltage",
+      "claims": [
+        {
+          "value": "66 kV",
+          "valid": "1930/1940",
+          "num": 66,
+          "unit": "kV"
+        },
+        {
+          "value": "132 kV",
+          "valid": "1941",
+          "num": 132,
+          "unit": "kV"
+        }
+      ],
+      "holds": ["132 kV"],
+      "disagree": false
+    },
+    {
+      "name": "a count of lanes with no unit holds like any value",
+      "key": "lanes",
+      "claims": [
+        {
+          "value": "2",
+          "valid": "1960",
+          "num": 2
+        }
+      ],
+      "holds": ["2"],
+      "disagree": false
     }
   ]
 }

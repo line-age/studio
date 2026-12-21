@@ -17,6 +17,7 @@ import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
 import { ClaimsBlock } from "./claims-block"
+import { ProposalDecide } from "./proposal-decide"
 import { FactEdit } from "./fact-edit"
 import { factEditKind, usedValues } from "./fact-edit-kind"
 import { useFindSource } from "./find-source"
@@ -75,7 +76,7 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
           key={attribute}
           label={attribute}
           initial={value ?? ""}
-          kind={factEditKind(attribute, w, usedValues(network, attribute))}
+          kind={factEditKind(attribute, usedValues(network, attribute))}
           errorOf={(text) => pipelineTypedError(attribute, text)}
           onSave={(text) => save(attribute, text)}
           onCancel={() => setEditing(null)}
@@ -83,7 +84,9 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
       )
     }
     const meta = isOpen
-      ? `Hide · ${entries.length === 1 ? "1 claim" : `${entries.length} claims`}`
+      ? entries.length === 0
+        ? "Hide"
+        : `Hide · ${entries.length === 1 ? "1 claim" : `${entries.length} claims`}`
       : proposals > 0
         ? `${proposals} proposed`
         : value === null
@@ -115,6 +118,19 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
           <ClaimsBlock
             label={attribute}
             entries={entries}
+            decide={
+              pipeline
+                ? (entry, index) => (
+                    <ProposalDecide
+                      owner="pipeline"
+                      ownerId={pipeline.id}
+                      attribute={attribute}
+                      entry={entry}
+                      index={index}
+                    />
+                  )
+                : undefined
+            }
             empty={emptyWords.nothingYet("claim")}
           >
             {pipeline && (

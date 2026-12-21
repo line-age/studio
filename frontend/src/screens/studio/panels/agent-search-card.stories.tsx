@@ -125,18 +125,17 @@ const STEPS = [
   "Reading page 14 of 23",
 ]
 
-/** Searching: the working line with cite's latest step; Stop ends it. */
+/** Searching: the card with cite's latest lines, the running one last; Stop ends it. */
 export const Searching: Story = {
   args: { run: { state: "searching", steps: STEPS } },
   play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Stop the search" })
-    )
+    await expect(canvas.getByText("Reading page 14 of 23")).toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "Stop" }))
     await expect(args.onStop).toHaveBeenCalled()
   },
 }
 
-/** Done: one done line; what was found follows it. */
+/** Done: what was searched, and how many passages; what was found follows it. */
 export const Done: Story = {
   args: {
     run: {
@@ -148,13 +147,11 @@ export const Done: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("Searched the web for the owner · 2 passages found")
-    ).toBeVisible()
+    await expect(canvas.getByText("2 passages found, below.")).toBeVisible()
   },
 }
 
-/** Done, with what cite did opened: each step, and the web's searches one a line. */
+/** Done, with every step shown: each step, and the web's searches one a line. */
 export const DoneWhatWasSearched: Story = {
   name: "Done, what was searched",
   args: {
@@ -178,10 +175,12 @@ export const DoneWhatWasSearched: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
-      canvas.getByRole("button", { name: /^Searched the web for/ })
+      canvas.getByRole("button", { name: "Show all 4 steps" })
     )
     await waitFor(() =>
-      expect(canvas.getByText("Alder gas company 1932")).toBeVisible()
+      expect(
+        canvas.getByText(/Our corpus of the journals: not searched/)
+      ).toBeVisible()
     )
   },
 }

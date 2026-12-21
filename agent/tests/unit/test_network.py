@@ -11,7 +11,7 @@ from evals.world import FakeStore, load_world
 from src.answer.grounding import problems_of, reads_from
 from src.answer.render import render
 from src.answer.schemas import Draft
-from src.worked_out import network
+from src.tools.network import WhereArg
 from tests.support import bound_tools
 
 RULES = [
@@ -29,13 +29,17 @@ RULES = [
     {"proposal_waiting": True},
     {"lacking": "diameter", "state": "Arkansas"},
     {"lacking": "owner", "first_shown": 1938, "in_pipeline": False},
-    {"diameter": "20 in"},
-    {"diameter": "16"},
+    {"where": [WhereArg(attribute="diameter", comparison="is", value="20 in")]},
+    {"where": [WhereArg(attribute="diameter", comparison="is", value="406.4 mm")]},
     {"end": "proposed"},
     {"end": "no_longer_shown"},
     {"longer_than_km": 76},
     {"shorter_than_km": 50},
-    {"diameter": "20 in", "state": "Oklahoma", "longer_than_km": 10},
+    {
+        "where": [WhereArg(attribute="diameter", comparison="is", value="20 in")],
+        "state": "Oklahoma",
+        "longer_than_km": 10,
+    },
     {"first_shown_from": 1930, "first_shown_to": 1935},
     {"first_shown_from": 1932},
     {"first_shown_to": 1932},
@@ -70,7 +74,7 @@ def _refs(artifact):
     return [{"type": "feature", "id": i} for i in artifact["worked_out"][0]["rests_on"]]
 
 
-@pytest.mark.parametrize("rules", RULES, ids=lambda r: ",".join(r) or "none")
+@pytest.mark.parametrize("rules", RULES, ids=lambda r: str(r) or "none")
 def test_every_count_is_the_one_the_score_makes_again_from_the_world(world, rules):
     text, artifact = find(world, **rules)
     assert _worked_out_problems("statement", text, _refs(artifact), world)[0] == [], text
@@ -175,20 +179,17 @@ def test_pipelines_are_counted_named_and_a_wrong_count_is_caught():
     assert pipelines(world, lacking="diameter")[1] == {}
 
 
-def test_a_diameter_is_taken_as_a_person_writes_it():
-    from src.worked_out import network
-
-    for said in ("31", "31 in", "31-inch", "31 inches", '31"', " 31 in. "):
-        assert network.diameter_named(said) == "31 in", said
-    assert network.diameter_named("big") is None
+def test_a_size_that_is_not_a_number_is_sent_back():
     world = load_world("small")
-    assert find(world, diameter="big") == ('Give the diameter in inches, as "31 in".', {})
+    big = [WhereArg(attribute="diameter", comparison="is", value="big")]
+    assert find(world, where=big) == ("Give a number and a unit, like 12 in.", {})
     assert find(world, end="gone")[1] == {}
 
 
 def test_a_wrong_count_by_diameter_end_or_length_is_caught():
     world = load_world("small")
-    for rules in ({"diameter": "20 in"}, {"end": "proposed"}, {"longer_than_km": 76}):
+    size = [WhereArg(attribute="diameter", comparison="is", value="20 in")]
+    for rules in ({"where": size}, {"end": "proposed"}, {"longer_than_km": 76}):
         text, artifact = find(world, **rules)
         wrong = re.sub(r": (\d+) of the", lambda m: f": {int(m.group(1)) + 1} of the", text)
         assert _worked_out_problems("statement", wrong, _refs(artifact), world)[0] != [], text
@@ -254,70 +255,72 @@ def test_two_towns_of_one_name_in_one_state_are_told_apart_by_the_network():
     )
 
 
-# A section's size, as store lists it ---------------------------------------------------------
+# A section's size, read from its claims ----------------------------------------------------
 
 
-def found_row(**properties):
-    row = {
-        "row_id": "s",
-        "section_id": "s",
-        "label": "Example",
-        "time_start": None,
-        "line_id": None,
-        "has_candidates": False,
-        "end_status": None,
-        **properties,
-    }
-    return network.Found("s", [{"properties": row, "geometry": None}])
-
-
-def sized(n, unit):
-    return {
-        "claim_id": f"{n}{unit}",
-        "value_text": None,
-        "value_num": n,
-        "value_unit": unit,
-        "valid_edtf": None,
-        "inherited_from": None,
-    }
-
-
-def test_one_size_is_read_as_inches_and_found_by_it():
-    s = found_row(diameter=16, diameter_unit="in", diameter_conflict=False)
-    assert (s.diameters, s.sizes_disagree) == ({"16 in"}, False)
-
-
-def test_sizes_that_disagree_are_said_so_not_unknown():
-    s = found_row(diameter=None, diameter_unit=None, diameter_conflict=True)
-    assert (s.diameters, s.sizes_disagree) == (set(), True)
-
-
-def test_sizes_that_disagree_are_each_found_from_the_summary():
-    s = found_row(
-        diameter=None,
-        diameter_unit=None,
-        diameter_conflict=True,
-        accepted={"diameter": [sized(30, "in"), sized(787.4, "mm")]},
-        candidates={},
-    )
-    assert s.diameters == {"30 in", "31 in"}
-
-
-def test_no_size_is_unknown():
-    s = found_row(diameter=None, diameter_unit=None, diameter_conflict=False)
-    assert (s.diameters, s.sizes_disagree) == (set(), False)
+def _sized(size):
+    return [WhereArg(attribute="diameter", comparison="is", value=size)]
 
 
 def test_a_size_search_asks_for_the_summary():
     store = FakeStore(load_world("small"))
     tool = bound_tools(store.client())[5]
-    tool.func(diameter="16 in")
+    tool.func(where=_sized("16 in"))
     assert any("include=summary" in r for r in store.requests if r.startswith("/sections"))
 
 
-def test_a_section_whose_sizes_disagree_is_found_by_each_of_them():
+def test_a_section_whose_sizes_disagree_is_found_by_the_size_that_holds_only():
+    # s07: 16 in on the 1938 map, 20 in in a 1930 journal. The later holds, as its row shows.
     world = load_world("small")
     s07 = world["codes"]["s07"]
-    for size in ("16 in", "20 in"):
-        _, artifact = find(world, diameter=size)
-        assert s07 in artifact["worked_out"][0]["rests_on"], size
+    for size, found in (("16 in", True), ("20 in", False)):
+        _, artifact = find(world, where=_sized(size))
+        assert (s07 in artifact["found"]["ids"]) is found, size
+
+
+def test_a_size_is_found_in_any_unit_the_rules_file_converts():
+    world = load_world("small")
+    for inches, mm in (("16 in", "406.4 mm"), ("20 in", "508 mm")):
+        a, b = find(world, where=_sized(inches))[1], find(world, where=_sized(mm))[1]
+        assert a["found"]["ids"] and a["found"]["ids"] == b["found"]["ids"], inches
+    in_mm = [WhereArg(attribute="diameter", comparison="at_least", value="406.4 mm")]
+    in_in = [WhereArg(attribute="diameter", comparison="at_least", value="16 in")]
+    assert (
+        find(world, where=in_mm)[1]["found"]["ids"] == find(world, where=in_in)[1]["found"]["ids"]
+    )
+
+
+def test_a_size_goes_to_studio_as_a_row_of_its_own_fact_in_the_unit_asked():
+    _, artifact = find(load_world("small"), where=_sized("406.4 mm"))
+    [said] = artifact["found"]["settings"]
+    assert said["setting"].filter is None
+    assert (said["setting"].fact, said["setting"].values) == ("diameter", ("406.4 mm",))
+
+
+def test_a_voltage_is_found_and_never_set_as_a_size():
+    world = _electric(load_world("small"))
+    rule = [WhereArg(attribute="voltage", comparison="is", value="16 kV")]
+    _, artifact = find(world, where=rule)
+    assert world["codes"]["s07"] in artifact["found"]["ids"]
+    [said] = artifact["found"]["settings"]
+    assert said["setting"].filter is None
+    assert (said["setting"].fact, said["setting"].values) == ("voltage", ("16 kV",))
+    [table] = next(iter(artifact["widgets"].values()))["blocks"]
+    assert table["columns"] == ["Section", "Voltage", "Length"]
+
+
+def test_operators_that_disagree_are_found_and_shown():
+    rule = [WhereArg(attribute="operator", comparison="disagree")]
+    _, artifact = find(load_world("small"), where=rule)
+    assert artifact["found"]["ids"]
+    [table] = next(iter(artifact["widgets"].values()))["blocks"]
+    assert table["columns"] == ["Section", "Operator", "Length"]
+    assert [row[1] for row in table["rows"]] == ["Sample Gas Co."]
+
+
+def _electric(world):
+    text = json.dumps(world)
+    text = text.replace('"network": "gas"', '"network": "electric"')
+    text = text.replace('"attribute_key": "diameter"', '"attribute_key": "voltage"')
+    text = text.replace('"value_unit": "in"', '"value_unit": "kV"')
+    return json.loads(text)

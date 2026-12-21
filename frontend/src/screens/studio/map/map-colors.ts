@@ -1,3 +1,5 @@
+import { BY_COLOUR_VALUE, TOKEN_OF, type LineColour } from "../chat-colours"
+
 /*
  * The map draws on a canvas, which cannot read CSS variables by itself. This
  * reads the tokens once so the map style never holds a raw colour. The
@@ -17,6 +19,8 @@ interface MapColors {
   selected: string
   /** The white edge round a line's name (Figma LineLabel). */
   halo: string
+  /** The chat's colours (KTD9): the chart colours, a set's colours, Unknown's and a grey. */
+  series: Record<LineColour, string>
 }
 
 export function readMapColors(
@@ -30,5 +34,20 @@ export function readMapColors(
     proposed: token("--state-proposed"),
     selected: token("--map-selected"),
     halo: token("--background"),
+    series: {
+      "chart-1": token(TOKEN_OF["chart-1"]),
+      "chart-2": token(TOKEN_OF["chart-2"]),
+      "chart-3": token(TOKEN_OF["chart-3"]),
+      "chart-4": token(TOKEN_OF["chart-4"]),
+      "chart-5": token(TOKEN_OF["chart-5"]),
+      unknown: token(TOKEN_OF["unknown"]),
+      muted: token(TOKEN_OF["muted"]),
+      red: token(TOKEN_OF["red"]),
+      green: token(TOKEN_OF["green"]),
+      orange: token(TOKEN_OF["orange"]),
+      purple: token(TOKEN_OF["purple"]),
+      yellow: token(TOKEN_OF["yellow"]),
+      ...BY_COLOUR_VALUE,
+    },
   }
 }

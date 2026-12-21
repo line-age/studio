@@ -8,14 +8,16 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
 from src.json_types import Json
-from src.tools.question import QuestionContext
-from src.worked_out import context, network
+from src.tools.question import DataSet, QuestionContext
+from src.worked_out import context, counts, network
 
 
 class WhereArg(BaseModel):
     """One rule on a fact of a section."""
 
-    attribute: str = Field(description="The fact: name, owner, operator, status or diameter.")
+    attribute: str = Field(
+        description="The fact: one the message lists for this network, or status."
+    )
     comparison: str = Field(
         description=(
             "is, is_not, contains (words); at_least, at_most, between (a quantity); "
@@ -27,6 +29,9 @@ class WhereArg(BaseModel):
     )
     value_to: str | None = Field(default=None, description="between: the upper end.")
 
+
+# What the person may tell the screen to do with a found set (plan 2026-12-14-002, U2).
+THEN = ("filter", "select", "add", "narrow", "drop")
 
 NO_SUMMARY = (
     "This store does not list the sections' values, so sections cannot be found by "
@@ -42,7 +47,6 @@ def find_sections(
     state: str | None = None,
     in_pipeline: bool | None = None,
     proposal_waiting: bool | None = None,
-    diameter: str | None = None,
     end: str | None = None,
     longer_than_km: float | None = None,
     shorter_than_km: float | None = None,
@@ -51,48 +55,45 @@ def find_sections(
     near: str | None = None,
     within_km: float | None = None,
     where: list[WhereArg] | None = None,
+    then: str | None = None,
 ) -> tuple[str, Json]:
-    """Sections across the whole network that match a rule, counted by code, with
-    the first ten named. Nothing needs to be attached. Rules, any of them together:
-    `lacking`: a fact no source gives yet, one of name, owner, operator, diameter
-    ("how many sections have no owner"); `first_shown`: the year of the map that
-    first shows them ("which sections first appear in 1931"); `state`: a US state by
-    its full name ("which sections are in Oklahoma"); `in_pipeline`: true for those
-    in a pipeline, false for those in none; `proposal_waiting`: true for those with
-    a value proposed and not decided yet ("which have a proposal waiting", "what
-    should I work on next"); `diameter`: a diameter in inches, as "31 in" ("which
-    sections are 31 inch"); `end`: "proposed" for those with an end proposed and not
-    decided, "no_longer_shown" for those a later map is confirmed to have dropped;
-    `longer_than_km` and `shorter_than_km`: by length as drawn ("sections longer than
-    100 km"; give miles as km); `first_shown_from` and `first_shown_to`: a span of
-    years of the map that first shows them, both counted, either alone ("first shown
-    between 1930 and 1935", "in 1932 or later"); `near`: a US town, with its state
-    when the person gives one ("Moffat, Colorado"), and `within_km` the distance the
-    person gives, in km ("within 20 km of"; give miles as km), 5 km when they give
-    none; `where`: rules on a fact's value, as the section's row shows it now (its
-    own, or its pipeline's for name, owner and operator), each with `attribute`
-    (name, owner, operator, status, diameter), `comparison` and `value`: words are
-    compared by is, is_not, contains ("owned by Example Co.": owner is Example Co.);
-    status by is, is_not with one of its words ("decommissioned sections"); a
-    quantity by is, at_least, at_most, between with its unit ("at least 20 inch":
-    diameter at_least "20 in"); any fact by unknown, known, proposal_waiting,
-    disagree, with no value ("sections whose owner is not known, counting the
-    pipeline's": owner unknown). With no rule it says how many sections there are. The
-    result is one sentence: say it in your own words, with its counts and names as
-    given."""
+    """Sections across the whole network that match a rule, counted by code, the first
+    ten named; nothing needs to be attached. Rules, together: `lacking` (a fact no
+    source gives, one the message lists for this network); `first_shown` (year of the map
+    that first shows them), or `first_shown_from` and `first_shown_to` (a span, both
+    counted, either alone); `state` (a US state's full name); `in_pipeline`;
+    `proposal_waiting` (a value proposed, not decided: also "what should I work on
+    next"); `end` ("proposed", or "no_longer_shown":
+    dropped by a later map); `longer_than_km`, `shorter_than_km` (as drawn; miles as
+    km); `near` (a US town, "Moffat, Colorado") with `within_km` (default 5; miles as
+    km); `where`: on a fact's value as the row shows it now (its own, or its
+    pipeline's name, owner, operator): `attribute`, `comparison`, `value`. Words by
+    is, is_not, contains ("owned by Example Co.": owner is Example Co.); status by
+    is, is_not; a number by is, at_least, at_most, between with its unit ("20 in",
+    "66 kV"); any fact by unknown, known, proposal_waiting,
+    disagree, no value. No rule: how many sections there are. Say the one-sentence
+    result in your own words, with its counts and names.
+
+    `then`, only when the person tells the screen to change, however put: "filter"
+    (see only these: "show only", "I'd like to see just", "hide everything except"),
+    "select" ("highlight", "pick out"), "add" (to the selection), "narrow" (of the
+    selected, only these), "drop" (out of the selection); for add, narrow and drop
+    give only the new rule. The set goes to Studio and is the whole answer: call it
+    once. Questions: no `then` ("which are in Ohio?", "how many", "how do I filter",
+    "what would I see if")."""
     store, handles, network_key = (
         runtime.context.store,
         runtime.context.handles,
         runtime.context.network,
     )
-    if lacking is not None and lacking not in network.LACKABLE:
-        return f"lacking is one of {', '.join(network.LACKABLE)}.", {}
+    if then is not None and then not in THEN:
+        return f"then is one of {', '.join(THEN)}, or left out for a question.", {}
+    lackable = network.lackable(network_key)
+    if lacking is not None and lacking not in lackable:
+        return f"lacking is one of {', '.join(lackable)}.", {}
     spelled = network.state_named(state) if state else None
     if state and not spelled:
         return f"There is no US state called {state}. Give its full name.", {}
-    inches = network.diameter_named(diameter) if diameter else None
-    if diameter and not inches:
-        return 'Give the diameter in inches, as "31 in".', {}
     if end is not None and end not in network.END_STATUS:
         return "end is proposed or no_longer_shown.", {}
     named = [
@@ -104,7 +105,8 @@ def find_sections(
         return refused, {}
     checked = [w for w in named if not isinstance(w, str)]
     # Sizes that disagree are blank on the row: their sizes are in the summary.
-    listing = store.sections(network=network_key, summary=bool(checked) or bool(inches))
+    # The summary also says, per fact, which claims wait as Studio counts them.
+    listing = runtime.context.sections(network_key, bool(checked) or bool(proposal_waiting))
     sections = network.sections_of(listing.rows)
     if checked and sections and not any(s.summarised for s in sections):
         return NO_SUMMARY, {}
@@ -128,7 +130,6 @@ def find_sections(
         state=spelled,
         in_pipeline=in_pipeline,
         proposal_waiting=proposal_waiting,
-        diameter=inches,
         end=end,
         longer_than_km=longer_than_km,
         shorter_than_km=shorter_than_km,
@@ -142,14 +143,36 @@ def find_sections(
     found, words = network.find(sections, rules, lacking_ids)
     fact = network.network_fact(sections, found, words, cut, handles.worked)
     named = {s.id: s for s in found}
-    view = {"worked_out": [{"handle": fact.handle, "text": fact.text}]}
-    artifact = {
+    found_set = network.found_set(sections, found, rules, lacking_ids, cut)
+    kept = DataSet("sections", found_set["ids"], f"sections {found_set['rule']}", cut=cut)
+    view = {
+        "worked_out": [{"handle": fact.handle, "text": fact.text}],
+        # What `show` draws this set by.
+        "data": runtime.context.keep(kept),
+    }
+    artifact: Json = {
         "network": len(sections),
         "context_features": [named[i].stub() for i in fact.rests_on],
         "worked_out": [fact.model_dump()],
         # Every section found, for the screen to select (view_flow.py). Not for the model.
-        "found": network.found_set(sections, found, rules, lacking_ids, cut),
+        "found": found_set,
     }
+    if then is not None:
+        # What the person told the screen to do with the set: the answer is that change.
+        artifact["then"] = then
+    if lacking or any(w.comparison == "unknown" for w in checked):
+        # A gap: the sections lacking a fact, as a table with Select (R16), drawn when
+        # the draft names the handle.
+        artifact["widgets"] = {
+            fact.handle: counts.gaps_table(found, found_set["rule"], cut).model_dump(mode="json")
+        }
+    elif found and checked:
+        # Found by a fact's value ("owned by X"): the sections as a table with Select and
+        # Show all (Figma `122:140`). Every other found set keeps its Select button.
+        rules_said = [(w.attribute, w.comparison, w.text) for w in checked]
+        table = counts.sections_table(found, found_set["rule"], rules_said, cut, lines)
+        artifact["widgets"] = {fact.handle: table.model_dump(mode="json")}
+    kept.drawn = [fact.handle] if "widgets" in artifact else []
     return json.dumps(view, ensure_ascii=False), artifact
 
 
@@ -192,7 +215,18 @@ def find_pipelines(
     cut = links.cut or len(read) < len(counts)
     fact = network.pipelines_fact(pipelines, lacking, proposed_only, cut, handles.worked)
     by_id = {p.id: p.feature for p in pipelines}
-    view = {"worked_out": [{"handle": fact.handle, "text": fact.text}]}
+    matching = network.pipelines_matching(pipelines, lacking, proposed_only)
+    kept = DataSet(
+        "pipelines",
+        [p.id for p in matching],
+        "pipelines "
+        + (" and ".join(network.pipeline_rule_words(lacking, proposed_only)) or "in the network"),
+        {p.id: p.feature for p in matching},
+    )
+    view = {
+        "worked_out": [{"handle": fact.handle, "text": fact.text}],
+        "data": runtime.context.keep(kept),
+    }
     artifact = {
         "network_pipelines": len(pipelines),
         "context_features": [by_id[i] for i in fact.rests_on],

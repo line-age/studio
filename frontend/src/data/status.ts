@@ -87,6 +87,11 @@ export function sectionStatus(
   return missing === rule.length ? "not-started" : "in-progress"
 }
 
+/** Whether a claim of the section's own waits for a person: "Waiting for review". */
+export function claimWaiting(section: Pick<Section, "values">): boolean {
+  return section.values.some((claim) => claim.proposals > 0)
+}
+
 /** A proposal is waiting on a claim of the section. A mark, not a status. */
 export function needsDecision(section: Section): boolean {
   return (

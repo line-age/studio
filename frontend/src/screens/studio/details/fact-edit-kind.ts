@@ -1,6 +1,5 @@
 import { BUILD_DATE_ATTRIBUTE } from "@/data/derive"
 import { ruleFor } from "@/data/edit-rules"
-import type { NetworkWords } from "@/data/network-words"
 import type { Network } from "@/data/schema"
 import { attributeStoreKey } from "@/data/store/to-network"
 
@@ -21,7 +20,6 @@ const NAME_KEYS = new Set(["name", "owner", "operator"])
 /** The field for one fact; `used` are the values the network already holds for it. */
 export function factEditKind(
   attribute: string,
-  w: NetworkWords,
   used: readonly string[] = []
 ): FactEditKind {
   if (attribute === BUILD_DATE_ATTRIBUTE) return { type: "year" }
@@ -29,13 +27,7 @@ export function factEditKind(
   const rule = key ? ruleFor(key) : undefined
   if (rule?.value_type === "quantity") {
     const units = rule.units ?? []
-    // The network's usual unit first: a bare number is never an error.
-    const usual = w.size?.key === key ? w.size.unit : undefined
-    const unit =
-      usual && units.includes(usual)
-        ? usual
-        : (rule.base_unit ?? units[0] ?? "")
-    return { type: "quantity", units, unit }
+    return { type: "quantity", units, unit: rule.base_unit ?? units[0] ?? "" }
   }
   if (key && NAME_KEYS.has(key)) return { type: "name", suggestions: used }
   return { type: "text" }

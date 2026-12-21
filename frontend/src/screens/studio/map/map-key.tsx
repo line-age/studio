@@ -3,8 +3,10 @@ import { useState } from "react"
 import { Icon } from "@/components/icons/icon"
 import { cn } from "@/lib/utils"
 
+import type { LegendRow } from "../chat-colours"
 import { useWords } from "../words-context"
 import { MAP_SURFACE } from "./map-control"
+import { LegendBlock } from "../widgets/blocks/legend-block"
 import { MapLine } from "./map-line"
 import { MapTile } from "./map-tile"
 
@@ -35,9 +37,15 @@ const writeOpen = (open: boolean) => {
  * other tiles (the owner, 2026-12-13; Figma draws it open only); open, the
  * key stands under the tile, the last one of the column at the map's top
  * right, so nothing in the column moves and it never meets what the tiles
- * above open to their left; this browser remembers it open.
+ * above open to their left; this browser remembers it open. While the chat
+ * has coloured the map (KTD9), its colours follow, as its legend says them.
  */
-export function MapKey() {
+export function MapKey({
+  colours,
+}: {
+  /** The chat's colours while it has coloured the map; none otherwise. */
+  colours?: readonly LegendRow[]
+}) {
   const w = useWords()
   const [open, setOpen] = useState(readOpen)
   const toggle = (next: boolean) => {
@@ -77,6 +85,17 @@ export function MapKey() {
             <Row kind="unknown">A fact is Unknown</Row>
             <Row kind="proposed">Proposed</Row>
           </ul>
+          {colours?.length ? (
+            <section
+              aria-label="Colours from the chat"
+              className="flex flex-col gap-1.25"
+            >
+              <h3 className="type-micro-strong text-muted-foreground">
+                Colours from the chat
+              </h3>
+              <LegendBlock block={{ items: colours }} className="px-0" />
+            </section>
+          ) : null}
         </section>
       )}
     </div>

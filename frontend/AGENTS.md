@@ -20,9 +20,48 @@
 > - The right-click menu on a section is gone, on the map and in the menus below
 >   (the owner, 2026-12-13): which pipeline a section is in is changed in Details'
 >   Pipeline row, and changes to several sections in Details' set view. The map has no
->   right-click menu; the SelectionBar has no Change menu and no Clear: it reads "n
->   sections selected" (with the chat's rule or the hidden note) and a blue "Ask" (Esc
->   or a click on empty map clears). `pipeline-actions.ts` is gone.
+>   right-click menu; the SelectionBar has no Change menu and no Clear button. It shows for one
+>   selected section as for several ("1 selected"; the owner, 2026-12-14). It is one
+>   pill (the owner, 2026-12-14, after Figma's file-title pill), kept simple so it reads
+>   the same for any network: the selection's menu (the select icon and a chevron: Show
+>   on map; "Show n hidden" and Select only what shows while some are on a hidden line;
+>   Clear selection), "n selected" with no noun, a thin rule, and a blue "Ask" with the
+>   sparkle; nothing else (Esc puts the bar away; a click on empty map clears). The
+>   chat's rule is not on the bar: it is the count's tooltip and is read out with it.
+>   It is centred in the space between the map's left inset and the column of tiles
+>   (12 from the left; 12, a 30 tile and 12 from the right), never under a tile. It is
+>   one of the map's controls: the ToolBar's surface, padding and gap (the same
+>   height), its menu the ToolBar's tool and chevron, Ask 30 high; a menu closed with
+>   the mouse leaves no ring. `pipeline-actions.ts`
+>   is gone.
+> - History is what is known (the owner, 2026-12-18; plan `2026-12-18-001`, Figma
+>   `224:1508`): accepted claims and confirmed links only, never a proposed or rejected
+>   one. A claim a tool found and a person accepted is one line on the day of the accept,
+>   at its time when store keeps one ("Reviewer One accepted Owner on ..."), with "Found
+>   by cite, 3 Dec 2026" under it (`data/history.ts`). The Agent's "Who changed one fact"
+>   follows the same rule.
+> - A proposed claim is decided in Details: opened, it shows its source and who found
+>   it, then Accept and Reject (`details/proposal-decide.tsx`, through `decide-claim` and
+>   `panels/use-decision.ts`). Accept adds it beside the other values, never in their
+>   place; the warning mark says when two cannot both hold. No Undo. A typed value is
+>   accepted at once, as before.
+> - What goes with a question (plan `2026-12-14-003`, C12; Figma `122:291`): what is
+>   attached, and where the map is as a chip ("Around Tulsa", `use-map-view.ts`,
+>   Mapbox reverse geocoding; "This part of the map" without a token), sent as the
+>   view's `map_view`, beside the question so an older Agent answers as before, unless
+>   taken off; it comes back for the next question. While a
+>   section is attached, or sections are being picked, the "Context for this chat" card
+>   stands above the message box (`panels/agent-context-card.tsx`): each thing with its
+>   ×, Pick on the map and Clear. Picking (`agentPicking`): a click on a section puts it
+>   on the question or takes it off and selects nothing; the pick bar stands where the
+>   selection bar does (`map/pick-for-agent-bar.tsx`); Done or Esc ends it. No editions
+>   (the owner, 2026-12-18).
+> - "Waiting for review" (the filter once called Proposals waiting, `needsDecisionOnly`)
+>   keeps sections with a claim of their own waiting (`claimWaiting`); a proposed link
+>   alone does not pass. While it is on the table is one row per claim waiting
+>   (`table/waiting-table.tsx`, chosen by `table/studio-table.tsx`): Section, Fact, Now,
+>   Proposed, Source, Found by, oldest first; a click opens Details at that fact; nothing
+>   is decided in the table. There is no "Waiting for review" set in the left list.
 > - A click on a section opens Details in the right panel (the owner, 2026-12-13); the
 >   SectionCard is not used for now.
 > - The map's controls share one size system (`map/map-control.ts`): 30 square buttons,
@@ -695,8 +734,8 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   pipeline "Confirm all n" (or "Confirm m" when some sections are already in another
   pipeline, which the card says) and "Reject all"; a proposed end and a candidate claim
   Confirm and Reject. A proposed cut is a line with Show on map. Past twenty, a line says how many more wait, with "Show n more". Read from
-  the network, no model; a decided proposal leaves the list at once. The claim detail
-  still decides nothing: its proposal points to the Agent.
+  the network, no model; a decided proposal leaves the list at once. A proposed claim
+  is also decided in Details (2026-12-18, see the note at the top).
 - What the Agent offers takes one of four shapes, by what the press does (Figma section
   36, `663:29079`; requirements `2026-12-06-agent-action-shapes`): a **card**
   (`components/decision-card.tsx`) writes or spends and waits for a person; a **line**
@@ -788,10 +827,66 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   part has a filter and those filters, alone, leave exactly the sections the rule
   found (`filtersRefused` in `view-change.ts`): where they differ, nothing is set, the
   line says so and the found set is offered to select. The person's own filters stay;
-  a filter paused on Pipelines moves the switch to All. The line names what was set
-  as the chips read and counts what shows; "Open filters" (`filtersOpen` in the
-  store), "Clear these" (only its own) and Undo follow. A selection the chat made
-  offers "Filter to these" under the same check (`panels/agent-filter-set.tsx`).
+  a filter paused on Pipelines moves the switch to All. What was set is the filter
+  widget while it stands (`panels/agent-filter-widget.tsx`, Figma `121:246`): its
+  conditions as sentences (`chat-conditions.ts`, read from the screen's own filters,
+  never a copy), each removed with its ×; "+ Add a condition" and "Open in Filters"
+  open the filter (`filtersOpen`); "n of total" in the head, a share bar and "n
+  sections · km as drawn · all of these" (or what the person's own filters narrow);
+  the first value row that leaves out sections whose value is Unknown gets a band
+  saying how many, with a switch that keeps them (`keepsUnknown` on the row, `u` as
+  the link's seventh part); Undo, and "Select n" for what shows. Every change goes
+  through `chatView`, so Undo puts back the view from before the answer. The thread
+  keeps the sentence ("Filters set: ... n sections show."), shown as a line once the
+  person changes the filters elsewhere. A selection the chat made
+  offers "Filter to these" under the same check (`panels/agent-filter-set.tsx`), and so
+  does a set the chat was only asked about, beside "Select these n".
+  Colouring from the chat (R18, KTD9; `panels/agent-colour.tsx`): "colour the map by
+  owner" or "colour the Alder pipeline red" sets `chatColour` in the store, for this
+  person only, through `chatView` (Undo puts it back). It is kept in this browser per network
+  (`studio.chat-colour`) and comes back after a reload; its Undo does not. Every rule is in
+  `chat-colours.ts`: up to six groups get the map's six line colours (Figma
+  `121:105`; `PALETTE` in `map/pipeline-style.ts`, not tokens yet); past six, the
+  five largest and the rest as one "n more owners" row in the sixth; Unknown keeps
+  its own colour, last, its line dotted. A set is drawn in the
+  colour asked for (the owner, 2026-12-14): red, green, orange, purple and yellow are
+  the state tokens, and blue, slate and their shades are chart-2 to chart-5 (`TOKEN_OF`).
+  It is never chart-1, the selection's blue. With no colour named, or a word with no
+  token (teal, pink), it is purple, and for such a word a note says why. In the widget
+  a set's dots are the map's six line colours (`SET_COLOURS`), the colour it is drawn
+  in offered first when it is not one of them. A set may fade
+  every other line. While it is on, the chat colour wins over a pipeline's own colour.
+  A selected line it coloured keeps its colour inside a selection-blue edge. A set may
+  be a pipeline, sections by code or name ("section S-0142", "S-0142 and S-0150"), the
+  attached sections or the selection. Off the map, a pipeline's circle in the left list
+  takes the chat colour where one colour holds for all its sections
+  (`pipelineColours`); sections have no colour mark anywhere off the map. Once made,
+  the colouring is a live widget in the chat (C11b, Figma `121:105`): Colour by
+  (`widgets/colour-by-widget.tsx`: a tab per fact, Owner, the size fact and First
+  seen, each re-colouring at once with no model; the legend; "Label each line with
+  its diameter", which puts the size along each line; Undo and Reset, the plain map)
+  or Colour a set (`widgets/colour-set-widget.tsx`: the set, its colour dots, Fade,
+  Undo and Select n). Their bodies are the contract's blocks, `widgets/blocks/legend-block.tsx`
+  and `set-colour-block.tsx`, whose colours are any line colour (`LineColour` in
+  `widget-spec.ts`, the Agent's `LineColour`). Every move is the same answer's `chatView`, so Undo goes back
+  to the map before the answer; once the view moves on it is its line again. The
+  legend (`LegendBlock`, each colour a line as the map draws it) shows in the widget
+  and in the map key.
+  Reading store from the chat (plan 003, C10a; Figma `122:140`): asked about a section
+  as a whole, the Agent sends its card (`widgets/blocks/facts-block.tsx`: each fact with
+  its sources at the row's end, Unknown as its word, the Cited, Proposed and Unknown
+  count); asked for sections by a fact's value, a table (Section, Diameter, Length).
+  `panels/agent-widget.tsx` makes their presses: Show on map moves the map, Select
+  selects, Show all selects them all and opens the table, each through the chat's line
+  with Undo (Undo leaves the table open); Search for a fact asks for the search card the
+  Agent offered (`offer`), as a next step does, and spends nothing.
+  Who changed one fact (Figma `128:429`, widget 1): a timeline
+  (`widgets/blocks/timeline-block.tsx`), newest first, each change said in the
+  reader's own day and time from its `at` ("Today 14:20", `dayAndTime` in
+  `data/history.ts`), then what holds now; Show in History opens the section's
+  History in the right panel, selects nothing and has no Undo. Changes across the
+  network by day, week or month (widget 2) are not built: store's main has no read of
+  claims by time.
   Looking from the chat (phase 3, R54 and R55; `panels/agent-look.tsx`): "what am I
   looking at?" is said back as the Agent was told it; "why can't I see S-0142?" names
   the switch and each filter that hides the section, as its chip reads, with "Show
@@ -800,6 +895,30 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   the answer arrives, and never while a window is open. A thing named in words is
   found here by its code or its name (`lookedAt` in `view-change.ts`); nothing found
   says so. Opening has no Undo, and never opens a window that edits.
+  Every widget follows the chat's width, not the window's (the owner, 2026-12-14):
+  its frame (`widgets/widget.tsx`) is a named container, `@container/widget`, as
+  wide as the chat up to 560 (`max-w-140`, the chat's cards' cap), and its blocks
+  change with `@md/widget:` and `@lg/widget:` rules, never `md:`. Charts are drawn
+  at their measured width (`widgets/use-width.ts`, a ResizeObserver; 320 where
+  nothing measures): the area chart draws as wide as it shows and says a year only
+  where 32 px of room is free (`labelled`); bars across grow longer and their names
+  wider; upright bars spread across, and from 448 ten fit before the rest fold
+  (`mostBars`); the donut's legend stands beside it; facts get a wider label column
+  and the legend two columns. Each chart block has a Narrow and a Wide story
+  (`test/widget-width.tsx`) whose play checks the drawn width.
+  The working line (plan 003, C4; Figma `127:244`): while the Agent works the
+  thread ends with one line in the Agent's purple, "esc to cancel" after it:
+  Thinking ("Still thinking" from 8 s), Planning n steps, a tool's words and
+  icon (`widgets/tool-words.ts`, the one place a tool is worded), Reading the
+  result (only once it has lasted 400 ms), or the step's own words. The steps
+  come from the graph's custom stream while the loop runs (`useChannelEffect`
+  in `use-agent.ts`; the Agent's `src/agent/progress.py`), so the line follows
+  each tool; they are not saved. More than one tool at once shows the plan
+  above it, ticking off, and each tool that ended leaves its line (done, or
+  failed with "Nothing was changed"). A question stopped before its answer
+  reads "Stopped before an answer" with Go on (asks it again); a card that
+  waits for a press ends the thread with a still "Waiting for you", no Esc.
+  Rules in `widgets/working-words.ts` and `panels/use-working-line.ts`.
   The Agent finds sections by a fact's value as the row shows it now (phase 4): its
   reading of "what holds now" is held equal to `src/data/facts.ts` by the cases in
   `agent/contract/fact-cases.json` (`facts.cases.test.ts`); change both together.

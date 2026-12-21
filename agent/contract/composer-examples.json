@@ -1,16 +1,16 @@
 {
-  "about": "What the empty chat's message box writes as its placeholder, one at a time, by what is attached (Figma section 28, board E). Only what the Agent does today: `ask` are questions, `do` are changes code reads (change_flow.py). tests/unit/test_change.py checks both.",
+  "about": "What the empty chat's message box writes as its placeholder, one at a time, by what is attached (Figma section 28, board E). Only what the Agent does today: `ask` are questions, `do` are changes code reads (change_flow.py). `{size}` and `{amount}` are the network's size fact and a value of it, from the rules file. tests/unit/test_change.py checks both, for every network.",
   "none": {
     "ask": ["What is a section?", "Which pipelines have no owner?", "How many sections are in no pipeline?"],
     "do": []
   },
   "section": {
     "ask": ["What surrounds this section?", "Which maps show it?", "Who owned it?"],
-    "do": ["Set its diameter to 12 in"]
+    "do": ["Set its {size} to {amount}"]
   },
   "sections": {
     "ask": ["Which maps show them?", "How are these the same?"],
-    "do": ["Make these one pipeline", "Set their diameter to 12 in"]
+    "do": ["Make these one pipeline", "Set their {size} to {amount}"]
   },
   "pipeline": {
     "ask": ["Who owns this pipeline?", "Which sections are in it?"],

@@ -1,6 +1,8 @@
 """The Edit form filled in by the Agent (an edit_offer): the value is the person's own,
 the Agent writes nothing, and what cannot be an edit is never offered."""
 
+import json
+
 import pytest
 
 from evals.world import FakeStore, load_world
@@ -54,6 +56,19 @@ def test_the_form_is_filled_with_the_persons_own_value(world):
     )
 
 
+def _electric(world):
+    text = json.dumps(world).replace('"network": "gas"', '"network": "electric"')
+    return json.loads(text.replace('"attribute_key": "diameter"', '"attribute_key": "voltage"'))
+
+
+def test_a_section_s_form_takes_its_own_network_s_quantity(world):
+    electric = _electric(world)
+    statement, problems = offered(electric, "the voltage is 66 kV", "voltage", "66 kV", "s01")
+    assert problems == [] and statement.edit.attribute == "voltage"
+    with pytest.raises(Unfillable, match="has no diameter"):
+        offered(electric, "Set the diameter to 20 in", "diameter", "20 in", "s01")
+
+
 def test_several_sections_take_one_value(world):
     statement, _ = offered(world, "the diameter is 20 in", "diameter", "20 in", "s01", "s03")
     assert len(statement.edit.feature_ids) == 2
@@ -104,3 +119,10 @@ def test_a_fact_of_the_pipeline_asked_of_a_section_says_where_it_is_set(world):
     assert statement.edit is None and problems == []
     statement, _ = offered(world, "its diameter is 20 in", "diameter", "20 in", "l01")
     assert statement.text == FIXED_LINES["edit_on_section"]
+
+
+def test_a_sections_own_fact_asked_of_a_line_says_where_it_is_set_on_any_network(world):
+    from src.answer.render import FIXED_LINES
+
+    statement, _ = offered(_electric(world), "its voltage is 66 kV", "voltage", "66 kV", "l01")
+    assert statement.kind == "refusal" and statement.text == FIXED_LINES["edit_on_section"]

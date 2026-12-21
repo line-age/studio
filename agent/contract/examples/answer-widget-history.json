@@ -1,0 +1,52 @@
+{
+  "version": 5,
+  "checked": true,
+  "statements": [
+    {
+      "kind": "answer",
+      "text": "The owner was proposed by the Agent and then accepted; an earlier proposal was rejected.",
+      "refs": []
+    },
+    {
+      "kind": "widget",
+      "text": "Owner of Sampletown lateral",
+      "refs": [],
+      "widget": {
+        "id": "8e3b1c0d4f2a7e65",
+        "tool": "history",
+        "title": "Owner of Sampletown lateral",
+        "meta": { "kind": "count", "text": "3 changes" },
+        "blocks": [
+          {
+            "kind": "timeline",
+            "entries": [
+              {
+                "who": "A person",
+                "did": "accepted",
+                "what": "Example Pipe Line Co. · found by cite",
+                "when": "14 Dec 2026"
+              },
+              {
+                "who": "The Agent",
+                "did": "proposed",
+                "what": "Example Pipe Line Co. · found by cite",
+                "when": "13 Dec 2026"
+              },
+              {
+                "who": "A person",
+                "did": "rejected",
+                "what": "Sample Gas Co.",
+                "when": "13 Dec 2026"
+              }
+            ],
+            "holds": { "value": "Example Pipe Line Co.", "cited": true }
+          }
+        ],
+        "source": "From the claims and their sources",
+        "undo": false,
+        "actions": [{ "id": "history", "label": "Show in History" }],
+        "sets": { "history": ["07aadd56-0000-4000-8000-000000000001"] }
+      }
+    }
+  ]
+}

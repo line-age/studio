@@ -1,4 +1,5 @@
 import contract from "./attribute-rules.json"
+import type { NetworkWords } from "./network-words"
 
 /*
  * Every fact a filter row can ask about, with its type: the facts of
@@ -17,7 +18,7 @@ interface Fact {
   type: FactType
   /** Worked out by Studio, not a claim a source makes: never edited. */
   workedOut: boolean
-  /** The one unit a number is compared in (diameter in inches). */
+  /** The one unit a number is compared in, the rules file's first. */
   unit?: string
 }
 
@@ -55,3 +56,40 @@ export const FACTS: readonly Fact[] = [...RULE_FACTS, ...WORKED_OUT]
 /** A fact by its key; undefined for one no filter knows. */
 export const factOf = (key: string): Fact | undefined =>
   FACTS.find((fact) => fact.key === key)
+
+const STATED_TYPES = new Set(["text", "enum", "quantity"])
+const READ_AS_BUILT = "status"
+
+export function statedFacts(network?: string): readonly string[] {
+  return contract.attributes.flatMap((a) => {
+    const networks: readonly string[] | null = a.networks
+    const words: readonly string[] | null = a.enum_values
+    const stated =
+      a.feature_kinds.includes("section") &&
+      STATED_TYPES.has(a.value_type) &&
+      (a.value_type !== "enum" || (words?.length ?? 0) > 0) &&
+      a.key !== READ_AS_BUILT &&
+      (networks === null || network === undefined || networks.includes(network))
+    return stated ? [a.key] : []
+  })
+}
+
+export const quantitiesOf = (network: string): readonly string[] =>
+  statedFacts(network).filter((key) => factOf(key)?.type === "number")
+
+export function factKeyIn(key: string, w: NetworkWords): string {
+  if (key !== "size") return key
+  const quantities = quantitiesOf(w.key)
+  const size = w.size?.key
+  return (size && quantities.includes(size) ? size : quantities[0]) ?? key
+}
+
+export function factLabel(key: string): string {
+  const words = key.replaceAll("_", " ")
+  return words.charAt(0).toLocaleUpperCase() + words.slice(1)
+}
+
+const STATED_LABELS = new Map(statedFacts().map((key) => [factLabel(key), key]))
+
+export const statedKeyOf = (label: string): string | undefined =>
+  STATED_LABELS.get(label)

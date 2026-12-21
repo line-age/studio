@@ -30,7 +30,6 @@ const allOn: Partial<FilterState> = {
   states: ["Georgia"],
   lengthFrom: 5,
   proposedEnd: ["cut"],
-  diameters: ["6 in"],
 }
 
 describe("the filter table", () => {
@@ -70,7 +69,6 @@ describe("the filter table", () => {
     const criteria = { ...NO_CRITERIA, ...filterCriteria(on) }
     expect(criteria.lengthFrom).toBeNull()
     expect(criteria.tracers).toEqual([])
-    expect(criteria.diameters).toEqual(["6 in"])
   })
 
   it("asks of a section what the state says, every criterion covered", () => {

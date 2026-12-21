@@ -52,7 +52,7 @@ type Story = StoryObj<typeof meta>
 
 /** While it reads: the working line, with the step under way. */
 export const Reading: Story = {
-  // Token question for Figma: "(esc to cancel)" is text/off, under AA.
+  // Token question for Figma: "esc to cancel" is text/off, under AA.
   parameters: { a11y: { test: "todo" } },
   args: {
     steps: [reads[0], { text: "Writing the answer", done: false }],
@@ -75,7 +75,7 @@ export const Done: Story = {
 
 /** A long search under way: one working line, counting cite's steps. */
 export const Searching: Story = {
-  // Token question for Figma: "(esc to cancel)" is text/off, under AA.
+  // Token question for Figma: "esc to cancel" is text/off, under AA.
   parameters: { a11y: { test: "todo" } },
   args: { steps: searching, working: true },
   play: async ({ canvas }) => {
@@ -95,5 +95,123 @@ export const Searched: Story = {
     await expect(
       canvas.getByRole("button", { name: /Searched our sources/ })
     ).toBeVisible()
+  },
+}
+
+/** A step that names its tool: the working line is the tool's words and icon. */
+export const ToolRunning: Story = {
+  // Token question for Figma: "esc to cancel" is text/off, under AA.
+  parameters: { a11y: { test: "todo" } },
+  args: {
+    steps: [
+      reads[0],
+      { text: "Counting 2 groups", done: false, tool: "count" },
+    ],
+    working: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent("Counting")
+    await expect(canvas.getByRole("status")).not.toHaveTextContent("2 groups")
+  },
+}
+
+/** Done, with a tool's step: its row is labelled with the tool's name. */
+export const ToolDone: Story = {
+  args: {
+    steps: [reads[0], { text: "Counted 2 groups", done: true, tool: "count" }],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Read 1 thing/ }))
+    await expect(canvas.getByText("Count")).toBeVisible()
+    await expect(canvas.getByText("Counted 2 groups")).toBeVisible()
+  },
+}
+
+/** Two tools asked for at once: the plan, then "Planning 2 steps" (Figma `127:667`). */
+export const Planning: Story = {
+  // Token question for Figma: "esc to cancel" is text/off, under AA.
+  parameters: { a11y: { test: "todo" } },
+  args: {
+    steps: [
+      {
+        text: "store",
+        done: false,
+        phase: "tool",
+        tool: "store",
+        plan: true,
+        waiting: true,
+      },
+      {
+        text: "count",
+        done: false,
+        phase: "tool",
+        tool: "count",
+        plan: true,
+        waiting: true,
+      },
+    ],
+    working: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "Planning 2 steps"
+    )
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(2)
+  },
+}
+
+/** Step 2 running: step 1 ticked off and left its line; the working line is last. */
+export const PlanStepTwo: Story = {
+  name: "Plan, step 2 running",
+  // Token question for Figma: "esc to cancel" is text/off, under AA.
+  parameters: { a11y: { test: "todo" } },
+  args: {
+    steps: [
+      { text: "store", done: true, phase: "tool", tool: "store", plan: true },
+      { text: "count", done: false, phase: "tool", tool: "count", plan: true },
+    ],
+    working: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("1 of 2 done")).toBeVisible()
+    await expect(canvas.getByText("Read store")).toBeVisible()
+    await expect(canvas.getByRole("status")).toHaveTextContent("Counting")
+  },
+}
+
+/** A tool that failed: the red cross, and that nothing was changed. */
+export const ToolFailed: Story = {
+  // Token question for Figma: "esc to cancel" is text/off, under AA.
+  parameters: { a11y: { test: "todo" } },
+  args: {
+    steps: [
+      { text: "store", done: true, phase: "tool", tool: "store", failed: true },
+      { text: "Reading the result", done: false, phase: "reading" },
+    ],
+    working: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText("Couldn't read store. Nothing was changed.")
+    ).toBeVisible()
+  },
+}
+
+/** The answer came: the plan stays above it, folded as "2 steps, done" (Figma `127:667`). */
+export const PlanDone: Story = {
+  name: "Plan, done",
+  args: {
+    steps: [
+      { text: "store", done: true, phase: "tool", tool: "store", plan: true },
+      { text: "count", done: true, phase: "tool", tool: "count", plan: true },
+      { text: "Checking the answer", done: true },
+    ],
+    working: false,
+  },
+  play: async ({ canvas, userEvent }) => {
+    const fold = canvas.getByRole("button", { name: /2 steps, done/ })
+    await expect(fold).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(fold)
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(2)
   },
 }
