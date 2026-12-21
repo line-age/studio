@@ -7,6 +7,7 @@ import type { ViewChange } from "@/data/agent/answer"
 import type { AgentTurn } from "@/data/agent/use-agent"
 import { parseNetwork } from "@/data/schema"
 import { testNetwork } from "@/test/network"
+import { openAgent } from "@/test/open-agent"
 
 import { chatRule } from "./map/selection-bar"
 import { StudioScreen } from "./studio-screen"
@@ -122,6 +123,7 @@ async function open() {
   await act(async () => {
     render(<StudioScreen />)
   })
+  await openAgent()
   // The conversation's code comes in its own chunk.
   await waitFor(
     () => expect(screen.queryByText("Reading the conversation")).toBeNull(),

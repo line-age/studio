@@ -851,6 +851,22 @@
     },
     {
       "collection": "Color",
+      "name": "presence/1",
+      "type": "COLOR",
+      "value": "#c93a86",
+      "css": "--presence-1",
+      "from": "Color/presence/1"
+    },
+    {
+      "collection": "Color",
+      "name": "presence/2",
+      "type": "COLOR",
+      "value": "#0e7c7b",
+      "css": "--presence-2",
+      "from": "Color/presence/2"
+    },
+    {
+      "collection": "Color",
       "name": "chart/1",
       "type": "COLOR",
       "value": "#2463df",

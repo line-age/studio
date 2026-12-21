@@ -4,11 +4,13 @@ import { cn } from "@/lib/utils"
 
 /**
  * The form every sign-in state is drawn in (Figma "Signing in", `24:2744`):
- * a heading, one line under it, then what the state says and its one
+ * a heading (the app's mark and name on the page), perhaps one line under it,
+ * then what the state says and its one
  * button. On the sign-in page it sits on the white half; over the open
  * screen it is a bordered card (`SignInAgain`).
  */
 export function SignInCard({
+  mark,
   heading,
   description,
   headingId,
@@ -16,6 +18,8 @@ export function SignInCard({
   children,
   className,
 }: {
+  /** The app's mark, before the heading, when the heading is the app's name. */
+  mark?: ReactNode
   /** What the page is, in a few words. */
   heading: string
   /** One line under the heading. */
@@ -31,7 +35,11 @@ export function SignInCard({
 }) {
   return (
     <div className={cn("flex w-90 max-w-full flex-col gap-4", className)}>
-      <h1 id={headingId} className="type-display text-strong-foreground">
+      <h1
+        id={headingId}
+        className="flex items-center gap-2 type-display text-strong-foreground"
+      >
+        {mark}
         {heading}
       </h1>
       {description && (

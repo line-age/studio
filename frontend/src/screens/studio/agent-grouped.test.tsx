@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { parseNetwork } from "@/data/schema"
 import { evidenceNetwork } from "@/test/network"
+import { openAgent } from "@/test/open-agent"
 
 // The conversation's code, loaded at collection rather than by the screen's
 // lazy import inside the first test, whose wait for "Reading the
@@ -96,6 +97,7 @@ describe("an answer about several sections", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
+    await openAgent()
     // The conversation's code comes in its own chunk.
     await waitFor(
       () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
@@ -132,6 +134,7 @@ describe("a line saying what the Agent cannot do yet", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
+    await openAgent()
     // The conversation's code comes in its own chunk.
     await waitFor(
       () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
@@ -161,6 +164,7 @@ describe("an answer about the chat, with sections attached", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
+    await openAgent()
     // The conversation's code comes in its own chunk.
     await waitFor(
       () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
@@ -192,6 +196,7 @@ describe("an answer about the chat, with sections attached", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
+    await openAgent()
     // The conversation's code comes in its own chunk.
     await waitFor(
       () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
@@ -227,6 +232,7 @@ describe("a source under a statement", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
+    await openAgent()
     // The conversation's code comes in its own chunk.
     await waitFor(
       () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
@@ -270,6 +276,7 @@ describe("an answer to a follow-up", () => {
     await act(async () => {
       render(<StudioScreen />)
     })
+    await openAgent()
     // The conversation's code comes in its own chunk.
     await waitFor(
       () => expect(screen.queryByText("Reading the conversation")).toBeNull(),

@@ -70,7 +70,7 @@ public sealed class SignInEvents(StoreClient store, NextPath next, ILogger<SignI
     static string DisplayName(StorePerson person, ClaimsIdentity identity, string login)
     {
         var github = identity.FindFirst(GitHubAuthenticationConstants.Claims.Name)?.Value;
-        return new[] { person.Name, github, login }.First(name => !string.IsNullOrWhiteSpace(name))!;
+        return new[] { github, person.Name, login }.First(name => !string.IsNullOrWhiteSpace(name))!;
     }
 
     static void Redirect(HttpResponse response, string target)

@@ -6,6 +6,7 @@ import type { AgentTurn } from "@/data/agent/use-agent"
 import { parseNetwork } from "@/data/schema"
 import { testNetwork } from "@/test/network"
 import { FACT_HISTORY, OWNED_BY, SECTION_FACTS } from "@/test/widget-examples"
+import { openAgent } from "@/test/open-agent"
 
 // The conversation's code, loaded here rather than by the screen's lazy
 // import inside the first test: transformed cold under a full run's load, it
@@ -188,6 +189,7 @@ async function open(turns: AgentTurn[] = answered) {
   await act(async () => {
     render(<StudioScreen />)
   })
+  await openAgent()
   await waitFor(
     () => expect(screen.queryByText("Reading the conversation")).toBeNull(),
     { timeout: 10_000 }

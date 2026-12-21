@@ -7,23 +7,21 @@ import { signInUrl, type SignedOut, type SignInFailure } from "@/data/session"
 
 import { DevelopedBy } from "./developed-by"
 import { GitHubMark } from "./github-mark"
-import { MarketingSide } from "./marketing-side"
+import { SignInBackdrop } from "./sign-in-backdrop"
 import { SignInCard } from "./sign-in-card"
 import { SignInMessage } from "./sign-in-message"
 
 /**
- * The sign-in page (Figma "Signing in", `24:2744`; Plan `32:747`): one page
- * split in two, the form on the left and a dark view of Studio at work on the
- * right. What a person sees before Studio shows any of store's data. Four
- * states, each with one button: signed out (`24:2654`), signing in once the
- * button is pressed (`24:2679`), not in a team (`24:2702`) and a sign-in
- * that failed (`24:2725`). The right side is the same in all four. GitHub
- * asks for the password; Studio never sees it.
+ * The sign-in page (Figma "Signing in", `24:2744`; sketch `304:2085`): one
+ * card in the middle of Studio's map, on which an invented network grows by
+ * the year. What a person sees before Studio shows any of store's data. Four
+ * states, each with one button: signed out, signing in once the button is
+ * pressed, not in a team and a sign-in that failed. The map behind is the
+ * same in all four. GitHub asks for the password; Studio never sees it.
  */
 
-const HEADING = "Sign in to Lineage Studio"
-const DESCRIPTION =
-  "Review traced pipelines, attach cited facts and decide on what the Agent proposes." // words: shown before any network is chosen
+const HEADING = "Lineage Studio"
+const DESCRIPTION = "Sign in with your GitHub account to continue."
 
 /** The press that leaves for GitHub: dark, with GitHub's mark. */
 const DARK =
@@ -59,13 +57,20 @@ export function SignInScreen({
     go(signInUrl({ chooseAccount }))
   }
   return (
-    <main className="flex h-window min-h-0 bg-background">
-      <div className="flex min-w-0 flex-col justify-between overflow-y-auto px-20 py-10 max-lg:flex-1 max-sm:px-6 lg:w-130 lg:shrink-0">
-        <p className="flex items-center gap-2 type-title text-strong-foreground">
-          <AppMarkTile size="default" />
-          Lineage Studio
-        </p>
-        <SignInCard heading={HEADING} description={DESCRIPTION}>
+    <main className="relative flex h-window min-h-0 items-center justify-center overflow-y-auto bg-map-basemap p-6">
+      <SignInBackdrop />
+      <div className="relative flex w-100 max-w-full flex-col gap-6 rounded-2xl border border-border-subtle bg-card px-10 pt-10 pb-6 shadow-float">
+        <SignInCard
+          className="w-full"
+          mark={
+            <AppMarkTile
+              size="default"
+              state={signing ? "thinking" : "still"}
+            />
+          }
+          heading={HEADING}
+          description={DESCRIPTION}
+        >
           {signing ? (
             <Signing />
           ) : session.kind === "not-in-team" ? (
@@ -100,25 +105,20 @@ export function SignInScreen({
               </Button>
             </>
           ) : (
-            <>
-              <Button
-                size="lg"
-                className={`${DARK} self-start`}
-                onClick={() => signIn()}
-              >
-                <GitHubMark />
-                Continue with GitHub
-              </Button>
-              <p className="type-label text-muted-foreground">
-                Only members of the team can open Studio. Nothing of the network
-                shows before you are in.
-              </p>
-            </>
+            <Button
+              size="lg"
+              className={`${DARK} self-start`}
+              onClick={() => signIn()}
+            >
+              <GitHubMark />
+              Continue with GitHub
+            </Button>
           )}
         </SignInCard>
-        <DevelopedBy />
+        <div className="border-t border-border-subtle pt-5">
+          <DevelopedBy />
+        </div>
       </div>
-      <MarketingSide />
     </main>
   )
 }
@@ -129,12 +129,11 @@ function Signing() {
     <>
       <p
         role="status"
-        className="flex h-control-lg items-center gap-2.5 type-body-strong text-strong-foreground"
+        className="flex h-control-lg items-center type-body-strong text-strong-foreground"
       >
-        <AppMarkTile size="default" state="grow" />
         Signing in..
       </p>
-      <LoadBar loading className="static h-0.5 bg-border-subtle" />
+      <LoadBar loading looping className="static h-0.5 bg-border-subtle" />
       <p className="type-label text-muted-foreground">
         Waiting for GitHub. This takes a few seconds.
       </p>

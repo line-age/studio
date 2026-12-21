@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { parseNetwork } from "@/data/schema"
 import { evidenceNetwork } from "@/test/network"
+import { openAgent } from "@/test/open-agent"
 
 // The conversation's code, loaded at collection rather than by the screen's
 // lazy import inside the first test, whose wait for "Reading the
@@ -68,6 +69,7 @@ async function open() {
   await act(async () => {
     render(<StudioScreen />)
   })
+  await openAgent()
   // The conversation's code comes in its own chunk.
   await waitFor(
     () => expect(screen.queryByText("Reading the conversation")).toBeNull(),

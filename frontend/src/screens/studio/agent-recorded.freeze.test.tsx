@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { parseNetwork } from "@/data/schema"
 import { evidenceNetwork } from "@/test/network"
 import { exchange, recorded, resetRecorded } from "@/test/recorded-thread"
+import { openAgent } from "@/test/open-agent"
 
 import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
@@ -184,6 +185,7 @@ async function chat() {
   await act(async () => {
     render(<StudioScreen />)
   })
+  await openAgent()
   // The conversation's code comes in its own chunk: wait for the log itself.
   const panel = await screen.findByRole(
     "complementary",

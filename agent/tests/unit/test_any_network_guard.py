@@ -23,7 +23,6 @@ ALLOWED = {
     ],
     "an invented sample": [
         "frontend/src/test",
-        "frontend/src/screens/sign-in/marketing-side.tsx",
     ],
 }
 _PLACES = [p for paths in ALLOWED.values() for p in paths]

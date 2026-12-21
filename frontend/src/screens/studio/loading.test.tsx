@@ -5,6 +5,7 @@ import type { Network } from "@/data/schema"
 import type { Session } from "@/data/session"
 import { SessionGate } from "@/screens/sign-in/session-gate"
 import { testNetwork } from "@/test/network"
+import { openAgent } from "@/test/open-agent"
 
 import { StudioLoading, StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
@@ -102,6 +103,7 @@ describe("while the network is read", () => {
 
   it("shows skeletons in the list and the Agent, and says it is loading", async () => {
     await open()
+    await openAgent()
     expect(within(listPanel()).getByRole("status")).toHaveTextContent(
       "Loading the network"
     )
@@ -118,6 +120,7 @@ describe("while the network is read", () => {
 
   it("draws the message box where it will be, and off", async () => {
     await open()
+    await openAgent()
     const agent = within(agentPanel())
     expect(
       agent.getByRole("textbox", { name: "Message to the Agent" })
@@ -151,6 +154,7 @@ describe("while the network is read", () => {
 describe("once the network is in", () => {
   it("puts the rows, the thread and a working box in the skeletons' place", async () => {
     await open()
+    await openAgent()
     await answer()
     expect(
       await within(listPanel()).findByRole("button", { name: /All sections/ })

@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -182,7 +182,7 @@ describe("the left list", () => {
     const list = await renderScreen()
     await user.click(screen.getByRole("button", { name: "Search pipelines" }))
     const box = screen.getByRole("searchbox", { name: "Search pipelines" })
-    expect(box).toHaveFocus()
+    await waitFor(() => expect(box).toHaveFocus())
     await user.type(box, "south")
     expect(
       list.queryByRole("button", { name: "North line, 2 sections" })

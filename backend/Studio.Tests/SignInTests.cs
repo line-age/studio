@@ -37,18 +37,29 @@ public sealed class SignInTests : StudioTest
         var me = await Browser.Get("/auth/me");
         await Assert.That(me.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(await me.Content.ReadAsStringAsync())
-            .IsEqualTo("""{"name":"Ana Rivera (store)","login":"rivera-test"}""");
+            .IsEqualTo("""{"name":"Ana Rivera","login":"rivera-test"}""");
     }
 
     [Test]
-    public async Task The_name_shown_is_GitHubs_when_store_has_none()
+    public async Task The_name_shown_is_GitHubs_even_when_store_has_another()
     {
-        Store.MeBody = new { kind = "person", name = "" };
+        Store.MeBody = new { kind = "person", name = "Local developer" };
         await Browser.SignIn();
 
         var me = await Browser.Get("/auth/me");
 
         await Assert.That(await me.Content.ReadAsStringAsync()).Contains("\"name\":\"Ana Rivera\"");
+    }
+
+    [Test]
+    public async Task The_name_shown_is_stores_when_GitHub_has_none()
+    {
+        GitHub.Name = null;
+        await Browser.SignIn();
+
+        var me = await Browser.Get("/auth/me");
+
+        await Assert.That(await me.Content.ReadAsStringAsync()).Contains("\"name\":\"Ana Rivera (store)\"");
     }
 
     [Test]

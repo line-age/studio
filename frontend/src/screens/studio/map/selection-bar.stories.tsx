@@ -78,6 +78,7 @@ export const Plain: Story = {
         await screen.findByRole("menuitem", { name: "Clear selection" })
       )
       await expect(args.onClear).toHaveBeenCalled()
+      await menuGone()
     })
   },
 }
@@ -141,6 +142,7 @@ export const WithHidden: Story = {
       await screen.findByRole("menuitem", { name: "Select only what shows" })
     )
     await expect(args.onSelectShown).toHaveBeenCalled()
+    await menuGone()
   },
 }
 

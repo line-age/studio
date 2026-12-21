@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 
+import { AppMarkTile } from "@/components/app-mark-tile"
 import { Button } from "@/components/ui/button"
 
 import { SignInCard } from "./sign-in-card"
@@ -11,9 +12,9 @@ const meta = {
   component: SignInCard,
   parameters: { width: "fit" },
   args: {
-    heading: "Sign in to Lineage Studio",
-    description:
-      "Review traced pipelines, attach cited facts and decide on what the Agent proposes.",
+    mark: <AppMarkTile size="default" />,
+    heading: "Lineage Studio",
+    description: "Sign in with your GitHub account to continue.",
     children: <Button size="lg">Continue with GitHub</Button>,
   },
 } satisfies Meta<typeof SignInCard>
@@ -21,7 +22,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** On the sign-in page: a heading, a line, the button. */
+/** On the sign-in page: the app's mark and name, a line, then the button. */
 export const OnThePage: Story = { name: "On the page" }
 
 /** With a refusal in its grey block. */
