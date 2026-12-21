@@ -22,6 +22,8 @@ export const LINE_WIDTH = {
   unplaced: 1.5,
   proposed: 2,
   selected: 5,
+  /** A selected line the chat coloured: the selection's blue as an edge round it. */
+  selectedEdge: 9,
   halo: 11,
 } as const
 

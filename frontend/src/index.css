@@ -53,6 +53,11 @@
    */
   html {
     @apply font-sans;
+  }
+  /* The app, Storybook's canvas, and each pop-up drawn outside them (below). */
+  #root,
+  #storybook-root,
+  .ui-zoomed {
     zoom: var(--ui-scale);
   }
   body {
@@ -239,6 +244,15 @@
   animation: widget-fade 100ms ease-out both;
   animation-delay: 300ms;
 }
+/*
+ * A chart's tip fades in after 150 ms, like the section card, so passing
+ * over the chart does not flicker (Figma `114:1422`, strip 5). Under reduced
+ * motion it is already a plain fade.
+ */
+@utility animate-widget-tip {
+  animation: widget-fade 100ms ease-out both;
+  animation-delay: 150ms;
+}
 @media (prefers-reduced-motion: reduce) {
   .animate-widget-arrive,
   .animate-widget-row,
@@ -250,6 +264,17 @@
   .animate-widget-bar-up {
     animation: none;
   }
+}
+
+/*
+ * Pop-ups are drawn outside the app (a portal in `body`), where nothing is
+ * zoomed, so Floating UI's window pixels place them where they belong. Their
+ * content takes the zoom back, to be drawn at the interface's size. A zoom on
+ * `html` instead would scale the placement a second time: 10% too far right
+ * and down.
+ */
+.ui-positioner > * {
+  zoom: var(--ui-scale);
 }
 
 /* The window's height under the interface's zoom (see `html` above). */

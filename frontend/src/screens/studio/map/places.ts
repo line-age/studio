@@ -73,3 +73,30 @@ export async function searchPlaces(
     bbox: f.properties.bbox,
   }))
 }
+
+const REVERSE = "https://api.mapbox.com/search/geocode/v6/reverse"
+
+const reverseAnswer = z.object({
+  features: z.array(z.object({ properties: z.object({ name: z.string() }) })),
+})
+
+/**
+ * The town or city at a point, by Geocoding v6 reverse (`types=place`), or
+ * null where Mapbox names none. Only the point goes to Mapbox.
+ */
+export async function placeAt(
+  [longitude, latitude]: [number, number],
+  token: string,
+  signal: AbortSignal
+): Promise<string | null> {
+  const url = new URL(REVERSE)
+  url.searchParams.set("longitude", String(longitude))
+  url.searchParams.set("latitude", String(latitude))
+  url.searchParams.set("types", "place")
+  url.searchParams.set("limit", "1")
+  url.searchParams.set("access_token", token)
+  const response = await fetch(url, { signal })
+  if (!response.ok) throw new Error(`Mapbox said ${response.status}`)
+  const { features } = reverseAnswer.parse(await response.json())
+  return features[0]?.properties.name ?? null
+}

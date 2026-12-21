@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect } from "storybook/test"
+import { expect, fn } from "storybook/test"
 
 import { Button } from "@/components/ui/button"
 import type { ClaimEntry } from "@/data/schema"
@@ -25,6 +25,8 @@ const proposed: ClaimEntry = {
   value: "18 in",
   state: "proposed",
   valid: "1953/..",
+  madeAt: "2026-12-03",
+  foundBy: "example-cite",
   replaced: [],
   citations: [citation(9)],
 }
@@ -46,10 +48,14 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Accepted first and open; three citations, then "Show 2 more". */
+/**
+ * Accepted first, the proposed one open (it waits for a decision); the
+ * accepted one opened shows three citations, then "Show 2 more".
+ */
 export const TwoClaims: Story = {
   name: "Two claims",
   play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^16 in/ }))
     await expect(canvas.getAllByRole("listitem")).toHaveLength(4)
     await userEvent.click(canvas.getByRole("button", { name: "Show 2 more" }))
     await expect(canvas.getAllByRole("listitem")).toHaveLength(5)
@@ -60,11 +66,64 @@ export const TwoClaims: Story = {
 export const QuoteOpen: Story = {
   name: "Quote open",
   play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^16 in/ }))
     await userEvent.click(canvas.getByRole("button", { name: /1931/ }))
     await expect(canvas.getByText(/1th notice/)).toBeVisible()
     await userEvent.click(canvas.getByRole("button", { name: /1932/ }))
     await expect(canvas.queryByText(/1th notice/)).toBeNull()
     await expect(canvas.getByText(/2th notice/)).toBeVisible()
+  },
+}
+
+/**
+ * A proposed claim opened (Figma `224:1508`, frame A): its source, who found
+ * it and when, then what decides it, given its place among the proposed.
+ */
+export const ProposalOpen: Story = {
+  name: "Proposal open",
+  args: {
+    decide: fn((entry: ClaimEntry, index: number) => (
+      <div className="flex gap-1.5 pl-4.5">
+        <Button size="xs">Accept</Button>
+        <Button size="xs" variant="outline">
+          Reject
+        </Button>
+        <span className="sr-only">
+          {entry.value} is proposal {index}
+        </span>
+      </div>
+    )),
+  },
+  play: async ({ args, canvas }) => {
+    // It waits for a decision, so it is the one open.
+    await expect(
+      canvas.getByText("Found by example-cite, 3 Dec 2026")
+    ).toBeVisible()
+    await expect(canvas.getByRole("button", { name: "Accept" })).toBeVisible()
+    await expect(canvas.getByText("18 in is proposal 0")).toBeInTheDocument()
+    await expect(args.decide).toHaveBeenCalled()
+  },
+}
+
+/** A found claim a person accepted: who accepted it and when, then who found it. */
+export const AcceptedFind: Story = {
+  name: "Accepted find",
+  args: {
+    entries: [
+      {
+        ...proposed,
+        state: "accepted",
+        acceptedBy: "You",
+        acceptedAt: "2026-12-18T12:02:00Z",
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(
+        "Accepted by you, 18 Dec 2026. Found by example-cite, 3 Dec 2026."
+      )
+    ).toBeVisible()
   },
 }
 

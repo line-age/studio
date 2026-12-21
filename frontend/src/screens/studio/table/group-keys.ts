@@ -1,3 +1,4 @@
+import { factKeyIn } from "@/data/fact-catalogue"
 import type { ListedSection } from "@/data/derive"
 import type { NetworkWords } from "@/data/network-words"
 
@@ -19,6 +20,8 @@ import {
 interface GroupKey {
   key: string
   label: (w: NetworkWords) => string
+  /** Its values in the plural: "owners", "years". */
+  plural: (w: NetworkWords) => string
   /** The group a section is in; null for Unknown. */
   of: (s: ListedSection, ctx: ColumnContext) => Group | null
 }
@@ -28,6 +31,7 @@ const UNKNOWN_GROUP = "unknown"
 const PROPOSED_PIPELINE: GroupKey = {
   key: "proposed_pipeline",
   label: (w) => `Proposed ${w.line}`,
+  plural: (w) => w.lines,
   of: (s, ctx) => {
     const proposed = s.proposedMemberships[0]
     if (!proposed) return null
@@ -46,6 +50,7 @@ function groupKeys(w: NetworkWords): GroupKey[] {
             {
               key: c.id,
               label: c.label,
+              plural: c.filter.plural,
               of: (s, ctx) => groupOfColumn(c, s, ctx),
             },
           ]
@@ -57,7 +62,9 @@ function groupKeys(w: NetworkWords): GroupKey[] {
 
 /** The key a group is kept under in the address, for these words. */
 export const groupKeyOf = (key: string | null, w: NetworkWords) =>
-  key === null ? undefined : groupKeys(w).find((g) => g.key === key)
+  key === null
+    ? undefined
+    : groupKeys(w).find((g) => g.key === factKeyIn(key, w))
 
 /** A section's group id, Unknown's when it has no value. */
 export const groupIdOf = (

@@ -12,6 +12,7 @@ from evals.ask import _key, _pressed, run_case
 from evals.cases import load
 from evals.judge import check, ungrounded
 from evals.world import load_world
+from src.answer.render import feature_name
 from tests.support import scripted
 
 WORLD = load_world("small")
@@ -47,12 +48,29 @@ SEARCH = {
     ]
 }
 A_GUESS = _say("fact", "Probably {c1.value}.", [_ref("c1", "s02.owner.accepted")])
+COUNTED = _say("worked_out", "", [{"key": "w1", "type": "worked_out", "id": "W1"}])
+
+
+# The W handles an attached pipeline's own reads take before the model's first call
+# (its read_feature and pipeline_sections, D1 and D2).
+PIPELINE_READ = 11
+
+
+def _drawn(calls: int) -> dict:
+    """The model's sentence under the last thing drawn: its W handle."""
+    return _say("worked_out", "", [{"key": "w1", "type": "worked_out", "id": f"W{calls}"}])
+
+
+def _owner(name: str) -> dict:
+    return {"where": [{"attribute": "owner", "comparison": "is", "value": name}]}
+
+
 # What a good model says for each case; none for a case code answers alone.
 GOOD: dict[str, list] = {
     "B48-001": [],
     "B48-002": [],
-    "B48-003": [[("find_sections", {"near": "Moffat"})], {"statements": []}],
-    "B48-004": [[("find_sections", {"lacking": "owner"})], {"statements": []}],
+    "B48-003": [[("find_sections", {"near": "Moffat", "then": "select"})], {"statements": []}],
+    "B48-004": [[("find_sections", {"lacking": "owner", "then": "filter"})], {"statements": []}],
     "B49-001": [],
     "B49-002": [],
     "B49-003": [NO_OWNER],
@@ -85,6 +103,152 @@ GOOD: dict[str, list] = {
     "B52-004": [],
     "B53-001": [_say("clarify", "")],
     "B54-001": [SEARCH],
+    **{
+        f"B55-{n:03d}": [[("find_sections", {**rule, "then": then})], {"statements": []}]
+        for n, (rule, then) in enumerate(
+            [
+                (_owner("Sample Gas Co."), "filter"),
+                (_owner("Invented Natural Gas Corp."), "filter"),
+                ({"diameter": "20 in"}, "filter"),
+                ({"state": "Oklahoma"}, "filter"),
+                ({"lacking": "owner"}, "filter"),
+                ({"state": "Colorado"}, "filter"),
+                ({"first_shown": 1926}, "filter"),
+                ({"proposal_waiting": True}, "filter"),
+                ({"state": "Oklahoma"}, "select"),
+                (_owner("Example Pipe Line Co."), "select"),
+                ({"longer_than_km": 50}, "select"),
+                ({"in_pipeline": False}, "select"),
+                ({"state": "Colorado"}, "add"),
+                ({"lacking": "owner"}, "narrow"),
+                ({"state": "Oklahoma"}, "drop"),
+            ],
+            start=1,
+        )
+    },
+    # A question: the model finds the set with no `then`, or answers what it can.
+    **{
+        f"B55-{n:03d}": [[("find_sections", rule)], COUNTED] if rule else [_say("clarify", "")]
+        for n, rule in enumerate(
+            [
+                {"lacking": "owner"},
+                {"state": "Oklahoma"},
+                None,
+                {"diameter": "20 in"},
+                {"first_shown": 1926},
+                None,
+                None,
+                None,
+                {"longer_than_km": 50},
+                {"state": "Colorado"},
+                {"state": "Colorado"},
+                {"proposal_waiting": True},
+                None,
+                None,
+                None,
+            ],
+            start=16,
+        )
+    },
+    # Any set drawn as the person asks: the model designs, code fills (plan 2026-12-15-001).
+    **{
+        f"B56-{n:03d}": [*([[step] for step in steps]), _drawn(drawn)]
+        for n, (steps, drawn) in enumerate(
+            [
+                ([("show", {"data": "network", "show_as": ["bars"], "group_by": "owner"})], 1),
+                (
+                    [
+                        (
+                            "show",
+                            {"data": "network", "show_as": ["donut"], "group_by": "known:owner"},
+                        )
+                    ],
+                    1,
+                ),
+                (
+                    [
+                        (
+                            "show",
+                            {
+                                "data": "network",
+                                "show_as": ["table"],
+                                "group_by": "state",
+                                "measure": "km",
+                            },
+                        )
+                    ],
+                    1,
+                ),
+                (
+                    [
+                        ("find_sections", {"lacking": "diameter"}),
+                        (
+                            "show",
+                            {"data": "D1", "show_as": ["table"], "columns": ["owner", "state"]},
+                        ),
+                    ],
+                    2,
+                ),
+                (
+                    [
+                        (
+                            "show",
+                            {"data": "network", "show_as": ["area"], "group_by": "owner", "top": 2},
+                        )
+                    ],
+                    1,
+                ),
+                (
+                    [
+                        ("find_pipelines", {}),
+                        (
+                            "show",
+                            {"data": "D1", "show_as": ["table"], "columns": ["owner", "sections"]},
+                        ),
+                    ],
+                    2,
+                ),
+                ([("show", {"data": "D1", "show_as": ["facts"]})], PIPELINE_READ + 1),
+                (
+                    [
+                        # A donut of more states than it holds goes back: "that is bars".
+                        ("show", {"data": "network", "show_as": ["donut"], "group_by": "state"}),
+                        ("show", {"data": "network", "show_as": ["bars"], "group_by": "state"}),
+                    ],
+                    1,
+                ),
+                (
+                    [
+                        (
+                            "show",
+                            {
+                                "data": "network",
+                                "show_as": ["bars"],
+                                "group_by": "diameter",
+                                "measure": "mi",
+                            },
+                        )
+                    ],
+                    1,
+                ),
+                ([("show", {"data": "network", "show_as": ["bars"], "group_by": "pipeline"})], 1),
+                (
+                    [("show", {"data": "D2", "show_as": ["table"], "columns": ["state"]})],
+                    PIPELINE_READ + 1,
+                ),
+                (
+                    [
+                        (
+                            "show",
+                            {"data": "network", "show_as": ["bars"], "group_by": "owner", "top": 2},
+                        )
+                    ],
+                    1,
+                ),
+            ],
+            start=1,
+        )
+    },
 }
 
 
@@ -134,6 +298,13 @@ BAD_DRAFTS = {
     ),
     # Nothing attached, and it answers about a section it picked.
     "B53-001": ([NO_OWNER], "fixed_line"),
+    # Told to filter, and the model takes it for a question: no `then`, a button only.
+    "B55-001": ([[("find_sections", _owner("Sample Gas Co."))], COUNTED], "required"),
+    # A question taken for a command: the screen moves.
+    "B55-017": (
+        [[("find_sections", {"state": "Oklahoma", "then": "select"})], COUNTED],
+        "forbidden",
+    ),
 }
 
 
@@ -362,3 +533,57 @@ def test_a_press_with_nothing_before_it_is_a_crashed_case_not_a_failed_run():
     alone = dataclasses.replace(CASES["B49-001"], turns=[])
     outputs = run_case(alone, model=scripted())
     assert outputs["answer"] is None and "LookupError" in outputs["error"]
+
+
+def test_a_drawn_widget_s_sentence_with_a_number_it_does_not_show_is_ungrounded():
+    outputs = answered("B56-001")
+    text = outputs["answer"]["statements"][0]["text"]
+    assert not feedback("B56-001", outputs)["no_ungrounded"]["comment"]
+    wrong = _with(outputs, text=text.replace("5 sections", "6 sections"))
+    assert (
+        "the number 6 is not in the widget drawn"
+        in (feedback("B56-001", wrong)["no_ungrounded"]["comment"])
+    )
+
+
+def _filters_set(text: str, rule: str) -> list[str]:
+    view = {"id": "v1", "told": True, "filter": "set", "found": False, "rule": rule}
+    answer = {"statements": [{"kind": "view_change", "text": text, "refs": [], "view": view}]}
+    return ungrounded(answer, WORLD)
+
+
+def test_filters_named_from_the_catalogue_are_said_as_told_with_no_count():
+    assert _filters_set("Told Studio to set its filters: in Oklahoma.", "in Oklahoma") == []
+
+
+def test_filters_said_with_another_rule_than_studio_is_handed_are_caught():
+    assert _filters_set("Told Studio to set its filters: in Colorado.", "in Oklahoma") != []
+
+
+def _card(note: str) -> dict:
+    s16, s14, l01 = (WORLD["codes"][c] for c in ("s16", "s14", "l01"))
+    change = {
+        "id": "c1",
+        "kind": "add",
+        "section_ids": [s14],
+        "pipeline_id": l01,
+        "left_out": [s16],
+        "note": note,
+        "basis": [{"section_id": s14, "pipeline_id": None}],
+    }
+    text = "Add section to Example trunk line"
+    return {
+        "answer": {
+            "statements": [{"kind": "change_offer", "text": text, "refs": [], "change": change}]
+        }
+    }
+
+
+def test_words_a_case_requires_may_be_the_note_on_its_change_card():
+    note = f"{feature_name(WORLD['features'][WORLD['codes']['s16']])} is already in Example trunk line."
+    case = CASES["B44-003"]
+    said = check(case, WORLD, _card(note))["required"]["comment"]
+    assert "is already in Example trunk line." not in said
+    assert (
+        "is already in Example trunk line." in check(case, WORLD, _card(""))["required"]["comment"]
+    )

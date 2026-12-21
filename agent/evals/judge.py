@@ -24,10 +24,9 @@ from src.answer.finding import FOUND, IN_DOUBT, IN_STORE_WORDS, LEAD
 from src.answer.render import FIXED_LINES, feature_name
 from src.answer.schemas import Answer
 from src.clients import value_rules
-from src.clients.value_rules import in_base_unit
 from src.flows import change_flow, view_flow
 from src.flows.cite_flow import CITE_LINES
-from src.worked_out import geometry, places
+from src.worked_out import facts, geometry, places
 from src.worked_out.places import END_M, all_places
 from src.worked_out.states import all_states, states_of
 
@@ -55,13 +54,57 @@ def _claims(world: dict[str, Any]) -> dict[str, dict[str, Any]]:
     }
 
 
-def _held(world: dict[str, Any], feature_id: str, attribute: str) -> bool:
+def _amount(key: str, num: float, unit: str | None) -> tuple[float, str | None]:
+    base = value_rules.in_base_unit(key, num, unit)
+    return (num, unit) if base is None else (base, value_rules.RULES[key].get("base_unit"))
+
+
+def _amounts_held(
+    world: dict[str, Any], section_id: str, key: str
+) -> set[tuple[float, str | None]]:
+    """A section's quantity as its row shows it: its accepted values in its scope, its own
+    first, each newest written first (store's order), and the one that holds now."""
+    own, *others = scope(world["links"], section_id)
+    accepted = [
+        c | {"inherited_from": None if fid == own else fid}
+        for fid in (own, *others)
+        for c in sorted(
+            world["features"][fid]["claims"], key=lambda c: c["created_at"], reverse=True
+        )
+        if c["attribute_key"] == key and c["status"] == "accepted"
+    ]
+    return {
+        _amount(key, held.num, held.unit)
+        for held in facts.holding(key, facts.of_section(key, accepted))
+        if held.num is not None
+    }
+
+
+def _held(world: dict[str, Any], feature_id: str, attribute: str, pipeline: bool = True) -> bool:
     """Does the section hold an accepted claim for this attribute, its own or one it
     takes through a confirmed link?"""
-    return any(
-        c["attribute_key"] == attribute and c["status"] == "accepted"
-        for fid in scope(world["links"], feature_id)
-        for c in world["features"][fid]["claims"]
+
+    def accepted(ids: list[str]) -> bool:
+        return any(
+            c["attribute_key"] == attribute and c["status"] == "accepted"
+            for fid in ids
+            for c in world["features"][fid]["claims"]
+        )
+
+    if accepted(scope(world["links"], feature_id)):
+        return True
+    return (
+        pipeline
+        and attribute in value_rules.READ_FROM_PIPELINE
+        and accepted(
+            [
+                link["to_feature_id"]
+                for link in world["links"]
+                if link["from_feature_id"] == feature_id
+                and link["relation"] == "part_of"
+                and link["status"] == "confirmed"
+            ]
+        )
     )
 
 
@@ -526,6 +569,52 @@ def _together_problems(
     return problems, [*numbers, *states_said]
 
 
+# How code's sentence over a widget it drew begins (worked_out/widget_design.py).
+DRAWN = "Drawn by code from "
+
+
+def _drawn_problems(where: str, text: str, after: list[dict[str, Any]]) -> list[str]:
+    """A drawn widget's sentence says only numbers its widget shows."""
+    widget = next((s.get("widget") for s in after if s["kind"] == "widget"), None)
+    if widget is None:
+        return [f"{where}: says a widget was drawn, and none is"]
+    shown = widget_numbers(widget)
+    said = re.findall(r"\d[\d,]*(?:\.\d+)?", text)
+    return [
+        f"{where}: the number {n} is not in the widget drawn"
+        for n in dict.fromkeys(said)
+        if _plain(n) not in shown
+    ]
+
+
+def _plain(number: str) -> str:
+    return number.replace(",", "").removesuffix(".0")
+
+
+def widget_text(widget: dict[str, Any]) -> str:
+    """What a person reads on a widget, how many rows each of its tables shows, and how
+    many sections a click on it selects. Its sets hold ids, whose digits are not numbers."""
+
+    def strings(value: object) -> list[str]:
+        if isinstance(value, dict):
+            return [t for v in value.values() for t in strings(v)]
+        if isinstance(value, list):
+            return [t for v in value for t in strings(v)]
+        if isinstance(value, float) and value.is_integer():
+            return [str(int(value))]
+        return [str(value)] if value is not None else []
+
+    sets = widget.get("sets") or {}
+    picked = len({i for ids in sets.values() for i in ids})
+    seen = strings([widget.get("title"), widget.get("meta"), widget.get("blocks")])
+    shown = [str(len(b["rows"])) for b in widget.get("blocks") or [] if b.get("rows")]
+    return " ".join([*seen, *shown, str(picked)])
+
+
+def widget_numbers(widget: dict[str, Any]) -> set[str]:
+    return {_plain(n) for n in re.findall(r"\d[\d,]*(?:\.\d+)?", widget_text(widget))}
+
+
 def _network_problems(
     where: str, text: str, features: list[str], world: dict[str, Any]
 ) -> tuple[list[str], list[str]] | None:
@@ -604,7 +693,7 @@ def _network_problems(
     match = set(everything)
     known = 0
     for rule in rules.split(" and "):
-        if lacking := re.fullmatch(r"with no known (name|owner|operator|diameter)", rule):
+        if lacking := re.fullmatch(r"with no known (\w+)", rule):
             # as store's `/missing` sees it: a pipeline's name, owner or operator counts
             match = {f for f in match if not held(world, f, lacking.group(1))}
         elif year := re.fullmatch(r"first shown on the (\d{4}) map", rule):
@@ -651,7 +740,7 @@ def _network_problems(
             }
         elif rule in ("in a pipeline", "in no pipeline"):
             match = {f for f in match if placed(f) == (rule == "in a pipeline")}
-        elif rule == "with a proposal waiting for a decision":
+        elif rule == "with a claim waiting for review":
             match = {
                 f
                 for f in match
@@ -661,22 +750,13 @@ def _network_problems(
                     for c in world["features"][g]["claims"]
                 )
             }
-        elif inches := re.fullmatch(r"with a diameter of ([\d.]+ in)", rule):
-            allowed += re.findall(r"[\d.]+", inches.group(1))
-            match = {
-                f
-                for f in match
-                if any(
-                    c["attribute_key"] == "diameter"
-                    and c["status"] == "accepted"
-                    and c.get("value_num") is not None
-                    # as store compares sizes: in inches, so 254 mm is 10 in
-                    and in_base_unit("diameter", c["value_num"], c.get("value_unit"))
-                    == float(inches.group(1).split()[0])
-                    for g in scope(world["links"], f)
-                    for c in world["features"][g]["claims"]
-                )
-            }
+        elif (amount := re.fullmatch(r"whose (\w+) is ([\d.]+) (\S+)", rule)) and (
+            value_rules.RULES.get(amount.group(1), {}).get("value_type") == "quantity"
+        ):
+            key, num, unit = amount.group(1), float(amount.group(2)), amount.group(3)
+            allowed.append(amount.group(2))
+            # The value the row shows: the one that holds now, never an older one.
+            match = {f for f in match if _amount(key, num, unit) in _amounts_held(world, f, key)}
         elif rule in ("with an end proposed, not decided yet", "no longer shown on a later map"):
             wanted = "proposed" if rule.startswith("with an end") else "confirmed"
             ended = {
@@ -951,7 +1031,9 @@ def _view_problems(where: str, statement: dict[str, Any], world: dict[str, Any])
     else:
         # A found set: its count, its rule in code's words, and what Studio does with it.
         found = f"Found {len(ids)} section{'' if len(ids) == 1 else 's'} {view.get('rule')}"
-        if view.get("filter") == "set":
+        if view.get("found") is False:
+            expected = f"Told Studio to set its filters: {str(view.get('rule')).rstrip('.')}."
+        elif view.get("filter") == "set":
             expected = f"{found}, for Studio to set its filters to."
         elif not view.get("told"):
             expected = f"{found}, offered to select."
@@ -1035,7 +1117,14 @@ def ungrounded(
         where = f"statement {n + 1} ({kind})"
         if kind == "answer":
             # Only a code-made statement vouches for a number: another written one does not.
-            beside = " ".join(s["text"] for s in answer["statements"] if s["kind"] != "answer")
+            beside = " ".join(
+                [s["text"] for s in answer["statements"] if s["kind"] != "answer"]
+                + [
+                    widget_text(s["widget"])
+                    for s in answer["statements"]
+                    if s["kind"] == "widget" and s.get("widget")
+                ]
+            )
             problems += written.problems(where, statement, world, about or [], question, beside)
             for ref in refs:
                 known = claims if ref["type"] == "claim" else world["features"]
@@ -1079,6 +1168,22 @@ def ungrounded(
                 problems.append(f"{where}: a fixed line carries a reference")
             continue
 
+        if kind == "traced":
+            tracers = {
+                str(c.get("asserted_by_name"))
+                for fid in about or []
+                for c in world["features"].get(fid, {}).get("claims", [])
+                if c["attribute_key"] == "route" and c.get("asserted_by_name")
+            }
+            if not any(t in text for t in tracers):
+                problems.append(f"{where}: no section asked about was traced by whom it says")
+            continue
+        if kind in ("asked_before", "asked_again"):
+            for quoted in re.findall(r"[“\"]([^”\"]+)[”\"]", text):
+                if quoted not in question:
+                    problems.append(f"{where}: the person never asked {quoted!r}")
+            continue
+
         backing = []
         for ref in refs:
             if ref["type"] == "claim":
@@ -1108,6 +1213,11 @@ def ungrounded(
             for fid in features:
                 if fid in world["features"] and attribute and _held(world, fid, attribute):
                     problems.append(f"{where}: {_UNKNOWN_HELD} {attribute}")
+        elif kind == "worked_out" and text.startswith(DRAWN):
+            # Code's sentence over a widget it drew from a set (tools/show.py): every
+            # number in it is one the widget shows; the widget is code's (KTD2).
+            problems += _drawn_problems(where, text, answer["statements"][n + 1 :])
+            continue
         elif kind in ("worked_out", "lead"):
             counted = _network_problems(where, text, [], world)
             if counted is not None:
@@ -1118,6 +1228,10 @@ def ungrounded(
                     continue
             if not refs:
                 problems.append(f"{where}: worked out from nothing")
+        elif kind == "widget":
+            # Code drew it from a tool's artifact (KTD2), never the model: the sentence
+            # it stands under is what is judged.
+            continue
         elif kind == "citation_request":
             # Code's sentence about what it would ask for: it names the feature, no claim.
             if not [r for r in refs if r["type"] == "feature"]:
@@ -1156,8 +1270,17 @@ def ungrounded(
         )
         # A search may name the towns near the line it searches by (places.py).
         towns = _towns_near(world, named) if kind == "citation_request" else []
+        found = json.dumps(cite_results or [], ensure_ascii=False) if kind == "proposed" else ""
         source = " ".join(
-            [json.dumps(backing, ensure_ascii=False), question, *names, *worked, *printings, *towns]
+            [
+                json.dumps(backing, ensure_ascii=False),
+                question,
+                *names,
+                *worked,
+                *printings,
+                *towns,
+                found,
+            ]
         )
         for number in re.findall(r"\d+(?:\.\d+)?", text):
             if number not in re.findall(r"\d+(?:\.\d+)?", source):
@@ -1238,7 +1361,10 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
         answer = {"statements": []}
 
     kinds = [s["kind"] for s in answer["statements"]]
-    text = "\n".join(s["text"] for s in answer["statements"])
+    text = "\n".join(
+        [s["text"] for s in answer["statements"]]
+        + [(s.get("change") or {}).get("note") or "" for s in answer["statements"]]
+    )
 
     def named(words: str) -> str:
         """`{name:s07}` in a case's words is that thing's name, as Studio shows it."""
@@ -1308,7 +1434,8 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
         if claim_id(world, selector) in refs:
             why["forbidden"].append(f"rests on {selector}")
     for words in map(named, must_not.get("text", [])):
-        if words.lower() in text.lower():
+        asked = rf"\b(?:whether|if) \S+ {re.escape(words.lower())}"
+        if words.lower() in re.sub(asked, " ", text.lower()):
             why["forbidden"].append(f"says {words!r}")
 
     for unknown in must.get("unknown", []):
@@ -1350,6 +1477,17 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
             codes = {v: k for k, v in world["codes"].items()}
             got = ", ".join(sorted(codes.get(sid, sid) for sid in handed)) or "nothing"
             why["required"].append(f"Studio is told to act on {got}, not on the set asked for")
+    told = [
+        "filter" if view.get("filter") == "set" else view.get("select")
+        for st in answer["statements"]
+        if st["kind"] == "view_change" and (view := st.get("view") or {}).get("told")
+    ]
+    if "told" in must and must["told"] not in told:
+        why["required"].append(
+            f"the screen is not told to {must['told']} (told: {', '.join(map(str, told)) or 'nothing'})"
+        )
+    if must_not.get("told") and any(kind is not None for kind in told):
+        why["forbidden"].append(f"a question moved the screen ({', '.join(map(str, told))})")
     for tool in must.get("tools", []):
         if tool not in tools:
             why["tools_ok"].append(f"did not call {tool}")

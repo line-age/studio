@@ -146,7 +146,7 @@ describe("the Agent panel", () => {
     agent.liveSteps = [{ text: "Reading the section", done: false }]
     const { user, panel } = await open()
     expect(panel.getByRole("status")).toHaveTextContent("Reading the section")
-    expect(panel.getByText("(esc to cancel)")).toBeVisible()
+    expect(panel.getByText("esc to cancel")).toBeVisible()
     await user.click(panel.getByRole("textbox"))
     await user.keyboard("{Escape}")
     expect(agent.stop).toHaveBeenCalledOnce()

@@ -57,3 +57,35 @@ describe("the message a question is sent as", () => {
     expect(JSON.stringify(message)).not.toContain(sent.split(" ")[4])
   })
 })
+
+describe("where the map is, in the message", () => {
+  it("travels beside the question, so an Agent older than it reads the question as before", () => {
+    const map_view = {
+      place: "Tulsa",
+      across_km: 40,
+      bounds: [-96, 36, -95, 37] as [number, number, number, number],
+    }
+    const message = questionMessage(
+      {
+        words: "what is here?",
+        about: [],
+        network: "gas",
+        view: { selected: 0, filters: [], map_view },
+      },
+      "m1"
+    )
+    expect(message.additional_kwargs.map_view).toEqual(map_view)
+    expect(message.additional_kwargs.question.view).not.toHaveProperty(
+      "map_view"
+    )
+    expect(message.additional_kwargs.question.view?.filters).toEqual([])
+  })
+
+  it("is left out when the question has none", () => {
+    const message = questionMessage(
+      { words: "hello", about: [], network: "gas" },
+      "m2"
+    )
+    expect(message.additional_kwargs).not.toHaveProperty("map_view")
+  })
+})

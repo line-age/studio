@@ -3,13 +3,17 @@ Studio renders. `contract/` holds the same shapes as JSON Schema with examples, 
 on both sides so the service and Studio cannot drift apart.
 """
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, WithJsonSchema, field_validator
 
+from src.answer.finding_facts import FindingFact
+from src.answer.widgets import WidgetSpec
+from src.clients.screen_commands import FilterKey
+from src.clients.value_rules import RULES
 from src.config import CITE_PAGE_READS, CITE_WEB_SEARCHES
 
-CONTRACT_VERSION = 4
+CONTRACT_VERSION = 5
 
 StatementKind = Literal[
     # The answer in the model's own words; every value in it was read this turn
@@ -73,6 +77,9 @@ StatementKind = Literal[
     # data: code's, from a set a rule found (view_flow.py). Studio makes it as a click
     # would, at once when the person told it to, on a button when they asked.
     "view_change",
+    # What a tool found, drawn as a widget (version 5): code builds it from the tool's
+    # artifact (`widgets.py`); the model only names the artifact's handle.
+    "widget",
 ]
 # Kinds whose text is written by code, never by the model, and which carry no reference.
 FIXED_KINDS: frozenset[str] = frozenset(
@@ -142,6 +149,29 @@ class Action(_Strict):
 NETWORKS = ("gas", "oil", "refined", "electric", "road", "water")
 
 
+class MapView(_Strict):
+    """Where the map is, when the question went with it (Figma `122:291`): the place
+    Mapbox names at its centre and how wide it is, so "here" has a meaning. Sent only
+    while its chip is on the question."""
+
+    # The town or city at the map's centre, by Mapbox's geocoder; None when none. Capped:
+    # it is the geocoder's text, and it reaches the model's prompt.
+    place: str | None = Field(default=None, max_length=80)
+    # How wide the map shows, in km, rounded.
+    across_km: int = Field(ge=1)
+    # West, south, east, north, in degrees.
+    bounds: list[float] = Field(min_length=4, max_length=4)
+
+    @field_validator("bounds")
+    @classmethod
+    def _in_order(cls, bounds: list[float]) -> list[float]:
+        """West to east and south to north, on the globe: a view Studio's map can draw."""
+        west, south, east, north = bounds
+        if not (-180 <= west <= east <= 180 and -90 <= south <= north <= 90):
+            raise ValueError("bounds are west, south, east, north, in order, in degrees")
+        return bounds
+
+
 class Looking(_Strict):
     """What the screen shows when the question is asked, as counts and words, never ids:
     the Agent says what it is told here and reads no section from it."""
@@ -163,6 +193,8 @@ class Looking(_Strict):
     filters: list[str] = Field(default_factory=list)
     # What is typed in the search box.
     query: str | None = None
+    # Where the map is, when the person left its chip on the question.
+    map_view: MapView | None = None
 
 
 class Question(_Strict):
@@ -194,21 +226,14 @@ class DraftRef(_Strict):
 
 # store's attribute keys. A closed list in the schema also keeps the model's output from
 # running on inside this one field.
-AttributeKey = Literal[
-    "name",
-    "owner",
-    "operator",
-    "status",
-    "route",
-    "location",
-    "diameter",
-    "voltage",
-    "gauge",
-    "lanes",
-    "station_kind",
-    "serves",
-    "flow_direction",
-    "commodity",
+def _a_key(key: str) -> str:
+    if key not in RULES:
+        raise ValueError(f"{key!r} is not an attribute store has")
+    return key
+
+
+AttributeKey = Annotated[
+    str, AfterValidator(_a_key), WithJsonSchema({"enum": list(RULES), "type": "string"})
 ]
 
 
@@ -273,7 +298,7 @@ class DraftStatement(_Strict):
         default=None,
         description=(
             "For kind unknown: the store attribute key that was checked. For "
-            "citation_request: the one to search for (owner, diameter, or status for when "
+            "citation_request: the one to search for (owner, the size, or status for when "
             "it was built)."
         ),
     )
@@ -395,7 +420,7 @@ class Finding(_Strict):
 
     handle: str
     section_id: str
-    attribute: Literal["owner", "diameter", "built"]
+    attribute: FindingFact
     value: str
     # When, as the passage gives it: "laying in 1939", "completed in 1939", "by 1939".
     date_words: str
@@ -559,22 +584,10 @@ class Setting(_Strict):
     sets a row only where its own count agrees with the found set."""
 
     words: str
-    filter: (
-        Literal[
-            "state",
-            "first_shown",
-            "pipeline",
-            "lacking",
-            "proposal_waiting",
-            "diameter",
-            "proposed_end",
-            "length",
-            "company",
-        ]
-        | None
-    ) = None
-    # state: its full name. pipeline: "none". lacking: the attribute's key. diameter:
-    # as store spells it.
+    # One of the filters of contract/screen-commands.json, by its key.
+    filter: FilterKey | None = None
+    # state: its full name. pipeline: "none". lacking: the attribute's key. size: the
+    # network's size fact with its unit.
     value: str | None = None
     # first_shown: years of the map, either end open. length: km, either end open.
     # For a row: the number or year compared.
@@ -618,8 +631,8 @@ class Look(_Strict):
     said: str | None = None
 
 
-# The map's colours for a pipeline: the palette leaves out the state colours and the
-# selection's blue.
+# The map's colours for a pipeline before version 5: still read in a thread kept from
+# then, never written now (C11: colour_set takes its place, in the chart colours).
 PipelineColour = Literal["teal", "slate", "brown", "pink", "olive", "navy"]
 
 
@@ -642,6 +655,37 @@ class Style(_Strict):
     colour: PipelineColour | None = None
     hidden: bool | None = None
     label: bool | None = None
+
+
+class ColourBy(_Strict):
+    """Colour every line by a fact (KTD9): by the table's key for it ("owner", "size",
+    "first_seen", "state"). Studio gives the five largest groups a chart colour each,
+    the rest one grey and Unknown its own; weight and dash keep their meaning."""
+
+    fact: str
+
+
+# A set's colour on the map: the colour the person asked for (the owner, 2026-12-14),
+# each a token Studio has. Never chart-1, the selection's blue: a coloured set that is
+# also selected must still read apart.
+MapColour = Literal[
+    "red", "green", "orange", "purple", "yellow", "chart-2", "chart-3", "chart-4", "chart-5"
+]
+
+
+class ColourSet(_Strict):
+    """One set in a colour of its own (KTD9): the attached sections, the attached
+    pipeline, a pipeline by the person's words for it, or the selection as it is, in the
+    colour the person asked for. A word with no colour on the map (pink, teal) is drawn
+    in the default, purple, and named in `asked`, for Studio to say so."""
+
+    section_ids: list[str] = Field(default_factory=list)
+    pipeline_id: str | None = None
+    named: str | None = None
+    selection: bool = False
+    colour: MapColour
+    fade_others: bool = False
+    asked: str | None = None
 
 
 class ViewChange(_Strict):
@@ -676,6 +720,17 @@ class ViewChange(_Strict):
     # grouping.
     group: str | None = None
     style: Style | None = None
+    # How the map colours lines, for this person and this visit only (version 5).
+    colour_by: ColourBy | None = None
+    colour_set: ColourSet | None = None
+    # False: `section_ids` is no set a rule found. The model named the filters straight
+    # from the catalogue (set_filters) and nothing was read: Studio sets them and counts
+    # what shows, with no found set to check them against.
+    found: bool = True
+    # The network the question was asked on (its key, "gas"), set by code from the
+    # question, never by the model: Studio makes the change only on that network's
+    # screen (plan 2026-12-14-002, C8). None in an answer kept from before.
+    network: str | None = None
 
 
 class NextStep(_Strict):
@@ -717,6 +772,8 @@ class Statement(_Strict):
     search: SearchOffer | None = None
     # For kind view_change: the change, for Studio to make.
     view: ViewChange | None = None
+    # For kind widget: what Studio draws.
+    widget: WidgetSpec | None = None
     # For kind search_step on the web: the searches it ran, as they were sent.
     queries: list[str] = Field(default_factory=list)
     # For kinds unknown and lead: what can be done next, as buttons under the line.
@@ -802,6 +859,9 @@ class WorkedOut(_Strict):
         "together",
         # Sections across the whole network that match a rule, counted (network.py).
         "network",
+        # Sections counted into groups by a fact or by edition, drawn as a chart
+        # (counts.py).
+        "count",
     ]
     text: str
     rests_on: list[str] = Field(default_factory=list)

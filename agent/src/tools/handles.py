@@ -12,6 +12,7 @@ class Handles:
         self._of: dict[str, str] = {}
         self._worked = 0
         self._leads = 0
+        self._data = 0
         # Reads run in parallel threads; two claims must never get the same handle.
         self._lock = threading.Lock()
 
@@ -33,6 +34,12 @@ class Handles:
         with self._lock:
             self._leads += 1
             return f"L{self._leads}"
+
+    def data(self) -> str:
+        """The next handle for a set a tool found or read, for `show` to draw: D1, D2, ..."""
+        with self._lock:
+            self._data += 1
+            return f"D{self._data}"
 
     def resolve(self, ref_id: str) -> str:
         return self.ids.get(ref_id.strip().upper(), ref_id)

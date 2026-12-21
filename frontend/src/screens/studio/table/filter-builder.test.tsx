@@ -1,11 +1,15 @@
+import { GAS_WORDS } from "@/data/network-words"
 import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { testNetwork } from "@/test/network"
 
+import type { ViewSetting } from "@/data/agent/answer"
+
 import { StudioScreen } from "../studio-screen"
 import { useCamera, useStudio } from "../studio-store"
+import { planFiltersIn } from "../view-change"
 
 vi.mock("@/data/load-network", async (original) => ({
   ...(await original<typeof import("@/data/load-network")>()),
@@ -49,6 +53,19 @@ beforeEach(() => {
 
 // The whole screen renders for each: slow on a busy machine.
 describe("the filter", { timeout: 30_000 }, () => {
+  it("turns on Waiting for review, and the table lists the claims waiting", async () => {
+    const user = userEvent.setup()
+    await act(async () => {
+      render(<StudioScreen />)
+    })
+    await user.click(screen.getByRole("button", { name: "Table" }))
+    const table = within(screen.getByRole("region", { name: "Table" }))
+    await user.click(table.getByRole("button", { name: "Filter" }))
+    await user.click(screen.getByRole("button", { name: "Waiting for review" }))
+    expect(table.getByRole("heading", { name: "Claims waiting" })).toBeVisible()
+    expect(useStudio.getState().needsDecisionOnly).toBe(true)
+  })
+
   it("shows the left list's choice as the first row, and its cross brings back all sections", async () => {
     const user = userEvent.setup()
     await act(async () => {
@@ -151,14 +168,14 @@ describe("the filter", { timeout: 30_000 }, () => {
     ])
   })
 
-  it("offers only facts that tell the sections apart, and Pipeline always", async () => {
+  it("offers every fact a section has, also one no section holds", async () => {
     const { user } = await openFilter()
     await user.click(screen.getByRole("button", { name: "Add filter" }))
     const facts = within(await screen.findByRole("list", { name: "Facts" }))
     expect(facts.getByRole("button", { name: /Pipeline/ })).toBeVisible()
     expect(facts.getByRole("button", { name: /Owner/ })).toBeVisible()
-    // No section of the sample names an operator.
-    expect(facts.queryByRole("button", { name: /Operator/ })).toBeNull()
+    // No section of the sample names an operator: offered all the same.
+    expect(facts.getByRole("button", { name: /Operator/ })).toBeVisible()
   })
 
   it("asks the Agent with words in its box and sends nothing", async () => {
@@ -187,5 +204,154 @@ describe("the filter", { timeout: 30_000 }, () => {
     )
     expect(screen.getByText("from the Agent")).toBeVisible()
     expect(names(table)).toEqual(["Old route", "Dale to Elm"])
+  })
+})
+
+/*
+ * A filter set outside the table's rows, as the chat sets one (planFilters)
+ * or a link does: it is a line of the filter, counted in "Filter · n" on the
+ * table and on the map bar, and its cross takes it off.
+ */
+describe("a filter the chat set", { timeout: 30_000 }, () => {
+  /** Sets what the chat's plan for one setting sets, as the chat does. */
+  const chatSets = (setting: ViewSetting) =>
+    act(() =>
+      useStudio.setState(
+        planFiltersIn([setting], testNetwork().editions, GAS_WORDS).set
+      )
+    )
+  const mapBar = () => within(screen.getByRole("group", { name: "Map bar" }))
+
+  it("shows First shown as a line, counted on the table and the map bar, and its cross takes it off", async () => {
+    const user = userEvent.setup()
+    await act(async () => {
+      render(<StudioScreen />)
+    })
+    chatSets({
+      words: "first shown on the 1931 map",
+      filter: "first_shown",
+      low: 1931,
+      high: 1931,
+    })
+    expect(mapBar().getByRole("button", { name: "Filter · 1" })).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Table" }))
+    const table = within(screen.getByRole("region", { name: "Table" }))
+    await user.click(table.getByRole("button", { name: "Filter · 1" }))
+
+    const line = screen.getByRole("group", {
+      name: "First shown by the 1931 edition",
+    })
+    expect(within(line).getByText("Where")).toBeVisible()
+    expect(screen.getByText("2 of 5 sections")).toBeVisible()
+
+    await user.click(
+      within(line).getByRole("button", {
+        name: "Remove First shown by the 1931 edition",
+      })
+    )
+    expect(screen.getByText("5 of 5 sections")).toBeVisible()
+    expect(table.getByRole("button", { name: "Filter" })).toBeVisible()
+    expect(mapBar().queryByRole("button", { name: /^Filter/ })).toBeNull()
+  })
+
+  it.each<[string, ViewSetting, string]>([
+    ["state", { words: "in Ohio", filter: "state", value: "Ohio" }, "Ohio"],
+    [
+      "pipeline", // words: the setting's key
+      { words: "in no pipeline", filter: "pipeline", value: "none" }, // words: the Agent's words
+      "Unplaced",
+    ],
+    [
+      "lacking",
+      { words: "with no known owner", filter: "lacking", value: "owner" },
+      "Unknown owner",
+    ],
+    [
+      "proposal_waiting",
+      { words: "with a proposal", filter: "proposal_waiting" },
+      "Waiting for review",
+    ],
+    [
+      "diameter", // words: the setting's key
+      { words: "of 24 in", filter: "size", value: "24 in" },
+      "Diameter",
+    ],
+    [
+      "proposed_end",
+      { words: "with a proposed end", filter: "proposed_end" },
+      "Proposed end",
+    ],
+    ["length", { words: "longer than 1 km", filter: "length", low: 1 }, "km"],
+    [
+      "company",
+      { words: "owned by Alder", filter: "company", value: "Alder Gas Co." },
+      "Alder Gas Co.",
+    ],
+  ])("shows %s as a line, and counts it", async (_, setting, words) => {
+    const user = userEvent.setup()
+    await act(async () => {
+      render(<StudioScreen />)
+    })
+    chatSets(setting)
+    expect(mapBar().getByRole("button", { name: "Filter · 1" })).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Table" }))
+    const table = within(screen.getByRole("region", { name: "Table" }))
+    await user.click(table.getByRole("button", { name: "Filter · 1" }))
+    const line = screen.getByRole("button", { name: /^Remove / })
+    expect(line.getAttribute("aria-label")).toContain(words)
+  })
+
+  it("shows the switch on the lines in a group as a line, and its cross brings back all", async () => {
+    const user = userEvent.setup()
+    await act(async () => {
+      render(<StudioScreen />)
+    })
+    act(() => useStudio.getState().setScope("pipelines"))
+    await user.click(screen.getByRole("button", { name: "Table" }))
+    const table = within(screen.getByRole("region", { name: "Table" }))
+    await user.click(table.getByRole("button", { name: "Filter · 1" }))
+    const line = screen.getByRole("group", { name: "In a pipeline" }) // words: the sample is gas
+    expect(line).toHaveTextContent("Where")
+
+    await user.click(within(line).getByRole("button", { name: /^Remove / }))
+
+    expect(screen.getByText("5 of 5 sections")).toBeVisible()
+  })
+
+  it("names a tracer a link set by the id it carries when no section names them", async () => {
+    const user = userEvent.setup()
+    await act(async () => {
+      render(<StudioScreen />)
+    })
+    act(() => useStudio.setState({ tracers: ["a-9"] }))
+    await user.click(screen.getByRole("button", { name: "Table" }))
+    const table = within(screen.getByRole("region", { name: "Table" }))
+    await user.click(table.getByRole("button", { name: "Filter · 1" }))
+    expect(screen.getByRole("button", { name: /^Remove .*a-9/ })).toBeVisible()
+  })
+
+  it("takes every one off with the filter's reset, the switch too", async () => {
+    const user = userEvent.setup()
+    await act(async () => {
+      render(<StudioScreen />)
+    })
+    chatSets({ words: "in no pipeline", filter: "pipeline", value: "none" }) // words: the Agent's words
+    chatSets({ words: "with a proposal", filter: "proposal_waiting" })
+    await user.click(screen.getByRole("button", { name: "Table" }))
+    const table = within(screen.getByRole("region", { name: "Table" }))
+    await user.click(table.getByRole("button", { name: "Filter · 2" }))
+    expect(
+      within(screen.getByRole("group", { name: "Unplaced" })).getByText("Where")
+    ).toBeVisible()
+    expect(
+      within(
+        screen.getByRole("group", { name: "Waiting for review" })
+      ).getByText("And")
+    ).toBeVisible()
+
+    await user.click(screen.getByRole("button", { name: "Reset" }))
+
+    expect(screen.getByText("5 of 5 sections")).toBeVisible()
+    expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull()
   })
 })

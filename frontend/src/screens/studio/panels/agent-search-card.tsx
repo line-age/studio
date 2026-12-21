@@ -1,22 +1,28 @@
 import { use, useState } from "react"
 
-import { DoneAction, DoneLine } from "@/components/done-line"
-import { StepDetails, type StepRow } from "@/components/step-details"
-import { WaitingRow } from "@/components/waiting-row"
-import { WorkingLine } from "@/components/working-line"
-import type { SearchOffer } from "@/data/agent/answer"
+import { DoneLine } from "@/components/done-line"
+import {
+  ATTRIBUTE_LABEL,
+  type AgentStatement,
+  type SearchOffer,
+} from "@/data/agent/answer"
 import { sectionLabel } from "@/data/derive"
+import { valueWords } from "@/data/evidence"
 
 import { useStudioData } from "../studio-data"
+import { useStudio } from "../studio-store"
+import {
+  SearchCard,
+  type Given,
+  type SearchPlace,
+} from "../widgets/citation/search-card"
 import { useWords } from "../words-context"
 import { AgentCards } from "./agent-cards"
 
 /*
- * A search of our sources, offered before it runs (redesign Figma, Agent
- * actions board 1): a waiting row, since it costs money and minutes. Only
- * Search starts it; Not now spends nothing. While it runs it is the working
- * line, with cite's latest step and Esc to stop; then one done line that
- * opens to what cite was given and did, and what was found follows it.
+ * A search of our sources, offered before it runs: the citation search card
+ * of the redesign (Figma `132:433`), studio#91's SearchCard. What it finds
+ * follows it in the thread.
  */
 
 /** What a search's card says it read: "1931 and 1932". */
@@ -54,64 +60,92 @@ export function yearsNote(
   return `No earlier map to count back from, so the years nearest the ${basis.first} map.`
 }
 
+/** The fact a search looks for, as Details names it: "Owner". */
+function factOf(offer: SearchOffer, title: string): string {
+  const key = offer.attributes[0]
+  return (
+    (key ? ATTRIBUTE_LABEL[key] : undefined) ?? lookingFor(title) ?? "A fact"
+  )
+}
+
 /**
- * What cite is given, each input with where it came from (Figma StepDetails,
- * `15:1474`, under the search's line): code chose them all, the notes say how.
+ * What cite is given, each with where it came from (Figma `132:437`,
+ * Given): code chose them all, the notes say how.
  */
-function givenRows(
-  offer: SearchOffer,
-  title: string,
-  section: string,
-  carries: string | null
-): StepRow[] {
-  const what = lookingFor(title)
-  const towns =
-    offer.places.length > 0
-      ? offer.places.join(", ")
-      : "None. It has no name to search by either."
+function givenOf(offer: SearchOffer, carries: string | null): Given[] {
   return [
-    ...(what ? [{ label: "Looks for", value: what }] : []),
     ...(carries
       ? [
           {
             label: "Network",
-            value: carries,
+            values: [carries],
             note: "The network you are looking at.",
           },
         ]
       : []),
-    { label: "Section", value: section },
     {
       label: "Years",
-      value: yearsWords(offer.years),
-      note: yearsNote(offer.years_basis, offer.years),
+      values: [yearsWords(offer.years)],
+      note: yearsNote(offer.years_basis, offer.years) ?? "",
     },
     {
       label: "Towns",
-      value: towns,
+      values: offer.places,
       note:
         offer.places.length === 0
-          ? null
+          ? "None. It has no name to search by either."
           : offer.from_line
             ? "Along the traced line: its two ends and the largest town it passes."
             : "You named them.",
     },
     ...offer.ruled_out.map((r) => ({
       label: "Not",
-      value: r.value,
+      values: [r.value],
       note:
         r.by === "rejected"
           ? "Rejected earlier, so cite does not look for it again."
           : "You ruled it out.",
     })),
-    {
-      label: "Where",
-      value: "The web, our list of sources only",
-      note: `Up to ${offer.web_searches} searches and ${offer.pages} pages. Our corpus of the journals is not ready yet.`,
-    },
   ]
 }
 
+/** Our journals: not searched until corpus is reachable (plan 003, C13). */
+const JOURNALS: SearchPlace = {
+  name: "Our journals",
+  note: "Not available yet: not searched.",
+}
+
+/**
+ * The web: before it runs, what it costs and the most it does; while and
+ * after, what it did (`more`).
+ */
+const web = (offer: SearchOffer, more?: Partial<SearchPlace>): SearchPlace =>
+  more
+    ? { name: "The web", note: "Our list of sources only.", ...more }
+    : {
+        name: "The web",
+        cost: "Paid · about 3 min",
+        note: `Our list of sources only: up to ${offer.web_searches} searches and ${offer.pages} pages.`,
+      }
+
+/** What cite did on the web once it ended: each step, its searches under it. */
+function didLines(statements: readonly AgentStatement[]): string[] {
+  return statements
+    .filter((s) => s.kind === "search_step")
+    .flatMap((step) => [step.text, ...(step.queries ?? [])])
+}
+
+/** "1 passage", "3 passages". */
+const passages = (n: number) => (n === 1 ? "1 passage" : `${n} passages`)
+
+/**
+ * A search of our sources for one fact of one section, as one card from the
+ * request to the end (Figma `132:437`, `132:774`; plan 003, C5). Nothing runs
+ * until Search, a paid run; Not now and Change towns spend nothing. While it
+ * runs the card shows cite's latest lines and Stop; once it ends it says what
+ * was searched, so "nothing" can be trusted, and each way on puts a new
+ * request in the message box: it never searches by itself.
+ */
 export function AgentSearchCard({
   title,
   offer,
@@ -123,114 +157,153 @@ export function AgentSearchCard({
   const { sectionById } = useStudioData()
   const w = useWords()
   const cards = use(AgentCards)
+  const openCitation = useStudio((s) => s.openCitation)
   const [pressed, setPressed] = useState(false)
   const run = cards.search(offer.id)
   const outcome = cards.outcome(offer.id)
   const section = sectionById.get(offer.section_id)
-  const sectionWords = section
-    ? section.name
-      ? `${section.code} · ${section.name}`
-      : sectionLabel(section)
-    : offer.section_id.slice(0, 8)
+  const name = section ? sectionLabel(section) : offer.section_id.slice(0, 8)
+  const code = section?.code ?? offer.section_id.slice(0, 8)
   const busy = cards.start === null
-
+  const fact = factOf(offer, title)
+  // The towns go in the box for the person to change; none to change, none offered.
+  const changeTowns =
+    offer.places.length > 0
+      ? () => cards.draft(`Search by ${offer.places.join(", ")}`)
+      : undefined
+  const held = section?.values.find((v) => v.attribute === fact)
+  const value = held?.value == null ? null : valueWords(fact, held.value)
   const carries = offer.line_type
     ? `${offer.line_type.charAt(0).toUpperCase()}${offer.line_type.slice(1)} ${w.lines}`
     : null
-  const given = givenRows(offer, title, sectionWords, carries)
-  const what = lookingFor(title) ?? "it"
+  const givenLine = [
+    yearsWords(offer.years),
+    offer.places.length === 1
+      ? "1 town"
+      : offer.places.length > 1
+        ? `${offer.places.length} towns`
+        : null,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+  const base = {
+    fact,
+    section: name,
+    code,
+    value,
+    given: givenOf(offer, carries),
+    givenLine,
+  }
+
+  if (outcome?.state === "declined" && !run)
+    return (
+      <DoneLine
+        icon="map"
+        sentence={`Not searched · ${lookingFor(title) ?? fact}. Ask again when you want it.`}
+      />
+    )
 
   if (run?.state === "searching" || (pressed && !run)) {
     const steps = run?.state === "searching" ? run.steps : []
     return (
-      <WorkingLine
-        searching
-        words={steps.at(-1) ?? title.replace(/^Search /, "Searching ")}
+      <SearchCard
+        {...base}
+        state="searching"
+        status="Searching"
+        places={[
+          { ...JOURNALS, state: "waiting" },
+          web(offer, {
+            state: "running",
+            lines: steps.length > 0 ? [...steps] : ["Starting the search"],
+          }),
+        ]}
+        note="Stop ends it. Nothing is written until you accept what it finds."
         onStop={cards.stop}
-        stopLabel="Stop the search"
       />
     )
   }
 
   if (run?.state === "done") {
     const found = run.statements.filter((s) => s.kind === "finding").length
-    const did = run.statements.filter((s) => s.kind === "search_step")
+    const lines = didLines(run.statements)
     return (
-      <DoneLine
-        icon="map"
-        sentence={`Searched the web for ${what.toLowerCase()} · ${
-          found === 0
-            ? "nothing found"
-            : `${found === 1 ? "1 passage" : `${found} passages`} found`
-        }`}
-        details={
-          <StepDetails
-            rows={[
-              ...given,
-              ...did.flatMap((step) => [
-                { label: "Did", value: step.text },
-                ...(step.queries ?? []).map((query) => ({
-                  label: "Searched",
-                  value: query,
-                })),
-              ]),
-              {
-                label: "Found",
-                value:
-                  found === 0
-                    ? "Nothing"
-                    : found === 1
-                      ? "1 passage, below"
-                      : `${found} passages, below`,
-              },
-            ]}
-          />
+      <SearchCard
+        {...base}
+        state={found > 0 ? "done" : "nothing"}
+        status={found > 0 ? passages(found) : "Nothing found"}
+        places={[
+          { ...JOURNALS, state: "waiting" },
+          web(offer, {
+            state: "done",
+            count: found > 0 ? passages(found) : "Nothing",
+            lines,
+          }),
+        ]}
+        allSteps={lines.length > 3 ? lines.length : undefined}
+        summary={
+          found > 0
+            ? `${passages(found)} found, below.`
+            : "Nothing found for these years and towns."
+        }
+        note="What was searched is above, so nothing found can be trusted."
+        onSearchAgain={() => cards.draft(`${title} again`)}
+        ways={
+          found > 0
+            ? undefined
+            : [
+                "Widen the years",
+                ...(changeTowns ? ["Change towns"] : []),
+                // Only a fact the section has a row for can be set by hand.
+                ...(section && held ? ["Set it by hand"] : []),
+              ]
+        }
+        onWay={(way) =>
+          way === "Set it by hand"
+            ? section && openCitation(section.id, fact)
+            : way === "Change towns"
+              ? changeTowns?.()
+              : cards.draft(`${title}, over more years`)
         }
       />
     )
   }
 
-  const closed =
-    run?.state === "stopped"
-      ? "Stopped. Nothing was found and nothing was written."
-      : run?.state === "refused"
-        ? `Not run. ${run.text}`
-        : outcome?.state === "declined"
-          ? `Not searched · ${what}. Ask again when you want it.`
-          : null
-  if (closed) {
+  if (run?.state === "stopped" || run?.state === "refused") {
+    const stopped = run.state === "stopped"
     return (
-      <DoneLine
-        icon="map"
-        sentence={closed}
-        word={
-          run?.state === "stopped" ? (
-            <DoneAction
-              onClick={() => cards.draft(`${title} again`)}
-              label="Search again"
-            >
-              Search again
-            </DoneAction>
-          ) : undefined
+      <SearchCard
+        {...base}
+        state={stopped ? "stopped" : "failed"}
+        status={stopped ? "Stopped" : "Not run"}
+        places={[{ ...JOURNALS, state: "waiting" }, web(offer, {})]}
+        summary={
+          stopped
+            ? "Stopped. Nothing was found and nothing was written."
+            : `Not run. ${run.text}`
         }
+        note="Nothing was written."
+        ways={[stopped ? "Search again" : "Try again"]}
+        onWay={() => cards.draft(`${title} again`)}
       />
     )
   }
 
   return (
-    <WaitingRow
-      label={title}
-      title={title.replace(/^Search our sources for /, "Search the web for ")}
-      detail={[
-        "Paid · about 3 min",
-        yearsWords(offer.years),
-        offer.places.length > 0 ? offer.places.join(", ") : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")}
-      action="Search"
-      actionDisabled={!offer.ready || busy}
-      onAction={() => {
+    <SearchCard
+      {...base}
+      state="request"
+      status="Waits for you"
+      places={[{ ...JOURNALS, cost: "Free" }, web(offer)]}
+      note="Nothing runs until you press Search"
+      searchDisabled={!offer.ready || busy}
+      notNowDisabled={busy}
+      blocked={
+        offer.ready
+          ? undefined
+          : "Say a town it runs through or between, in your own words, and I search by it."
+      }
+      onChangeTowns={offer.ready ? changeTowns : undefined}
+      onSearch={() => {
         setPressed(true)
         // Not taken (the Agent was busy after all): back to waiting.
         const taken = cards.start?.(offer.id)
@@ -239,33 +312,7 @@ export function AgentSearchCard({
             if (!ok) setPressed(false)
           })
       }}
-      refuse="Not now"
-      onRefuse={() => void cards.report?.(offer.id, "declined")}
-      refuseDisabled={busy}
-    >
-      {!offer.ready && (
-        <p className="type-label text-muted-foreground">
-          Say a town it runs through or between, in your own words, and I search
-          by it.
-        </p>
-      )}
-      <div className="-ml-3 flex flex-col gap-1">
-        <DoneLine
-          sentence="What cite will be given"
-          details={<StepDetails rows={given} />}
-          word={
-            offer.ready ? (
-              <DoneAction
-                onClick={() =>
-                  cards.draft(`Search by ${offer.places.join(", ")}`)
-                }
-              >
-                Change towns
-              </DoneAction>
-            ) : undefined
-          }
-        />
-      </div>
-    </WaitingRow>
+      onNotNow={() => void cards.report?.(offer.id, "declined")}
+    />
   )
 }

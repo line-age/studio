@@ -34,9 +34,9 @@ export function PlanSteps({ steps }: { steps: PlanStep[] }) {
         aria-expanded={shown}
         disabled={!finished}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1.5 self-start rounded-sm type-label outline-none focus-visible:ring-2 focus-visible:ring-ring/50 enabled:hover:text-foreground"
+        className="flex items-center gap-1.5 self-start rounded-sm type-micro outline-none focus-visible:ring-2 focus-visible:ring-ring/50 enabled:hover:text-foreground"
       >
-        <span className="type-label-strong text-strong-foreground">Plan</span>
+        <span className="type-micro-strong text-strong-foreground">Plan</span>
         <span className="text-muted-foreground">{summary}</span>
         {finished ? (
           <Icon
@@ -46,33 +46,55 @@ export function PlanSteps({ steps }: { steps: PlanStep[] }) {
         ) : null}
       </button>
       {shown ? (
-        <ol className="flex flex-col gap-1">
-          {steps.map((step, i) => (
-            <li
-              key={`${step.label}-${i}`}
-              aria-current={step.state === "running" ? "step" : undefined}
-              className="flex items-center gap-2 type-label"
-            >
-              <StepMark state={step.state} index={i + 1} />
-              <span
-                className={cn(
-                  "min-w-0 flex-1 truncate",
-                  step.state === "running"
-                    ? "text-agent-working"
-                    : step.state === "waiting"
-                      ? "text-muted-foreground"
-                      : "text-foreground"
-                )}
+        <ol className="flex flex-col">
+          {steps.map((step, i) => {
+            const last = i === steps.length - 1
+            return (
+              <li
+                key={`${step.label}-${i}`}
+                aria-current={step.state === "running" ? "step" : undefined}
+                className="flex items-start gap-2"
               >
-                {step.label}
-              </span>
-              {step.note ? (
-                <span className="shrink-0 type-micro text-muted-foreground">
-                  {step.note}
+                <span className="flex flex-col items-center gap-0.5 self-stretch pt-0.5">
+                  <StepMark state={step.state} />
+                  {last ? null : (
+                    <span
+                      className={cn(
+                        "w-px flex-1 rounded-full",
+                        step.state === "done"
+                          ? "bg-off-foreground"
+                          : "bg-border"
+                      )}
+                    />
+                  )}
                 </span>
-              ) : null}
-            </li>
-          ))}
+                <span
+                  className={cn(
+                    "flex min-w-0 flex-1 items-start gap-1.5",
+                    !last && "pb-2.5"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "min-w-0 flex-1 truncate",
+                      step.state === "running"
+                        ? "type-label-strong text-agent-working"
+                        : step.state === "waiting"
+                          ? "type-label text-foreground"
+                          : "type-label text-muted-foreground"
+                    )}
+                  >
+                    {step.label}
+                  </span>
+                  {step.note ? (
+                    <span className="shrink-0 type-micro text-muted-foreground">
+                      {step.note}
+                    </span>
+                  ) : null}
+                </span>
+              </li>
+            )
+          })}
         </ol>
       ) : null}
     </section>
@@ -87,31 +109,30 @@ const WORD: Record<PlanStep["state"], string> = {
   failed: "failed",
 }
 
-function StepMark({
-  state,
-  index,
-}: {
-  state: PlanStep["state"]
-  index: number
-}) {
+/**
+ * A step's mark on the rail (Figma `130:441`): an empty ring waiting, a
+ * purple ring with a dot running, a tick done, a cross stopped or failed.
+ */
+function StepMark({ state }: { state: PlanStep["state"] }) {
   return (
     <span
       className={cn(
-        "flex size-4 shrink-0 items-center justify-center rounded-full type-micro-strong",
-        state === "done" && "bg-primary-subtle text-primary",
-        state === "running" && "bg-agent-working-subtle text-agent-working",
-        state === "waiting" && "border border-border text-muted-foreground",
+        "flex size-3.5 shrink-0 items-center justify-center rounded-full",
+        state === "waiting" && "border-[1.5px] border-border bg-background",
+        state === "running" &&
+          "border-[1.5px] border-agent-working bg-background",
+        state === "done" && "bg-input text-muted-foreground",
         (state === "stopped" || state === "failed") &&
           "bg-band text-muted-foreground"
       )}
     >
       {state === "done" ? (
-        <Icon name="check" className="size-3" />
+        <Icon name="check" className="size-2.5" />
       ) : state === "stopped" || state === "failed" ? (
-        <Icon name="close" className="size-3" />
-      ) : (
-        index
-      )}
+        <Icon name="close" className="size-2.5" />
+      ) : state === "running" ? (
+        <span className="size-1.5 rounded-full bg-agent-working" />
+      ) : null}
       <span className="sr-only">, {WORD[state]}</span>
     </span>
   )

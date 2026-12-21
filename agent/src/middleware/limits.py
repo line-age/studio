@@ -1,19 +1,24 @@
 """What wraps the model loop of one question: its limits and prompt caching."""
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 from langchain.agents.middleware import (
     AgentMiddleware,
+    AgentState,
     ModelCallLimitMiddleware,
     ModelRequest,
     ModelResponse,
     ToolCallLimitMiddleware,
+    before_model,
     wrap_model_call,
 )
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
+from langchain_core.messages import AIMessage, ToolMessage
+from langgraph.runtime import Runtime
 
-from src.config import MODEL_CALLS, TOOL_CALLS
+from src.config import MODEL_CALLS, REPEAT, TOOL_CALLS
+from src.json_types import Json
 
 
 def loop_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
@@ -28,6 +33,8 @@ def loop_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
         ModelCallLimitMiddleware(run_limit=MODEL_CALLS, exit_behavior="end"),
         ToolCallLimitMiddleware(run_limit=TOOL_CALLS, exit_behavior="continue"),
         answer_at_the_tool_limit,
+        answer_after_only_repeats,
+        told_ends_the_loop,
         AnthropicPromptCachingMiddleware(unsupported_model_behavior="ignore"),
     ]
 
@@ -54,3 +61,42 @@ def answer_at_the_tool_limit(
             model_settings={**request.model_settings, "tool_choice": NO_TOOLS}
         )
     return handler(request)
+
+
+@wrap_model_call
+def answer_after_only_repeats(
+    request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
+) -> ModelResponse:
+    """A turn whose every call repeated one already made (a read of what was read, a
+    widget already drawn) added nothing, so the model may call no tool and its next call
+    is the answer. Live (2026-12-20), told so in the tool's reply, it asked again: up to
+    twelve reads of one section, four drawings of one table."""
+    results: list[ToolMessage] = []
+    for message in reversed(request.state["messages"]):
+        if isinstance(message, AIMessage):
+            break
+        if isinstance(message, ToolMessage):
+            results.append(message)
+    artifacts: list[Json] = [
+        cast("Json", m.artifact) if isinstance(m.artifact, dict) else {} for m in results
+    ]
+    if artifacts and all(a.get(REPEAT) for a in artifacts):
+        request = request.override(
+            model_settings={**request.model_settings, "tool_choice": NO_TOOLS}
+        )
+    return handler(request)
+
+
+@before_model(can_jump_to=["end"])
+def told_ends_the_loop(state: AgentState[Any], runtime: Runtime[Any]) -> dict[str, Any] | None:
+    """Told to change the screen, and find_sections found the set (`then`), or
+    set_filters named the filters: the change is the whole answer, built by code, so the
+    model is not called again for a sentence nobody reads (plan 2026-12-14-002, U2, U3)."""
+    del runtime
+    artifacts: list[Json] = [
+        cast("Json", m.artifact)  # a tool's artifact is the Json it returned
+        for m in state["messages"]
+        if isinstance(m, ToolMessage) and isinstance(m.artifact, dict)
+    ]
+    told = any((a.get("then") and a.get("found")) or a.get("set_filters") for a in artifacts)
+    return {"jump_to": "end"} if told else None

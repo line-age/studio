@@ -1,5 +1,134 @@
 {
   "$defs": {
+    "AreaBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "area",
+          "title": "Kind",
+          "type": "string"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "series": {
+          "items": {
+            "$ref": "#/$defs/Series"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Series",
+          "type": "array"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "title": "Points",
+          "type": "array"
+        },
+        "point": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Point"
+        }
+      },
+      "required": [
+        "kind",
+        "unit",
+        "series",
+        "points"
+      ],
+      "title": "AreaBlock",
+      "type": "object"
+    },
+    "Bar": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Label"
+        },
+        "value": {
+          "minimum": 0,
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "Bar",
+      "type": "object"
+    },
+    "BarsBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "bars",
+          "title": "Kind",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "across",
+            "up"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/Bar"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group"
+        }
+      },
+      "required": [
+        "kind",
+        "direction",
+        "unit",
+        "rows"
+      ],
+      "title": "BarsBlock",
+      "type": "object"
+    },
     "ChangeBasis": {
       "additionalProperties": false,
       "description": "What a section was when the offer was made. Studio compares it with what it reads\nbefore it writes: a section that moved since is out of date, and nothing is sent.",
@@ -219,6 +348,378 @@
       "title": "CitationRequest",
       "type": "object"
     },
+    "ColourBy": {
+      "additionalProperties": false,
+      "description": "Colour every line by a fact (KTD9): by the table's key for it (\"owner\", \"size\",\n\"first_seen\", \"state\"). Studio gives the five largest groups a chart colour each,\nthe rest one grey and Unknown its own; weight and dash keep their meaning.",
+      "properties": {
+        "fact": {
+          "title": "Fact",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fact"
+      ],
+      "title": "ColourBy",
+      "type": "object"
+    },
+    "ColourSet": {
+      "additionalProperties": false,
+      "description": "One set in a colour of its own (KTD9): the attached sections, the attached\npipeline, a pipeline by the person's words for it, or the selection as it is, in the\ncolour the person asked for. A word with no colour on the map (pink, teal) is drawn\nin the default, purple, and named in `asked`, for Studio to say so.",
+      "properties": {
+        "section_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Section Ids",
+          "type": "array"
+        },
+        "pipeline_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipeline Id"
+        },
+        "named": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Named"
+        },
+        "selection": {
+          "default": false,
+          "title": "Selection",
+          "type": "boolean"
+        },
+        "colour": {
+          "enum": [
+            "red",
+            "green",
+            "orange",
+            "purple",
+            "yellow",
+            "chart-2",
+            "chart-3",
+            "chart-4",
+            "chart-5"
+          ],
+          "title": "Colour",
+          "type": "string"
+        },
+        "fade_others": {
+          "default": false,
+          "title": "Fade Others",
+          "type": "boolean"
+        },
+        "asked": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asked"
+        }
+      },
+      "required": [
+        "colour"
+      ],
+      "title": "ColourSet",
+      "type": "object"
+    },
+    "Condition": {
+      "additionalProperties": false,
+      "properties": {
+        "fact": {
+          "minLength": 1,
+          "title": "Fact",
+          "type": "string"
+        },
+        "comparison": {
+          "minLength": 1,
+          "title": "Comparison",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "fact",
+        "comparison",
+        "value"
+      ],
+      "title": "Condition",
+      "type": "object"
+    },
+    "ConditionsBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "conditions",
+          "title": "Kind",
+          "type": "string"
+        },
+        "conditions": {
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "title": "Conditions",
+          "type": "array"
+        },
+        "shown": {
+          "minimum": 0,
+          "title": "Shown",
+          "type": "integer"
+        },
+        "of": {
+          "exclusiveMinimum": 0,
+          "title": "Of",
+          "type": "integer"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "unknown": {
+          "anyOf": [
+            {
+              "enum": [
+                "kept",
+                "left out"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unknown"
+        }
+      },
+      "required": [
+        "kind",
+        "conditions",
+        "shown",
+        "of"
+      ],
+      "title": "ConditionsBlock",
+      "type": "object"
+    },
+    "ContextBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "context",
+          "title": "Kind",
+          "type": "string"
+        },
+        "things": {
+          "items": {
+            "$ref": "#/$defs/ContextThing"
+          },
+          "title": "Things",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "things"
+      ],
+      "title": "ContextBlock",
+      "type": "object"
+    },
+    "ContextThing": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "selection",
+            "view",
+            "editions"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "value"
+      ],
+      "title": "ContextThing",
+      "type": "object"
+    },
+    "CountMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "count",
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text"
+      ],
+      "title": "CountMeta",
+      "type": "object"
+    },
+    "DonutBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "donut",
+          "title": "Kind",
+          "type": "string"
+        },
+        "total": {
+          "minLength": 1,
+          "title": "Total",
+          "type": "string"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/DonutPart"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Parts",
+          "type": "array"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group"
+        }
+      },
+      "required": [
+        "kind",
+        "total",
+        "parts"
+      ],
+      "title": "DonutBlock",
+      "type": "object"
+    },
+    "DonutPart": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "minimum": 0,
+          "title": "Value",
+          "type": "number"
+        },
+        "state": {
+          "enum": [
+            "cited",
+            "proposed",
+            "unknown",
+            "other"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "state"
+      ],
+      "title": "DonutPart",
+      "type": "object"
+    },
     "EditOffer": {
       "additionalProperties": false,
       "description": "What an edit_offer fills Studio's Edit form with. The person checks it, adds the\nsource and saves; the Agent writes nothing.",
@@ -254,6 +755,106 @@
         "value"
       ],
       "title": "EditOffer",
+      "type": "object"
+    },
+    "FactRow": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "FactRow",
+      "type": "object"
+    },
+    "FactsBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "facts",
+          "title": "Kind",
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/FactRow"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FactsSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "kind",
+        "rows"
+      ],
+      "title": "FactsBlock",
+      "type": "object"
+    },
+    "FactsSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "cited": {
+          "minimum": 0,
+          "title": "Cited",
+          "type": "integer"
+        },
+        "proposed": {
+          "minimum": 0,
+          "title": "Proposed",
+          "type": "integer"
+        },
+        "unknown": {
+          "minimum": 0,
+          "title": "Unknown",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cited",
+        "proposed",
+        "unknown"
+      ],
+      "title": "FactsSummary",
       "type": "object"
     },
     "Finding": {
@@ -584,6 +1185,101 @@
       "title": "Hint",
       "type": "object"
     },
+    "Holds": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "cited": {
+          "title": "Cited",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "value",
+        "cited"
+      ],
+      "title": "Holds",
+      "type": "object"
+    },
+    "LegendBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "legend",
+          "title": "Kind",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/LegendItem"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "items"
+      ],
+      "title": "LegendBlock",
+      "type": "object"
+    },
+    "LegendItem": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "count": {
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "colour": {
+          "enum": [
+            "chart-1",
+            "chart-2",
+            "chart-3",
+            "chart-4",
+            "chart-5",
+            "unknown",
+            "muted",
+            "red",
+            "green",
+            "orange",
+            "purple",
+            "yellow",
+            "pine",
+            "slate",
+            "brown",
+            "rose",
+            "moss",
+            "navy"
+          ],
+          "title": "Colour",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "count",
+        "colour"
+      ],
+      "title": "LegendItem",
+      "type": "object"
+    },
     "Look": {
       "additionalProperties": false,
       "description": "Something to look at, never to change: what the screen shows said back, why a\nsection is not on it, or a thing opened (a section, a fact's sources, a pipeline,\nthe Filters panel). Never a window that edits. The thing is the attached one, by\nid, or the person's own words for it, which Studio finds by code or by name.",
@@ -727,6 +1423,49 @@
       "title": "NextStep",
       "type": "object"
     },
+    "Passage": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "date": {
+          "title": "Date",
+          "type": "string"
+        },
+        "page": {
+          "title": "Page",
+          "type": "string"
+        },
+        "words": {
+          "minLength": 1,
+          "title": "Words",
+          "type": "string"
+        },
+        "match": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Match"
+        }
+      },
+      "required": [
+        "source",
+        "date",
+        "page",
+        "words"
+      ],
+      "title": "Passage",
+      "type": "object"
+    },
     "PipelineOffer": {
       "additionalProperties": false,
       "description": "What a pipeline_offer would propose: Studio sends `section_ids` back, unchanged, in\nthe action propose_pipeline. `in_pipeline`: those already confirmed in a pipeline;\nthey are proposed too, and stay where they are until a person moves them.",
@@ -750,6 +1489,72 @@
         "section_ids"
       ],
       "title": "PipelineOffer",
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "minLength": 1,
+          "title": "At",
+          "type": "string"
+        },
+        "values": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "title": "Values",
+          "type": "object"
+        }
+      },
+      "required": [
+        "at",
+        "values"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "QuotesBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "quotes",
+          "title": "Kind",
+          "type": "string"
+        },
+        "terms": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Terms",
+          "type": "array"
+        },
+        "scope": {
+          "title": "Scope",
+          "type": "string"
+        },
+        "shown": {
+          "title": "Shown",
+          "type": "string"
+        },
+        "passages": {
+          "items": {
+            "$ref": "#/$defs/Passage"
+          },
+          "title": "Passages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "terms",
+        "scope",
+        "shown",
+        "passages"
+      ],
+      "title": "QuotesBlock",
       "type": "object"
     },
     "Ref": {
@@ -921,6 +1726,7 @@
             "name",
             "owner",
             "operator",
+            "commodity",
             "status",
             "route",
             "location",
@@ -930,8 +1736,7 @@
             "lanes",
             "station_kind",
             "serves",
-            "flow_direction",
-            "commodity"
+            "flow_direction"
           ],
           "title": "Attribute",
           "type": "string"
@@ -1049,6 +1854,104 @@
       "title": "SearchOffer",
       "type": "object"
     },
+    "Series": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "colour": {
+          "enum": [
+            "chart-1",
+            "chart-2",
+            "chart-3",
+            "chart-4",
+            "chart-5",
+            "unknown",
+            "muted"
+          ],
+          "title": "Colour",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "colour"
+      ],
+      "title": "Series",
+      "type": "object"
+    },
+    "SetColourBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "set-colour",
+          "title": "Kind",
+          "type": "string"
+        },
+        "set": {
+          "minLength": 1,
+          "title": "Set",
+          "type": "string"
+        },
+        "colour": {
+          "enum": [
+            "chart-1",
+            "chart-2",
+            "chart-3",
+            "chart-4",
+            "chart-5",
+            "unknown",
+            "muted",
+            "red",
+            "green",
+            "orange",
+            "purple",
+            "yellow",
+            "pine",
+            "slate",
+            "brown",
+            "rose",
+            "moss",
+            "navy"
+          ],
+          "title": "Colour",
+          "type": "string"
+        },
+        "fade": {
+          "title": "Fade",
+          "type": "boolean"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "kind",
+        "set",
+        "colour",
+        "fade"
+      ],
+      "title": "SetColourBlock",
+      "type": "object"
+    },
     "Setting": {
       "additionalProperties": false,
       "description": "One part of a rule as a filter row of Studio's, or as the setting of its Filters\npanel it was before (`filter`, still sent and read for a thread kept from version\n3). `fact` None: no row says this, and `kept` says why in Studio's words. Studio\nsets a row only where its own count agrees with the found set.",
@@ -1066,7 +1969,7 @@
                 "pipeline",
                 "lacking",
                 "proposal_waiting",
-                "diameter",
+                "size",
                 "proposed_end",
                 "length",
                 "company"
@@ -1215,7 +2118,8 @@
             "traced",
             "asked_before",
             "asked_again",
-            "view_change"
+            "view_change",
+            "widget"
           ],
           "title": "Kind",
           "type": "string"
@@ -1342,6 +2246,17 @@
           ],
           "default": null
         },
+        "widget": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WidgetSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "queries": {
           "items": {
             "type": "string"
@@ -1374,6 +2289,31 @@
         "text"
       ],
       "title": "Statement",
+      "type": "object"
+    },
+    "StepsBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "steps",
+          "title": "Kind",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "steps"
+      ],
+      "title": "StepsBlock",
       "type": "object"
     },
     "Style": {
@@ -1450,6 +2390,246 @@
         }
       },
       "title": "Style",
+      "type": "object"
+    },
+    "SwitchMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "switch",
+          "title": "Kind",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 2,
+          "title": "Options",
+          "type": "array"
+        },
+        "chosen": {
+          "minLength": 1,
+          "title": "Chosen",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "options",
+        "chosen"
+      ],
+      "title": "SwitchMeta",
+      "type": "object"
+    },
+    "TableBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "table",
+          "title": "Kind",
+          "type": "string"
+        },
+        "columns": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total"
+        }
+      },
+      "required": [
+        "kind",
+        "columns",
+        "rows"
+      ],
+      "title": "TableBlock",
+      "type": "object"
+    },
+    "Tick": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "ticked": {
+          "title": "Ticked",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "ticked"
+      ],
+      "title": "Tick",
+      "type": "object"
+    },
+    "TicksBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "ticks",
+          "title": "Kind",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Tick"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "items"
+      ],
+      "title": "TicksBlock",
+      "type": "object"
+    },
+    "TimelineBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "timeline",
+          "title": "Kind",
+          "type": "string"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/TimelineEntry"
+          },
+          "title": "Entries",
+          "type": "array"
+        },
+        "holds": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Holds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "kind",
+        "entries"
+      ],
+      "title": "TimelineBlock",
+      "type": "object"
+    },
+    "TimelineEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "who": {
+          "minLength": 1,
+          "title": "Who",
+          "type": "string"
+        },
+        "did": {
+          "enum": [
+            "accepted",
+            "proposed",
+            "rejected",
+            "set",
+            "replaced"
+          ],
+          "title": "Did",
+          "type": "string"
+        },
+        "what": {
+          "minLength": 1,
+          "title": "What",
+          "type": "string"
+        },
+        "when": {
+          "minLength": 1,
+          "title": "When",
+          "type": "string"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "At"
+        }
+      },
+      "required": [
+        "who",
+        "did",
+        "what",
+        "when"
+      ],
+      "title": "TimelineEntry",
       "type": "object"
     },
     "ViewChange": {
@@ -1584,6 +2764,45 @@
             }
           ],
           "default": null
+        },
+        "colour_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ColourBy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "colour_set": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ColourSet"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "found": {
+          "default": true,
+          "title": "Found",
+          "type": "boolean"
+        },
+        "network": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Network"
         }
       },
       "required": [
@@ -1591,6 +2810,191 @@
         "told"
       ],
       "title": "ViewChange",
+      "type": "object"
+    },
+    "WidgetAction": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "offer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Offer"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "WidgetAction",
+      "type": "object"
+    },
+    "WidgetSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "tool": {
+          "enum": [
+            "filter",
+            "style",
+            "column",
+            "store",
+            "count",
+            "places",
+            "journals",
+            "web",
+            "history",
+            "help",
+            "map"
+          ],
+          "title": "Tool",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "meta": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CountMeta"
+            },
+            {
+              "$ref": "#/$defs/SwitchMeta"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Meta"
+        },
+        "blocks": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "area": "#/$defs/AreaBlock",
+                "bars": "#/$defs/BarsBlock",
+                "conditions": "#/$defs/ConditionsBlock",
+                "context": "#/$defs/ContextBlock",
+                "donut": "#/$defs/DonutBlock",
+                "facts": "#/$defs/FactsBlock",
+                "legend": "#/$defs/LegendBlock",
+                "quotes": "#/$defs/QuotesBlock",
+                "set-colour": "#/$defs/SetColourBlock",
+                "steps": "#/$defs/StepsBlock",
+                "table": "#/$defs/TableBlock",
+                "ticks": "#/$defs/TicksBlock",
+                "timeline": "#/$defs/TimelineBlock"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ConditionsBlock"
+              },
+              {
+                "$ref": "#/$defs/FactsBlock"
+              },
+              {
+                "$ref": "#/$defs/TableBlock"
+              },
+              {
+                "$ref": "#/$defs/TicksBlock"
+              },
+              {
+                "$ref": "#/$defs/TimelineBlock"
+              },
+              {
+                "$ref": "#/$defs/StepsBlock"
+              },
+              {
+                "$ref": "#/$defs/LegendBlock"
+              },
+              {
+                "$ref": "#/$defs/QuotesBlock"
+              },
+              {
+                "$ref": "#/$defs/ContextBlock"
+              },
+              {
+                "$ref": "#/$defs/SetColourBlock"
+              },
+              {
+                "$ref": "#/$defs/BarsBlock"
+              },
+              {
+                "$ref": "#/$defs/AreaBlock"
+              },
+              {
+                "$ref": "#/$defs/DonutBlock"
+              }
+            ]
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Blocks",
+          "type": "array"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "undo": {
+          "title": "Undo",
+          "type": "boolean"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/WidgetAction"
+          },
+          "maxItems": 2,
+          "title": "Actions",
+          "type": "array"
+        },
+        "sets": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Sets",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "tool",
+        "title",
+        "blocks",
+        "source",
+        "undo",
+        "actions"
+      ],
+      "title": "WidgetSpec",
       "type": "object"
     },
     "YearsBasis": {
@@ -1642,7 +3046,7 @@
   "description": "Only an answer that passed the grounding check is `checked`, and Studio shows no\nother.",
   "properties": {
     "version": {
-      "default": 4,
+      "default": 5,
       "title": "Version",
       "type": "integer"
     },

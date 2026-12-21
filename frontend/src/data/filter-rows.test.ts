@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import electric from "../../public/fixtures/sample-electric.json"
 import sample from "../../public/fixtures/sample.json"
 import {
   firstSeenEditionId,
@@ -77,6 +78,35 @@ describe("a row's comparison", () => {
     ).toHaveLength(7)
   })
 
+  it("compares a size whose sources disagree by the one its row shows", () => {
+    const lines = parseNetwork(electric)
+    const tarrow = lines.sections.find((s) => s.id === "e-0022")!
+    const keeps = (r: Partial<FilterRow>) =>
+      sectionMatches(tarrow, {
+        ...NO_CRITERIA,
+        rows: [row({ fact: "voltage", ...r })],
+        owners: ownersBySection(lines),
+      })
+    expect(tarrow.values.find((v) => v.attribute === "Voltage")).toMatchObject({
+      value: "132 kV",
+      conflict: true,
+    })
+    expect(keeps({ comparison: "at-least", low: 100 })).toBe(true)
+    expect(keeps({ comparison: "between", low: 60, high: 140 })).toBe(true)
+    expect(keeps({ comparison: "at-most", high: 100 })).toBe(false)
+  })
+
+  it("keeps Unknown values only when told to: a filter never guesses", () => {
+    const atMost = row({ comparison: "at-most", high: 8 })
+    const unknown = kept([row({ comparison: "unknown" })])
+    const kept8 = kept([atMost])
+    expect(unknown.length).toBeGreaterThan(0)
+    expect(kept8.some((id) => unknown.includes(id))).toBe(false)
+    expect(kept([{ ...atMost, keepsUnknown: true }]).sort()).toEqual(
+      [...kept8, ...unknown].sort()
+    )
+  })
+
   it("between two days: when the section was added", () => {
     expect(
       kept([
@@ -100,6 +130,17 @@ describe("a row's comparison", () => {
     })
     expect(ids).toEqual(later.map((s) => s.id))
     expect(ids.length).toBeGreaterThan(0)
+  })
+
+  it("at least a year: without the editions' years no section has one", () => {
+    const keptWithoutYears = network.sections.filter((s) =>
+      sectionMatches(s, {
+        ...NO_CRITERIA,
+        rows: [row({ fact: "first_seen", comparison: "at-least", low: 1900 })],
+        owners: ownersBySection(network),
+      })
+    )
+    expect(keptWithoutYears).toEqual([])
   })
 
   it("reads a build date as the years it covers", () => {

@@ -3,12 +3,12 @@ import { z } from "zod"
 import {
   GAS_WORDS,
   NETWORK_KEYS,
-  SIZE_FACTS,
   wordsOf,
   type NetworkWords,
 } from "./network-words"
 
 import { statusWords } from "./evidence"
+import { statedKeyOf } from "./fact-catalogue"
 import {
   buildDateOf,
   entriesOf,
@@ -101,6 +101,8 @@ const proposal = z.object({
   /** The candidate claim's id where the data has one. */
   id: z.string().min(1).optional(),
   value: z.string().min(1),
+  /** The tool that found it, where the data says. */
+  foundBy: z.string().min(1).optional(),
   citation,
 })
 
@@ -217,7 +219,7 @@ const claimValue = z.object({
   notice: z.string().min(1).optional(),
   /** No value of the section's own: read from its pipeline. */
   fromPipeline: z.literal(true).optional(),
-  /** A quantity's number in one unit (diameter in inches); none for Unknown. */
+  /** A quantity's number in one unit (the rules file's first); none for Unknown. */
   num: z.number().optional(),
   /** A quantity whose sources disagree: no single number. */
   conflict: z.literal(true).optional(),
@@ -327,7 +329,7 @@ export function claimValues(
   }[]
 ): ClaimValue[] {
   return claims.map((c) => {
-    const size = SIZE_FACTS.find((fact) => fact.attribute === c.attribute)
+    const key = statedKeyOf(c.attribute)
     // The accepted claims behind the row: kept apart in store's detail,
     // folded into the row itself in the sample.
     const accepted = c.entries
@@ -341,7 +343,7 @@ export function claimValues(
       proposals: c.proposals.length,
       ...(c.notice ? { notice: c.notice } : {}),
       ...(c.fromPipeline ? { fromPipeline: c.fromPipeline } : {}),
-      ...(size && numberOf(size.key, accepted)),
+      ...(key && numberOf(key, accepted)),
     }
   })
 }
@@ -420,16 +422,27 @@ export function withDerivedRows<
         proposals: own?.proposals ?? [],
         ...(row.notice ? { notice: row.notice } : {}),
         fromPipeline: true,
-        entries: lineClaims.map((c) => ({
-          ...(c.id ? { id: c.id } : {}),
-          value: c.value,
-          state: "accepted" as const,
-          ...(c.valid ? { valid: c.valid } : {}),
-          ...(c.madeAt ? { madeAt: c.madeAt } : {}),
-          fromPipeline: line.id,
-          replaced: [],
-          citations: c.citations,
-        })),
+        entries: [
+          ...lineClaims.map((c) => ({
+            ...(c.id ? { id: c.id } : {}),
+            value: c.value,
+            state: "accepted" as const,
+            ...(c.valid ? { valid: c.valid } : {}),
+            ...(c.madeAt ? { madeAt: c.madeAt } : {}),
+            fromPipeline: line.id,
+            replaced: [],
+            citations: c.citations,
+          })),
+          // The section's own proposals stay its own, to be decided there.
+          ...(own?.proposals ?? []).map((p) => ({
+            ...(p.id ? { id: p.id } : {}),
+            value: p.value,
+            state: "proposed" as const,
+            ...(p.foundBy ? { foundBy: p.foundBy } : {}),
+            replaced: [],
+            citations: [p.citation],
+          })),
+        ],
       }
     }
     const base: Claim = own ?? {
@@ -537,7 +550,7 @@ export const agentRef = z.discriminatedUnion("kind", [
     kind: z.literal("proposal"),
     sectionId: z.string().min(1),
     what: z.enum(["value", "end", "cut", "pipeline"]),
-    /** The attribute it waits on: "Diameter", "Last seen", "Pipeline". */
+    /** The attribute it waits on: "Owner", "Last seen", "Pipeline". */
     attribute: z.string().min(1),
     /** The proposal's id, or a candidate's index on the claim. */
     key: z.string().min(1),
@@ -595,7 +608,7 @@ const historyEntry = z.object({
     kind: z.enum(["person", "agent", "you"]),
     name: z.string().min(1).optional(),
   }),
-  verb: z.enum(["set", "proposed", "added", "removed"]),
+  verb: z.enum(["set", "added", "removed"]),
   fact: z.string().min(1).optional(),
   thing: z.object({
     kind: z.enum(["section", "pipeline"]),

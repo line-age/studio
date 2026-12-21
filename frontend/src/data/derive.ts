@@ -1,3 +1,4 @@
+import { factKeyIn, factLabel } from "./fact-catalogue"
 import { GAS_WORDS, wordsOf, type NetworkWords } from "./network-words"
 import { buildSpanOf } from "./facts"
 import { withClaims, withDerivedRows } from "./schema"
@@ -13,6 +14,7 @@ import type {
 import {
   DEFAULT_REQUIRED,
   groupStatus,
+  claimWaiting,
   needsDecision,
   NOT_EDITABLE_ON_SECTION,
   sectionStatus,
@@ -743,8 +745,6 @@ export interface SectionCriteria {
   tracers: readonly string[]
   /** The section changed since a person last reviewed it. */
   changedOnly: boolean
-  /** The section's cited diameter is one of these. */
-  diameters: readonly string[]
   /** The section runs through one of these states. */
   states: readonly string[]
   /** Rows built one by one, beside today's filters. */
@@ -779,7 +779,6 @@ export const NO_CRITERIA: SectionCriteria = {
   proposedEnd: [],
   tracers: [],
   changedOnly: false,
-  diameters: [],
   states: [],
   rows: [],
   rule: DEFAULT_REQUIRED,
@@ -891,7 +890,6 @@ export function hasCriteria(criteria: SectionCriteria): boolean {
     criteria.proposedEnd.length > 0 ||
     criteria.tracers.length > 0 ||
     criteria.changedOnly ||
-    criteria.diameters.length > 0 ||
     criteria.states.length > 0 ||
     criteria.rows.some((r) => rowState(r) === "whole")
   )
@@ -911,6 +909,11 @@ export interface FilterRow {
   high: number | string | null
   inAnyGroup: boolean
   from: "person" | "agent"
+  /**
+   * A section whose value of the fact is Unknown passes too. Without it an
+   * Unknown value matches nothing: a filter never guesses (Figma `121:246`).
+   */
+  keepsUnknown?: boolean
 }
 
 export const COMPARISONS = [
@@ -976,7 +979,7 @@ const row = (
  * The rows a set of criteria asks for: today's filters as rows, then the
  * rows built one by one. A row that cannot apply is left out.
  */
-function rowsOf(criteria: SectionCriteria): FilterRow[] {
+export function rowsOf(criteria: SectionCriteria): FilterRow[] {
   const rows: FilterRow[] = []
   const anyOf = (fact: string, values: readonly string[]) => {
     if (values.length > 0) rows.push(row(fact, "any-of", values))
@@ -1004,8 +1007,6 @@ function rowsOf(criteria: SectionCriteria): FilterRow[] {
   anyOf("traced_by", criteria.tracers)
   if (criteria.changedOnly)
     rows.push(row("changed_since_review", "is", ["yes"]))
-  // The network's size fact (Diameter, Voltage), read through its words.
-  anyOf("size", criteria.diameters)
   anyOf("state", criteria.states)
   return [...rows, ...criteria.rows.filter((r) => rowState(r) === "whole")]
 }
@@ -1020,13 +1021,10 @@ function claimRowOf(
   fact: string,
   criteria: SectionCriteria
 ) {
-  const size = (criteria.words ?? GAS_WORDS).size
-  const wanted = fact === "size" ? size?.attribute : fact
+  const key = factKeyIn(fact, criteria.words ?? GAS_WORDS)
+  const wanted = key === fact ? fact : factLabel(key)
   return section.values.find(
-    (v) =>
-      v.attribute === wanted ||
-      keyOfRow(v.attribute) === wanted ||
-      (size !== null && fact === size.key && v.attribute === size.attribute)
+    (v) => v.attribute === wanted || keyOfRow(v.attribute) === wanted
   )
 }
 
@@ -1078,10 +1076,6 @@ export function heldOf(
       )
   }
   const own = claimRowOf(section, fact, criteria)
-  if (fact === "size" || own?.attribute === criteria.words?.size?.attribute) {
-    // An Unknown size is none of these; one of several cited is enough.
-    return { texts: diameterOf(section, criteria.words), num: own?.num ?? null }
-  }
   return {
     texts: own?.value ? [own.value] : [],
     num: own?.num ?? null,
@@ -1109,10 +1103,22 @@ function rowHolds(
   r: FilterRow,
   criteria: SectionCriteria
 ): boolean {
+  if (
+    r.keepsUnknown &&
+    rowHolds(
+      section,
+      { ...r, comparison: "unknown", keepsUnknown: false },
+      criteria
+    )
+  )
+    return true
   switch (r.comparison) {
     case "proposal-waiting":
+      // Waiting for review: a claim of the section's own waits. A proposed
+      // link (pipeline, end, cut) is not decided there (plan 2026-12-18-001,
+      // KTD6).
       return r.fact === "*"
-        ? needsDecision(section)
+        ? claimWaiting(section)
         : (claimRowOf(section, r.fact, criteria)?.proposals ?? 0) > 0
     case "unknown":
     case "cited": {
@@ -1261,19 +1267,6 @@ export function rangeNarrows(
   return false
 }
 
-/**
- * The cited diameter of a section, as its only value; none when Unknown.
- * It is the row's value, what holds now: a filter finds a section under its
- * latest diameter only, never an earlier one.
- */
-export function diameterOf(
-  section: Section,
-  w: NetworkWords = GAS_WORDS
-): readonly string[] {
-  const value = w.size ? valueOf(section, w.size.attribute) : null
-  return value === null ? [] : [value]
-}
-
 /** A pipeline passes when one of its sections satisfies all the criteria. */
 export function matchesCriteria(
   summary: PipelineSummary,
@@ -1418,7 +1411,8 @@ export function filterCounts(
       }
       if (!sectionMatches(section, others)) continue
       const own = sectionStatus(section, criteria.rule)
-      const decide = needsDecision(section)
+      // The filter's own test: a claim waiting (KTD6).
+      const decide = claimWaiting(section)
       if (!criteria.needsDecision || decide) {
         all += 1
         status[own] += 1

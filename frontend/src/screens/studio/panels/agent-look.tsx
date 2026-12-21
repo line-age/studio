@@ -47,7 +47,6 @@ export function AgentLook({
   const chipWords = {
     editionLabel: (id: string) => editions.get(id) ?? id,
     tracerName: () => "a person",
-    size: w.size,
   }
   const onScreen =
     section !== null &&

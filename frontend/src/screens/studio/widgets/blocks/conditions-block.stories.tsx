@@ -41,6 +41,82 @@ export const ReadOnlyNothingPasses: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("button")).toBeNull()
-    await expect(canvas.getByText("0 of 0 sections")).toBeVisible()
+    await expect(canvas.getByText("0 sections")).toBeVisible()
+  },
+}
+
+/**
+ * Sections whose value is Unknown are left out, and the band says how many;
+ * the switch keeps them in (Figma `121:246`, the second widget).
+ */
+export const UnknownLeftOut: Story = {
+  name: "Unknown, left out",
+  args: {
+    block: {
+      ...block,
+      conditions: [
+        { fact: "First seen", comparison: "before", value: "1940" },
+        { fact: "Diameter", comparison: "at least", value: "16 in" },
+      ],
+      shown: 96,
+      note: "2,140 km as drawn · all of these",
+      unknown: "left out",
+    },
+    unknownNote: { fact: "Diameter", count: 1480 },
+    onUnknown: fn(),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(
+      canvas.getByText(/They are left out: a filter never guesses/)
+    ).toBeVisible()
+    const keep = canvas.getByRole("switch", {
+      name: "Keep sections with Unknown diameter",
+    })
+    await expect(keep).not.toBeChecked()
+    await userEvent.click(keep)
+    await expect(args.onUnknown).toHaveBeenCalledWith(true)
+  },
+}
+
+/** Kept in: the switch is on and the band says so. */
+export const UnknownKept: Story = {
+  name: "Unknown, kept in",
+  args: {
+    ...UnknownLeftOut.args,
+    block: { ...block, unknown: "kept" },
+    unknownNote: { fact: "Diameter", count: 1480 },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("switch", {
+        name: "Keep sections with Unknown diameter",
+      })
+    ).toBeChecked()
+    await expect(canvas.getByText(/They are kept in/)).toBeVisible()
+  },
+}
+
+/** A condition with no value to show: no value chip, still removable. */
+export const NoValue: Story = {
+  name: "A condition with no value",
+  args: {
+    block: {
+      ...block,
+      conditions: [
+        {
+          fact: "A section",
+          comparison: "has a claim waiting for review",
+          value: "",
+        },
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: "Remove A section has a claim waiting for review",
+      })
+    )
+    await expect(args.onRemove).toHaveBeenCalledWith(0)
   },
 }

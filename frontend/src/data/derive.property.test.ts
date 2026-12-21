@@ -11,7 +11,6 @@ import {
 
 import {
   companiesOf,
-  diameterOf,
   editionRows,
   filterCounts,
   optionCounts,
@@ -22,7 +21,13 @@ import {
   type SectionCriteria,
 } from "./derive"
 import type { Network } from "./schema"
-import { STATUSES, groupStatus, needsDecision, sectionStatus } from "./status"
+import {
+  STATUSES,
+  claimWaiting,
+  groupStatus,
+  needsDecision,
+  sectionStatus,
+} from "./status"
 
 /*
  * The rules behind the numbers a person sees, on any small invented network:
@@ -103,7 +108,7 @@ describe("the counts", () => {
           )
         }
         expect(counts.needsDecision).toBe(
-          network.sections.filter(needsDecision).length
+          network.sections.filter(claimWaiting).length
         )
       })
     )
@@ -164,11 +169,10 @@ describe("a filter", () => {
         const criteria = criteriaFor(network, s)
         const rows = editionRows(network)
         const groups: [
-          "companies" | "diameters" | "unknownIn" | "tracers",
+          "companies" | "unknownIn" | "tracers",
           Parameters<typeof optionCounts>[3],
         ][] = [
           ["companies", (x) => companiesOf(x, criteria.owners ?? new Map())],
-          ["diameters", (x) => diameterOf(x, criteria.words)],
           ["unknownIn", unknownAttributesOf],
           ["tracers", tracerOf],
         ]

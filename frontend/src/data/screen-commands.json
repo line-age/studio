@@ -1,0 +1,59 @@
+{
+  "about": "What the Agent's chat may set on Studio's screen: the filters of its Filters panel and its switch. The Agent's answer names one of these by its key, and Studio sets its own filter of that name. The frontend keeps a copy (frontend/src/data/screen-commands.json) that a test holds equal: change both together.",
+  "filters": [
+    {
+      "key": "state",
+      "value": "a state's full name",
+      "comparisons": ["is"],
+      "networks": null
+    },
+    {
+      "key": "first_shown",
+      "value": "years of the map, either end open",
+      "comparisons": ["between", "at-least", "at-most"],
+      "networks": null
+    },
+    {
+      "key": "pipeline",
+      "value": "none: the sections in no pipeline (the switch's Unplaced)",
+      "comparisons": ["is"],
+      "networks": null
+    },
+    {
+      "key": "lacking",
+      "value": "the key of the fact no source gives",
+      "comparisons": ["unknown"],
+      "networks": null
+    },
+    {
+      "key": "proposal_waiting",
+      "value": null,
+      "comparisons": ["proposal-waiting"],
+      "networks": null
+    },
+    {
+      "key": "size",
+      "value": "the network's size fact, a number with its unit",
+      "comparisons": ["is"],
+      "networks": null
+    },
+    {
+      "key": "proposed_end",
+      "value": null,
+      "comparisons": ["any-of"],
+      "networks": null
+    },
+    {
+      "key": "length",
+      "value": "km as drawn, either end open",
+      "comparisons": ["between", "at-least", "at-most"],
+      "networks": null
+    },
+    {
+      "key": "company",
+      "value": "an owner's whole name",
+      "comparisons": ["is"],
+      "networks": null
+    }
+  ]
+}

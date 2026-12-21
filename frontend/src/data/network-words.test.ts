@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { diameterOf } from "./derive"
+import { NO_CRITERIA, sectionMatches, type ListedSection } from "./derive"
+import { sizeRow } from "@/test/size-row"
 import { readTyped } from "./edit-rules"
 import { ELECTRIC_WORDS, GAS_WORDS, SIZE_FACTS, wordsOf } from "./network-words"
 import type { Section } from "./schema"
@@ -75,8 +76,14 @@ describe("on electricity", () => {
         { attribute: "Diameter", value: "12 in", proposals: 0 },
       ],
     } as unknown as Section
-    expect(diameterOf(section, ELECTRIC_WORDS)).toEqual(["132 kV"])
-    expect(diameterOf(section, GAS_WORDS)).toEqual(["12 in"])
+    const keeps = (fact: string, value: string) =>
+      sectionMatches(section as ListedSection, {
+        ...NO_CRITERIA,
+        rows: [{ ...sizeRow(value), fact }],
+      })
+    expect(keeps(ELECTRIC_WORDS.size!.key, "132 kV")).toBe(true)
+    expect(keeps(GAS_WORDS.size!.key, "12 in")).toBe(true)
+    expect(keeps(ELECTRIC_WORDS.size!.key, "12 in")).toBe(false)
   })
 
   it("lists store's rows with Voltage in Diameter's place", () => {

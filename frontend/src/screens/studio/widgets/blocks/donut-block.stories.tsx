@@ -3,6 +3,7 @@ import { expect, fn, waitFor } from "storybook/test"
 
 import type { WidgetBlock } from "@/data/agent/widget-spec"
 import { HOW_MUCH_KNOWN } from "@/test/widget-examples"
+import { atWidgetWidth } from "@/test/widget-width"
 
 import { DonutBlock } from "./donut-block"
 
@@ -50,5 +51,54 @@ export const UnknownFirst: Story = {
   play: async ({ canvas }) => {
     const parts = canvas.getAllByRole("button")
     await expect(parts.at(-1)).toHaveTextContent("Unknown")
+  },
+}
+
+/** A part above nothing but under 1% says so, never 0%; pointing tells the map. */
+export const ATinyPart: Story = {
+  name: "A tiny part",
+  args: {
+    onPoint: fn(),
+    block: {
+      kind: "donut",
+      total: "2,324 sections",
+      parts: [
+        { label: "Cited", value: 6, state: "cited" },
+        { label: "Unknown", value: 2318, state: "unknown" },
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByText("cited · under 1%")).toBeVisible()
+    await userEvent.hover(canvas.getByRole("button", { name: /Unknown/ }))
+    await expect(canvas.getByText("unknown · over 99%")).toBeVisible()
+    await expect(args.onPoint).toHaveBeenLastCalledWith(["Unknown"])
+  },
+}
+
+/** Where the legend stands against the ring. */
+function legendAgainstRing(canvasElement: HTMLElement) {
+  const ring = canvasElement.querySelector("svg")?.getBoundingClientRect()
+  const legend = canvasElement.querySelector("ul")?.getBoundingClientRect()
+  return { ring, legend }
+}
+
+/** In the chat at its narrowest the legend is under the ring. */
+export const Narrow: Story = {
+  decorators: [atWidgetWidth("narrow")],
+  play: async ({ canvasElement }) => {
+    const { ring, legend } = legendAgainstRing(canvasElement)
+    await expect(legend?.top).toBeGreaterThanOrEqual(ring?.bottom ?? 0)
+  },
+}
+
+/** In a widened chat the legend stands beside the ring, one part a line. */
+export const Wide: Story = {
+  decorators: [atWidgetWidth("wide")],
+  parameters: { width: "chat-wide" },
+  play: async ({ canvasElement }) => {
+    const { ring, legend } = legendAgainstRing(canvasElement)
+    await expect(legend?.left).toBeGreaterThanOrEqual(ring?.right ?? 0)
+    await expect(legend?.top).toBeLessThan(ring?.bottom ?? 0)
   },
 }

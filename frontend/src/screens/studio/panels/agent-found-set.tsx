@@ -3,6 +3,7 @@ import { useShallow } from "zustand/react/shallow"
 import { FoundSet, type FoundSetAction } from "@/components/found-set"
 import type { ViewChange } from "@/data/agent/answer"
 import { hasCriteria, sectionMatches } from "@/data/derive"
+import { networkKey, wordsOf } from "@/data/network-words"
 import type { Section } from "@/data/schema"
 
 import { filterState } from "../filters"
@@ -19,6 +20,7 @@ import {
 } from "../view-change"
 import { AgentFilterSet, useChatFilters } from "./agent-filter-set"
 import { AgentLook } from "./agent-look"
+import { AgentColour } from "./agent-colour"
 import { AgentViewSet } from "./agent-view-set"
 import { useMadeOnArrival, useViewChange } from "./use-view-change"
 
@@ -38,7 +40,29 @@ const MAX_ACTIONS = 3
 
 const cap = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
 
+/**
+ * A change for another network than the one on screen (the person switched
+ * while the answer came) is never made: it would land on lines it was not
+ * asked about. Said in one line; nothing is recorded, as a refused filter
+ * records nothing.
+ */
 export function AgentFoundSet({ change }: { change: ViewChange }) {
+  const { network } = useStudioData()
+  const here = networkKey(network)
+  if (change.network && change.network !== here)
+    return (
+      <FoundSet
+        // Owner to word: a placeholder until the owner words it (plan
+        // 2026-12-14-002, open question 8).
+        line={`Not made: this was asked on ${wordsOf({ network: change.network }).name}, and the screen now shows ${wordsOf(network).name}.`}
+      />
+    )
+  return <AgentFoundSetHere change={change} />
+}
+
+function AgentFoundSetHere({ change }: { change: ViewChange }) {
+  if (change.colour_by || change.colour_set)
+    return <AgentColour change={change} />
   if (change.look) return <AgentLook change={change} look={change.look} />
   if (change.choose || change.group != null || change.style)
     return <AgentViewSet change={change} />
@@ -258,6 +282,11 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
                   select("replace", change.section_ids, change.rule, true),
               },
             ]
+          : []),
+        // Asked, not told: the set may be filtered to as well as selected, when
+        // every part of the rule has a filter that means the same (R50).
+        ...(visible.length > 0 && chat.refused === null && !chat.inForce
+          ? [{ label: "Filter to these", onPress: () => done(chat.set()) }]
           : []),
         ...alone,
       ]

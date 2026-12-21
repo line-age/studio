@@ -197,7 +197,14 @@ Sentence case everywhere: titles, buttons, menu items, labels.
   light up (`AttributeRow` takes `onOpen`, never `onClick`; a tree row always toggles).
 - Something arriving (a card, a line in the chat, a popup): 150 to 200 ms, ease out,
   moving at most 8 px.
-- The section hover card shows after 150 ms.
+- The section hover card shows after 150 ms, and so does a chart's tip in an Agent
+  widget (a 100 ms fade).
+- An Agent widget (Figma `114:1422`): it arrives once (the frame rises 6 px, rows 30
+  ms apart, six at most, bars grow 200 ms, the foot last); pointing at a bar or a
+  donut part steps the others back (100 ms) and the part grows about 3 px; Chart |
+  Table slides its thumb, fades the new view in and glides the frame to its height
+  (150 ms, `widgets/use-switch-glide.ts`). Drawn again with the same data, nothing
+  moves.
 - Durations are 100, 150 or 200 ms and nothing else. Two exceptions: the LoadBar
   (fills over 700 ms, fades out over 300 ms) and the app mark while the Agent works
   (below). The design-rules guard checks this.

@@ -1,3 +1,4 @@
+import { sizeRow } from "@/test/size-row"
 import { beforeEach, describe, expect, it } from "vitest"
 
 import { useCamera, useStudio } from "../studio-store"
@@ -70,7 +71,11 @@ const KEYS: [string, Partial<UrlView>, string][] = [
     "tb=tracer-1&tb=tracer-2",
   ],
   ["ch=1", { changedOnly: true }, "ch=1"],
-  ["d=8+in&d=16+in", { diameters: ["8 in", "16 in"] }, "d=8+in&d=16+in"],
+  [
+    "d=8+in&d=16+in",
+    { rows: [sizeRow("8 in", "16 in")] },
+    "r=diameter%2Cany-of%2C8%2520in%7C16%2520in%2C%2C%2C",
+  ],
   ["st=Oklahoma", { states: ["Oklahoma"] }, "st=Oklahoma"],
   ["v=1", { followMap: true }, "v=1"],
   [
@@ -140,14 +145,14 @@ describe("what is not written", () => {
         proposedEnd: ["cut"],
         tracers: ["tracer-3"],
         changedOnly: true,
-        diameters: ["8 in"],
+        rows: [sizeRow("8 in")],
         states: ["Oklahoma"],
         followMap: true,
         camera: { lng: -97, lat: 36, zoom: 7 },
         section: "s-0903",
       })
     ).toBe(
-      "net=oil&s=in-progress&n=1&q=marsh&co=Harlow+Gas+Co.&b=1930-1931&a=2026-09-01%7E2026-09-30&u=Owner&fe=ed-1931&len=1-2&pe=cut&tb=tracer-3&ch=1&d=8+in&st=Oklahoma&v=1&m=-97%2C36%2C7&sel=s-0903"
+      "net=oil&s=in-progress&n=1&q=marsh&co=Harlow+Gas+Co.&b=1930-1931&a=2026-09-01%7E2026-09-30&u=Owner&fe=ed-1931&len=1-2&pe=cut&tb=tracer-3&ch=1&st=Oklahoma&v=1&m=-97%2C36%2C7&sel=s-0903&r=diameter%2Cany-of%2C8%2520in%2C%2C%2C"
     )
   })
 })
@@ -201,7 +206,7 @@ describe("what cannot be read", () => {
 
   it("keeps a repeated value once and an empty one not at all", () => {
     expect(parse("co=A&co=A&co=&d=&tb=x&tb=x").companies).toEqual(["A"])
-    expect(parse("co=A&co=A&co=&d=&tb=x&tb=x").diameters).toEqual([])
+    expect(parse("co=A&co=A&co=&d=&tb=x&tb=x").rows).toEqual([])
     expect(parse("co=A&co=A&co=&d=&tb=x&tb=x").tracers).toEqual(["x"])
   })
 
@@ -227,7 +232,7 @@ describe("the address and the stores", () => {
       "s=done&n=1&q=marsh&co=Harlow+Gas+Co.&b=1930-1931&a=2026-09-01~2026-09-30&u=Owner&fe=ed-1931&len=1-2&pe=cut&tb=tracer-3&ch=1&d=8+in&st=Oklahoma&v=1&m=-97,36,7"
     applyUrl(search)
     expect(toSearchParams(currentView()).toString()).toBe(
-      "s=done&n=1&q=marsh&co=Harlow+Gas+Co.&b=1930-1931&a=2026-09-01%7E2026-09-30&u=Owner&fe=ed-1931&len=1-2&pe=cut&tb=tracer-3&ch=1&d=8+in&st=Oklahoma&v=1&m=-97%2C36%2C7"
+      "s=done&n=1&q=marsh&co=Harlow+Gas+Co.&b=1930-1931&a=2026-09-01%7E2026-09-30&u=Owner&fe=ed-1931&len=1-2&pe=cut&tb=tracer-3&ch=1&st=Oklahoma&v=1&m=-97%2C36%2C7&r=diameter%2Cany-of%2C8%2520in%2C%2C%2C"
     )
   })
 

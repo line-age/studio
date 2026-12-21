@@ -82,6 +82,26 @@ def _ready_offer(state: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
+def _press_search(graph, state, case: Case, number: int, config, searches: "_Searches"):
+    """Search pressed, as Studio does: the search runs in its own turn, and the case is
+    judged on what the person reads, the offer's place taken by it."""
+    offer = _ready_offer(state)
+    if offer is None or not (case.press_search and case.searches):
+        return state, False
+    press = {
+        "words": "Search",
+        "about": [],
+        "network": "gas",
+        "action": {"kind": "search", "offer": offer["search"]["id"]},
+    }
+    after = graph.invoke({"messages": [_message(press, number)]}, config)
+    before = state["answer"]["statements"]
+    i = before.index(offer)
+    merged = [*before[:i], *after["answer"]["statements"], *before[i + 1 :]]
+    searches.turn(press)
+    return {**after, "answer": {**after["answer"], "statements": merged}}, True
+
+
 def run_case(
     case: Case,
     budget: "replay.Budget | None" = None,
@@ -133,32 +153,20 @@ def run_case(
         config: RunnableConfig = {"configurable": {"thread_id": "case"}}
         config["callbacks"] = [*([recorder] if recorder is not None else []), asked, *callbacks]
         state = None
-        for n, turn in enumerate(case.turns, 1):
+        n = 0
+        for turn in case.turns:
+            n += 1
             question = _pressed(question_for(case, world, turn), state)
             state = graph.invoke({"messages": [_message(question, n)]}, config)
             searches.turn(question)
+            if case.cite:
+                state, earlier = _press_search(graph, state, case, n + 1, config, searches)
+                n += earlier
         start = time.perf_counter()
         question = _pressed(question_for(case, world), state)
-        state = graph.invoke({"messages": [_message(question, len(case.turns) + 1)]}, config)
+        state = graph.invoke({"messages": [_message(question, n + 1)]}, config)
         searches.turn(question)
-        pressed = False
-        offer = _ready_offer(state)
-        if offer is not None and case.press_search and case.searches:
-            # Search pressed, as Studio does: the search runs in its own turn, and the
-            # case is judged on what the person reads, the offer's place taken by it.
-            press = {
-                "words": "Search",
-                "about": [],
-                "network": "gas",
-                "action": {"kind": "search", "offer": offer["search"]["id"]},
-            }
-            after = graph.invoke({"messages": [_message(press, len(case.turns) + 2)]}, config)
-            before = state["answer"]["statements"]
-            i = before.index(offer)
-            merged = [*before[:i], *after["answer"]["statements"], *before[i + 1 :]]
-            state = {**after, "answer": {**after["answer"], "statements": merged}}
-            pressed = True
-            searches.turn(press)
+        state, pressed = _press_search(graph, state, case, n + 2, config, searches)
     except Exception as exc:  # noqa: BLE001 - a crash is a failed case, not a failed run
         return {"answer": None, "tools": [], "error": f"{type(exc).__name__}: {exc}"[:500]}
     if recorder is not None:

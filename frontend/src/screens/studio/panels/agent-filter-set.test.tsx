@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react"
+import { act, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -90,39 +90,95 @@ beforeEach(() => {
 })
 
 describe("told to filter", () => {
-  it("sets the rule's filter, says how many show and leaves the selection", async () => {
+  /** The filter widget the answer is drawn as while what it set stands. */
+  const widget = () => screen.getByRole("region", { name: "Filter" })
+  const removeButtons = () =>
+    within(widget())
+      .queryAllByRole("button", { name: /^Remove / })
+      .map((b) => b.getAttribute("aria-label"))
+
+  it("names a pipeline filter as its row reads, never an empty list", async () => {
+    // Live: "Filter the table to Gas Company" read "Filters set: . 4 sections show."
+    const value = await show(
+      view({
+        section_ids: ["s-1", "s-2"],
+        rule: "in North line",
+        settings: [
+          {
+            words: "in North line",
+            fact: "pipeline",
+            comparison: "is",
+            values: ["p-1"],
+          },
+        ],
+      })
+    )
+    expect(removeButtons()).toEqual(["Remove Pipeline is North line"])
+    expect(value.report).toHaveBeenCalledWith(
+      "v-1",
+      "done",
+      "Filters set: Pipeline is North line. 2 sections show."
+    )
+  })
+
+  it("sets the rule's filter as a widget, counts what shows and leaves the selection", async () => {
     act(() => useStudio.setState({ selection: new Set(["s-2"]) }))
 
     const value = await show(view())
 
-    const line =
-      "Filters set: First shown by the 1931 edition. 2 sections show."
-    expect(screen.getByText(line)).toBeVisible()
     expect(state().firstSeenEditions).toEqual(["ed-1931"])
     expect([...state().selection]).toEqual(["s-2"])
-    expect(buttons()).toEqual(["Open filters", "Clear these", "Undo"])
-    expect(value.report).toHaveBeenCalledWith("v-1", "done", line)
+    expect(within(widget()).getByText(/^2 of \d+$/)).toBeVisible()
+    expect(removeButtons()).toEqual(["Remove First seen is 1931 edition"])
+    expect(
+      within(widget()).getByText(
+        /^2 sections · [\d,]+ km as drawn · all of these$/
+      )
+    ).toBeVisible()
+    expect(buttons()).toEqual([
+      "",
+      "+ Add a condition",
+      "Undo",
+      "Open in Filters",
+      "Select 2",
+    ])
+    // The thread keeps the sentence, made here.
+    expect(value.report).toHaveBeenCalledWith(
+      "v-1",
+      "done",
+      "Filters set: First shown by the 1931 edition. 2 sections show."
+    )
   })
 
-  it("offers no Undo once the person changed the selection or a filter", async () => {
+  it("is a line with no Undo once the person changed the selection or a filter", async () => {
     await show(view())
     expect(buttons()).toContain("Undo")
 
     act(() => useStudio.setState({ firstSeenEditions: ["ed-1937"] }))
+    expect(screen.queryByRole("region", { name: "Filter" })).toBeNull()
+    expect(
+      screen.getByText(
+        "Filters set: First shown by the 1931 edition. 2 sections show."
+      )
+    ).toBeVisible()
     expect(buttons()).not.toContain("Undo")
   })
 
-  it("keeps its Undo through its own Clear these", async () => {
+  it("keeps its Undo through a condition removed in it", async () => {
     const user = userEvent.setup()
     await show(view())
 
-    await user.click(screen.getByRole("button", { name: "Clear these" }))
+    await user.click(
+      screen.getByRole("button", { name: "Remove First seen is 1931 edition" })
+    )
 
+    expect(state().firstSeenEditions).toEqual([])
+    expect(removeButtons()).toEqual([])
     expect(buttons()).toContain("Undo")
   })
 
   it("moves the switch for a rule the switch says", async () => {
-    await show(
+    const value = await show(
       view({
         section_ids: ["s-4"],
         rule: "in no pipeline",
@@ -130,10 +186,13 @@ describe("told to filter", () => {
       })
     )
 
-    expect(
-      screen.getByText("Filters set: the switch on Unplaced. 1 section shows.")
-    ).toBeVisible()
     expect(state().scope).toBe("unplaced")
+    expect(removeButtons()).toEqual(["Remove Left list on Unplaced"])
+    expect(value.report).toHaveBeenCalledWith(
+      "v-1",
+      "done",
+      "Filters set: the switch on Unplaced. 1 section shows."
+    )
   })
 
   it("sets several filters in one move, with one Undo", async () => {
@@ -145,23 +204,26 @@ describe("told to filter", () => {
         settings: [IN_1937, IN_NONE],
       })
     )
-    expect(
-      screen.getByText(
-        "Filters set: the switch on Unplaced, First shown by the 1937 edition. 1 section shows."
-      )
-    ).toBeVisible()
+    expect(removeButtons()).toEqual([
+      "Remove Left list on Unplaced",
+      "Remove First seen is 1937 edition",
+    ])
 
     await user.click(screen.getByRole("button", { name: "Undo" }))
 
     expect(state().scope).toBe("all")
     expect(state().firstSeenEditions).toEqual([])
-    expect(screen.getByText(/Undone\.$/)).toBeVisible()
+    expect(
+      screen.getByText(
+        "Filters set: the switch on Unplaced, First shown by the 1937 edition. 1 section shows. Undone."
+      )
+    ).toBeVisible()
   })
 
   it("keeps the person's own filters and says when they narrow it", async () => {
     act(() => state().setScope("unplaced"))
 
-    await show(
+    const value = await show(
       view({
         section_ids: ["s-2", "s-3", "s-4"],
         rule: "first shown on the 1937 map",
@@ -169,15 +231,17 @@ describe("told to filter", () => {
       })
     )
 
+    expect(state().scope).toBe("unplaced")
     expect(
-      screen.getByText(
-        "Filters set: First shown by the 1937 edition. 1 section shows."
+      within(widget()).getByText(
+        /^1 section · [\d,]+ km as drawn · your other filters narrow it: 3 match these alone$/
       )
     ).toBeVisible()
-    expect(
-      screen.getByText("Your other filters narrow it: 3 match these alone.")
-    ).toBeVisible()
-    expect(state().scope).toBe("unplaced")
+    expect(value.report).toHaveBeenCalledWith(
+      "v-1",
+      "done",
+      "Filters set: First shown by the 1937 edition. 1 section shows. Your other filters narrow it: 3 match these alone."
+    )
   })
 
   it("moves the switch to All when it pauses the filter it sets", async () => {
@@ -185,30 +249,81 @@ describe("told to filter", () => {
 
     await show(view())
 
-    expect(
-      screen.getByText(
-        "Filters set: the switch on All, First shown by the 1931 edition. 2 sections show."
-      )
-    ).toBeVisible()
     expect(state().scope).toBe("all")
+    expect(removeButtons()).toEqual(["Remove First seen is 1931 edition"])
   })
 
-  it("takes away only what it set with Clear these", async () => {
+  it("takes away only what it set when its condition is removed", async () => {
     const user = userEvent.setup()
     act(() => state().setLength(1, null))
-    const value = await show(view())
+    await show(view())
 
-    await user.click(screen.getByRole("button", { name: "Clear these" }))
+    await user.click(
+      screen.getByRole("button", { name: "Remove First seen is 1931 edition" })
+    )
 
     expect(state().firstSeenEditions).toEqual([])
     expect(state().lengthFrom).toBe(1)
+  })
+
+  it("opens the Filters panel, from the foot and to add a condition", async () => {
+    const user = userEvent.setup()
+    await show(view())
+
+    await user.click(screen.getByRole("button", { name: "Open in Filters" }))
+    expect(state().filtersOpen).toBe(true)
+
+    act(() => state().setFiltersOpen(false))
+    await user.click(screen.getByRole("button", { name: "+ Add a condition" }))
+    expect(state().filtersOpen).toBe(true)
+  })
+
+  it("selects what shows, and Undo puts back the selection and the filters", async () => {
+    const user = userEvent.setup()
+    await show(view())
+
+    await user.click(screen.getByRole("button", { name: "Select 2" }))
+    expect([...state().selection].sort()).toEqual(["s-1", "s-5"])
+
+    await user.click(screen.getByRole("button", { name: "Undo" }))
+    expect([...state().selection]).toEqual([])
+    expect(state().firstSeenEditions).toEqual([])
+  })
+
+  it("says how many are Unknown on the fact and left out, and keeps them in when switched", async () => {
+    const user = userEvent.setup()
+    await show(
+      view({
+        section_ids: ["s-1"],
+        rule: "diameter at least 10 in",
+        settings: [
+          {
+            words: "diameter at least 10 in",
+            fact: "diameter",
+            comparison: "at-least",
+            low: 10,
+          },
+        ],
+      })
+    )
+    expect(removeButtons()).toEqual(["Remove Diameter at least 10 in"])
+    expect(within(widget()).getByText(/^1 of \d+$/)).toBeVisible()
+    const band = within(widget()).getByText(/^Diameter is/)
+    expect(band).toHaveTextContent(/Diameter is Unknown on \d+ sections?/)
     expect(
-      screen.getByText(
-        /^Cleared: First shown by the 1931 edition\. \d sections? shows?\.$/
-      )
+      within(widget()).getByText(/They are left out: a filter never guesses/)
     ).toBeVisible()
-    expect(buttons()).toEqual(["Open filters", "Undo"])
-    expect(value.report).toHaveBeenCalledTimes(2)
+
+    await user.click(
+      screen.getByRole("switch", {
+        name: "Keep sections with Unknown diameter",
+      })
+    )
+
+    expect(state().rows[0]?.keepsUnknown).toBe(true)
+    expect(within(widget()).getByText(/They are kept in/)).toBeVisible()
+    expect(within(widget()).queryByText(/^1 of \d+$/)).toBeNull()
+    expect(buttons()).toContain("Undo")
   })
 
   it("sets nothing when the found list was cut short, and offers the set to select", async () => {
@@ -221,15 +336,6 @@ describe("told to filter", () => {
     ).toBeVisible()
     expect(state().firstSeenEditions).toEqual([])
     expect(buttons()).toContain("Select these 2")
-  })
-
-  it("opens the Filters panel", async () => {
-    const user = userEvent.setup()
-    await show(view())
-
-    await user.click(screen.getByRole("button", { name: "Open filters" }))
-
-    expect(state().filtersOpen).toBe(true)
   })
 
   it("sets nothing where the filter would leave other sections than the rule found", async () => {
@@ -397,5 +503,111 @@ describe("Filter to these, on a selection the chat made", () => {
     )
 
     expect(buttons()).toEqual(["Undo"])
+  })
+})
+
+describe("Filter to these, on a set the chat was asked about", () => {
+  const asked = (settings: ViewSetting[]) =>
+    view({ told: false, filter: null, select: "replace", settings })
+
+  it("is offered beside Select, and sets the rule's filters without selecting", async () => {
+    const user = userEvent.setup()
+    await show(asked([IN_1931]))
+    expect(state().selection.size).toBe(0)
+    expect(buttons()).toEqual(["Select these 2", "Filter to these"])
+
+    await user.click(screen.getByRole("button", { name: "Filter to these" }))
+
+    expect(state().firstSeenEditions).toEqual(["ed-1931"])
+    expect(state().selection.size).toBe(0)
+  })
+
+  it("is not offered where a part of the rule has no filter", async () => {
+    await show(asked([IN_1931, { words: "within 5 km of Alder" }]))
+
+    expect(buttons()).toEqual(["Select these 2"])
+  })
+})
+
+/*
+ * Settings the model named with no set found (plan 2026-12-14-002, U3):
+ * nothing to check them against, so Studio sets every catalogue filter they
+ * name, and words its own line. A company is matched to the names Studio
+ * holds, as whole names; several or none set nothing.
+ */
+describe("told to filter, with no set found", () => {
+  const direct = (settings: ViewSetting[], rule = "the person's words") =>
+    view({ found: false, section_ids: [], rule, settings })
+  const OWNED_BY = (value: string): ViewSetting => ({
+    words: `owned by ${value}`,
+    filter: "company",
+    value,
+  })
+
+  it("sets the filter it names, counts what shows, and Undo puts it back", async () => {
+    const user = userEvent.setup()
+    const value = await show(direct([IN_1931]))
+
+    expect(state().firstSeenEditions).toEqual(["ed-1931"])
+    expect(value.report).toHaveBeenCalledWith(
+      "v-1",
+      "done",
+      "Filters set: First shown by the 1931 edition. 2 sections show."
+    )
+
+    await user.click(screen.getByRole("button", { name: "Undo" }))
+    expect(state().firstSeenEditions).toEqual([])
+  })
+
+  it("sets a filter that leaves more than the Agent would have found", async () => {
+    // With a found set of one, this is refused (the frozen case above).
+    await show(direct([IN_1937]))
+
+    expect(state().firstSeenEditions).toEqual(["ed-1937"])
+  })
+
+  it("still sets nothing for a part no filter says", async () => {
+    await show(direct([IN_1931, { words: "within 5 km of Alder" }]))
+
+    expect(
+      screen.getByText(
+        "No filter was set. There is no filter for: within 5 km of Alder."
+      )
+    ).toBeVisible()
+    expect(state().firstSeenEditions).toEqual([])
+  })
+
+  it("matches a company's words to the one whole name Studio holds", async () => {
+    const value = await show(direct([OWNED_BY("alder")]))
+
+    expect(state().companies).toEqual(["Alder Gas Co."])
+    expect(value.report).toHaveBeenCalledWith(
+      "v-1",
+      "done",
+      expect.stringMatching(
+        /^Filters set: .*Alder Gas Co\..* sections? shows?\.$/
+      )
+    )
+  })
+
+  it("sets nothing when the words could be several companies, and says which", async () => {
+    const value = await show(direct([OWNED_BY("Co.")]))
+
+    expect(
+      screen.getByText(
+        "No filter was set: Co. could be 2 companies here (Alder Gas Co., Yew Fuel Co.). Say which one."
+      )
+    ).toBeVisible()
+    expect(state().companies).toEqual([])
+    expect(value.report).not.toHaveBeenCalled()
+  })
+
+  it("sets nothing when no company here is called that", async () => {
+    await show(direct([OWNED_BY("Alderton")]))
+
+    expect(
+      screen.getByText("No filter was set: no company here is called Alderton.")
+    ).toBeVisible()
+    expect(state().companies).toEqual([])
   })
 })

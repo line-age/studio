@@ -134,6 +134,11 @@ export function shortDay(day: string): string {
   return `${date.day} ${MONTHS[date.month - 1].slice(0, 3)} ${date.year}`
 }
 
+/** Who found a claim and when, as a line says it: "cite, 3 Dec 2026". */
+export function foundWords(foundBy: string, madeAt?: string | null): string {
+  return madeAt ? `${foundBy}, ${shortDay(madeAt)}` : foundBy
+}
+
 /** A map's date in full: "as of 31 December 1953" for "1953". */
 export function formatAsOf(asOf: string): string {
   const date = parseDate(asOf)

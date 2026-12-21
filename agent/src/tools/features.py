@@ -6,10 +6,11 @@ from typing import Any
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 
+from src.answer.render import feature_name
 from src.clients.store_client import StoreError
-from src.config import FULL_VIEWS
+from src.config import FULL_VIEWS, REPEAT
 from src.json_types import Json
-from src.tools.question import QuestionContext
+from src.tools.question import DataSet, QuestionContext
 from src.tools.views import feature_view, not_found, with_merged
 
 
@@ -23,7 +24,7 @@ def read_feature(feature_id: str, runtime: ToolRuntime[QuestionContext, Any]) ->
     question = runtime.context
     if feature_id in question.features_read:
         note = f"You already read {feature_id} for this question. Use that result."
-        return note, {}
+        return note, {REPEAT: True}
     store = question.store
     try:
         feature = store.feature(feature_id)
@@ -40,4 +41,8 @@ def read_feature(feature_id: str, runtime: ToolRuntime[QuestionContext, Any]) ->
             f"{len(missing)} trace(s) merged into this section could not be read, so "
             "what store holds for it may be more than shown here."
         )
+    kind = "pipelines" if feature.get("kind") == "line" else "sections"
+    if feature.get("kind") in ("line", "section"):
+        kept = DataSet(kind, [feature["id"]], feature_name(feature), {feature["id"]: feature})
+        view["data"] = question.keep(kept)
     return json.dumps(view, ensure_ascii=False), {"features": [feature, *merged]}

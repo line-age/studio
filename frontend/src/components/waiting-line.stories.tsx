@@ -35,8 +35,20 @@ export const BeforeASearch: Story = {
     ),
   },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.queryByText("(esc to cancel)")).toBeNull()
+    await expect(canvas.queryByText("esc to cancel")).toBeNull()
     await userEvent.click(canvas.getByRole("button", { name: "Search" }))
     await expect(search).toHaveBeenCalledOnce()
+  },
+}
+
+/** At the foot of the thread: the card above holds the buttons, so none here. */
+export const AtTheFoot: Story = {
+  name: "At the foot of the thread",
+  args: { children: undefined },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "Waiting for you"
+    )
+    await expect(canvas.queryByRole("button")).toBeNull()
   },
 }

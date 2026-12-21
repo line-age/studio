@@ -13,7 +13,7 @@ export function AppMarkTile({
 }: {
   /** `sm` (22) in the top bar, `default` (24) on the sign-in page. */
   size?: "sm" | "default"
-  /** `thinking` breathes until it is taken away, while signing in. */
+  /** `thinking` breathes until it is taken away: while signing in, and while the network is read. */
   state?: "still" | "thinking"
   className?: string
 }) {

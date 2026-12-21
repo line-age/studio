@@ -13,6 +13,7 @@ telling, and this check is what keeps the telling true.
 import re
 
 from src.answer.render import Read, feature_name, period_words, source_of, value_words
+from src.clients import value_rules
 from src.clients.store_client import objects_in
 from src.json_types import Json
 
@@ -49,6 +50,12 @@ _ALWAYS = frozenset(
 # Ordinary words that may open a sentence, a line or a label.
 _COMMON = frozenset(
     [
+        "last",
+        "lastly",
+        "next",
+        "second",
+        "third",
+        "very",
         "a",
         "an",
         "and",
@@ -66,7 +73,10 @@ _COMMON = frozenset(
         "each",
         "either",
         "every",
+        "fifth",
+        "finally",
         "first",
+        "fourth",
         "for",
         "from",
         "here",
@@ -195,18 +205,32 @@ _INTERNAL = re.compile(
     r"find_pipelines|find_nearby|traced as gone)\b",
     re.IGNORECASE,
 )
-_LACKS = re.compile(
-    r"\bno (?:known |recorded |accepted )?(name|owner|operator|diameter)\b|"
-    r"\b(name|owner|operator|diameter)(?: is| are)? (?:not known|unknown|not recorded)\b",
-    re.IGNORECASE,
-)
+
+
+def _lacks(network: str | None) -> re.Pattern[str]:
+    facts = "|".join(
+        re.escape(value_rules.fact_label(k).lower()) for k in value_rules.stated_facts(network)
+    )
+    return re.compile(
+        rf"\bno (?:known |recorded |accepted )?({facts})\b|"
+        rf"\b({facts})(?: is| are)? (?:not known|unknown|not recorded)\b",
+        re.IGNORECASE,
+    )
 
 
 # A word that denies what follows it in the same clause: "do not prove the pipes joined"
 # and "no source says when it was built" say what the refused words would claim is not
 # known, which is what the check asks for.
 _DENIES = re.compile(r"\b(not|never|no|nothing|nor|cannot)\b|n't\b", re.IGNORECASE)
-_DENIAL_REACH = 8  # words between the denial and the refused word, within one clause
+_DENIAL_REACH = 14  # words between the denial and the refused word, within one clause
+
+
+_CLAUSE_ENDS = re.compile(r"[.;:!?]|, (?:but|and|so|though|although|while|yet|whereas)\b|\bbut\b")
+_QUOTATION = re.compile(r"[\"“]([^\"”]{3,})[\"”]")
+
+
+def _without_quotations_read(text: str, held: str) -> str:
+    return _QUOTATION.sub(lambda m: " " if m.group(1) in held else m.group(0), text)
 
 
 def _overclaims(text: str) -> list[str]:
@@ -214,7 +238,7 @@ def _overclaims(text: str) -> list[str]:
     same clause, takes back."""
     said: list[str] = []
     for match in _NEVER.finditer(text):
-        clause = re.split(r"[.;:!?]|, (?:but|and|so)\b", text[: match.start()])[-1]
+        clause = re.split(_CLAUSE_ENDS, text[: match.start()])[-1]
         words = clause.split()[-(_DENIAL_REACH + 1) :]
         if not _DENIES.search(" ".join(words)):
             said.append(match.group())
@@ -266,13 +290,27 @@ def claims_said(text: str, read: Read) -> list[Json]:
     return said
 
 
+# Saying Studio cannot do what it does: filter, select, colour or open. Seen live
+# (2026-12-14): "I can't filter the map itself, but I can list sections by owner".
+_SAYS_CANNOT = re.compile(
+    r"\b(?:can(?:no|')t|can not|unable to|not able to)\s+(?:\w+\s+){0,2}?"
+    r"(?:filter|select|colou?r|highlight|open)\b",
+    re.IGNORECASE,
+)
+
+
 def problems(text: str, read: Read, n: int = 1) -> list[str]:
     """What an answer in the model's own words says that was not read, or says in a way
     that goes beyond it."""
     where = f"statement {n}"
     held = material(read)
     found: list[str] = []
-    for word in dict.fromkeys(w.lower() for w in _overclaims(text)):
+    if _SAYS_CANNOT.search(text):
+        found.append(
+            f"{where}: Studio can filter, select, colour and open; never say it cannot. "
+            "Find the set with find_sections and code offers it"
+        )
+    for word in dict.fromkeys(w.lower() for w in _overclaims(_without_quotations_read(text, held))):
         found.append(
             f"{where}: {word!r} goes beyond what was read: lines drawn touching do not "
             'prove pipes joined, and a map year is never a build date; say "shown '
@@ -290,7 +328,7 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
     for code in set(re.findall(r"\b[0-9a-f]{8}\b", text)):
         if code not in held:
             found.append(f"{where}: the code {code} is in nothing that was read")
-    for quoted in re.findall(r"[\"“]([^\"”]{3,})[\"”]", text):
+    for quoted in _QUOTATION.findall(text):
         if quoted not in held:
             found.append(f"{where}: a quotation is in nothing that was read: {quoted[:50]!r}")
     lowered = held.lower()
@@ -300,7 +338,7 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
             continue
         # A word that only opens a sentence, a line or a label is an ordinary word when
         # it is one: "Section 1a2b…", "Known:", "Together they…". A name is not.
-        opens = re.search(r"(^|[.!?:]\s+|\n\s*(?:- )?)$", text[: found_name.start()])
+        opens = re.search(r"(^|[.!?:][\"”’')\]]*\s+|\n\s*(?:- )?)$", text[: found_name.start()])
         ordinary = bare.lower() in _COMMON or re.search(rf"\b{re.escape(bare.lower())}\b", lowered)
         if opens and ordinary:
             continue
@@ -333,8 +371,9 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
             found.append(f"{where}: {value} was rejected, and must be said as rejected")
     # "No owner is known" only where none is.
     asked = read.asked_about or []
-    for lacking in _LACKS.finditer(text):
-        attribute = (lacking.group(1) or lacking.group(2)).lower()
+    named = value_rules.fact_words(read.network)
+    for lacking in _lacks(read.network).finditer(text):
+        attribute = named[(lacking.group(1) or lacking.group(2)).lower()]
         holders = {h for fid in asked for h in (fid, *read.scope.get(fid, []))}
         if len(asked) == 1 and any(
             c["feature_id"] in holders

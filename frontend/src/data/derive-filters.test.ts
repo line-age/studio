@@ -1,10 +1,10 @@
+import { sizeRow } from "@/test/size-row"
 import { describe, expect, it } from "vitest"
 
 import { testNetwork } from "@/test/network"
 
 import {
   companiesOf,
-  diameterOf,
   canNarrow,
   editionRows,
   firstSeenEditionId,
@@ -162,9 +162,9 @@ describe("the new filters", () => {
           ...NO_CRITERIA,
           editionYears,
           changedOnly: true,
-          diameters: ["6 in"],
+          rows: [sizeRow("6 in")],
         },
-        "diameters"
+        "rows"
       )
     ).toBe(1)
     // A range narrows when two sections differ, or one has no value.
@@ -179,14 +179,16 @@ describe("the new filters", () => {
   })
 
   it("keeps a cited diameter, never an Unknown one", () => {
-    expect(passing({ diameters: ["6 in"] })).toEqual(["s-3"])
-    expect(diameterOf(section("s-4"))).toEqual([])
+    expect(passing({ rows: [sizeRow("6 in")] })).toEqual(["s-3"])
   })
 
   it("finds a section under its latest diameter only, as its row reads", async () => {
     const { factNetwork } = await import("@/test/fact-payloads")
     const [ash] = factNetwork().sections
-    expect(diameterOf(ash)).toEqual(["8 in"])
+    const keeps = (size: string) =>
+      sectionMatches(ash, { ...NO_CRITERIA, rows: [sizeRow(size)] })
+    expect(keeps("8 in")).toBe(true)
+    expect(keeps("10 in")).toBe(false)
   })
 
   it("keeps the sections that run through a state", () => {
@@ -234,7 +236,7 @@ describe("the new filters", () => {
 
   it("cuts a group's row to what the filters leave, and counts it again", () => {
     const editions = editionRows(network, NO_CRITERIA.rule)
-    const none = { ...NO_CRITERIA, editionYears, diameters: ["6 in"] }
+    const none = { ...NO_CRITERIA, editionYears, rows: [sizeRow("6 in")] }
     const rows = narrowRows(editions, none)
     // Only s-3 has that diameter: one row, one section.
     expect(rows.map((r) => [r.label, r.sections.map((x) => x.id)])).toEqual([

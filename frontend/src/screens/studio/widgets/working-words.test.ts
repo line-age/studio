@@ -5,6 +5,7 @@ import {
   readingWords,
   shownYet,
   thinkingWords,
+  workingLine,
 } from "./working-words"
 
 describe("the working line's words", () => {
@@ -26,5 +27,47 @@ describe("the working line's words", () => {
   it("draws no step shorter than 400 ms", () => {
     expect(shownYet(399)).toBe(false)
     expect(shownYet(400)).toBe(true)
+  })
+})
+
+describe("the working line for the Agent's steps", () => {
+  const thinking = {
+    text: "Reading the data",
+    done: false,
+    phase: "thinking" as const,
+  }
+
+  it("thinks, then says Still thinking from eight seconds", () => {
+    expect(workingLine([thinking], 0).words).toBe("Thinking")
+    expect(workingLine([thinking], 8000).words).toBe("Still thinking")
+    expect(workingLine([], 0).words).toBe("Thinking")
+  })
+
+  it("keeps one key while it thinks, so the clock runs on across its steps", () => {
+    const writing = {
+      text: "Writing the answer",
+      done: false,
+      phase: "thinking" as const,
+    }
+    expect(workingLine([thinking]).key).toBe(workingLine([writing]).key)
+  })
+
+  it("is quick while reading the result is under 400 ms", () => {
+    const reading = {
+      text: "Reading the result",
+      done: false,
+      phase: "reading" as const,
+    }
+    expect(workingLine([reading], 399)).toMatchObject({ quick: true })
+    expect(workingLine([reading], 400)).toMatchObject({
+      quick: false,
+      words: "Reading the result",
+    })
+  })
+
+  it("says any other step in its own words", () => {
+    expect(
+      workingLine([{ text: "Checking the answer", done: false }]).words
+    ).toBe("Checking the answer")
   })
 })

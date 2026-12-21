@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import { useShallow } from "zustand/react/shallow"
 
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
@@ -8,6 +9,7 @@ import {
   type ListedSection,
 } from "@/data/derive"
 
+import { filterState, filtersInForce } from "../filters"
 import { useRegions } from "../left-panel-context"
 import { useCriteria, useStudioData } from "../studio-data"
 import { ALL_SECTIONS, useStudio } from "../studio-store"
@@ -15,7 +17,6 @@ import { useWords } from "../words-context"
 import { FactMenu } from "./fact-menu"
 import { FilterCard } from "./filter-card"
 import {
-  factNarrows,
   filterFacts,
   newRow,
   valueOptions,
@@ -23,6 +24,7 @@ import {
 } from "./filter-facts"
 import { FilterGroup } from "./filter-group"
 import { FilterLine } from "./filter-row"
+import { SetFilterLine } from "./set-filter-line"
 import { useShownSections } from "./use-shown-sections"
 
 /*
@@ -42,6 +44,9 @@ export function FilterBuilder() {
   const chosen = useStudio((s) => s.chosen)
   const choose = useStudio((s) => s.choose)
   const { show } = useRegions()
+  const state = useStudio(useShallow(filterState))
+  const setScope = useStudio((s) => s.setScope)
+  const takeOff = useStudio((s) => s.takeOff)
 
   // Every section the left list chose, once each: what the rows narrow.
   const inSet = useMemo(() => {
@@ -50,11 +55,10 @@ export function FilterBuilder() {
       for (const section of row.sections) seen.set(section.id, section)
     return [...seen.values()]
   }, [scoped])
-  const facts = useMemo(() => filterFacts(w), [w])
-  const offered = useMemo(
-    () => facts.filter((f) => factNarrows(f, inSet, criteria)),
-    [facts, inSet, criteria]
-  )
+  // Every fact a section has is offered, whatever the sections in view hold
+  // (the owner, 2026-12-14): a filter is how a person asks, and one that
+  // leaves every section, or none, says so in its count.
+  const offered = useMemo(() => filterFacts(w), [w])
   const tracers = useMemo(() => {
     const names = new Map<string, string>()
     for (const s of inSet)
@@ -82,7 +86,7 @@ export function FilterBuilder() {
     return valueOptions(r.fact, inSet, passing, criteria, labelOf(r.fact))
   }
   const factOfRow = (r: FilterRow): FilterFact =>
-    facts.find((f) => f.key === r.fact) ?? {
+    offered.find((f) => f.key === r.fact) ?? {
       key: r.fact,
       label: r.fact,
       type: "text",
@@ -98,6 +102,38 @@ export function FilterBuilder() {
   const plain = rows.filter((r) => !r.inAnyGroup)
   const group = rows.filter((r) => r.inAnyGroup)
   const leftChoice = chosen.kind !== "all"
+  // Filters set outside the rows (by the chat, or a link): each shown as its
+  // chip reads, so none narrows the table out of sight.
+  const editions = new Map(network.editions.map((e) => [e.id, e.label]))
+  const words = {
+    editionLabel: (id: string) => editions.get(id) ?? id,
+    tracerName: (id: string) => tracers.get(id) ?? id,
+    pipelineName: labelOf("pipeline"),
+  }
+  const set = [
+    ...(state.scope === "all"
+      ? []
+      : [
+          {
+            key: "scope",
+            ...(state.scope === "unplaced"
+              ? {
+                  label: "Unplaced",
+                  hint: `Only sections in no ${w.line}.`,
+                }
+              : {
+                  label: `In a ${w.line}`,
+                  hint: `Only sections in a ${w.line}.`,
+                }),
+            off: () => setScope("all"),
+          },
+        ]),
+    ...filtersInForce(state).map((filter) => ({
+      key: filter.key,
+      ...filter.chip(state, words),
+      off: () => takeOff(filter.key),
+    })),
+  ]
   const line = (r: FilterRow, lead: string) => (
     <FilterLine
       key={rows.indexOf(r)}
@@ -111,7 +147,7 @@ export function FilterBuilder() {
       onRemove={() => remove(r)}
     />
   )
-  const anyFilter = leftChoice || rows.length > 0
+  const anyFilter = leftChoice || set.length > 0 || rows.length > 0
 
   return (
     <FilterCard
@@ -121,6 +157,7 @@ export function FilterBuilder() {
         anyFilter
           ? () => {
               choose(ALL_SECTIONS)
+              setScope("all")
               useStudio.getState().clearFilters()
             }
           : undefined
@@ -137,6 +174,18 @@ export function FilterBuilder() {
               </Button>
             }
           />
+          {!state.needsDecisionOnly && (
+            // The claims waiting for a person, one table row each (plan
+            // 2026-12-18-001, R8a).
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => useStudio.setState({ needsDecisionOnly: true })}
+            >
+              <Icon name="check" />
+              Waiting for review
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="xs"
@@ -162,7 +211,18 @@ export function FilterBuilder() {
           onRemove={() => choose(ALL_SECTIONS)}
         />
       )}
-      {plain.map((r, i) => line(r, i === 0 && !leftChoice ? "Where" : "And"))}
+      {set.map((f, i) => (
+        <SetFilterLine
+          key={f.key}
+          lead={i === 0 && !leftChoice ? "Where" : "And"}
+          label={f.label}
+          hint={f.hint}
+          onRemove={f.off}
+        />
+      ))}
+      {plain.map((r, i) =>
+        line(r, i === 0 && !leftChoice && set.length === 0 ? "Where" : "And")
+      )}
       {group.length > 0 && (
         // Only the Agent makes one (its filter's `any_group`); a person
         // has "is any of" within a fact, and no button for a group across

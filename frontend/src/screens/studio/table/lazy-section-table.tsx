@@ -1,10 +1,9 @@
 import { use, type ComponentProps } from "react"
 
-import type { SectionTable } from "./section-table"
+import type { StudioTable } from "./studio-table"
 import { loadSectionTable, loadedSectionTable } from "./table-code"
 
-export function LazySectionTable(props: ComponentProps<typeof SectionTable>) {
-  const { SectionTable: Table } =
-    loadedSectionTable() ?? use(loadSectionTable())
+export function LazySectionTable(props: ComponentProps<typeof StudioTable>) {
+  const { StudioTable: Table } = loadedSectionTable() ?? use(loadSectionTable())
   return <Table {...props} />
 }

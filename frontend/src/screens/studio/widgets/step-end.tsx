@@ -14,6 +14,18 @@ const WORD: Record<StepEnding, string | null> = {
 }
 
 /**
+ * The icon an ending draws whatever the tool: a cross for stopped and failed
+ * (red when failed), a dash for what the Agent does not do.
+ */
+const ICON: Record<StepEnding, IconName | null> = {
+  done: null,
+  nothing: null,
+  stopped: "close",
+  failed: "close",
+  cannot: "minus",
+}
+
+/**
  * The line a step leaves when it ends: the tool's icon, what happened in one
  * sentence, and one thing to press. Done takes the tool's own word (Undo,
  * Show, Select); Nothing found offers Widen and says what was searched, so
@@ -41,7 +53,8 @@ export function StepEnd({
   return (
     <DoneLine
       sentence={sentence}
-      icon={ending === "failed" || ending === "cannot" ? "ask" : icon}
+      icon={ICON[ending] ?? icon}
+      failed={ending === "failed"}
       word={
         word && onPress ? (
           <DoneAction onClick={onPress}>{word}</DoneAction>

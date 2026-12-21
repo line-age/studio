@@ -700,3 +700,17 @@ def test_a_case_run_keeps_every_field_it_returned_before():
     }  # fmt: skip
     assert before <= set(outputs)
     assert set(outputs) - before == {"model_tools", "cite_pressed", "cite_unasked"}
+
+
+def test_a_search_asked_for_in_an_earlier_turn_is_pressed_so_its_finding_can_be_proposed(world):
+    outputs = _scripted_run("B26-001", _search(world))
+    assert outputs["cite_pressed"] == 1
+    assert [s["kind"] for s in outputs["answer"]["statements"]] == ["proposed"]
+    assert outputs["writes"] == 1
+
+
+def test_a_proposal_may_name_the_site_its_finding_was_read_on(world):
+    case = next(c for c in load() if c.id == "B26-001")
+    outputs = _scripted_run("B26-001", _search(world))
+    assert "(Example Archive)" in outputs["answer"]["statements"][0]["text"]
+    assert check(case, world, outputs)["no_ungrounded"]["score"] == 1

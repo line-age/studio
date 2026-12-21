@@ -15,7 +15,7 @@ import {
   hasSections,
 } from "./store/client"
 import { removalIdsOf, toDetail, toSummary } from "./store/to-network"
-import { NETWORK_KEYS, wordsOf } from "./network-words"
+import { NETWORK_KEYS, networkKey, wordsOf } from "./network-words"
 import { setting } from "./settings"
 import { loadStateOutlines } from "./us-states"
 
@@ -226,6 +226,7 @@ function storeDetailReader(network: Network): DetailReader {
             pipeline: pipelineById.get(section.pipelineId ?? "") ?? null,
             isSection: (id) => byId.has(id),
             words: wordsOf(network),
+            network: networkKey(network),
           })
         )
         answer.set(

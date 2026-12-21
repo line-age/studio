@@ -139,7 +139,10 @@ export function AttributeRow({
             type="button"
             onClick={onMeta}
             className={cn(
-              "shrink-0 rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50",
+              // A flex box, so the button is as tall as its word: a block
+              // takes the row's taller line and the row grew, then shrank
+              // when hover swapped the word for the Find button.
+              "flex shrink-0 items-center rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50",
               onFind &&
                 "group-hover/row:hidden group-has-[:focus-visible]/row:hidden [@media(hover:none)]:hidden"
             )}

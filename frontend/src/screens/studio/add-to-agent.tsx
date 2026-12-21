@@ -1,9 +1,9 @@
 import type { KeyboardEvent } from "react"
 
-import type { AgentRef } from "@/data/question"
+import { sectionsOn, type AgentRef } from "@/data/question"
 
 import { useRegions } from "./left-panel-context"
-import { useSelectionGroups } from "./studio-data"
+import { useSelectionGroups, useStudioData } from "./studio-data"
 import { useStudio, type AgentAttachment } from "./studio-store"
 
 /** What is selected now, as attachments: one per pipeline touched. */
@@ -18,6 +18,14 @@ export function useSelectionAttachments(): AgentAttachment[] {
         ? "all"
         : group.sections.map((s) => s.id),
   }))
+}
+
+/** How many sections the question being written carries. */
+export function useQuestionSectionCount(): number {
+  const { everySection } = useStudioData()
+  const attachments = useStudio((s) => s.agentAttachments)
+  const size = new Map(everySection.map((r) => [r.id, r.sections.length]))
+  return sectionsOn(attachments, (id) => size.get(id) ?? 0)
 }
 
 /**

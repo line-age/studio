@@ -21,7 +21,9 @@ export const COLUMN_MAX = 480
  * chevron that opens the column's menu. The name column is tinted (Key=yes);
  * a sorted column shows its sort arrow in blue in the chevron's place. Its
  * right edge drags (or takes the arrow keys) to make the column wider or
- * narrower; a name cut short shows whole on pointing or focus.
+ * narrower; a name cut short shows whole on pointing or focus. Without
+ * `onSort` it only shows (a widget's table, Figma `119:22`): no chevron, no
+ * menu, nothing to press.
  */
 export function HeadCell({
   label,
@@ -38,17 +40,17 @@ export function HeadCell({
   label: string
   /** Text, or a number or year: the badge. */
   type: "text" | "number"
-  /** Width in pixels. */
-  width: number
+  /** Width in pixels; absent, the table lays the column out. */
+  width?: number
   /** The name column, tinted. */
   name?: boolean
   /** Which way the table sorts by this column, if it does. */
   sorted?: false | "asc" | "desc"
-  /** Sorts by this column; `desc` is Z to A. */
-  onSort: (desc: boolean) => void
+  /** Sorts by this column; `desc` is Z to A. Absent, the head only shows. */
+  onSort?: (desc: boolean) => void
   /** Hides the column; absent for one that cannot be hidden. */
   onHide?: () => void
-  /** A new width from the edge; absent, the column keeps its width. */
+  /** A new width from the edge (needs `width`); absent, the column keeps its width. */
   onResize?: (width: number) => void
   /** Back to the column's own width (a double click, or Home on the edge). */
   onResetWidth?: () => void
@@ -76,47 +78,57 @@ export function HeadCell({
         name ? "bg-primary-subtle" : "bg-band"
       )}
     >
-      <Tooltip open={whole} onOpenChange={(open) => setWhole(open && cut())}>
-        <ColumnMenu
-          onSort={onSort}
-          onHide={onHide}
-          trigger={
-            <TooltipTrigger
-              render={
-                <button
-                  type="button"
-                  // The row's border is the cell's, so the button is a pixel short of it.
-                  className="flex h-[calc(var(--spacing-table-head)-1px)] w-full items-center gap-1.5 px-2 outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
-                />
-              }
-            >
-              <TypeBadge type={type} />
-              <span
-                ref={nameRef}
-                className="min-w-0 flex-1 truncate text-left type-body-strong text-strong-foreground"
+      {onSort ? null : (
+        <div className="flex h-[calc(var(--spacing-table-head)-1px)] items-center gap-1.5 px-2">
+          <TypeBadge type={type} />
+          <span className="min-w-0 flex-1 truncate type-body-strong text-strong-foreground">
+            {label}
+          </span>
+        </div>
+      )}
+      {onSort ? (
+        <Tooltip open={whole} onOpenChange={(open) => setWhole(open && cut())}>
+          <ColumnMenu
+            onSort={onSort}
+            onHide={onHide}
+            trigger={
+              <TooltipTrigger
+                render={
+                  <button
+                    type="button"
+                    // The row's border is the cell's, so the button is a pixel short of it.
+                    className="flex h-[calc(var(--spacing-table-head)-1px)] w-full items-center gap-1.5 px-2 outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                  />
+                }
               >
-                {label}
-              </span>
-              {sorted ? (
-                <Icon
-                  name={sorted === "asc" ? "sort-asc" : "sort-desc"}
-                  className="size-3.5 text-primary"
-                />
-              ) : (
-                <Icon
-                  name="chevron-down"
-                  className="size-3.5 text-strong-foreground"
-                />
-              )}
-            </TooltipTrigger>
-          }
-        />
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
+                <TypeBadge type={type} />
+                <span
+                  ref={nameRef}
+                  className="min-w-0 flex-1 truncate text-left type-body-strong text-strong-foreground"
+                >
+                  {label}
+                </span>
+                {sorted ? (
+                  <Icon
+                    name={sorted === "asc" ? "sort-asc" : "sort-desc"}
+                    className="size-3.5 text-primary"
+                  />
+                ) : (
+                  <Icon
+                    name="chevron-down"
+                    className="size-3.5 text-strong-foreground"
+                  />
+                )}
+              </TooltipTrigger>
+            }
+          />
+          <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+      ) : null}
       {onResize && (
         <ResizeHandle
           label={`${label} column width`}
-          size={width}
+          size={width ?? COLUMN_MIN}
           min={COLUMN_MIN}
           max={COLUMN_MAX}
           onResize={onResize}

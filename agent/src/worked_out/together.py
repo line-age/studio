@@ -15,6 +15,7 @@ from collections.abc import Callable
 from src.answer.render import feature_name, one_full_stop, value_words
 from src.answer.schemas import WorkedOut
 from src.clients.store_client import objects_in
+from src.clients.value_rules import READ_FROM_PIPELINE, stated_facts
 from src.json_types import Json
 from src.worked_out import geometry, places, states
 from src.worked_out.context import (
@@ -29,24 +30,25 @@ from src.worked_out.context import (
     route_lines,
 )
 
-ATTRIBUTES = ("name", "owner", "operator", "diameter")
+
+def _stated(sections: list["Section"]) -> tuple[str, ...]:
+    return stated_facts(sections[0].feature.get("network") if sections else None)
 
 
 class Section:
     """One section with the traces merged into it, whose claims count as its own."""
 
-    def __init__(self, feature: Json, merged: list[Json]) -> None:
+    def __init__(self, feature: Json, merged: list[Json], pipeline: Json | None = None) -> None:
         self.feature, self.own = feature, [feature, *merged]
         self.id, self.name = feature["id"], feature_name(feature)
         self.lines = route_lines(feature)
+        self.pipeline = pipeline
 
     def accepted(self, attribute: str) -> list[Json]:
-        return [
-            c
-            for f in self.own
-            for c in objects_in(f, "claims")
-            if c["attribute_key"] == attribute and c["status"] == "accepted"
-        ]
+        own = _accepted_in(self.own, attribute)
+        if own or attribute not in READ_FROM_PIPELINE or self.pipeline is None:
+            return own
+        return _accepted_in([self.pipeline], attribute)
 
     def proposed(self, attribute: str) -> bool:
         """A value waits for a decision, and none is accepted."""
@@ -71,6 +73,15 @@ class Section:
             and link["status"] == status
             and link["from_feature_id"] == self.id
         ]
+
+
+def _accepted_in(features: list[Json], attribute: str) -> list[Json]:
+    return [
+        c
+        for f in features
+        for c in objects_in(f, "claims")
+        if c["attribute_key"] == attribute and c["status"] == "accepted"
+    ]
 
 
 def _names(sections: list[Section]) -> str:
@@ -389,7 +400,7 @@ def other_attributes(sections: list[Section]) -> list[str]:
         for c in objects_in(f, "claims")
         if c["status"] in ("accepted", "candidate")
     }
-    return sorted(held - set(ATTRIBUTES) - NOT_SUMMARISED)
+    return sorted(held - set(_stated(sections)) - NOT_SUMMARISED)
 
 
 def says(text: str) -> str:
@@ -420,7 +431,7 @@ def together_facts(
     made: list[tuple[str, tuple[str, list[str]] | None]] = [
         *(
             (a, (_with_proposals(found[0], sections, a), found[1]))
-            for a in (*ATTRIBUTES, *other_attributes(sections))
+            for a in (*_stated(sections), *other_attributes(sections))
             for found in [_attribute(sections, a)]
         ),
         ("first_map", _first_map(sections)),

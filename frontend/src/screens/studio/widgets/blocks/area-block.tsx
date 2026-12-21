@@ -3,28 +3,50 @@ import { useState } from "react"
 import type { BlockOf } from "@/data/agent/widget-spec"
 import { cn } from "@/lib/utils"
 
+import { across, AREA_WIDTH, labelled } from "../area-axis"
+import { ChartLegend } from "../chart-legend"
+import { ChartTooltip } from "../chart-tooltip"
+import { amount, NOTHING_TO_SHOW } from "../chart-words"
 import { SERIES_BG, seriesVar } from "../series-colour"
+import { useWidth } from "../use-width"
 
-/** The drawing's own units; the SVG stretches to the block's width. */
-const W = 300
+/** The drawing's height in its own units; its width is the block's, measured. */
 const H = 120
-
+/** The horizontal grid lines, as shares of the tallest stack: no axis lines. */
+const GRID = [1 / 3, 2 / 3]
 /**
- * Change over time (Figma `118:123`): one point per edition or year, one to
- * three series stacked, never drawn over each other; Unknown is the top band
- * in its orange, so the top edge is the whole. Pointing shows a line at the
- * nearest edition and what each series holds there. Drawn in plain SVG; the
- * head's Table switch reads the same numbers to a screen reader.
+ * Change over time (Figma `118:123`, shadcn's Area Chart, stacked): one point
+ * per edition or year, at its real year; one to three series stacked, never
+ * drawn over each other; Unknown is the top band in its orange, so the top
+ * edge is the whole. Grid lines only, the years small and muted. Pointing
+ * shows a line at the nearest edition, its points and the stock tooltip, and
+ * lights that edition's sections on the map; a click picks the edition. Each
+ * edition is also a button, for the keyboard. The head's Table switch reads
+ * the same numbers.
  */
-export function AreaBlock({ block }: { block: BlockOf<"area"> }) {
+export function AreaBlock({
+  block,
+  onPick,
+  onPoint,
+}: {
+  block: BlockOf<"area">
+  /** An edition clicked, by its `at`. */
+  onPick?: (at: string) => void
+  /** An edition pointed at, by its `at`; null when left. */
+  onPoint?: (keys: string[] | null) => void
+}) {
   const [pointed, setPointed] = useState<number | null>(null)
+  // Drawn at the chat's width: a wider chat draws a wider chart, never a
+  // stretched one, and has room for more years under it.
+  const [measure, measured] = useWidth<HTMLDivElement>()
+  const W = measured || AREA_WIDTH
   const { points, series } = block
+  const xs = across(points)
   const totals = points.map((p) =>
     series.reduce((sum, s) => sum + (p.values[s.key] ?? 0), 0)
   )
   const most = Math.max(1, ...totals)
-  const x = (i: number) =>
-    points.length < 2 ? W / 2 : (i / (points.length - 1)) * W
+  const x = (i: number) => xs[i] * W
   const y = (v: number) => H - (v / most) * H
   // Each series' band: from the sum below it to the sum with it.
   const bands = series.map((s, k) => {
@@ -36,31 +58,52 @@ export function AreaBlock({ block }: { block: BlockOf<"area"> }) {
     const lower = below.map((v, i) => `${x(i)},${y(v)}`).reverse()
     return {
       s,
+      top,
       area: `M${[...upper, ...lower].join("L")}Z`,
       edge: `M${upper.join("L")}`,
     }
   })
-  const point = pointed === null ? null : points[pointed]
+  const said = labelled(xs, W)
+  const point = (i: number | null) => {
+    setPointed(i)
+    onPoint?.(i === null ? null : [points[i].at])
+  }
+  const nearest = (share: number) =>
+    xs.reduce(
+      (best, at, i) =>
+        Math.abs(at - share) < Math.abs(xs[best] - share) ? i : best,
+      0
+    )
+  const shown = pointed === null ? null : points[pointed]
+  // What a point is: an edition unless the tool says ("year").
+  const pointWord = block.point ?? "edition"
+  if (points.length === 0) {
+    return (
+      <p className="px-2.5 type-label text-muted-foreground">
+        {NOTHING_TO_SHOW}
+      </p>
+    )
+  }
   return (
-    <div className="flex flex-col gap-1.5 px-2.5">
+    <div className="flex flex-col gap-2 px-2.5">
       <div
-        className="relative h-36"
-        role="img"
-        aria-label={`${series.map((s) => s.label).join(" and ")} in ${block.unit}, from ${points[0]?.at ?? ""} to ${points.at(-1)?.at ?? ""}`}
+        ref={measure}
+        className="relative h-36 cursor-pointer @md/widget:h-44"
         onMouseMove={(e) => {
           const box = e.currentTarget.getBoundingClientRect()
-          const at = (e.clientX - box.left) / Math.max(1, box.width)
-          setPointed(Math.round(at * Math.max(0, points.length - 1)))
+          const at = nearest((e.clientX - box.left) / Math.max(1, box.width))
+          if (at !== pointed) point(at)
         }}
-        onMouseLeave={() => setPointed(null)}
+        onMouseLeave={() => point(null)}
       >
         <svg
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
-          aria-hidden
+          role="img"
+          aria-label={`${series.map((s) => s.label).join(" and ")} in ${block.unit}, from ${points[0]?.at ?? ""} to ${points.at(-1)?.at ?? ""}`}
           className="size-full overflow-visible"
         >
-          {[0.5, 1].map((f) => (
+          {GRID.map((f) => (
             <line
               key={f}
               x1={0}
@@ -73,7 +116,7 @@ export function AreaBlock({ block }: { block: BlockOf<"area"> }) {
           ))}
           {bands.map(({ s, area, edge }) => (
             <g key={s.key}>
-              <path d={area} fill={seriesVar(s.colour)} fillOpacity={0.35} />
+              <path d={area} fill={seriesVar(s.colour)} fillOpacity={0.25} />
               <path
                 d={edge}
                 fill="none"
@@ -89,74 +132,97 @@ export function AreaBlock({ block }: { block: BlockOf<"area"> }) {
               x2={x(pointed)}
               y1={0}
               y2={H}
-              className="stroke-muted-foreground"
+              className="stroke-border"
               vectorEffect="non-scaling-stroke"
             />
           ) : null}
         </svg>
-        {point && pointed !== null ? (
-          <div
-            className={cn(
-              "pointer-events-none absolute top-0 flex animate-widget-fade flex-col gap-0.5 rounded-md border border-border bg-background px-2 py-1 shadow-popover",
-              pointed > (points.length - 1) / 2
-                ? "-ml-2 -translate-x-full"
-                : "ml-2"
-            )}
-            style={{ left: `${(x(pointed) / W) * 100}%` }}
-          >
-            <span className="type-micro text-strong-foreground">
-              {point.at} edition, {block.unit}
-            </span>
-            {series.map((s) => (
+        {/* The points on each band's edge at the edition pointed at. */}
+        {pointed !== null
+          ? bands.map(({ s, top }) => (
               <span
                 key={s.key}
-                className="flex items-center gap-1.5 type-micro text-muted-foreground"
-              >
-                <span
-                  className={cn("size-2 rounded-sm", SERIES_BG[s.colour])}
-                />
-                {s.label}
-                <span className="ml-auto pl-2 text-foreground tabular-nums">
-                  {(point.values[s.key] ?? 0).toLocaleString("en-GB")}
-                </span>
-              </span>
-            ))}
-          </div>
+                aria-hidden
+                className={cn(
+                  "pointer-events-none absolute size-1.5 -translate-1/2 rounded-full",
+                  SERIES_BG[s.colour]
+                )}
+                style={{
+                  left: `${xs[pointed] * 100}%`,
+                  top: `${(y(top[pointed]) / H) * 100}%`,
+                }}
+              />
+            ))
+          : null}
+        {/* Each edition as a button, its column the width between its neighbours. */}
+        {points.map((p, i) => {
+          const from = i === 0 ? 0 : (xs[i - 1] + xs[i]) / 2
+          const to = i === points.length - 1 ? 1 : (xs[i] + xs[i + 1]) / 2
+          return (
+            <button
+              key={p.at}
+              type="button"
+              aria-label={`${p.at} ${pointWord}: ${series
+                .map((s) => `${s.label} ${amount(p.values[s.key] ?? 0)}`)
+                .join(", ")} ${block.unit}`}
+              onClick={() => onPick?.(p.at)}
+              onFocus={() => point(i)}
+              onBlur={() => point(null)}
+              className="absolute inset-y-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              style={{ left: `${from * 100}%`, width: `${(to - from) * 100}%` }}
+            />
+          )
+        })}
+        {shown && pointed !== null ? (
+          <ChartTooltip
+            className={cn(
+              "top-0",
+              xs[pointed] > 0.5 ? "-ml-2 -translate-x-full" : "ml-2"
+            )}
+            title={`${shown.at} ${pointWord}, ${block.unit}`}
+            rows={series.map((s) => ({
+              key: s.key,
+              swatch: SERIES_BG[s.colour],
+              label: s.label,
+              value: amount(shown.values[s.key] ?? 0),
+            }))}
+          />
         ) : null}
       </div>
-      <div className="relative h-4 type-micro text-muted-foreground tabular-nums">
-        {points.map((p, i) => (
-          <span
-            key={p.at}
-            className={cn(
-              "absolute",
-              i === 0
-                ? "left-0"
-                : i === points.length - 1
-                  ? "right-0"
-                  : "-translate-x-1/2"
-            )}
-            style={
-              i === 0 || i === points.length - 1
-                ? undefined
-                : { left: `${(x(i) / W) * 100}%` }
-            }
-          >
-            {p.at}
-          </span>
-        ))}
-      </div>
-      <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1">
-        {series.map((s) => (
-          <li key={s.key} className="flex items-center gap-1.5 type-label">
+      <div
+        aria-hidden
+        className="relative -mt-1 h-4 type-micro text-muted-foreground tabular-nums"
+      >
+        {points.map((p, i) =>
+          said.has(i) ? (
             <span
-              aria-hidden
-              className={cn("size-2 rounded-sm", SERIES_BG[s.colour])}
-            />
-            {s.label}
-          </li>
-        ))}
-      </ul>
+              key={p.at}
+              className={cn(
+                "absolute",
+                i === pointed && "text-strong-foreground",
+                points.length < 2
+                  ? "-translate-x-1/2"
+                  : xs[i] === 0
+                    ? ""
+                    : xs[i] === 1
+                      ? "-translate-x-full"
+                      : "-translate-x-1/2"
+              )}
+              style={{ left: `${xs[i] * 100}%` }}
+            >
+              {p.at}
+            </span>
+          ) : null
+        )}
+      </div>
+      <ChartLegend
+        entries={series.map((s) => ({
+          key: s.key,
+          swatch: SERIES_BG[s.colour],
+          label: s.label,
+          unknown: s.colour === "unknown",
+        }))}
+      />
     </div>
   )
 }

@@ -34,6 +34,7 @@ import { Input } from "@/components/ui/input"
 import { isPlaced, type PipelineSummary } from "@/data/derive"
 
 import { usePipelineStyles } from "../map/pipeline-style"
+import { usePipelineChatColours } from "../use-chat-colouring"
 import { openFromKeyboard, useAskAgent } from "../add-to-agent"
 import { useRegions } from "../left-panel-context"
 import { useStudioData } from "../studio-data"
@@ -113,11 +114,17 @@ export function NetworkList() {
       event.preventDefault()
       show("list")
       setSearching(true)
-      requestAnimationFrame(() => searchRef.current?.focus())
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [show])
+
+  // The cursor goes in the search box once it is drawn, however it opened:
+  // in the commit that draws it, never a frame later, which a key or a click
+  // right after could beat.
+  useEffect(() => {
+    if (searching) searchRef.current?.focus()
+  }, [searching])
 
   const unplaced = useMemo(
     () => network.sections.filter((s) => !isPlaced(s)).length,
@@ -155,8 +162,7 @@ export function NetworkList() {
           onClick={() => {
             const next = !searching
             setSearching(next)
-            if (next) requestAnimationFrame(() => searchRef.current?.focus())
-            else setQuery("")
+            if (!next) setQuery("")
           }}
         >
           <Icon name="search" className="size-4" />
@@ -262,6 +268,8 @@ function PipelineListRow({
   const askAgent = useAskAgent()
   const { show } = useRegions()
   const styles = usePipelineStyles()
+  // The chat's colour wins over the pipeline's own while it is on (KTD9).
+  const chatColours = usePipelineChatColours()
   const ids = row.sections.map((s) => s.id)
   // A pipeline no source names says so, with its code beside it: two such
   // rows never look the same.
@@ -313,7 +321,7 @@ function PipelineListRow({
           count={ids.length}
           current={current}
           hidden={hidden}
-          colour={styles[row.id]?.color}
+          colour={chatColours.get(row.id) ?? styles[row.id]?.color}
           onClick={() => {
             choose({ kind: "pipeline", id: row.id })
             setClicked({ kind: "pipeline", id: row.id })

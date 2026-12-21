@@ -213,3 +213,52 @@ describe("the left list", () => {
     expect(useStudio.getState().pointedIds).toBeNull()
   })
 })
+
+describe("a pipeline's circle while the chat colours the map", () => {
+  // The circle is drawn, not named: its colour is all a person sees of it.
+  const circle = (
+    list: Awaited<ReturnType<typeof renderScreen>>,
+    name: string
+  ) =>
+    list
+      .getByRole("button", { name })
+      .querySelector(
+        "span[aria-hidden='true'].rounded-full"
+      ) as HTMLElement | null
+
+  const red = (ids: string[]) =>
+    act(() =>
+      useStudio.setState({
+        chatColour: {
+          kind: "set",
+          sectionIds: new Set(ids),
+          label: "North line",
+          colour: "red",
+          fade: false,
+        },
+      })
+    )
+
+  it("takes the chat's colour for a pipeline coloured whole, and gives it back on Undo", async () => {
+    const list = await renderScreen()
+    const north = "North line, 2 sections"
+    expect(circle(list, north)?.style.backgroundColor).toBe("")
+    red(["s-1", "s-2"])
+    expect(circle(list, north)?.style.backgroundColor).toBe(
+      "var(--state-rejected)"
+    )
+    expect(circle(list, "South line, 2 sections")?.style.backgroundColor).toBe(
+      ""
+    )
+    act(() => useStudio.setState({ chatColour: null }))
+    expect(circle(list, north)?.style.backgroundColor).toBe("")
+  })
+
+  it("keeps its own colour when the chat coloured only part of it", async () => {
+    const list = await renderScreen()
+    red(["s-1"])
+    expect(circle(list, "North line, 2 sections")?.style.backgroundColor).toBe(
+      ""
+    )
+  })
+})

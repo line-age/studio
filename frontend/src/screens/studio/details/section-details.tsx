@@ -37,6 +37,7 @@ import { PipelineFactRow } from "./pipeline-fact-row"
 import { usePlace } from "./pipeline-pick"
 import { GroupHead } from "./group-head"
 import { PanelName } from "./panel-name"
+import { ProposalDecide } from "./proposal-decide"
 
 /** "2 claims", "1 claim". */
 const claimsWords = (n: number) => (n === 1 ? "1 claim" : `${n} claims`)
@@ -124,7 +125,7 @@ export function SectionDetails({ section }: { section: Section }) {
           key={attribute}
           label={attribute}
           initial={editStart(attribute, shown)}
-          kind={factEditKind(attribute, w, usedValues(network, attribute))}
+          kind={factEditKind(attribute, usedValues(network, attribute))}
           errorOf={(text) => typedError(attribute, text)}
           onSave={(text) => save(attribute, text)}
           onCancel={() => setEditing(null)}
@@ -134,7 +135,9 @@ export function SectionDetails({ section }: { section: Section }) {
     const n = citedCount(claim?.citations)
     const proposals = value?.proposals ?? 0
     const meta = open
-      ? `Hide · ${claimsWords(entries.length)}`
+      ? entries.length > 0
+        ? `Hide · ${claimsWords(entries.length)}`
+        : "Hide"
       : shown === null
         ? proposals > 0
           ? `${proposals} proposed`
@@ -174,6 +177,17 @@ export function SectionDetails({ section }: { section: Section }) {
           <ClaimsBlock
             label={attribute}
             entries={entries}
+            decide={(entry, index) =>
+              entry.inheritedFrom ? null : (
+                <ProposalDecide
+                  owner="section"
+                  ownerId={section.id}
+                  attribute={attribute}
+                  entry={entry}
+                  index={index}
+                />
+              )
+            }
             empty={
               status === "loading"
                 ? "Reading the sources"

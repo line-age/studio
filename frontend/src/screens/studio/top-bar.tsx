@@ -129,8 +129,11 @@ export function TopBar({
   networks,
   agent,
   help,
+  loading = false,
 }: {
   networkName?: string
+  /** The network is being read: the mark moves until it is. */
+  loading?: boolean
   /** The network select. Without it the bar names no network. */
   networks?: NetworkChoice
   /** The Agent button. Without it, while the screen loads, none shows. */
@@ -149,7 +152,7 @@ export function TopBar({
       <h1 className="sr-only">
         Lineage Studio{networkName ? `: ${networkName}` : ""}
       </h1>
-      <AppMarkTile />
+      <AppMarkTile state={loading ? "thinking" : "still"} />
       {agent && <AgentButton {...agent} />}
       {networks && (
         <>

@@ -127,3 +127,26 @@ def test_two_sections_also_get_their_length_in_all():
     assert _worked_out_problems("statement", text, refs, world)[0] == []
     assert _worked_out_problems("statement", text.replace("122", "222"), refs, world)[0] != []
     assert together.total_length(pair[:1]) is None
+
+
+def test_its_sections_with_no_owner_of_their_own_have_the_pipelines(world):
+    said, _ = sections_of(world, "l01")
+    assert said["owner"] == "All 3 sections have the same owner: Example Pipe Line Co."
+
+
+def test_an_id_store_does_not_have_is_answered_with_the_pipelines_this_question_read(world):
+    store = FakeStore(world).client()
+    tools = {t.name: t for t in bound_tools(store)}
+    tools["read_feature"].func(world["codes"]["s06"])
+    said, artifact = tools["pipeline_sections"].func("x")
+
+    assert said.startswith("Store has no feature with the id x.")
+    assert world["codes"]["l01"] in said
+    assert artifact == {"not_found": "x"}
+
+
+def test_an_id_store_does_not_have_with_no_pipeline_read_says_how_to_find_one(world):
+    tools = {t.name: t for t in bound_tools(FakeStore(world).client())}
+    said, _ = tools["pipeline_sections"].func("none")
+
+    assert "find_pipelines" in said

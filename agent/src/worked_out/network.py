@@ -11,12 +11,12 @@ from dataclasses import dataclass
 
 from src.answer.render import feature_name
 from src.answer.schemas import WorkedOut
+from src.clients import screen_commands
 from src.clients.store_client import objects_in
-from src.clients.value_rules import RULES, RuleError, in_base_unit, read_typed
+from src.clients.value_rules import RULES, RuleError, in_base_unit, read_typed, stated_facts
 from src.json_types import Json
 from src.worked_out import facts, geometry, places, states
 
-LACKABLE = ("name", "owner", "operator", "diameter")
 # Near a town, unless the person says how far: this many km of the drawn line.
 NEAR_KM = 5.0
 # How many matching sections are named in the sentence; the rest are counted.
@@ -33,14 +33,15 @@ class Found:
         years = [int(p["time_start"][:4]) for p in props if p.get("time_start")]
         self.first = min(years) if years else None
         self.line_id = next((p["line_id"] for p in props if p.get("line_id")), None)
-        self.waiting = any(p.get("has_candidates") for p in props)
-        # Store's size, in inches; blank when two accepted sizes disagree.
-        self.sizes_disagree = any(p.get("diameter_conflict") for p in props)
-        self.diameters = {
-            f"{p['diameter']:g} {p['diameter_unit']}"
-            for p in props
-            if p.get("diameter") is not None and p.get("diameter_unit")
-        }
+        # A claim waiting for review, as Studio counts it (claimWaiting): a cited candidate
+        # with a value, per fact, from the summary. Without the summary only store's
+        # has_candidates is there, which also counts uncited ones.
+        summaries = [p["candidates"] for p in props if isinstance(p.get("candidates"), dict)]
+        self.waiting = (
+            any(n for counts in summaries for n in counts.values())
+            if summaries
+            else any(p.get("has_candidates") for p in props)
+        )
         self.end = next((p["end_status"] for p in props if p.get("end_status")), None)
         # Per attribute, its accepted claims and how many candidates wait: only where
         # store's list was asked for its summary, and serves it.
@@ -52,16 +53,6 @@ class Found:
             next((p["candidates"] for p in props if p.get("candidates")), None) or {}
         )
         self.lines = [line for r in rows for line in geometry.lines_of(r.get("geometry"))]
-        # Sizes that disagree: each accepted size, in inches, so the section is found by
-        # any of them, as store's own filter finds it.
-        if self.sizes_disagree:
-            self.diameters |= {
-                f"{size:g} in"
-                for c in self.accepted.get("diameter", [])
-                if c.get("value_num") is not None
-                and (size := in_base_unit("diameter", c["value_num"], c.get("value_unit")))
-                is not None
-            }
 
     @property
     def name(self) -> str:
@@ -70,6 +61,11 @@ class Found:
     @property
     def km(self) -> float:
         return geometry.length_m(self.lines) / 1_000
+
+    @property
+    def selects(self) -> list[str]:
+        """The sections a click on this one selects: itself."""
+        return [self.id]
 
     def stub(self) -> Json:
         """Enough of the section for an answer to name it and link to it."""
@@ -92,15 +88,13 @@ def state_named(words: str) -> str | None:
 @dataclass(frozen=True)
 class Rules:
     """What find_sections was asked for: each rule given narrows the sections, all
-    together. `state` and `diameter` are as store spells them (`state_named`,
-    `diameter_named`)."""
+    together. `state` is as store spells it (`state_named`)."""
 
     lacking: str | None = None
     first_shown: int | None = None
     state: str | None = None
     in_pipeline: bool | None = None
     proposal_waiting: bool | None = None
-    diameter: str | None = None
     end: str | None = None
     longer_than_km: float | None = None
     shorter_than_km: float | None = None
@@ -135,6 +129,11 @@ class Setting:
     comparison: str | None = None
     values: tuple[str, ...] = ()
     kept: str | None = None
+
+    def __post_init__(self) -> None:
+        # Only a filter of the catalogue (contract/screen-commands.json) is ever named.
+        if self.filter is not None:
+            screen_commands.a_filter(self.filter)
 
 
 @dataclass(frozen=True)
@@ -184,15 +183,9 @@ def parts(rules: Rules, lacking_ids: set[str] | None = None) -> list[Part]:
         )
     if rules.proposal_waiting:
         add(
-            "with a proposal waiting for a decision",
+            "with a claim waiting for review",
             lambda s: s.waiting,
             Setting("proposal_waiting"),
-        )
-    if rules.diameter:
-        add(
-            f"with a diameter of {rules.diameter}",
-            lambda s: rules.diameter in s.diameters,
-            Setting("diameter", value=rules.diameter),
         )
     if end := rules.end:
         add(
@@ -297,8 +290,6 @@ class Where:
             legacy = Setting("lacking", value=self.attribute)
         elif self.comparison == "is" and self.attribute == "owner":
             legacy = Setting("company", value=self.text)
-        elif self.comparison == "is" and self.num is not None:
-            legacy = Setting("diameter", value=f"{self.num:g} {self.unit}".strip())
         row = self._row()
         return Setting(
             legacy.filter if legacy else None,
@@ -333,6 +324,10 @@ class Where:
                 return Setting(None, kept="Studio has no filter for a value that is known.")
             case _:
                 return Setting(None, kept="Studio has no filter for sources that disagree.")
+
+
+def lackable(network_key: str | None) -> tuple[str, ...]:
+    return stated_facts(network_key)
 
 
 def attributes_for(network_key: str | None) -> list[str]:
@@ -424,8 +419,21 @@ def _where_test(rule: Where, lines: dict[str, dict[str, list[Json]]]) -> Test:
         # A status a map alone supports says the line was drawn, not what state it was in.
         return [s for s in facts.holding(key, claims_of(section, key, lines)) if not s.map_only]
 
+    def base(num: float, unit: str | None) -> float | None:
+        converted = in_base_unit(key, num, unit)
+        if converted is not None:
+            return converted
+        return num if unit == rule.unit else None
+
+    low = base(rule.num, rule.unit) if rule.num is not None else None
+    high = base(rule.num_to, rule.unit) if rule.num_to is not None else None
+
     def amounts(section: "Found") -> list[float]:
-        return [s.num for s in now(section) if s.num is not None and s.unit == rule.unit]
+        # Studio's rule (`numberOf` in facts.ts): while the sources disagree a quantity
+        # is compared by the number of the one that holds now, the one its row shows,
+        # as Studio's filter does.
+        found = (base(s.num, s.unit) for s in now(section) if s.num is not None)
+        return [n for n in found if n is not None]
 
     tests: dict[str, Test] = {
         "unknown": lambda s: not claims_of(s, key, lines),
@@ -438,11 +446,11 @@ def _where_test(rule: Where, lines: dict[str, dict[str, list[Json]]]) -> Test:
         "is_not": lambda s: (
             bool(now(s)) and not any(_same(v.value, rule.text or "") for v in now(s))
         ),
-        "at_least": lambda s: any(n >= (rule.num or 0) for n in amounts(s)),
-        "at_most": lambda s: any(n <= (rule.num or 0) for n in amounts(s)),
-        "between": lambda s: any((rule.num or 0) <= n <= (rule.num_to or 0) for n in amounts(s)),
+        "at_least": lambda s: any(n >= (low or 0) for n in amounts(s)),
+        "at_most": lambda s: any(n <= (low or 0) for n in amounts(s)),
+        "between": lambda s: any((low or 0) <= n <= (high or 0) for n in amounts(s)),
         "is": (
-            (lambda s: any(n == rule.num for n in amounts(s)))
+            (lambda s: any(n == low for n in amounts(s)))
             if rule.num is not None
             else (lambda s: any(_same(v.value, rule.text or "") for v in now(s)))
         ),
@@ -564,14 +572,6 @@ END_WORDS = {
 }
 
 
-def diameter_named(words: str) -> str | None:
-    """A diameter as store words it ("31 in"), from "31", "31 in", "31-inch", '31"'."""
-    import re
-
-    said = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*(?:-?\s*(?:in|inch|inches|\"))?\.?\s*", words)
-    return f"{float(said.group(1)):g} in" if said else None
-
-
 class Pipeline:
     """One pipeline, with how its sections are linked to it."""
 
@@ -591,6 +591,32 @@ class Pipeline:
 PIPELINE_LACKABLE = ("name", "owner", "operator")
 
 
+def pipelines_matching(
+    pipelines: list[Pipeline], lacking: str | None, proposed_only: bool | None
+) -> list[Pipeline]:
+    """The pipelines a rule finds: lacking a fact, only proposed, or every one."""
+    found = pipelines
+    if lacking:
+        found = [p for p in found if p.lacks(lacking)]
+    if proposed_only is not None:
+        found = [p for p in found if (p.confirmed == 0) == proposed_only]
+    return found
+
+
+def pipeline_rule_words(lacking: str | None, proposed_only: bool | None) -> list[str]:
+    """The rule a pipeline was found by, in words; none for every pipeline."""
+    words: list[str] = []
+    if lacking:
+        words.append(f"with no known {lacking}")
+    if proposed_only is not None:
+        words.append(
+            "only proposed, with no section decided yet"
+            if proposed_only
+            else "with at least one section decided"
+        )
+    return words
+
+
 def pipelines_fact(
     pipelines: list[Pipeline],
     lacking: str | None,
@@ -601,18 +627,8 @@ def pipelines_fact(
     """Pipelines that match a rule, counted and named; with no rule, how many there are.
     Only pipelines some section is linked to, or proposed for, can be found."""
     total = len(pipelines)
-    found = pipelines
-    words: list[str] = []
-    if lacking:
-        found = [p for p in found if p.lacks(lacking)]
-        words.append(f"with no known {lacking}")
-    if proposed_only is not None:
-        found = [p for p in found if (p.confirmed == 0) == proposed_only]
-        words.append(
-            "only proposed, with no section decided yet"
-            if proposed_only
-            else "with at least one section decided"
-        )
+    found = pipelines_matching(pipelines, lacking, proposed_only)
+    words = pipeline_rule_words(lacking, proposed_only)
     if not words:
         only = sum(1 for p in pipelines if p.confirmed == 0)
         text = f"The network has {total} pipelines, {only} of them only proposed."

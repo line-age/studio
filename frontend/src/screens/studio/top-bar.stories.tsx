@@ -147,3 +147,8 @@ export const AgentWaiting: Story = {
     ).toBeInTheDocument()
   },
 }
+
+/** While the network is read: the app mark moves until it is. */
+export const Loading: Story = {
+  args: { loading: true },
+}

@@ -1,13 +1,18 @@
+import { sizeRow } from "@/test/size-row"
 import { describe, expect, it } from "vitest"
 
 import { testNetwork } from "@/test/network"
 
 import {
   boundsOf,
-  clearing,
+  companiesNamed,
+  filtersRefused,
   fitBounds,
+  groupNamed,
+  matchCompanies,
   holds,
   landing,
+  namesOf,
   planFilters,
   planSelect,
   saySelect,
@@ -247,6 +252,29 @@ describe("saySelect", () => {
       "2 sections found are not in the data loaded here."
     )
   })
+
+  it("says a cut-off list when nothing was selected, found or hidden", () => {
+    const hidden = plan("replace", ["a"], ["z"], shown())
+    expect(
+      saySelect("replace", RULE, hidden, { scope: true, filters: [] }, true)
+    ).toEqual({
+      line: "Nothing selected: in Calder County. The 1 found is hidden by the switch.",
+      note: "The list was cut off, so the set may be incomplete.",
+    })
+    const none = plan("replace", [], ["z"])
+    expect(saySelect("replace", RULE, none, nothing, true)).toEqual({
+      line: "No sections found: in Calder County. The selection is kept.",
+      note: "The list was cut off, so the set may be incomplete.",
+    })
+  })
+
+  it("says what the screen shows hides them, when neither the switch nor a filter does", () => {
+    // A search, or a hidden line on the map, keeps a section off the screen.
+    const hidden = plan("replace", ["a", "b"], [], shown())
+    expect(saySelect("replace", RULE, hidden, nothing).line).toBe(
+      "Nothing selected: in Calder County. All 2 found are hidden by what the screen shows."
+    )
+  })
 })
 
 describe("showing", () => {
@@ -328,7 +356,7 @@ describe("planFilters", () => {
     expect(
       plan(
         { words: "in Ohio", filter: "state", value: "Ohio" },
-        { words: "of 24 in", filter: "diameter", value: "24 in" },
+        { words: "of 24 in", filter: "size", value: "24 in" },
         { words: "owned by Alder", filter: "company", value: "Alder Gas Co." },
         { words: "with no known owner", filter: "lacking", value: "owner" },
         { words: "with a proposal waiting", filter: "proposal_waiting" },
@@ -337,7 +365,7 @@ describe("planFilters", () => {
     ).toEqual({
       set: {
         states: ["Ohio"],
-        diameters: ["24 in"],
+        rows: [{ ...sizeRow("24 in"), fact: "size", from: "agent" }],
         companies: ["Alder Gas Co."],
         unknownIn: ["Owner"],
         needsDecisionOnly: true,
@@ -395,19 +423,6 @@ describe("the chat's filters on the screen", () => {
     expect(holds({}, state)).toBe(false)
   })
 
-  it("clears only its own filters, and the switch it moved", () => {
-    expect(
-      clearing({ states: ["Ohio"], scope: "unplaced" }, { rows: [] })
-    ).toEqual({
-      states: [],
-      scope: "all",
-    })
-    expect(clearing({ lengthFrom: 10 }, { rows: [] })).toEqual({
-      lengthFrom: null,
-      lengthTo: null,
-    })
-  })
-
   it("moves the switch off Pipelines only for a filter that is paused there", () => {
     const onPipelines = { ...state, scope: "pipelines" } as typeof state
     expect(landing({ states: ["Ohio"] }, onPipelines)).toEqual({
@@ -423,8 +438,7 @@ describe("the chat's filters on the screen", () => {
 
 /*
  * Version 4: a setting carries the filter row it means. It lands as a row
- * marked from the Agent, beside the person's own, and clearing it takes
- * away only that row.
+ * marked from the Agent, beside the person's own.
  */
 describe("the Agent's filter rows", () => {
   const owner = {
@@ -461,6 +475,19 @@ describe("the Agent's filter rows", () => {
     })
   })
 
+  it("lands a claim waiting for review as that filter, which turns the table to claims", () => {
+    const waiting = {
+      words: "with a claim waiting for review",
+      filter: "proposal_waiting" as const,
+      fact: "*",
+      comparison: "proposal-waiting" as const,
+    }
+    expect(planFilters([waiting], [])).toEqual({
+      set: { needsDecisionOnly: true },
+      none: [],
+    })
+  })
+
   it("keeps a part the Agent kept as the old filter, or names it", () => {
     expect(
       planFilters(
@@ -477,6 +504,19 @@ describe("the Agent's filter rows", () => {
     expect(landing({ rows: [theirs] }, state)).toEqual({ rows: [mine, theirs] })
   })
 
+  it("names only the rows it set, never the person's own", () => {
+    const state = { scope: "all", rows: [mine] } as unknown as Parameters<
+      typeof landing
+    >[1]
+    const words = {
+      editionLabel: (id: string) => id,
+      tracerName: (id: string) => id,
+    }
+    const named = namesOf(landing({ rows: [theirs] }, state), state, words)
+    expect(named).toHaveLength(1)
+    expect(named[0]).toMatch(/Alder Gas/)
+  })
+
   it("holds while its rows are there, beside the person's", () => {
     const state = { rows: [mine, theirs] } as unknown as Parameters<
       typeof holds
@@ -484,10 +524,123 @@ describe("the Agent's filter rows", () => {
     expect(holds({ rows: [theirs] }, state)).toBe(true)
     expect(holds({ rows: [theirs] }, { ...state, rows: [mine] })).toBe(false)
   })
+})
 
-  it("clears only the Agent's rows", () => {
-    expect(clearing({ rows: [theirs] }, { rows: [mine, theirs] })).toEqual({
-      rows: [mine],
+describe("groupNamed", () => {
+  const { pipelines } = testNetwork()
+
+  it("finds the group by its id, or by its code or name in the person's words", () => {
+    expect(groupNamed(pipelines, "p-2", null)?.name).toBe("South line")
+    expect(groupNamed(pipelines, null, "the North line")?.id).toBe("p-1")
+    expect(groupNamed(pipelines, null, "p-002")?.id).toBe("p-2")
+  })
+
+  it("finds none when nothing names one", () => {
+    expect(groupNamed(pipelines, null, null)).toBeNull()
+    expect(groupNamed(pipelines, null, "West line")).toBeNull()
+    expect(groupNamed(pipelines, "p-9", null)).toBeNull()
+  })
+})
+
+describe("companiesNamed", () => {
+  const HELD = [
+    "Alder Gas Co.",
+    "Alder Fuel Co.",
+    "Alderton Power",
+    "Yew Fuel Co.",
+  ]
+
+  it("takes the name the words are, whatever the case, before any it is part of", () => {
+    expect(companiesNamed("the alder gas co.", HELD)).toEqual(["Alder Gas Co."])
+    expect(companiesNamed("Yew  Fuel Co.", HELD)).toEqual(["Yew Fuel Co."])
+  })
+
+  it("takes every name the words are whole words of, never part of a word", () => {
+    expect(companiesNamed("Alderton", HELD)).toEqual(["Alderton Power"])
+    expect(companiesNamed("Alder", HELD)).toEqual([
+      "Alder Gas Co.",
+      "Alder Fuel Co.",
+    ])
+    expect(companiesNamed("Fuel Co.", HELD)).toEqual([
+      "Alder Fuel Co.",
+      "Yew Fuel Co.",
+    ])
+  })
+
+  it("takes none for words no name holds, or no words", () => {
+    expect(companiesNamed("Birch", HELD)).toEqual([])
+    expect(companiesNamed("lder", HELD)).toEqual([])
+    expect(companiesNamed("  ", HELD)).toEqual([])
+  })
+})
+
+describe("matchCompanies", () => {
+  const plan = (companies?: string[]) => ({
+    set: companies ? { companies } : { states: ["Ohio"] },
+    none: [],
+  })
+
+  it("leaves a plan that sets no company as it is", () => {
+    const p = plan()
+    expect(matchCompanies(p, [])).toEqual({ plan: p, refused: null })
+  })
+
+  it("puts the one whole name in place of the words", () => {
+    expect(matchCompanies(plan(["yew"]), ["Yew Fuel Co."])).toEqual({
+      plan: { set: { companies: ["Yew Fuel Co."] }, none: [] },
+      refused: null,
     })
+  })
+
+  it("refuses when the words name several or none", () => {
+    expect(
+      matchCompanies(plan(["Co."]), ["Alder Gas Co.", "Yew Fuel Co."]).refused
+    ).toBe(
+      "No filter was set: Co. could be 2 companies here (Alder Gas Co., Yew Fuel Co.). Say which one."
+    )
+    expect(matchCompanies(plan(["Birch"]), ["Yew Fuel Co."]).refused).toBe(
+      "No filter was set: no company here is called Birch."
+    )
+  })
+})
+
+describe("filtersRefused, with no set found", () => {
+  const setting = { words: "in Ohio", filter: "state" as const, value: "Ohio" }
+
+  it("skips the check against a found set, and a cut-off list", () => {
+    const change = {
+      settings: [setting],
+      section_ids: [],
+      cut_short: true,
+      found: false,
+    }
+    expect(
+      filtersRefused(
+        change,
+        { set: { states: ["Ohio"] }, none: [] },
+        [],
+        () => true
+      )
+    ).toBeNull()
+  })
+
+  it("still refuses a rule that names nothing, or a part no filter says", () => {
+    const change = {
+      settings: [],
+      section_ids: [],
+      cut_short: false,
+      found: false,
+    }
+    expect(filtersRefused(change, { set: {}, none: [] }, [], () => true)).toBe(
+      "No filter was set: the rule names nothing to filter by."
+    )
+    expect(
+      filtersRefused(
+        { ...change, settings: [setting] },
+        { set: {}, none: ["near Alder"] },
+        [],
+        () => true
+      )
+    ).toBe("No filter was set. There is no filter for: near Alder.")
   })
 })

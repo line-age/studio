@@ -8,7 +8,7 @@ ranks a lead higher: the number of distinct sources behind the same value. No sc
 
 The rules (origin R7):
 1. neighbour_source: a neighbour's claim is cited to a source and page; look there.
-2. neighbour_owner: a neighbour's owner or operator is worth checking here. Not diameter.
+2. neighbour_owner: a neighbour's owner or operator is worth checking here. Never a size.
 3. pipeline_claims: its pipeline's own owner or operator.
 4. edition_window: the years between an earlier printing it is not traced on and the
    first it is traced on, as when to search. Never a build date.
@@ -43,12 +43,11 @@ from src.answer.render import (
 )
 from src.answer.schemas import Lead
 from src.clients.store_client import objects_in
-from src.clients.value_rules import fixed_for_life, in_base_unit
+from src.clients.value_rules import fixed_for_life, in_base_unit, stated_facts
 from src.json_types import Json
 from src.worked_out.context import Editions, first_shown
 
-ASKED_FOR = ("owner", "operator", "name", "diameter")
-# A neighbour's or pipeline's value worth checking here. Never diameter: pipe size
+# A neighbour's or pipeline's value worth checking here. Never a size: it
 # changes from one section to the next.
 CARRIED = ("owner", "operator")
 RULE_ORDER = (
@@ -150,7 +149,8 @@ def find_leads(
     """
     me = feature_name(feature)
     own = [feature, *merged]
-    holds = {a for a in ASKED_FOR if _accepted(own, a)}
+    asked_for = stated_facts(feature.get("network"))
+    holds = {a for a in asked_for if _accepted(own, a)}
     ruled_out = {
         (c["attribute_key"], value_words(c))
         for f in own
@@ -193,7 +193,7 @@ def find_leads(
     # 1 and 2: what the sections drawn touching it hold.
     for other in neighbours:
         them = feature_name(other)
-        for attribute in ASKED_FOR:
+        for attribute in asked_for:
             if attribute in holds:
                 continue
             for claim, value, period in each(_accepted([other], attribute)):
@@ -240,7 +240,7 @@ def find_leads(
     # 5: what confirming a proposed same_as would carry over.
     for link, other in twins:
         them = feature_name(other)
-        for attribute in ASKED_FOR:
+        for attribute in asked_for:
             if attribute in holds:
                 continue
             for claim, value, _period in each(_accepted([other], attribute)):
@@ -276,7 +276,7 @@ def find_leads(
     # 6: values ruled out, so no one proposes them again.
     for f in own:
         for claim in objects_in(f, "claims"):
-            if claim["status"] != "rejected" or claim["attribute_key"] not in ASKED_FOR:
+            if claim["status"] != "rejected" or claim["attribute_key"] not in asked_for:
                 continue
             if not _has_words(claim):
                 continue
@@ -289,9 +289,9 @@ def find_leads(
             )
 
     # 7: accepted claims, its own or a merged trace's, that disagree for the same years.
-    # A fact a section has one value of for its whole life (diameter) is store's rule
+    # A fact a section has one value of for its whole life (`fixed_for_life`) is store's rule
     # instead: two sizes disagree whatever their years, compared in the base unit.
-    for attribute in ASKED_FOR:
+    for attribute in asked_for:
         claims = [c for c in _accepted(own, attribute) if _has_words(c)]
         if fixed_for_life(attribute):
             for a, b in itertools.combinations(claims, 2):

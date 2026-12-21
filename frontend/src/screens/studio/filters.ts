@@ -8,7 +8,6 @@ import {
 import { STATUS_LABEL } from "@/data/status"
 
 import type { StudioState } from "./studio-store"
-import { GAS_WORDS, type SizeFact } from "@/data/network-words"
 
 /*
  * Every filter behind the filter button, once each, in the order its chip is
@@ -40,7 +39,6 @@ export type FilterState = Pick<
   | "lengthFrom"
   | "lengthTo"
   | "proposedEnd"
-  | "diameters"
   | "rows"
 >
 
@@ -49,8 +47,9 @@ export interface FilterWords {
   editionLabel: (editionId: string) => string
   /** A tracer's name; never written anywhere but the screen. */
   tracerName: (agentId: string) => string
-  /** The network's size fact; natural gas's when not given. */
-  size?: SizeFact | null
+  /** A pipeline's name by its id, for a filter row on Pipeline. */
+  pipelineName?: (pipelineId: string) => string
+  factLabel?: (key: string) => string
 }
 
 /**
@@ -72,7 +71,6 @@ export const FILTER_KEYS = [
   "states",
   "length",
   "proposed-end",
-  "diameters",
 ] as const
 export type FilterKey = (typeof FILTER_KEYS)[number]
 
@@ -97,6 +95,9 @@ export interface Filter {
 
 const range = <T>(from: T | null, to: T | null) => from !== null || to !== null
 
+/** The filter of claims waiting for a person, in its words (plan 2026-12-18-001, R8). */
+export const WAITING_FOR_REVIEW = "Waiting for review"
+
 export const FILTERS: readonly Filter[] = [
   {
     key: "status",
@@ -120,8 +121,8 @@ export const FILTERS: readonly Filter[] = [
     isOn: (s) => s.needsDecisionOnly,
     off: { needsDecisionOnly: false },
     chip: () => ({
-      label: "Proposals waiting",
-      hint: "Only sections with a proposal waiting for a person.",
+      label: WAITING_FOR_REVIEW,
+      hint: "Only sections with a claim waiting for a person.",
     }),
     criteria: (s) => ({ needsDecision: s.needsDecisionOnly }),
   },
@@ -263,17 +264,6 @@ export const FILTERS: readonly Filter[] = [
     }),
     criteria: (s) => ({ proposedEnd: s.proposedEnd }),
   },
-  {
-    key: "diameters",
-    aboutSection: false,
-    isOn: (s) => s.diameters.length > 0,
-    off: { diameters: [] },
-    chip: (s, { size = GAS_WORDS.size }) => ({
-      label: `${size?.attribute ?? "Size"} ${s.diameters.join(", ")}`,
-      hint: `Only sections with one of these cited ${size?.words ?? "sizes"}. Unknown is left out.`,
-    }),
-    criteria: (s) => ({ diameters: s.diameters }),
-  },
 ]
 
 /** On Pipelines the filters about a section on its own ask for nothing. */
@@ -328,7 +318,6 @@ export function filterState(s: FilterState): FilterState {
     lengthFrom: s.lengthFrom,
     lengthTo: s.lengthTo,
     proposedEnd: s.proposedEnd,
-    diameters: s.diameters,
     rows: s.rows,
   }
 }

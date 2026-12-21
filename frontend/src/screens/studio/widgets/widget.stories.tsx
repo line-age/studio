@@ -25,6 +25,7 @@ import {
   SECTION_FACTS,
   UNDESIGNED,
 } from "@/test/widget-examples"
+import { settled } from "@/test/settled"
 
 /**
  * A widget as a tool's answer, with its blocks working: removing a
@@ -139,18 +140,24 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A filter: remove a condition and the count follows. */
+/** A filter: remove a condition and the count follows; Undo folds it to one line. */
 export const Filter: Story = {
   render: () => <Live spec={FILTER} />,
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByText(/23 of 2,324 sections/)).toBeVisible()
+    await expect(canvas.getByText("23 of 2,324")).toBeVisible()
+    await expect(canvas.getByText(/^23 sections · 412 km/)).toBeVisible()
     await userEvent.click(
       canvas.getByRole("button", { name: "Remove Owner is Unknown" })
     )
     await expect(
       canvas.queryByRole("button", { name: "Remove Owner is Unknown" })
     ).toBeNull()
-    await expect(canvas.getByText(/69 of 2,324 sections/)).toBeVisible()
+    await expect(canvas.getByText(/^69 sections/)).toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "Undo" }))
+    // The one line fades in.
+    await waitFor(() =>
+      expect(canvas.getByText("Filter · undone")).toBeVisible()
+    )
   },
 }
 
@@ -183,11 +190,13 @@ export const FilterUnknownSwitch: Story = {
 export const ColourBy: Story = {
   name: "Colour by",
   render: () => <Live spec={COLOUR_BY} />,
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "Diameter" }))
     await expect(
       canvas.getByRole("radio", { name: "Diameter" })
     ).toHaveAttribute("aria-checked", "true")
+    // The new legend fades in: checked at rest, not halfway.
+    await settled(canvasElement)
   },
 }
 
@@ -209,7 +218,8 @@ export const ReadASection: Story = {
   name: "Read a section",
   render: () => <Live spec={SECTION_FACTS} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByText("Unknown")).toHaveLength(2)
+    // Two rows, and the Unknown of the count under them.
+    await expect(canvas.getAllByText("Unknown")).toHaveLength(3)
   },
 }
 
@@ -224,7 +234,8 @@ export const LongTable: Story = {
   name: "Long table",
   render: () => <Live spec={LONG_TABLE} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole("row")).toHaveLength(9)
+    // The head, eight rows, the summary line.
+    await expect(canvas.getAllByRole("row")).toHaveLength(10)
     await expect(
       canvas.getByRole("button", { name: "Show all 12" })
     ).toBeVisible()
@@ -311,11 +322,36 @@ export const Past: Story = {
 export const BarsUp: Story = {
   name: "Bars, upright",
   render: () => <Live spec={PER_DIAMETER} />,
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "Table" }))
+    // The table fades in: checked at rest, not halfway.
+    await settled(canvasElement)
     const rows = canvas.getAllByRole("row")
-    await expect(rows).toHaveLength(8)
+    await expect(rows).toHaveLength(9)
     await expect(rows[7]).toHaveTextContent("Unknown412")
+    await expect(rows[8]).toHaveTextContent("7 groupsSum: 2,324")
+  },
+}
+
+/**
+ * Chart to Table and back: the thumb slides, the new view fades in and the
+ * frame glides to its height (150 ms). It ends on the chart as it was.
+ */
+export const ChartTableAndBack: Story = {
+  name: "Chart, table and back",
+  render: () => <Live spec={PER_STATE} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("radio", { name: "Table" }))
+    await expect(canvas.getByRole("radio", { name: "Table" })).toBeChecked()
+    // The table fades in over 150 ms.
+    await waitFor(() => expect(canvas.getByRole("table")).toBeVisible())
+    await userEvent.click(canvas.getByRole("radio", { name: "Chart" }))
+    await expect(canvas.getByRole("radio", { name: "Chart" })).toBeChecked()
+    await expect(canvas.queryByRole("table")).toBeNull()
+    await waitFor(() =>
+      expect(canvas.getAllByRole("button", { name: /km$/ })).toHaveLength(7)
+    )
+    await settled(canvasElement)
   },
 }
 

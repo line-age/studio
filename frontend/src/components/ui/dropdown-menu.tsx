@@ -30,7 +30,7 @@ function DropdownMenuContent({
   return (
     <MenuPrimitive.Portal className="popup-layer">
       <MenuPrimitive.Positioner
-        className="isolate z-50 outline-none"
+        className="ui-positioner isolate z-50 outline-none"
         align={align}
         alignOffset={alignOffset}
         side={side}
