@@ -23,13 +23,16 @@ export type ColumnSum =
  */
 export function TableFooter({
   sums,
+  rowIndex,
 }: {
   /** One per shown column, in order. */
   sums: readonly ColumnSum[]
+  /** Its place among every row of the table, drawn or not, for a screen reader. */
+  rowIndex?: number
 }) {
   return (
     <tfoot className="sticky bottom-0 z-10 bg-background">
-      <tr>
+      <tr aria-rowindex={rowIndex}>
         {/* The row number's column has no summary. */}
         <td className="h-6.25 border-t border-r border-b border-t-border border-r-border-subtle border-b-border" />
         {sums.map((sum) => (

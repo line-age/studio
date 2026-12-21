@@ -11,6 +11,19 @@ import { loadSectionTable } from "@/screens/studio/table/table-code"
 
 beforeAll(() => Promise.all([loadSectionTable(), loadStateOutlines()]))
 
+const clientHeight = Object.getOwnPropertyDescriptor(
+  Element.prototype,
+  "clientHeight"
+)
+Object.defineProperty(Element.prototype, "clientHeight", {
+  configurable: true,
+  get(this: Element) {
+    return this.matches("[data-slot=table-scroller]")
+      ? 600
+      : (clientHeight?.get?.call(this) ?? 0)
+  },
+})
+
 // jsdom has no layout, so it has neither of these.
 Element.prototype.scrollIntoView ??= () => {}
 if (!("CSS" in globalThis) || typeof CSS.escape !== "function") {

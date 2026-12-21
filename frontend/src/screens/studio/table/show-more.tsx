@@ -8,15 +8,18 @@ export function ShowMore({
   columns,
   more,
   onShow,
+  rowIndex,
 }: {
   /** How many columns the row spans. */
   columns: number
   /** How many sections are not shown yet. */
   more: number
   onShow: () => void
+  /** Its place among every row of the table, drawn or not, for a screen reader. */
+  rowIndex?: number
 }) {
   return (
-    <tr>
+    <tr aria-rowindex={rowIndex}>
       <td colSpan={columns} className="h-7 border-b border-border-subtle p-0">
         <button
           type="button"

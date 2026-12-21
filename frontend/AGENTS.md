@@ -241,6 +241,8 @@ frontend-image, agent-check, agent-image, dependency-review.
 | `pnpm storybook`                    | The stories, to look at beside Figma; MCP for agents (port 6006)   |
 | `pnpm build-storybook`              | Storybook as a static site in `storybook-static/`                  |
 | `pnpm fixtures:sample`              | Rebuild the invented sample `public/fixtures/sample.json`          |
+| `pnpm fixtures:large [n]`           | Write n invented sections (10,000) to `public/fixtures/large/`     |
+| `pnpm measure:table <url>`          | Time the table on a built Studio (`GPU=1` draws with the card)     |
 | `pnpm tokens:build`                 | Regenerate `src/styles/tokens.css` from `tokens/figma-tokens.json` |
 
 ### When a running Studio shows the latest changes
@@ -532,6 +534,15 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   pipeline's row stays the whole pipeline; its sections that do not pass are dimmed on
   the right. The selection's groups follow the filters but not the view, so a pan
   never changes what is selected.
+- The table draws only the rows in view, 12 either side (`table/table-body.tsx`,
+  `@tanstack/react-virtual`); empty rows stand in for the rest. What it lists is
+  `table/table-items.ts`, a flat list of group heads, sections and Show more. Counts,
+  the footer, filter, search, sort and group work over every section; a row with focus
+  stays drawn. Tests see rows because `src/test/setup.ts` gives the scroller
+  (`data-slot="table-scroller"`) a height. The browser's own Find does not reach a row
+  that is not drawn; the table's Search does. Time it with `pnpm measure:table` on a
+  production build, `GPU=1`: headless Chromium without the card draws the map in
+  software and its cost lands on every action.
 - The table is hidden for now (`panels/table-shown.ts`; the owner, 2026-11-22): its
   Status column read In progress on every row. When shown it has one Status column: the
   split by status as a bar, then the word for the whole (a status never shows as colour
