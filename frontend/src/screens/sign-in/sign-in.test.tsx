@@ -1,7 +1,7 @@
 import { StrictMode } from "react"
 import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { Session } from "@/data/session"
 import { forgetSignInEnded, studioFetch } from "@/data/session"
@@ -9,10 +9,6 @@ import { forgetSignInEnded, studioFetch } from "@/data/session"
 import { SessionGate } from "./session-gate"
 import { SignInAgain } from "./sign-in-again"
 import { SignInScreen } from "./sign-in-screen"
-
-beforeEach(() => {
-  vi.stubEnv("VITE_MAPBOX_TOKEN", "")
-})
 
 afterEach(() => {
   forgetSignInEnded()

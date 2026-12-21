@@ -176,6 +176,11 @@
     transform: translate(-4px, 1px);
   }
 }
+@utility transition-growth {
+  transition:
+    stroke 1400ms ease-out,
+    opacity 1400ms ease-out;
+}
 @keyframes load-bar-run {
   from {
     transform: translateX(-100%);
