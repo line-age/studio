@@ -1,6 +1,6 @@
 /*
- * The network the sign-in page draws behind its card: invented lines over the
- * real map, each with the year of the map edition that first shows it, so the
+ * The network the sign-in page draws behind its card: invented lines over a
+ * picture of the real map, each with the year of the map edition that first shows it, so the
  * network can be seen growing. No line here is a traced one.
  */
 
@@ -9,11 +9,33 @@ type Position = [number, number]
 /** The editions the network grows through, oldest first. */
 export const YEARS = [1929, 1937, 1947, 1955, 1965, 1977, 1997] as const
 
-/** The area the map keeps in view: the continental United States. */
-export const VIEW: [Position, Position] = [
-  [-124.5, 25],
-  [-67, 49.5],
-]
+/**
+ * The picture the lines are drawn on (`assets/basemap-us.webp`): its size in
+ * pixels and the corners of the map it shows, so a place can be put on it.
+ */
+export const PICTURE = {
+  width: 2560,
+  height: 1600,
+  west: -128.31637,
+  south: 20.66639,
+  east: -63.18363,
+  north: 52.46001,
+}
+
+/** How far north a latitude is drawn on a Mercator map. */
+const northing = (latitude: number) =>
+  Math.log(Math.tan(Math.PI / 4 + (latitude * Math.PI) / 360))
+
+/** Where a place is on the picture, in its pixels. */
+export function onPicture([longitude, latitude]: Position): Position {
+  const { width, height, west, south, east, north } = PICTURE
+  return [
+    ((longitude - west) / (east - west)) * width,
+    ((northing(north) - northing(latitude)) /
+      (northing(north) - northing(south))) *
+      height,
+  ]
+}
 
 const LINES: Record<(typeof YEARS)[number], Position[][]> = {
   1929: [
@@ -163,14 +185,15 @@ const LINES: Record<(typeof YEARS)[number], Position[][]> = {
   ],
 }
 
-/** Every invented line as a map feature that carries its year. */
-export const GROWTH = {
-  type: "FeatureCollection" as const,
-  features: YEARS.flatMap((year) =>
-    LINES[year].map((coordinates) => ({
-      type: "Feature" as const,
-      properties: { year },
-      geometry: { type: "LineString" as const, coordinates },
-    }))
+/** Every edition's invented lines, each as a path on the picture. */
+export const GROWTH = YEARS.map((year) => ({
+  year,
+  paths: LINES[year].map((line) =>
+    line
+      .map(onPicture)
+      .map(
+        ([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`
+      )
+      .join("")
   ),
-}
+}))

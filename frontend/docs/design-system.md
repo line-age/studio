@@ -205,9 +205,11 @@ Sentence case everywhere: titles, buttons, menu items, labels.
   Table slides its thumb, fades the new view in and glides the frame to its height
   (150 ms, `widgets/use-switch-glide.ts`). Drawn again with the same data, nothing
   moves.
-- Durations are 100, 150 or 200 ms and nothing else. Two exceptions: the LoadBar
-  (fills over 700 ms, fades out over 300 ms) and the app mark while the Agent works
-  (below). The design-rules guard checks this.
+- Durations are 100, 150 or 200 ms and nothing else. Three exceptions: the LoadBar
+  (fills over 700 ms, fades out over 300 ms), the app mark while the Agent works
+  (below) and the sign-in page's decoration behind its card (a network line fades in
+  and turns from new to old over 1400 ms, `transition-growth`; a pointer hovers on a 7
+  or 8 s round). The design-rules guard checks this.
 - The app mark (`AppMark`; logo canvas, boards A, H and I) is the only drawing of the
   logo. It is still everywhere but where the Agent works: on the rail and the step
   line its editions light in turn while the Agent reads (1800 ms loop), and in the
