@@ -366,7 +366,10 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   raises "Sign in again" over the screen; a 403 on a write stays that write's error. It is kept in
   `session.ts`, so one that comes back before anything listens is not lost (`SignInAgain`, `425:15755`), the view kept in the URL. `SessionGate`
   shows the sign-in page in place of Studio until there is a session; nothing of store's
-  shows before. The gate sends a sign-in that did not end in a session back with
+  shows before. The page is one card in the middle of Studio's own basemap (`sign-in-backdrop.tsx`,
+  `sign-in-map.tsx`): the map is still, muted under a pale veil, and draws an invented network
+  that grows by map edition (`growth.ts`), with two invented people's pointers; without a map
+  token the card stands alone. The gate sends a sign-in that did not end in a session back with
   `?sign_in=not_in_team&login=` or `?sign_in=failed`; `signInReturn` reads it once and the
   words leave the address. `SessionGate` hands the session down (`SessionContext`); the
   top bar's right end shows who it is (`screens/studio/account/`: `AccountMenu`, Figma `459:16690`; parts

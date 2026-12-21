@@ -1,7 +1,7 @@
 import { StrictMode } from "react"
 import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { Session } from "@/data/session"
 import { forgetSignInEnded, studioFetch } from "@/data/session"
@@ -9,6 +9,10 @@ import { forgetSignInEnded, studioFetch } from "@/data/session"
 import { SessionGate } from "./session-gate"
 import { SignInAgain } from "./sign-in-again"
 import { SignInScreen } from "./sign-in-screen"
+
+beforeEach(() => {
+  vi.stubEnv("VITE_MAPBOX_TOKEN", "")
+})
 
 afterEach(() => {
   forgetSignInEnded()
@@ -193,15 +197,6 @@ describe("SignInScreen", () => {
       "href",
       "https://tightlinesoftware.com/"
     )
-  })
-
-  it("names what Studio is beside the form", () => {
-    render(<SignInScreen session={{ kind: "signed-out" }} />)
-    expect(
-      screen.getByRole("heading", {
-        name: "The studio for traced network data.",
-      })
-    ).toBeInTheDocument()
   })
 })
 
