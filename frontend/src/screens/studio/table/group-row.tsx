@@ -15,6 +15,7 @@ export function GroupRow({
   selected,
   onToggleOpen,
   onToggleSelected,
+  rowIndex,
 }: {
   /** How many columns the row spans. */
   columns: number
@@ -28,9 +29,11 @@ export function GroupRow({
   selected: "all" | "some" | "none"
   onToggleOpen: () => void
   onToggleSelected: () => void
+  /** Its place among every row of the table, drawn or not, for a screen reader. */
+  rowIndex?: number
 }) {
   return (
-    <tr>
+    <tr aria-rowindex={rowIndex}>
       <td
         colSpan={columns}
         className="sticky left-0 h-7 border-b border-border-subtle bg-band p-0"

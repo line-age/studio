@@ -17,6 +17,7 @@ export function TableFrame({
   footer,
   label,
   roomRef,
+  rowCount,
   children,
 }: {
   /** Each column's id and width, in order. */
@@ -29,13 +30,23 @@ export function TableFrame({
   label?: string
   /** Measures the room the drawer gives the columns. */
   roomRef?: Ref<HTMLDivElement>
+  /**
+   * Every row the table has, head and footer included, when only those in
+   * view are drawn: a screen reader then says how many there are.
+   */
+  rowCount?: number
   /** The rows. */
   children: ReactNode
 }) {
   return (
-    <div ref={roomRef} className="min-h-0 flex-1 overflow-auto">
+    <div
+      ref={roomRef}
+      data-slot="table-scroller"
+      className="min-h-0 flex-1 overflow-auto"
+    >
       <table
         aria-label={label}
+        aria-rowcount={rowCount}
         className="table-fixed border-separate border-spacing-0"
         // Each column keeps at least its width; spread, they reach the edge.
         // Wider than the drawer, it scrolls.
@@ -51,7 +62,7 @@ export function TableFrame({
           <col />
         </colgroup>
         <thead className="sticky top-0 z-10">
-          <tr>
+          <tr aria-rowindex={rowCount === undefined ? undefined : 1}>
             <th
               scope="col"
               className="h-table-head w-8 border-r border-b border-border-subtle bg-band p-0"

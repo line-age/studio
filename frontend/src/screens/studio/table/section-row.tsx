@@ -57,11 +57,17 @@ export function SectionRow({
   index,
   columns,
   selected,
+  rowIndex,
+  onFocus,
 }: {
   section: ListedSection
   index: number
   columns: readonly TableColumn[]
   selected: boolean
+  /** Its place among every row of the table, drawn or not, for a screen reader. */
+  rowIndex?: number
+  /** Focus came into the row, or into a menu or field it opened. */
+  onFocus?: () => void
 }) {
   const w = useWords()
   const ctx = useColumnContext()
@@ -210,6 +216,8 @@ export function SectionRow({
   return (
     <tr
       aria-selected={selected}
+      aria-rowindex={rowIndex}
+      onFocus={onFocus}
       className={cn(
         "group/row",
         selected ? "bg-primary-subtle" : "hover:bg-hover"

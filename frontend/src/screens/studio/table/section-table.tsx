@@ -1,5 +1,5 @@
 import { factKeyIn } from "@/data/fact-catalogue"
-import { Fragment, useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 
 import { spreadWidths } from "./spread-widths"
 import {
@@ -14,15 +14,12 @@ import {
   useTable,
   type ColumnSizingState,
   type ColumnVisibilityState,
-  type Row,
 } from "@tanstack/react-table"
 
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { Button } from "@/components/ui/button"
 import {
-  formatCount,
-  lengthKm,
   NO_CRITERIA,
   plural,
   sectionMatches,
@@ -36,18 +33,16 @@ import { cn } from "@/lib/utils"
 import { useCriteria, useStudioData } from "../studio-data"
 import { ALL_SECTIONS, useStudio } from "../studio-store"
 import { useWords } from "../words-context"
-import { columnsFor, footerOf, type TableColumn } from "./columns"
+import { columnsFor, footerOf } from "./columns"
 import { ColumnsMenu } from "./columns-menu"
 import { FilterButton } from "./filter-button"
-import { byGroupOrder, groupChoices, groupIdOf, groupKeyOf } from "./group-keys"
+import { groupChoices, groupIdOf, groupKeyOf } from "./group-keys"
 import { GroupMenu } from "./group-menu"
-import { GroupRow } from "./group-row"
 import { COLUMN_MAX, COLUMN_MIN, HeadCell } from "./head-cell"
 import { keep, keptSizes } from "./kept"
-import { SectionRow } from "./section-row"
-import { ShowMore } from "./show-more"
 import { SearchField } from "./search-field"
 import { TableBar } from "./table-bar"
+import { TableBody } from "./table-body"
 import { CloseTable, TableFrame } from "./table-frame"
 import { TableFooter, type ColumnSum } from "./table-footer"
 import {
@@ -94,7 +89,6 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
   const setSort = useStudio((s) => s.setSort)
   const query = useStudio((s) => s.query)
   const setQuery = useStudio((s) => s.setQuery)
-  const selection = useStudio((s) => s.selection)
   const group = useStudio((s) => s.group)
   const setGroup = useStudio((s) => s.setGroup)
   const groupKey = groupKeyOf(group, w)
@@ -181,7 +175,15 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
   // Each shown column at the width TanStack resolves: the kept one, or its own.
   // Narrower than the drawer, they spread to fill it (the row number does not).
   const [room, setRoom] = useState(0)
-  const roomOf = useMemo(() => measure(setRoom), [])
+  const scroller = useRef<HTMLDivElement | null>(null)
+  const roomOf = useMemo(() => {
+    const observe = measure(setRoom)
+    return (element: HTMLDivElement | null) => {
+      scroller.current = element
+      return observe(element)
+    }
+  }, [])
+  const [bodyRows, setBodyRows] = useState(0)
   const visible = spreadWidths(
     all
       .filter((c) => columnVisibility[c.id] !== false)
@@ -192,6 +194,24 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
     room - 32
   )
   const rows = table.getRowModel().rows
+  const listed = useMemo(() => rows.map((row) => row.original), [rows])
+  const groups = useMemo(
+    () =>
+      groupKey
+        ? rows.map((g) => {
+            const sections = g
+              .getLeafRows()
+              .filter((r) => !r.getIsGrouped())
+              .map((r) => r.original)
+            return {
+              id: String(g.groupingValue),
+              place: sections[0] ? groupKey.of(sections[0], ctx) : null,
+              sections,
+            }
+          })
+        : null,
+    [rows, groupKey, ctx]
+  )
 
   const chosenLabel =
     chosen.kind === "unplaced"
@@ -265,6 +285,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
       <TableFrame
         columns={visible}
         roomRef={roomOf}
+        rowCount={rows.length > 0 ? bodyRows + 2 : undefined}
         head={
           <>
             {visible.map((c) => (
@@ -293,6 +314,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
           <>
             {rows.length > 0 && (
               <TableFooter
+                rowIndex={bodyRows + 2}
                 sums={visible.map((c): ColumnSum =>
                   c.footer === "unknown"
                     ? {
@@ -315,18 +337,15 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
             filters={filterCount}
             onClear={clearAll}
           />
-        ) : groupKey ? (
-          <GroupedRows groups={rows} groupKey={groupKey} columns={visible} />
         ) : (
-          rows.map((row, i) => (
-            <SectionRow
-              key={row.id}
-              section={row.original}
-              index={i + 1}
-              columns={visible}
-              selected={selection.has(row.id)}
-            />
-          ))
+          <TableBody
+            key={groupKey ? "grouped" : "flat"}
+            sections={listed}
+            groups={groups}
+            columns={visible}
+            scroller={scroller}
+            onRowCount={setBodyRows}
+          />
         )}
       </TableFrame>
     </div>
@@ -341,85 +360,6 @@ const pipelineLabelOf = (
 ) => {
   const line = network.pipelines.find((p) => p.id === id)
   return line ? (line.name ?? line.code) : null
-}
-
-/** A group shows this many sections until Show more. */
-const FIRST_ROWS = 3
-
-/**
- * The rows grouped (Figma Table / grouped, `13:1478`): each group's head,
- * then its first three sections in the sort's order and Show n more.
- * Groups in their own order, Unknown last.
- */
-function GroupedRows({
-  groups,
-  groupKey,
-  columns,
-}: {
-  groups: readonly Row<typeof features, ListedSection>[]
-  groupKey: NonNullable<ReturnType<typeof groupKeyOf>>
-  columns: readonly TableColumn[]
-}) {
-  const ctx = useColumnContext()
-  const selection = useStudio((s) => s.selection)
-  const toggleSelected = useStudio((s) => s.toggleSelected)
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
-  const flip = (set: ReadonlySet<string>, id: string) => {
-    const next = new Set(set)
-    if (!next.delete(id)) next.add(id)
-    return next
-  }
-  const placed = groups.map((g) => {
-    const leaves = g.getLeafRows().filter((r) => !r.getIsGrouped())
-    const first = leaves[0]?.original
-    return { g, leaves, place: first ? groupKey.of(first, ctx) : null }
-  })
-  placed.sort((a, b) => byGroupOrder(a.place, b.place))
-  let index = 0
-  return placed.map(({ g, leaves, place }) => {
-    const id = String(g.groupingValue)
-    const open = !folded.has(id)
-    const ids = leaves.map((r) => r.id)
-    const picked = ids.filter((i) => selection.has(i)).length
-    const km = Math.round(
-      leaves.reduce((sum, r) => sum + lengthKm(r.original), 0)
-    )
-    const label = place?.label ?? "Unknown"
-    const shownRows = opened.has(id) ? leaves : leaves.slice(0, FIRST_ROWS)
-    return (
-      <Fragment key={id}>
-        <GroupRow
-          columns={columns.length + 2}
-          label={label}
-          meta={`${plural(leaves.length, "section")} · ${formatCount(km)} km`}
-          open={open}
-          selected={
-            picked === 0 ? "none" : picked === ids.length ? "all" : "some"
-          }
-          onToggleOpen={() => setFolded((was) => flip(was, id))}
-          onToggleSelected={() => toggleSelected(ids)}
-        />
-        {open &&
-          shownRows.map((row) => (
-            <SectionRow
-              key={row.id}
-              section={row.original}
-              index={(index += 1)}
-              columns={columns}
-              selected={selection.has(row.id)}
-            />
-          ))}
-        {open && leaves.length > shownRows.length && (
-          <ShowMore
-            columns={columns.length + 2}
-            more={leaves.length - shownRows.length}
-            onShow={() => setOpened((was) => flip(was, id))}
-          />
-        )}
-      </Fragment>
-    )
-  })
 }
 
 /** Nothing passes (Figma Table / nothing matches, `13:1506`). */
