@@ -290,7 +290,7 @@ def titled(drawn: list[Statement], artifacts: list[Json], read: Read) -> list[St
     return out
 
 
-def _widget_of_the_set(kind: str, artifacts: list[Json]) -> list[Statement]:
+def _widget_of_the_set(kind: str, made: Json) -> list[Statement]:
     """What comes under a change the person told Studio to make. A filter: nothing, its
     own widget is the answer. A selection: only the widget of the search that found the
     set (a gap's table: the set made, and what is in it), never the counts and searches
@@ -298,8 +298,7 @@ def _widget_of_the_set(kind: str, artifacts: list[Json]) -> list[Statement]:
     two count charts)."""
     if kind == "filter":
         return []
-    made = next((a for a in reversed(artifacts) if a.get("found")), None)
-    return widgets_named(None, [made]) if made is not None else []
+    return widgets_named(None, [made])
 
 
 # Sections whose card is drawn under one answer; more are answered in words.
@@ -596,15 +595,16 @@ def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
             steps.reads(run_artifacts, set())
             return finish(Answer(statements=[filtered]), message, tools, seen, blocked, steps)
         found = view_flow.latest_found(artifacts)
-        told_to = view_flow.told_by(artifacts)
-        if told_to is not None and found is not None:
+        told = view_flow.told_by(artifacts)
+        if told is not None:
+            told_to, made = told
             # Told to (the model read it from the words, as find_sections' `then`), and
             # a rule found the set: the change is the whole answer, and Studio words it.
             # The loop ended at the set (told_ends_the_loop): no sentence was written.
             steps.reads(run_artifacts, set())
-            change = view_flow.told_change(found, told_to)
-            told = [change, *_widget_of_the_set(told_to.kind, artifacts)]
-            return finish(Answer(statements=told), message, tools, seen, blocked, steps)
+            change = view_flow.told_change(object_in(made, "found"), told_to)
+            under = _widget_of_the_set(told_to.kind, made)
+            return finish(Answer(statements=[change, *under]), message, tools, seen, blocked, steps)
 
         steps.start("Checking the answer")
         draft = result.get("structured_response")

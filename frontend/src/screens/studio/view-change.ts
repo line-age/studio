@@ -565,9 +565,10 @@ export function namesOf(
     ...filtersOf(set).map((filter) => filter.chip(after, words).label),
     // A row the Agent sent, as the filter builder words it ("Pipeline is
     // Gas Company"); live, it was left out and the line read "Filters set: .".
-    ...(set.rows ?? []).map((row) =>
-      rowWords(row, words.pipelineName, words.factLabel)
-    ),
+    // The person's own rows, which `landing` keeps beside them, are not named.
+    ...(set.rows ?? [])
+      .filter((row) => !state.rows.includes(row))
+      .map((row) => rowWords(row, words.pipelineName, words.factLabel)),
   ]
 }
 

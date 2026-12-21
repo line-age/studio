@@ -4,6 +4,7 @@ import uuid
 from typing import Any
 
 from langchain_core.messages import HumanMessage
+from pydantic import ValidationError
 
 from src.agent.state import AgentState
 from src.answer.schemas import Action, MapView, Question
@@ -24,7 +25,12 @@ def question_of(message: HumanMessage) -> Question:
     # forbid a field they do not know) reads the question as before.
     beside = message.additional_kwargs.get("map_view")
     if beside is not None and question.view is not None and question.view.map_view is None:
-        question.view.map_view = MapView.model_validate(beside)
+        # Where the map is only helps: one Studio could not measure (zoomed out past the
+        # world's edge) is left out, and the question is still answered.
+        try:
+            question.view.map_view = MapView.model_validate(beside)
+        except ValidationError:
+            question.view.map_view = None
     for item in question.about:
         item.id = _canonical(item.id)
         if item.on and item.on.sectionId:

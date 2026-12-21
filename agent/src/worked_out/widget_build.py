@@ -139,18 +139,6 @@ def values_of(section: Found, key: str, lines: Lines) -> list[str]:
     return list(dict.fromkeys(s.value for s in holding if not s.map_only))
 
 
-def by_fact(
-    sections: list[Found], key: str, lines: Lines, measure: Measure = "sections"
-) -> list[Group]:
-    """One group per value the rows show now; a section with two owners is in both.
-    Largest first by `measure`."""
-    groups: dict[str | None, Group] = {}
-    for section in sections:
-        for value in values_of(section, key, lines) or [None]:
-            groups.setdefault(value, Group(value)).sections.append(section)
-    return ordered(groups, measure)
-
-
 # Blocks --------------------------------------------------------------------------------
 
 

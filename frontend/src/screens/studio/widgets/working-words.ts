@@ -92,7 +92,9 @@ export function workingLine(steps: readonly AgentStep[], sinceMs = 0): Working {
   if (!now || now.phase === "thinking")
     return {
       ...plain,
-      key: "thinking",
+      // Each thinking is its own, by its step (or, between steps, by how many
+      // came before), so one after a tool never takes the last one's clock.
+      key: `thinking:${now ? own.indexOf(now) : own.length}`,
       words: thinkingWords(sinceMs),
       thinking: true,
     }

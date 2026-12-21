@@ -109,7 +109,7 @@ _ASSERTS = {
 _NO_VALUE = re.compile(
     r"^\W*(?:not|unknown|undecided|proposed|no\b|none|the pipeline'?s?|its pipeline|that of|"
     r"the same|only|still|also not|who\b|which\b|what\b|it\b|nobody|no one|"
-    r"recorded as of\b|dated\b(?! as)|cited\b|\d+ of\b)",
+    r"recorded as of\b|dated \d|cited (?:to|in|from)\b|\d+ of\b)",
     re.IGNORECASE,
 )
 _SUBJECT_ONLY = re.compile(
@@ -446,6 +446,11 @@ class Sheet:
         low = text.lower()
         return [fid for fid, name in self.names.items() if name.lower() in low]
 
+    def sections_named_in(self, text: str) -> list[str]:
+        """The sections a text names, leaving out pipelines."""
+        features = self.world["features"]
+        return [f for f in self.named_in(text) if features[f].get("kind") == "section"]
+
     def without_names(self, text: str) -> str:
         for name in sorted(self.names.values(), key=len, reverse=True):
             text = re.sub(re.escape(name), " ", text, flags=re.IGNORECASE)
@@ -594,7 +599,13 @@ def _asserted(
                 if n == 2 and not re.search(r"[A-Za-z]", said):
                     continue  # only a thing's name: "Sampletown lateral is called ..."
                 capitals = re.findall(r"\b[A-Z][A-Za-z]*", sheet.without_names(phrase))
-                shown = bool(capitals) and set(capitals) <= _tokens(beside)
+                # A widget gives values across a set: it backs "2 are owned by ...", never
+                # a value said of one section the clause names.
+                shown = (
+                    not sheet.sections_named_in(clause)
+                    and bool(capitals)
+                    and set(capitals) <= _tokens(beside)
+                )
                 if not shown and not any(value and value in _loose(phrase) for value in values):
                     problems.append(f"{where}: says an {attribute} no {attribute} claim gives")
                 break

@@ -686,3 +686,21 @@ def test_a_count_after_owner_names_no_owner():
     said = "Example Pipe Line Co. has the most sections with a known owner: 5 of the 20."
     assert not [p for p in judged(said) if "no owner claim gives" in p]
     assert judged("Its owner: Acme Gas.", "s01")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The owner is cited as Acme Gas Co.",
+        "The owner is dated as Acme Gas Co.",
+        "The owner is cited by the Example Gazette as Acme Gas Co.",
+    ],
+)
+def test_an_owner_said_after_cited_or_dated_is_still_checked(text):
+    assert any("owner" in p for p in judged(text, "s02"))
+
+
+def test_an_owner_a_widget_gives_for_other_sections_does_not_back_one_named_section():
+    widget = bars("sections", [("Example Pipe Line Co.", 2.0), ("Sample Gas Co.", 1.0)])
+    text = f"{name('s02')} is owned by Sample Gas Co."
+    assert any("owner" in p for p in judged(text, "s02", more=(widget,)))
