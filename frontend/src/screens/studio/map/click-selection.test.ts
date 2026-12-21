@@ -24,9 +24,9 @@ describe("mapClick", () => {
     )
   })
 
-  it("steps back on empty map, but not with the add key held", () => {
+  it("clears on empty map, but not with the add key held", () => {
     expect(mapClick({ onSection: false, addKey: false, empty: false })).toBe(
-      "step-back"
+      "clear"
     )
     expect(mapClick({ onSection: false, addKey: true, empty: false })).toBe(
       "nothing"

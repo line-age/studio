@@ -20,7 +20,7 @@ export const holdsAddKey = (
   mac = onMac()
 ) => event.shiftKey === true || (mac ? event.metaKey : event.ctrlKey)
 
-type MapClick = "select-one" | "toggle" | "step-back" | "nothing"
+type MapClick = "select-one" | "toggle" | "clear" | "nothing"
 
 export function mapClick(click: {
   /** The click landed on a section. */
@@ -31,7 +31,7 @@ export function mapClick(click: {
 }): MapClick {
   if (!click.onSection) {
     // A miss with the key held must not cost the selection being built.
-    return click.addKey ? "nothing" : "step-back"
+    return click.addKey ? "nothing" : "clear"
   }
   // The first of a set opens like any single selection.
   return click.addKey && !click.empty ? "toggle" : "select-one"
