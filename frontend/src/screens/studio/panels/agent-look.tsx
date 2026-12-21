@@ -12,6 +12,7 @@ import {
 import { filterState } from "../filters"
 import { useCriteria, useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
+import { useLengthUnit } from "../units/length-unit-store"
 import { useOpenPipeline } from "../use-open-pipeline"
 import { hiding, lookedAt, sayHidden, showing } from "../view-change"
 import { useWords } from "../words-context"
@@ -39,6 +40,7 @@ export function AgentLook({
   const mine = useStudio((s) => s.chatView?.id === change.id)
   const openPipeline = useOpenPipeline()
   const w = useWords()
+  const lengthUnit = useLengthUnit()
 
   const { section, group } = lookedAt(look, network)
   const named = look.named ? `"${look.named}"` : "what was attached"
@@ -47,6 +49,7 @@ export function AgentLook({
   const chipWords = {
     editionLabel: (id: string) => editions.get(id) ?? id,
     tracerName: () => "a person",
+    lengthUnit,
   }
   const onScreen =
     section !== null &&

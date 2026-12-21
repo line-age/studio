@@ -5,6 +5,7 @@ import {
   PROPOSED_END_LABEL,
   type SectionCriteria,
 } from "@/data/derive"
+import { kmAsTyped, type LengthUnit } from "@/data/length-unit"
 import { STATUS_LABEL } from "@/data/status"
 
 import type { StudioState } from "./studio-store"
@@ -50,6 +51,8 @@ export interface FilterWords {
   /** A pipeline's name by its id, for a filter row on Pipeline. */
   pipelineName?: (pipelineId: string) => string
   factLabel?: (key: string) => string
+  /** The unit a length is said in; km, as the state holds it, when none. */
+  lengthUnit?: LengthUnit
 }
 
 /**
@@ -240,15 +243,18 @@ export const FILTERS: readonly Filter[] = [
     aboutSection: true,
     isOn: (s) => range(s.lengthFrom, s.lengthTo),
     off: { lengthFrom: null, lengthTo: null },
-    chip: (s) => ({
-      label:
-        s.lengthFrom !== null && s.lengthTo !== null
-          ? `${formatCount(s.lengthFrom)} to ${formatCount(s.lengthTo)} km`
-          : s.lengthFrom !== null
-            ? `${formatCount(s.lengthFrom)} km or longer`
-            : `${formatCount(s.lengthTo ?? 0)} km or shorter`,
-      hint: "Only sections whose line is this long, measured along the route as traced.",
-    }),
+    chip: (s, { lengthUnit: unit = "km" }) => {
+      const said = (km: number) => formatCount(kmAsTyped(km, unit))
+      return {
+        label:
+          s.lengthFrom !== null && s.lengthTo !== null
+            ? `${said(s.lengthFrom)} to ${said(s.lengthTo)} ${unit}`
+            : s.lengthFrom !== null
+              ? `${said(s.lengthFrom)} ${unit} or longer`
+              : `${said(s.lengthTo ?? 0)} ${unit} or shorter`,
+        hint: "Only sections whose line is this long, measured along the route as traced.",
+      }
+    },
     criteria: (s) => ({ lengthFrom: s.lengthFrom, lengthTo: s.lengthTo }),
   },
   {

@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils"
 import { ComparisonMenu } from "./comparison-menu"
 import { FactMenu } from "./fact-menu"
 import {
+  asKept,
+  asTyped,
   COMPARISON_WORDS,
   comparisonsFor,
   newRow,
@@ -106,6 +108,10 @@ export function FilterLine({
   } else if (typesNumbers(row.comparison)) {
     // Figma's value box: white, bordered, red when the range cannot be
     // true; the unit after the number, as the cells write it.
+    const shown = (value: number | string | null) =>
+      typeof value === "number" ? asTyped(value, fact) : (value ?? "")
+    const kept = (typed: number | null) =>
+      typed === null ? null : asKept(typed, fact)
     const box = (end: "low" | "high", label: string) => {
       const unitId = `${id}-${end}-unit`
       return (
@@ -120,9 +126,9 @@ export function FilterLine({
             aria-label={`${fact.label} ${label}`}
             aria-describedby={fact.unit ? unitId : undefined}
             placeholder="Type a number"
-            value={row[end] ?? ""}
+            value={shown(row[end])}
             onChange={(event) =>
-              onChange({ ...row, [end]: numberOf(event.target.value) })
+              onChange({ ...row, [end]: kept(numberOf(event.target.value)) })
             }
             // As wide as what it holds: the prompt, or the number typed.
             className="field-sizing-content min-w-4 [appearance:textfield] bg-transparent type-label text-strong-foreground outline-none placeholder:text-muted-foreground [&::-webkit-inner-spin-button]:appearance-none"

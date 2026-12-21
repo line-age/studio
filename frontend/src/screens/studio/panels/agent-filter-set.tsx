@@ -8,6 +8,7 @@ import type { Section } from "@/data/schema"
 import { ALL_OFF, filtersInForce, filterState } from "../filters"
 import { useCriteria, useStudioData } from "../studio-data"
 import { chatViewStands, useStudio } from "../studio-store"
+import { useLengthUnit } from "../units/length-unit-store"
 import {
   filtersRefused,
   holds,
@@ -42,6 +43,7 @@ export function useChatFilters(change: ViewChange) {
   const criteria = useCriteria()
   const state = useStudio(useShallow(filterState))
   const w = useWords()
+  const lengthUnit = useLengthUnit()
   const factLabel = factLabelIn(w)
   const sections = [...sectionById.values()]
   const matched = matchCompanies(
@@ -67,6 +69,7 @@ export function useChatFilters(change: ViewChange) {
     // No setting names a tracer, so no chip here does.
     tracerName: () => "",
     factLabel,
+    lengthUnit,
   }
 
   /** How many sections show once `next` is set over the state now. */

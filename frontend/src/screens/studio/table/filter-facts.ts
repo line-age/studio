@@ -6,6 +6,7 @@ import {
   type ListedSection,
   type SectionCriteria,
 } from "@/data/derive"
+import type { LengthUnit } from "@/data/length-unit"
 import type { NetworkWords } from "@/data/network-words"
 
 import { columnsFor } from "./columns"
@@ -25,29 +26,44 @@ export interface FilterFact {
   type: FilterFactType
   /** Its values in a sentence: "owners". */
   plural: string
-  /** The unit a typed number is in ("km", "in"); none for a year. */
+  /** The unit a typed number is in ("mi", "in"); none for a year. */
   unit?: string
+  /**
+   * How many of the unit a row keeps its numbers in one typed unit is: a
+   * length is kept in km and typed in miles. One when it says none.
+   */
+  perUnit?: number
 }
 
 /**
  * The facts in the order the menu lists them: every column that is a fact,
  * in the table's order; the size fact when the network has one.
  */
-export function filterFacts(w: NetworkWords): FilterFact[] {
-  return columnsFor(w).flatMap((c) =>
-    c.filter
-      ? [
-          {
-            key: c.id,
-            label: c.label(w),
-            type: c.filter.type,
-            plural: c.filter.plural(w),
-            unit: c.filter.unit?.(w),
-          },
-        ]
-      : []
-  )
+export function filterFacts(
+  w: NetworkWords,
+  lengthUnit: LengthUnit = "km"
+): FilterFact[] {
+  return columnsFor(w).flatMap((c) => {
+    if (!c.filter) return []
+    const perUnit = c.filter.perUnit?.(lengthUnit) ?? 1
+    return [
+      {
+        key: c.id,
+        label: c.label(w),
+        type: c.filter.type,
+        plural: c.filter.plural(w),
+        unit: c.filter.unit?.(w, lengthUnit),
+        ...(perUnit !== 1 && { perUnit }),
+      },
+    ]
+  })
 }
+
+/** A number a row keeps, as its fact's unit says it, and one typed, as kept. */
+export const asTyped = (kept: number, fact: Pick<FilterFact, "perUnit">) =>
+  fact.perUnit ? Math.round((kept / fact.perUnit) * 1000) / 1000 : kept
+export const asKept = (typed: number, fact: Pick<FilterFact, "perUnit">) =>
+  fact.perUnit ? typed * fact.perUnit : typed
 
 const VALUE_COMPARISONS: readonly Comparison[] = ["is", "is-not", "any-of"]
 const RANGE_COMPARISONS: readonly Comparison[] = [

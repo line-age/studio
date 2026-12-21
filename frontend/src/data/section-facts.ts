@@ -1,13 +1,13 @@
 import { GAS_WORDS, wordsOf, type NetworkWords } from "./network-words"
 import {
   COMPANY_ATTRIBUTE,
-  formatCount,
   lengthKm,
   pipelineLabel,
   sectionLabel,
   sectionStats,
 } from "./derive"
 import { LAST_SEEN_ATTRIBUTE } from "./evidence"
+import { formatLength, type LengthUnit } from "./length-unit"
 import type { Network, Section } from "./schema"
 
 /** One row of the card: null is Unknown. */
@@ -39,14 +39,12 @@ export const noLine = (w: NetworkWords = GAS_WORDS) => `In no ${w.line}`
 export const NO_PIPELINE = noLine()
 const FIRST_SEEN_ATTRIBUTE = "First seen"
 
-/** "8.4 km" under ten, "112 km" from there: a traced line is no surveyed one. */
-export function formatLength(km: number): string {
-  return km < 10 ? `${km.toFixed(1)} km` : `${formatCount(Math.round(km))} km`
-}
+export { formatLength }
 
 export function sectionFacts(
   section: Section,
-  network: Pick<Network, "pipelines" | "network">
+  network: Pick<Network, "pipelines" | "network">,
+  unit: LengthUnit = "km"
 ): SectionFacts {
   const pipeline = section.pipelineId
     ? network.pipelines.find((p) => p.id === section.pipelineId)
@@ -89,7 +87,7 @@ export function sectionFacts(
         : []),
       { label: FIRST_SEEN_ATTRIBUTE, value: valueOf(FIRST_SEEN_ATTRIBUTE) },
       { label: LAST_SEEN_ATTRIBUTE, value: valueOf(LAST_SEEN_ATTRIBUTE) },
-      { label: "Length", value: formatLength(lengthKm(section)) },
+      { label: "Length", value: formatLength(lengthKm(section), unit) },
     ],
     proposals: sectionStats(section).proposals,
   }

@@ -48,3 +48,23 @@ export const LabelsApart: Story = {
     }
   },
 }
+
+/** In miles, zoomed to a few counties: steps of 10 mi. */
+export const Miles: Story = {
+  args: { unit: "mi" },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("img", { name: "Scale: 10 mi for each step" })
+    ).toBeVisible()
+  },
+}
+
+/** In miles, zoomed close: steps in feet. */
+export const Feet: Story = {
+  args: { metresPerPixel: 4, unit: "mi" },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("img", { name: "Scale: 1000 ft for each step" })
+    ).toBeVisible()
+  },
+}

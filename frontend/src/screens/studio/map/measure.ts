@@ -1,5 +1,5 @@
 import { pathKm } from "@/data/derive"
-import { formatLength } from "@/data/section-facts"
+import { formatLength, type LengthUnit } from "@/data/length-unit"
 
 /** A point on the map, longitude first. */
 export type LngLat = [number, number]
@@ -47,8 +47,12 @@ export const measuredPath = (
     : measure.points
 
 /** What the measurement says: how far, or what to do first. */
-export function measureWords(measure: Measure, pointer: LngLat | null): string {
+export function measureWords(
+  measure: Measure,
+  pointer: LngLat | null,
+  unit: LengthUnit = "km"
+): string {
   const path = measuredPath(measure, pointer)
   if (path.length < 2) return "Click the map to start measuring"
-  return formatLength(pathKm(path))
+  return formatLength(pathKm(path), unit)
 }

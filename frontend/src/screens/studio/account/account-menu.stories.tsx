@@ -27,7 +27,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Signed in, the menu open: the name, the GitHub login, Sign out. */
+/** Signed in, the menu open: the name, the GitHub login, the unit lengths are said in, Sign out. */
 export const SignedIn: Story = {
   name: "Signed in",
   decorators: as({
@@ -42,10 +42,13 @@ export const SignedIn: Story = {
     await expect(
       screen.getByRole("menuitem", { name: "Sign out" })
     ).toBeVisible()
+    await expect(
+      screen.getByRole("menuitemradio", { name: "Miles" })
+    ).toBeVisible()
   },
 }
 
-/** Local developer, the menu open: nothing to sign out of. */
+/** Local developer, the menu open: the units, and nothing to sign out of. */
 export const LocalDeveloper: Story = {
   name: "Local developer",
   decorators: as({ kind: "local" }),
@@ -57,7 +60,7 @@ export const LocalDeveloper: Story = {
   },
 }
 
-/** The sample, the popover open: an invented person, and no sign-in. */
+/** The sample, the menu open: an invented person, no sign-in, the units. */
 export const Sample: Story = {
   decorators: as({ kind: "sample" }),
   play: async ({ canvas, userEvent }) => {

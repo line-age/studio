@@ -14,7 +14,7 @@ import {
   type ListedSection,
 } from "@/data/derive"
 import { valueWords } from "@/data/evidence"
-import { formatLength } from "@/data/section-facts"
+import { formatLength } from "@/data/length-unit"
 import { actionKey } from "@/data/store/write"
 import { dataSource } from "@/data/load-network"
 import { typedError, writableOnStore } from "@/data/store/write-edits"
@@ -23,6 +23,7 @@ import { savedWords, useSaveSectionEdits } from "../panels/section-edits"
 import { toastSaved } from "../use-save-change"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
+import { useLengthUnit } from "../units/length-unit-store"
 import { useWords } from "../words-context"
 import { FactEdit } from "./fact-edit"
 import { factEditKind, usedValues } from "./fact-edit-kind"
@@ -52,6 +53,7 @@ export function SectionsSummary({
   pipelines?: number
 }) {
   const w = useWords()
+  const unit = useLengthUnit()
   const { editionYears } = useStudioData()
   const km = sections.reduce((sum, s) => sum + lengthKm(s), 0)
   const years = sections.flatMap((s) => {
@@ -82,7 +84,7 @@ export function SectionsSummary({
         )}
         <AttributeRow
           label="Length"
-          value={formatLength(km)}
+          value={formatLength(km, unit)}
           meta="worked out"
         />
         <AttributeRow

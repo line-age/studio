@@ -5,9 +5,11 @@ import {
   type Range,
 } from "@tanstack/react-virtual"
 
-import { formatCount, plural, type ListedSection } from "@/data/derive"
+import { plural, type ListedSection } from "@/data/derive"
+import { wholeLength } from "@/data/length-unit"
 
 import { useStudio } from "../studio-store"
+import { useLengthUnit } from "../units/length-unit-store"
 import type { TableColumn } from "./columns"
 import { GroupRow } from "./group-row"
 import { SectionRow } from "./section-row"
@@ -49,6 +51,7 @@ export function TableBody({
   scroller: RefObject<HTMLElement | null>
   onRowCount: (count: number) => void
 }) {
+  const unit = useLengthUnit()
   const selection = useStudio((s) => s.selection)
   const toggleSelected = useStudio((s) => s.toggleSelected)
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
@@ -98,7 +101,7 @@ export function TableBody({
             key={item.key}
             columns={span}
             label={item.label}
-            meta={`${plural(item.count, "section")} · ${formatCount(item.km)} km`}
+            meta={`${plural(item.count, "section")} · ${wholeLength(item.km, unit)}`}
             open={item.open}
             selected={
               picked === 0
