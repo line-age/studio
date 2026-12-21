@@ -39,11 +39,15 @@ export const wholeLength = (km: number, unit: LengthUnit): string =>
   `${formatCount(Math.round(fromKm(km, unit)))} ${unit}`
 
 /**
- * A length kept in km as the unit's words say it in a sentence: to three
- * places, so 100 mi typed reads 100 again.
+ * A number converted for a person to read or type again: rounded only past
+ * what anyone types, so 100 mi kept as km reads 100 and a number being typed
+ * never changes under the cursor.
  */
+export const asTypedAgain = (n: number): number => Math.round(n * 1e9) / 1e9
+
+/** A length kept in km as the unit says it in a sentence. */
 export const kmAsTyped = (km: number, unit: LengthUnit): number =>
-  unit === "km" ? km : Math.round(fromKm(km, unit) * 1000) / 1000
+  asTypedAgain(fromKm(km, unit))
 
 export const LENGTH_UNIT_KEY = "studio.length-unit"
 

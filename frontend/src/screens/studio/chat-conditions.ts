@@ -9,7 +9,7 @@ import type { Section } from "@/data/schema"
 import { keysOf } from "@/lib/records"
 
 import { FILTERS, type FilterState, type FilterWords } from "./filters"
-import { asTyped, factWords, type FilterFact } from "./table/filter-facts"
+import { factWords, numberWords, type FilterFact } from "./table/filter-facts"
 import { leaves, SCOPE_WORD } from "./view-change"
 
 /*
@@ -46,22 +46,19 @@ function factLabel(fact: string, words: Words): string {
   return words.facts.find((f) => f.key === fact)?.label ?? factWords(fact)
 }
 
-const unitOf = (fact: string, words: Words) =>
-  words.facts.find((f) => f.key === fact)?.unit ?? factOf(fact)?.unit
-
 /** One row as a sentence in three parts. */
 function conditionOf(
   row: FilterRow,
   words: Words
 ): Omit<ChatCondition, "remove"> {
   const fact = factLabel(row.fact, words)
-  const unit = unitOf(row.fact, words)
   const typed = words.facts.find((f) => f.key === row.fact)
-  const end = (v: number | string | null) => {
-    if (v === null) return ""
-    const said = typeof v === "number" && typed ? asTyped(v, typed) : v
-    return unit ? `${said} ${unit}` : String(said)
+  const measured = {
+    unit: typed?.unit ?? factOf(row.fact)?.unit,
+    perUnit: typed?.perUnit,
   }
+  const end = (v: number | string | null) =>
+    v === null ? "" : numberWords(v, measured)
   const named = row.values.map((v) =>
     row.fact === "first_seen"
       ? words.editionLabel(v)

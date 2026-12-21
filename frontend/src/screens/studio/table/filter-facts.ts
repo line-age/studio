@@ -6,7 +6,7 @@ import {
   type ListedSection,
   type SectionCriteria,
 } from "@/data/derive"
-import type { LengthUnit } from "@/data/length-unit"
+import { asTypedAgain, type LengthUnit } from "@/data/length-unit"
 import type { NetworkWords } from "@/data/network-words"
 
 import { columnsFor } from "./columns"
@@ -59,11 +59,19 @@ export function filterFacts(
   })
 }
 
+type Measured = Pick<FilterFact, "unit" | "perUnit">
+
 /** A number a row keeps, as its fact's unit says it, and one typed, as kept. */
-export const asTyped = (kept: number, fact: Pick<FilterFact, "perUnit">) =>
-  fact.perUnit ? Math.round((kept / fact.perUnit) * 1000) / 1000 : kept
-export const asKept = (typed: number, fact: Pick<FilterFact, "perUnit">) =>
+export const asTyped = (kept: number, fact: Measured) =>
+  fact.perUnit ? asTypedAgain(kept / fact.perUnit) : kept
+export const asKept = (typed: number, fact: Measured) =>
   fact.perUnit ? typed * fact.perUnit : typed
+
+/** One end of a range as a sentence says it: "100 mi", "12 in", "1931". */
+export const numberWords = (value: number | string, fact?: Measured) => {
+  const said = typeof value === "number" && fact ? asTyped(value, fact) : value
+  return fact?.unit ? `${said} ${fact.unit}` : String(said)
+}
 
 const VALUE_COMPARISONS: readonly Comparison[] = ["is", "is-not", "any-of"]
 const RANGE_COMPARISONS: readonly Comparison[] = [
@@ -198,7 +206,9 @@ export const rowWords = (
   row: FilterRow,
   /** A pipeline's name by its id, as the filter's own list shows it. */
   pipelineName?: (id: string) => string,
-  label: (key: string) => string = factWords
+  label: (key: string) => string = factWords,
+  /** The row's fact, for its unit; a number reads bare without it. */
+  fact?: Measured
 ) => {
   const named =
     row.fact === "pipeline" && pipelineName
@@ -209,7 +219,9 @@ export const rowWords = (
       ? ["a person chosen in Studio"]
       : named.length > 0
         ? [named.join(", ")]
-        : [row.low, row.high].filter((v) => v !== null).map(String)
+        : [row.low, row.high]
+            .filter((v) => v !== null)
+            .map((v) => numberWords(v, fact))
   return [
     label(row.fact),
     COMPARISON_WORDS[row.comparison],

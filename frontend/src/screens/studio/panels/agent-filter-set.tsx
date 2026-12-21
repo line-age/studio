@@ -22,7 +22,7 @@ import {
   sayFilters,
   type Said,
 } from "../view-change"
-import { factLabelIn } from "../table/filter-facts"
+import { factLabelIn, filterFacts } from "../table/filter-facts"
 import { useWords } from "../words-context"
 import { AgentFilterWidget } from "./agent-filter-widget"
 import { useMadeOnArrival, useViewChange } from "./use-view-change"
@@ -70,6 +70,7 @@ export function useChatFilters(change: ViewChange) {
     tracerName: () => "",
     factLabel,
     lengthUnit,
+    facts: filterFacts(w, lengthUnit),
   }
 
   /** How many sections show once `next` is set over the state now. */

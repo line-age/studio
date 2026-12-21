@@ -568,7 +568,14 @@ export function namesOf(
     // The person's own rows, which `landing` keeps beside them, are not named.
     ...(set.rows ?? [])
       .filter((row) => !state.rows.includes(row))
-      .map((row) => rowWords(row, words.pipelineName, words.factLabel)),
+      .map((row) =>
+        rowWords(
+          row,
+          words.pipelineName,
+          words.factLabel,
+          words.facts?.find((f) => f.key === row.fact)
+        )
+      ),
   ]
 }
 

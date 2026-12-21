@@ -26,7 +26,7 @@ import {
   groupOfColumn,
   type ColumnContext,
 } from "../table/columns"
-import { filterFacts } from "../table/filter-facts"
+import { asKept, asTyped, filterFacts, rowWords } from "../table/filter-facts"
 import { FilterLine } from "../table/filter-row"
 import { useUnits } from "./length-unit-store"
 
@@ -136,6 +136,11 @@ describe("a Length filter in miles", () => {
     ).not.toHaveProperty("perUnit")
   })
 
+  it("keeps every digit typed, so a number never changes while it is typed", () => {
+    expect(asTyped(asKept(1.2345, fact()), fact())).toBe(1.2345)
+    expect(asTyped(asKept(0.0005, fact()), fact())).toBe(0.0005)
+  })
+
   it("shows a length kept in km as miles, and keeps what is typed in km", async () => {
     const onChange = vi.fn()
     render(
@@ -171,6 +176,34 @@ describe("a Length filter in miles", () => {
     expect(chip?.chip({ ...state, lengthFrom: 50 }, words).label).toBe(
       "50 km or longer"
     )
+  })
+})
+
+describe("a row the Agent sets, in the chat's sentence", () => {
+  it("says a length in the person's unit, and a size with its own", () => {
+    const length: FilterRow = {
+      fact: "length",
+      comparison: "between",
+      values: [],
+      low: 160.9344,
+      high: 321.8688,
+      inAnyGroup: false,
+      from: "agent",
+    }
+    const facts = filterFacts(GAS_WORDS, "mi")
+    const factOf = (key: string) => facts.find((f) => f.key === key)
+    expect(rowWords(length, undefined, undefined, factOf("length"))).toBe(
+      "Length is between 100 mi and 200 mi"
+    )
+    expect(
+      rowWords(
+        { ...length, fact: "diameter", low: 12, high: 24 },
+        undefined,
+        undefined,
+        factOf("diameter")
+      )
+    ).toBe("Diameter is between 12 in and 24 in")
+    expect(rowWords(length)).toBe("Length is between 160.9344 and 321.8688")
   })
 })
 

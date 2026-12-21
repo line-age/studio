@@ -9,6 +9,7 @@ import { kmAsTyped, type LengthUnit } from "@/data/length-unit"
 import { STATUS_LABEL } from "@/data/status"
 
 import type { StudioState } from "./studio-store"
+import type { FilterFact } from "./table/filter-facts"
 
 /*
  * Every filter behind the filter button, once each, in the order its chip is
@@ -53,6 +54,8 @@ export interface FilterWords {
   factLabel?: (key: string) => string
   /** The unit a length is said in; km, as the state holds it, when none. */
   lengthUnit?: LengthUnit
+  /** The table's facts, for a row's unit; a row's numbers read bare without. */
+  facts?: readonly FilterFact[]
 }
 
 /**

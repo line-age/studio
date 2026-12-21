@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import { testNetwork } from "@/test/network"
 
-import { formatLength, NO_PIPELINE, sectionFacts } from "./section-facts"
+import { formatLength } from "./length-unit"
+import { NO_PIPELINE, sectionFacts } from "./section-facts"
 import { parseNetwork } from "./schema"
 
 const network = testNetwork()
