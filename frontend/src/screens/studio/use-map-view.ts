@@ -6,6 +6,7 @@ import { mapViewOf, mapViewWords } from "@/data/map-view"
 import type { Looking } from "@/data/question"
 
 import { mapboxToken } from "./map/map-code"
+import { useLengthUnit } from "./units/length-unit-store"
 import { placeAt } from "./map/places"
 import { useStudio } from "./studio-store"
 
@@ -66,7 +67,8 @@ export function useMapViewChip(): { value: string; note: string } | null {
   const view = useStudio((s) => s.view)
   const off = useStudio((s) => s.mapViewOff)
   const place = useMapViewPlace((s) => s.place)
-  return view && !off ? mapViewWords(place, view) : null
+  const unit = useLengthUnit()
+  return view && !off ? mapViewWords(place, view, unit) : null
 }
 
 /** The map view as the question goes now, read when Send is pressed. */

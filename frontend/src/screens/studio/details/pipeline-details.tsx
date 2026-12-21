@@ -26,12 +26,15 @@ import { PipelineOnTheMap } from "./pipeline-on-the-map"
 import { PanelName } from "./panel-name"
 import { SectionsSummary, sectionsWords } from "./set-summary"
 
+/** A pipeline's name: typed as text, since no two share one. */
+const NAME = "Name"
+
 /** A pipeline's own facts, in Details (R14). */
-const OWN = ["Owner", "Operator"]
+const OWN = [NAME, "Owner", "Operator"]
 
 /**
  * A pipeline's Details (Figma DetailsPanel for a pipeline; R14): its name,
- * then its own facts (Owner, Operator), each opening in place to its
+ * then its own facts (Name, Owner, Operator), each opening in place to its
  * claims and editing there; then Its sections, worked out from them; then
  * On the map: its colour, its label and whether its lines are drawn.
  */
@@ -76,7 +79,11 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
           key={attribute}
           label={attribute}
           initial={value ?? ""}
-          kind={factEditKind(attribute, usedValues(network, attribute))}
+          kind={
+            attribute === NAME
+              ? { type: "text" }
+              : factEditKind(attribute, usedValues(network, attribute))
+          }
           errorOf={(text) => pipelineTypedError(attribute, text)}
           onSave={(text) => save(attribute, text)}
           onCancel={() => setEditing(null)}

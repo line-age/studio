@@ -5,6 +5,7 @@ import { rowState, sectionMatches, type ListedSection } from "@/data/derive"
 import { filtersInForce } from "../filters"
 import { useCriteria, useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
+import { useLengthUnit } from "../units/length-unit-store"
 import type { ColumnContext } from "./columns"
 import { useWords } from "../words-context"
 
@@ -54,8 +55,9 @@ export function useFilterCount(): number {
 export function useColumnContext(): ColumnContext {
   const { network, editionYears, statesOf } = useStudioData()
   const words = useWords()
+  const lengthUnit = useLengthUnit()
   return useMemo(
-    () => ({ network, words, editionYears, statesOf }),
-    [network, words, editionYears, statesOf]
+    () => ({ network, words, editionYears, statesOf, lengthUnit }),
+    [network, words, editionYears, statesOf, lengthUnit]
   )
 }

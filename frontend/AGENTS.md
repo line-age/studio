@@ -73,7 +73,8 @@
 >   back, so a key after it draws no ring; the focus ring everywhere is 2 px, keyboard only.
 > - The column of tiles at the map's top right (the owner, 2026-12-13): Search a place (a
 >   box to its left; Mapbox Geocoding v6 forward, five places near the map's centre; a
->   pick moves the map quietly), Measure (clicks add points, the distance runs in km, a
+>   pick moves the map quietly), Measure (clicks add points, the distance runs in the
+>   person's unit, a
 >   double click or Enter ends it, Esc cancels, a second press drops it; its readout
 >   stands to its left) and the Map key last (how lines are drawn, no pipeline colours;
 >   open, it stands under the tile; this browser remembers it open, `studio.map-key-open`).
@@ -100,7 +101,7 @@ store. More screens will follow; each gets its own directory under `src/screens/
 
 What Studio does today: gives every section a status; lists pipelines (and the ones
 only proposed) in one list and every section in another, with counts by status, search
-and filters; shows a pipeline's own name, owner and operator, each with its period; widens that list into a
+and filters; shows a pipeline's own name, owner and operator, each with its period, and edits each in place, the name too; widens that list into a
 table; selects sections across pipelines by row boxes, clicks on the map or a Lasso;
 shows the selection's claims grouped in the right panel, and one claim in full with
 its sources (what each does for the claim, and a map's edition and date) and any
@@ -409,11 +410,12 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   `?sign_in=not_in_team&login=` or `?sign_in=failed`; `signInReturn` reads it once and the
   words leave the address. `SessionGate` hands the session down (`SessionContext`); the
   top bar's right end shows who it is (`screens/studio/account/`: `AccountMenu`, Figma `459:16690`; parts
-  `AccountButton` and `PersonAvatar`): signed in, the avatar and name open a menu with the
+  `AccountButton` and `PersonAvatar`): every menu holds "Lengths in" (Miles, Kilometres);
+  signed in, the avatar and name open a menu with the
   GitHub login and Sign out (`signOut`: `POST /auth/logout`, then the same view loaded in
   place; if the gate does not answer, the person stays signed in and a toast says so);
-  Local developer, a grey avatar and a popover that says there is no sign-in; on the
-  sample, nothing.
+  Local developer, a grey avatar and a menu that says there is no sign-in; on the
+  sample, an invented person and the same.
 - Writing (plan 005). `src/data/store/write.ts` is the frontend's only place for store's
   write shapes: pure bundle builders (`placeBundle` makes a pipeline, adds to one, moves
   and removes: the membership left is rejected, the new one confirmed, in one bundle;
@@ -563,6 +565,18 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   not found stays Unknown (the owner, 2026-11-13).
 - There is no Settings: nothing a person sets may change what others see
   (`top-bar.tsx`). Every section is drawn solid.
+- **Lengths are measured in km and said in the person's unit** (the owner, 2026-12-21):
+  miles unless they choose kilometres, in the account menu ("Lengths in"), kept in this
+  browser (`studio.length-unit`; `screens/studio/units/length-unit-store.ts`). Only words
+  change: a route's length, the Length filter, a filter row's numbers and a link's `len`
+  stay km, and so does what goes to the Agent (`across_km`, the chips in `looking.ts`).
+  The words and the conversions are in `src/data/length-unit.ts` and nowhere else; a
+  function that words a length takes the unit and reads km when given none, which is
+  how every test but `units/length-unit.test.tsx` runs (`src/test/setup.ts`). A filter
+  fact typed in another unit than it is kept in says so with `perUnit`. The scale bar
+  runs in ft then mi. What the Agent itself writes (an answer, a widget's figures) is
+  still km: the Agent is not told the unit yet. A stated size keeps the unit its source
+  gave (a diameter in inches).
 - The view is in the URL (`url-state.ts`): the switch, status, filters, search, list
   follows map, map position, one section. Not layout or the map key's eyes.
   What an older link carried and the screen no longer has is read past, never an
@@ -581,8 +595,8 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   by themselves once claims exist. "Proposals waiting" and "Changed since review"
   follow the same rule inside Status. The filters about a section on its own are
   First shown by (a search with a dropdown of editions, several tickable, each with
-  its count; `fe`), State (`st`), Length (from and to in km, measured along the route
-  as traced, `lengthKm`; `len`) and Proposed end (the whole section, or part of it:
+  its count; `fe`), State (`st`), Length (from and to, kept in km and said in the
+  person's unit, measured along the route as traced, `lengthKm`; `len`) and Proposed end (the whole section, or part of it:
   `proposedEnds[].kind`; `pe`). They are offered on All and on Unplaced. On Pipelines
   they are not offered and not in force, their chips are not shown, and their values
   are kept and in force again when the switch goes back (`sectionFiltersPaused`).

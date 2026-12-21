@@ -1,11 +1,16 @@
 import {
   firstSeenEditionId,
-  formatCount,
   lengthKm,
   plural,
   type ListedSection,
 } from "@/data/derive"
 import { factLabel, factOf, quantitiesOf } from "@/data/fact-catalogue"
+import {
+  fromKm,
+  KM_PER,
+  wholeLength,
+  type LengthUnit,
+} from "@/data/length-unit"
 import type { NetworkWords } from "@/data/network-words"
 import type { Network } from "@/data/schema"
 import type { StatesLookup } from "@/data/us-states"
@@ -28,6 +33,8 @@ export interface ColumnContext {
   words: NetworkWords
   editionYears: ReadonlyMap<string, number>
   statesOf: StatesLookup
+  /** The unit a length is said in; km, as it is measured, when none. */
+  lengthUnit?: LengthUnit
 }
 
 /**
@@ -37,7 +44,7 @@ export interface ColumnContext {
  * Figma's "Unique values" is left out: it gave the same number under every
  * name and code and told nobody what to do next (the owner, 2026-12-13).
  */
-type Footer = "count" | "none" | "unknown" | "sum-km" | "years"
+type Footer = "count" | "none" | "unknown" | "sum-length" | "years"
 
 export interface TableColumn {
   /** The fact's key: the sort and the address name it so. */
@@ -78,8 +85,10 @@ export interface TableColumn {
   filter?: {
     type: FilterFactType
     plural: (w: NetworkWords) => string
-    /** The unit a typed number is in, as the cells write it ("km", "in"). */
-    unit?: (w: NetworkWords) => string | undefined
+    /** The unit a typed number is in, as the cells write it ("mi", "in"). */
+    unit?: (w: NetworkWords, lengthUnit: LengthUnit) => string | undefined
+    /** How many of the unit the fact is compared in one typed unit is. */
+    perUnit?: (lengthUnit: LengthUnit) => number
   }
   /**
    * The group a section is in, grouped by this fact; null for Unknown.
@@ -95,14 +104,14 @@ export interface Group {
   order: number | string
 }
 
-/** Lengths fall into these bands, in km. */
 const QUANTITIES = Symbol("quantities")
 
+/** Lengths fall into these bands, in the unit they are said in. */
 const BANDS = [
-  { below: 10, label: "Under 10 km" },
-  { below: 50, label: "10 to 50 km" },
-  { below: 100, label: "50 to 100 km" },
-  { below: Infinity, label: "100 km and over" },
+  { below: 10, label: (unit: LengthUnit) => `Under 10 ${unit}` },
+  { below: 50, label: (unit: LengthUnit) => `10 to 50 ${unit}` },
+  { below: 100, label: (unit: LengthUnit) => `50 to 100 ${unit}` },
+  { below: Infinity, label: (unit: LengthUnit) => `100 ${unit} and over` },
 ]
 
 /** The group a section is in by a column's fact; null for Unknown. */
@@ -244,15 +253,20 @@ const COLUMNS: readonly (TableColumn | typeof QUANTITIES)[] = [
     label: () => "Length",
     type: "number",
     width: 110,
-    text: (s) => `${formatCount(Math.round(lengthKm(s)))} km`,
+    text: (s, { lengthUnit = "km" }) => wholeLength(lengthKm(s), lengthUnit),
     sortValue: (s) => lengthKm(s),
-    footer: "sum-km",
-    filter: { type: "number", plural: () => "lengths", unit: () => "km" },
+    footer: "sum-length",
+    filter: {
+      type: "number",
+      plural: () => "lengths",
+      unit: (_, lengthUnit) => lengthUnit,
+      perUnit: (lengthUnit) => KM_PER[lengthUnit],
+    },
     // Grouped in bands: every length is a group of its own otherwise.
-    group: (s) => {
-      const km = lengthKm(s)
-      const i = BANDS.findIndex((band) => km < band.below)
-      return { id: String(i), label: BANDS[i].label, order: i }
+    group: (s, { lengthUnit = "km" }) => {
+      const length = fromKm(lengthKm(s), lengthUnit)
+      const i = BANDS.findIndex((band) => length < band.below)
+      return { id: String(i), label: BANDS[i].label(lengthUnit), order: i }
     },
     fixed: "Length is worked out from the line as traced.",
   },
@@ -324,9 +338,9 @@ export function footerOf(
     case "none":
     case "unknown":
       return null
-    case "sum-km": {
+    case "sum-length": {
       const km = sections.reduce((sum, s) => sum + lengthKm(s), 0)
-      return `Sum: ${formatCount(Math.round(km))} km`
+      return `Sum: ${wholeLength(km, ctx.lengthUnit ?? "km")}`
     }
     case "years": {
       const years = sections.flatMap((s) => {

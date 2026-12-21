@@ -1,16 +1,49 @@
+import type { LengthUnit } from "@/data/length-unit"
+
 /**
  * The ground length of one step of the bar: the smallest 1, 2 or 5 of a
  * power of ten at least `metres` long, so a step is never drawn narrower
  * than asked.
  */
-function niceStep(metres: number): number {
-  const power = 10 ** Math.floor(Math.log10(metres))
-  const lead = metres / power
+function niceStep(length: number): number {
+  const power = 10 ** Math.floor(Math.log10(length))
+  const lead = length / power
   return (lead <= 1 ? 1 : lead <= 2 ? 2 : lead <= 5 ? 5 : 10) * power
 }
 
-function words(metres: number): string {
-  return metres >= 1000 ? `${metres / 1000} km` : `${metres} m`
+const METRES_PER_FOOT = 0.3048
+const FEET_PER_MILE = 5280
+/** Past this a step is said in miles: two steps of it stay under a mile. */
+const MOST_FEET = 2000
+
+/**
+ * One step of the bar, at least `metres` long and round in the unit it is
+ * said in: m then km, or ft then mi.
+ */
+function stepOf(metres: number, unit: LengthUnit) {
+  if (unit === "km") {
+    const step = niceStep(metres)
+    return {
+      metres: step,
+      words: (steps: number) =>
+        step * steps >= 1000
+          ? `${(step * steps) / 1000} km`
+          : `${step * steps} m`,
+    }
+  }
+  const feet = metres / METRES_PER_FOOT
+  if (feet <= MOST_FEET) {
+    const step = niceStep(feet)
+    return {
+      metres: step * METRES_PER_FOOT,
+      words: (steps: number) => `${step * steps} ft`,
+    }
+  }
+  const step = niceStep(feet / FEET_PER_MILE)
+  return {
+    metres: step * FEET_PER_MILE * METRES_PER_FOOT,
+    words: (steps: number) => `${step * steps} mi`,
+  }
 }
 
 /** The least width of one of the bar's two steps, in pixels: 40 to 100. */
@@ -26,16 +59,19 @@ const STEP_PX = 40
  */
 export function ScaleBar({
   metresPerPixel,
+  unit = "km",
 }: {
   /** What one pixel covers on the ground at the map's centre. */
   metresPerPixel: number
+  /** The unit the distance is said in: km (and m), or mi (and ft). */
+  unit?: LengthUnit
 }) {
-  const step = niceStep(metresPerPixel * STEP_PX)
-  const width = step / metresPerPixel
+  const step = stepOf(metresPerPixel * STEP_PX, unit)
+  const width = step.metres / metresPerPixel
   return (
     <div
       role="img"
-      aria-label={`Scale: ${words(step)} for each step`}
+      aria-label={`Scale: ${step.words(1)} for each step`}
       className="flex flex-col items-start gap-0.75"
     >
       <div className="flex">
@@ -51,7 +87,7 @@ export function ScaleBar({
         style={{ width: width * 2 }}
       >
         <span className="absolute left-0">0</span>
-        <span className="absolute right-0">{words(step * 2)}</span>
+        <span className="absolute right-0">{step.words(2)}</span>
       </div>
     </div>
   )

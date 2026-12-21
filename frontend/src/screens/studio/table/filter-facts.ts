@@ -6,6 +6,7 @@ import {
   type ListedSection,
   type SectionCriteria,
 } from "@/data/derive"
+import { asTypedAgain, type LengthUnit } from "@/data/length-unit"
 import type { NetworkWords } from "@/data/network-words"
 
 import { columnsFor } from "./columns"
@@ -25,28 +26,51 @@ export interface FilterFact {
   type: FilterFactType
   /** Its values in a sentence: "owners". */
   plural: string
-  /** The unit a typed number is in ("km", "in"); none for a year. */
+  /** The unit a typed number is in ("mi", "in"); none for a year. */
   unit?: string
+  /**
+   * How many of the unit a row keeps its numbers in one typed unit is: a
+   * length is kept in km and typed in miles. One when it says none.
+   */
+  perUnit?: number
 }
 
 /**
  * The facts in the order the menu lists them: every column that is a fact,
  * in the table's order; the size fact when the network has one.
  */
-export function filterFacts(w: NetworkWords): FilterFact[] {
-  return columnsFor(w).flatMap((c) =>
-    c.filter
-      ? [
-          {
-            key: c.id,
-            label: c.label(w),
-            type: c.filter.type,
-            plural: c.filter.plural(w),
-            unit: c.filter.unit?.(w),
-          },
-        ]
-      : []
-  )
+export function filterFacts(
+  w: NetworkWords,
+  lengthUnit: LengthUnit = "km"
+): FilterFact[] {
+  return columnsFor(w).flatMap((c) => {
+    if (!c.filter) return []
+    const perUnit = c.filter.perUnit?.(lengthUnit) ?? 1
+    return [
+      {
+        key: c.id,
+        label: c.label(w),
+        type: c.filter.type,
+        plural: c.filter.plural(w),
+        unit: c.filter.unit?.(w, lengthUnit),
+        ...(perUnit !== 1 && { perUnit }),
+      },
+    ]
+  })
+}
+
+type Measured = Pick<FilterFact, "unit" | "perUnit">
+
+/** A number a row keeps, as its fact's unit says it, and one typed, as kept. */
+export const asTyped = (kept: number, fact: Measured) =>
+  fact.perUnit ? asTypedAgain(kept / fact.perUnit) : kept
+export const asKept = (typed: number, fact: Measured) =>
+  fact.perUnit ? typed * fact.perUnit : typed
+
+/** One end of a range as a sentence says it: "100 mi", "12 in", "1931". */
+export const numberWords = (value: number | string, fact?: Measured) => {
+  const said = typeof value === "number" && fact ? asTyped(value, fact) : value
+  return fact?.unit ? `${said} ${fact.unit}` : String(said)
 }
 
 const VALUE_COMPARISONS: readonly Comparison[] = ["is", "is-not", "any-of"]
@@ -182,7 +206,9 @@ export const rowWords = (
   row: FilterRow,
   /** A pipeline's name by its id, as the filter's own list shows it. */
   pipelineName?: (id: string) => string,
-  label: (key: string) => string = factWords
+  label: (key: string) => string = factWords,
+  /** The row's fact, for its unit; a number reads bare without it. */
+  fact?: Measured
 ) => {
   const named =
     row.fact === "pipeline" && pipelineName
@@ -193,7 +219,9 @@ export const rowWords = (
       ? ["a person chosen in Studio"]
       : named.length > 0
         ? [named.join(", ")]
-        : [row.low, row.high].filter((v) => v !== null).map(String)
+        : [row.low, row.high]
+            .filter((v) => v !== null)
+            .map((v) => numberWords(v, fact))
   return [
     label(row.fact),
     COMPARISON_WORDS[row.comparison],

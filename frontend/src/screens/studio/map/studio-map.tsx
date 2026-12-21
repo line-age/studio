@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils"
 
 import { useCriteria, useStudioData } from "../studio-data"
 import { agentBarShown, useCamera, useStudio } from "../studio-store"
+import { useLengthUnit } from "../units/length-unit-store"
 import { holdsAddKey, mapClick } from "./click-selection"
 import { linesInLoop, type Point } from "./lasso"
 import { MapAttribution } from "./map-attribution"
@@ -101,6 +102,7 @@ export function StudioMap({ token }: { token: string }) {
   const fit = useStudio((s) => s.fit)
   const selectSection = useStudio((s) => s.selectSection)
   const toggleSelected = useStudio((s) => s.toggleSelected)
+  const lengthUnit = useLengthUnit()
   const focusSection = useStudio((s) => s.focusSection)
   const select = useStudio((s) => s.select)
   const setClicked = useStudio((s) => s.setClicked)
@@ -861,7 +863,7 @@ export function StudioMap({ token }: { token: string }) {
               )}
             >
               <span className="type-label-strong text-strong-foreground">
-                {measureWords(measure, pointer)}
+                {measureWords(measure, pointer, lengthUnit)}
               </span>
               <span className="type-meta text-muted-foreground">
                 {measure.done
@@ -881,7 +883,10 @@ export function StudioMap({ token }: { token: string }) {
           by Mapbox), the scale beside it, the attribution at the right. */}
       {zoom !== null && center !== null && (
         <div className="pointer-events-none absolute bottom-2 left-27">
-          <ScaleBar metresPerPixel={metresPerPixel(zoom, center[1])} />
+          <ScaleBar
+            metresPerPixel={metresPerPixel(zoom, center[1])}
+            unit={lengthUnit}
+          />
         </div>
       )}
 

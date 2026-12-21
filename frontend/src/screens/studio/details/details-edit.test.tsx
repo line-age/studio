@@ -86,6 +86,30 @@ describe("a fact's field", () => {
     ).toContain("Calder Valley Gas Co.")
   })
 
+  it("renames a pipeline from its Name row, in the heading and in the list", async () => {
+    const user = await renderScreen()
+    await user.click(list().getByRole("button", { name: /^Calder Valley,/ }))
+    await user.click(details().getByRole("button", { name: /^Name:/ }))
+    await user.click(details().getByRole("button", { name: "Edit" }))
+    const field = details().getByRole("textbox", { name: "Name" })
+    await user.clear(field)
+    await user.type(field, "Calder main{Enter}")
+    expect(
+      await details().findByRole("heading", { name: "Calder main" })
+    ).toBeVisible()
+    expect(list().getByRole("button", { name: /^Calder main,/ })).toBeVisible()
+  })
+
+  it("names a pipeline no source names, from its Unknown Name row", async () => {
+    const user = await renderScreen()
+    await user.click(
+      list().getByRole("button", { name: /^Unknown name P-017/ })
+    )
+    expect(
+      details().getByRole("button", { name: /^Name: Unknown/ })
+    ).toBeVisible()
+  })
+
   it("reads Unknown for a pipeline's Operator no source gives", async () => {
     const user = await renderScreen()
     await user.click(

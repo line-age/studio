@@ -4,18 +4,23 @@ import { Icon } from "@/components/icons/icon"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+  LENGTH_UNIT_NAME,
+  LENGTH_UNITS,
+  type LengthUnit,
+} from "@/data/length-unit"
 import { signOut } from "@/data/session"
 import { useSession } from "@/data/session-context"
 
+import { useUnits } from "../units/length-unit-store"
 import { AccountButton } from "./account-button"
 import { PersonAvatar } from "./person-avatar"
 
@@ -58,12 +63,38 @@ function Who({
 }
 
 /**
+ * The unit lengths are said in, as a choice of the menu: miles or
+ * kilometres, kept in this browser. Choosing leaves the menu open, so the
+ * screen behind it is seen to follow.
+ */
+function LengthUnitChoice() {
+  const unit = useUnits((s) => s.lengthUnit)
+  const setUnit = useUnits((s) => s.setLengthUnit)
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuLabel>Lengths in</DropdownMenuLabel>
+      <DropdownMenuRadioGroup
+        value={unit}
+        onValueChange={(chosen: LengthUnit) => setUnit(chosen)}
+      >
+        {LENGTH_UNITS.map((each) => (
+          <DropdownMenuRadioItem key={each} value={each} closeOnClick={false}>
+            {LENGTH_UNIT_NAME[each]}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+    </DropdownMenuGroup>
+  )
+}
+
+/**
  * Who is using Studio, at the end of the top bar before Help (Figma TopBar
- * `4:97`, Avatar `4:73`), and the way out. Signed in: the person's picture or
- * initials; the menu names them and their GitHub login, and offers Sign out.
- * Locally: Local developer, with nothing to sign out of, so a popover rather
- * than a menu. On the sample: an invented person, and a popover saying it is
- * the sample and there is no sign-in. With no session above, nothing.
+ * `4:97`, Avatar `4:73`), their units and the way out. Signed in: the
+ * person's picture or initials; the menu names them and their GitHub login,
+ * and offers the unit lengths are said in and Sign out. Locally: Local
+ * developer, with the units and nothing to sign out of. On the sample: an
+ * invented person, a line saying it is the sample and there is no sign-in,
+ * and the units. With no session above, nothing.
  */
 export function AccountMenu({
   onSignOut = () => void signOutOrSay(),
@@ -86,6 +117,8 @@ export function AccountMenu({
             picture={picture}
           />
           <DropdownMenuSeparator />
+          <LengthUnitChoice />
+          <DropdownMenuSeparator />
           <DropdownMenuItem onClick={onSignOut}>
             <Icon name="sign-out" />
             Sign out
@@ -98,14 +131,9 @@ export function AccountMenu({
   const local = session.kind === "local"
   const name = local ? LOCAL_NAME : SAMPLE_NAME
   return (
-    <Popover>
-      <PopoverTrigger render={<AccountButton name={name} />} />
-      <PopoverContent
-        aria-label="Account"
-        align="end"
-        sideOffset={6}
-        className="w-60 gap-0 p-1"
-      >
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<AccountButton name={name} />} />
+      <DropdownMenuContent align="end" sideOffset={6} className="w-60">
         <Who
           name={name}
           line={
@@ -114,7 +142,9 @@ export function AccountMenu({
               : "This is the invented sample. There is no sign-in."
           }
         />
-      </PopoverContent>
-    </Popover>
+        <DropdownMenuSeparator />
+        <LengthUnitChoice />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

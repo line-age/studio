@@ -1,13 +1,13 @@
 import { GAS_WORDS, wordsOf, type NetworkWords } from "./network-words"
 import {
   COMPANY_ATTRIBUTE,
-  formatCount,
   lengthKm,
   pipelineLabel,
   sectionLabel,
   sectionStats,
 } from "./derive"
 import { LAST_SEEN_ATTRIBUTE } from "./evidence"
+import { formatLength } from "./length-unit"
 import type { Network, Section } from "./schema"
 
 /** One row of the card: null is Unknown. */
@@ -38,11 +38,6 @@ interface SectionFacts {
 export const noLine = (w: NetworkWords = GAS_WORDS) => `In no ${w.line}`
 export const NO_PIPELINE = noLine()
 const FIRST_SEEN_ATTRIBUTE = "First seen"
-
-/** "8.4 km" under ten, "112 km" from there: a traced line is no surveyed one. */
-export function formatLength(km: number): string {
-  return km < 10 ? `${km.toFixed(1)} km` : `${formatCount(Math.round(km))} km`
-}
 
 export function sectionFacts(
   section: Section,

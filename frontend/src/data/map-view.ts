@@ -1,4 +1,5 @@
 import type { Bounds } from "./derive"
+import { fromKm, type LengthUnit } from "./length-unit"
 import type { Looking } from "./question"
 
 /*
@@ -17,10 +18,15 @@ export function acrossKm([west, south, east, north]: Bounds): number {
 }
 
 /** The map view's chip and line: "Around Tulsa", or with no place, the part shown. */
-export function mapViewWords(place: string | null, bounds: Bounds) {
+export function mapViewWords(
+  place: string | null,
+  bounds: Bounds,
+  unit: LengthUnit = "km"
+) {
+  const across = Math.max(1, Math.round(fromKm(acrossKm(bounds), unit)))
   return {
     value: place ? `Around ${place}` : "This part of the map",
-    note: `about ${acrossKm(bounds)} km across`,
+    note: `about ${across} ${unit} across`,
   }
 }
 

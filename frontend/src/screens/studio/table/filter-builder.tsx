@@ -13,6 +13,7 @@ import { filterState, filtersInForce } from "../filters"
 import { useRegions } from "../left-panel-context"
 import { useCriteria, useStudioData } from "../studio-data"
 import { ALL_SECTIONS, useStudio } from "../studio-store"
+import { useLengthUnit } from "../units/length-unit-store"
 import { useWords } from "../words-context"
 import { FactMenu } from "./fact-menu"
 import { FilterCard } from "./filter-card"
@@ -58,7 +59,8 @@ export function FilterBuilder() {
   // Every fact a section has is offered, whatever the sections in view hold
   // (the owner, 2026-12-14): a filter is how a person asks, and one that
   // leaves every section, or none, says so in its count.
-  const offered = useMemo(() => filterFacts(w), [w])
+  const lengthUnit = useLengthUnit()
+  const offered = useMemo(() => filterFacts(w, lengthUnit), [w, lengthUnit])
   const tracers = useMemo(() => {
     const names = new Map<string, string>()
     for (const s of inSet)
@@ -109,6 +111,7 @@ export function FilterBuilder() {
     editionLabel: (id: string) => editions.get(id) ?? id,
     tracerName: (id: string) => tracers.get(id) ?? id,
     pipelineName: labelOf("pipeline"),
+    lengthUnit,
   }
   const set = [
     ...(state.scope === "all"

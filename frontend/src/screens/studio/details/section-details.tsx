@@ -14,7 +14,7 @@ import { citedCount, featureIdentity, valueWords } from "@/data/evidence"
 import { entriesOf } from "@/data/facts"
 import { dataSource } from "@/data/load-network"
 import type { ClaimValue, Section } from "@/data/schema"
-import { formatLength } from "@/data/section-facts"
+import { formatLength } from "@/data/length-unit"
 import { NOT_EDITABLE_ON_SECTION } from "@/data/status"
 import { typedError, writableOnStore } from "@/data/store/write-edits"
 
@@ -26,6 +26,7 @@ import {
 } from "../panels/section-edits"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
+import { useLengthUnit } from "../units/length-unit-store"
 import { useWords } from "../words-context"
 import { emptyWords } from "@/components/empty-words"
 import { AttributeRow } from "@/components/attribute-row"
@@ -60,6 +61,7 @@ function editable(section: Section, attribute: string): boolean {
  */
 export function SectionDetails({ section }: { section: Section }) {
   const w = useWords()
+  const unit = useLengthUnit()
   const { network } = useStudioData()
   const { detail, status, retry } = useSectionDetail(section)
   const opened = useStudio((s) => s.openedCitation)
@@ -284,7 +286,7 @@ export function SectionDetails({ section }: { section: Section }) {
         {facts.map(row)}
         <AttributeRow
           label="Length"
-          value={formatLength(lengthKm(section))}
+          value={formatLength(lengthKm(section), unit)}
           meta="worked out"
         />
       </GroupHead>

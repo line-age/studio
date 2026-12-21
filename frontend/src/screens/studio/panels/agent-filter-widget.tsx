@@ -2,11 +2,13 @@ import { useShallow } from "zustand/react/shallow"
 
 import type { ViewChange } from "@/data/agent/answer"
 import { formatCount, lengthKm } from "@/data/derive"
+import { wholeLength } from "@/data/length-unit"
 import { keysOf } from "@/lib/records"
 
 import { conditionsOf, sameRow, unknownLeftOut } from "../chat-conditions"
 import { ALL_OFF, filterState, type FilterState } from "../filters"
 import { useStudio } from "../studio-store"
+import { useLengthUnit } from "../units/length-unit-store"
 import { filterFacts } from "../table/filter-facts"
 import { leaves } from "../view-change"
 import { ConditionsBlock } from "../widgets/blocks/conditions-block"
@@ -35,7 +37,12 @@ export function AgentFilterWidget({
 }) {
   const state = useStudio(useShallow(filterState))
   const networkWords = useWords()
-  const words = { ...filters.words, facts: filterFacts(networkWords) }
+  const unit = useLengthUnit()
+  const words = {
+    ...filters.words,
+    lengthUnit: unit,
+    facts: filterFacts(networkWords, unit),
+  }
   const { plan, sections, criteria, inSwitch } = filters
   const conditions = conditionsOf(plan.set, state, words)
   const shown = leaves(state, sections, criteria, inSwitch)
@@ -102,7 +109,7 @@ export function AgentFilterWidget({
           shown: shown.length,
           of: sections.length,
           note: [
-            `${formatCount(Math.round(km))} km as drawn`,
+            `${wholeLength(km, unit)} as drawn`,
             shown.length === alone
               ? "all of these"
               : `your other filters narrow it: ${formatCount(alone)} match these alone`,

@@ -49,7 +49,7 @@ export function groupedItems(
       key: `group:${id}`,
       label: place?.label ?? "Unknown",
       count: sections.length,
-      km: Math.round(sections.reduce((sum, s) => sum + lengthKm(s), 0)),
+      km: sections.reduce((sum, s) => sum + lengthKm(s), 0),
       ids: sections.map((s) => s.id),
       open,
     })
