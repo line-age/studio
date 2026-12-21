@@ -10,7 +10,7 @@ from langchain_core.tools import tool
 
 from src.answer.render import feature_name, is_traced_as_gone
 from src.clients.store_client import StoreError, StoreReads, objects_in
-from src.config import CONTEXT_FOR
+from src.config import CONTEXT_FOR, REPEAT
 from src.json_types import Json
 from src.tools.handles import Handles
 from src.tools.question import DataSet, QuestionContext
@@ -40,7 +40,7 @@ def read_context(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) ->
     question = runtime.context
     with question.lock:
         if section_id in question.contexts_read:
-            return f"You already read the context of {section_id}. Use that result.", {}
+            return f"You already read the context of {section_id}. Use that result.", {REPEAT: True}
         if len(question.contexts_read) >= CONTEXT_FOR:
             # Full context for a few sections; the rest are answered from their claims
             # (owner, 2026-11-14). Saying so costs no store read.
@@ -217,7 +217,7 @@ def find_nearby(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) -> 
     question = runtime.context
     store, handles = question.store, question.handles
     if section_id in question.nearby_read:
-        return f"You already looked near {section_id}. Use that result.", {}
+        return f"You already looked near {section_id}. Use that result.", {REPEAT: True}
     try:
         feature = store.feature(section_id)
     except StoreError as error:

@@ -280,3 +280,18 @@ def test_nothing_found_draws_no_table(world):
 def test_a_found_set_by_place_or_year_keeps_its_select_button(world):
     _, artifact = find(world, first_shown=1932)
     assert "widgets" not in artifact
+
+
+def test_a_feature_read_twice_is_marked_as_a_repeat_and_read_once():
+    from evals.world import FakeStore, load_world
+    from tests.support import bound_tools
+
+    world = load_world("small")
+    store = FakeStore(world)
+    read_feature = bound_tools(store.client())[0]
+    read_feature.func(world["codes"]["s01"])
+    asked = len(store.requests)
+    said, artifact = read_feature.func(world["codes"]["s01"])
+
+    assert said.startswith("You already read") and artifact == {"repeat": True}
+    assert len(store.requests) == asked

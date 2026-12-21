@@ -1333,6 +1333,15 @@ def test_where_the_map_is_is_read_from_beside_the_question():
     assert view.map_view.place == "Tulsa"
 
 
+def test_an_answer_that_stands_alone_gains_no_button_and_no_drawing(world):
+    help_alone = {"statements": [{"kind": "help", "topic": "capabilities", "text": ""}]}
+    model = scripted([("find_sections", {"lacking": "owner"})], help_alone)
+
+    answer, _, _ = ask(world, model, "What can you do?")
+
+    assert [s.kind for s in answer.statements] == ["help"]
+
+
 def test_a_map_view_off_the_globe_is_left_out_and_the_question_still_read():
     from langchain_core.messages import HumanMessage
 

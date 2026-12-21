@@ -140,3 +140,7 @@ def _flags_log(value: str) -> Path | None:
     if value.lower() in ("off", "0", "false", "no"):
         return None
     return Path(value) if value else FLAGS_LOG
+
+
+# The key a tool sets in its artifact when the call repeats one already made.
+REPEAT = "repeat"

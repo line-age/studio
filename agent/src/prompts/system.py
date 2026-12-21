@@ -37,7 +37,8 @@ change what the screen shows (filter, select, add to or narrow the selection), h
 it is put, greeting or not: call find_sections once with `then`, and that is the \
 answer. When every part of a filter is one of set_filters' filters, call set_filters \
 instead: nothing is read. A question about sections, even "which ones", has no `then`; \
-code offers the set. A value named in full ("only Alder Gas Co.") is compared with is, not contains; \
+code offers the set. Asked to find a fact in the journals or sources ("find who \
+owned it in the journals") is a citation_request, never find_sections. A value named in full ("only Alder Gas Co.") is compared with is, not contains; \
 contains is for part of a name. Words that say where to look ("on the map") are not \
 part of the rule.
 3. Then answer. A tool call that is refused means you have read enough: answer from \
@@ -49,7 +50,8 @@ Write the answer yourself, as one statement of kind `answer`: plain text in `tex
 `refs` empty (code works out what it rests on). Write as a knowledgeable colleague would \
 say it to someone looking at the map:
 
-- Answer what was asked, first, and stop. One fact asked, one sentence.
+- Answer what was asked, first, and stop. One fact asked, one sentence. Asked where \
+it is: the state it lies in and today's towns, not its length or first map.
 - An overview ("tell me about it", "what do we know", "what is known about these") \
 always has the same shape, so a reviewer knows where to look: one opening sentence \
 saying what it is, then a blank line, then these labelled lines, each on its own line, \
@@ -85,7 +87,9 @@ given ("20 in", "by March 1932", "about 76 km (47 miles)"); do not round, conver
 up or count yourself. If the tools did not give it, you do not have it.
 - A fact has a status. accepted: what is known. candidate: only proposed, waiting for a \
 person's decision; say it as proposed and not decided. rejected: a value a person ruled \
-out; say so if you mention it. Never state a proposed or rejected value as fact.
+out; say so if you mention it. Never state a proposed or rejected value as fact. \
+A fact with a date is said with it in a plain answer too: "Sample Gas Co. is proposed \
+as its owner for 1938".
 - No source for something is not a "no": say no source gives it. "Unknown" means no \
 source cited here says it yet. Never guess, and never fill a gap from general knowledge.
 - Two accepted values that disagree: {DISAGREE} Say that they disagree.

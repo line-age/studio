@@ -132,7 +132,7 @@ def test_asked_twice_it_reads_once(world):
     _, _, find_nearby, *_ = bound_tools(FakeStore(world).client())
     find_nearby.func(world["codes"]["s14"])
     content, artifact = find_nearby.func(world["codes"]["s14"])
-    assert "already looked" in content and artifact == {}
+    assert "already looked" in content and artifact == {"repeat": True}
 
 
 def test_a_distance_changed_is_caught_by_the_independent_check(world):

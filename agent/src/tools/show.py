@@ -10,6 +10,7 @@ from langchain_core.tools import tool
 
 from src.answer.render import feature_name
 from src.answer.schemas import WorkedOut
+from src.config import REPEAT
 from src.json_types import Json
 from src.tools.network import NO_SUMMARY
 from src.tools.question import DataSet, QuestionContext
@@ -83,7 +84,23 @@ def show(
     )
     if isinstance(drawn, str):
         return drawn, {}
+    same = _same_as(drawn.widget.model_dump(mode="json"))
+    with question.lock:
+        earlier = question.drawn.get(same)
+    if earlier is not None:
+        handle, spec_id = earlier
+        retitled = drawn.widget.model_copy(update={"id": spec_id})
+        said = f"This is already drawn as {handle}, under your answer. Use {handle}."
+        if not (title and title.strip()):
+            return said, {REPEAT: True}
+        return said, {
+            REPEAT: True,
+            "widgets": {handle: retitled.model_dump(mode="json")},
+            "titles": {spec_id: drawn.title},
+        }
     handle = question.handles.worked()
+    with question.lock:
+        question.drawn[same] = (handle, drawn.widget.id)
     fact = WorkedOut(handle=handle, what="count", text=drawn.said)
     view = {"worked_out": [{"handle": handle, "text": drawn.said}]}
     artifact: Json = {
@@ -95,6 +112,11 @@ def show(
         "titles": {drawn.widget.id: drawn.title},
     }
     return json.dumps(view, ensure_ascii=False), artifact
+
+
+def _same_as(widget: Json) -> str:
+    content = {k: v for k, v in widget.items() if k not in ("id", "title")}
+    return json.dumps(content, sort_keys=True, ensure_ascii=False)
 
 
 def _rows(
