@@ -15,7 +15,7 @@ import { useSectionDetail } from "@/data/detail-store"
 import { proposedEndsFor } from "@/data/evidence"
 import { cn } from "@/lib/utils"
 
-import { useCriteria, useSelectionGroups, useStudioData } from "../studio-data"
+import { useCriteria, useStudioData } from "../studio-data"
 import { agentBarShown, useCamera, useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
 import { holdsAddKey, mapClick } from "./click-selection"
@@ -99,13 +99,11 @@ export function StudioMap({ token }: { token: string }) {
   /** The section being read in the right panel, ticked or not. */
   const readingId = useStudio((s) => s.selectedSectionId)
   const readingAttribute = useStudio((s) => s.selectedAttribute)
-  const groups = useSelectionGroups()
   const fit = useStudio((s) => s.fit)
   const selectSection = useStudio((s) => s.selectSection)
   const toggleSelected = useStudio((s) => s.toggleSelected)
   const lengthUnit = useLengthUnit()
   const focusSection = useStudio((s) => s.focusSection)
-  const stepBack = useStudio((s) => s.stepBack)
   const select = useStudio((s) => s.select)
   const setClicked = useStudio((s) => s.setClicked)
   const setRightTab = useStudio((s) => s.setRightTab)
@@ -511,8 +509,8 @@ export function StudioMap({ token }: { token: string }) {
       empty: selected.size === 0,
     })
     if (action === "nothing") return
-    if (action === "step-back" || id === null) {
-      stepBack(groups.flatMap((g) => g.summary.sections.map((s) => s.id)))
+    if (action === "clear" || id === null) {
+      select([])
       return
     }
     if (action === "select-one") {

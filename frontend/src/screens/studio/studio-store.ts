@@ -340,11 +340,6 @@ export interface StudioState {
     attribute: string,
     keep?: boolean
   ) => void
-  /**
-   * Step the selection back: from some sections to their whole pipelines
-   * (`wholeIds`: every section of the pipelines touched), then to nothing.
-   */
-  stepBack: (wholeIds: readonly string[]) => void
   setTool: (tool: MapTool) => void
   setView: (view: Bounds) => void
   /** `follow` also moves the "in view" list to the new place. */
@@ -769,11 +764,6 @@ export const useStudio = create<StudioState>((set) => ({
       ...(keep ? { selectedSectionId: sectionId } : selected([sectionId])),
       selectedAttribute: attribute,
     }),
-  stepBack: (wholeIds) =>
-    set((s) => ({
-      ...selected(s.selection.size < wholeIds.length ? wholeIds : []),
-      selectedAttribute: null,
-    })),
   setTool: (tool) => set({ tool }),
   setView: (view) => set({ view }),
   requestFit: (bounds, follow = false) =>
