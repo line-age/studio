@@ -1,0 +1,65 @@
+{
+ "key": "644a62c563c62093",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "first_shown_from": 1930,
+      "first_shown_to": 1935
+     },
+     "id": "toolu_01Y23hftdRufiLJ5NdxQfCMW"
+    }
+   ],
+   "tokens_in": 11436,
+   "tokens_out": 81,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "edition",
+       "length",
+       "state"
+      ],
+      "title": "Sections first shown 1930 to 1935"
+     },
+     "id": "toolu_01Lzn1weDoURKYpVTyopXrYg"
+    }
+   ],
+   "tokens_in": 11661,
+   "tokens_out": 136,
+   "tokens_cached": 11432
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {},
+     "id": "toolu_01GN3SuL3iNvZvT7AX6UH9yY"
+    }
+   ],
+   "tokens_in": 11882,
+   "tokens_out": 26,
+   "tokens_cached": 11659
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"9 of the 20 sections in the network were first shown on a map from 1930 to 1935: Mockville loop, Sampletown lateral, section 06a875ca, section 1f0c3ef9, section 2cf68921, section 698a2811, section 7228cfbd, section 9349612f and section fcf4207a. The table shows 8 of them.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"},{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 11965,
+   "tokens_out": 188,
+   "tokens_cached": 11880
+  }
+ ]
+}

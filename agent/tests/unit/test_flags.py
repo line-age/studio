@@ -271,6 +271,19 @@ def test_every_failure_the_answer_node_writes_has_a_code(problem):
     assert flags.blocked_code(problem) != "other"
 
 
+@pytest.mark.parametrize(
+    ("problem", "code"),
+    [
+        ("statement 1: 1931 is only in the person's question: nothing", "only_asked"),
+        ("statement 1: 16 in was read of something else, not of it", "value_of_another"),
+        ("statement 1: A was read as the owner, not the operator", "value_as_another_fact"),
+        ("statement 1: the size 41 in is in nothing that was read", "number_not_read"),
+    ],
+)
+def test_a_value_put_in_the_wrong_place_has_its_own_code(problem, code):
+    assert flags.blocked_code(problem) == code
+
+
 def test_a_sentence_the_table_does_not_know_is_counted_as_other():
     assert flags.blocked_code("something new went wrong") == "other"
 

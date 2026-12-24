@@ -1,0 +1,76 @@
+{
+ "key": "1c83b23c32a6dbad",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01QpHJnktZpo4NSG4NqbWqKq"
+    }
+   ],
+   "tokens_in": 12956,
+   "tokens_out": 73,
+   "tokens_cached": 0
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "proposal_waiting": true,
+      "then": null
+     },
+     "id": "toolu_017xbpSsUiwsg7qu7DRhu2sW"
+    }
+   ],
+   "tokens_in": 13152,
+   "tokens_out": 75,
+   "tokens_cached": 12954
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "1eb0fe9b-7df5-55c7-b835-ca4bbf3ee063"
+     },
+     "id": "toolu_01Wpp8fFR7pDUc1p6fyEKGt8"
+    }
+   ],
+   "tokens_in": 13307,
+   "tokens_out": 80,
+   "tokens_cached": 13150
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "1eb0fe9b-7df5-55c7-b835-ca4bbf3ee063"
+     },
+     "id": "toolu_01R4WTMmAK3jNPbsaHuADwdA"
+    }
+   ],
+   "tokens_in": 14013,
+   "tokens_out": 80,
+   "tokens_cached": 13305
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives an accepted owner for it. Sample Gas Co. is proposed as its owner for 1938, and that is not decided yet. The proposal rests on Example Gazette, vol. 38 no. 11, p. 112, which says: \\\"Sample Gas Co. operates the line north of Mockville.\\\"\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 14719,
+   "tokens_out": 130,
+   "tokens_cached": 14011
+  }
+ ]
+}

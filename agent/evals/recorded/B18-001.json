@@ -1,0 +1,72 @@
+{
+ "key": "347d6db0b89dde0a",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "18dd9183-6303-5ec5-bcc6-5a448f11d365"
+     },
+     "id": "toolu_01SkJQxcVZdwjjEnPk5w57pi"
+    }
+   ],
+   "tokens_in": 14806,
+   "tokens_out": 76,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_context",
+     "args": {
+      "section_id": "18dd9183-6303-5ec5-bcc6-5a448f11d365"
+     },
+     "id": "toolu_016LEZe9aiRZjMgMPJJ579w4"
+    }
+   ],
+   "tokens_in": 15450,
+   "tokens_out": 74,
+   "tokens_cached": 14804
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "adbc7198-9a1e-53c5-b66e-5f418fbd143f"
+     },
+     "id": "toolu_013ScGMmLwnwmW4rMoZFP8tF"
+    }
+   ],
+   "tokens_in": 17226,
+   "tokens_out": 77,
+   "tokens_cached": 15448
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_context",
+     "args": {
+      "section_id": "18dd9183-6303-5ec5-bcc6-5a448f11d365"
+     },
+     "id": "toolu_01VXthcwL1mnXbUUXEVoXQNR"
+    }
+   ],
+   "tokens_in": 18091,
+   "tokens_out": 74,
+   "tokens_cached": 17224
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Yes, it is part of the pipeline Example trunk line, by a confirmed link.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 19867,
+   "tokens_out": 57,
+   "tokens_cached": 18089
+  }
+ ]
+}

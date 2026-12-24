@@ -1,0 +1,25 @@
+{
+ "key": "7b40bd201dd19192",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_pipelines",
+     "args": {},
+     "id": "toolu_017M4A4bXEqAfyCuQzvdgxZ7"
+    }
+   ],
+   "tokens_in": 11427,
+   "tokens_out": 29,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The network has 2 pipelines, and 1 of them is only proposed.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 11513,
+   "tokens_out": 75,
+   "tokens_cached": 11423
+  }
+ ]
+}

@@ -1,0 +1,74 @@
+{
+ "key": "d352e473ce07261c",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "table"
+      ],
+      "group_by": "state",
+      "measure": "km",
+      "title": "Kilometres of pipe by state, as drawn"
+     },
+     "id": "toolu_01UhgcfuFo1xpVYeUcTqWyhx"
+    }
+   ],
+   "tokens_in": 11431,
+   "tokens_out": 152,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "table"
+      ],
+      "group_by": "state",
+      "measure": "km",
+      "title": "Kilometres of pipe by state, as drawn"
+     },
+     "id": "toolu_01RFbzxxPLNFv36CSyyteUk2"
+    }
+   ],
+   "tokens_in": 11719,
+   "tokens_out": 152,
+   "tokens_cached": 11427
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "table"
+      ],
+      "group_by": "state",
+      "measure": "km"
+     },
+     "id": "toolu_01CJEW9iGn1HCPSRS7UhsAFK"
+    }
+   ],
+   "tokens_in": 11896,
+   "tokens_out": 116,
+   "tokens_cached": 11717
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The 20 sections come to these lengths as drawn: Oklahoma has 458 km across 6 sections, and Arkansas has 377 km across 5. Colorado has 271 km across 7 sections, and Texas has 230 km across 3. Kentucky has 150 km across 2, and Missouri has 75 km in 1. Oklahoma has the most pipe by length, and Colorado has the most sections.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 12037,
+   "tokens_out": 185,
+   "tokens_cached": 11894
+  }
+ ]
+}

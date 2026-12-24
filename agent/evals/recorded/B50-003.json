@@ -1,0 +1,82 @@
+{
+ "key": "da8077c8907388d8",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "63179b43-75f6-5527-b96c-9fcdf25a0657"
+     },
+     "id": "toolu_01MTLH9b77eQZkqLqQUFSEVU"
+    }
+   ],
+   "tokens_in": 13171,
+   "tokens_out": 75,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01KMifbVZXoggaUnyVH2HPhE"
+    }
+   ],
+   "tokens_in": 14092,
+   "tokens_out": 73,
+   "tokens_cached": 13169
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "63179b43-75f6-5527-b96c-9fcdf25a0657"
+     },
+     "id": "toolu_01VDbGdMBwT3B5V7fCkj5P4y"
+    }
+   ],
+   "tokens_in": 14290,
+   "tokens_out": 75,
+   "tokens_cached": 14090
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "63179b43-75f6-5527-b96c-9fcdf25a0657"
+     },
+     "id": "toolu_01GmqEUMCH4pnRBRwgojfJmm"
+    }
+   ],
+   "tokens_in": 15211,
+   "tokens_out": 75,
+   "tokens_cached": 14288
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Two accepted sources give different operators for overlapping years, so they disagree. Example Gazette, vol. 32 no. 3 (p. 44) says \\\"Operated by the Example Pipe Line Co.\\\" for 1932 to 1940. Example Gazette, vol. 38 no. 11 (p. 120) says \\\"Sample Gas Co. took over operation of the line\\\" from 1938 onward. The data doesn't settle which one applies for the overlap from 1938 to 1940.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16132,
+   "tokens_out": 188,
+   "tokens_cached": 15209
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The sources disagree on the operator. Example Gazette, vol. 32 no. 3 (p. 44) says \\\"Operated by the Example Pipe Line Co.\\\" for 1932 to 1940. Example Gazette, vol. 38 no. 11 (p. 120) says \\\"Sample Gas Co. took over operation of the line.\\\" from 1938 onward. The data doesn't settle which one applies for the years they overlap.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16388,
+   "tokens_out": 169,
+   "tokens_cached": 16130
+  }
+ ]
+}

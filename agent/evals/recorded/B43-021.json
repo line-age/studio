@@ -1,0 +1,82 @@
+{
+ "key": "9dec30c8c028118d",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "first_shown_from": 1932
+     },
+     "id": "toolu_01Aur7JTwESVChzHYeMWM3UZ"
+    }
+   ],
+   "tokens_in": 11434,
+   "tokens_out": 54,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_019uNWbLuE5nL6sgVBgUNvzR"
+    }
+   ],
+   "tokens_in": 11642,
+   "tokens_out": 73,
+   "tokens_cached": 11430
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "edition",
+       "length"
+      ]
+     },
+     "id": "toolu_018bop1DcWftzyZvdGtmabuG"
+    }
+   ],
+   "tokens_in": 11752,
+   "tokens_out": 100,
+   "tokens_cached": 11640
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "none"
+     },
+     "id": "toolu_01DzRNRv7ZzqQ3NfD6aJi81n"
+    }
+   ],
+   "tokens_in": 11932,
+   "tokens_out": 51,
+   "tokens_cached": 11750
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"17 of the network's 20 sections were first shown on a map of 1932 or later. The table lists 8 of them.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"},{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 11999,
+   "tokens_out": 111,
+   "tokens_cached": 11930
+  }
+ ]
+}

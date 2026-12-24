@@ -1,0 +1,21 @@
+{
+ "key": "3480a95b8f31a55a",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "state": "Oklahoma",
+      "then": "select"
+     },
+     "id": "toolu_01T6bt4owTUgMXTJoSBZDEE7"
+    }
+   ],
+   "tokens_in": 11431,
+   "tokens_out": 74,
+   "tokens_cached": 11273
+  }
+ ]
+}

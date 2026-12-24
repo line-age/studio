@@ -1,0 +1,21 @@
+{
+ "key": "228b5adcf3640662",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "state": "Colorado",
+      "then": "add"
+     },
+     "id": "toolu_017uFFzybdG9WFwQE9NmmgMP"
+    }
+   ],
+   "tokens_in": 11432,
+   "tokens_out": 72,
+   "tokens_cached": 11273
+  }
+ ]
+}

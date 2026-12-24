@@ -1,0 +1,25 @@
+{
+ "key": "3bb3dbda751369b2",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "size",
+        "value": "20 in"
+       }
+      ]
+     },
+     "id": "toolu_01HwAVpA2A14J4823P4FwNbD"
+    }
+   ],
+   "tokens_in": 11432,
+   "tokens_out": 66,
+   "tokens_cached": 11273
+  }
+ ]
+}

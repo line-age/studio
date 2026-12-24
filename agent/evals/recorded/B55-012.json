@@ -1,0 +1,21 @@
+{
+ "key": "3756de370c6a99cf",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "in_pipeline": false,
+      "then": "select"
+     },
+     "id": "toolu_018sC39UwAX9tDN7ch76DEHQ"
+    }
+   ],
+   "tokens_in": 11429,
+   "tokens_out": 74,
+   "tokens_cached": 11273
+  }
+ ]
+}

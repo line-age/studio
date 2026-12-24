@@ -1,0 +1,26 @@
+{
+ "key": "27684bddecca878d",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "first_shown",
+        "low": 1926,
+        "high": 1926
+       }
+      ]
+     },
+     "id": "toolu_011y19ciCboef83aobMQRcgB"
+    }
+   ],
+   "tokens_in": 11435,
+   "tokens_out": 72,
+   "tokens_cached": 11273
+  }
+ ]
+}

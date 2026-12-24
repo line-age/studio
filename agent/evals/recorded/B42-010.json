@@ -1,0 +1,12 @@
+{
+ "key": "3e29fb6bebec4d26",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"help\",\"topic\":\"sources\",\"text\":\"\"}]}",
+   "tool_calls": [],
+   "tokens_in": 11432,
+   "tokens_out": 29,
+   "tokens_cached": 11273
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "key": "0b87dec2d3e3c7f0",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D5",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_0132CGf1pMKwqTQiXBtkWYmL"
+    }
+   ],
+   "tokens_in": 15201,
+   "tokens_out": 72,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"not_implemented\",\"topic\":\"tracer\",\"text\":\"\"}]}",
+   "tool_calls": [],
+   "tokens_in": 15343,
+   "tokens_out": 60,
+   "tokens_cached": 15199
+  }
+ ]
+}

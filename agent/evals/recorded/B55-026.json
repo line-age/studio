@@ -1,0 +1,75 @@
+{
+ "key": "0a92c266fdce07c4",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "state": "Colorado"
+     },
+     "id": "toolu_01NqrhPqNfHiWTsbn3yT26pz"
+    }
+   ],
+   "tokens_in": 11436,
+   "tokens_out": 51,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ],
+      "group_by": "owner",
+      "title": "Owners of sections in Colorado"
+     },
+     "id": "toolu_017pFvsJJixNWSvuFK9E6EYJ"
+    }
+   ],
+   "tokens_in": 11603,
+   "tokens_out": 127,
+   "tokens_cached": 11432
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "pipeline_sections",
+     "args": {
+      "pipeline_id": "none"
+     },
+     "id": "toolu_01HUzz41rhhP7HBFpDD9XsP2"
+    }
+   ],
+   "tokens_in": 11840,
+   "tokens_out": 56,
+   "tokens_cached": 11601
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ],
+      "group_by": "owner",
+      "title": "Owners of sections in Colorado"
+     },
+     "id": "toolu_01JEbSSZxDBq8BaLhG1JA6AU"
+    }
+   ],
+   "tokens_in": 11934,
+   "tokens_out": 127,
+   "tokens_cached": 11838
+  }
+ ]
+}

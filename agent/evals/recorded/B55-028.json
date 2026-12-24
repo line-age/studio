@@ -1,0 +1,20 @@
+{
+ "key": "db28ae5518f6c159",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "none"
+     },
+     "id": "toolu_01TWHdNEtHhnpo2jACTFjqfM"
+    }
+   ],
+   "tokens_in": 11430,
+   "tokens_out": 51,
+   "tokens_cached": 11273
+  }
+ ]
+}

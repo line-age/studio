@@ -1,0 +1,79 @@
+{
+ "key": "0170d460a6f22067",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_nearby",
+     "args": {
+      "section_id": "5d3b575e-1abf-5e05-9c2b-688a3e129645"
+     },
+     "id": "toolu_01XygRrZyYgShRMeNfLgoycZ"
+    },
+    {
+     "name": "find_nearby",
+     "args": {
+      "section_id": "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+     },
+     "id": "toolu_012o36ARfW8HQGa2Y3BDBnB4"
+    }
+   ],
+   "tokens_in": 15437,
+   "tokens_out": 182,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D6",
+      "show_as": [
+       "table"
+      ],
+      "title": "Sections nearest section 013441e4"
+     },
+     "id": "toolu_014JTguL52d2HnM3YaY8Unhv"
+    }
+   ],
+   "tokens_in": 20096,
+   "tokens_out": 104,
+   "tokens_cached": 15435
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D7",
+      "show_as": [
+       "table"
+      ],
+      "title": "Sections nearest Sampletown lateral"
+     },
+     "id": "toolu_01GeCp5K3imdff19VbZduegL"
+    }
+   ],
+   "tokens_in": 20272,
+   "tokens_out": 106,
+   "tokens_cached": 20094
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Near section 013441e4, the closest is Mockville loop at about 48 km, then section 06a875ca at about 90 km. Both were first shown on the 1932 map, while section 013441e4 is first shown on the 1938 map. Mockville loop has a proposed 12 in diameter for 1938, not decided yet. Near Sampletown lateral, sections 7228cfbd and 06a875ca are each about 18 km away, and both are first shown on the same 1932 map as Sampletown lateral. Section 7228cfbd has a proposed owner of Sample Gas Co. for 1938, not decided yet. The two attached sections are about 155 km apart, and they have different owners. Very little is recorded for most of the neighbours, so similarity can't be judged on owner or diameter.\"}]}",
+   "tool_calls": [],
+   "tokens_in": 20452,
+   "tokens_out": 279,
+   "tokens_cached": 20270
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Nearest to section 013441e4 is Mockville loop, about 48 km away, then section 06a875ca at about 90 km. Both were first shown on the 1932 map, while section 013441e4 is first shown on the 1938 map. Mockville loop has a proposed diameter of 12 in for 1938, not decided yet.\\n\\nNearest to Sampletown lateral are section 7228cfbd and section 06a875ca, each about 18 km away, and both are first shown on the same 1932 map as Sampletown lateral. Section 7228cfbd has Sample Gas Co. proposed as owner for 1938, not decided yet. A similar Sample Gas Co. owner claim for section fbfca50c, about 111 km away, was rejected.\\n\\nSection 013441e4 and Sampletown lateral are about 155 km apart and have different owners. Most of the neighbours have little recorded, so owner and diameter can't be compared for them.\"}]}",
+   "tool_calls": [],
+   "tokens_in": 20872,
+   "tokens_out": 332,
+   "tokens_cached": 20450
+  }
+ ]
+}

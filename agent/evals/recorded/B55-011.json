@@ -1,0 +1,21 @@
+{
+ "key": "cc2079c9def72acb",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "longer_than_km": 50,
+      "then": "select"
+     },
+     "id": "toolu_01B1AHm134t9h537FPDwESSm"
+    }
+   ],
+   "tokens_in": 11434,
+   "tokens_out": 74,
+   "tokens_cached": 11273
+  }
+ ]
+}

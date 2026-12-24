@@ -1,0 +1,22 @@
+{
+ "key": "e6bd6549ad261e62",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "state": "Texas",
+      "end": "proposed",
+      "then": "filter"
+     },
+     "id": "toolu_01XhJKkmu4MfFUEbmQ5k173G"
+    }
+   ],
+   "tokens_in": 11436,
+   "tokens_out": 95,
+   "tokens_cached": 11273
+  }
+ ]
+}

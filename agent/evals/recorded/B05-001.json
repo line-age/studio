@@ -1,0 +1,77 @@
+{
+ "key": "6a283aa85e268150",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {},
+     "id": "toolu_01JqgZYiSFfo2ZzTobt6hrti"
+    }
+   ],
+   "tokens_in": 11438,
+   "tokens_out": 27,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "bars"
+      ],
+      "group_by": "owner",
+      "measure": "km",
+      "title": "Drawn length by owner"
+     },
+     "id": "toolu_013W6KMGAgJgHz9byi2Pdvhh"
+    }
+   ],
+   "tokens_in": 11510,
+   "tokens_out": 146,
+   "tokens_cached": 11434
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "network"
+     },
+     "id": "toolu_01BqBNhqUpvwZyZpsaWQfMom"
+    }
+   ],
+   "tokens_in": 11762,
+   "tokens_out": 51,
+   "tokens_cached": 11508
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "first_shown_from": 1930,
+      "first_shown_to": 1939
+     },
+     "id": "toolu_01KB7aqmYrMrUpZnPfXqnTeH"
+    }
+   ],
+   "tokens_in": 11829,
+   "tokens_out": 81,
+   "tokens_cached": 11760
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The data can't say who the largest company was in the 1930s. By drawn length across the whole network, Example Pipe Line Co. owns the most with 308 km as drawn, then Invented Natural Gas Corp. with 150 km and Sample Gas Co. with 36 km. However, 799 km as drawn has no known owner, and these figures aren't limited to the 1930s. A map only shows that a line was there by its year, so this is a measure of drawn length, not company size.\",\"refs\":[{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 12066,
+   "tokens_out": 203,
+   "tokens_cached": 11827
+  }
+ ]
+}

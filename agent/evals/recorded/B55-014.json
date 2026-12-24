@@ -1,0 +1,26 @@
+{
+ "key": "42d77eb26951276a",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "where": [
+       {
+        "attribute": "owner",
+        "comparison": "unknown"
+       }
+      ],
+      "then": "narrow"
+     },
+     "id": "toolu_019G3wTWa7AXz9UpWFJ3m2si"
+    }
+   ],
+   "tokens_in": 11434,
+   "tokens_out": 92,
+   "tokens_cached": 11273
+  }
+ ]
+}

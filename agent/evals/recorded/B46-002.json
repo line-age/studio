@@ -1,0 +1,76 @@
+{
+ "key": "caacdbba1a9b7722",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "63179b43-75f6-5527-b96c-9fcdf25a0657"
+     },
+     "id": "toolu_01Me1gFd3XthfUzhMjQiu6Vz"
+    }
+   ],
+   "tokens_in": 13174,
+   "tokens_out": 75,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "sections_together",
+     "args": {
+      "section_ids": [
+       "63179b43-75f6-5527-b96c-9fcdf25a0657"
+      ]
+     },
+     "id": "toolu_01SZ8kvw1rHekoq2wxTcHAFo"
+    }
+   ],
+   "tokens_in": 14095,
+   "tokens_out": 78,
+   "tokens_cached": 13172
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "sections_together",
+     "args": {
+      "section_ids": [
+       "63179b43-75f6-5527-b96c-9fcdf25a0657"
+      ]
+     },
+     "id": "toolu_01BPY3pUGPG19B9xGNrPrYuf"
+    }
+   ],
+   "tokens_in": 14225,
+   "tokens_out": 78,
+   "tokens_cached": 14093
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "63179b43-75f6-5527-b96c-9fcdf25a0657"
+     },
+     "id": "toolu_01M9PAJ6oZd4bdGiEcaRKqhV"
+    }
+   ],
+   "tokens_in": 14355,
+   "tokens_out": 75,
+   "tokens_cached": 14223
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"traced\",\"text\":\"\",\"refs\":[{\"key\":\"f1\",\"type\":\"feature\",\"id\":\"63179b43-75f6-5527-b96c-9fcdf25a0657\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 15276,
+   "tokens_out": 73,
+   "tokens_cached": 14353
+  }
+ ]
+}

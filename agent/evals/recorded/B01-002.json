@@ -1,0 +1,77 @@
+{
+ "key": "2b0f3db24876f1a1",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+     },
+     "id": "toolu_01Vdiwa8Zp7jqrhRUT5PWhHJ"
+    }
+   ],
+   "tokens_in": 13109,
+   "tokens_out": 81,
+   "tokens_cached": 0
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+     },
+     "id": "toolu_01UJ2ShVrib5RUv2itLq4AUL"
+    }
+   ],
+   "tokens_in": 13998,
+   "tokens_out": 81,
+   "tokens_cached": 13107
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01Dh6SoGgbxtyJGEct7iepze"
+    }
+   ],
+   "tokens_in": 14887,
+   "tokens_out": 73,
+   "tokens_cached": 13996
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "sections_together",
+     "args": {
+      "section_ids": [
+       "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+      ]
+     },
+     "id": "toolu_015pV1mjkiEfRCHpasuNqfSV"
+    }
+   ],
+   "tokens_in": 15090,
+   "tokens_out": 84,
+   "tokens_cached": 14885
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns it as of March 1932. The Example Gazette, vol. 32 no. 3, p. 41, says: \\\"The Example Pipe Line Co. has completed its line to Sampletown.\\\"\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 15226,
+   "tokens_out": 104,
+   "tokens_cached": 15088
+  }
+ ]
+}

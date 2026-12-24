@@ -1,0 +1,75 @@
+{
+ "key": "de1fd120342f8526",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "e2a1d0c5-a91c-5611-bd44-b28989c00fa5"
+     },
+     "id": "toolu_01T6GVKvojKGEcC33deWQiuN"
+    }
+   ],
+   "tokens_in": 12940,
+   "tokens_out": 78,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "e2a1d0c5-a91c-5611-bd44-b28989c00fa5"
+     },
+     "id": "toolu_01LAxYrdqgK3WqH42bxLuvUE"
+    }
+   ],
+   "tokens_in": 13648,
+   "tokens_out": 78,
+   "tokens_cached": 12938
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01B4np3fNaeMAUjv78LGWPsz"
+    }
+   ],
+   "tokens_in": 14356,
+   "tokens_out": 73,
+   "tokens_cached": 13646
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_context",
+     "args": {
+      "section_id": "e2a1d0c5-a91c-5611-bd44-b28989c00fa5"
+     },
+     "id": "toolu_01GKmDkZFAfG6FWuCH3sG1rC"
+    }
+   ],
+   "tokens_in": 14550,
+   "tokens_out": 76,
+   "tokens_cached": 14354
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"It lies in Arkansas, by today's towns near Mulberry.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 15288,
+   "tokens_out": 51,
+   "tokens_cached": 14548
+  }
+ ]
+}

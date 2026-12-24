@@ -1,0 +1,180 @@
+{
+ "key": "d7ad2a54093a0adf",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+     },
+     "id": "toolu_01Rp4pYhCi1SjZ3gV3YSJbez"
+    }
+   ],
+   "tokens_in": 13109,
+   "tokens_out": 81,
+   "tokens_cached": 13107
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+     },
+     "id": "toolu_01BWCS2KXFdUDNDGq4Lcx7dC"
+    }
+   ],
+   "tokens_in": 13998,
+   "tokens_out": 81,
+   "tokens_cached": 13996
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01XvzPYjy2WnLrZceueXxjkG"
+    }
+   ],
+   "tokens_in": 14887,
+   "tokens_out": 73,
+   "tokens_cached": 14885
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+     },
+     "id": "toolu_01S7GAc918YPfgdRQzC2omxc"
+    }
+   ],
+   "tokens_in": 15090,
+   "tokens_out": 81,
+   "tokens_cached": 15088
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns it, as of March 1932, according to Example Gazette, vol. 32 no. 3, p. 41: \\\"The Example Pipe Line Co. has completed its line to Sampletown.\\\"\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 15979,
+   "tokens_out": 104,
+   "tokens_cached": 15977
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "63179b43-75f6-5527-b96c-9fcdf25a0657"
+     },
+     "id": "toolu_01HpYb3d9rdSzz4KaZpWWK8z"
+    }
+   ],
+   "tokens_in": 13371,
+   "tokens_out": 75,
+   "tokens_cached": 13369
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_context",
+     "args": {
+      "section_id": "63179b43-75f6-5527-b96c-9fcdf25a0657"
+     },
+     "id": "toolu_017YrTw69RsTJXLETwwV8dE9"
+    }
+   ],
+   "tokens_in": 14292,
+   "tokens_out": 73,
+   "tokens_cached": 14290
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01WX3J38JjsBXLbS4Cc5W5gr"
+    }
+   ],
+   "tokens_in": 15045,
+   "tokens_out": 73,
+   "tokens_cached": 14290
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01GZM6EHBjyXvH6FucNv9dkL"
+    }
+   ],
+   "tokens_in": 15243,
+   "tokens_out": 73,
+   "tokens_cached": 15043
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"It is about 75 km (47 miles) long as drawn.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 15341,
+   "tokens_out": 48,
+   "tokens_cached": 15241
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01TQe8mjnRQH48b6Yo6ot7C6"
+    }
+   ],
+   "tokens_in": 13502,
+   "tokens_out": 139,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives an owner for this section. Two operators are recorded: Example Pipe Line Co. from 1932 to 1940 (Example Gazette, vol. 32 no. 3, p. 44) and Sample Gas Co. from 1938 (Example Gazette, vol. 38 no. 11, p. 120). Their years overlap, so the two operator values disagree.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 13766,
+   "tokens_out": 150,
+   "tokens_cached": 13500
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives an owner for this section. Its operator is recorded as Example Pipe Line Co. from 1932 to 1940 (Example Gazette, vol. 32 no. 3, p. 44) and as Sample Gas Co. from 1938 (Example Gazette, vol. 38 no. 11, p. 120). Those years overlap, so the operator values disagree.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 13984,
+   "tokens_out": 150,
+   "tokens_cached": 13764
+  }
+ ]
+}

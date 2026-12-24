@@ -1,0 +1,53 @@
+{
+ "key": "91bbdddea381591b",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "donut"
+      ],
+      "group_by": "known:owner",
+      "measure": "sections",
+      "title": "Sections with a cited owner"
+     },
+     "id": "toolu_01XnTbLnv7T5ZDeEyyUmurEA"
+    }
+   ],
+   "tokens_in": 11435,
+   "tokens_out": 150,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "donut"
+      ],
+      "group_by": "known:owner",
+      "title": "Sections with a cited owner"
+     },
+     "id": "toolu_01Q46vZfBockRgueAD2ANtrE"
+    }
+   ],
+   "tokens_in": 11663,
+   "tokens_out": 127,
+   "tokens_cached": 11431
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Of the network's 20 sections, 8 have a cited owner. One more has an owner that is only proposed, not decided yet, and 11 have no known owner.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 11815,
+   "tokens_out": 102,
+   "tokens_cached": 11661
+  }
+ ]
+}

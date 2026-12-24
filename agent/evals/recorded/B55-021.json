@@ -1,0 +1,19 @@
+{
+ "key": "2ee5d8f0a34bf771",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Yes. You can filter by company, which means an owner's whole name, for example \\\"Sample Gas Co.\\\". Tell me the name and I'll set it. If you only have part of a name, I can filter on that instead. You can also filter by state, first map year, pipeline, length, size, or a missing fact.\"}]}",
+   "tool_calls": [],
+   "tokens_in": 11428,
+   "tokens_out": 118,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Yes. You can filter by company, meaning an owner's whole name as you give it. If you only have part of a name, I can filter on that instead. You can also filter by state, first map year, pipeline, length, size, or a missing fact.\"}]}",
+   "tool_calls": [],
+   "tokens_in": 11735,
+   "tokens_out": 95,
+   "tokens_cached": 11424
+  }
+ ]
+}

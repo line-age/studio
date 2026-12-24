@@ -1,0 +1,12 @@
+{
+ "key": "b59a482a77c61d4b",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"help\",\"topic\":\"capabilities\",\"text\":\"\"}]}",
+   "tool_calls": [],
+   "tokens_in": 11423,
+   "tokens_out": 31,
+   "tokens_cached": 11273
+  }
+ ]
+}

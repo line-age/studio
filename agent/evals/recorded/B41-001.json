@@ -1,0 +1,93 @@
+{
+ "key": "9ef70c368baeac21",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "length",
+       "state",
+       "edition"
+      ],
+      "title": "Sections of the Example trunk line"
+     },
+     "id": "toolu_01LbiNhZrPmfDTvr6B2Hsq6Y"
+    }
+   ],
+   "tokens_in": 13151,
+   "tokens_out": 133,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "table"
+      ],
+      "group_by": "state"
+     },
+     "id": "toolu_01CiYJUZG9kUpN5fDLXgzMzr"
+    }
+   ],
+   "tokens_in": 13358,
+   "tokens_out": 95,
+   "tokens_cached": 13149
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "length",
+       "state",
+       "edition"
+      ]
+     },
+     "id": "toolu_017b9dvAg5fJiCMqhtinw6Sn"
+    }
+   ],
+   "tokens_in": 13526,
+   "tokens_out": 102,
+   "tokens_cached": 13356
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "adbc7198-9a1e-53c5-b66e-5f418fbd143f"
+     },
+     "id": "toolu_01HmRwEBo6J4UXxDx2969geR"
+    }
+   ],
+   "tokens_in": 13655,
+   "tokens_out": 77,
+   "tokens_cached": 13524
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The Example trunk line has 3 sections: section 2cf68921, section 9349612f and section 7707ea05.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"},{\"key\":\"w12\",\"type\":\"worked_out\",\"id\":\"W12\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 14520,
+   "tokens_out": 112,
+   "tokens_cached": 13653
+  }
+ ]
+}

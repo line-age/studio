@@ -1,0 +1,78 @@
+{
+ "key": "53ed49692e9ebab6",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01LaThvUvRjWcWXmTYEo4UG3"
+    }
+   ],
+   "tokens_in": 12795,
+   "tokens_out": 73,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "011193e6-0980-56dd-8370-a52000be2fb0"
+     },
+     "id": "toolu_01Xbx1hBEgiDFXXxQH1Cnnub"
+    }
+   ],
+   "tokens_in": 12992,
+   "tokens_out": 73,
+   "tokens_cached": 12793
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "011193e6-0980-56dd-8370-a52000be2fb0"
+     },
+     "id": "toolu_018ukW2xSTFcU7J4qwk9EMzU"
+    }
+   ],
+   "tokens_in": 13621,
+   "tokens_out": 73,
+   "tokens_cached": 12990
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_011T6yAyMMSW8aMCtJ9jQmNc"
+    }
+   ],
+   "tokens_in": 14250,
+   "tokens_out": 73,
+   "tokens_cached": 13619
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source says whether it is still in use. The 1926 map shows it as operational, and that is the latest status the data gives. It is proposed, not decided yet, that the 1946 map no longer shows it. Until someone decides, when it ended stays unknown. No later map is confirmed to have dropped it, but that doesn't show it lasted.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 14348,
+   "tokens_out": 135,
+   "tokens_cached": 14248
+  }
+ ]
+}

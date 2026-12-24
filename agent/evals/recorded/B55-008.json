@@ -1,0 +1,24 @@
+{
+ "key": "aff512d83a4c06e2",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "proposal_waiting"
+       }
+      ]
+     },
+     "id": "toolu_01QSjqvDFxHpV3v7kZgUEzeQ"
+    }
+   ],
+   "tokens_in": 11436,
+   "tokens_out": 65,
+   "tokens_cached": 11273
+  }
+ ]
+}

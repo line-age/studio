@@ -1,0 +1,49 @@
+{
+ "key": "876c46e5b259a3cf",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ],
+      "title": "Example trunk line facts"
+     },
+     "id": "toolu_01Kb4C4v2Z35kyjsUYtuvYB4"
+    }
+   ],
+   "tokens_in": 13157,
+   "tokens_out": 101,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01DRe1TjDTiy2kEZbhKTV3Fn"
+    }
+   ],
+   "tokens_in": 13359,
+   "tokens_out": 73,
+   "tokens_cached": 13155
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Here is the card for the Example trunk line pipeline. Its name is Example trunk line and its owner is Example Pipe Line Co., both from 1932. No source gives its operator.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W12\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 13457,
+   "tokens_out": 110,
+   "tokens_cached": 13357
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+{
+ "key": "5004fd301f2a830d",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "near": "Moffat, Colorado"
+     },
+     "id": "toolu_01DpUD7SSpzEMhVj2QFK6pt3"
+    }
+   ],
+   "tokens_in": 11434,
+   "tokens_out": 56,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "length",
+       "state"
+      ]
+     },
+     "id": "toolu_012ifKdb5K9irg5BsGtrzqgf"
+    }
+   ],
+   "tokens_in": 11579,
+   "tokens_out": 99,
+   "tokens_cached": 11430
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "66522f8a"
+     },
+     "id": "toolu_01GBcTp4RXPc982GpdJqWLNw"
+    }
+   ],
+   "tokens_in": 11758,
+   "tokens_out": 55,
+   "tokens_cached": 11577
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "66522f8a"
+     },
+     "id": "toolu_01G9zwEnMUh4AfWQYBUu2XmD"
+    }
+   ],
+   "tokens_in": 11834,
+   "tokens_out": 55,
+   "tokens_cached": 11756
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Two of the 20 sections in the network are within 5 km of Moffat, Colorado as drawn: section 66522f8a and section 698a2811. The table below gives their lengths as drawn and the state each lies in.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"},{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 11910,
+   "tokens_out": 152,
+   "tokens_cached": 11832
+  }
+ ]
+}

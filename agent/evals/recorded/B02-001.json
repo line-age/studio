@@ -1,0 +1,30 @@
+{
+ "key": "4a20705e874f86d9",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01MzWfQQtP6B5sYiUSRPjBsi"
+    }
+   ],
+   "tokens_in": 13110,
+   "tokens_out": 73,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Sampletown lateral is a gas pipeline section in Oklahoma that is not part of any pipeline.\\n\\nKnown: In March 1932 its diameter is 20 in (Example Gazette, vol. 32 no. 3, p. 41: \\\"The line is of 20-in. pipe throughout.\\\"). Also in March 1932 its owner is Example Pipe Line Co. (same page). Its status is operational by 1932, from the 1932 map.\\nNot known: No source gives its name, its operator, when it ended or when it was built.\\nOn the map: First shown on the 1932 map and not on the earlier 1926 map. A map year is not a build date. It lies in Oklahoma, near today's towns Dustin, Eufaula, Porum and Webbers Falls, and is about 76 km (47 miles) long as drawn. No other section is drawn touching it.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 13313,
+   "tokens_out": 313,
+   "tokens_cached": 13108
+  }
+ ]
+}

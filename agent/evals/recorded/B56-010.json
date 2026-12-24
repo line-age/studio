@@ -1,0 +1,72 @@
+{
+ "key": "14790869c9d35c84",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "bars"
+      ],
+      "group_by": "pipeline",
+      "measure": "sections",
+      "title": "Sections in each pipeline"
+     },
+     "id": "toolu_01BTYMPHagEnTA1Bqn9SwsXr"
+    }
+   ],
+   "tokens_in": 11433,
+   "tokens_out": 150,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "bars"
+      ],
+      "group_by": "pipeline",
+      "title": "Sections in each pipeline"
+     },
+     "id": "toolu_01MBjBmYeoZfdpNJerjUDb8R"
+    }
+   ],
+   "tokens_in": 11656,
+   "tokens_out": 127,
+   "tokens_cached": 11429
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "bars"
+      ],
+      "group_by": "pipeline"
+     },
+     "id": "toolu_01HxUnx7io8bC3Jy872s2L3F"
+    }
+   ],
+   "tokens_in": 11808,
+   "tokens_out": 98,
+   "tokens_cached": 11654
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Of the 20 sections in the network, only one pipeline exists: Example trunk line, with 3 sections. The other 17 sections are in no pipeline.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 11931,
+   "tokens_out": 102,
+   "tokens_cached": 11806
+  }
+ ]
+}

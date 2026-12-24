@@ -1,0 +1,52 @@
+{
+ "key": "e4944bcd83ab232e",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "bars"
+      ],
+      "group_by": "owner",
+      "measure": "sections",
+      "title": "Sections by owner"
+     },
+     "id": "toolu_01Ukqgk84eB9LuLmSdC5MA7Q"
+    }
+   ],
+   "tokens_in": 11427,
+   "tokens_out": 145,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "bars"
+      ],
+      "group_by": "owner"
+     },
+     "id": "toolu_01PnpWXMWpKpnFtFdT7sNZ6m"
+    }
+   ],
+   "tokens_in": 11681,
+   "tokens_out": 96,
+   "tokens_cached": 11423
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Of the 20 sections, 12 have no known owner. Example Pipe Line Co. owns 5, Invented Natural Gas Corp. owns 3, and Sample Gas Co. owns 1.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 11802,
+   "tokens_out": 119,
+   "tokens_cached": 11679
+  }
+ ]
+}

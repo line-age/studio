@@ -1,0 +1,25 @@
+{
+ "key": "a9f0611242b29eb7",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "company",
+        "value": "Invented Natural Gas Corp."
+       }
+      ]
+     },
+     "id": "toolu_01UbDsWWZ1iN8Hp9AgvKYPb2"
+    }
+   ],
+   "tokens_in": 11448,
+   "tokens_out": 75,
+   "tokens_cached": 11273
+  }
+ ]
+}

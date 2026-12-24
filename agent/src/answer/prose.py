@@ -12,6 +12,7 @@ telling, and this check is what keeps the telling true.
 
 import re
 
+from src.answer import binding, echoed
 from src.answer.render import Read, feature_name, period_words, source_of, value_words
 from src.clients import value_rules
 from src.clients.store_client import objects_in
@@ -251,7 +252,11 @@ def _numbers(text: str) -> set[str]:
 
 def material(read: Read) -> str:
     """Everything the tools returned this turn, as text: where a value may come from."""
-    parts: list[str] = [read.words]
+    return "\n".join((read.words, _returned(read)))
+
+
+def _returned(read: Read) -> str:
+    parts: list[str] = []
     for feature in read.features.values():
         parts.append(feature_name(feature))
     for claim in read.claims.values():
@@ -299,6 +304,22 @@ _SAYS_CANNOT = re.compile(
 )
 
 
+def _names_beyond(text: str, held: str) -> list[str]:
+    lowered = held.lower()
+    names: list[str] = []
+    for found_name in re.finditer(r"\b[A-Z][A-Za-z&'-]*", text):
+        bare = found_name.group().removesuffix("'s")
+        if len(bare) < 2 or bare in held or bare.lower() in _ALWAYS:
+            continue
+        # A word that only opens a sentence, a line or a label is an ordinary word when
+        # it is one: "Section 1a2b…", "Known:", "Together they…". A name is not.
+        opens = re.search(r"(^|[.!?:][\"”’')\]]*\s+|\n\s*(?:- )?)$", text[: found_name.start()])
+        ordinary = bare.lower() in _COMMON or re.search(rf"\b{re.escape(bare.lower())}\b", lowered)
+        if not (opens and ordinary):
+            names.append(bare)
+    return list(dict.fromkeys(names))
+
+
 def problems(text: str, read: Read, n: int = 1) -> list[str]:
     """What an answer in the model's own words says that was not read, or says in a way
     that goes beyond it."""
@@ -318,8 +339,8 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
         )
     for word in dict.fromkeys(w.lower() for w in _INTERNAL.findall(text)):
         found.append(f"{where}: {word!r} is a word of the system, not the reviewer's")
-    known = _numbers(held)
-    for number in sorted(_numbers(text) - known):
+    known = _numbers(echoed.without_codes(held))
+    for number in sorted(_numbers(echoed.without_codes(text)) - known):
         found.append(f"{where}: the number {number} is in nothing that was read")
     for word, digits in _NUMBER_WORDS.items():
         said = word not in ("zero", "one") and re.search(rf"\b{word}\b", text, re.IGNORECASE)
@@ -331,20 +352,12 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
     for quoted in _QUOTATION.findall(text):
         if quoted not in held:
             found.append(f"{where}: a quotation is in nothing that was read: {quoted[:50]!r}")
-    lowered = held.lower()
-    for found_name in re.finditer(r"\b[A-Z][A-Za-z&'-]*", text):
-        bare = found_name.group().removesuffix("'s")
-        if len(bare) < 2 or bare in held or bare.lower() in _ALWAYS:
-            continue
-        # A word that only opens a sentence, a line or a label is an ordinary word when
-        # it is one: "Section 1a2b…", "Known:", "Together they…". A name is not.
-        opens = re.search(r"(^|[.!?:][\"”’')\]]*\s+|\n\s*(?:- )?)$", text[: found_name.start()])
-        ordinary = bare.lower() in _COMMON or re.search(rf"\b{re.escape(bare.lower())}\b", lowered)
-        if opens and ordinary:
-            continue
-        problem = f"{where}: the name {bare!r} is in nothing that was read"
-        if problem not in found:
-            found.append(problem)
+    for bare in _names_beyond(text, held):
+        found.append(f"{where}: the name {bare!r} is in nothing that was read")
+    found += [f"{where}: {problem}" for problem in echoed.only_asked(text, read, _returned(read))]
+    for size in echoed.sizes_not_read(text, held):
+        found.append(f"{where}: the size {size} is in nothing that was read")
+    found += [f"{where}: {problem}" for problem in binding.misplaced(text, read)]
     # What is only worked out from the drawn line is said as that.
     towns = [
         town.strip()
