@@ -72,7 +72,9 @@ describe("what Details reads", () => {
         name: "Owner: Calder Valley Gas Co. from pipeline",
       })
     ).toBeVisible()
-    expect(panel.getByText("worked out")).toBeVisible()
+    expect(panel.getByText("Length").parentElement).toHaveTextContent(
+      "worked out"
+    )
   })
 
   it("shows All sections and then Unplaced as a summary while nothing is clicked", async () => {

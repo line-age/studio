@@ -53,6 +53,12 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 >   `foundWords` says cite as "the Agent": nothing a person reads names cite or store.
 > - The trail names what Details reads (`details/reading.ts`, shared by both): a section
 >   under its pipeline, or under Unplaced. The network's name goes back to All sections.
+> - The table and Details show every attribute the network on screen has (the owner,
+>   2026-12-24). Both read the list from the rules file (`sectionAttributes`,
+>   `lineAttributes` and `statedFacts` in `src/data/fact-catalogue.ts`), so an attribute
+>   added there shows in both with no screen change; never list attributes in a screen. An
+>   enum with no allowed words yet (commodity) shows once it has some. Status, Build date
+>   and Geometry show and do not edit (`notTypedWords`). Not in Figma yet.
 > - A section no source names goes by its code everywhere, Details included ("Section ·
 >   Unknown name" under it). In no pipeline is said as "In no pipeline", in the cell, the
 >   footer, the group and the filter, never as Unknown.

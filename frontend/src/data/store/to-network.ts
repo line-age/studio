@@ -406,6 +406,7 @@ const PIPELINE_ATTRIBUTES: { attribute: string; key: string }[] = [
   { attribute: "Name", key: "name" },
   { attribute: "Owner", key: "owner" },
   { attribute: "Operator", key: "operator" },
+  { attribute: "Status", key: "status" },
 ]
 
 /** The name of whoever proposed a link, when that is a tool; never a person's. */

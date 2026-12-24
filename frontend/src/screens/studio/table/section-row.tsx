@@ -32,7 +32,11 @@ import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useWords } from "../words-context"
 import { Cell, Filler } from "./cell"
-import { factEditKind, usedValues } from "../details/fact-edit-kind"
+import {
+  factEditKind,
+  notTypedWords,
+  usedValues,
+} from "../details/fact-edit-kind"
 import { CellEdit } from "./cell-edit"
 import { ChooseOrAdd } from "./choose-or-add"
 import type { TableColumn } from "./columns"
@@ -164,6 +168,7 @@ export function SectionRow({
     const attribute = c.attribute?.(w) ?? null
     const why =
       c.fixed ??
+      (attribute === null ? null : notTypedWords(attribute)) ??
       (attribute === null ||
       (dataSource() === "store" && !writableOnStore(attribute))
         ? emptyWords.notOffered

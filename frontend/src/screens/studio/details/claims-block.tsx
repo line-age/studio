@@ -7,6 +7,7 @@ import {
   foundWords,
   roleWords,
   shortDay,
+  valueWords,
 } from "@/data/evidence"
 import type { ClaimEntry } from "@/data/schema"
 
@@ -118,7 +119,7 @@ export function ClaimsBlock({
           <Fragment key={entry.id ?? `${entry.state}-${entry.value}`}>
             {i > 0 && <div className="h-px bg-border-subtle" />}
             <ClaimLine
-              value={entry.value}
+              value={valueWords(label, entry.value)}
               state={stateOf(entry)}
               period={entry.valid ? formatValid(entry.valid) : undefined}
               sources={sourcesWords(entry)}

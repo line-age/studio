@@ -7,7 +7,8 @@ import { IconButton } from "@/components/icon-button"
 import { StatusWord } from "@/components/status-word"
 import { Button } from "@/components/ui/button"
 import { pipelineLabel, type PipelineSummary } from "@/data/derive"
-import { citedCount } from "@/data/evidence"
+import { citedCount, valueWords } from "@/data/evidence"
+import { lineAttributes } from "@/data/fact-catalogue"
 import { entriesOf, FROM_PIPELINE_KEYS, shownValue } from "@/data/facts"
 import { actionKey } from "@/data/store/write"
 import { pipelineTypedError } from "@/data/store/write-edits"
@@ -19,7 +20,7 @@ import { useWords } from "../words-context"
 import { ClaimsBlock } from "./claims-block"
 import { ProposalDecide } from "./proposal-decide"
 import { FactEdit } from "./fact-edit"
-import { factEditKind, usedValues } from "./fact-edit-kind"
+import { factEditKind, notTypedWords, usedValues } from "./fact-edit-kind"
 import { useFindSource } from "./find-source"
 import { GroupHead } from "./group-head"
 import { PipelineOnTheMap } from "./pipeline-on-the-map"
@@ -29,12 +30,9 @@ import { SectionsSummary, sectionsWords } from "./set-summary"
 /** A pipeline's name: typed as text, since no two share one. */
 const NAME = "Name"
 
-/** A pipeline's own facts, in Details (R14). */
-const OWN = [NAME, "Owner", "Operator"]
-
 /**
  * A pipeline's Details (Figma DetailsPanel for a pipeline; R14): its name,
- * then its own facts (Name, Owner, Operator), each opening in place to its
+ * then every attribute a pipeline has, each opening in place to its
  * claims and editing there; then Its sections, worked out from them; then
  * On the map: its colour, its label and whether its lines are drawn.
  */
@@ -69,7 +67,8 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
     const entries = mine.flatMap(entriesOf)
     const accepted = entries.filter((e) => e.state === "accepted")
     const key = FROM_PIPELINE_KEYS[attribute] ?? attribute.toLowerCase()
-    const value = shownValue(key, accepted)
+    const said = shownValue(key, accepted)
+    const value = said === null ? null : valueWords(attribute, said)
     const proposals = entries.length - accepted.length
     const n = mine.reduce((sum, c) => sum + citedCount(c.citations), 0)
     const isOpen = open === attribute
@@ -140,7 +139,7 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
             }
             empty={emptyWords.nothingYet("claim")}
           >
-            {pipeline && (
+            {pipeline && notTypedWords(attribute) === null && (
               <div>
                 <Button
                   variant="outline"
@@ -185,7 +184,9 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
           )
         }
       />
-      <GroupHead title="Attributes">{OWN.map(fact)}</GroupHead>
+      <GroupHead title="Attributes">
+        {lineAttributes(w.key).map(fact)}
+      </GroupHead>
       <SectionsSummary title="Its sections" sections={row.sections} />
       <PipelineOnTheMap pipelineId={row.id} />
     </>

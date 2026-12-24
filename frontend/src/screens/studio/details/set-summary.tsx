@@ -15,6 +15,7 @@ import {
   type ListedSection,
 } from "@/data/derive"
 import { valueWords } from "@/data/evidence"
+import { sectionAttributes } from "@/data/fact-catalogue"
 import { formatLength } from "@/data/length-unit"
 import { actionKey } from "@/data/store/write"
 import { dataSource } from "@/data/load-network"
@@ -27,7 +28,7 @@ import { useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
 import { useWords } from "../words-context"
 import { FactEdit } from "./fact-edit"
-import { factEditKind, usedValues } from "./fact-edit-kind"
+import { factEditKind, notTypedWords, usedValues } from "./fact-edit-kind"
 import { GroupHead } from "./group-head"
 import { PipelineFactRow } from "./pipeline-fact-row"
 import { usePlace } from "./pipeline-pick"
@@ -62,13 +63,7 @@ export function SectionsSummary({
     const year = id ? editionYears.get(id) : undefined
     return year === undefined ? [] : [year]
   })
-  const facts = [
-    "Owner",
-    "Operator",
-    ...(w.size ? [w.size.attribute] : []),
-    "First seen",
-    "Last seen",
-  ]
+  const facts = sectionAttributes(w.key)
   const unknown = facts.flatMap((fact) => {
     const n = sections.filter(
       (s) =>
@@ -130,15 +125,10 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
     )
   // The facts a section's own Details edits, where every one can take them.
   const can = editableAttributes([...sections])
-  const editable = [
-    ...(w.size ? [w.size.attribute] : []),
-    "First seen",
-    "Last seen",
-  ].filter(
-    (attribute) =>
-      can.includes(attribute) &&
-      (dataSource() !== "store" || writableOnStore(attribute))
-  )
+  const editable = (attribute: string) =>
+    notTypedWords(attribute) === null &&
+    can.includes(attribute) &&
+    (dataSource() !== "store" || writableOnStore(attribute))
   const save = async (attribute: string, text: string) => {
     const { undo, replaced } = await saveEdits(
       ids,
@@ -188,7 +178,7 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
           )
         }}
       />
-      {editable.map((attribute) => {
+      {sectionAttributes(w.key).map((attribute) => {
         const values = valuesOf(attribute)
         const one = values.size === 1 ? [...values][0] : undefined
         if (editing === attribute)
@@ -214,9 +204,11 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
                   ? null
                   : valueWords(attribute, one)
             }
-            meta="Edit"
-            tone="action"
-            onOpen={() => setEditing(attribute)}
+            {...(editable(attribute) && {
+              meta: "Edit",
+              tone: "action",
+              onOpen: () => setEditing(attribute),
+            })}
           />
         )
       })}

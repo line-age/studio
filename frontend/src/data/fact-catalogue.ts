@@ -89,6 +89,28 @@ export function factLabel(key: string): string {
   return words.charAt(0).toLocaleUpperCase() + words.slice(1)
 }
 
+const READ_FROM_MAPS = ["First seen", "Last seen", "Geometry"]
+
+export const sectionAttributes = (network: string): readonly string[] => [
+  ...statedFacts(network)
+    .filter((key) => key !== "name")
+    .map(factLabel),
+  factLabel(READ_AS_BUILT),
+  "Build date",
+  ...READ_FROM_MAPS,
+]
+
+export const lineAttributes = (network: string): readonly string[] => {
+  const onLine = new Set(
+    contract.attributes.flatMap((a) =>
+      a.feature_kinds.includes("line") ? [a.key] : []
+    )
+  )
+  return [...statedFacts(network), READ_AS_BUILT]
+    .filter((key) => onLine.has(key))
+    .map(factLabel)
+}
+
 const STATED_LABELS = new Map(statedFacts().map((key) => [factLabel(key), key]))
 
 export const statedKeyOf = (label: string): string | undefined =>
