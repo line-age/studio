@@ -412,64 +412,7 @@ server has no `/me` (Studio's sign-in, `VITE_AUTH=local`), no `GET /features?ids
 (Studio's light reads), takes no `POST /bundles` from Studio, and no section in the world
 cites a map sheet Studio reads as an edition. Bringing it back is open work.
 
-Everything on invented data, so tracing is safe:
+## How Studio talks to it
 
-```sh
-uv run python -m evals.serve_world          # the small world, as store, on 127.0.0.1:47191
-uv run python serve.py --qa                  # the Agent on it (.env.qa), traced if AGENT_TRACING=true
-cd ../frontend && pnpm dev                   # with .env.local: VITE_DATA_SOURCE=store,
-                                             # STORE_URL=http://127.0.0.1:47191 (no token)
-```
-
-Live traces land in LangSmith under `lineage-studio-agent` > Local, one thread for the
-chat. Eval runs are experiments on the dataset `studio-agent-cases` instead.
-
-## How Studio talks to it (checked 2026-11-13)
-
-Measured with `@langchain/react` 1.2.14 `useStream` against `langgraph dev`
-(`langgraph-api` 0.18) through a Vite proxy at `/agent`:
-
-- **Address.** `useStream({ apiUrl: location.origin + "/agent", assistantId: "agent",
-  threadId })`. The proxy strips `/agent` and adds nothing: the service takes no token.
-- **One thread per person.** A signed-in person opens their own thread, whose id is a
-  hash of their login (`threadIdFor` in `frontend/src/data/agent/use-agent.ts`); with
-  nobody signed in, Studio opens the shared one (`SHARED_THREAD_ID` in
-  `frontend/src/data/agent/use-agent.ts`). The service does not check whose a thread is yet (sign-in plan,
-  step 4). Create it with `threads.create({ threadId, ifExists: "do_nothing" })`. Opening
-  a thread that does not exist is a 404, so create before the hook mounts.
-- **Streaming.** Events arrive through the Vite proxy as they are sent, not in one piece.
-  nginx needs `proxy_buffering off` for the same.
-- **Reload.** A reload during a run shows the run still going and then its result.
-- **Where the answer is.** Each reply carries its checked answer in
-  `additional_kwargs` (`answer`, `answers`: the question's message id, `steps`) and has the id
-  `answer-<question id>`. `useStream`'s live `messages` lack `additional_kwargs` for a
-  reply still arriving, and its `values.messages` are serialised LangChain objects, so
-  Studio reads the thread's state again whenever a run ends (`src/data/agent/`).
-- **Steps while it works (checked 2026-11-14).** Custom stream events
-  (`get_stream_writer`) and the tools channel reached nothing in Studio through the
-  `/agent` proxy: `useChannel` and `useToolCalls` open their own subscriptions, and those
-  got no events, while `values` and `messages` did. So the steps live in the graph's
-  state (`steps`), set by `read` and by `answer`, and Studio reads `stream.values.steps`
-  while a run is going and the reply's `steps` after.
-- **One run at a time.** `submit(..., { multitaskStrategy: "reject" })` throws in the
-  browser that already has a run. A second browser gets a 409 from the server.
-- **Stop.** `stop({ cancel: true })` ends the run as `interrupted`. The question stays
-  in the thread. The graph clears `answer` when it takes a question in and sets
-  `answers` to the id of the question an answer belongs to, so show a turn only when
-  `answers` names its question.
-- **Clear chat.** Stop, `threads.delete`, create again, remount the hook. A run that was
-  going when the thread was deleted leaves nothing in the new one.
-- **Kept on disk.** `langgraph dev` keeps threads in `.langgraph_api/`, written
-  when it shuts down and from time to time while it runs. They survive a restart and,
-  in a container, a new container on the same volume. A hard kill straight after a run
-  can lose the last seconds. On a real stack these files hold store's data: they are
-  ignored by git and deleted with the volume.
-- **Old checkpoints are pruned on a deployment.** `langgraph.json` sets
-  `checkpointer.ttl` to `keep_latest` after a day (1,440 minutes), swept hourly: a thread
-  keeps its latest state and loses the older checkpoints, which nothing here reads (a
-  search writes one per pass of `follow_cite_search`). Chats are never deleted. `langgraph dev`
-  ignores it: its in-memory runtime does not sweep.
-- **Container.** `--host 0.0.0.0 --no-reload`, a named volume on `/app/.langgraph_api`,
-  the host port bound to `127.0.0.1`. The flags are kept on that volume too
-  (`AGENT_FLAGS_LOG` in the Dockerfile). Removing the volume deletes the threads and
-  the flags.
+The address, threads, streaming, reload, Stop, Clear chat and what is kept on disk, as
+measured: `docs/studio-protocol.md`. Read it before changing the client or the graph's state.
