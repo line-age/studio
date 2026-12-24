@@ -61,6 +61,8 @@ import { ToolBar } from "./tool-bar"
 import { ZoomControl } from "./zoom-control"
 
 const HIT_LAYER = "sections-hit"
+
+const NO_ENDS: never[] = []
 /** How the map frames a selection it is asked to show. */
 const FIT_OPTIONS = { padding: 96, maxZoom: 11 }
 /** How long after a move a resize redoes it: a panel's slide, and some. */
@@ -363,18 +365,16 @@ export function StudioMap({ token }: { token: string }) {
   )
   // Their routes come with the section's detail, read when it was opened.
   const readingDetail = useSectionDetail(readingSection).detail
-  const readingEnds = useMemo(
-    () =>
-      readingSection && openFact && readingDetail
-        ? proposedEndsFor(
-            { ...readingSection, proposedEnds: readingDetail.proposedEnds },
-            openFact.attribute
-          ).flatMap((end) =>
-            end.geometry ? [{ ...end, geometry: end.geometry }] : []
-          )
-        : [],
-    [readingSection, openFact, readingDetail]
-  )
+  const readingEnds = useMemo(() => {
+    if (!readingSection || !openFact || !readingDetail) return NO_ENDS
+    const ends = proposedEndsFor(
+      { ...readingSection, proposedEnds: readingDetail.proposedEnds },
+      openFact.attribute
+    ).flatMap((end) =>
+      end.geometry ? [{ ...end, geometry: end.geometry }] : []
+    )
+    return ends.length > 0 ? ends : NO_ENDS
+  }, [readingSection, openFact, readingDetail])
 
   const proposed = useMemo(
     () => ({

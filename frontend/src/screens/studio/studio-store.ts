@@ -860,7 +860,6 @@ export const useStudio = create<StudioState>((set) => ({
       )
       return {
         ...before,
-        openFact: null,
         // Back to the view before: no bar offers it again.
         agentBarDismissed: before.selection,
         chatView: null,

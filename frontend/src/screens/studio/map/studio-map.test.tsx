@@ -187,6 +187,16 @@ describe("the ends proposed on the fact being read", () => {
     expect(ends()).toBe(0)
   })
 
+  it("leave what the map draws alone when the fact has none", async () => {
+    await renderMap({ right: true, data: evidenceNetwork() })
+    act(() => useStudio.getState().openCitation("s-6", "Last seen"))
+    await waitFor(() => expect(ends()).toBe(1))
+    act(() => useStudio.getState().openCitation("s-6", "Owner"))
+    const drawn = map.sources.proposed
+    act(() => useStudio.getState().openCitation("s-6", "Diameter"))
+    expect(map.sources.proposed).toBe(drawn)
+  })
+
   it("go once Details reads another section", async () => {
     await renderMap({ right: true, data: evidenceNetwork() })
     act(() => useStudio.getState().openCitation("s-6", "Last seen"))

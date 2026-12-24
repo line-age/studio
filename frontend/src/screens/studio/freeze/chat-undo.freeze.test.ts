@@ -163,11 +163,14 @@ describe("its Undo", () => {
     expect(store().agentBarDismissed).toBe(store().selection)
   })
 
-  it("closes the claim being read", () => {
+  it("leaves the fact being read open", () => {
     store().selectAttribute("s-0140", "Diameter")
     store().applyChatView({ id: "vc-1", select: ["s-0150"] })
     store().undoChatView()
-    expect(store().openFact).toBeNull()
+    expect(store().openFact).toEqual({
+      sectionId: "s-0140",
+      attribute: "Diameter",
+    })
   })
 
   it("does not move the map when there was no view before", () => {
