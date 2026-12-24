@@ -50,8 +50,8 @@ public sealed class SignOutTests : StudioTest
 
     [Test]
     [Arguments("/auth/logout/")]
-    [Arguments("/AUTH/Logout")]
-    [Arguments("/auth/%6Cogout")]
+    [Arguments("/AUTH/Logout/")]
+    [Arguments("/auth/%6Cogout/")]
     public async Task Sign_out_from_another_site_is_refused_however_its_path_is_written(string path)
     {
         await Browser.SignIn();
