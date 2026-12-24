@@ -335,6 +335,7 @@ contracts are in `pyproject.toml`. Tests may import anything.
 | Command | Does |
 | --- | --- |
 | `uv sync` | Install |
+| `scripts/record-json` | Records what the real `meteorjson` writes, for its tests. Free; needs the network |
 | `scripts/check` | Everything CI runs: lint, format, dead code, dependencies, import layers, offline tests. Free. Run it when a change is done |
 | `uv run ruff check . && uv run ruff format --check .` | Lint and format check |
 | `uv run pytest -q` | Offline tests. Free; runs in CI |
@@ -392,6 +393,26 @@ the Agent struggles without reading every chat (2026-12-06). `src/agent/flags.py
 - **A new failure sentence** in grounding, render or prose needs a code in
   `flags.BLOCKED_CODES`: `tests/unit/test_flags.py` fails until it has one, and
   `blocked/other` in the report means one slipped through another way.
+
+## JSON: our own `meteorjson`
+
+LangGraph and LangSmith read and write JSON through a package they import as
+`meteorjson`. The one on PyPI replaced orjson, which had vulnerabilities nobody fixed, and
+is itself maintained only until May 2027. So `packages/meteorjson` takes its name and
+does what those two use of it, on `msgspec`. Our own code does not import it.
+
+- **It refuses what it does not have.** An option it lacks raises `NotImplementedError`
+  with the option's number; it is never ignored. Add the option with its cases.
+- **`tests/unit/test_json_adapter.py` holds it to the real one**, whose output on invented
+  values is recorded in `tests/unit/data/`. Change `tests/unit/json_cases.py`, then run
+  `scripts/record-json` (free, needs the network). Never edit the recording by hand.
+- **Two differences, on purpose.** An integer over 64 bits stays exact (the real one rounds
+  it on reading and refuses it on writing), and `1e+16` is written `1e16`.
+- **On a LangGraph or LangSmith upgrade**, look for a function or option of `meteorjson`
+  they did not use before, and start the service once.
+- **`langgraph-api` stays on 0.18.** From 0.19 it keeps threads in another place and does
+  not read the old ones, so every saved chat would vanish.
+- **Delete it** when both packages move to a JSON library we would choose ourselves.
 
 ## Who can reach it
 
