@@ -49,6 +49,20 @@ public sealed class SignOutTests : StudioTest
     }
 
     [Test]
+    [Arguments("/auth/logout/")]
+    [Arguments("/AUTH/Logout/")]
+    [Arguments("/auth/%6Cogout/")]
+    public async Task Sign_out_from_another_site_is_refused_however_its_path_is_written(string path)
+    {
+        await Browser.SignIn();
+
+        var signOut = await Browser.Send(HttpMethod.Post, path, origin: "https://evil.example");
+
+        await Assert.That(signOut.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
+        await Assert.That((await Browser.Get("/auth/me")).StatusCode).IsEqualTo(HttpStatusCode.OK);
+    }
+
+    [Test]
     public async Task Sign_out_still_ends_the_session_when_GitHub_refuses_to_revoke()
     {
         await Browser.SignIn();
