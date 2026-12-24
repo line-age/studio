@@ -103,7 +103,7 @@ describe("an attribute only the rules file knows, on a whole line", () => {
     })
     act(() => useStudio.getState().setClicked({ kind: "pipeline", id: LINE_1 }))
     const attributes = within(
-      await screen.findByRole("region", { name: "Attributes" })
+      await screen.findByRole("region", { name: "Pipeline attributes" })
     )
     expect(attributes.queryByText("Phase count")).toBeNull()
     await user.click(

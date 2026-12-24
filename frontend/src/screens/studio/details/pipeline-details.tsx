@@ -4,7 +4,6 @@ import { emptyWords } from "@/components/empty-words"
 import { AttributeRow } from "@/components/attribute-row"
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
-import { StatusWord } from "@/components/status-word"
 import { Button } from "@/components/ui/button"
 import { pipelineLabel, type PipelineSummary } from "@/data/derive"
 import { citedCount, valueWords } from "@/data/evidence"
@@ -25,8 +24,8 @@ import { factEditKind, notTypedWords, usedValues } from "./fact-edit-kind"
 import { useFindSource } from "./find-source"
 import { GroupHead } from "./group-head"
 import { PipelineOnTheMap } from "./pipeline-on-the-map"
-import { PanelName } from "./panel-name"
-import { SectionsSummary, sectionsWords } from "./set-summary"
+import { ReadingHead } from "./reading-head"
+import { SectionsSummary } from "./set-summary"
 
 /** A pipeline's name: typed as text, since no two share one. */
 const NAME = "Name"
@@ -159,20 +158,8 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
 
   return (
     <>
-      <PanelName
-        name={
-          pipeline?.name === null ? (
-            <span className="flex items-baseline gap-1.5">
-              <StatusWord kind="unknown">Unknown name</StatusWord>
-              <span className="type-meta text-muted-foreground">
-                {pipeline.code}
-              </span>
-            </span>
-          ) : (
-            label
-          )
-        }
-        kind={`${w.Line} · ${sectionsWords(row.sections.length)}`}
+      <ReadingHead
+        reading={{ kind: "pipeline", row }}
         actions={
           row.bounds && (
             <IconButton
@@ -185,7 +172,7 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
           )
         }
       />
-      <GroupHead title="Attributes">
+      <GroupHead title={`${w.Line} attributes`}>
         {lineAttributes(w.key).map(fact)}
       </GroupHead>
       <SectionsSummary title="Its sections" sections={row.sections} />

@@ -155,7 +155,7 @@ describe("a selection of several", () => {
     act(() => useStudio.getState().select(["s-0140", "s-0900", "s-0901"]))
     await user.click(screen.getByRole("button", { name: "Details" }))
     const attributes = within(
-      details().getByRole("region", { name: "Attributes" })
+      details().getByRole("region", { name: "Section attributes" })
     )
     for (const label of sectionAttributes("gas"))
       expect(attributes.getByText(label)).toBeVisible()

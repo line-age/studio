@@ -1,52 +1,28 @@
-import type { ReactNode } from "react"
-
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { pipelineLabel, sectionLabel } from "@/data/derive"
 import type { HistoryOf } from "@/data/history"
-import type { NetworkWords } from "@/data/network-words"
 
-import { useWords } from "../words-context"
 import { useStudio, type RightTab } from "../studio-store"
 import { HistoryPanel, useRecordVisitEdits } from "./history-panel"
 import { PipelineDetails } from "./pipeline-details"
 import { useReading, type Reading } from "./reading"
-import { SectionKind } from "./section-kind"
+import { ReadingHead } from "./reading-head"
 import { SectionDetails } from "./section-details"
-import { sectionsWords, SetSummary } from "./set-summary"
+import { SetSummary } from "./set-summary"
 
-/** What History is about, and how its heading names it. */
-function historyHead(
+/** What History is about. */
+function historyOf(
   reading: Reading,
-  selection: ReadonlySet<string>,
-  w: NetworkWords
-): { of: HistoryOf; name: string; kind: ReactNode } {
+  selection: ReadonlySet<string>
+): HistoryOf {
   switch (reading.kind) {
     case "section":
-      return {
-        of: { kind: "section", id: reading.section.id },
-        name: sectionLabel(reading.section),
-        kind: <SectionKind section={reading.section} />,
-      }
+      return { kind: "section", id: reading.section.id }
     case "pipeline":
-      return {
-        of: { kind: "pipeline", id: reading.row.id },
-        name: reading.row.pipeline
-          ? pipelineLabel(reading.row.pipeline)
-          : reading.row.label,
-        kind: `${w.Line} · ${sectionsWords(reading.row.sections.length)}`,
-      }
+      return { kind: "pipeline", id: reading.row.id }
     case "set":
-      return {
-        of: { kind: "set", id: reading.id },
-        name: reading.id === "all" ? "All sections" : "Unplaced",
-        kind: `Set · ${sectionsWords(reading.sections.length)}`,
-      }
+      return { kind: "set", id: reading.id }
     case "selection":
-      return {
-        of: { kind: "selection", ids: selection },
-        name: "Selection",
-        kind: `Selection · ${sectionsWords(reading.sections.length)}`,
-      }
+      return { kind: "selection", ids: selection }
   }
 }
 
@@ -59,7 +35,6 @@ export function DetailsPanel() {
   const selection = useStudio((s) => s.selection)
   const tab = useStudio((s) => s.rightTab)
   const setTab = useStudio((s) => s.setRightTab)
-  const w = useWords()
   useRecordVisitEdits()
   const reading = useReading()
   return (
@@ -85,18 +60,10 @@ export function DetailsPanel() {
           <SectionDetails key={reading.section.id} section={reading.section} />
         ) : reading.kind === "pipeline" ? (
           <PipelineDetails key={reading.row.id} row={reading.row} />
-        ) : reading.kind === "set" ? (
-          <SetSummary
-            key={reading.id}
-            name={reading.id === "all" ? "All sections" : "Unplaced"}
-            kind="Set"
-            sections={reading.sections}
-          />
         ) : (
           <SetSummary
-            name="Selection"
-            kind="Selection"
-            sections={reading.sections}
+            key={reading.kind === "set" ? reading.id : reading.kind}
+            reading={reading}
           />
         )}
       </TabsContent>
@@ -104,7 +71,10 @@ export function DetailsPanel() {
         value="history"
         className="min-h-0 overflow-y-auto overscroll-contain pb-3"
       >
-        <HistoryPanel {...historyHead(reading, selection, w)} />
+        <HistoryPanel
+          of={historyOf(reading, selection)}
+          head={<ReadingHead reading={reading} />}
+        />
       </TabsContent>
     </Tabs>
   )

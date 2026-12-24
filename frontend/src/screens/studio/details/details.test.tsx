@@ -51,7 +51,7 @@ describe("what Details reads", () => {
     await user.click(list().getByRole("button", { name: /^Calder Valley,/ }))
     expect(heading()).toHaveTextContent("Calder Valley")
     const panel = within(details())
-    expect(panel.getByText(/^Pipeline · \d+ sections$/)).toBeVisible()
+    expect(panel.getByText(/^\d+ sections · [\d.,]+ (mi|km)$/)).toBeVisible()
     expect(
       panel.getByRole("button", { name: /^Owner: Calder Valley Gas Co\./ })
     ).toBeVisible()
@@ -65,7 +65,7 @@ describe("what Details reads", () => {
     act(() => useStudio.getState().selectSection("s-0140"))
     expect(heading()).toHaveTextContent("Marsh Fork to Calder Jct")
     const panel = within(details())
-    expect(panel.getByText("Section · S-0140")).toBeVisible()
+    expect(panel.getByText("S-0140 · Calder Valley")).toBeVisible()
     expect(panel.getByRole("button", { name: "Calder Valley" })).toBeVisible()
     expect(
       panel.getByRole("button", {
@@ -82,7 +82,7 @@ describe("what Details reads", () => {
     await renderScreen()
     await user.click(list().getByRole("button", { name: /All sections/ }))
     expect(heading()).toHaveTextContent("All sections")
-    expect(within(details()).getByText("Set · 38 sections")).toBeVisible()
+    expect(within(details()).getByText("38 sections")).toBeVisible()
     await user.click(list().getByRole("button", { name: /Unplaced/ }))
     expect(heading()).toHaveTextContent("Unplaced")
     expect(
@@ -96,8 +96,21 @@ describe("what Details reads", () => {
     act(() => useStudio.getState().select(["s-0140", "s-0900", "s-0901"]))
     // A selection made without a click leaves the right panel shut.
     await user.click(screen.getByRole("button", { name: "Details" }))
-    expect(heading()).toHaveTextContent("Selection")
-    expect(within(details()).getByText("Selection · 3 sections")).toBeVisible()
+    expect(heading()).toHaveTextContent("3 sections")
+    expect(
+      within(details()).getAllByText(/Calder Valley, 2 sections in none$/)
+    ).toHaveLength(2)
+    expect(within(details()).getByText("Selection")).toBeVisible()
+  })
+
+  it("says in History too what kind of thing it is about", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    act(() => useStudio.getState().selectSection("s-0140"))
+    await user.click(screen.getByRole("tab", { name: "History" }))
+    const history = within(screen.getByRole("tabpanel", { name: "History" }))
+    expect(history.getByText("Section")).toBeVisible()
+    expect(history.getByText("S-0140 · Calder Valley")).toBeVisible()
   })
 
   it("goes back to the chosen row's summary when the selection is cleared", async () => {

@@ -39,8 +39,7 @@ import { useFindSource } from "./find-source"
 import { PipelineFactRow } from "./pipeline-fact-row"
 import { usePlace } from "./pipeline-pick"
 import { GroupHead } from "./group-head"
-import { SectionKind } from "./section-kind"
-import { PanelName } from "./panel-name"
+import { ReadingHead } from "./reading-head"
 import { ProposalDecide } from "./proposal-decide"
 
 /** "2 claims", "1 claim". */
@@ -231,9 +230,8 @@ export function SectionDetails({ section }: { section: Section }) {
 
   return (
     <>
-      <PanelName
-        name={name}
-        kind={<SectionKind section={section} />}
+      <ReadingHead
+        reading={{ kind: "section", section }}
         actions={
           <IconButton
             label="Zoom to"
@@ -244,7 +242,7 @@ export function SectionDetails({ section }: { section: Section }) {
           </IconButton>
         }
       />
-      <GroupHead title="Attributes">
+      <GroupHead title="Section attributes">
         <PipelineFactRow
           value={
             pipeline ? (

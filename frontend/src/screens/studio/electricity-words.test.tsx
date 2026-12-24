@@ -99,7 +99,7 @@ describe("on electricity", () => {
     await user.click(
       list().getByRole("button", { name: "Northgate, 6 sections" })
     )
-    expect(details().getByText("Line · 6 sections")).toBeVisible()
+    expect(details().getByText("Line", { selector: "p" })).toBeVisible()
     await user.click(details().getByRole("button", { name: /^Owner:/ }))
     await user.click(details().getByRole("button", { name: "Edit" }))
     // It offers the names already used: a box with a list.
@@ -189,7 +189,7 @@ describe("on electricity", () => {
     // E-0010 has no name.
     act(() => useStudio.getState().openCitation("e-0010", "Voltage"))
     expect(screen.getByRole("tabpanel", { name: "Details" })).toHaveTextContent(
-      /E-0010Section · Unknown name/
+      /SectionE-0010Unknown name · /
     )
     expect(gasWords()).toEqual([])
   })

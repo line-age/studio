@@ -60,8 +60,12 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 >   added there shows in both with no screen change; never list attributes in a screen. An
 >   enum with no allowed words yet (commodity) shows once it has some. Status, Build date
 >   and Geometry show and do not edit (`notTypedWords`). Not in Figma yet.
-> - A section no source names goes by its code everywhere, Details included ("Section ·
->   Unknown name" under it). In no pipeline is said as "In no pipeline", in the cell, the
+> - Details and History head the thing with its kind and an icon, grey, above its name:
+>   Section, Pipeline (the network's word), Selection or Set; under the name, its code and
+>   pipeline, or its count (`details/reading-head.tsx`, one for both tabs). A group of
+>   attributes says whose they are ("Section attributes"). Not in Figma yet.
+> - A section no source names goes by its code everywhere, Details included ("Unknown
+>   name" under it). In no pipeline is said as "In no pipeline", in the cell, the
 >   footer, the group and the filter, never as Unknown.
 > - The table brings the section clicked last into view, unfolding its group. Below 512
 >   the table bar's Filter and Group are icons; below 448 its title goes too, and its count

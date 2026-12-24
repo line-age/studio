@@ -32,11 +32,8 @@ import { factEditKind, notTypedWords, usedValues } from "./fact-edit-kind"
 import { GroupHead } from "./group-head"
 import { PipelineFactRow } from "./pipeline-fact-row"
 import { usePlace } from "./pipeline-pick"
-import { PanelName } from "./panel-name"
-
-/** "1 section", "38 sections". */
-export const sectionsWords = (n: number) =>
-  n === 1 ? "1 section" : `${formatCount(n)} sections`
+import type { Reading } from "./reading"
+import { placeWords, ReadingHead, sectionsWords } from "./reading-head"
 
 /**
  * What a set of sections comes to, as rows (R14, R15): how many, how long,
@@ -140,20 +137,16 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
     toastSaved(savedWords(`Set ${attribute} on ${count}.`, replaced), undo, w)
   }
   return (
-    <GroupHead title="Attributes">
+    <GroupHead title="Section attributes">
       <PipelineFactRow
         value={
           pipeline ? (
             <span className="type-label text-strong-foreground">
               {pipelineLabel(pipeline)}
             </span>
-          ) : allIn === null ? (
-            <span className="type-label text-muted-foreground">
-              In no {w.line}
-            </span>
           ) : (
             <span className="type-label text-muted-foreground">
-              {`${formatCount(pipelineIds.size)} ${w.lines}`}
+              {placeWords(sections, network.pipelines, w)}
             </span>
           )
         }
@@ -222,25 +215,19 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
  * summary.
  */
 export function SetSummary({
-  name,
-  kind,
-  sections,
+  reading,
 }: {
-  /** "All sections", "Unplaced", "Selection". */
-  name: string
-  /** "Set", "Selection". */
-  kind: string
-  sections: readonly ListedSection[]
+  reading: Extract<Reading, { kind: "set" | "selection" }>
 }) {
+  const { kind, sections } = reading
   const requestFit = useStudio((s) => s.requestFit)
   const pipelines = new Set(
     sections.flatMap((s) => (s.pipelineId ? [s.pipelineId] : []))
   ).size
   return (
     <>
-      <PanelName
-        name={name}
-        kind={`${kind} · ${sectionsWords(sections.length)}`}
+      <ReadingHead
+        reading={reading}
         actions={
           sections.length > 0 && (
             <IconButton
@@ -258,7 +245,7 @@ export function SetSummary({
           )
         }
       />
-      {kind === "Selection" && sections.length > 0 && (
+      {kind === "selection" && sections.length > 0 && (
         <SelectionEdits sections={sections} />
       )}
       <SectionsSummary
