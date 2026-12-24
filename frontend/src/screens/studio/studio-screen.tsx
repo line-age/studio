@@ -20,7 +20,6 @@ import {
   attributeNames,
   geometryBounds,
   summarise,
-  groupsLabel,
   sectionLabel,
   unionBounds,
 } from "@/data/derive"
@@ -56,15 +55,12 @@ import { TableLoading } from "./table/table-loading"
 import { NetworkList } from "./panels/network-list"
 import { DetailsPanel } from "./details/details-panel"
 import { useReading } from "./details/reading"
+import { placeWords } from "./details/reading-head"
 import { factOf, quantitiesOf } from "@/data/fact-catalogue"
 import { networkKey, wordsOf } from "@/data/network-words"
 import { requiredFor } from "@/data/status"
 import { SidePanel } from "./side-panel"
-import {
-  StudioDataProvider,
-  useSelectionGroups,
-  useStudioData,
-} from "./studio-data"
+import { StudioDataProvider, useStudioData } from "./studio-data"
 import { ALL_SECTIONS, useCamera, useStudio } from "./studio-store"
 import { TopBar } from "./top-bar"
 import { cn } from "@/lib/utils"
@@ -666,8 +662,7 @@ function Frame({
  */
 function useTrail(): { trail: Crumb[]; home: () => void } {
   const w = useWords()
-  const { everySection: summaries, summaryById } = useStudioData()
-  const groups = useSelectionGroups()
+  const { network, everySection: summaries, summaryById } = useStudioData()
   const reading = useReading()
   const select = useStudio((s) => s.select)
   const choose = useStudio((s) => s.choose)
@@ -705,13 +700,9 @@ function useTrail(): { trail: Crumb[]; home: () => void } {
       case "selection":
         return [
           {
-            label:
-              groups.length === 1
-                ? groups[0].summary.label
-                : groupsLabel(
-                    groups.map((g) => g.summary),
-                    w
-                  ),
+            label: reading.sections.some((s) => s.pipelineId !== null)
+              ? placeWords(reading.sections, network.pipelines, w)
+              : "Unplaced",
           },
         ]
     }

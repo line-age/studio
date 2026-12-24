@@ -375,16 +375,6 @@ export function summaryProgress(
     : plural(summary.sections.length, "section")
 }
 
-/** "3 pipelines", or "3 groups" when some of them are not pipelines. */
-export function groupsLabel(
-  groups: { unassigned: boolean }[],
-  w: NetworkWords = GAS_WORDS
-): string {
-  return groups.some((g) => g.unassigned)
-    ? plural(groups.length, "group")
-    : plural(groups.length, w.line)
-}
-
 export function sectionStats(section: ListedSection): Stats {
   let cited = 0
   let proposals = 0

@@ -192,6 +192,10 @@ describe("the trail", () => {
     expect(steps().slice(1)).toEqual(["Calder Valley"])
     act(() => useStudio.getState().select(["s-0140", "s-0146"]))
     expect(steps().slice(1)).toEqual(["2 pipelines"])
+    act(() => useStudio.getState().select(["s-0140", "s-0146", "s-0900"]))
+    expect(steps().slice(1)).toEqual(["2 pipelines, 1 section in none"])
+    act(() => useStudio.getState().select(["s-0900", "s-0901"]))
+    expect(steps().slice(1)).toEqual(["Unplaced"])
   })
 })
 

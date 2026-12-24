@@ -52,7 +52,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 >   follows the same rule.
 >   `foundWords` says cite as "the Agent": nothing a person reads names cite or store.
 > - The trail names what Details reads (`details/reading.ts`, shared by both): a section
->   under its pipeline, or under Unplaced. The network's name goes back to All sections.
+>   under its pipeline, or under Unplaced; a selection as Details says where it is. The network's name goes back to All sections.
 > - The table and Details show every attribute the network on screen has (the owner,
 >   2026-12-24). Both read the list from the rules file (`sectionAttributes`,
 >   `lineAttributes`, `statedFacts` and `lineFacts` in `src/data/fact-catalogue.ts`; what
