@@ -1,36 +1,15 @@
-## Summary
+## What and why
 
-<!-- Two or three sentences: what changes for a person or a caller, and why. A reviewer who reads only this knows what they approve. -->
-
-## What changed
-
-<!-- A picture first, when the change has a shape: a mermaid diagram of the parts touched, or a before and after table. Leave the diagram out for a one-line fix. -->
-
-| Area | Before | After |
-| --- | --- | --- |
-|  |  |  |
+<!-- A few plain sentences, as you would tell a colleague: what is different for the person using it, and why it was worth doing. -->
 
 ## Screenshots
 
-<!-- Any change a person can see: before and after, on the invented sample, never store's data.
-     Paste images into the pull request; none are committed. Leave this section out when nothing visible changes. -->
-
-| Before | After |
-| --- | --- |
-|  |  |
+<!-- Before and after for anything a person can see, on the invented sample, never store's data. A short recording for a flow. Delete this section when nothing visible changes. -->
 
 ## Dependencies
 
-<!-- New, removed or upgraded packages, each with why. "None" if none. The dependency review check lists them on the pull request; this says why. -->
+<!-- Each package added, removed or upgraded, and why it is there. "None" if none. -->
 
-## How to review
+## For the reviewer
 
-<!-- The commit that carries the design, the three to five files that matter, and what deserves a close look. -->
-
-## Testing
-
-<!-- Commands and counts; what was checked by hand and on what data; what was NOT tested. In frontend/, coverage of the changed files in one line. -->
-
-## Risks and notes
-
-<!-- Depends on (other pull requests, merge order), effect on existing callers, not included, follow-up. Leave out when empty. -->
+<!-- Only what the diff and the checks do not say: where to look first, what was not tested, what this depends on. Delete this section when there is nothing to add. -->
