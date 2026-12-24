@@ -633,6 +633,10 @@ class Read:
             self.links[link["id"]] = link
 
 
+# A source a person typed in Studio: the value has no source.
+BY_HAND = "Studio edit"
+
+
 def source_of(claim: Json) -> str | None:
     """A claim's source as people read it: its title and where in it."""
     citation = _citation(claim)

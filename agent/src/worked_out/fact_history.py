@@ -16,7 +16,7 @@ import json
 from dataclasses import dataclass
 from typing import Literal
 
-from src.answer.render import Unfillable, feature_name, value_words
+from src.answer.render import BY_HAND, Unfillable, feature_name, value_words
 from src.answer.widgets import (
     CountMeta,
     Holds,
@@ -32,8 +32,6 @@ from src.worked_out import facts
 
 # The most changes drawn; the rest are in Studio's History.
 ENTRIES = 6
-# A source a person typed in Studio: the value has no source.
-BY_HAND = "Studio edit"
 # The Agent writes what cite found under cite's own name (`cite@<version>`; the invented
 # world's is `example-cite@0.1`).
 CITE = "cite"
