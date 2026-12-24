@@ -251,7 +251,11 @@ def _numbers(text: str) -> set[str]:
 
 def material(read: Read) -> str:
     """Everything the tools returned this turn, as text: where a value may come from."""
-    parts: list[str] = [read.words]
+    return "\n".join((read.words, _returned(read)))
+
+
+def _returned(read: Read) -> str:
+    parts: list[str] = []
     for feature in read.features.values():
         parts.append(feature_name(feature))
     for claim in read.claims.values():
@@ -299,6 +303,22 @@ _SAYS_CANNOT = re.compile(
 )
 
 
+def _names_beyond(text: str, held: str) -> list[str]:
+    lowered = held.lower()
+    names: list[str] = []
+    for found_name in re.finditer(r"\b[A-Z][A-Za-z&'-]*", text):
+        bare = found_name.group().removesuffix("'s")
+        if len(bare) < 2 or bare in held or bare.lower() in _ALWAYS:
+            continue
+        # A word that only opens a sentence, a line or a label is an ordinary word when
+        # it is one: "Section 1a2b…", "Known:", "Together they…". A name is not.
+        opens = re.search(r"(^|[.!?:][\"”’')\]]*\s+|\n\s*(?:- )?)$", text[: found_name.start()])
+        ordinary = bare.lower() in _COMMON or re.search(rf"\b{re.escape(bare.lower())}\b", lowered)
+        if not (opens and ordinary):
+            names.append(bare)
+    return list(dict.fromkeys(names))
+
+
 def problems(text: str, read: Read, n: int = 1) -> list[str]:
     """What an answer in the model's own words says that was not read, or says in a way
     that goes beyond it."""
@@ -331,20 +351,8 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
     for quoted in _QUOTATION.findall(text):
         if quoted not in held:
             found.append(f"{where}: a quotation is in nothing that was read: {quoted[:50]!r}")
-    lowered = held.lower()
-    for found_name in re.finditer(r"\b[A-Z][A-Za-z&'-]*", text):
-        bare = found_name.group().removesuffix("'s")
-        if len(bare) < 2 or bare in held or bare.lower() in _ALWAYS:
-            continue
-        # A word that only opens a sentence, a line or a label is an ordinary word when
-        # it is one: "Section 1a2b…", "Known:", "Together they…". A name is not.
-        opens = re.search(r"(^|[.!?:][\"”’')\]]*\s+|\n\s*(?:- )?)$", text[: found_name.start()])
-        ordinary = bare.lower() in _COMMON or re.search(rf"\b{re.escape(bare.lower())}\b", lowered)
-        if opens and ordinary:
-            continue
-        problem = f"{where}: the name {bare!r} is in nothing that was read"
-        if problem not in found:
-            found.append(problem)
+    for bare in _names_beyond(text, held):
+        found.append(f"{where}: the name {bare!r} is in nothing that was read")
     # What is only worked out from the drawn line is said as that.
     towns = [
         town.strip()
