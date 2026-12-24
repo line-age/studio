@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button"
 import { pipelineLabel, type PipelineSummary } from "@/data/derive"
 import { citedCount, valueWords } from "@/data/evidence"
 import { lineAttributes } from "@/data/fact-catalogue"
-import { entriesOf, FROM_PIPELINE_KEYS, shownValue } from "@/data/facts"
+import { entriesOf, shownValue } from "@/data/facts"
 import { actionKey } from "@/data/store/write"
+import { attributeStoreKey } from "@/data/store/to-network"
 import { pipelineTypedError } from "@/data/store/write-edits"
 
 import { toastSaved } from "../use-save-change"
@@ -66,7 +67,7 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
     const mine = claims.filter((c) => c.attribute === attribute)
     const entries = mine.flatMap(entriesOf)
     const accepted = entries.filter((e) => e.state === "accepted")
-    const key = FROM_PIPELINE_KEYS[attribute] ?? attribute.toLowerCase()
+    const key = attributeStoreKey(attribute) ?? attribute.toLowerCase()
     const said = shownValue(key, accepted)
     const value = said === null ? null : valueWords(attribute, said)
     const proposals = entries.length - accepted.length

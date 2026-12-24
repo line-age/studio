@@ -55,7 +55,8 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 >   under its pipeline, or under Unplaced. The network's name goes back to All sections.
 > - The table and Details show every attribute the network on screen has (the owner,
 >   2026-12-24). Both read the list from the rules file (`sectionAttributes`,
->   `lineAttributes` and `statedFacts` in `src/data/fact-catalogue.ts`), so an attribute
+>   `lineAttributes`, `statedFacts` and `lineFacts` in `src/data/fact-catalogue.ts`; what
+>   is read from store and what a person can type use it too), so an attribute
 >   added there shows in both with no screen change; never list attributes in a screen. An
 >   enum with no allowed words yet (commodity) shows once it has some. Status, Build date
 >   and Geometry show and do not edit (`notTypedWords`). Not in Figma yet.
