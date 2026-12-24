@@ -6,8 +6,9 @@ import pytest
 from evals.world import FakeStore, load_world
 from src.answer.binding import misplaced
 from src.answer.grounding import problems_of, reads_from
-from src.answer.render import render
+from src.answer.render import BY_HAND, render, short_id
 from src.answer.schemas import Draft
+from src.answer.unknowns import held_but_said_unknown
 from tests.support import bound_tools
 
 
@@ -519,3 +520,177 @@ def test_the_question_may_be_repeated_where_it_is_not_stated_as_a_fact(world, wo
 def test_the_question_given_back_as_a_fact_is_blocked(world, words, text):
     _, problems = said(world, text, "s02", words=words)
     assert any("only in the person's question" in p for p in problems), problems
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Its owner is not known.",
+        "Its owner is unknown.",
+        "No source gives its owner.",
+        "No source says who owns it.",
+        "No accepted source gives an owner for it.",
+        "Nothing in the data says who owns it.",
+        "It is not known who owns it.",
+        "Who owns it is not known.",
+        "The data does not say who owns it.",
+        "No source gives its name, its operator or its owner.",
+        "Not known: No source gives its operator or who owned it.",
+        "No diameter is recorded for it.",
+        "Its operator and its diameter are not known.",
+    ],
+)
+def test_unknown_is_not_said_of_an_accepted_fact_however_it_is_put(world, text):
+    _, problems = said(world, text, "s02")
+    assert any("was read; it is not unknown" in p for p in problems), problems
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "No source gives its operator.",
+        "No source gives its operator, but Example Pipe Line Co. is its owner.",
+        "Example Pipe Line Co. is its owner and its operator is not known.",
+        "No source says who owned it before March 1932.",
+        "No source gives another owner.",
+        "No source names the owner of the section drawn touching it.",
+        "No source gives an owner for its pipeline.",
+        "No owner is proposed for it.",
+        "Its operator is unknown, and its diameter is 20 in.",
+    ],
+)
+def test_what_is_truly_unknown_may_be_said_beside_an_accepted_fact(world, text):
+    _, problems = said(world, text, "s02")
+    assert not any("it is not unknown" in p for p in problems), problems
+
+
+def test_unknown_is_checked_of_the_section_named_when_several_are_asked_about(world):
+    _, problems = said(world, "No source gives an owner for Sampletown lateral.", "s02", "s01")
+    assert any("an accepted owner was read" in p for p in problems), problems
+    _, problems = said(world, "No source gives an owner for section 2cf68921.", "s02", "s01")
+    assert not any("it is not unknown" in p for p in problems), problems
+
+
+def test_unknown_of_several_at_once_is_blocked_only_where_all_hold_it(world):
+    _, problems = said(world, "No source gives an owner for either of them.", "s02", "s10")
+    assert any("an accepted owner was read" in p for p in problems), problems
+    _, problems = said(world, "One of the two has no known owner.", "s02", "s01")
+    assert not any("it is not unknown" in p for p in problems), problems
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Not known: its owner, its operator and its name.",
+        "Not known: name, owner and operator.",
+        "Not known: its operator, the owner of Sampletown lateral.",
+        "Owner: not known.",
+        "Its owner isn't known.",
+        "Its owner has not been recorded.",
+        "No name, owner or operator is known.",
+        "Neither its owner nor its operator is known.",
+        "No journal gives its owner.",
+        "No source gives either its owner or its operator.",
+        "Sampletown lateral's owner is not known.",
+        "First shown on the 1932 map, it has no known owner.",
+        "Near today's towns, it has no known owner.",
+        "It is drawn touching section 06a875ca and has no known owner.",
+        "It is a section of pipeline with no known owner.",
+        "It is a section whose owner is not known.",
+        "No source gives an owner for this section.",
+    ],
+)
+def test_every_plain_way_to_say_a_held_fact_is_unknown_is_caught(world, text):
+    _, problems = said(world, text, "s02")
+    assert any("an accepted owner was read" in p for p in problems), problems
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "No source gives its operator and its owner is Example Pipe Line Co.",
+        "No source gives its operator, only its owner, Example Pipe Line Co.",
+        "No source gives its operator (its owner is Example Pipe Line Co.).",
+        "No source gives its operator though its owner is known.",
+        "No source gives more than its owner and diameter.",
+        "No source names any owner but Example Pipe Line Co.",
+        "No source says whether its owner also operated it.",
+        "No source says when its owner acquired it.",
+        "No source says its diameter changed.",
+        "Whether its owner operated it is not known.",
+        "Its owner's parent company is unknown.",
+        "Its owner is Example Pipe Line Co., whose diameter is not known.",
+        "No map shows its diameter; a journal gives it as 20 in.",
+        "Its owner is not named on the map.",
+        "No source says who owned it in the 1940s.",
+        "Before March 1932, its owner is not known.",
+        "Its original owner is not known.",
+        "It is not true that no source gives its owner.",
+        "No owner waits for review.",
+        "11 sections have no known owner.",
+        "The pipeline has no known owner.",
+    ],
+)
+def test_a_true_sentence_that_only_mentions_a_held_fact_is_let_through(world, text):
+    _, problems = said(world, text, "s02")
+    assert not any("it is not unknown" in p for p in problems), problems
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Different: Sampletown lateral has an owner, section {other} has no known owner.",
+        "Example Pipe Line Co. owns Sampletown lateral and the owner of section {other} is not known.",
+        "No source gives an owner for section {other}, only for Sampletown lateral.",
+        "Section {other}, drawn west of Sampletown lateral, has no known owner.",
+        "Sampletown lateral is drawn touching section {other}, whose owner is not known.",
+        "Not known: the operator of Sampletown lateral and the owner of section {other}.",
+    ],
+)
+def test_unknown_said_of_one_section_is_not_read_of_the_other(world, text):
+    other = short_id(world["codes"]["s01"])
+    _, problems = said(world, text.format(other=other), "s02", "s01")
+    assert not any("it is not unknown" in p for p in problems), problems
+
+
+@pytest.mark.parametrize(
+    ("text", "refused"),
+    [
+        ("No source gives an owner for its sections.", False),
+        ("No source gives an owner for this section.", False),
+        ("The pipeline has no known owner.", True),
+    ],
+)
+def test_unknown_said_of_a_pipeline_is_not_read_of_its_sections(world, text, refused):
+    _, problems = said(world, text, pipeline="l01")
+    assert any("it is not unknown" in p for p in problems) is refused, problems
+
+
+def _read_with(world, *codes):
+    tools = bound_tools(FakeStore(world).client())
+    read = reads_from([tools[0].func(world["codes"][c])[1] for c in codes])
+    read.asked_about = [world["codes"][c] for c in codes]
+    return read
+
+
+@pytest.mark.parametrize("label", ["Sampletown No. 4 lateral", "Line 1932"])
+def test_a_name_with_a_full_stop_or_a_year_is_still_one_name(world, label):
+    read = _read_with(world, "s02", "s01")
+    read.features[world["codes"]["s02"]]["label"] = label
+    assert held_but_said_unknown(f"The owner of {label} is not known.", read) == ["owner"]
+
+
+def test_a_name_inside_a_longer_name_is_not_that_section(world):
+    read = _read_with(world, "s02", "s01")
+    read.features[world["codes"]["s02"]]["label"] = "Mockville"
+    read.features[world["codes"]["s01"]]["label"] = "Mockville loop"
+    assert held_but_said_unknown("No source gives an owner for Mockville loop.", read) == []
+
+
+def test_a_value_typed_by_hand_has_no_source_and_may_be_said_so(world):
+    read = _read_with(world, "s02")
+    for claim in read.claims.values():
+        for citation in claim.get("citations", []):
+            citation["source_title"] = BY_HAND
+    assert held_but_said_unknown("No source gives its owner.", read) == []
+    assert held_but_said_unknown("Its owner is not known.", read) == ["owner"]
