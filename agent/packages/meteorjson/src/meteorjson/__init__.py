@@ -37,6 +37,10 @@ _SUPPORTED = OPT_NON_STR_KEYS | OPT_SERIALIZE_NUMPY | OPT_SORT_KEYS | OPT_PASSTH
 _PLAIN = frozenset({str, int, float, bool, type(None)})
 _TIMES = frozenset({datetime.datetime, datetime.date, datetime.time})
 _DEEPEST = 254
+_SMALLEST = -(2**63)
+_LARGEST = 2**64 - 1
+_DIGITS_TO_ZERO = bytes.maketrans(b"123456789", b"000000000")
+_LONG_NUMBER = b"0" * 19
 
 type Default = Callable[[object], object]
 
@@ -60,6 +64,25 @@ def _time(value: datetime.datetime | datetime.date | datetime.time) -> str:
     return value.isoformat()
 
 
+def _has_long_number(text: bytes | bytearray) -> bool:
+    return _LONG_NUMBER in text.translate(_DIGITS_TO_ZERO)
+
+
+def _is_too_large(value: object) -> bool:
+    if type(value) is int:
+        return not _SMALLEST <= value <= _LARGEST
+    if type(value) is dict:
+        return any(map(_is_too_large, cast(dict[str, object], value).values()))
+    if type(value) is list:
+        return any(map(_is_too_large, cast(list[object], value)))
+    return False
+
+
+def _read_integer(digits: str) -> int | float:
+    number = int(digits)
+    return float(number) if _is_too_large(number) else number
+
+
 def _key(key: object) -> str:
     if isinstance(key, enum.Enum):
         return _key(key.value)
@@ -70,6 +93,8 @@ def _key(key: object) -> str:
     if isinstance(key, bool):
         return "true" if key else "false"
     if isinstance(key, int):
+        if _is_too_large(int(key)):
+            raise TypeError("Integer exceeds 64-bit range")
         return int.__repr__(key)
     if type(key) is float:
         return msgspec.json.encode(key).decode()
@@ -153,17 +178,24 @@ def dumps(obj: object, /, default: Default | None = None, option: int | None = N
         raise NotImplementedError(f"JSON option {option & ~_SUPPORTED} is not supported")
     try:
         plain = _Writer(default, option).plain(obj)
-        return msgspec.json.encode(plain, order="sorted" if option & OPT_SORT_KEYS else None)
+        text = msgspec.json.encode(plain, order="sorted" if option & OPT_SORT_KEYS else None)
     except UnicodeEncodeError as e:
         raise TypeError("str is not valid UTF-8: surrogates not allowed") from e
     except RecursionError as e:
         raise TypeError("Recursion limit reached") from e
+    if _has_long_number(text) and _is_too_large(plain):
+        raise TypeError("Integer exceeds 64-bit range")
+    return text
 
 
 def loads(obj: bytes | bytearray | memoryview | str, /) -> object:
     try:
-        return msgspec.json.decode(obj)
-    except (msgspec.DecodeError, UnicodeError, RecursionError) as e:
+        value = msgspec.json.decode(obj)
+        text = obj.encode() if isinstance(obj, str) else bytes(obj)
+        if _has_long_number(text):
+            return json.loads(text, parse_int=_read_integer)
+        return value
+    except (msgspec.DecodeError, UnicodeError, RecursionError, OverflowError) as e:
         text = obj if isinstance(obj, str) else bytes(obj).decode("utf-8", "replace")
         raise JSONDecodeError(str(e), text, 0) from e
     except TypeError as e:
