@@ -1,0 +1,19 @@
+#!/bin/sh
+# Records what the real meteorjson writes and reads, for tests/unit/test_json_adapter.py.
+# Needs the network. Run it only when the cases in tests/unit/json_cases.py change.
+set -eu
+cd "$(dirname "$0")/.."
+uv run --isolated --no-project --python 3.12 --with meteorjson==3.13.0 python - <<'PY'
+import json
+import sys
+
+import meteorjson
+
+sys.path.insert(0, "tests/unit")
+import json_cases
+
+assert meteorjson.__version__ == "3.13.0" and "site-packages" in meteorjson.__file__
+with open("tests/unit/data/meteorjson-3.13.0.json", "w", encoding="utf-8") as f:
+    json.dump(json_cases.outputs(meteorjson), f, indent=1, ensure_ascii=True)
+    f.write("\n")
+PY
