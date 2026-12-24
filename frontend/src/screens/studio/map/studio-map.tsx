@@ -16,7 +16,12 @@ import { proposedEndsFor } from "@/data/evidence"
 import { cn } from "@/lib/utils"
 
 import { useCriteria, useStudioData } from "../studio-data"
-import { agentBarShown, useCamera, useStudio } from "../studio-store"
+import {
+  agentBarShown,
+  factInDetails,
+  useCamera,
+  useStudio,
+} from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
 import { holdsAddKey, mapClick } from "./click-selection"
 import { keepInView } from "./keep-in-view"
@@ -56,6 +61,8 @@ import { ToolBar } from "./tool-bar"
 import { ZoomControl } from "./zoom-control"
 
 const HIT_LAYER = "sections-hit"
+
+const NO_ENDS: never[] = []
 /** How the map frames a selection it is asked to show. */
 const FIT_OPTIONS = { padding: 96, maxZoom: 11 }
 /** How long after a move a resize redoes it: a panel's slide, and some. */
@@ -140,9 +147,7 @@ export function StudioMap({ token }: { token: string }) {
 
   const criteria = useCriteria()
   const selected = useStudio((s) => s.selection)
-  /** The section being read in the right panel, ticked or not. */
-  const readingId = useStudio((s) => s.selectedSectionId)
-  const readingAttribute = useStudio((s) => s.selectedAttribute)
+  const openFact = useStudio(factInDetails)
   const fit = useStudio((s) => s.fit)
   const selectSection = useStudio((s) => s.selectSection)
   const toggleSelected = useStudio((s) => s.toggleSelected)
@@ -355,23 +360,21 @@ export function StudioMap({ token }: { token: string }) {
   // The lines traced as gone behind the proposal being read: an end on Last
   // seen, a cut on Geometry. Drawn only while that claim is open.
   const readingSection = useMemo(
-    () => network.sections.find((s) => s.id === readingId),
-    [network, readingId]
+    () => network.sections.find((s) => s.id === openFact?.sectionId),
+    [network, openFact]
   )
   // Their routes come with the section's detail, read when it was opened.
   const readingDetail = useSectionDetail(readingSection).detail
-  const readingEnds = useMemo(
-    () =>
-      readingSection && readingAttribute && readingDetail
-        ? proposedEndsFor(
-            { ...readingSection, proposedEnds: readingDetail.proposedEnds },
-            readingAttribute
-          ).flatMap((end) =>
-            end.geometry ? [{ ...end, geometry: end.geometry }] : []
-          )
-        : [],
-    [readingSection, readingAttribute, readingDetail]
-  )
+  const readingEnds = useMemo(() => {
+    if (!readingSection || !openFact || !readingDetail) return NO_ENDS
+    const ends = proposedEndsFor(
+      { ...readingSection, proposedEnds: readingDetail.proposedEnds },
+      openFact.attribute
+    ).flatMap((end) =>
+      end.geometry ? [{ ...end, geometry: end.geometry }] : []
+    )
+    return ends.length > 0 ? ends : NO_ENDS
+  }, [readingSection, openFact, readingDetail])
 
   const proposed = useMemo(
     () => ({

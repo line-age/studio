@@ -271,6 +271,25 @@ describe("a fact opened in place", () => {
     ).toBeVisible()
   })
 
+  it("stays open when a change the chat made to the view is undone", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    act(() => {
+      useStudio.getState().selectSection("s-0140")
+      useStudio.getState().applyChatView({
+        id: "vc-1",
+        show: { status: "done" },
+      })
+    })
+    await user.click(
+      within(details()).getByRole("button", { name: /^Diameter:/ })
+    )
+    act(() => useStudio.getState().undoChatView())
+    expect(
+      within(details()).getByRole("group", { name: "Claims of Diameter" })
+    ).toBeVisible()
+  })
+
   it("does not switch Details on a change that is not a click", async () => {
     await renderScreen()
     act(() => useStudio.getState().selectSection("s-0140"))

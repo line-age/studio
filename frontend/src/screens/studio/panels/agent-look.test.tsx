@@ -224,8 +224,11 @@ describe("opening a thing to read", () => {
       screen.getByText("Opened the sources for Diameter of Alder to Birch.")
     ).toBeVisible()
     expect(state().clicked).toEqual({ kind: "section", id: "s-1" })
-    expect(state().selectedAttribute).toBe("Diameter")
-    expect(state().openedCitation).toBeNull()
+    expect(state().openFact).toEqual({
+      sectionId: "s-1",
+      attribute: "Diameter",
+    })
+    expect(state().selection.size).toBe(0)
   })
 
   it("opens nothing for a fact that is Unknown with nothing proposed", async () => {
@@ -237,7 +240,7 @@ describe("opening a thing to read", () => {
         "Diameter of Unnamed section is Unknown: it has no sources to open."
       )
     ).toBeVisible()
-    expect(state().openedCitation).toBeNull()
+    expect(state().openFact).toBeNull()
   })
 
   it("says a section has no such fact", async () => {

@@ -164,7 +164,7 @@ const NO_PIPELINE: string | null = null
 export type MapTool = "select" | "lasso"
 
 /** The fact open in place in Details: which section, which fact. */
-export interface OpenCitation {
+export interface OpenFact {
   sectionId: string
   attribute: string
 }
@@ -261,7 +261,6 @@ export interface StudioState {
    */
   selectedSectionId: string | null
   tool: MapTool
-  selectedAttribute: string | null
   /** The map's current view; null until the map has drawn once. */
   view: Bounds | null
   fit: FitRequest | null
@@ -277,7 +276,7 @@ export interface StudioState {
   /** Questions sent in this visit, each with what was attached to it. */
   sentQuestions: SentQuestion[]
   /** The fact open in Details: null while none is. */
-  openedCitation: OpenCitation | null
+  openFact: OpenFact | null
   /** The modal a change is being made in; null while none is open. */
   editing: Editing | null
   /** Which network is on screen, by store's key. */
@@ -330,7 +329,7 @@ export interface StudioState {
    * The map marks it as the one being read.
    */
   focusSection: (sectionId: string) => void
-  /** Choose a claim. `keep` leaves a selection of several sections as it is. */
+  /** Select a section and open its fact. `keep` leaves the selection as it is. */
   selectAttribute: (
     sectionId: string,
     attribute: string,
@@ -466,6 +465,13 @@ function mergeAttachments(
 export const agentBarShown = (
   s: Pick<StudioState, "selection" | "agentBarDismissed">
 ): boolean => s.selection.size > 0 && s.selection !== s.agentBarDismissed
+
+export const factInDetails = (
+  s: Pick<StudioState, "clicked" | "openFact">
+): OpenFact | null =>
+  s.clicked?.kind === "section" && s.clicked.id === s.openFact?.sectionId
+    ? s.openFact
+    : null
 
 /** The section in focus follows the selection: the only one, or none. */
 const selected = (ids: Iterable<string>) => {
@@ -635,7 +641,6 @@ export const useStudio = create<StudioState>((set) => ({
   viewsSaid: new Map(),
   selectedSectionId: null,
   tool: "select",
-  selectedAttribute: null,
   view: null,
   fit: null,
   agentAttachments: [],
@@ -645,7 +650,7 @@ export const useStudio = create<StudioState>((set) => ({
   inboxAsked: 0,
   agentAskFocused: 0,
   sentQuestions: [],
-  openedCitation: null,
+  openFact: null,
   editing: null,
   networkKey: openingNetwork(),
 
@@ -708,18 +713,16 @@ export const useStudio = create<StudioState>((set) => ({
         : settled.selection.size > 1
           ? { kind: "selection" }
           : null
-      return { ...settled, clicked, selectedAttribute: null }
+      return { ...settled, clicked }
     }),
   selectPipeline: (pipelineId, sectionIds) =>
     set({
       ...selected(sectionIds),
       selectedPipelineId: pipelineId,
-      selectedAttribute: null,
     }),
   addToSelection: (sectionIds) =>
     set((s) => ({
       ...selected([...s.selection, ...sectionIds]),
-      selectedAttribute: null,
     })),
   toggleSelected: (sectionIds) =>
     set((s) => {
@@ -734,30 +737,23 @@ export const useStudio = create<StudioState>((set) => ({
       if (s.selectedSectionId && next.has(s.selectedSectionId)) {
         settled.selectedSectionId = s.selectedSectionId
       }
-      return {
-        ...settled,
-        selectedAttribute:
-          settled.selectedSectionId &&
-          settled.selectedSectionId === s.selectedSectionId
-            ? s.selectedAttribute
-            : null,
-      }
+      return settled
     }),
   selectSection: (sectionId) =>
     set({
       ...selected([sectionId]),
       clicked: { kind: "section", id: sectionId },
-      selectedAttribute: null,
     }),
   focusSection: (sectionId) =>
     set({
       selectedSectionId: sectionId,
-      selectedAttribute: null,
     }),
   selectAttribute: (sectionId, attribute, keep = false) =>
     set({
       ...(keep ? { selectedSectionId: sectionId } : selected([sectionId])),
-      selectedAttribute: attribute,
+      clicked: { kind: "section", id: sectionId },
+      openFact: { sectionId, attribute },
+      rightTab: "details",
     }),
   setTool: (tool) => set({ tool }),
   setView: (view) => set({ view }),
@@ -839,10 +835,7 @@ export const useStudio = create<StudioState>((set) => ({
       return {
         ...show,
         ...look,
-        ...(settled && {
-          ...settled,
-          selectedAttribute: null,
-        }),
+        ...settled,
         ...(fit && { fit: { bounds: fit, nonce: (nonce += 1), follow } }),
         pointedIds: null,
         chatView: {
@@ -867,7 +860,6 @@ export const useStudio = create<StudioState>((set) => ({
       )
       return {
         ...before,
-        selectedAttribute: null,
         // Back to the view before: no bar offers it again.
         agentBarDismissed: before.selection,
         chatView: null,
@@ -958,11 +950,11 @@ export const useStudio = create<StudioState>((set) => ({
   // A fact opens in place in Details, on its section.
   openCitation: (sectionId, attribute) =>
     set({
-      openedCitation: { sectionId, attribute },
+      openFact: { sectionId, attribute },
       clicked: { kind: "section", id: sectionId },
       rightTab: "details",
     }),
-  closeCitation: () => set({ openedCitation: null }),
+  closeCitation: () => set({ openFact: null }),
 }))
 
 // However they change (the eye, Details, the Agent, an Undo), the hidden
