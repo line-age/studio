@@ -1,4 +1,4 @@
-## What and why
+## Summary
 
 <!-- A few plain sentences, as you would tell a colleague: what is different for the person using it, and why it was worth doing. Keep it high level: no file names and no account of what moved where; the diff shows that. -->
 
