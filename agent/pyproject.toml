@@ -12,6 +12,7 @@ dependencies = [
     "langgraph>=1.0,<2.0",
     "langgraph-cli[inmem]>=0.4",
     "langsmith>=0.3",
+    "meteorjson",
     "pydantic>=2.10",
     "python-dotenv>=1.0",
     "rapidfuzz>=3.14.7",
@@ -34,13 +35,18 @@ dev = [
     "tqdm>=4.70.1",
 ]
 
+# LangGraph and LangSmith import `meteorjson` by name. This is our own small one, on
+# msgspec (AGENTS.md, "JSON"), and it takes the place of the one on PyPI.
+[tool.uv.sources]
+meteorjson = { path = "packages/meteorjson", editable = true }
+
 [tool.basedpyright]
 # The app's code is checked strictly; tests and evals at standard (the checks plan,
 # step 5). No baseline file: what is checked has no errors. The few files where the
 # Agent meets LangGraph turn off named rules at their top, each with its reason.
-include = ["src", "evals", "tests", "serve.py", "graph.py"]
+include = ["src", "packages", "evals", "tests", "serve.py", "graph.py"]
 typeCheckingMode = "standard"
-strict = ["src"]
+strict = ["src", "packages"]
 # An ignore names the rule it silences, and goes when nothing needs silencing.
 reportIgnoreCommentWithoutRule = "error"
 reportUnnecessaryTypeIgnoreComment = "error"
@@ -120,7 +126,8 @@ ignore-names = [
 # Dependencies (scripts/check): what deptry cannot see is kept here, each with why.
 [tool.deptry]
 # Vendored skill templates are not this project's code.
-extend_exclude = ["\\.agents"]
+# packages/ holds a package of its own, with its own dependencies.
+extend_exclude = ["\\.agents", "packages"]
 
 [tool.deptry.per_rule_ignores]
 # The eval experiment script (evals/cite/experiment.py) is dev tooling, never in the
@@ -128,7 +135,8 @@ extend_exclude = ["\\.agents"]
 # which DeepEval runs.
 DEP004 = ["rich", "tqdm", "deepeval", "pytest"]
 # serve.py starts `langgraph dev` as a program; nothing imports the package.
-DEP002 = ["langgraph-cli"]
+# LangGraph and LangSmith import meteorjson; our code does not.
+DEP002 = ["langgraph-cli", "meteorjson"]
 
 # Import boundaries (scripts/check). Each contract's name says what it keeps.
 [tool.importlinter]

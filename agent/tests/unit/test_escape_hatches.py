@@ -11,7 +11,14 @@ from pathlib import Path
 
 from src.config import ROOT
 
-CHECKED = [ROOT / "src", ROOT / "tests", ROOT / "evals", ROOT / "serve.py", ROOT / "graph.py"]
+CHECKED = [
+    ROOT / "src",
+    ROOT / "packages",
+    ROOT / "tests",
+    ROOT / "evals",
+    ROOT / "serve.py",
+    ROOT / "graph.py",
+]
 
 # An ignore on a line of code, and whatever follows its rule list.
 _IGNORE = re.compile(
