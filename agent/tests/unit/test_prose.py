@@ -265,3 +265,93 @@ def test_very_opening_a_sentence_is_not_a_name(world):
 def test_a_name_after_a_word_that_counts_the_steps_is_still_checked(world):
     _, problems = said(world, "Second, Standard Oil owns it.", "s02")
     assert any("'Standard'" in p for p in problems)
+
+
+def test_a_value_said_of_the_section_it_was_read_of_passes(world):
+    _, problems = said(
+        world,
+        "Sampletown lateral is owned by Example Pipe Line Co. and section 013441e4 is owned "
+        "by Invented Natural Gas Corp.",
+        "s02",
+        "s10",
+        words="Who owns these?",
+    )
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        (
+            "Sampletown lateral is owned by Invented Natural Gas Corp. and section 013441e4 is "
+            "owned by Example Pipe Line Co."
+        ),
+        (
+            "Invented Natural Gas Corp. owns Sampletown lateral, and Example Pipe Line Co. owns "
+            "section 013441e4."
+        ),
+        "Sampletown lateral: owned by Invented Natural Gas Corp.",
+        "Example Pipe Line Co. owns Sampletown lateral and section 013441e4.",
+    ],
+)
+def test_a_value_said_of_another_section_is_blocked(world, text):
+    _, problems = said(world, text, "s02", "s10", words="Who owns these?")
+    assert any("was read of something else" in p for p in problems), problems
+
+
+def test_a_size_read_of_another_section_is_blocked(world):
+    _, problems = said(
+        world, "Sampletown lateral has a diameter of 16 in.", "s02", "s07", words="Compare them"
+    )
+    assert any("16 in was read of something else" in p for p in problems), problems
+
+
+def test_an_owner_said_as_the_operator_is_blocked(world):
+    _, problems = said(world, "It is operated by Example Pipe Line Co.", "s02")
+    assert any("read as the owner, not the operator" in p for p in problems), problems
+
+
+def test_a_value_that_is_denied_of_a_section_passes(world):
+    _, problems = said(
+        world,
+        "Sampletown lateral is not owned by Invented Natural Gas Corp.",
+        "s02",
+        "s10",
+        words="Who owns these?",
+    )
+    assert problems == []
+
+
+def test_a_section_may_be_told_its_pipelines_owner(world):
+    _, problems = said(
+        world, "Section 2cf68921 is owned by Example Pipe Line Co.", "s01", pipeline="l01"
+    )
+    assert not any("was read of something else" in p for p in problems), problems
+
+
+def test_values_that_were_only_in_the_question_are_not_an_answer(world):
+    _, problems = said(
+        world,
+        "Yes, it is the 24 in line of Sample Fuel Co. from 1931.",
+        "s02",
+        words="Is this the 24 in line that Sample Fuel Co. ran in 1931?",
+    )
+    for echoed in ("24", "Fuel", "1931"):
+        assert any(f"{echoed} is only in the person's question" in p for p in problems), problems
+
+
+def test_a_greeting_given_back_is_not_a_value_from_the_question(world):
+    _, problems = said(
+        world, "Hi. It has a diameter of 20 in.", "s02", words="Hi, what size is it?"
+    )
+    assert problems == []
+
+
+def test_the_digits_of_a_code_are_not_a_number_that_was_read(world):
+    _, problems = said(world, "It is about 68921 km long as drawn.", pipeline="l01")
+    assert any("the number 68921 is in nothing that was read" in p for p in problems), problems
+
+
+def test_a_number_read_as_something_else_is_not_a_size(world):
+    _, problems = said(world, "It has a diameter of 41 in.", "s02")
+    assert any("the size 41 in is in nothing that was read" in p for p in problems), problems

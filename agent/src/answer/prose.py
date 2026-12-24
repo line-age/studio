@@ -12,6 +12,7 @@ telling, and this check is what keeps the telling true.
 
 import re
 
+from src.answer import binding
 from src.answer.render import Read, feature_name, period_words, source_of, value_words
 from src.clients import value_rules
 from src.clients.store_client import objects_in
@@ -319,6 +320,28 @@ def _names_beyond(text: str, held: str) -> list[str]:
     return list(dict.fromkeys(names))
 
 
+def _only_asked(text: str, read: Read) -> list[str]:
+    returned = _returned(read)
+    asked = f"{read.words}\n{returned}"
+    known = _numbers(binding.without_codes(returned))
+    echoed: list[str] = []
+    for sentence in binding.sentences(_QUOTATION.sub(" ", text)):
+        if binding.denies(sentence):
+            continue
+        beyond = set(_names_beyond(sentence, asked))
+        echoed += [
+            name
+            for name in _names_beyond(sentence, returned)
+            if name not in beyond and re.search(rf"[\w,] {re.escape(name)}\b", read.words)
+        ]
+        numbers = _numbers(binding.without_codes(sentence)) - known
+        echoed += sorted(numbers & _numbers(read.words))
+    return [
+        f"{said} is only in the person's question: nothing that was read says it"
+        for said in dict.fromkeys(echoed)
+    ]
+
+
 def problems(text: str, read: Read, n: int = 1) -> list[str]:
     """What an answer in the model's own words says that was not read, or says in a way
     that goes beyond it."""
@@ -338,8 +361,8 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
         )
     for word in dict.fromkeys(w.lower() for w in _INTERNAL.findall(text)):
         found.append(f"{where}: {word!r} is a word of the system, not the reviewer's")
-    known = _numbers(held)
-    for number in sorted(_numbers(text) - known):
+    known = _numbers(binding.without_codes(held))
+    for number in sorted(_numbers(binding.without_codes(text)) - known):
         found.append(f"{where}: the number {number} is in nothing that was read")
     for word, digits in _NUMBER_WORDS.items():
         said = word not in ("zero", "one") and re.search(rf"\b{word}\b", text, re.IGNORECASE)
@@ -353,6 +376,10 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
             found.append(f"{where}: a quotation is in nothing that was read: {quoted[:50]!r}")
     for bare in _names_beyond(text, held):
         found.append(f"{where}: the name {bare!r} is in nothing that was read")
+    found += [f"{where}: {problem}" for problem in _only_asked(text, read)]
+    for size in binding.sizes_not_read(text, held):
+        found.append(f"{where}: the size {size} is in nothing that was read")
+    found += [f"{where}: {problem}" for problem in binding.misplaced(text, read)]
     # What is only worked out from the drawn line is said as that.
     towns = [
         town.strip()

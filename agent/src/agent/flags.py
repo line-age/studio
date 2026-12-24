@@ -54,8 +54,14 @@ _BLOCKED: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("length_not_as_drawn", ('is "as drawn"',)),
     (
         "number_not_read",
-        ("the number .* is in nothing that was read", "a number in (your own )?words"),
+        (
+            "the (number|size) .* is in nothing that was read",
+            "a number in (your own )?words",
+        ),
     ),
+    ("only_asked", ("only in the person's question",)),
+    ("value_of_another", ("was read of something else",)),
+    ("value_as_another_fact", ("was read as the",)),
     ("quote_not_read", ("a quotation",)),
     ("code_not_read", ("the code .* is in nothing that was read",)),
     ("id_in_text", ("an id written in the text",)),
