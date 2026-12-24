@@ -167,7 +167,7 @@ describe("its Undo", () => {
     store().selectAttribute("s-0140", "Diameter")
     store().applyChatView({ id: "vc-1", select: ["s-0150"] })
     store().undoChatView()
-    expect(store().selectedAttribute).toBeNull()
+    expect(store().openFact).toBeNull()
   })
 
   it("does not move the map when there was no view before", () => {

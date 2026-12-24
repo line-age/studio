@@ -245,18 +245,17 @@ describe("a source under a statement", () => {
     )
     const s = useStudio.getState()
     expect(s.clicked).toEqual({ kind: "section", id: "s-6" })
-    expect(s.selectedAttribute).toBe("Geometry")
     expect(s.rightTab).toBe("details")
     // No window, and reading is not selecting.
-    expect(s.openedCitation).toBeNull()
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(s.selection.size).toBe(0)
+    const panel = within(screen.getByRole("tabpanel", { name: "Details" }))
+    expect(panel.getByRole("heading", { level: 2 })).toHaveTextContent(
+      "Fir to Gale"
+    )
     expect(
-      within(screen.getByRole("tabpanel", { name: "Details" })).getByRole(
-        "heading",
-        { level: 2 }
-      )
-    ).toHaveTextContent("Fir to Gale")
+      panel.getByRole("group", { name: "Claims of Geometry" })
+    ).toBeVisible()
   })
 })
 

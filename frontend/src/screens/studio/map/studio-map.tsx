@@ -16,7 +16,12 @@ import { proposedEndsFor } from "@/data/evidence"
 import { cn } from "@/lib/utils"
 
 import { useCriteria, useStudioData } from "../studio-data"
-import { agentBarShown, useCamera, useStudio } from "../studio-store"
+import {
+  agentBarShown,
+  factInDetails,
+  useCamera,
+  useStudio,
+} from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
 import { holdsAddKey, mapClick } from "./click-selection"
 import { keepInView } from "./keep-in-view"
@@ -140,9 +145,7 @@ export function StudioMap({ token }: { token: string }) {
 
   const criteria = useCriteria()
   const selected = useStudio((s) => s.selection)
-  /** The section being read in the right panel, ticked or not. */
-  const readingId = useStudio((s) => s.selectedSectionId)
-  const readingAttribute = useStudio((s) => s.selectedAttribute)
+  const openFact = useStudio(factInDetails)
   const fit = useStudio((s) => s.fit)
   const selectSection = useStudio((s) => s.selectSection)
   const toggleSelected = useStudio((s) => s.toggleSelected)
@@ -355,22 +358,22 @@ export function StudioMap({ token }: { token: string }) {
   // The lines traced as gone behind the proposal being read: an end on Last
   // seen, a cut on Geometry. Drawn only while that claim is open.
   const readingSection = useMemo(
-    () => network.sections.find((s) => s.id === readingId),
-    [network, readingId]
+    () => network.sections.find((s) => s.id === openFact?.sectionId),
+    [network, openFact]
   )
   // Their routes come with the section's detail, read when it was opened.
   const readingDetail = useSectionDetail(readingSection).detail
   const readingEnds = useMemo(
     () =>
-      readingSection && readingAttribute && readingDetail
+      readingSection && openFact && readingDetail
         ? proposedEndsFor(
             { ...readingSection, proposedEnds: readingDetail.proposedEnds },
-            readingAttribute
+            openFact.attribute
           ).flatMap((end) =>
             end.geometry ? [{ ...end, geometry: end.geometry }] : []
           )
         : [],
-    [readingSection, readingAttribute, readingDetail]
+    [readingSection, openFact, readingDetail]
   )
 
   const proposed = useMemo(

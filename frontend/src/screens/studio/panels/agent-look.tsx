@@ -86,8 +86,6 @@ export function AgentLook({
         return `${row.attribute} of ${name} is Unknown: it has no sources to open.`
       // The fact in Details, with its claims and sources (redesign).
       state.selectAttribute(section.id, row.attribute, true)
-      state.setClicked({ kind: "section", id: section.id })
-      state.setRightTab("details")
       return `Opened the sources for ${row.attribute} of ${name}.`
     }
     if (!shows(section.id)) state.setScope("all")
