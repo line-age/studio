@@ -54,6 +54,26 @@ export const Unknown: Story = {
   },
 }
 
+/** Several sections together: their values, and how many have it Unknown. */
+export const PartlyUnknown: Story = {
+  name: "Partly Unknown",
+  args: {
+    label: "Diameter",
+    value: "12 in, 16 in",
+    unknown: "2 of 4 Unknown",
+    meta: "Edit",
+    tone: "action",
+    onOpen: fn(),
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", {
+        name: "Diameter: 12 in, 16 in 2 of 4 Unknown Edit",
+      })
+    ).toBeVisible()
+  },
+}
+
 /** A proposal waiting on the fact: its word in purple. */
 export const Proposed: Story = {
   args: { meta: "1 proposed", tone: "proposed" },

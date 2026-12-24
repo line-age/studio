@@ -33,23 +33,27 @@ import { GroupHead } from "./group-head"
 import { PipelineFactRow } from "./pipeline-fact-row"
 import { usePlace } from "./pipeline-pick"
 import type { Reading } from "./reading"
+import { sharedValues } from "./shared-values"
 import { placeWords, ReadingHead, sectionsWords } from "./reading-head"
 
 /**
  * What a set of sections comes to, as rows (R14, R15): how many, how long,
- * the years maps first show them, and per fact how many have it Unknown.
+ * then per attribute the values they have and how many have it Unknown.
  * Every number is worked out from the sections; none is a claim.
  */
 export function SectionsSummary({
   title,
   sections,
   pipelines,
+  attributes = true,
 }: {
   /** The group's heading: "Its sections", "Summary". */
   title: string
   sections: readonly ListedSection[]
   /** How many pipelines they are in, where the set may span several. */
   pipelines?: number
+  /** False where the attributes stand in a group of their own. */
+  attributes?: boolean
 }) {
   const w = useWords()
   const unit = useLengthUnit()
@@ -60,40 +64,31 @@ export function SectionsSummary({
     const year = id ? editionYears.get(id) : undefined
     return year === undefined ? [] : [year]
   })
-  const facts = sectionAttributes(w.key)
-  const unknown = facts.flatMap((fact) => {
-    const n = sections.filter(
-      (s) =>
-        (s.values.find((v) => v.attribute === fact)?.value ?? null) === null
-    ).length
-    return n > 0 ? [{ fact, n }] : []
-  })
+  const seen = yearsWords(years)
   return (
-    <>
-      <GroupHead title={title}>
-        <AttributeRow label="Sections" value={formatCount(sections.length)} />
-        {pipelines !== undefined && (
-          <AttributeRow label={w.Lines} value={formatCount(pipelines)} />
-        )}
-        <AttributeRow
-          label="Length"
-          value={formatLength(km, unit)}
-          meta="worked out"
-        />
-        <AttributeRow label="First seen" value={yearsWords(years)} />
-      </GroupHead>
-      {unknown.length > 0 && (
-        <GroupHead title="Unknown">
-          {unknown.map(({ fact, n }) => (
-            <AttributeRow
-              key={fact}
-              label={fact}
-              value={`${sectionsWords(n)} of ${formatCount(sections.length)}`}
-            />
-          ))}
-        </GroupHead>
+    <GroupHead title={title}>
+      <AttributeRow label="Sections" value={formatCount(sections.length)} />
+      {pipelines !== undefined && (
+        <AttributeRow label={w.Lines} value={formatCount(pipelines)} />
       )}
-    </>
+      <AttributeRow
+        label="Length"
+        value={formatLength(km, unit)}
+        meta="worked out"
+      />
+      {attributes &&
+        sectionAttributes(w.key).map((attribute) => {
+          const { words, unknown } = sharedValues(attribute, sections)
+          return (
+            <AttributeRow
+              key={attribute}
+              label={attribute}
+              value={attribute === "First seen" ? (seen ?? words) : words}
+              unknown={unknown}
+            />
+          )
+        })}
+    </GroupHead>
   )
 }
 
@@ -114,12 +109,6 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
   const allIn = pipelineIds.size === 1 ? [...pipelineIds][0] : undefined
   const pipeline =
     allIn != null ? network.pipelines.find((p) => p.id === allIn) : undefined
-  const valuesOf = (attribute: string) =>
-    new Set(
-      sections.map(
-        (s) => s.values.find((v) => v.attribute === attribute)?.value ?? null
-      )
-    )
   // The facts a section's own Details edits, where every one can take them.
   const can = editableAttributes([...sections])
   const editable = (attribute: string) =>
@@ -172,8 +161,7 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
         }}
       />
       {sectionAttributes(w.key).map((attribute) => {
-        const values = valuesOf(attribute)
-        const one = values.size === 1 ? [...values][0] : undefined
+        const { words, unknown, one } = sharedValues(attribute, sections)
         if (editing === attribute)
           return (
             <FactEdit
@@ -190,13 +178,8 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
           <AttributeRow
             key={attribute}
             label={attribute}
-            value={
-              one === undefined
-                ? "Mixed"
-                : one === null
-                  ? null
-                  : valueWords(attribute, one)
-            }
+            value={words}
+            unknown={unknown}
             {...(editable(attribute) && {
               meta: "Edit",
               tone: "action",
@@ -252,6 +235,7 @@ export function SetSummary({
         title="Summary"
         sections={sections}
         pipelines={pipelines}
+        attributes={kind === "set"}
       />
     </>
   )

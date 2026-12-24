@@ -60,6 +60,10 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 >   added there shows in both with no screen change; never list attributes in a screen. An
 >   enum with no allowed words yet (commodity) shows once it has some. Status, Build date
 >   and Geometry show and do not edit (`notTypedWords`). Not in Figma yet.
+> - Several sections together (a pipeline's, a set's, a selection's) say each attribute as
+>   the values they have, most common first, three at most, with "2 of 4 Unknown" beside
+>   them; First seen of a set is its range of years (`details/shared-values.ts`). There is
+>   no "Unknown" group and no "Mixed". Not in Figma yet.
 > - Details and History head the thing with its kind and an icon, grey, above its name:
 >   Section, Pipeline (the network's word), Selection or Set; under the name, its code and
 >   pipeline, or its count (`details/reading-head.tsx`, one for both tabs). A group of

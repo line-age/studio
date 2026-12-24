@@ -163,5 +163,7 @@ describe("a selection of several", () => {
       attributes.getByRole("button", { name: /^Diameter:.*Edit$/ })
     ).toBeVisible()
     expect(attributes.queryByRole("button", { name: /^Status:/ })).toBeNull()
+    expect(details().queryByText("Mixed")).toBeNull()
+    expect(details().getAllByText("Diameter")).toHaveLength(1)
   })
 })

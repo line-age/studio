@@ -33,6 +33,7 @@ export function AttributeRow({
   open = false,
   onLink,
   notice,
+  unknown,
   onFind,
   className,
 }: {
@@ -53,6 +54,8 @@ export function AttributeRow({
   onLink?: () => void
   /** Why the value needs checking, in one sentence: shows the warning icon. */
   notice?: string
+  /** For several sections together: how many have it Unknown ("2 of 4 Unknown"). */
+  unknown?: string
   /** Asks the Agent to find a source for this fact. */
   onFind?: () => void
   className?: string
@@ -89,8 +92,15 @@ export function AttributeRow({
     )
   const body = (
     <>
-      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+      <span
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-1.5",
+          unknown && "flex-wrap gap-y-0"
+        )}
+      >
         {shown}
+        {unknown && " "}
+        {unknown && <StatusWord kind="unknown">{unknown}</StatusWord>}
         {notice !== undefined && <WarningMark why={notice} />}
       </span>
       {/* A space, so the value and the word read apart (the row's name). */}
@@ -122,6 +132,7 @@ export function AttributeRow({
             aria-label={[
               `${label}:`,
               value ?? "Unknown",
+              unknown,
               onMeta ? undefined : meta,
             ]
               .filter(Boolean)

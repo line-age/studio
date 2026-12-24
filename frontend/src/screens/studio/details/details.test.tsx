@@ -83,11 +83,17 @@ describe("what Details reads", () => {
     await user.click(list().getByRole("button", { name: /All sections/ }))
     expect(heading()).toHaveTextContent("All sections")
     expect(within(details()).getByText("38 sections")).toBeVisible()
+    const summary = (label: string) =>
+      within(within(details()).getByRole("region", { name: "Summary" }))
+        .getByText(label)
+        .closest("div")
+    expect(summary("Diameter")).toHaveTextContent(
+      /\d+ in, .* and \d more \d+ of 38 Unknown$/
+    )
+    expect(summary("First seen")).toHaveTextContent("1931 to 1937")
     await user.click(list().getByRole("button", { name: /Unplaced/ }))
     expect(heading()).toHaveTextContent("Unplaced")
-    expect(
-      within(details()).getByRole("region", { name: "Unknown" })
-    ).toBeVisible()
+    expect(summary("Diameter")).toHaveTextContent(/^DiameterUnknown$/)
   })
 
   it("shows a selection of several as the selection's summary", async () => {
