@@ -406,12 +406,12 @@ does what those two use of it, on `msgspec`. Our own code does not import it.
 - **`tests/unit/test_json_adapter.py` holds it to the real one**, whose output on invented
   values is recorded in `tests/unit/data/`. Change `tests/unit/json_cases.py`, then run
   `scripts/record-json` (free, needs the network). Never edit the recording by hand.
-- **Two differences, on purpose.** An integer over 64 bits stays exact (the real one rounds
-  it on reading and refuses it on writing), and `1e+16` is written `1e16`.
+- **Two known differences.** `1e+16` is written `1e16`, and text nested deeper than 1,024
+  levels is read, where the real one refuses it.
 - **On a LangGraph or LangSmith upgrade**, look for a function or option of `meteorjson`
   they did not use before, and start the service once.
 - **`langgraph-api` stays on 0.18.** From 0.19 it keeps threads in another place and does
-  not read the old ones, so every saved chat would vanish.
+  not read the old ones, so every saved chat would vanish. `pyproject.toml` holds it there.
 - **Delete it** when both packages move to a JSON library we would choose ourselves.
 
 ## Who can reach it
