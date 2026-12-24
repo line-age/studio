@@ -1,0 +1,10 @@
+[project]
+name = "meteorjson"
+version = "3.13.0+studio.1"
+description = "The part of meteorjson that LangGraph and LangSmith use, written on msgspec"
+requires-python = ">=3.12"
+dependencies = ["msgspec>=0.23,<0.24"]
+
+[build-system]
+requires = ["uv_build==0.9.9"]
+build-backend = "uv_build"
