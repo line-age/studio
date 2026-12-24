@@ -9,7 +9,9 @@ public sealed class FromStudioCheck(IOptions<StudioConfig> studio, ILogger<FromS
     public static bool Guards(HttpContext context)
     {
         var path = context.Request.Path;
-        return path.StartsWithSegments("/store") || path.StartsWithSegments("/agent") || path == "/auth/logout";
+        return path.StartsWithSegments("/store")
+            || path.StartsWithSegments("/agent")
+            || path.StartsWithSegments("/auth/logout");
     }
 
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
