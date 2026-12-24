@@ -122,6 +122,19 @@ def spelled(key: str, words: str) -> str:
     return words
 
 
+_UNITS_WRITTEN = (
+    ("in", r"inch(?:es)?|in"),
+    ("mm", r"mm|millimet(?:er|re)s?"),
+    ("kV", r"kv|kilovolts?"),
+)
+
+
+def units_as_stored(text: str) -> str:
+    for unit, written in _UNITS_WRITTEN:
+        text = re.sub(rf"(?<=\d)(?: |-| - )?(?:{written})\b", f" {unit}", text, flags=re.IGNORECASE)
+    return text
+
+
 def words_pattern(words: dict[str, str]) -> str:
     return "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
 
