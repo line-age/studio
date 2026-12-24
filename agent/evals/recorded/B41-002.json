@@ -1,0 +1,93 @@
+{
+ "key": "f68e7523465fc8b4",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01RYrWnU1DaFbpARRR6cPVE3"
+    }
+   ],
+   "tokens_in": 13152,
+   "tokens_out": 73,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "length"
+      ]
+     },
+     "id": "toolu_01EiZTfuCg1SN6asxjjMKY9N"
+    }
+   ],
+   "tokens_in": 13257,
+   "tokens_out": 97,
+   "tokens_cached": 13150
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "length"
+      ]
+     },
+     "id": "toolu_01VRnknmp4EdGcJ7SCVxWCVM"
+    }
+   ],
+   "tokens_in": 13420,
+   "tokens_out": 97,
+   "tokens_cached": 13255
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "length"
+      ]
+     },
+     "id": "toolu_01Vx77L7if9CEm9vMpLkwfhd"
+    }
+   ],
+   "tokens_in": 13542,
+   "tokens_out": 97,
+   "tokens_cached": 13418
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Together the 3 sections of the Example trunk line are about 195 km (121 miles) long as drawn. The longest is section 2cf68921 at about 75 km (47 miles), and the shortest is section 7707ea05 at about 45 km (28 miles).\",\"refs\":[{\"key\":\"w12\",\"type\":\"worked_out\",\"id\":\"W12\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 13664,
+   "tokens_out": 136,
+   "tokens_cached": 13540
+  }
+ ]
+}

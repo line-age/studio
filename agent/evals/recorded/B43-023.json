@@ -1,0 +1,83 @@
+{
+ "key": "7fc437ca1096a5be",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "near": "Westcliffe, Colorado",
+      "within_km": 20
+     },
+     "id": "toolu_01UE4BRwGMZKorkuZErsSdmX"
+    }
+   ],
+   "tokens_in": 11436,
+   "tokens_out": 81,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01JG1tBsi7Genoxj7dqzJEtF"
+    }
+   ],
+   "tokens_in": 11632,
+   "tokens_out": 72,
+   "tokens_cached": 11432
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "edition",
+       "length"
+      ]
+     },
+     "id": "toolu_01Fjh5N3iGaDkrU3HaEoHeyW"
+    }
+   ],
+   "tokens_in": 11787,
+   "tokens_out": 100,
+   "tokens_cached": 11630
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "1754eb75"
+     },
+     "id": "toolu_012ubsQDvx9SEv18Fxi5GaJr"
+    }
+   ],
+   "tokens_in": 11913,
+   "tokens_out": 55,
+   "tokens_cached": 11785
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"5 of the 20 sections in the network run within 20 km of Westcliffe, Colorado, as drawn: section 1754eb75, section 66522f8a, section 698a2811, section 7707ea05 and section fcf4207a. The table shows when each was first shown and how long it is as drawn.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"},{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 11989,
+   "tokens_out": 171,
+   "tokens_cached": 11911
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+{
+ "key": "6a5ec44606222611",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "5d3b575e-1abf-5e05-9c2b-688a3e129645"
+     },
+     "id": "toolu_016SCDPhtMHoBMWCLcGRykrF"
+    }
+   ],
+   "tokens_in": 12902,
+   "tokens_out": 76,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "5d3b575e-1abf-5e05-9c2b-688a3e129645"
+     },
+     "id": "toolu_018as4C3t5WT1hUNXcnmx4j3"
+    }
+   ],
+   "tokens_in": 13605,
+   "tokens_out": 76,
+   "tokens_cached": 12900
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "5d3b575e-1abf-5e05-9c2b-688a3e129645"
+     },
+     "id": "toolu_01JM7oubp6yzEU2ejpLxYd47"
+    }
+   ],
+   "tokens_in": 14308,
+   "tokens_out": 76,
+   "tokens_cached": 13603
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "5d3b575e-1abf-5e05-9c2b-688a3e129645"
+     },
+     "id": "toolu_01JQMDgNmfFyDBC749qdB7uL"
+    }
+   ],
+   "tokens_in": 15011,
+   "tokens_out": 76,
+   "tokens_cached": 14306
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Invented Natural Gas Corp. is recorded as its owner for 1938, from the Example Gazette, vol. 38 no. 11, p. 130.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 15714,
+   "tokens_out": 80,
+   "tokens_cached": 15009
+  }
+ ]
+}

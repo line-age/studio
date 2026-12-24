@@ -1,0 +1,92 @@
+{
+ "key": "7143a465540d560b",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "state"
+      ],
+      "title": "Sections of the Example trunk line by state"
+     },
+     "id": "toolu_01FfcsRoTEnQAuFaxxB3j9xT"
+    }
+   ],
+   "tokens_in": 13160,
+   "tokens_out": 130,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "state"
+      ]
+     },
+     "id": "toolu_01U3usSBsA1eTRuCz5wBwYYW"
+    }
+   ],
+   "tokens_in": 13356,
+   "tokens_out": 97,
+   "tokens_cached": 13158
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "in_pipeline": true,
+      "state": "Colorado"
+     },
+     "id": "toolu_01AH6MkwE2AQde8dReBhV4cL"
+    }
+   ],
+   "tokens_in": 13478,
+   "tokens_out": 77,
+   "tokens_cached": 13354
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "state"
+      ]
+     },
+     "id": "toolu_012QebmRwgYafrCiNXqWrZpi"
+    }
+   ],
+   "tokens_in": 13629,
+   "tokens_out": 97,
+   "tokens_cached": 13476
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Here is the table of the pipeline's 3 sections with their state. Two lie in Arkansas and one, section 7707ea05, lies in Colorado.\",\"refs\":[{\"key\":\"w12\",\"type\":\"worked_out\",\"id\":\"W12\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 13751,
+   "tokens_out": 102,
+   "tokens_cached": 13627
+  }
+ ]
+}

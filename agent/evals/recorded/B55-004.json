@@ -1,0 +1,25 @@
+{
+ "key": "4f85855cfb9577d4",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "state",
+        "value": "Oklahoma"
+       }
+      ]
+     },
+     "id": "toolu_01H9NKWqEdKi4FycK6VfyWB1"
+    }
+   ],
+   "tokens_in": 11438,
+   "tokens_out": 69,
+   "tokens_cached": 11273
+  }
+ ]
+}

@@ -233,9 +233,11 @@ def command(tmp_path, monkeypatch):
     run was asked, and `writes` what the tests would have written."""
     import json
 
+    from evals import replay
     from evals.suite import __main__ as main_module
     from evals.suite import records, select
 
+    monkeypatch.setattr(replay, "RECORDED", tmp_path / "recorded")
     monkeypatch.setattr(os, "environ", dict(os.environ))
     monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
     ran: list[dict] = []

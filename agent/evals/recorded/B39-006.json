@@ -1,0 +1,81 @@
+{
+ "key": "5abcc2200abd6782",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D7",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01A9LkAAiWXcGdGGSsGQdTbb"
+    }
+   ],
+   "tokens_in": 16829,
+   "tokens_out": 73,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D7",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "edition"
+      ]
+     },
+     "id": "toolu_01VDbgUA6n84W5oFRjesxGEo"
+    }
+   ],
+   "tokens_in": 16934,
+   "tokens_out": 98,
+   "tokens_cached": 16827
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "1eb0fe9b-7df5-55c7-b835-ca4bbf3ee063"
+     },
+     "id": "toolu_011pFsZbiNJ1yUbRE83MorNH"
+    }
+   ],
+   "tokens_in": 17100,
+   "tokens_out": 80,
+   "tokens_cached": 16932
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "pipeline_sections",
+     "args": {
+      "pipeline_id": "none"
+     },
+     "id": "toolu_01VC3WPEa876uduCCSauauvG"
+    }
+   ],
+   "tokens_in": 17806,
+   "tokens_out": 56,
+   "tokens_cached": 17098
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"All three sections are first shown on the 1932 map, and none appears on the earlier 1926 map. A map year is not a build date.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 17900,
+   "tokens_out": 69,
+   "tokens_cached": 17804
+  }
+ ]
+}

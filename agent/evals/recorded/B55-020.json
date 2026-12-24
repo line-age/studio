@@ -1,0 +1,45 @@
+{
+ "key": "a0f004c2bcd69a35",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "first_shown": 1926
+     },
+     "id": "toolu_015rcxDtMJ8zi1kKy8jDwUvB"
+    }
+   ],
+   "tokens_in": 11438,
+   "tokens_out": 52,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01JVmncQqVm1kjJMzQyGjgxD"
+    }
+   ],
+   "tokens_in": 11571,
+   "tokens_out": 72,
+   "tokens_cached": 11434
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Two of the 20 sections in the network first appear on the 1926 map: section 2d111615 and section b5ba97b6.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"},{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 11715,
+   "tokens_out": 115,
+   "tokens_cached": 11569
+  }
+ ]
+}

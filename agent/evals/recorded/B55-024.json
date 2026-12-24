@@ -1,0 +1,86 @@
+{
+ "key": "bb9e39e578ef01d2",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "longer_than_km": 50
+     },
+     "id": "toolu_017PM1HcvWq2EBUJfnjWsC3s"
+    }
+   ],
+   "tokens_in": 11433,
+   "tokens_out": 53,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "length",
+       "state"
+      ]
+     },
+     "id": "toolu_019y44Sz2846hLaDCXTraEez"
+    }
+   ],
+   "tokens_in": 11633,
+   "tokens_out": 99,
+   "tokens_cached": 11429
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "longer_than_km": 50
+     },
+     "id": "toolu_01PKLCWmob6VcVota5E7Agyu"
+    }
+   ],
+   "tokens_in": 11808,
+   "tokens_out": 53,
+   "tokens_cached": 11631
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "length",
+       "state"
+      ]
+     },
+     "id": "toolu_017jud2TJhEWZRUGjw2nxg2W"
+    }
+   ],
+   "tokens_in": 12008,
+   "tokens_out": 100,
+   "tokens_cached": 11806
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Yes, 13 of the 20 sections are longer than 50 km as drawn. The table shows 8 of them with their length and state.\",\"refs\":[{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 12133,
+   "tokens_out": 94,
+   "tokens_cached": 12006
+  }
+ ]
+}

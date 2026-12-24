@@ -1,0 +1,19 @@
+{
+ "key": "7ed21fc046458b5a",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"citation_request\",\"text\":\"\",\"refs\":[{\"key\":\"s1\",\"type\":\"feature\",\"id\":\"0fc87cac-291d-5c57-9d84-7b1c734d02ec\"},{\"key\":\"s2\",\"type\":\"feature\",\"id\":\"2f6569d5-600a-5d47-8972-531f356f2520\"}],\"places\":[\"Sampleton\"],\"years\":[],\"ruled_out\":[],\"without_places\":false,\"value\":null}]}",
+   "tool_calls": [],
+   "tokens_in": 16836,
+   "tokens_out": 309,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"citation_request\",\"text\":\"\",\"refs\":[{\"key\":\"s1\",\"type\":\"feature\",\"id\":\"0fc87cac-291d-5c57-9d84-7b1c734d02ec\"}],\"places\":[\"Sampleton\"],\"years\":[],\"ruled_out\":[],\"without_places\":false,\"value\":null},{\"kind\":\"citation_request\",\"text\":\"\",\"refs\":[{\"key\":\"s2\",\"type\":\"feature\",\"id\":\"2f6569d5-600a-5d47-8972-531f356f2520\"}],\"places\":[\"Sampleton\"],\"years\":[],\"ruled_out\":[],\"without_places\":false,\"value\":null}]}",
+   "tool_calls": [],
+   "tokens_in": 17203,
+   "tokens_out": 232,
+   "tokens_cached": 16834
+  }
+ ]
+}

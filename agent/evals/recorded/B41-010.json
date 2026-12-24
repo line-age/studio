@@ -1,0 +1,57 @@
+{
+ "key": "543035f32e88b46b",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "adbc7198-9a1e-53c5-b66e-5f418fbd143f"
+     },
+     "id": "toolu_01Dc56kTYyB58hrHBwEWj2Rn"
+    }
+   ],
+   "tokens_in": 13153,
+   "tokens_out": 77,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "adbc7198-9a1e-53c5-b66e-5f418fbd143f"
+     },
+     "id": "toolu_01URsAXJNNcqJsvuUGfmsn1d"
+    }
+   ],
+   "tokens_in": 14018,
+   "tokens_out": 77,
+   "tokens_cached": 13151
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "adbc7198-9a1e-53c5-b66e-5f418fbd143f"
+     },
+     "id": "toolu_01LudLhxJtiQiTCNYt233pev"
+    }
+   ],
+   "tokens_in": 14883,
+   "tokens_out": 77,
+   "tokens_cached": 14016
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The Example trunk line is owned by Example Pipe Line Co. as of 1932, according to Example Gazette, vol. 32 no. 3, p. 40: \\\"The Example trunk line is owned by the Example Pipe Line Co..\\\" All 3 of its sections have the same owner.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 15748,
+   "tokens_out": 123,
+   "tokens_cached": 14881
+  }
+ ]
+}

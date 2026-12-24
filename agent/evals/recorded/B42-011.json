@@ -1,0 +1,12 @@
+{
+ "key": "a2e498bff5418985",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"help\",\"topic\":\"pipeline_facts\",\"text\":\"\"}]}",
+   "tool_calls": [],
+   "tokens_in": 11431,
+   "tokens_out": 34,
+   "tokens_cached": 11273
+  }
+ ]
+}

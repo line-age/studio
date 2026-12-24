@@ -1,0 +1,79 @@
+{
+ "key": "c6641e6a0d8956d1",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "state": "Colorado"
+     },
+     "id": "toolu_017yPff2BKCBSxoc2PPv5B8B"
+    }
+   ],
+   "tokens_in": 11433,
+   "tokens_out": 51,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "length",
+       "pipeline"
+      ]
+     },
+     "id": "toolu_01SLpCR8XZXrF4nttM61m2ep"
+    }
+   ],
+   "tokens_in": 11600,
+   "tokens_out": 102,
+   "tokens_cached": 11429
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "1754eb75"
+     },
+     "id": "toolu_01352Xm6KjNxDEgu7zBCkV5U"
+    }
+   ],
+   "tokens_in": 11771,
+   "tokens_out": 55,
+   "tokens_cached": 11598
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "state": "Colorado"
+     },
+     "id": "toolu_0172Lgh2c9maxsaQXmGYGCfD"
+    }
+   ],
+   "tokens_in": 11847,
+   "tokens_out": 51,
+   "tokens_cached": 11769
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"You would see 7 of the 20 sections in the network, the ones in Colorado: section 1754eb75, section 1f0c3ef9, section 66522f8a, section 698a2811, section 7707ea05, section a7302236 and section fcf4207a. The table below lists them with their length as drawn and their pipeline.\",\"refs\":[{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 12014,
+   "tokens_out": 168,
+   "tokens_cached": 11845
+  }
+ ]
+}

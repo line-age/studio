@@ -1,0 +1,140 @@
+{
+ "key": "818323740e35a685",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+     },
+     "id": "toolu_01GhDsfFhVzgggwYjhuDkXhT"
+    }
+   ],
+   "tokens_in": 13109,
+   "tokens_out": 81,
+   "tokens_cached": 13107
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+     },
+     "id": "toolu_01SDxe6a4KyCu6zqQsYZGmXK"
+    }
+   ],
+   "tokens_in": 13998,
+   "tokens_out": 81,
+   "tokens_cached": 13996
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01TpWrePVpMynqMqi15uVHWR"
+    }
+   ],
+   "tokens_in": 14887,
+   "tokens_out": 73,
+   "tokens_cached": 14885
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+     },
+     "id": "toolu_014P1X1bTHWAanBZixTZhHG8"
+    }
+   ],
+   "tokens_in": 15090,
+   "tokens_out": 81,
+   "tokens_cached": 15088
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns it, as of March 1932, according to Example Gazette, vol. 32 no. 3, p. 41: \\\"The Example Pipe Line Co. has completed its line to Sampletown.\\\"\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 15979,
+   "tokens_out": 104,
+   "tokens_cached": 15977
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+     },
+     "id": "toolu_01YNrEY3o3w9EqR2coQprBup"
+    }
+   ],
+   "tokens_in": 13390,
+   "tokens_out": 81,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {},
+     "id": "toolu_01DfS8wZCgeUvJ1cTamtAPzA"
+    }
+   ],
+   "tokens_in": 14279,
+   "tokens_out": 27,
+   "tokens_cached": 13388
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+     },
+     "id": "toolu_01FCfGfQYDqmWFjCfZ5Kz2nk"
+    }
+   ],
+   "tokens_in": 14351,
+   "tokens_out": 81,
+   "tokens_cached": 14277
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+     },
+     "id": "toolu_01Ryp3YbhW5mNt7j2MUEPm9S"
+    }
+   ],
+   "tokens_in": 15240,
+   "tokens_out": 81,
+   "tokens_cached": 14349
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"asked_before\",\"text\":\"\"}]}",
+   "tool_calls": [],
+   "tokens_in": 16129,
+   "tokens_out": 40,
+   "tokens_cached": 15238
+  }
+ ]
+}

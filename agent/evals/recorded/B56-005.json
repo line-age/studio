@@ -1,0 +1,94 @@
+{
+ "key": "fb8d0ab73b90136e",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "area"
+      ],
+      "group_by": "edition",
+      "measure": "sections",
+      "title": "Network growth by edition"
+     },
+     "id": "toolu_016LG6sW1EijnN8jiSZrKHhd"
+    }
+   ],
+   "tokens_in": 11435,
+   "tokens_out": 145,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "area"
+      ],
+      "group_by": "owner",
+      "measure": "sections",
+      "title": "Network growth by edition, split by owner"
+     },
+     "id": "toolu_017GKcNE46HQgUnGDidEhKoG"
+    }
+   ],
+   "tokens_in": 11607,
+   "tokens_out": 194,
+   "tokens_cached": 11431
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "area"
+      ],
+      "group_by": "owner",
+      "measure": "sections",
+      "title": "Network growth by edition, split by owner"
+     },
+     "id": "toolu_01HsdVoEApn5qEDkTzbaAH1H"
+    }
+   ],
+   "tokens_in": 11891,
+   "tokens_out": 150,
+   "tokens_cached": 11605
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "network",
+      "show_as": [
+       "area"
+      ],
+      "group_by": "owner"
+     },
+     "id": "toolu_0135CjpHUMgh7bWfJK39FZnF"
+    }
+   ],
+   "tokens_in": 12066,
+   "tokens_out": 95,
+   "tokens_cached": 11889
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The chart shows the network's 20 sections added on each edition from 1926 to 1938, split into bands for Example Pipe Line Co., Others and Unknown owners.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 12186,
+   "tokens_out": 106,
+   "tokens_cached": 12064
+  }
+ ]
+}

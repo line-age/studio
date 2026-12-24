@@ -1,0 +1,76 @@
+{
+ "key": "e314e38c7a492b36",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_015CKQUT84qXinzPYKtv4a6o"
+    }
+   ],
+   "tokens_in": 12745,
+   "tokens_out": 73,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "lacking": "owner",
+      "then": null
+     },
+     "id": "toolu_01BP36F6SjH7287Ljnzo8b2c"
+    }
+   ],
+   "tokens_in": 12939,
+   "tokens_out": 72,
+   "tokens_cached": 12743
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "0fc87cac-291d-5c57-9d84-7b1c734d02ec"
+     },
+     "id": "toolu_01XdzJ9tNKJAX2FCXMDvQ9wS"
+    }
+   ],
+   "tokens_in": 13156,
+   "tokens_out": 77,
+   "tokens_cached": 12937
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "0fc87cac-291d-5c57-9d84-7b1c734d02ec"
+     },
+     "id": "toolu_01TBrq6RHZQuNpYZh91enFfu"
+    }
+   ],
+   "tokens_in": 13675,
+   "tokens_out": 77,
+   "tokens_cached": 13154
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"citation_request\",\"text\":\"\",\"refs\":[{\"key\":\"f1\",\"type\":\"feature\",\"id\":\"0fc87cac-291d-5c57-9d84-7b1c734d02ec\"}],\"places\":[\"Sampleton\"],\"years\":[],\"ruled_out\":[],\"without_places\":false,\"value\":null}]}",
+   "tool_calls": [],
+   "tokens_in": 14194,
+   "tokens_out": 134,
+   "tokens_cached": 13673
+  }
+ ]
+}

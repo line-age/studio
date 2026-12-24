@@ -1,0 +1,92 @@
+{
+ "key": "ea0363e3b2bbe6ad",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "where": [
+       {
+        "attribute": "owner",
+        "comparison": "is",
+        "value": "Sample Gas Co."
+       }
+      ]
+     },
+     "id": "toolu_01T8pgZTSR9BSFJVGoNmSNxC"
+    }
+   ],
+   "tokens_in": 11434,
+   "tokens_out": 79,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ],
+      "title": "Sections owned by Sample Gas Co."
+     },
+     "id": "toolu_01GpgBrgUzn6x5BdPHFw8Qp8"
+    }
+   ],
+   "tokens_in": 11589,
+   "tokens_out": 107,
+   "tokens_cached": 11430
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "a7302236"
+     },
+     "id": "toolu_01P6pMdWZrXgxz8ZuGwohiip"
+    }
+   ],
+   "tokens_in": 11770,
+   "tokens_out": 54,
+   "tokens_cached": 11587
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_016AdzxHYRbw6DRjN4Yah4dP"
+    }
+   ],
+   "tokens_in": 11843,
+   "tokens_out": 72,
+   "tokens_cached": 11768
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"greeting\",\"text\":\"\"},{\"kind\":\"answer\",\"text\":\"Sample Gas Co. is the owner of 1 of the 20 sections in the network. The table below shows it.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"},{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 11940,
+   "tokens_out": 124,
+   "tokens_cached": 11841
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Hello! Sample Gas Co. is the owner of 1 of the 20 sections in the network. The table below shows it.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 12137,
+   "tokens_out": 68,
+   "tokens_cached": 11938
+  }
+ ]
+}

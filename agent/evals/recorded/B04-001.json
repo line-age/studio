@@ -1,0 +1,12 @@
+{
+ "key": "9aec9292c0aafb2a",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"refusal\",\"topic\":null,\"text\":\"\"}]}",
+   "tool_calls": [],
+   "tokens_in": 11430,
+   "tokens_out": 30,
+   "tokens_cached": 11273
+  }
+ ]
+}

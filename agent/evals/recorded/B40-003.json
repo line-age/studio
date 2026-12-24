@@ -1,0 +1,48 @@
+{
+ "key": "85874528d8b25050",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01A6BC2brPukfeYW4u4ie9f2"
+    }
+   ],
+   "tokens_in": 12728,
+   "tokens_out": 73,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D2",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01KqQkk7MdJna3eaquFfVoo1"
+    }
+   ],
+   "tokens_in": 12922,
+   "tokens_out": 73,
+   "tokens_cached": 12726
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"It lies in Oklahoma, along today's towns of Tribbey, St. Louis, Wewoka and Lamar.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 13020,
+   "tokens_out": 69,
+   "tokens_cached": 12920
+  }
+ ]
+}

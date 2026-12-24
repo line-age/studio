@@ -1,0 +1,90 @@
+{
+ "key": "6ceeaa8e1c95d6a5",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "state": "Oklahoma"
+     },
+     "id": "toolu_01EXR74cs2K2TeCnsEbyQkEb"
+    }
+   ],
+   "tokens_in": 11431,
+   "tokens_out": 53,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_012wBroaR44n4W9pc5aXQXqH"
+    }
+   ],
+   "tokens_in": 11594,
+   "tokens_out": 72,
+   "tokens_cached": 11427
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "edition",
+       "length"
+      ],
+      "group_by": "edition"
+     },
+     "id": "toolu_01MLcPfDpPgGeU34TF7uGw5Q"
+    }
+   ],
+   "tokens_in": 11735,
+   "tokens_out": 124,
+   "tokens_cached": 11592
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "edition",
+       "length"
+      ]
+     },
+     "id": "toolu_01XqqHkgVSL48TMViZCwC1z3"
+    }
+   ],
+   "tokens_in": 11902,
+   "tokens_out": 101,
+   "tokens_cached": 11733
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"6 of the 20 sections in the network are in Oklahoma: Mockville loop, Sampletown lateral, section 013441e4, section 06a875ca, section 7228cfbd and section a9121d7a.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"},{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 12028,
+   "tokens_out": 144,
+   "tokens_cached": 11900
+  }
+ ]
+}

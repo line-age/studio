@@ -1,0 +1,48 @@
+{
+ "key": "ee3162630dcb61d4",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_pipelines",
+     "args": {},
+     "id": "toolu_01Udn28MVfLzcb9uaE8j9cfc"
+    }
+   ],
+   "tokens_in": 11428,
+   "tokens_out": 29,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "owner",
+       "sections"
+      ],
+      "title": "Pipelines and their owners"
+     },
+     "id": "toolu_01FuWW8uaybivhPbgSvbhSGw"
+    }
+   ],
+   "tokens_in": 11514,
+   "tokens_out": 130,
+   "tokens_cached": 11424
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The network has 2 pipelines, and 1 of them is only proposed. The table lists each one with its owner and its sections.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"},{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 11716,
+   "tokens_out": 113,
+   "tokens_cached": 11512
+  }
+ ]
+}

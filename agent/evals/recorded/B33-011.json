@@ -1,0 +1,81 @@
+{
+ "key": "2c4b542719e53ed7",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01JKNgFAGBVG45Hnc7A3sKjK"
+    }
+   ],
+   "tokens_in": 14805,
+   "tokens_out": 73,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01Emns3Tm9SzYQFVZGU7FYNV"
+    }
+   ],
+   "tokens_in": 15009,
+   "tokens_out": 73,
+   "tokens_cached": 14803
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "18dd9183-6303-5ec5-bcc6-5a448f11d365"
+     },
+     "id": "toolu_01TUyUvCrj75jU4UafVF7N1K"
+    }
+   ],
+   "tokens_in": 15107,
+   "tokens_out": 76,
+   "tokens_cached": 15007
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_0142GSSjQBNV6KP69xmLVJTJ"
+    }
+   ],
+   "tokens_in": 15751,
+   "tokens_out": 73,
+   "tokens_cached": 15105
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"It is about 45 km (28 miles) long as drawn.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 15849,
+   "tokens_out": 48,
+   "tokens_cached": 15749
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "key": "bd2682a63c3c8293",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D5",
+      "show_as": [
+       "facts"
+      ],
+      "title": "Sampletown lateral and section aa16d282 compared"
+     },
+     "id": "toolu_01VGfFBo1SGoAMvLSPb6cswb"
+    }
+   ],
+   "tokens_in": 15729,
+   "tokens_out": 111,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Sampletown lateral is shown earlier. It is first shown on the 1932 map, and section aa16d282 is first shown on the 1938 map. A map year is not a build date, so this does not say which was built first. No source gives a build date for either section.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 15872,
+   "tokens_out": 107,
+   "tokens_cached": 15727
+  }
+ ]
+}

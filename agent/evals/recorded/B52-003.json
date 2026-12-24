@@ -1,0 +1,76 @@
+{
+ "key": "f2c181e05e50f4f5",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01ABhgo1UfmLv3GXaAa98MD8"
+    }
+   ],
+   "tokens_in": 12745,
+   "tokens_out": 73,
+   "tokens_cached": 12743
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "lacking": "owner",
+      "then": null
+     },
+     "id": "toolu_01Y2vdmtCnEyHTvcSA4jeux8"
+    }
+   ],
+   "tokens_in": 12939,
+   "tokens_out": 72,
+   "tokens_cached": 12937
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "0fc87cac-291d-5c57-9d84-7b1c734d02ec"
+     },
+     "id": "toolu_01KHzbWgLxSz2DZSPiAPAgDn"
+    }
+   ],
+   "tokens_in": 13156,
+   "tokens_out": 77,
+   "tokens_cached": 13154
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "0fc87cac-291d-5c57-9d84-7b1c734d02ec"
+     },
+     "id": "toolu_019NpBBbdbrayXNarLg3VV9j"
+    }
+   ],
+   "tokens_in": 13675,
+   "tokens_out": 77,
+   "tokens_cached": 13673
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives an owner for it yet.\"},{\"kind\":\"citation_request\",\"text\":\"\",\"refs\":[{\"key\":\"s1\",\"type\":\"feature\",\"id\":\"0fc87cac-291d-5c57-9d84-7b1c734d02ec\"}],\"places\":[\"Sampleton\"],\"years\":[],\"ruled_out\":[],\"without_places\":false,\"value\":null}]}",
+   "tool_calls": [],
+   "tokens_in": 14194,
+   "tokens_out": 193,
+   "tokens_cached": 14192
+  }
+ ]
+}

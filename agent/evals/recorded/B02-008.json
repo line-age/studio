@@ -1,0 +1,75 @@
+{
+ "key": "5c376bc1450dd602",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "c4333628-89b3-5602-8ab8-8cbe1870e690"
+     },
+     "id": "toolu_01C1u1X6pdEARqUDFUcK5dLh"
+    }
+   ],
+   "tokens_in": 13172,
+   "tokens_out": 75,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "waiting_claims",
+     "args": {
+      "data": "D1"
+     },
+     "id": "toolu_01CmRr6GPuub7sabwLo9Evqg"
+    }
+   ],
+   "tokens_in": 14194,
+   "tokens_out": 51,
+   "tokens_cached": 13170
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01A8TA91CeSxmMsLnSzReCGS"
+    }
+   ],
+   "tokens_in": 14364,
+   "tokens_out": 73,
+   "tokens_cached": 14192
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "c4333628-89b3-5602-8ab8-8cbe1870e690"
+     },
+     "id": "toolu_01DaPuVHo7ZdMeV8AoXSVeHd"
+    }
+   ],
+   "tokens_in": 14556,
+   "tokens_out": 75,
+   "tokens_cached": 14362
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The section is called Mockville loop (name accepted for 1932, from Example Gazette, vol. 32 no. 3, p. 47). One claim is waiting for a decision. It proposes a diameter of 12 in for 1938, from Example Gazette, vol. 38 no. 11, p. 131. The diameter is unknown now, and the proposal isn't decided yet.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 15578,
+   "tokens_out": 150,
+   "tokens_cached": 14554
+  }
+ ]
+}

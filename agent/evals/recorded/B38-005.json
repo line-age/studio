@@ -1,0 +1,86 @@
+{
+ "key": "868e6be4e559eee9",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D6",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01VbQ7YYFVZeTaZzitXjstvB"
+    }
+   ],
+   "tokens_in": 18005,
+   "tokens_out": 73,
+   "tokens_cached": 11273
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "sections_together",
+     "args": {
+      "section_ids": [
+       "2f6569d5-600a-5d47-8972-531f356f2520",
+       "34cddc9b-26a6-52cb-a5a0-e93cca6a8fb9"
+      ]
+     },
+     "id": "toolu_01XAnpkTUikV6uAoPhTFL1iA"
+    }
+   ],
+   "tokens_in": 18110,
+   "tokens_out": 107,
+   "tokens_cached": 18003
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D7",
+      "show_as": [
+       "table"
+      ],
+      "group_by": "pipeline"
+     },
+     "id": "toolu_01KZHd8hudt7wQtqM1VT7eXU"
+    }
+   ],
+   "tokens_in": 18856,
+   "tokens_out": 98,
+   "tokens_cached": 18108
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "data": "D7",
+      "show_as": [
+       "table"
+      ],
+      "group_by": "pipeline"
+     },
+     "id": "toolu_01CHyJGRZKuudPcAPR5UqcPG"
+    }
+   ],
+   "tokens_in": 19019,
+   "tokens_out": 98,
+   "tokens_cached": 18854
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Yes, they are drawn touching: their ends meet on the map. Lines drawn touching do not prove the pipes joined. Both are in the Example trunk line and lie in Arkansas.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 19142,
+   "tokens_out": 90,
+   "tokens_cached": 19017
+  }
+ ]
+}

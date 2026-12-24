@@ -1,0 +1,20 @@
+{
+ "key": "39bb1f8cb9903cb4",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "proposal_waiting": true
+     },
+     "id": "toolu_01CpQjvLV5hfdkqRuY2Twuuu"
+    }
+   ],
+   "tokens_in": 11436,
+   "tokens_out": 54,
+   "tokens_cached": 11273
+  }
+ ]
+}

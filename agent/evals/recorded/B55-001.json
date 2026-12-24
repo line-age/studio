@@ -1,0 +1,25 @@
+{
+ "key": "e010164ffbe6d495",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "company",
+        "value": "Sample Gas Co."
+       }
+      ]
+     },
+     "id": "toolu_019RfTUBAMh1aCBM8Lpicw4v"
+    }
+   ],
+   "tokens_in": 11440,
+   "tokens_out": 71,
+   "tokens_cached": 11273
+  }
+ ]
+}
