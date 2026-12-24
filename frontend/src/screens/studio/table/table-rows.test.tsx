@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -101,6 +108,38 @@ describe("a long table", { timeout: 30_000 }, () => {
       "aria-rowindex",
       String(SECTIONS + 1)
     )
+  })
+
+  it("brings a section chosen elsewhere into view, and stays put on a scroll after", async () => {
+    const { region, table } = await openTable()
+    const last = longNetwork().sections.at(-1)
+    if (!last) throw new Error("no section")
+    const scroller = region.querySelector<HTMLElement>(
+      "[data-slot=table-scroller]"
+    )
+    if (!scroller) throw new Error("no table scroller")
+    Object.defineProperty(scroller, "scrollHeight", {
+      value: SECTIONS * 30 + 57,
+    })
+    scroller.scrollTo = (to?: ScrollToOptions | number) => {
+      if (typeof to === "object") scroller.scrollTop = to.top ?? 0
+    }
+    const go = { name: `Go to ${last.name ?? last.code} on the map` }
+    expect(table.queryByRole("button", go)).toBeNull()
+    act(() => useStudio.getState().selectSection(last.id))
+    await waitFor(() => expect(scroller.scrollTop).toBeGreaterThan(0))
+    act(() => void fireEvent.scroll(scroller))
+    expect(await table.findByRole("button", go)).toBeInTheDocument()
+    scrollTo(region, 0)
+    expect(rowNumbers(table)[0]).toBe("1")
+  })
+
+  it("opens the group a section chosen elsewhere is folded in", async () => {
+    window.history.replaceState(null, "", "/?g=first_seen")
+    const { user, table } = await openTable()
+    await user.click(table.getByRole("button", { name: "Fold 1931" }))
+    act(() => useStudio.getState().selectSection("s-1"))
+    expect(table.getByRole("button", { name: "Fold 1931" })).toBeVisible()
   })
 
   it("keeps a row ticked when it scrolls away and back", async () => {

@@ -9,7 +9,7 @@ import { FactMenu } from "./fact-menu"
 import {
   asKept,
   asTyped,
-  COMPARISON_WORDS,
+  comparisonWords,
   comparisonsFor,
   newRow,
   picksValues,
@@ -83,12 +83,15 @@ export function FilterLine({
       <ValueMenu
         trigger={
           <FilterField empty={row.comparison !== "unknown" && !chosen}>
-            {row.comparison === "unknown" ? "Unknown" : chosen || "Choose"}
+            {row.comparison === "unknown"
+              ? (fact.none ?? "Unknown")
+              : chosen || "Choose"}
           </FilterField>
         }
         noun={fact.plural}
         options={values.options}
         unknown={values.unknown}
+        none={fact.none}
         chosen={row.values}
         unknownChosen={row.comparison === "unknown"}
         onChange={(picked) =>
@@ -178,8 +181,11 @@ export function FilterLine({
       <ComparisonMenu
         groups={comparisonsFor(fact.type)}
         chosen={row.comparison}
+        none={fact.none}
         onPick={setComparison}
-        trigger={<FilterField>{COMPARISON_WORDS[row.comparison]}</FilterField>}
+        trigger={
+          <FilterField>{comparisonWords(row.comparison, fact)}</FilterField>
+        }
       />
       {value}
       {note && (

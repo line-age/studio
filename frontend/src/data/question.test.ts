@@ -17,7 +17,7 @@ const section = (id: string) => network.sections.find((s) => s.id === id)!
 describe("a question for the Agent", () => {
   it("carries the words, each thing by kind and id, the edition and the network", () => {
     const question = buildQuestion({
-      words: "  What does store say about this?  ",
+      words: "  What is known about this?  ",
       sections: [
         { pipelineId: "p-1", sectionIds: "all" },
         { pipelineId: "p-2", sectionIds: ["s-3"] },
@@ -34,7 +34,7 @@ describe("a question for the Agent", () => {
       network,
     })
     expect(question).toEqual({
-      words: "What does store say about this?",
+      words: "What is known about this?",
       about: [
         // A whole pipeline is asked about as the pipeline itself.
         { kind: "pipeline", id: "p-1" },
@@ -130,7 +130,7 @@ describe("a question for the Agent", () => {
   it("offers questions that change no claim", () => {
     // The search only finds: a finding reaches store by its Propose button.
     expect(Object.values(STARTERS)).toEqual([
-      "What does store say about this?",
+      "What is known about this?",
       "Why is this Unknown?",
       "What is proposed here, and why?",
       "What surrounds this section?",

@@ -58,6 +58,8 @@ describe("grouping the table", { timeout: 30_000 }, () => {
       "Owner2 groups",
       "Operator1 group",
       "Diameter3 groups",
+      "Status2 groups",
+      "Build date3 groups",
       "First seen2 groups",
       "Last seen1 group",
       "Length1 group",

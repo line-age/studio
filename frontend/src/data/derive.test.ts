@@ -12,7 +12,6 @@ import {
   editableAttributes,
   firstEdition,
   groupSelection,
-  groupsLabel,
   sectionLabel,
   selectionSize,
   firstSeenGroupId,
@@ -449,7 +448,6 @@ describe("sections in no pipeline", () => {
   it("words a selection without pipelines when it has none", () => {
     const groups = groupSelection(looseGroups(), new Set(["s-1", "s-2"]))
     expect(selectionSize(groups)).toBe("2 sections")
-    expect(groupsLabel(groups.map((g) => g.summary))).toBe("2 groups")
   })
 
   it("calls an unnamed section by its code, and finds it by it", () => {

@@ -60,19 +60,26 @@ export const factOf = (key: string): Fact | undefined =>
 const STATED_TYPES = new Set(["text", "enum", "quantity"])
 const READ_AS_BUILT = "status"
 
-export function statedFacts(network?: string): readonly string[] {
+function statedOn(kind: string, network?: string): readonly string[] {
   return contract.attributes.flatMap((a) => {
     const networks: readonly string[] | null = a.networks
     const words: readonly string[] | null = a.enum_values
     const stated =
-      a.feature_kinds.includes("section") &&
+      a.feature_kinds.includes(kind) &&
       STATED_TYPES.has(a.value_type) &&
       (a.value_type !== "enum" || (words?.length ?? 0) > 0) &&
-      a.key !== READ_AS_BUILT &&
       (networks === null || network === undefined || networks.includes(network))
     return stated ? [a.key] : []
   })
 }
+
+export const statedFacts = (network?: string): readonly string[] =>
+  statedOn("section", network).filter((key) => key !== READ_AS_BUILT)
+
+export const lineFacts = (network?: string): readonly string[] => [
+  ...statedOn("line", network).filter((key) => key !== READ_AS_BUILT),
+  READ_AS_BUILT,
+]
 
 export const quantitiesOf = (network: string): readonly string[] =>
   statedFacts(network).filter((key) => factOf(key)?.type === "number")
@@ -88,6 +95,20 @@ export function factLabel(key: string): string {
   const words = key.replaceAll("_", " ")
   return words.charAt(0).toLocaleUpperCase() + words.slice(1)
 }
+
+const READ_FROM_MAPS = ["First seen", "Last seen", "Geometry"]
+
+export const sectionAttributes = (network: string): readonly string[] => [
+  ...statedFacts(network)
+    .filter((key) => key !== "name")
+    .map(factLabel),
+  factLabel(READ_AS_BUILT),
+  "Build date",
+  ...READ_FROM_MAPS,
+]
+
+export const lineAttributes = (network: string): readonly string[] =>
+  lineFacts(network).map(factLabel)
 
 const STATED_LABELS = new Map(statedFacts().map((key) => [factLabel(key), key]))
 

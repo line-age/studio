@@ -8,9 +8,11 @@ import {
   geometryBounds,
   lengthKm,
   pipelineLabel,
+  sectionLabel,
 } from "@/data/derive"
 import { useSectionDetail } from "@/data/detail-store"
-import { citedCount, featureIdentity, valueWords } from "@/data/evidence"
+import { citedCount, valueWords } from "@/data/evidence"
+import { sectionAttributes } from "@/data/fact-catalogue"
 import { entriesOf } from "@/data/facts"
 import { dataSource } from "@/data/load-network"
 import type { ClaimValue, Section } from "@/data/schema"
@@ -32,12 +34,12 @@ import { emptyWords } from "@/components/empty-words"
 import { AttributeRow } from "@/components/attribute-row"
 import { ClaimsBlock } from "./claims-block"
 import { FactEdit } from "./fact-edit"
-import { factEditKind, usedValues } from "./fact-edit-kind"
+import { factEditKind, notTypedWords, usedValues } from "./fact-edit-kind"
 import { useFindSource } from "./find-source"
 import { PipelineFactRow } from "./pipeline-fact-row"
 import { usePlace } from "./pipeline-pick"
 import { GroupHead } from "./group-head"
-import { PanelName } from "./panel-name"
+import { ReadingHead } from "./reading-head"
 import { ProposalDecide } from "./proposal-decide"
 
 /** "2 claims", "1 claim". */
@@ -46,6 +48,7 @@ const claimsWords = (n: number) => (n === 1 ? "1 claim" : `${n} claims`)
 /** Whether a person can set this fact of the section here. */
 function editable(section: Section, attribute: string): boolean {
   return (
+    notTypedWords(attribute) === null &&
     editableAttributes([section]).includes(attribute) &&
     (dataSource() !== "store" || writableOnStore(attribute))
   )
@@ -53,8 +56,8 @@ function editable(section: Section, attribute: string): boolean {
 
 /**
  * A section's Details (Figma DetailsPanel, `8:702`; R13): its name and
- * code, then Pipeline (a link), Owner, Operator, its size, First seen, Last
- * seen and Length. A fact opens in place to its claims and their
+ * code, then Pipeline (a link), every attribute its network has, Length,
+ * State and Traced by. A fact opens in place to its claims and their
  * citations, one at a time; an open fact a person can set has Edit, which
  * turns the row into a field (Enter saves as "Entered by hand", Esc
  * cancels). Length is worked out and does not edit.
@@ -62,7 +65,7 @@ function editable(section: Section, attribute: string): boolean {
 export function SectionDetails({ section }: { section: Section }) {
   const w = useWords()
   const unit = useLengthUnit()
-  const { network } = useStudioData()
+  const { network, statesOf } = useStudioData()
   const { detail, status, retry } = useSectionDetail(section)
   const opened = useStudio((s) => s.openedCitation)
   const openCitation = useStudio((s) => s.openCitation)
@@ -85,14 +88,11 @@ export function SectionDetails({ section }: { section: Section }) {
         return p ? [p] : []
       })
   const facts = [
-    "Owner",
-    "Operator",
-    ...(w.size ? [w.size.attribute] : []),
-    "First seen",
-    "Last seen",
+    ...(section.values.some((v) => v.attribute === "Name") ? ["Name"] : []),
+    ...sectionAttributes(w.key),
   ]
-  // No name: "Unnamed natural gas section"; its code is on the line under.
-  const name = featureIdentity(section, w)
+  const states = statesOf.get(section.id) ?? []
+  const name = sectionLabel(section)
   const toggle = (attribute: string) => {
     setEditing(null)
     if (openAttribute === attribute) closeCitation()
@@ -143,7 +143,9 @@ export function SectionDetails({ section }: { section: Section }) {
       : shown === null
         ? proposals > 0
           ? `${proposals} proposed`
-          : "Search"
+          : attribute === "Geometry"
+            ? undefined
+            : "Search"
         : proposals > 0
           ? `${proposals} proposed`
           : value?.fromPipeline
@@ -155,7 +157,11 @@ export function SectionDetails({ section }: { section: Section }) {
                   ? "1 source"
                   : `${n} sources`
                 : "by hand"
-    const searching = !open && shown === null && proposals === 0
+    const find =
+      attribute === "Geometry"
+        ? undefined
+        : () => findSource({ kind: "section", section }, attribute)
+    const searching = find && !open && shown === null && proposals === 0
     return (
       <div key={attribute} className="flex flex-col gap-1">
         <AttributeRow
@@ -165,12 +171,8 @@ export function SectionDetails({ section }: { section: Section }) {
           tone={
             open || searching ? "action" : proposals > 0 ? "proposed" : "muted"
           }
-          onMeta={
-            searching
-              ? () => findSource({ kind: "section", section }, attribute)
-              : undefined
-          }
-          onFind={() => findSource({ kind: "section", section }, attribute)}
+          onMeta={searching ? find : undefined}
+          onFind={find}
           notice={value?.notice}
           open={open}
           onOpen={() => toggle(attribute)}
@@ -216,7 +218,7 @@ export function SectionDetails({ section }: { section: Section }) {
                 <p className="type-micro text-muted-foreground">
                   {NOT_EDITABLE_ON_SECTION.includes(attribute)
                     ? `${attribute} is set on the ${w.line}.`
-                    : emptyWords.notOffered}
+                    : (notTypedWords(attribute) ?? emptyWords.notOffered)}
                 </p>
               )}
             </div>
@@ -228,9 +230,8 @@ export function SectionDetails({ section }: { section: Section }) {
 
   return (
     <>
-      <PanelName
-        name={name}
-        kind={`Section · ${section.code}`}
+      <ReadingHead
+        reading={{ kind: "section", section }}
         actions={
           <IconButton
             label="Zoom to"
@@ -241,7 +242,7 @@ export function SectionDetails({ section }: { section: Section }) {
           </IconButton>
         }
       />
-      <GroupHead title="Attributes">
+      <GroupHead title="Section attributes">
         <PipelineFactRow
           value={
             pipeline ? (
@@ -288,6 +289,15 @@ export function SectionDetails({ section }: { section: Section }) {
           label="Length"
           value={formatLength(lengthKm(section), unit)}
           meta="worked out"
+        />
+        <AttributeRow
+          label="State"
+          value={states.length > 0 ? states.join(", ") : null}
+          meta="worked out"
+        />
+        <AttributeRow
+          label="Traced by"
+          value={section.tracedBy?.name ?? null}
         />
       </GroupHead>
     </>

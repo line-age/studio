@@ -10,10 +10,12 @@ import {
   formatCount,
   lengthKm,
   unionBounds,
+  yearsWords,
   geometryBounds,
   type ListedSection,
 } from "@/data/derive"
 import { valueWords } from "@/data/evidence"
+import { sectionAttributes } from "@/data/fact-catalogue"
 import { formatLength } from "@/data/length-unit"
 import { actionKey } from "@/data/store/write"
 import { dataSource } from "@/data/load-network"
@@ -26,31 +28,32 @@ import { useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
 import { useWords } from "../words-context"
 import { FactEdit } from "./fact-edit"
-import { factEditKind, usedValues } from "./fact-edit-kind"
+import { factEditKind, notTypedWords, usedValues } from "./fact-edit-kind"
 import { GroupHead } from "./group-head"
 import { PipelineFactRow } from "./pipeline-fact-row"
 import { usePlace } from "./pipeline-pick"
-import { PanelName } from "./panel-name"
-
-/** "1 section", "38 sections". */
-export const sectionsWords = (n: number) =>
-  n === 1 ? "1 section" : `${formatCount(n)} sections`
+import type { Reading } from "./reading"
+import { sharedValues } from "./shared-values"
+import { placeWords, ReadingHead, sectionsWords } from "./reading-head"
 
 /**
  * What a set of sections comes to, as rows (R14, R15): how many, how long,
- * the first year a map shows one, and per fact how many have it Unknown.
+ * then per attribute the values they have and how many have it Unknown.
  * Every number is worked out from the sections; none is a claim.
  */
 export function SectionsSummary({
   title,
   sections,
   pipelines,
+  attributes = true,
 }: {
   /** The group's heading: "Its sections", "Summary". */
   title: string
   sections: readonly ListedSection[]
   /** How many pipelines they are in, where the set may span several. */
   pipelines?: number
+  /** False where the attributes stand in a group of their own. */
+  attributes?: boolean
 }) {
   const w = useWords()
   const unit = useLengthUnit()
@@ -61,49 +64,31 @@ export function SectionsSummary({
     const year = id ? editionYears.get(id) : undefined
     return year === undefined ? [] : [year]
   })
-  const facts = [
-    "Owner",
-    "Operator",
-    ...(w.size ? [w.size.attribute] : []),
-    "First seen",
-    "Last seen",
-  ]
-  const unknown = facts.flatMap((fact) => {
-    const n = sections.filter(
-      (s) =>
-        (s.values.find((v) => v.attribute === fact)?.value ?? null) === null
-    ).length
-    return n > 0 ? [{ fact, n }] : []
-  })
+  const seen = yearsWords(years)
   return (
-    <>
-      <GroupHead title={title}>
-        <AttributeRow label="Sections" value={formatCount(sections.length)} />
-        {pipelines !== undefined && (
-          <AttributeRow label={w.Lines} value={formatCount(pipelines)} />
-        )}
-        <AttributeRow
-          label="Length"
-          value={formatLength(km, unit)}
-          meta="worked out"
-        />
-        <AttributeRow
-          label="First seen"
-          value={years.length > 0 ? String(Math.min(...years)) : null}
-        />
-      </GroupHead>
-      {unknown.length > 0 && (
-        <GroupHead title="Unknown">
-          {unknown.map(({ fact, n }) => (
-            <AttributeRow
-              key={fact}
-              label={fact}
-              value={`${sectionsWords(n)} of ${formatCount(sections.length)}`}
-            />
-          ))}
-        </GroupHead>
+    <GroupHead title={title}>
+      <AttributeRow label="Sections" value={formatCount(sections.length)} />
+      {pipelines !== undefined && (
+        <AttributeRow label={w.Lines} value={formatCount(pipelines)} />
       )}
-    </>
+      <AttributeRow
+        label="Length"
+        value={formatLength(km, unit)}
+        meta="worked out"
+      />
+      {attributes &&
+        sectionAttributes(w.key).map((attribute) => {
+          const { words, unknown } = sharedValues(attribute, sections)
+          return (
+            <AttributeRow
+              key={attribute}
+              label={attribute}
+              value={attribute === "First seen" ? (seen ?? words) : words}
+              unknown={unknown}
+            />
+          )
+        })}
+    </GroupHead>
   )
 }
 
@@ -124,23 +109,12 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
   const allIn = pipelineIds.size === 1 ? [...pipelineIds][0] : undefined
   const pipeline =
     allIn != null ? network.pipelines.find((p) => p.id === allIn) : undefined
-  const valuesOf = (attribute: string) =>
-    new Set(
-      sections.map(
-        (s) => s.values.find((v) => v.attribute === attribute)?.value ?? null
-      )
-    )
   // The facts a section's own Details edits, where every one can take them.
   const can = editableAttributes([...sections])
-  const editable = [
-    ...(w.size ? [w.size.attribute] : []),
-    "First seen",
-    "Last seen",
-  ].filter(
-    (attribute) =>
-      can.includes(attribute) &&
-      (dataSource() !== "store" || writableOnStore(attribute))
-  )
+  const editable = (attribute: string) =>
+    notTypedWords(attribute) === null &&
+    can.includes(attribute) &&
+    (dataSource() !== "store" || writableOnStore(attribute))
   const save = async (attribute: string, text: string) => {
     const { undo, replaced } = await saveEdits(
       ids,
@@ -152,20 +126,16 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
     toastSaved(savedWords(`Set ${attribute} on ${count}.`, replaced), undo, w)
   }
   return (
-    <GroupHead title="Attributes">
+    <GroupHead title="Section attributes">
       <PipelineFactRow
         value={
           pipeline ? (
             <span className="type-label text-strong-foreground">
               {pipelineLabel(pipeline)}
             </span>
-          ) : allIn === null ? (
-            <span className="type-label text-muted-foreground">
-              In no {w.line}
-            </span>
           ) : (
             <span className="type-label text-muted-foreground">
-              {`${formatCount(pipelineIds.size)} ${w.lines}`}
+              {placeWords(sections, network.pipelines, w)}
             </span>
           )
         }
@@ -190,9 +160,8 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
           )
         }}
       />
-      {editable.map((attribute) => {
-        const values = valuesOf(attribute)
-        const one = values.size === 1 ? [...values][0] : undefined
+      {sectionAttributes(w.key).map((attribute) => {
+        const { words, unknown, one } = sharedValues(attribute, sections)
         if (editing === attribute)
           return (
             <FactEdit
@@ -209,16 +178,13 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
           <AttributeRow
             key={attribute}
             label={attribute}
-            value={
-              one === undefined
-                ? "Mixed"
-                : one === null
-                  ? null
-                  : valueWords(attribute, one)
-            }
-            meta="Edit"
-            tone="action"
-            onOpen={() => setEditing(attribute)}
+            value={words}
+            unknown={unknown}
+            {...(editable(attribute) && {
+              meta: "Edit",
+              tone: "action",
+              onOpen: () => setEditing(attribute),
+            })}
           />
         )
       })}
@@ -232,25 +198,19 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
  * summary.
  */
 export function SetSummary({
-  name,
-  kind,
-  sections,
+  reading,
 }: {
-  /** "All sections", "Unplaced", "Selection". */
-  name: string
-  /** "Set", "Selection". */
-  kind: string
-  sections: readonly ListedSection[]
+  reading: Extract<Reading, { kind: "set" | "selection" }>
 }) {
+  const { kind, sections } = reading
   const requestFit = useStudio((s) => s.requestFit)
   const pipelines = new Set(
     sections.flatMap((s) => (s.pipelineId ? [s.pipelineId] : []))
   ).size
   return (
     <>
-      <PanelName
-        name={name}
-        kind={`${kind} · ${sectionsWords(sections.length)}`}
+      <ReadingHead
+        reading={reading}
         actions={
           sections.length > 0 && (
             <IconButton
@@ -268,13 +228,14 @@ export function SetSummary({
           )
         }
       />
-      {kind === "Selection" && sections.length > 0 && (
+      {kind === "selection" && sections.length > 0 && (
         <SelectionEdits sections={sections} />
       )}
       <SectionsSummary
         title="Summary"
         sections={sections}
         pipelines={pipelines}
+        attributes={kind === "set"}
       />
     </>
   )

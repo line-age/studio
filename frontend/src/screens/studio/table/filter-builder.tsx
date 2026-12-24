@@ -3,6 +3,7 @@ import { useShallow } from "zustand/react/shallow"
 
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
+import { statusWords } from "@/data/evidence"
 import {
   sectionMatches,
   type FilterRow,
@@ -72,6 +73,7 @@ export function FilterBuilder() {
       const line = network.pipelines.find((p) => p.id === value)
       return line ? (line.name ?? line.code) : value
     }
+    if (fact === "status") return statusWords(value)
     if (fact === "traced_by") return tracers.get(value) ?? value
     return value
   }

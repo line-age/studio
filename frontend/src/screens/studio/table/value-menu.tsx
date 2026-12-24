@@ -22,6 +22,7 @@ export function ValueMenu({
   noun,
   options,
   unknown,
+  none,
   chosen,
   unknownChosen,
   onChange,
@@ -34,6 +35,8 @@ export function ValueMenu({
   options: readonly ValueOption[]
   /** How many sections hold none. */
   unknown: number
+  /** What holding none says, where that is not Unknown. */
+  none?: string
   chosen: readonly string[]
   /** Whether the row asks for Unknown. */
   unknownChosen: boolean
@@ -96,7 +99,7 @@ export function ValueMenu({
                 htmlFor={`${id}-unknown`}
                 className="min-w-0 flex-1 type-label"
               >
-                <StatusWord kind="unknown" />
+                {none ?? <StatusWord kind="unknown" />}
               </label>
               <span className="type-micro text-muted-foreground">
                 {formatCount(unknown)}

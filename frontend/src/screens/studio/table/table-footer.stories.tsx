@@ -71,3 +71,25 @@ export const NoneUnknown: Story = {
     await expect(canvas.queryByRole("button")).toBeNull()
   },
 }
+
+export const InNoPipeline: Story = {
+  name: "In no pipeline",
+  args: {
+    sums: [
+      {
+        id: "pipeline",
+        fact: "Pipeline",
+        none: "In no pipeline",
+        unknown: 5,
+        onShowUnknown: fn(),
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", {
+        name: /^5 in no pipeline ?, show only the 5 sections in no pipeline$/,
+      })
+    ).toBeVisible()
+  },
+}

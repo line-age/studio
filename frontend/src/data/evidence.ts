@@ -1,4 +1,3 @@
-import { GAS_WORDS, type NetworkWords } from "./network-words"
 import type { Citation, CitationRole, ProposedEnd, Section } from "./schema"
 
 /*
@@ -134,9 +133,13 @@ export function shortDay(day: string): string {
   return `${date.day} ${MONTHS[date.month - 1].slice(0, 3)} ${date.year}`
 }
 
-/** Who found a claim and when, as a line says it: "cite, 3 Dec 2026". */
+export const finderName = (foundBy: string) =>
+  /^cite(@|$)/.test(foundBy) ? "the Agent" : foundBy
+
+/** Who found a claim and when, as a line says it: "the Agent, 3 Dec 2026". */
 export function foundWords(foundBy: string, madeAt?: string | null): string {
-  return madeAt ? `${foundBy}, ${shortDay(madeAt)}` : foundBy
+  const who = finderName(foundBy)
+  return madeAt ? `${who}, ${shortDay(madeAt)}` : who
 }
 
 /** A map's date in full: "as of 31 December 1953" for "1953". */
@@ -199,14 +202,6 @@ export function proposedEndsFor(
         ? "cut"
         : null
   return section.proposedEnds.filter((end) => end.kind === kind)
-}
-
-/** A section's own identity line, for the citation pop-up's header. */
-export function featureIdentity(
-  section: Section,
-  w: NetworkWords = GAS_WORDS
-): string {
-  return section.name ?? `Unnamed ${w.kind} section`
 }
 
 /** Store's status words as a person reads them. */

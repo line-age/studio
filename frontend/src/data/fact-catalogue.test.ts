@@ -8,6 +8,8 @@ import {
   quantitiesOf,
   statedFacts,
   statedKeyOf,
+  lineAttributes,
+  sectionAttributes,
 } from "./fact-catalogue"
 import { ELECTRIC_WORDS, GAS_WORDS, wordsOf } from "./network-words"
 
@@ -61,6 +63,32 @@ describe("the facts a source states of a section", () => {
       expect(statedFacts(network)).toEqual(facts)
     }
   )
+
+  it.each([
+    ["gas", ["Diameter"]],
+    ["electric", ["Voltage"]],
+    ["road", ["Gauge", "Lanes"]],
+  ])("a section on %s lists its own size among the rest", (network, sizes) => {
+    expect(sectionAttributes(network)).toEqual([
+      "Owner",
+      "Operator",
+      ...sizes,
+      "Status",
+      "Build date",
+      "First seen",
+      "Last seen",
+      "Geometry",
+    ])
+  })
+
+  it("lists what a whole line can have, and no section's size", () => {
+    expect(lineAttributes("gas")).toEqual([
+      "Name",
+      "Owner",
+      "Operator",
+      "Status",
+    ])
+  })
 
   it("names a fact by its key said plainly, and finds the key again", () => {
     expect(factLabel("flow_direction")).toBe("Flow direction")

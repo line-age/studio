@@ -29,7 +29,14 @@ export function FilterButton() {
             className={cn(filterCount > 0 && "text-primary")}
           >
             <Icon name="filter" />
-            {filterCount > 0 ? `Filter · ${filterCount}` : "Filter"}
+            <span className="sr-only @lg/table-bar:not-sr-only">
+              {filterCount > 0 ? `Filter · ${filterCount}` : "Filter"}
+            </span>
+            {filterCount > 0 && (
+              <span aria-hidden className="@lg/table-bar:hidden">
+                {filterCount}
+              </span>
+            )}
           </Button>
         }
       />

@@ -1,5 +1,6 @@
 import { BUILD_DATE_ATTRIBUTE } from "@/data/derive"
-import { ruleFor } from "@/data/edit-rules"
+import { emptyWords } from "@/components/empty-words"
+import { isTyped, ruleFor } from "@/data/edit-rules"
 import type { Network } from "@/data/schema"
 import { attributeStoreKey } from "@/data/store/to-network"
 
@@ -13,6 +14,14 @@ export type FactEditKind =
   | { type: "name"; suggestions: readonly string[] }
   | { type: "quantity"; units: readonly string[]; unit: string }
   | { type: "year" }
+
+export function notTypedWords(attribute: string): string | null {
+  if (attribute === BUILD_DATE_ATTRIBUTE)
+    return "Build date is read from the status."
+  const key = attributeStoreKey(attribute)
+  const rule = key ? ruleFor(key) : undefined
+  return rule && !isTyped(rule) ? emptyWords.notOffered : null
+}
 
 /** Names: a person or company, typed again and again. */
 const NAME_KEYS = new Set(["name", "owner", "operator"])

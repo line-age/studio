@@ -339,7 +339,7 @@ export function membershipRefs(section: Section): AgentRef[] {
 
 /** The read-only questions a person can start from a thing. */
 export const STARTERS = {
-  say: "What does store say about this?",
+  say: "What is known about this?",
   unknown: "Why is this Unknown?",
   proposed: "What is proposed here, and why?",
   // What code works out around a section, and the leads it finds (Figma section 13).

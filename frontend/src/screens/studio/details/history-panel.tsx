@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { emptyWords } from "@/components/empty-words"
 import { QuotedWords } from "@/components/quoted-words"
@@ -27,7 +27,6 @@ import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { CitationLine } from "./citation-line"
 import { DayHeading } from "./day-heading"
-import { PanelName } from "./panel-name"
 import { TimelineEntry } from "./timeline-entry"
 
 /** Days shown at first, and added by each "Show older changes". */
@@ -88,15 +87,12 @@ function CitationRow({
  */
 export function HistoryPanel({
   of,
-  name,
-  kind,
+  head,
   now = new Date(),
 }: {
   of: HistoryOf
-  /** The thing's name, as Details heads it. */
-  name: string
-  /** What it is: "Section · S-0140", "Pipeline · 5 sections". */
-  kind: string
+  /** The thing's heading, as Details has it. */
+  head: ReactNode
   /** The moment "Today" is read against; a test fixes it. */
   now?: Date
 }) {
@@ -125,7 +121,6 @@ export function HistoryPanel({
   useEffect(() => {
     requestDetails(ids, { urgent: true })
   }, [ids])
-  const head = <PanelName name={name} kind={kind} />
   if (source === "store" && !recorded) {
     return (
       <>

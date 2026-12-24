@@ -142,7 +142,7 @@ export const ToolIcons: Story = {
       />
       <DoneLine
         icon="chart"
-        sentence="Counted from store: 1955 edition, km as drawn"
+        sentence="Counted from the records: 1955 edition, km as drawn"
       />
       <DoneLine
         icon="journal"
@@ -155,6 +155,6 @@ export const ToolIcons: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/Counted from store/)).toBeVisible()
+    await expect(canvas.getByText(/Counted from the records/)).toBeVisible()
   },
 }

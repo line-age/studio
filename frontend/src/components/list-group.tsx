@@ -1,4 +1,5 @@
 import { Icon } from "@/components/icons/icon"
+import { formatCount } from "@/data/derive"
 import { cn } from "@/lib/utils"
 
 /**
@@ -37,7 +38,7 @@ export function ListGroup({
         )}
       />
       <span className="min-w-0 flex-1 truncate type-label">{label}</span>
-      <span className="shrink-0 type-meta">{count}</span>
+      <span className="shrink-0 type-meta">{formatCount(count)}</span>
     </button>
   )
 }

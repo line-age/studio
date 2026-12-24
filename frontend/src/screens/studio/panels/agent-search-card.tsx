@@ -103,7 +103,7 @@ function givenOf(offer: SearchOffer, carries: string | null): Given[] {
       values: [r.value],
       note:
         r.by === "rejected"
-          ? "Rejected earlier, so cite does not look for it again."
+          ? "Rejected earlier, so the Agent does not look for it again."
           : "You ruled it out.",
     })),
   ]

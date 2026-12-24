@@ -31,3 +31,10 @@ export const Current: Story = {
     )
   },
 }
+
+export const Thousands: Story = {
+  args: { count: 2329 },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("2,329")).toBeVisible()
+  },
+}

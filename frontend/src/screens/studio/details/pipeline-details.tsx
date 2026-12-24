@@ -4,12 +4,13 @@ import { emptyWords } from "@/components/empty-words"
 import { AttributeRow } from "@/components/attribute-row"
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
-import { StatusWord } from "@/components/status-word"
 import { Button } from "@/components/ui/button"
 import { pipelineLabel, type PipelineSummary } from "@/data/derive"
-import { citedCount } from "@/data/evidence"
-import { entriesOf, FROM_PIPELINE_KEYS, shownValue } from "@/data/facts"
+import { citedCount, valueWords } from "@/data/evidence"
+import { lineAttributes } from "@/data/fact-catalogue"
+import { entriesOf, shownValue } from "@/data/facts"
 import { actionKey } from "@/data/store/write"
+import { attributeStoreKey } from "@/data/store/to-network"
 import { pipelineTypedError } from "@/data/store/write-edits"
 
 import { toastSaved } from "../use-save-change"
@@ -19,22 +20,19 @@ import { useWords } from "../words-context"
 import { ClaimsBlock } from "./claims-block"
 import { ProposalDecide } from "./proposal-decide"
 import { FactEdit } from "./fact-edit"
-import { factEditKind, usedValues } from "./fact-edit-kind"
+import { factEditKind, notTypedWords, usedValues } from "./fact-edit-kind"
 import { useFindSource } from "./find-source"
 import { GroupHead } from "./group-head"
 import { PipelineOnTheMap } from "./pipeline-on-the-map"
-import { PanelName } from "./panel-name"
-import { SectionsSummary, sectionsWords } from "./set-summary"
+import { ReadingHead } from "./reading-head"
+import { SectionsSummary } from "./set-summary"
 
 /** A pipeline's name: typed as text, since no two share one. */
 const NAME = "Name"
 
-/** A pipeline's own facts, in Details (R14). */
-const OWN = [NAME, "Owner", "Operator"]
-
 /**
  * A pipeline's Details (Figma DetailsPanel for a pipeline; R14): its name,
- * then its own facts (Name, Owner, Operator), each opening in place to its
+ * then every attribute a pipeline has, each opening in place to its
  * claims and editing there; then Its sections, worked out from them; then
  * On the map: its colour, its label and whether its lines are drawn.
  */
@@ -68,8 +66,9 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
     const mine = claims.filter((c) => c.attribute === attribute)
     const entries = mine.flatMap(entriesOf)
     const accepted = entries.filter((e) => e.state === "accepted")
-    const key = FROM_PIPELINE_KEYS[attribute] ?? attribute.toLowerCase()
-    const value = shownValue(key, accepted)
+    const key = attributeStoreKey(attribute) ?? attribute.toLowerCase()
+    const said = shownValue(key, accepted)
+    const value = said === null ? null : valueWords(attribute, said)
     const proposals = entries.length - accepted.length
     const n = mine.reduce((sum, c) => sum + citedCount(c.citations), 0)
     const isOpen = open === attribute
@@ -140,7 +139,7 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
             }
             empty={emptyWords.nothingYet("claim")}
           >
-            {pipeline && (
+            {pipeline && notTypedWords(attribute) === null && (
               <div>
                 <Button
                   variant="outline"
@@ -159,20 +158,8 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
 
   return (
     <>
-      <PanelName
-        name={
-          pipeline?.name === null ? (
-            <span className="flex items-baseline gap-1.5">
-              <StatusWord kind="unknown">Unknown name</StatusWord>
-              <span className="type-meta text-muted-foreground">
-                {pipeline.code}
-              </span>
-            </span>
-          ) : (
-            label
-          )
-        }
-        kind={`${w.Line} · ${sectionsWords(row.sections.length)}`}
+      <ReadingHead
+        reading={{ kind: "pipeline", row }}
         actions={
           row.bounds && (
             <IconButton
@@ -185,7 +172,9 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
           )
         }
       />
-      <GroupHead title="Attributes">{OWN.map(fact)}</GroupHead>
+      <GroupHead title={`${w.Line} attributes`}>
+        {lineAttributes(w.key).map(fact)}
+      </GroupHead>
       <SectionsSummary title="Its sections" sections={row.sections} />
       <PipelineOnTheMap pipelineId={row.id} />
     </>

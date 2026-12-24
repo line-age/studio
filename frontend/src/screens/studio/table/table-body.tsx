@@ -1,4 +1,11 @@
-import { useLayoutEffect, useMemo, useState, type RefObject } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react"
 import {
   defaultRangeExtractor,
   useVirtualizer,
@@ -15,6 +22,7 @@ import { GroupRow } from "./group-row"
 import { SectionRow } from "./section-row"
 import { ShowMore } from "./show-more"
 import {
+  FIRST_ROWS,
   flatItems,
   groupedItems,
   type SectionGroup,
@@ -23,6 +31,7 @@ import {
 
 const SECTION_HEIGHT = 30
 const BAND_HEIGHT = 28
+const HEAD_AND_FOOT = 57
 const MARGIN_ROWS = 12
 const FIRST_BODY_ROW = 2
 
@@ -41,12 +50,14 @@ const withPinned = (range: Range, pinned: number) => {
 export function TableBody({
   sections,
   groups,
+  none,
   columns,
   scroller,
   onRowCount,
 }: {
   sections: readonly ListedSection[]
   groups: readonly SectionGroup[] | null
+  none?: string
   columns: readonly TableColumn[]
   scroller: RefObject<HTMLElement | null>
   onRowCount: (count: number) => void
@@ -57,9 +68,25 @@ export function TableBody({
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
   const [focused, setFocused] = useState<string | null>(null)
+  const clicked = useStudio((s) =>
+    s.clicked?.kind === "section" ? s.clicked : null
+  )
+  const [sought, setSought] = useState<typeof clicked>(null)
+  if (clicked !== sought) {
+    setSought(clicked)
+    const group = groups?.find((g) =>
+      g.sections.some((s) => s.id === clicked?.id)
+    )
+    if (group) {
+      if (folded.has(group.id)) setFolded(flip(folded, group.id))
+      const place = group.sections.findIndex((s) => s.id === clicked?.id)
+      if (place >= FIRST_ROWS) setOpened(new Set(opened).add(group.id))
+    }
+  }
   const items = useMemo(
-    () => (groups ? groupedItems(groups, folded, opened) : flatItems(sections)),
-    [groups, sections, folded, opened]
+    () =>
+      groups ? groupedItems(groups, folded, opened, none) : flatItems(sections),
+    [groups, sections, folded, opened, none]
   )
   useLayoutEffect(() => onRowCount(items.length), [items.length, onRowCount])
   const pinned = useMemo(
@@ -74,8 +101,16 @@ export function TableBody({
     getItemKey: (i) => items[i].key,
     overscan: MARGIN_ROWS,
     rangeExtractor: (range) => withPinned(range, pinned),
+    scrollPaddingEnd: HEAD_AND_FOOT,
     useFlushSync: false,
   })
+  const revealed = useRef<typeof clicked>(null)
+  useEffect(() => {
+    if (sought === revealed.current) return
+    revealed.current = sought
+    const at = items.findIndex((i) => i.key === sought?.id)
+    if (at >= 0) virtualizer.scrollToIndex(at, { align: "auto" })
+  }, [sought, items, virtualizer])
   const span = columns.length + 2
 
   const itemRow = (item: TableItem, at: number) => {

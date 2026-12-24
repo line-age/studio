@@ -174,7 +174,7 @@ export const PlanStepTwo: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("1 of 2 done")).toBeVisible()
-    await expect(canvas.getByText("Read store")).toBeVisible()
+    await expect(canvas.getByText("Read the records")).toBeVisible()
     await expect(canvas.getByRole("status")).toHaveTextContent("Counting")
   },
 }
@@ -192,7 +192,7 @@ export const ToolFailed: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByText("Couldn't read store. Nothing was changed.")
+      canvas.getByText("Couldn't read the records. Nothing was changed.")
     ).toBeVisible()
   },
 }

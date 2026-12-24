@@ -3,8 +3,10 @@ import {
   lengthKm,
   plural,
   type ListedSection,
+  yearsWords,
 } from "@/data/derive"
-import { factLabel, factOf, quantitiesOf } from "@/data/fact-catalogue"
+import { valueWords } from "@/data/evidence"
+import { factLabel, factOf, statedFacts } from "@/data/fact-catalogue"
 import {
   fromKm,
   KM_PER,
@@ -62,6 +64,8 @@ export interface TableColumn {
   name?: boolean
   /** What the cell shows; null is Unknown. */
   text: (s: ListedSection, ctx: ColumnContext) => string | null
+  /** What a section with no value says, where that is not Unknown. */
+  none?: (w: NetworkWords) => string
   /** What it sorts by; undefined sorts last both ways (Unknown, a conflict). */
   sortValue: (
     s: ListedSection,
@@ -104,7 +108,7 @@ export interface Group {
   order: number | string
 }
 
-const QUANTITIES = Symbol("quantities")
+const STATED = Symbol("stated")
 
 /** Lengths fall into these bands, in the unit they are said in. */
 const BANDS = [
@@ -153,7 +157,10 @@ function claimColumn(
     label: (w) => attribute(w) ?? id,
     type: sortBy === "text" ? "text" : "number",
     width,
-    text: (s, { words }) => rowOf(s, attribute(words))?.value ?? null,
+    text: (s, { words }) => {
+      const row = rowOf(s, attribute(words))
+      return row?.value ? valueWords(row.attribute, row.value) : null
+    },
     sortValue: (s, { words }) => {
       const row = rowOf(s, attribute(words))
       // Unknown and sources that disagree have no place: last, both ways.
@@ -178,7 +185,7 @@ const pipelineName = (s: ListedSection, network: Network) => {
   return line ? (line.name ?? line.code) : null
 }
 
-const COLUMNS: readonly (TableColumn | typeof QUANTITIES)[] = [
+const COLUMNS: readonly (TableColumn | typeof STATED)[] = [
   {
     id: "name",
     label: () => "Section",
@@ -204,6 +211,7 @@ const COLUMNS: readonly (TableColumn | typeof QUANTITIES)[] = [
   {
     id: "pipeline",
     label: (w) => w.Line,
+    none: (w) => `In no ${w.line}`,
     type: "text",
     width: 176,
     onAllOnly: true,
@@ -220,15 +228,15 @@ const COLUMNS: readonly (TableColumn | typeof QUANTITIES)[] = [
         : { id: s.pipelineId, label: name, order: name.toLocaleLowerCase() }
     },
   },
+  STATED,
   {
-    ...claimColumn("owner", () => "Owner", 176),
-    filter: { type: "text", plural: () => "owners" },
+    ...claimColumn("status", () => "Status", 130),
+    filter: { type: "enum", plural: () => "statuses" },
   },
   {
-    ...claimColumn("operator", () => "Operator", 150),
-    filter: { type: "text", plural: () => "operators" },
+    ...claimColumn("build_date", () => "Build date", 150, "year"),
+    filter: { type: "year", plural: () => "years" },
   },
-  QUANTITIES,
   {
     id: "first_seen",
     label: () => "First seen",
@@ -300,6 +308,10 @@ const COLUMNS: readonly (TableColumn | typeof QUANTITIES)[] = [
         : null,
     fixed: "Who traced a section comes with its line.",
   },
+  {
+    ...claimColumn("geometry", () => "Geometry", 140),
+    footer: "none",
+  },
 ]
 
 function quantityColumn(key: string, w: NetworkWords): TableColumn {
@@ -315,10 +327,31 @@ function quantityColumn(key: string, w: NetworkWords): TableColumn {
   }
 }
 
+const NAMED_COLUMNS: Record<string, { width: number; plural: string }> = {
+  owner: { width: 176, plural: "owners" },
+  operator: { width: 150, plural: "operators" },
+}
+
+function statedColumn(key: string, w: NetworkWords): TableColumn {
+  const type = factOf(key)?.type
+  if (type === "number") return quantityColumn(key, w)
+  const label = factLabel(key)
+  const named = NAMED_COLUMNS[key]
+  return {
+    ...claimColumn(key, () => label, named?.width ?? 140),
+    filter: {
+      type: type === "enum" ? "enum" : "text",
+      plural: () => named?.plural ?? `${label.toLocaleLowerCase()} values`,
+    },
+  }
+}
+
 export const columnsFor = (w: NetworkWords): TableColumn[] =>
   COLUMNS.flatMap((column) =>
-    column === QUANTITIES
-      ? quantitiesOf(w.key).map((key) => quantityColumn(key, w))
+    column === STATED
+      ? statedFacts(w.key)
+          .filter((key) => key !== "name")
+          .map((key) => statedColumn(key, w))
       : [column]
   )
 
@@ -347,10 +380,7 @@ export function footerOf(
         const value = column.sortValue(s, ctx)
         return typeof value === "number" ? [value] : []
       })
-      if (years.length === 0) return null
-      const low = Math.min(...years)
-      const high = Math.max(...years)
-      return low === high ? String(low) : `${low} to ${high}`
+      return yearsWords(years)
     }
   }
 }

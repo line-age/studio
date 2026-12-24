@@ -158,7 +158,7 @@ and offers no other.
     // optional: one static conversation
     {
       "kind": "user",
-      "text": "What does store say about this?",
+      "text": "What is known about this?",
       "attachment": { "sectionId": "s-0142" },
     },
     {

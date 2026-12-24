@@ -8,6 +8,8 @@ export type ColumnSum =
       id: string
       /** The fact's name, for the button's spoken name. */
       fact: string
+      /** What no value says, where that is not Unknown. */
+      none?: string
       /** How many of the sections shown are Unknown on it. */
       unknown: number
       /** Adds the filter row "<fact> is Unknown". */
@@ -49,11 +51,17 @@ export function TableFooter({
                 className="rounded-sm outline-none hover:text-strong-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {formatCount(sum.unknown)}{" "}
-                <StatusWord kind="unknown" className="type-micro" />
+                {sum.none ? (
+                  sum.none.toLocaleLowerCase()
+                ) : (
+                  <StatusWord kind="unknown" className="type-micro" />
+                )}
                 {/* The visible words first, then what a click does. */}
                 <span className="sr-only">
-                  , show only the {plural(sum.unknown, "section")} whose{" "}
-                  {sum.fact} is Unknown
+                  , show only the {plural(sum.unknown, "section")}{" "}
+                  {sum.none
+                    ? sum.none.toLocaleLowerCase()
+                    : `whose ${sum.fact} is Unknown`}
                 </span>
               </button>
             ) : null}

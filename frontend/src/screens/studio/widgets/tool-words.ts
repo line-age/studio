@@ -12,7 +12,7 @@ type Tool = {
   icon: IconName
   /** The working line while it runs, before any count is known. */
   running: string
-  /** What its done line says before its own details: "Counted from store". */
+  /** What its done line says before its own details: "Counted from the records". */
   done: string
   /** What it could not do, for a failed step: "Couldn't count. Nothing was changed." */
   could: string
@@ -55,11 +55,11 @@ export const TOOLS: Record<ToolKey, Tool> = {
     leaves: "line",
   },
   store: {
-    name: "Store",
+    name: "Records",
     icon: "card",
-    running: "Reading store",
-    done: "Read store",
-    could: "read store",
+    running: "Reading the records",
+    done: "Read the records",
+    could: "read the records",
     word: "Show",
     leaves: "widget",
   },
@@ -67,7 +67,7 @@ export const TOOLS: Record<ToolKey, Tool> = {
     name: "Count",
     icon: "chart",
     running: "Counting",
-    done: "Counted from store",
+    done: "Counted from the records",
     could: "count",
     word: "Select",
     leaves: "chart",

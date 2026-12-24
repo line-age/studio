@@ -180,7 +180,7 @@ describe("the table", { timeout: 30_000 }, () => {
       table
         .getAllByRole("row")
         .slice(1, -1)
-        .map((row: HTMLElement) => row.children[8]?.textContent ?? "")
+        .map((row: HTMLElement) => row.children[10]?.textContent ?? "")
     await user.click(table.getByRole("button", { name: "Last seen" }))
     await user.click(
       await screen.findByRole("menuitem", { name: "Sort A to Z" })
@@ -231,18 +231,39 @@ describe("the table", { timeout: 30_000 }, () => {
       .map((cell: HTMLElement) =>
         (cell.textContent ?? "").replace(/, show only .*$/, "")
       )
-    // Row number, Section, Code, Pipeline, Owner, Operator, Diameter, First seen.
-    expect(cells.slice(0, 8)).toEqual([
+    // Row number, Section, Code, Pipeline, Owner, Operator, Diameter, Status, Build date, First seen.
+    expect(cells.slice(0, 10)).toEqual([
       "",
       "5 sections",
       "",
-      "1 Unknown",
+      "1 in no pipeline",
       "3 Unknown",
       "5 Unknown",
       "3 Unknown",
+      "1 Unknown",
+      "3 Unknown",
       "1931 to 1937",
     ])
-    expect(cells[9]).toMatch(/^Sum: [\d,]+ km$/)
+    expect(cells[11]).toMatch(/^Sum: [\d,]+ km$/)
+  })
+
+  it("says a section is in no pipeline in the same words in the cell, the footer and the filter", async () => {
+    const { user, table } = await openTable()
+    expect(
+      table.getByRole("button", { name: /^In no pipeline ?, change the/ })
+    ).toBeVisible()
+    await user.click(
+      table.getByRole("button", {
+        name: /^1 in no pipeline ?, show only the 1 section in no pipeline$/,
+      })
+    )
+    expect(names(table)).toEqual(["Unnamed section"])
+    await user.click(table.getByRole("button", { name: "Filter · 1" }))
+    const row = within(
+      await screen.findByRole("group", { name: "Pipeline filter" })
+    )
+    expect(row.getByText("is none")).toBeVisible()
+    expect(row.getByText("In no pipeline")).toBeVisible()
   })
 
   it("filters to the sections Unknown on a fact from its footer", async () => {

@@ -83,7 +83,9 @@ export function waitingRows(
               ? `${citationSourceWords(citation)}, ${citation.locator}`
               : citationSourceWords(citation)
             : null,
-          found: entry.foundBy ? foundWords(entry.foundBy, entry.madeAt) : null,
+          found: entry.foundBy
+            ? foundWords(entry.foundBy, entry.madeAt).replace(/^the /, "The ")
+            : null,
           madeAt: entry.madeAt ?? null,
         })
       })

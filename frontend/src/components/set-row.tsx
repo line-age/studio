@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react"
 
+import { formatCount } from "@/data/derive"
 import { cn } from "@/lib/utils"
 
 /**
@@ -42,7 +43,9 @@ export function SetRow({
       >
         {label}
       </span>
-      <span className="shrink-0 type-meta text-muted-foreground">{count}</span>
+      <span className="shrink-0 type-meta text-muted-foreground">
+        {formatCount(count)}
+      </span>
     </button>
   )
 }

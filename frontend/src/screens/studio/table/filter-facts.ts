@@ -26,6 +26,8 @@ export interface FilterFact {
   type: FilterFactType
   /** Its values in a sentence: "owners". */
   plural: string
+  /** What no value says, where that is not Unknown: "In no pipeline". */
+  none?: string
   /** The unit a typed number is in ("mi", "in"); none for a year. */
   unit?: string
   /**
@@ -52,6 +54,7 @@ export function filterFacts(
         label: c.label(w),
         type: c.filter.type,
         plural: c.filter.plural(w),
+        ...(c.none && { none: c.none(w) }),
         unit: c.filter.unit?.(w, lengthUnit),
         ...(perUnit !== 1 && { perUnit }),
       },
@@ -103,7 +106,7 @@ export function comparisonsFor(type: FilterFactType): {
   return [own, { group: "Every fact", comparisons: EVERY_FACT }]
 }
 
-export const COMPARISON_WORDS: Record<Comparison, string> = {
+const COMPARISON_WORDS: Record<Comparison, string> = {
   is: "is",
   "is-not": "is not",
   "any-of": "is any of",
@@ -115,6 +118,9 @@ export const COMPARISON_WORDS: Record<Comparison, string> = {
   cited: "is cited",
   "proposal-waiting": "has a claim waiting for review",
 }
+
+export const comparisonWords = (c: Comparison, fact: { none?: string }) =>
+  c === "unknown" && fact.none ? "is none" : COMPARISON_WORDS[c]
 
 /** A new row for a fact: the comparison it most often wants, nothing chosen yet. */
 export function newRow(fact: FilterFact, inAnyGroup = false): FilterRow {

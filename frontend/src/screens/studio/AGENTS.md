@@ -48,8 +48,33 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 >   `224:1508`): accepted claims and confirmed links only, never a proposed or rejected
 >   one. A claim a tool found and a person accepted is one line on the day of the accept,
 >   at its time when store keeps one ("Reviewer One accepted Owner on ..."), with "Found
->   by cite, 3 Dec 2026" under it (`data/history.ts`). The Agent's "Who changed one fact"
+>   by the Agent, 3 Dec 2026" under it (`data/history.ts`). The Agent's "Who changed one fact"
 >   follows the same rule.
+>   `foundWords` says cite as "the Agent": nothing a person reads names cite or store.
+> - The trail names what Details reads (`details/reading.ts`, shared by both): a section
+>   under its pipeline, or under Unplaced; a selection as Details says where it is. The network's name goes back to All sections.
+> - The table and Details show every attribute the network on screen has (the owner,
+>   2026-12-24). Both read the list from the rules file (`sectionAttributes`,
+>   `lineAttributes`, `statedFacts` and `lineFacts` in `src/data/fact-catalogue.ts`; what
+>   is read from store and what a person can type use it too), so an attribute
+>   added there shows in both with no screen change; never list attributes in a screen. An
+>   enum with no allowed words yet (commodity) shows once it has some. Status, Build date
+>   and Geometry show and do not edit (`notTypedWords`). Not in Figma yet.
+> - Several sections together (a pipeline's, a set's, a selection's) say each attribute as
+>   the values they have, most common first, three at most, with "2 of 4 Unknown" beside
+>   them; First seen of a set is its range of years (`details/shared-values.ts`). There is
+>   no "Unknown" group and no "Mixed". Not in Figma yet.
+> - Details and History head the thing with its kind and an icon, grey, above its name:
+>   Section, Pipeline (the network's word), Selection or Set; under the name, its code and
+>   pipeline, or its count (`details/reading-head.tsx`, one for both tabs). A group of
+>   attributes says whose they are ("Section attributes"). Not in Figma yet.
+> - A section no source names goes by its code everywhere, Details included ("Unknown
+>   name" under it). In no pipeline is said as "In no pipeline", in the cell, the
+>   footer, the group and the filter, never as Unknown.
+> - The table brings the section clicked last into view, unfolding its group. Below 512
+>   the table bar's Filter and Group are icons; below 448 its title goes too, and its count
+>   gives way to an open search. On a map narrower than 768 the scale bar stands above
+>   Mapbox's logo, and below 576 the toolbar stands above the credits. Not in Figma yet.
 > - A proposed claim is decided in Details: opened, it shows its source and who found
 >   it, then Accept and Reject (`details/proposal-decide.tsx`, through `decide-claim` and
 >   `panels/use-decision.ts`). Accept adds it beside the other values, never in their

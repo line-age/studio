@@ -116,7 +116,7 @@ export function useSaveSectionEdits(): (
       )
       if (cleared.length > 0) {
         throw new Error(
-          `Studio cannot clear ${listWords(cleared.map((edit) => edit.attribute))} on the store yet.`
+          `Studio cannot clear ${listWords(cleared.map((edit) => edit.attribute))} yet.`
         )
       }
       const corrections = edits.flatMap((edit) => {

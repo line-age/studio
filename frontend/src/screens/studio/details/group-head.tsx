@@ -4,7 +4,7 @@ import { Icon } from "@/components/icons/icon"
 
 /**
  * Heads a group of rows in Details and folds it (Figma GroupHead, `8:415`):
- * Attributes, Its sections, On the map. Open at first.
+ * Section attributes, Its sections, On the map. Open at first.
  */
 export function GroupHead({
   title,

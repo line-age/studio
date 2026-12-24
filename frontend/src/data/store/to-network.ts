@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { factLabel, statedFacts } from "@/data/fact-catalogue"
+import { factLabel, lineFacts, statedFacts } from "@/data/fact-catalogue"
 import {
   GAS_WORDS,
   networkKey,
@@ -157,7 +157,10 @@ export function localDay(at: string): string {
   return `${when.getFullYear()}-${two(when.getMonth() + 1)}-${two(when.getDate())}`
 }
 
-const ATTRIBUTE_KEYS = new Map(ATTRIBUTES.map((a) => [a.attribute, a.key]))
+const ATTRIBUTE_KEYS = new Map([
+  ...lineFacts().map((key): [string, string | null] => [factLabel(key), key]),
+  ...ATTRIBUTES.map((a): [string, string | null] => [a.attribute, a.key]),
+])
 
 /** The attributes listed on a network: no other network's facts. */
 const listedFor = (network: string) => {
@@ -401,13 +404,6 @@ const END_RELATIONS: Record<string, "end" | "cut"> = {
   overlaps: "cut",
 }
 
-/** What a pipeline carries, and store's key for each. */
-const PIPELINE_ATTRIBUTES: { attribute: string; key: string }[] = [
-  { attribute: "Name", key: "name" },
-  { attribute: "Owner", key: "owner" },
-  { attribute: "Operator", key: "operator" },
-]
-
 /** The name of whoever proposed a link, when that is a tool; never a person's. */
 const toolName = (link: StoreLink): string | undefined =>
   link.asserted_by_name &&
@@ -541,7 +537,8 @@ export function toSummary(
   const pipelines = pipelineIds.map((id) => {
     const line = lineById.get(id)
     const claims: Claim[] = line
-      ? PIPELINE_ATTRIBUTES.flatMap(({ attribute, key }) => {
+      ? lineFacts(network).flatMap((key) => {
+          const attribute = factLabel(key)
           const stated = acceptedOf(line.claims, key).filter(
             (c) =>
               c.citations.length > 0 && valueOf(statedFromClaim(c)) !== null

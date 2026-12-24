@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
+import { focusQuietly } from "@/lib/quiet-focus"
+
 import { useRegions, type Region } from "../left-panel-context"
 import { useStudioData } from "../studio-data"
 import { useStudio, type Clicked, type RightTab } from "../studio-store"
@@ -97,7 +99,7 @@ export function Tour() {
     // Each region as the person left it.
     restore(was.open)
     requestAnimationFrame(() =>
-      document.getElementById(HELP_BUTTON_ID)?.focus()
+      focusQuietly(document.getElementById(HELP_BUTTON_ID))
     )
     // Only when the tour starts or ends.
     // eslint-disable-next-line react-hooks/exhaustive-deps

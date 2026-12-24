@@ -560,7 +560,7 @@ export function StudioMap({ token }: { token: string }) {
   }
 
   return (
-    <div ref={boxRef} className="absolute inset-0">
+    <div ref={boxRef} className="@container/map absolute inset-0">
       {/* No right-click menu: a section's changes are in Details. */}
       <div className="absolute inset-0">
         <MapGL
@@ -882,7 +882,7 @@ export function StudioMap({ token }: { token: string }) {
       {/* The credits line along the foot: Mapbox's logo (bottom left, drawn
           by Mapbox), the scale beside it, the attribution at the right. */}
       {zoom !== null && center !== null && (
-        <div className="pointer-events-none absolute bottom-2 left-27">
+        <div className="pointer-events-none absolute bottom-20.5 left-3 @xl/map:bottom-9 @3xl/map:bottom-2 @3xl/map:left-27">
           <ScaleBar
             metresPerPixel={metresPerPixel(zoom, center[1])}
             unit={lengthUnit}
@@ -898,7 +898,7 @@ export function StudioMap({ token }: { token: string }) {
         />
       </div>
 
-      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
+      <div className="pointer-events-none absolute inset-x-3 bottom-9 flex justify-center @xl/map:bottom-3">
         <div data-tour="tools" className="pointer-events-auto">
           <ToolBar tool={tool} onToolChange={setTool} />
         </div>

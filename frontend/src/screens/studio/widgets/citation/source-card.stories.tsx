@@ -105,7 +105,7 @@ export const OutOfDate: Story = {
     storeNow: { attribute: "Diameter", value: "20 in" },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Diameter in store now: 20 in")).toBeVisible()
+    await expect(canvas.getByText("Diameter now: 20 in")).toBeVisible()
     await expect(
       canvas.getByText(
         "Someone set the diameter since this was found. Compare before accepting."

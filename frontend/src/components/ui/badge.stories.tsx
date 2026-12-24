@@ -75,5 +75,5 @@ export const StateColours: Story = {
 /** Long words stay on one line; the badge grows. */
 export const LongText: Story = {
   name: "Long text",
-  args: { variant: "ai", children: "Found by cite, not in store" },
+  args: { variant: "ai", children: "Found by the Agent, not saved" },
 }

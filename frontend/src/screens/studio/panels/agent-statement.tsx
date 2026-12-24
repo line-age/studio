@@ -407,7 +407,7 @@ export function AgentStatementView({
   const sources = new Map<string, AgentAnswerRef>()
   for (const ref of statement.refs) {
     if (ref.type !== "claim") continue
-    const key = ref.source ?? "Store holds no source"
+    const key = ref.source ?? "No source recorded"
     if (!sources.has(key)) sources.set(key, ref)
   }
   // A section or link the sentence does not name still opens from below it.

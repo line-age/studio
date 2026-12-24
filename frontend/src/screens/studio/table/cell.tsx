@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils"
 export function Cell({
   kind = "text",
   value,
+  none,
   proposals = 0,
   onClick,
   label,
@@ -26,6 +27,8 @@ export function Cell({
   kind?: "text" | "name" | "index"
   /** The value; null is Unknown. */
   value: string | null
+  /** What no value says, where that is not Unknown. */
+  none?: string
   /** Proposals waiting on this fact. */
   proposals?: number
   /** The name's click, or a value's (to edit it). */
@@ -41,7 +44,11 @@ export function Cell({
   children?: ReactNode
 }) {
   const shown =
-    value === null ? (
+    value === null && none ? (
+      <span className="min-w-0 truncate type-body text-muted-foreground">
+        {none}
+      </span>
+    ) : value === null ? (
       <StatusWord kind="unknown" className="type-body-strong" />
     ) : (
       <span

@@ -99,7 +99,7 @@ describe("on electricity", () => {
     await user.click(
       list().getByRole("button", { name: "Northgate, 6 sections" })
     )
-    expect(details().getByText("Line · 6 sections")).toBeVisible()
+    expect(details().getByText("Line", { selector: "p" })).toBeVisible()
     await user.click(details().getByRole("button", { name: /^Owner:/ }))
     await user.click(details().getByRole("button", { name: "Edit" }))
     // It offers the names already used: a box with a list.
@@ -184,12 +184,12 @@ describe("on electricity", () => {
     expect(gasWords()).toEqual([])
   })
 
-  it("calls a section no source names an electricity section", async () => {
+  it("calls a section no source names by its code, its name Unknown", async () => {
     await open()
     // E-0010 has no name.
     act(() => useStudio.getState().openCitation("e-0010", "Voltage"))
     expect(screen.getByRole("tabpanel", { name: "Details" })).toHaveTextContent(
-      "Unnamed electricity section"
+      /SectionE-0010Unknown name · /
     )
     expect(gasWords()).toEqual([])
   })

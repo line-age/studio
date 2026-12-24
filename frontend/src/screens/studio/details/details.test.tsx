@@ -51,7 +51,7 @@ describe("what Details reads", () => {
     await user.click(list().getByRole("button", { name: /^Calder Valley,/ }))
     expect(heading()).toHaveTextContent("Calder Valley")
     const panel = within(details())
-    expect(panel.getByText(/^Pipeline · \d+ sections$/)).toBeVisible()
+    expect(panel.getByText(/^\d+ sections · [\d.,]+ (mi|km)$/)).toBeVisible()
     expect(
       panel.getByRole("button", { name: /^Owner: Calder Valley Gas Co\./ })
     ).toBeVisible()
@@ -65,14 +65,16 @@ describe("what Details reads", () => {
     act(() => useStudio.getState().selectSection("s-0140"))
     expect(heading()).toHaveTextContent("Marsh Fork to Calder Jct")
     const panel = within(details())
-    expect(panel.getByText("Section · S-0140")).toBeVisible()
+    expect(panel.getByText("S-0140 · Calder Valley")).toBeVisible()
     expect(panel.getByRole("button", { name: "Calder Valley" })).toBeVisible()
     expect(
       panel.getByRole("button", {
         name: "Owner: Calder Valley Gas Co. from pipeline",
       })
     ).toBeVisible()
-    expect(panel.getByText("worked out")).toBeVisible()
+    expect(panel.getByText("Length").parentElement).toHaveTextContent(
+      "worked out"
+    )
   })
 
   it("shows All sections and then Unplaced as a summary while nothing is clicked", async () => {
@@ -80,12 +82,18 @@ describe("what Details reads", () => {
     await renderScreen()
     await user.click(list().getByRole("button", { name: /All sections/ }))
     expect(heading()).toHaveTextContent("All sections")
-    expect(within(details()).getByText("Set · 38 sections")).toBeVisible()
+    expect(within(details()).getByText("38 sections")).toBeVisible()
+    const summary = (label: string) =>
+      within(within(details()).getByRole("region", { name: "Summary" }))
+        .getByText(label)
+        .closest("div")
+    expect(summary("Diameter")).toHaveTextContent(
+      /\d+ in, .* and \d more \d+ of 38 Unknown$/
+    )
+    expect(summary("First seen")).toHaveTextContent("1931 to 1937")
     await user.click(list().getByRole("button", { name: /Unplaced/ }))
     expect(heading()).toHaveTextContent("Unplaced")
-    expect(
-      within(details()).getByRole("region", { name: "Unknown" })
-    ).toBeVisible()
+    expect(summary("Diameter")).toHaveTextContent(/^DiameterUnknown$/)
   })
 
   it("shows a selection of several as the selection's summary", async () => {
@@ -94,8 +102,21 @@ describe("what Details reads", () => {
     act(() => useStudio.getState().select(["s-0140", "s-0900", "s-0901"]))
     // A selection made without a click leaves the right panel shut.
     await user.click(screen.getByRole("button", { name: "Details" }))
-    expect(heading()).toHaveTextContent("Selection")
-    expect(within(details()).getByText("Selection · 3 sections")).toBeVisible()
+    expect(heading()).toHaveTextContent("3 sections")
+    expect(
+      within(details()).getAllByText(/Calder Valley, 2 sections in none$/)
+    ).toHaveLength(2)
+    expect(within(details()).getByText("Selection")).toBeVisible()
+  })
+
+  it("says in History too what kind of thing it is about", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    act(() => useStudio.getState().selectSection("s-0140"))
+    await user.click(screen.getByRole("tab", { name: "History" }))
+    const history = within(screen.getByRole("tabpanel", { name: "History" }))
+    expect(history.getByText("Section")).toBeVisible()
+    expect(history.getByText("S-0140 · Calder Valley")).toBeVisible()
   })
 
   it("goes back to the chosen row's summary when the selection is cleared", async () => {
@@ -117,6 +138,73 @@ describe("what Details reads", () => {
     )
     expect(heading()).toHaveTextContent("Calder Valley")
     expect(useStudio.getState().chosen).toEqual({ kind: "all" })
+  })
+})
+
+describe("the trail", () => {
+  const steps = () =>
+    within(screen.getByRole("navigation", { name: "Trail" }))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent)
+
+  it("names what Details reads, not a section selected before", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    act(() => useStudio.getState().selectSection("s-0140"))
+    expect(steps().slice(1)).toEqual([
+      "Calder Valley",
+      "Marsh Fork to Calder Jct",
+    ])
+    await user.click(list().getByRole("button", { name: /^Tolland,/ }))
+    expect(heading()).toHaveTextContent("Tolland")
+    expect(steps().slice(1)).toEqual(["Tolland"])
+    await user.click(list().getByRole("button", { name: /Unplaced/ }))
+    expect(steps().slice(1)).toEqual(["Unplaced"])
+  })
+
+  it("goes up from a section to its pipeline, then to the whole network", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    act(() => useStudio.getState().selectSection("s-0140"))
+    const trail = within(screen.getByRole("navigation", { name: "Trail" }))
+    await user.click(trail.getByRole("button", { name: "Calder Valley" }))
+    expect(heading()).toHaveTextContent("Calder Valley")
+    await user.click(trail.getByRole("button", { name: "Natural gas" }))
+    expect(heading()).toHaveTextContent("All sections")
+    expect(steps()).toHaveLength(1)
+  })
+
+  it("puts a section in no pipeline under Unplaced, and says a selection as one", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    const loose = parseNetwork(sample).sections.find((s) => !s.pipelineId)
+    if (!loose) throw new Error("the sample has no loose section")
+    act(() => useStudio.getState().selectSection(loose.id))
+    expect(steps().slice(1)).toEqual(["Unplaced", loose.name ?? loose.code])
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Trail" })).getByRole(
+        "button",
+        { name: "Unplaced" }
+      )
+    )
+    expect(heading()).toHaveTextContent("Unplaced")
+    act(() => useStudio.getState().select(["s-0140", "s-0143"]))
+    expect(steps().slice(1)).toEqual(["Calder Valley"])
+    act(() => useStudio.getState().select(["s-0140", "s-0146"]))
+    expect(steps().slice(1)).toEqual(["2 pipelines"])
+    act(() => useStudio.getState().select(["s-0140", "s-0146", "s-0900"]))
+    expect(steps().slice(1)).toEqual(["2 pipelines, 1 section in none"])
+    act(() => useStudio.getState().select(["s-0900", "s-0901"]))
+    expect(steps().slice(1)).toEqual(["Unplaced"])
+  })
+})
+
+describe("the summary of a set", () => {
+  it("says the years its sections are first seen, from the first to the last", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    await user.click(list().getByRole("button", { name: /All sections/ }))
+    expect(within(details()).getByText(/^1\d{3} to 1\d{3}$/)).toBeVisible()
   })
 })
 

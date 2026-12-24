@@ -38,7 +38,7 @@ describe("the words for each tool", () => {
 
 describe("a finished tool's line", () => {
   it("says what it did", () => {
-    expect(finishedWords("count")).toBe("Counted from store")
+    expect(finishedWords("count")).toBe("Counted from the records")
   })
 
   it("says what it could not do, and that nothing was changed", () => {
@@ -48,6 +48,8 @@ describe("a finished tool's line", () => {
   })
 
   it("says it found nothing, after what it did", () => {
-    expect(finishedWords("store", "nothing")).toBe("Read store: nothing found")
+    expect(finishedWords("store", "nothing")).toBe(
+      "Read the records: nothing found"
+    )
   })
 })

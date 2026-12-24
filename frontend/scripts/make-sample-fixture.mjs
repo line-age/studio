@@ -634,13 +634,13 @@ const network = {
     { kind: "marker", text: "13 Nov 2026", separator: true },
     {
       kind: "user",
-      text: "What does store say about this?",
+      text: "What is known about this?",
       attachment: { sectionId: harlowBrecken.id },
     },
-    { kind: "marker", text: "Read the claims about this section in store" },
+    { kind: "marker", text: "Read the claims about this section" },
     {
       kind: "assistant",
-      text: "Store holds these claims about Harlow to Brecken.",
+      text: "These claims are recorded for Harlow to Brecken.",
       statements: [
         {
           text: "It is first seen on the 1937 edition.",
@@ -676,7 +676,7 @@ const network = {
             },
           ],
         },
-        { text: "Store does not say when it was built." },
+        { text: "Nothing recorded says when it was built." },
       ],
     },
     { kind: "marker", text: "Nothing has been changed." },

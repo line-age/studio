@@ -375,16 +375,6 @@ export function summaryProgress(
     : plural(summary.sections.length, "section")
 }
 
-/** "3 pipelines", or "3 groups" when some of them are not pipelines. */
-export function groupsLabel(
-  groups: { unassigned: boolean }[],
-  w: NetworkWords = GAS_WORDS
-): string {
-  return groups.some((g) => g.unassigned)
-    ? plural(groups.length, "group")
-    : plural(groups.length, w.line)
-}
-
 export function sectionStats(section: ListedSection): Stats {
   let cited = 0
   let proposals = 0
@@ -1604,6 +1594,13 @@ export function search(
 
 export function formatCount(n: number): string {
   return n.toLocaleString("en-US")
+}
+
+export function yearsWords(years: readonly number[]): string | null {
+  if (years.length === 0) return null
+  const low = Math.min(...years)
+  const high = Math.max(...years)
+  return low === high ? String(low) : `${low} to ${high}`
 }
 
 export function plural(n: number, one: string, many = `${one}s`): string {

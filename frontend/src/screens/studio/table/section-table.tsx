@@ -250,7 +250,9 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
                 className={cn(groupKey && "text-primary")}
               >
                 <Icon name="layers" />
-                {groupKey ? `Group: ${groupKey.label(w)}` : "Group"}
+                <span className="sr-only @lg/table-bar:not-sr-only">
+                  {groupKey ? `Group: ${groupKey.label(w)}` : "Group"}
+                </span>
               </Button>
             }
           />
@@ -320,6 +322,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
                     ? {
                         id: c.id,
                         fact: c.label(w),
+                        none: c.none?.(w),
                         unknown: unknownIn.get(c.id) ?? 0,
                         onShowUnknown: () => showUnknown(c.id),
                       }
@@ -342,6 +345,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
             key={groupKey ? "grouped" : "flat"}
             sections={listed}
             groups={groups}
+            none={all.find((c) => c.id === groupKey?.key)?.none?.(w)}
             columns={visible}
             scroller={scroller}
             onRowCount={setBodyRows}

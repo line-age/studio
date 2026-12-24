@@ -4,7 +4,9 @@ import { expect, fn } from "storybook/test"
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
 
+import { SearchField } from "./search-field"
 import { TableBar } from "./table-bar"
+import { CloseTable } from "./table-frame"
 
 /** The table's bar (Figma TableBar, `6:305`): count, choice, actions. */
 const meta = {
@@ -48,5 +50,39 @@ export const FilteredByTheLeftList: Story = {
       })
     )
     await expect(args.onRemoveChosen).toHaveBeenCalled()
+  },
+}
+
+export const Narrow: Story = {
+  decorators: [
+    (Story) => (
+      <div className="w-76">
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    shown: 1204,
+    total: 2329,
+    children: (
+      <>
+        <Button variant="ghost">
+          <Icon name="filter" />
+          <span className="sr-only @lg/table-bar:not-sr-only">Filter</span>
+        </Button>
+        <SearchField value="" onChange={fn()} onClose={fn()} />
+        <CloseTable onClose={fn()} />
+      </>
+    ),
+  },
+  play: async ({ canvas }) => {
+    const bar = canvas.getByRole("heading", { name: "Sections" }).parentElement
+    const close = canvas.getByRole("button", { name: "Close the table" })
+    await expect(close.getBoundingClientRect().right).toBeLessThanOrEqual(
+      bar?.getBoundingClientRect().right ?? 0
+    )
+    await expect(
+      canvas.getByRole("searchbox").getBoundingClientRect().width
+    ).toBeGreaterThan(60)
   },
 }

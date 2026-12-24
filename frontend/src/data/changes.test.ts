@@ -454,7 +454,7 @@ describe("sendChange to store", () => {
         { kind: "place", sectionIds: ["s-1"], target: { kind: "none" } },
         "k"
       )
-    ).rejects.toThrow(/no id in store/)
+    ).rejects.toThrow(/not saved yet/)
   })
 })
 

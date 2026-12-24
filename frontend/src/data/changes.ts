@@ -494,7 +494,7 @@ export function inverseOf(
 /** A write needs ids from store; the sample has none for some things. */
 class MissingIdError extends Error {
   constructor(what: string) {
-    super(`This ${what} has no id in store, so it cannot be changed here.`)
+    super(`This ${what} is not saved yet, so it cannot be changed here.`)
     this.name = "MissingIdError"
   }
 }

@@ -4,7 +4,6 @@ import { testNetwork } from "@/test/network"
 
 import {
   citedCount,
-  featureIdentity,
   findEmbeddedDate,
   formatAsOf,
   formatValid,
@@ -169,16 +168,6 @@ describe("proposedEndsFor", () => {
     expect(proposedEndsFor(s, "Last seen").map((e) => e.id)).toEqual(["a"])
     expect(proposedEndsFor(s, "Geometry").map((e) => e.id)).toEqual(["b"])
     expect(proposedEndsFor(s, "Owner")).toEqual([])
-  })
-})
-
-describe("featureIdentity", () => {
-  it("is the section's name, or says it has none", () => {
-    const [section] = testNetwork().sections
-    expect(featureIdentity({ ...section, name: "Elm spur" })).toBe("Elm spur")
-    expect(featureIdentity({ ...section, name: null })).toBe(
-      "Unnamed gas section"
-    )
   })
 })
 

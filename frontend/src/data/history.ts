@@ -5,6 +5,7 @@ import type { DetailLookup } from "./detail"
 import {
   BY_HAND_SOURCE,
   formatValid,
+  finderName,
   foundWords,
   MONTHS,
   valueWords,
@@ -238,7 +239,9 @@ function claimItem(
     entry.setBy === undefined &&
     entry.foundBy !== undefined &&
     entry.acceptedBy !== undefined
-  const who = accepted ? entry.acceptedBy : (entry.setBy ?? entry.foundBy)
+  const finder =
+    entry.foundBy && finderName(entry.foundBy).replace(/^the /, "The ")
+  const who = accepted ? entry.acceptedBy : (entry.setBy ?? finder)
   const verb = accepted
     ? "accepted"
     : entry.setBy

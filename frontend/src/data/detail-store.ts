@@ -196,7 +196,7 @@ async function read(at: Lane, ids: string[]) {
   } catch (e) {
     error =
       e instanceof Error && e.name === "TimeoutError"
-        ? "Store took too long to answer."
+        ? "Reading it took too long."
         : e instanceof Error
           ? e.message
           : String(e)
@@ -216,7 +216,7 @@ async function read(at: Lane, ids: string[]) {
               status: "failed",
               generation,
               error:
-                got?.error ?? (answer ? "Store has no such section." : error),
+                got?.error ?? (answer ? "This section was not found." : error),
               ...(held?.detail ? { detail: held.detail } : {}),
             }
     }

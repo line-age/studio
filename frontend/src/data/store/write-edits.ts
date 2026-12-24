@@ -1,4 +1,5 @@
 import { appliesTo, isTyped, readTyped, ruleFor } from "../edit-rules"
+import { factLabel, lineFacts } from "../fact-catalogue"
 import { attributeStoreKey } from "./to-network"
 import {
   claimIdsOf,
@@ -28,15 +29,17 @@ interface SectionEdit {
 
 const STUDIO_SOURCE_REF = "studio-edit-source"
 
-/** A pipeline's own claims, as Studio names them, and store's key for each. */
-export const PIPELINE_KEYS: Readonly<Record<string, string>> = {
-  Name: "name",
-  Owner: "owner",
-  Operator: "operator",
-}
+/** A pipeline's own claims a person can type, as Studio names them, and store's key for each. */
+export const PIPELINE_KEYS: Readonly<Record<string, string>> =
+  Object.fromEntries(
+    lineFacts().flatMap((key) => {
+      const rule = ruleFor(key)
+      return rule && isTyped(rule) ? [[factLabel(key), key]] : []
+    })
+  )
 
 /**
- * Why typed text cannot be a pipeline's Name, Owner or Operator, by the
+ * Why typed text cannot be the value of a pipeline's own fact, by the
  * rules, or undefined when it can. Empty is not a mistake: it changes nothing.
  */
 export function pipelineTypedError(
@@ -195,7 +198,7 @@ export async function saveEditsToStore(
         const key = attributeStoreKey(edit.attribute)
         if (key === null) {
           throw new Error(
-            `${edit.attribute}: store keeps no such fact. Nothing was changed.`
+            `${edit.attribute} cannot be saved yet. Nothing was changed.`
           )
         }
         return {
