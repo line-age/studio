@@ -28,6 +28,7 @@ ALLOWED = {
 _PLACES = [p for paths in ALLOWED.values() for p in paths]
 _TESTS = re.compile(r"(\.test\.|\.stories\.|/test_[^/]*\.py$|/__snapshots__/|/conftest\.py$)")
 _SOURCE = {".py", ".ts", ".tsx", ".json", ".md", ".css"}
+_GUIDES = {"AGENTS.md", "CLAUDE.md"}
 
 
 def _workspace_path(path: Path) -> str:
@@ -45,7 +46,7 @@ def written_for_one_size(roots: list[Path]) -> list[str]:
             name = _workspace_path(path)
             if path.suffix not in _SOURCE or _TESTS.search(name) or _allowed(name):
                 continue
-            if "__pycache__" in path.parts:
+            if "__pycache__" in path.parts or path.name in _GUIDES:
                 continue
             text = path.read_text(encoding="utf-8")
             found += [

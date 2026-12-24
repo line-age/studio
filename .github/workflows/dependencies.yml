@@ -1,9 +1,9 @@
 name: dependencies
 
-# On every pull request: which packages it adds, removes or upgrades, as one
-# comment on the pull request (updated on each push) and in the job summary.
-# A vulnerable new dependency, or a denied licence, fails the check and is
-# explained in the review's own comment.
+# On every pull request: which packages it adds, removes or upgrades, in the
+# job summary. No comment on the pull request while all is well: its
+# description says why each package is there. A vulnerable new dependency, or a
+# denied licence, fails the check and is explained in the review's own comment.
 on:
   pull_request:
 
@@ -22,21 +22,15 @@ jobs:
       - id: review
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
-          # Only when something is wrong; the list of changes is the comment below.
+          # Only when something is wrong; the list of changes is in the job summary.
           comment-summary-in-pr: on-failure
           # Scorecards of every action read as noise in a pull request comment.
           show-openssf-scorecard: false
       - name: List the dependency changes
         if: ${{ !cancelled() && steps.review.outputs.dependency-changes != '' }}
-        # The review above is the check; this comment only reports it. GitHub's
-        # API failing to take the comment (2026-12-10, #57) must not fail it.
-        continue-on-error: true
         env:
           CHANGES: ${{ steps.review.outputs.dependency-changes }}
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
         run: |
-          marker='<!-- dependency-changes -->'
           table=$(printf '%s' "$CHANGES" | jq -r '
             if length == 0 then "No dependency changes."
             else
@@ -44,13 +38,4 @@ jobs:
                + map("| \(.change_type) | \(.name) | \(.version) | `\(.manifest)` |"))
               | join("\n")
             end')
-          body=$(printf '%s\n## Dependency changes\n\n%s\n' "$marker" "$table")
-          printf '%s\n' "$body" >> "$GITHUB_STEP_SUMMARY"
-          # One comment per pull request, updated in place on every push.
-          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
-            --jq "map(select(.body | startswith(\"$marker\"))) | .[0].id // empty")
-          if [ -n "$id" ]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" >/dev/null
-          else
-            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" >/dev/null
-          fi
+          printf '## Dependency changes\n\n%s\n' "$table" >> "$GITHUB_STEP_SUMMARY"

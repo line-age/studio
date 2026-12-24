@@ -15,6 +15,11 @@ const FRONTEND = resolve(__dirname, "../..")
 const GUIDES = [
   "AGENTS.md",
   "CLAUDE.md",
+  "src/data/AGENTS.md",
+  "src/screens/sign-in/AGENTS.md",
+  "src/screens/studio/AGENTS.md",
+  "src/screens/studio/map/AGENTS.md",
+  "src/screens/studio/help/AGENTS.md",
   ".agents/skills/lineage-figma/SKILL.md",
   ...readdirSync(join(FRONTEND, "docs"))
     .filter((f) => f.endsWith(".md"))
