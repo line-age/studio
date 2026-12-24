@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- A few plain sentences, as you would tell a colleague: what is different for the person using it, and why it was worth doing. -->
+<!-- A few plain sentences, as you would tell a colleague: what is different for the person using it, and why it was worth doing. Keep it high level: no file names and no account of what moved where; the diff shows that. -->
 
 ## Screenshots
 
@@ -12,4 +12,4 @@
 
 ## For the reviewer
 
-<!-- Only what the diff and the checks do not say: where to look first, what was not tested, what this depends on. Delete this section when there is nothing to add. -->
+<!-- Only what the diff and the checks do not say: a decision that is the owner's, what was not tested, what this depends on. Two or three lines. Delete this section when there is nothing to add. -->
