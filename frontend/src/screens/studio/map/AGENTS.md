@@ -8,8 +8,17 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 
 - There is no hover card on the map (the owner, 2026-12-13): a click on a section
   opens its card at the top right of the map (Figma SectionCard, `6:204`). While the
-  pointer is on a row in the right panel, the map marks that section's line with a
-  wide halo (`pointedSectionId` in the store; never the selection, never in the link).
+  pointer is on a table row, a left list row or a button in the chat, the map marks its
+  sections' lines with a wide halo (`pointedIds` in the store; never the selection, never
+  in the link). The line under the pointer on the map wears the same halo, only when a
+  click would pick it: not while dragging, measuring or with the Lasso. The halo has its
+  own small source: a filter on the sections' source makes Mapbox rebuild every line.
+- Where lines run close together, a click and the halo take the nearest one, not the one
+  on top; within 2 px of each other the one at full strength wins (`map/nearest-line.ts`).
+- When a click opens a panel, the place clicked stays under the pointer, or moves just
+  far enough to stay on the map (`map/keep-in-view.ts`).
+- Lines are at full width from zoom 7 and thin evenly to half at zoom 4, so a whole
+  network can be read; heavy stays twice thin. Not in Figma yet.
 - The map key (`map/map-key.tsx`, Figma `239:10993`) replaces the layers popover and
   the legend: every section solid, Heavy and Thin (in a pipeline, in none; the two
   weights are `LINE_WEIGHT` in `components/line-key.tsx`, and colour is never used for

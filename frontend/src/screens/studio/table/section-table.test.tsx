@@ -57,6 +57,18 @@ describe("the table", { timeout: 30_000 }, () => {
     expect(table.getAllByText("Unknown").length).toBeGreaterThan(0)
   })
 
+  it("lights a section's line on the map while the pointer is on its row", async () => {
+    const { user, table } = await openTable()
+    const row = table.getByRole("row", { name: /Alder to Birch/ })
+    await user.hover(row)
+    expect(useStudio.getState().pointedIds).toEqual(["s-1"])
+    await user.unhover(row)
+    expect(useStudio.getState().pointedIds).toBeNull()
+    await user.hover(row)
+    act(() => useStudio.setState({ needsDecisionOnly: true }))
+    expect(useStudio.getState().pointedIds).toBeNull()
+  })
+
   it("on a pipeline drops the Pipeline column and names the choice in a chip", async () => {
     const { user, table } = await openTable()
     await user.click(

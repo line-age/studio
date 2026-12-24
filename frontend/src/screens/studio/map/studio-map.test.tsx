@@ -24,6 +24,9 @@ const map = vi.hoisted(() => {
     click?: (event: object) => void
     down?: (event: object) => void
     move?: (event: object) => void
+    dragStart?: () => void
+    dragEnd?: () => void
+    cursor?: string
     /** What each source was last given to draw, by its id. */
     sources: Record<string, unknown>
   } = { sources: {} }
@@ -37,15 +40,24 @@ vi.mock("react-map-gl/mapbox", () => ({
     onClick,
     onMouseDown,
     onMouseMove,
+    onDragStart,
+    onDragEnd,
+    cursor,
   }: {
     children?: ReactNode
     onClick?: (event: object) => void
     onMouseDown?: (event: object) => void
     onMouseMove?: (event: object) => void
+    onDragStart?: () => void
+    onDragEnd?: () => void
+    cursor?: string
   }) => {
     map.click = onClick
     map.down = onMouseDown
     map.move = onMouseMove
+    map.dragStart = onDragStart
+    map.dragEnd = onDragEnd
+    map.cursor = cursor
     return <div>{children}</div>
   },
   Layer: () => null,
@@ -68,6 +80,7 @@ const clickLine = (id: string | null, keys: { shiftKey?: boolean } = {}) =>
     map.click?.({
       features: id ? [{ properties: { id } }] : [],
       point: { x: 0, y: 0 },
+      lngLat: { lng: 0, lat: 0 },
       originalEvent: {
         metaKey: false,
         ctrlKey: false,
@@ -153,6 +166,89 @@ describe("a click on a section's line", () => {
     act(() => useStudio.getState().choose({ kind: "pipeline", id: "p-1" }))
     clickLine("s-3")
     expect(useStudio.getState().selection).toEqual(new Set(["s-3"]))
+  })
+})
+
+describe("the line under the pointer", () => {
+  const lit = () =>
+    (
+      map.sources.pointed as { features: { properties: { id: string } }[] }
+    ).features.map((f) => f.properties.id)
+  const pointAt = (id: string | null) =>
+    act(() =>
+      map.move?.({
+        features: id ? [{ properties: { id } }] : [],
+        point: { x: 0, y: 0 },
+        lngLat: { lng: 0, lat: 0 },
+      })
+    )
+
+  it("is lit, and the pointer says it can be clicked", async () => {
+    await renderMap()
+    expect(lit()).toEqual([])
+    expect(map.cursor).toBe("grab")
+    pointAt("s-1")
+    expect(lit()).toEqual(["s-1"])
+    expect(map.cursor).toBe("pointer")
+    pointAt(null)
+    expect(lit()).toEqual([])
+  })
+
+  it("is not lit while the map is dragged, and the hand closes", async () => {
+    await renderMap()
+    pointAt("s-1")
+    act(() => map.dragStart?.())
+    expect(lit()).toEqual([])
+    expect(map.cursor).toBe("grabbing")
+    act(() => map.dragEnd?.())
+    expect(map.cursor).toBe("pointer")
+  })
+
+  it("is not lit with the Lasso or Measure in hand: a click there selects nothing", async () => {
+    const user = userEvent.setup()
+    await renderMap()
+    pointAt("s-1")
+    act(() => useStudio.getState().setTool("lasso"))
+    expect(lit()).toEqual([])
+    act(() => useStudio.getState().setTool("select"))
+    expect(lit()).toEqual(["s-1"])
+    await user.click(screen.getByRole("button", { name: "Measure" }))
+    expect(lit()).toEqual([])
+    expect(map.cursor).toBe("crosshair")
+  })
+
+  it("is lit when a row elsewhere is pointed at, unless its line is hidden", async () => {
+    await renderMap()
+    act(() => useStudio.getState().pointAtMany(["s-1", "s-3"]))
+    expect(lit().sort()).toEqual(["s-1", "s-3"])
+    act(() => useStudio.getState().toggleHidden("p-2"))
+    expect(lit()).toEqual(["s-1"])
+  })
+
+  it("is the nearest of two close together, whichever is drawn on top", async () => {
+    await renderMap()
+    const line = (id: string, y: number) => ({
+      properties: { id, faint: false },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [0, y],
+          [100, y],
+        ],
+      },
+    })
+    act(() =>
+      map.click?.({
+        features: [line("s-3", 6), line("s-1", 0)],
+        point: { x: 50, y: 1 },
+        lngLat: { lng: 0, lat: 0 },
+        target: {
+          project: ([x, y]: [number, number]) => ({ x, y }),
+        },
+        originalEvent: { metaKey: false, ctrlKey: false, shiftKey: false },
+      })
+    )
+    expect(useStudio.getState().selection).toEqual(new Set(["s-1"]))
   })
 })
 

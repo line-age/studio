@@ -1,3 +1,5 @@
+import { useEffect } from "react"
+
 import { useStudio } from "../studio-store"
 import { SectionTable } from "./section-table"
 import { WaitingTable } from "./waiting-table"
@@ -8,6 +10,8 @@ import { WaitingTable } from "./waiting-table"
  */
 export function StudioTable({ onClose }: { onClose: () => void }) {
   const waiting = useStudio((s) => s.needsDecisionOnly)
+  const pointAtMany = useStudio((s) => s.pointAtMany)
+  useEffect(() => () => pointAtMany(null), [waiting, pointAtMany])
   return waiting ? (
     <WaitingTable onClose={onClose} />
   ) : (
