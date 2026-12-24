@@ -67,7 +67,7 @@ export function SectionDetails({ section }: { section: Section }) {
   const unit = useLengthUnit()
   const { network, statesOf } = useStudioData()
   const { detail, status, retry } = useSectionDetail(section)
-  const opened = useStudio((s) => s.openedCitation)
+  const opened = useStudio((s) => s.openFact)
   const openCitation = useStudio((s) => s.openCitation)
   const closeCitation = useStudio((s) => s.closeCitation)
   const setClicked = useStudio((s) => s.setClicked)

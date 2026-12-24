@@ -222,10 +222,10 @@ describe("asking the Agent", () => {
     await user.click(
       within(log).getByRole("button", { name: /Diameter, proposed/ })
     )
-    expect(useStudio.getState()).toMatchObject({
-      selectedSectionId: "s-2",
-      selectedAttribute: "Diameter",
-    })
+    expect(useStudio.getState().selectedSectionId).toBe("s-2")
+    expect(
+      await screen.findByRole("group", { name: "Claims of Diameter" })
+    ).toBeVisible()
 
     await user.click(within(log).getByRole("button", { name: /^Open Owner/ }))
     expect(useStudio.getState().selectedPipelineId).toBe("p-1")

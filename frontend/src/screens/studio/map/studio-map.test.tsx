@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { everyRegion } from "@/test/regions"
-import { testNetwork } from "@/test/network"
+import { evidenceNetwork, testNetwork } from "@/test/network"
 
 import { RegionsContext } from "../left-panel-context"
 import { StudioDataProvider } from "../studio-data"
@@ -102,8 +102,11 @@ const clickAt = (lng: number, lat: number) =>
   )
 
 /** The map inside the screen's regions; the right panel closed, as Studio opens. */
-async function renderMap({ right = false }: { right?: boolean } = {}) {
-  const network = Promise.resolve(testNetwork())
+async function renderMap({
+  right = false,
+  data = testNetwork(),
+}: { right?: boolean; data?: ReturnType<typeof testNetwork> } = {}) {
+  const network = Promise.resolve(data)
   await act(async () => {
     render(
       <Suspense fallback="Loading">
@@ -166,6 +169,40 @@ describe("a click on a section's line", () => {
     act(() => useStudio.getState().choose({ kind: "pipeline", id: "p-1" }))
     clickLine("s-3")
     expect(useStudio.getState().selection).toEqual(new Set(["s-3"]))
+  })
+})
+
+describe("the ends proposed on the fact being read", () => {
+  const ends = () =>
+    (
+      map.sources.proposed as { features: { properties: { id: string } }[] }
+    ).features.filter((f) => f.properties.id === "pe-1").length
+
+  it("are drawn while the fact is open in Details, however it was opened", async () => {
+    await renderMap({ right: true, data: evidenceNetwork() })
+    expect(ends()).toBe(0)
+    act(() => useStudio.getState().openCitation("s-6", "Last seen"))
+    await waitFor(() => expect(ends()).toBe(1))
+    act(() => useStudio.getState().closeCitation())
+    expect(ends()).toBe(0)
+  })
+
+  it("leave what the map draws alone when the fact has none", async () => {
+    await renderMap({ right: true, data: evidenceNetwork() })
+    act(() => useStudio.getState().openCitation("s-6", "Last seen"))
+    await waitFor(() => expect(ends()).toBe(1))
+    act(() => useStudio.getState().openCitation("s-6", "Owner"))
+    const drawn = map.sources.proposed
+    act(() => useStudio.getState().openCitation("s-6", "Diameter"))
+    expect(map.sources.proposed).toBe(drawn)
+  })
+
+  it("go once Details reads another section", async () => {
+    await renderMap({ right: true, data: evidenceNetwork() })
+    act(() => useStudio.getState().openCitation("s-6", "Last seen"))
+    await waitFor(() => expect(ends()).toBe(1))
+    clickLine("s-1")
+    expect(ends()).toBe(0)
   })
 })
 
