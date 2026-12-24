@@ -92,7 +92,7 @@ describe("recordOf", () => {
       kind: "accepted",
       timed: true,
       at: new Date("2026-11-22T21:02:00Z"),
-      found: "Found by cite, 20 Nov 2026",
+      found: "Found by the Agent, 20 Nov 2026",
     })
     // An accept with only its day: that day, no time.
     expect(name("2026-11-22")).toMatchObject({
@@ -112,7 +112,11 @@ describe("recordOf", () => {
       withNameEntry({ acceptedBy: undefined, acceptedAt: undefined }),
       ownDetail
     ).find((i) => i.fact === "Name")
-    expect(item).toMatchObject({ verb: "found", who: "cite", kind: "agent" })
+    expect(item).toMatchObject({
+      verb: "found",
+      who: "The Agent",
+      kind: "agent",
+    })
     expect(item?.found).toBeUndefined()
   })
 

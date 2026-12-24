@@ -181,7 +181,7 @@ describe("History", () => {
       "Reviewer One accepted Name on Calder Valley"
     )
     expect(
-      within(accepted).getByText("Found by cite, 20 Nov 2026")
+      within(accepted).getByText("Found by the Agent, 20 Nov 2026")
     ).toBeVisible()
     await older()
     expect(

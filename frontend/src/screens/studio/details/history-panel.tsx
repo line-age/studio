@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { emptyWords } from "@/components/empty-words"
 import { QuotedWords } from "@/components/quoted-words"
@@ -96,7 +96,7 @@ export function HistoryPanel({
   /** The thing's name, as Details heads it. */
   name: string
   /** What it is: "Section · S-0140", "Pipeline · 5 sections". */
-  kind: string
+  kind: ReactNode
   /** The moment "Today" is read against; a test fixes it. */
   now?: Date
 }) {

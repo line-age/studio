@@ -90,7 +90,7 @@ export function AgentFilterWidget({
           kind: "count",
           text: `${formatCount(shown.length)} of ${formatCount(sections.length)}`,
         },
-        source: "From store",
+        source: "From the records",
         undo: true,
         actions: [
           { id: "open", label: "Open in Filters" },

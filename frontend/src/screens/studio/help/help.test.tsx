@@ -73,6 +73,10 @@ describe("the Help tour", () => {
     await user.keyboard("{Escape}")
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     expect(useHelp.getState().seen).toBe(true)
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Help" })).toHaveFocus()
+    )
+    expect(document.querySelector("[data-slot=tooltip-content]")).toBeNull()
   })
 
   // Twelve steps, each opening its region: slow on a loaded machine.

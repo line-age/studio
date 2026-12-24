@@ -82,14 +82,14 @@ describe("a statement", () => {
     expect(open).toHaveBeenCalledWith(owner)
   })
 
-  it("says so when store holds no source, and a plain claim has no prefix", () => {
+  it("says so when no source is recorded, and a plain claim has no prefix", () => {
     const bare: AgentStatement = {
       kind: "fact",
       text: "The owner is Invented Gas Co., in 1932.",
       refs: [{ ...owner, source: null }],
     }
     render(<AgentStatementView statement={bare} name={name} open={vi.fn()} />)
-    expect(screen.getByText("Store holds no source")).toBeInTheDocument()
+    expect(screen.getByText("No source recorded")).toBeInTheDocument()
     expect(screen.queryByText(/not in store ·|Inferred ·/)).toBeNull()
   })
 })

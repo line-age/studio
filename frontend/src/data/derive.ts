@@ -1606,6 +1606,13 @@ export function formatCount(n: number): string {
   return n.toLocaleString("en-US")
 }
 
+export function yearsWords(years: readonly number[]): string | null {
+  if (years.length === 0) return null
+  const low = Math.min(...years)
+  const high = Math.max(...years)
+  return low === high ? String(low) : `${low} to ${high}`
+}
+
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${formatCount(n)} ${n === 1 ? one : many}`
 }

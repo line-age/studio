@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react"
 
 import { Icon } from "@/components/icons/icon"
 import { ColourSwatch } from "@/components/colour-swatch"
+import { formatCount } from "@/data/derive"
 import { cn } from "@/lib/utils"
 
 /**
@@ -75,7 +76,7 @@ export function PipelineRow({
         </span>
       )}
       <span className="shrink-0 type-meta text-muted-foreground group-focus-within/row:hidden group-hover/row:hidden group-has-aria-expanded/row:hidden">
-        {count}
+        {formatCount(count)}
       </span>
       {actions && (
         <span className="hidden shrink-0 items-center group-focus-within/row:flex group-hover/row:flex group-has-aria-expanded/row:flex">

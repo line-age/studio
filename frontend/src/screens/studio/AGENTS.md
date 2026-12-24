@@ -48,8 +48,18 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 >   `224:1508`): accepted claims and confirmed links only, never a proposed or rejected
 >   one. A claim a tool found and a person accepted is one line on the day of the accept,
 >   at its time when store keeps one ("Reviewer One accepted Owner on ..."), with "Found
->   by cite, 3 Dec 2026" under it (`data/history.ts`). The Agent's "Who changed one fact"
+>   by the Agent, 3 Dec 2026" under it (`data/history.ts`). The Agent's "Who changed one fact"
 >   follows the same rule.
+>   `foundWords` says cite as "the Agent": nothing a person reads names cite or store.
+> - The trail names what Details reads (`details/reading.ts`, shared by both): a section
+>   under its pipeline, or under Unplaced. The network's name goes back to All sections.
+> - A section no source names goes by its code everywhere, Details included ("Section ·
+>   Unknown name" under it). In no pipeline is said as "In no pipeline", in the cell, the
+>   footer, the group and the filter, never as Unknown.
+> - The table brings the section clicked last into view, unfolding its group. Below 512
+>   the table bar's Filter and Group are icons; below 448 its title goes too, and its count
+>   gives way to an open search. On a map narrower than 768 the scale bar stands above
+>   Mapbox's logo, and below 576 the toolbar stands above the credits. Not in Figma yet.
 > - A proposed claim is decided in Details: opened, it shows its source and who found
 >   it, then Accept and Reject (`details/proposal-decide.tsx`, through `decide-claim` and
 >   `panels/use-decision.ts`). Accept adds it beside the other values, never in their

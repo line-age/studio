@@ -7,7 +7,6 @@ import {
   citedCount,
   citationLine,
   confidenceWords,
-  featureIdentity,
   findEmbeddedDate,
   formatAsOf,
   formatValid,
@@ -121,16 +120,6 @@ describe("a proposed end or cut", () => {
     expect(proposedEndsFor(withEnds, "Owner")).toEqual([])
     expect(needsDecision(section)).toBe(false)
     expect(needsDecision(withEnds)).toBe(true)
-  })
-})
-
-describe("a citation pop-up's sources", () => {
-  it("gives a section with no name its own identity line", () => {
-    const [section] = testNetwork().sections
-    expect(featureIdentity(section)).toBe("Alder to Birch")
-    expect(featureIdentity({ ...section, name: null })).toBe(
-      "Unnamed gas section"
-    )
   })
 })
 

@@ -38,7 +38,7 @@ function localDay(at: string): string {
 
 /**
  * Who accepted a found claim and when, then who found it (Figma `224:1508`,
- * frame B): "Accepted by You, 19 Dec 2026. Found by cite, 3 Dec 2026."
+ * frame B): "Accepted by You, 19 Dec 2026. Found by the Agent, 3 Dec 2026."
  */
 function acceptedWords(entry: ClaimEntry): string {
   const who = entry.acceptedBy === "You" ? "you" : entry.acceptedBy
@@ -171,7 +171,7 @@ export function ClaimsBlock({
           </Fragment>
         )
       })}
-      {children}
+      {children && <div className="pl-4.5">{children}</div>}
     </div>
   )
 }

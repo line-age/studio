@@ -149,7 +149,7 @@ describe("the working line", () => {
     expect(plan.getByRole("listitem", { current: "step" })).toHaveTextContent(
       "Counting"
     )
-    expect(log.getByText("Read store")).toBeVisible()
+    expect(log.getByText("Read the records")).toBeVisible()
     expect(log.getByRole("status")).toHaveTextContent("Counting")
   })
 
@@ -165,7 +165,9 @@ describe("the working line", () => {
       { text: "Reading the result", done: false, phase: "reading" },
     ]
     const { log } = await open()
-    expect(log.getByText("Counted from store: nothing found")).toBeVisible()
+    expect(
+      log.getByText("Counted from the records: nothing found")
+    ).toBeVisible()
   })
 
   it("says a tool that failed and that nothing was changed", async () => {

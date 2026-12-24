@@ -61,7 +61,7 @@ export const STATEMENT_KINDS: Record<StatementKind, KindRow> = {
     whole: false,
     prefix: "Inferred",
     means:
-      "Concluded from what store holds, such as which maps show the line. No source states this, so it is not a claim.",
+      "Concluded from what is recorded, such as which maps show the line. No source states this, so it is not a claim.",
   },
   lead: { drawn: "way-on", whole: false, prefix: "Lead, not a fact" },
   finding: { drawn: "sentence", whole: false },

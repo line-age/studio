@@ -74,7 +74,7 @@ describe("deciding a proposed claim in Details", () => {
   it("shows a proposed claim with its source, who found it, Accept and Reject", async () => {
     await openDiameter()
     expect(claims().getByText("Proposed")).toBeVisible()
-    expect(claims().getByText("Found by cite")).toBeVisible()
+    expect(claims().getByText("Found by the Agent")).toBeVisible()
     expect(
       claims().getByRole("button", { name: "Accept 12 in for Diameter" })
     ).toBeEnabled()
@@ -103,7 +103,7 @@ describe("deciding a proposed claim in Details", () => {
     expect(today).toHaveTextContent(
       "You accepted Diameter on Harlow to Brecken"
     )
-    expect(within(today).getByText("Found by cite")).toBeVisible()
+    expect(within(today).getByText("Found by the Agent")).toBeVisible()
   })
 
   it("rejects it: it leaves Details and never shows in History", async () => {

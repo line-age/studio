@@ -195,7 +195,7 @@ export async function saveEditsToStore(
         const key = attributeStoreKey(edit.attribute)
         if (key === null) {
           throw new Error(
-            `${edit.attribute}: store keeps no such fact. Nothing was changed.`
+            `${edit.attribute} cannot be saved yet. Nothing was changed.`
           )
         }
         return {

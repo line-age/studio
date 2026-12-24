@@ -109,7 +109,7 @@ export function SourceCard({
         }
       >
         <p className="type-label text-foreground">
-          Accepted by you{acceptedAt ? `, ${acceptedAt}` : ""}. Saved to store:
+          Accepted by you{acceptedAt ? `, ${acceptedAt}` : ""}. Saved:
         </p>
         <dl className="flex flex-col gap-1">
           {saved.map((r) => (
@@ -145,7 +145,7 @@ export function SourceCard({
         }
         footNote={
           state === "out of date" && storeNow
-            ? `${storeNow.attribute} in store now: ${storeNow.value}`
+            ? `${storeNow.attribute} now: ${storeNow.value}`
             : undefined
         }
       >
@@ -222,7 +222,7 @@ export function SourceCard({
               {lead ? "Would be" : "Proposed"}
             </th>
             <th scope="col" className="w-[22%] pb-1 text-left">
-              In store
+              Now
             </th>
             <th scope="col" className="w-[20%] pb-1 text-right">
               Confidence

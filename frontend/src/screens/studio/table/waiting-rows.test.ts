@@ -53,7 +53,7 @@ describe("waitingRows", () => {
         attribute: "Diameter",
         now: null,
         proposed: "12 in",
-        found: "cite",
+        found: "The Agent",
         source: expect.stringContaining("grid ref. F-7"),
       }),
     ])

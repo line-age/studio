@@ -176,7 +176,7 @@ describe("section details", () => {
     await settled()
     expect(entry("a")).toMatchObject({
       status: "failed",
-      error: "Store took too long to answer.",
+      error: "Reading it took too long.",
     })
   })
 

@@ -3,6 +3,7 @@ import {
   lengthKm,
   plural,
   type ListedSection,
+  yearsWords,
 } from "@/data/derive"
 import { factLabel, factOf, quantitiesOf } from "@/data/fact-catalogue"
 import {
@@ -62,6 +63,8 @@ export interface TableColumn {
   name?: boolean
   /** What the cell shows; null is Unknown. */
   text: (s: ListedSection, ctx: ColumnContext) => string | null
+  /** What a section with no value says, where that is not Unknown. */
+  none?: (w: NetworkWords) => string
   /** What it sorts by; undefined sorts last both ways (Unknown, a conflict). */
   sortValue: (
     s: ListedSection,
@@ -204,6 +207,7 @@ const COLUMNS: readonly (TableColumn | typeof QUANTITIES)[] = [
   {
     id: "pipeline",
     label: (w) => w.Line,
+    none: (w) => `In no ${w.line}`,
     type: "text",
     width: 176,
     onAllOnly: true,
@@ -347,10 +351,7 @@ export function footerOf(
         const value = column.sortValue(s, ctx)
         return typeof value === "number" ? [value] : []
       })
-      if (years.length === 0) return null
-      const low = Math.min(...years)
-      const high = Math.max(...years)
-      return low === high ? String(low) : `${low} to ${high}`
+      return yearsWords(years)
     }
   }
 }

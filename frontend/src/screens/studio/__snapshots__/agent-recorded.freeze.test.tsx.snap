@@ -83,7 +83,7 @@ exports[`the chat as it draws a saved thread (frozen) > answer-context 1`] = `
   "Not in store:",
   "section 44444444",
   ", drawn touching this one, has its owner cited to Example Gazette, vol. 32 no. 3, p. 41. That page may name this section's owner too.",
-  "[button: Open the citation, from Store holds no source]",
+  "[button: Open the citation, from No source recorded]",
   "I cannot look for new sources yet. This is what I would ask for: a source for the owner of",
   "section 11111111",
   ".",
@@ -99,7 +99,7 @@ exports[`the chat as it draws a saved thread (frozen) > answer-fact 1`] = `
   "[article: The Agent's answer]",
   "[button: Read 1 thing]",
   "The accepted owner is Example Pipe Line Co., by March 1932, from Example Gazette, vol. 32 no. 3.",
-  "[button: Open the citation, from Store holds no source]",
+  "[button: Open the citation, from No source recorded]",
 ]
 `;
 
@@ -314,7 +314,7 @@ exports[`the chat as it draws a saved thread (frozen) > answer-unknown-with-prop
   "[button: Read 1 thing]",
   "No source says who owns this section.",
   "A tool proposed Sample Gas Co. as the owner, by 1938. Nobody has decided on it yet.",
-  "[button: Open the citation, from Store holds no source]",
+  "[button: Open the citation, from No source recorded]",
 ]
 `;
 

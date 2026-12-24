@@ -120,6 +120,69 @@ describe("what Details reads", () => {
   })
 })
 
+describe("the trail", () => {
+  const steps = () =>
+    within(screen.getByRole("navigation", { name: "Trail" }))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent)
+
+  it("names what Details reads, not a section selected before", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    act(() => useStudio.getState().selectSection("s-0140"))
+    expect(steps().slice(1)).toEqual([
+      "Calder Valley",
+      "Marsh Fork to Calder Jct",
+    ])
+    await user.click(list().getByRole("button", { name: /^Tolland,/ }))
+    expect(heading()).toHaveTextContent("Tolland")
+    expect(steps().slice(1)).toEqual(["Tolland"])
+    await user.click(list().getByRole("button", { name: /Unplaced/ }))
+    expect(steps().slice(1)).toEqual(["Unplaced"])
+  })
+
+  it("goes up from a section to its pipeline, then to the whole network", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    act(() => useStudio.getState().selectSection("s-0140"))
+    const trail = within(screen.getByRole("navigation", { name: "Trail" }))
+    await user.click(trail.getByRole("button", { name: "Calder Valley" }))
+    expect(heading()).toHaveTextContent("Calder Valley")
+    await user.click(trail.getByRole("button", { name: "Natural gas" }))
+    expect(heading()).toHaveTextContent("All sections")
+    expect(steps()).toHaveLength(1)
+  })
+
+  it("puts a section in no pipeline under Unplaced, and says a selection as one", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    const loose = parseNetwork(sample).sections.find((s) => !s.pipelineId)
+    if (!loose) throw new Error("the sample has no loose section")
+    act(() => useStudio.getState().selectSection(loose.id))
+    expect(steps().slice(1)).toEqual(["Unplaced", loose.name ?? loose.code])
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Trail" })).getByRole(
+        "button",
+        { name: "Unplaced" }
+      )
+    )
+    expect(heading()).toHaveTextContent("Unplaced")
+    act(() => useStudio.getState().select(["s-0140", "s-0143"]))
+    expect(steps().slice(1)).toEqual(["Calder Valley"])
+    act(() => useStudio.getState().select(["s-0140", "s-0146"]))
+    expect(steps().slice(1)).toEqual(["2 pipelines"])
+  })
+})
+
+describe("the summary of a set", () => {
+  it("says the years its sections are first seen, from the first to the last", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    await user.click(list().getByRole("button", { name: /All sections/ }))
+    expect(within(details()).getByText(/^1\d{3} to 1\d{3}$/)).toBeVisible()
+  })
+})
+
 describe("a fact opened in place", () => {
   it("opens to its claim, and shows a citation's words only when clicked", async () => {
     const user = userEvent.setup()

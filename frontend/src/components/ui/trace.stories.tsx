@@ -121,7 +121,7 @@ function Folded({ open }: { open?: boolean }) {
           <TraceIcon>
             <Icon name="check" />
           </TraceIcon>
-          <TraceTitle>Read 3 things in store</TraceTitle>
+          <TraceTitle>Read 3 things</TraceTitle>
         </TraceLine>
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent>
@@ -141,9 +141,7 @@ export const FoldedSteps: Story = {
 export const Unfolded: Story = {
   render: () => <Folded />,
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Read 3 things in store" })
-    )
+    await userEvent.click(canvas.getByRole("button", { name: "Read 3 things" }))
     await expect(
       await canvas.findByRole("list", { name: "What the Agent did" })
     ).toBeVisible()

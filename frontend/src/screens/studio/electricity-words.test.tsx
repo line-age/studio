@@ -184,12 +184,12 @@ describe("on electricity", () => {
     expect(gasWords()).toEqual([])
   })
 
-  it("calls a section no source names an electricity section", async () => {
+  it("calls a section no source names by its code, its name Unknown", async () => {
     await open()
     // E-0010 has no name.
     act(() => useStudio.getState().openCitation("e-0010", "Voltage"))
     expect(screen.getByRole("tabpanel", { name: "Details" })).toHaveTextContent(
-      "Unnamed electricity section"
+      /E-0010Section · Unknown name/
     )
     expect(gasWords()).toEqual([])
   })

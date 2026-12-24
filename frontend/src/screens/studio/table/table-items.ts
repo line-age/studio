@@ -3,7 +3,7 @@ import { lengthKm, type ListedSection } from "@/data/derive"
 import type { Group } from "./columns"
 import { byGroupOrder } from "./group-keys"
 
-const FIRST_ROWS = 3
+export const FIRST_ROWS = 3
 
 export type TableItem =
   | { kind: "section"; key: string; section: ListedSection; index: number }
@@ -36,7 +36,8 @@ export function flatItems(sections: readonly ListedSection[]): TableItem[] {
 export function groupedItems(
   groups: readonly SectionGroup[],
   folded: ReadonlySet<string>,
-  opened: ReadonlySet<string>
+  opened: ReadonlySet<string>,
+  none = "Unknown"
 ): TableItem[] {
   const items: TableItem[] = []
   let index = 0
@@ -47,7 +48,7 @@ export function groupedItems(
     items.push({
       kind: "group",
       key: `group:${id}`,
-      label: place?.label ?? "Unknown",
+      label: place?.label ?? none,
       count: sections.length,
       km: sections.reduce((sum, s) => sum + lengthKm(s), 0),
       ids: sections.map((s) => s.id),

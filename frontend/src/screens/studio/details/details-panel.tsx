@@ -1,6 +1,7 @@
+import type { ReactNode } from "react"
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { pipelineLabel } from "@/data/derive"
-import { featureIdentity } from "@/data/evidence"
+import { pipelineLabel, sectionLabel } from "@/data/derive"
 import type { HistoryOf } from "@/data/history"
 import type { NetworkWords } from "@/data/network-words"
 
@@ -9,6 +10,7 @@ import { useStudio, type RightTab } from "../studio-store"
 import { HistoryPanel, useRecordVisitEdits } from "./history-panel"
 import { PipelineDetails } from "./pipeline-details"
 import { useReading, type Reading } from "./reading"
+import { SectionKind } from "./section-kind"
 import { SectionDetails } from "./section-details"
 import { sectionsWords, SetSummary } from "./set-summary"
 
@@ -17,13 +19,13 @@ function historyHead(
   reading: Reading,
   selection: ReadonlySet<string>,
   w: NetworkWords
-): { of: HistoryOf; name: string; kind: string } {
+): { of: HistoryOf; name: string; kind: ReactNode } {
   switch (reading.kind) {
     case "section":
       return {
         of: { kind: "section", id: reading.section.id },
-        name: featureIdentity(reading.section, w),
-        kind: `Section · ${reading.section.code}`,
+        name: sectionLabel(reading.section),
+        kind: <SectionKind section={reading.section} />,
       }
     case "pipeline":
       return {

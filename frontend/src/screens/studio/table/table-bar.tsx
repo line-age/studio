@@ -35,11 +35,11 @@ export function TableBar({
   children?: ReactNode
 }) {
   return (
-    <div className="flex h-table-head shrink-0 items-center gap-1.5 border-b pr-2 pl-3">
-      <h2 className="shrink-0 type-body-strong text-strong-foreground">
+    <div className="group/table-bar @container/table-bar flex h-table-head shrink-0 items-center gap-1.5 border-b pr-2 pl-3">
+      <h2 className="sr-only shrink-0 type-body-strong text-strong-foreground @md/table-bar:not-sr-only">
         {title}
       </h2>
-      <span className="shrink-0 type-label text-muted-foreground">
+      <span className="shrink-0 type-label text-muted-foreground group-has-[input[type=search]]/table-bar:sr-only @md/table-bar:group-has-[input[type=search]]/table-bar:not-sr-only">
         {total === undefined
           ? formatCount(shown)
           : `${formatCount(shown)} of ${formatCount(total)}`}
@@ -55,7 +55,7 @@ export function TableBar({
         </Chip>
       )}
       <div className="min-w-0 flex-1" />
-      <div className="flex shrink-0 items-center gap-1.5">{children}</div>
+      <div className="flex min-w-0 items-center gap-1.5">{children}</div>
     </div>
   )
 }

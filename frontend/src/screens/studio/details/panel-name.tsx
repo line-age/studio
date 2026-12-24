@@ -14,7 +14,7 @@ export function PanelName({
   /** Its name; a thing no source names says so with the orange word. */
   name: ReactNode
   /** What it is, and its code or count. */
-  kind: string
+  kind: ReactNode
   /** Icon buttons for the thing, each named by a tooltip. */
   actions?: ReactNode
 }) {

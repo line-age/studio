@@ -126,6 +126,7 @@ export function SectionRow({
         <Cell
           key={c.id}
           value={value}
+          none={c.none?.(w)}
           hint={`, change the ${w.line}`}
           wrap={(button) => (
             <ChooseOrAdd

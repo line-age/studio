@@ -55,6 +55,7 @@ import { DetailsLoading } from "./details/details-loading"
 import { TableLoading } from "./table/table-loading"
 import { NetworkList } from "./panels/network-list"
 import { DetailsPanel } from "./details/details-panel"
+import { useReading } from "./details/reading"
 import { factOf, quantitiesOf } from "@/data/fact-catalogue"
 import { networkKey, wordsOf } from "@/data/network-words"
 import { requiredFor } from "@/data/status"
@@ -64,7 +65,7 @@ import {
   useSelectionGroups,
   useStudioData,
 } from "./studio-data"
-import { useCamera, useStudio } from "./studio-store"
+import { ALL_SECTIONS, useCamera, useStudio } from "./studio-store"
 import { TopBar } from "./top-bar"
 import { cn } from "@/lib/utils"
 import {
@@ -240,7 +241,7 @@ export function StudioScreen() {
     const again = async (): Promise<boolean> => {
       const read = await readOnce()
       if (read === "failed") {
-        toast.error("Done in store. Studio could not read it again.", {
+        toast.error("Saved. Studio could not read it again.", {
           duration: Infinity,
           closeButton: true,
           action: { label: "Try again", onClick: () => void again() },
@@ -660,49 +661,70 @@ function Frame({
 }
 
 /**
- * The trail after the network's name: selected pipeline, selected section.
- * `home` clears the selection and shows the whole network again.
+ * The trail after the network's name: what Details reads, and the pipeline
+ * a section is in. `home` clears it and shows the whole network again.
  */
 function useTrail(): { trail: Crumb[]; home: () => void } {
   const w = useWords()
-  const { everySection: summaries, sectionById } = useStudioData()
+  const { everySection: summaries, summaryById } = useStudioData()
   const groups = useSelectionGroups()
-  const sectionId = useStudio((s) => s.selectedSectionId)
+  const reading = useReading()
   const select = useStudio((s) => s.select)
+  const choose = useStudio((s) => s.choose)
+  const setClicked = useStudio((s) => s.setClicked)
   const requestFit = useStudio((s) => s.requestFit)
 
-  const section = sectionId ? sectionById.get(sectionId) : undefined
-  const trail: Crumb[] = []
-  // Back to the whole of every pipeline touched.
-  const whole = () => {
-    select(groups.flatMap((g) => g.summary.sections.map((s) => s.id)))
-    requestFit(
-      unionBounds(
-        groups.flatMap((g) => (g.summary.bounds ? [g.summary.bounds] : []))
-      )
-    )
+  const trailOf = (): Crumb[] => {
+    switch (reading.kind) {
+      case "section": {
+        const { section } = reading
+        const line = section.pipelineId
+          ? summaryById.get(section.pipelineId)
+          : undefined
+        const inside: Crumb = line
+          ? {
+              label: line.label,
+              onClick: () => {
+                setClicked({ kind: "pipeline", id: line.id })
+                requestFit(line.bounds)
+              },
+            }
+          : {
+              label: "Unplaced",
+              onClick: () => {
+                choose({ kind: "unplaced" })
+                setClicked({ kind: "set", id: "unplaced" })
+              },
+            }
+        return [inside, { label: sectionLabel(section) }]
+      }
+      case "pipeline":
+        return [{ label: reading.row.label }]
+      case "set":
+        return reading.id === "unplaced" ? [{ label: "Unplaced" }] : []
+      case "selection":
+        return [
+          {
+            label:
+              groups.length === 1
+                ? groups[0].summary.label
+                : groupsLabel(
+                    groups.map((g) => g.summary),
+                    w
+                  ),
+          },
+        ]
+    }
   }
-  if (groups.length === 1) {
-    // As the row in the list names it: a pipeline's name, or the edition.
-    trail.push({ label: groups[0].summary.label, onClick: whole })
-  } else if (groups.length > 1) {
-    trail.push({
-      label: groupsLabel(
-        groups.map((g) => g.summary),
-        w
-      ),
-      onClick: whole,
-    })
-  }
-  if (groups.length > 0 && section) trail.push({ label: sectionLabel(section) })
   const home = () => {
     select([])
+    choose(ALL_SECTIONS)
     requestFit(
       unionBounds(summaries.flatMap((s) => (s.bounds ? [s.bounds] : []))),
       true
     )
   }
-  return { trail, home }
+  return { trail: trailOf(), home }
 }
 
 function Loaded({ linked }: { linked: UrlView }) {
@@ -813,7 +835,7 @@ function LoadError({ error }: { error: Error }) {
     >
       <PanelHeader title="The network could not be loaded" className="px-0" />
       {fromStore ? (
-        <Hint>{error.message} The app reads the Lineage store.</Hint>
+        <Hint>{error.message}</Hint>
       ) : (
         <Hint>
           {error.message} The app reads <code>{fixtureUrlOf(networkKey)}</code>.

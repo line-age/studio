@@ -240,13 +240,13 @@ export const YourEdit: Story = {
 
 /** Found by cite: proposed, a person decides; in doubt says why (board A 3). */
 export const FoundByCite: Story = {
-  name: "Found by cite",
+  name: "Found by the Agent",
   render: (args) => (
     <DecisionCard by="agent" label="Owner: Example Pipe Line Co.">
       <DecisionCardHead
         by="agent"
         title="Owner: Example Pipe Line Co."
-        who="Found by cite, not saved. Propose sends it to be decided."
+        who="Found by the Agent, not saved. Propose sends it to be decided."
         aside={
           <DecisionCardLink href="https://example.org/gazette/32/3/41">
             Open page

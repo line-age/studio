@@ -20,7 +20,7 @@ export function SearchField({
   placeholder?: string
 }) {
   return (
-    <div className="flex h-control-xs w-50 items-center gap-1.5 rounded-lg bg-input pr-1.75 pl-2 focus-within:ring-3 focus-within:ring-ring/50">
+    <div className="flex h-control-xs w-50 min-w-0 items-center gap-1.5 rounded-lg bg-input pr-1.75 pl-2 focus-within:ring-3 focus-within:ring-ring/50">
       <Icon name="search" className="size-3.5 text-foreground" />
       <input
         // Opened by a press of its own button: the cursor goes in at once.

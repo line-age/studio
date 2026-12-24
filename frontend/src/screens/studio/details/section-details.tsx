@@ -8,9 +8,10 @@ import {
   geometryBounds,
   lengthKm,
   pipelineLabel,
+  sectionLabel,
 } from "@/data/derive"
 import { useSectionDetail } from "@/data/detail-store"
-import { citedCount, featureIdentity, valueWords } from "@/data/evidence"
+import { citedCount, valueWords } from "@/data/evidence"
 import { entriesOf } from "@/data/facts"
 import { dataSource } from "@/data/load-network"
 import type { ClaimValue, Section } from "@/data/schema"
@@ -37,6 +38,7 @@ import { useFindSource } from "./find-source"
 import { PipelineFactRow } from "./pipeline-fact-row"
 import { usePlace } from "./pipeline-pick"
 import { GroupHead } from "./group-head"
+import { SectionKind } from "./section-kind"
 import { PanelName } from "./panel-name"
 import { ProposalDecide } from "./proposal-decide"
 
@@ -91,8 +93,7 @@ export function SectionDetails({ section }: { section: Section }) {
     "First seen",
     "Last seen",
   ]
-  // No name: "Unnamed natural gas section"; its code is on the line under.
-  const name = featureIdentity(section, w)
+  const name = sectionLabel(section)
   const toggle = (attribute: string) => {
     setEditing(null)
     if (openAttribute === attribute) closeCitation()
@@ -230,7 +231,7 @@ export function SectionDetails({ section }: { section: Section }) {
     <>
       <PanelName
         name={name}
-        kind={`Section · ${section.code}`}
+        kind={<SectionKind section={section} />}
         actions={
           <IconButton
             label="Zoom to"

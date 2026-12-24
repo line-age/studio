@@ -10,6 +10,7 @@ import {
   formatCount,
   lengthKm,
   unionBounds,
+  yearsWords,
   geometryBounds,
   type ListedSection,
 } from "@/data/derive"
@@ -38,7 +39,7 @@ export const sectionsWords = (n: number) =>
 
 /**
  * What a set of sections comes to, as rows (R14, R15): how many, how long,
- * the first year a map shows one, and per fact how many have it Unknown.
+ * the years maps first show them, and per fact how many have it Unknown.
  * Every number is worked out from the sections; none is a claim.
  */
 export function SectionsSummary({
@@ -87,10 +88,7 @@ export function SectionsSummary({
           value={formatLength(km, unit)}
           meta="worked out"
         />
-        <AttributeRow
-          label="First seen"
-          value={years.length > 0 ? String(Math.min(...years)) : null}
-        />
+        <AttributeRow label="First seen" value={yearsWords(years)} />
       </GroupHead>
       {unknown.length > 0 && (
         <GroupHead title="Unknown">

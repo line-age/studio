@@ -6,6 +6,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { isQuietlyFocused } from "@/lib/quiet-focus"
 
 /**
  * An icon-only button, always named by a tooltip (Figma IconButton, `3:74`).
@@ -27,7 +28,16 @@ export function IconButton({
   on?: boolean
 }) {
   return (
-    <Tooltip>
+    <Tooltip
+      onOpenChange={(open, details) => {
+        if (
+          open &&
+          details.reason === "trigger-focus" &&
+          isQuietlyFocused(details.trigger)
+        )
+          details.cancel()
+      }}
+    >
       <TooltipTrigger
         render={
           <Button

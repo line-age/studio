@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { Comparison } from "@/data/derive"
 
-import { COMPARISON_WORDS } from "./filter-facts"
+import { comparisonWords } from "./filter-facts"
 
 /**
  * How a row compares (Figma ComparisonMenu, `13:1144`): the fact's own
@@ -22,6 +22,7 @@ export function ComparisonMenu({
   trigger,
   groups,
   chosen,
+  none,
   onPick,
 }: {
   /** What opens it: the row's comparison. */
@@ -29,6 +30,8 @@ export function ComparisonMenu({
   /** The comparisons offered, in their groups. */
   groups: readonly { group: string; comparisons: readonly Comparison[] }[]
   chosen: Comparison
+  /** What no value of the fact says, where that is not Unknown. */
+  none?: string
   onPick: (comparison: Comparison) => void
 }) {
   return (
@@ -44,7 +47,7 @@ export function ComparisonMenu({
             <DropdownMenuLabel>{g.group}</DropdownMenuLabel>
             {g.comparisons.map((c) => (
               <DropdownMenuItem key={c} onClick={() => onPick(c)}>
-                {COMPARISON_WORDS[c]}
+                {comparisonWords(c, { none })}
                 {c === chosen && (
                   <Icon name="check" className="ml-auto text-primary" />
                 )}
