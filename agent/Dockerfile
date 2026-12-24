@@ -18,6 +18,7 @@ RUN chown agent:agent /app
 USER agent
 
 COPY --chown=agent:agent pyproject.toml uv.lock ./
+COPY --chown=agent:agent packages ./packages
 # Without the dev group: the checks and the eval tools are not part of the service.
 RUN uv sync --frozen --no-dev --no-install-project
 
