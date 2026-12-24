@@ -138,6 +138,11 @@ NAMED: dict[str, object] = {
     "none": None,
     "true": True,
     "numbers": [0, -1, 2**53 + 1, 2**63 - 1, -(2**63), 2**64 - 1],
+    "integers just inside": {"a": [-(2**63), 2**64 - 1]},
+    "integer too large": {"a": [2**64]},
+    "integer too small": {"a": {"b": -(2**63) - 1}},
+    "integer subclass too large": Count(2**70),
+    "long digits in text": "123456789012345678901234567890",
     "floats": [0.1, -0.0, 1.0, 1e15, 1e16, 1e22, 1e-5, 1e-7, 5e-324, 1.7976931348623157e308],
     "not a number": [float("nan"), float("inf"), float("-inf")],
     "text": 'é漢😀 "quoted" \\ / < \u2028 \x00 \x1f \x7f \t \n \r \b \f',
@@ -178,6 +183,7 @@ NAMED: dict[str, object] = {
     "key none": {None: 1},
     "key bool": {True: 1, False: 2},
     "key int": {5: 1, -6: 2},
+    "key int too large": {2**64: 1},
     "key int subclass": {Count(7): 1},
     "key float": {1.5: 1, 2.0: 2, float("inf"): 3},
     "key date": {datetime.date(2026, 1, 2): 1},
@@ -195,6 +201,11 @@ TEXTS: dict[str, bytes] = {
     "spaces": b" \n\t1\r ",
     "floats": b"[1.0, -0.0, 1e5, 1E-7, 0.1, 123456789.123456789]",
     "integers": b"[0, -0, 9223372036854775807, -9223372036854775808, 18446744073709551615]",
+    "integers over 64 bits": b'{"a": [18446744073709551616, -9223372036854775809], "b": 1}',
+    "integer of 300 digits": b"1" * 300,
+    "integer larger than any float": b"1" * 400,
+    "integer of 5000 digits": b"1" * 5000,
+    "long digits in text": b'["123456789012345678901234567890", 1, 1.5, null]',
     "escapes": rb'"\u00e9\ud83d\ude00\n\"\\\/"',
     "empty text": b"",
     "nan": b"NaN",
@@ -266,12 +277,21 @@ def generated(count: int) -> list[tuple[tuple[str, ...], object]]:
     return [(chance.choice(OPTION_SETS), value()) for _ in range(count)]
 
 
-def written(library: ModuleType, value: object, options: tuple[str, ...]) -> str:
+def _gives_none(value: object) -> None:
+    return None
+
+
+def written(
+    library: ModuleType,
+    value: object,
+    options: tuple[str, ...],
+    default: Callable[[object], object] | None,
+) -> str:
     option = 0
     for name in options:
         option |= getattr(library, name)
     try:
-        return library.dumps(value, default=default_for(library), option=option).decode()
+        return library.dumps(value, default=default, option=option).decode()
     except TypeError:
         return "refused"
 
@@ -284,14 +304,23 @@ def read(library: ModuleType, text: bytes) -> str:
 
 
 def outputs(library: ModuleType) -> dict[str, dict[str, str]]:
+    default = default_for(library)
     return {
         "write": {
-            f"{name} / {'+'.join(options) or 'no options'}": written(library, value, options)
+            f"{name} / {'+'.join(options) or 'no options'}": written(
+                library, value, options, default
+            )
             for name, value in NAMED.items()
             for options in OPTION_SETS
         },
+        "without default": {
+            name: written(library, value, SERVER, None) for name, value in NAMED.items()
+        },
+        "default gives none": {
+            name: written(library, value, SERVER, _gives_none) for name, value in NAMED.items()
+        },
         "generated": {
-            f"{n} / {'+'.join(options) or 'no options'}": written(library, value, options)
+            f"{n} / {'+'.join(options) or 'no options'}": written(library, value, options, default)
             for n, (options, value) in enumerate(generated(400))
         },
         "read": {name: read(library, text) for name, text in TEXTS.items()},

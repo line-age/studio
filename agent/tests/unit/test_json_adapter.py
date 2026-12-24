@@ -9,6 +9,7 @@ from pathlib import Path
 
 import meteorjson
 import pytest
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
 from tests.unit import json_cases
 
@@ -26,7 +27,7 @@ def test_the_module_is_ours() -> None:
     assert meteorjson.__version__ == "3.13.0+studio.1"
 
 
-@pytest.mark.parametrize("kind", ["write", "generated"])
+@pytest.mark.parametrize("kind", ["write", "without default", "default gives none", "generated"])
 def test_writes_what_the_real_one_writes(kind: str) -> None:
     ours = {name: _same_number_sign(text) for name, text in OURS[kind].items()}
     real = {name: _same_number_sign(text) for name, text in RECORDED[kind].items()}
@@ -46,11 +47,11 @@ def test_a_secret_is_masked_where_subclasses_go_to_default() -> None:
     assert masked == b'{"key":"***"}'
 
 
-@pytest.mark.parametrize("number", [2**64, 2**70, -(2**70)])
-def test_a_large_integer_stays_exact(number: int) -> None:
-    written = meteorjson.dumps({"n": number})
-    assert written == b'{"n":%d}' % number
-    assert meteorjson.loads(written) == {"n": number}
+def test_a_request_with_a_large_integer_is_stored_in_langgraphs_own_format() -> None:
+    value = meteorjson.loads(b'{"n": 1180591620717411303424}')
+    kind, stored = JsonPlusSerializer(pickle_fallback=True).dumps_typed(value)
+    assert kind == "msgpack"
+    assert JsonPlusSerializer().loads_typed((kind, stored)) == {"n": 2.0**70}
 
 
 def test_an_option_it_does_not_have_is_refused_by_name() -> None:

@@ -35,6 +35,10 @@ dev = [
     "tqdm>=4.70.1",
 ]
 
+# From 0.19 langgraph-api does not read the threads saved before (AGENTS.md, "JSON").
+[tool.uv]
+constraint-dependencies = ["langgraph-api>=0.18.9,<0.19"]
+
 # LangGraph and LangSmith import `meteorjson` by name. This is our own small one, on
 # msgspec (AGENTS.md, "JSON"), and it takes the place of the one on PyPI.
 [tool.uv.sources]
