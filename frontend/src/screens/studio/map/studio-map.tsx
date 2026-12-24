@@ -19,6 +19,7 @@ import { useCriteria, useStudioData } from "../studio-data"
 import { agentBarShown, useCamera, useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
 import { holdsAddKey, mapClick } from "./click-selection"
+import { keepInView } from "./keep-in-view"
 import { linesInLoop, type Point } from "./lasso"
 import { MapAttribution } from "./map-attribution"
 import { MAP_GAP, MAP_SURFACE } from "./map-control"
@@ -38,6 +39,7 @@ import { useChatColouring } from "../use-chat-colouring"
 import { usePipelineStyles } from "./pipeline-style"
 import { LINE_WIDTH } from "./map-line"
 import { MAP_STYLE } from "./map-style"
+import { nearestLine } from "./nearest-line"
 import { MapTile } from "./map-tile"
 import { PlaceSearch } from "./place-search"
 import type { Place } from "./places"
@@ -64,8 +66,50 @@ const DASHED = [3, 3]
 const DOTTED = [0.1, 2.5]
 /** The halo under a line pointed at: pale (MapLine "Pointed at"). */
 const HALO_OPACITY = 0.25
+const FAR_ZOOM = 4
+const FAR_SCALE = 0.5
+const FULL_WIDTH_ZOOM = 7
 
 type Feature = SectionFeature
+
+type LineGeometry =
+  | { type: "LineString"; coordinates: number[][] }
+  | { type: "MultiLineString"; coordinates: number[][][] }
+
+const screenPaths = (
+  geometry: LineGeometry,
+  project: (position: [number, number]) => { x: number; y: number }
+): Point[][] =>
+  (geometry.type === "LineString"
+    ? [geometry.coordinates]
+    : geometry.coordinates
+  ).map((path) =>
+    path.map((position): Point => {
+      const at = project([position[0], position[1]])
+      return [at.x, at.y]
+    })
+  )
+
+function sectionUnder(event: MapMouseEvent): string | null {
+  const found = (event.features ?? []).flatMap(({ geometry, properties }) =>
+    properties?.id ? [{ geometry, id: String(properties.id), properties }] : []
+  )
+  if (new Set(found.map((f) => f.id)).size < 2) return found.at(0)?.id ?? null
+  return nearestLine(
+    [event.point.x, event.point.y],
+    found.flatMap(({ geometry, id, properties }) =>
+      geometry.type === "LineString" || geometry.type === "MultiLineString"
+        ? [
+            {
+              id,
+              faint: properties.faint === true,
+              paths: screenPaths(geometry, (at) => event.target.project(at)),
+            },
+          ]
+        : []
+    )
+  )
+}
 
 const collection = (features: Feature[]) => ({
   type: "FeatureCollection" as const,
@@ -88,9 +132,9 @@ export function StudioMap({ token }: { token: string }) {
   const { network, everySection, shows } = useStudioData()
   const mapRef = useRef<MapRef>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
-  /** The section whose row the pointer is on, in the right panel. */
-  const pointedId = useStudio((s) => s.pointedSectionId)
-  // Sections a button in the chat would select, lit before it is pressed.
+  const [dragging, setDragging] = useState(false)
+  const [mouseFocus, setMouseFocus] = useState(false)
+  // Sections a row or a button elsewhere is about, lit while the pointer is on it.
   const pointedIds = useStudio((s) => s.pointedIds)
   const [failed, setFailed] = useState(false)
 
@@ -180,6 +224,11 @@ export function StudioMap({ token }: { token: string }) {
     follow: boolean
     at: number
   } | null>(null)
+  const lastClick = useRef<{
+    place: [number, number]
+    point: Point
+    at: number
+  } | null>(null)
   const colors = useMemo(() => readMapColors(), [])
 
   // The side panels slide open and shut, so the map's box changes size on
@@ -198,7 +247,20 @@ export function StudioMap({ token }: { token: string }) {
       // its old, wider box and would leave part of the selection outside.
       // While the panel slides, fit again to the box as it is now.
       const last = lastFit.current
-      if (last && performance.now() - last.at < REFIT_WINDOW) {
+      const click = lastClick.current
+      if (click && performance.now() - click.at < REFIT_WINDOW) {
+        const now = map.project(click.place)
+        map.panBy(
+          [
+            ...keepInView([now.x, now.y], click.point, {
+              width: box.clientWidth,
+              height: box.clientHeight,
+            }),
+          ],
+          { duration: 0 },
+          { quiet: true }
+        )
+      } else if (last && performance.now() - last.at < REFIT_WINDOW) {
         const [west, south, east, north] = last.bounds
         map.fitBounds(
           [
@@ -355,6 +417,7 @@ export function StudioMap({ token }: { token: string }) {
   // A selection made in a list asks the map to show it.
   useEffect(() => {
     if (!fit) return
+    lastClick.current = null
     lastFit.current = {
       bounds: fit.bounds,
       follow: fit.follow,
@@ -410,15 +473,7 @@ export function StudioMap({ token }: { token: string }) {
       points,
       strong.map((feature) => ({
         id: feature.properties.id,
-        paths: (feature.geometry.type === "LineString"
-          ? [feature.geometry.coordinates]
-          : feature.geometry.coordinates
-        ).map((path) =>
-          path.map((position): Point => {
-            const at = map.project([position[0], position[1]])
-            return [at.x, at.y]
-          })
-        ),
+        paths: screenPaths(feature.geometry, (at) => map.project(at)),
       }))
     )
     // Nothing caught changes nothing; the Lasso stays in hand to try again.
@@ -470,6 +525,7 @@ export function StudioMap({ token }: { token: string }) {
   }, [barShown, dismissAgentBar, setTool, measuring, measureOn, searching])
 
   const onMouseDown = (event: MapMouseEvent) => {
+    lastClick.current = null
     const { button, ctrlKey } = event.originalEvent
     if (tool !== "lasso" || button !== 0 || ctrlKey) return
     event.preventDefault()
@@ -478,8 +534,7 @@ export function StudioMap({ token }: { token: string }) {
   }
 
   const onClick = (event: MapMouseEvent) => {
-    const properties = event.features?.[0]?.properties
-    const id = properties?.id ? String(properties.id) : null
+    const id = sectionUnder(event)
     if (measuring) {
       setMeasure(addPoint(measure, [event.lngLat.lng, event.lngLat.lat]))
       return
@@ -513,6 +568,11 @@ export function StudioMap({ token }: { token: string }) {
       select([])
       return
     }
+    lastClick.current = {
+      place: [event.lngLat.lng, event.lngLat.lat],
+      point: [event.point.x, event.point.y],
+      at: performance.now(),
+    }
     if (action === "select-one") {
       selectSection(id)
       setRightTab("details")
@@ -544,15 +604,36 @@ export function StudioMap({ token }: { token: string }) {
       }
       return
     }
-    const id = event.features?.[0]?.properties?.id
-    setHoveredId(id ? String(id) : null)
+    setHoveredId(sectionUnder(event))
   }
 
-  const lineWidth: ExpressionSpecification = [
+  const clickPicks =
+    !dragging && !measuring && (agentPicking || tool !== "lasso")
+  const litId = clickPicks ? hoveredId : null
+  const pointedLines = useMemo(() => {
+    const ids = new Set([...(pointedIds ?? []), ...pickedIds])
+    if (litId) ids.add(litId)
+    return collection(
+      ids.size === 0
+        ? []
+        : lines.features.filter((f) => ids.has(f.properties.id))
+    )
+  }, [lines, pointedIds, pickedIds, litId])
+
+  const widthAt = (scale: number): ExpressionSpecification => [
     "case",
     ["get", "placed"],
-    LINE_WIDTH.placed,
-    LINE_WIDTH.unplaced,
+    LINE_WIDTH.placed * scale,
+    LINE_WIDTH.unplaced * scale,
+  ]
+  const lineWidth: ExpressionSpecification = [
+    "interpolate",
+    ["linear"],
+    ["zoom"],
+    FAR_ZOOM,
+    widthAt(FAR_SCALE),
+    FULL_WIDTH_ZOOM,
+    widthAt(1),
   ]
 
   if (failed) {
@@ -562,7 +643,14 @@ export function StudioMap({ token }: { token: string }) {
   return (
     <div ref={boxRef} className="@container/map absolute inset-0">
       {/* No right-click menu: a section's changes are in Details. */}
-      <div className="absolute inset-0">
+      <div
+        className={cn(
+          "absolute inset-0",
+          mouseFocus && "[&_.mapboxgl-canvas]:outline-none"
+        )}
+        onPointerDown={() => setMouseFocus(true)}
+        onBlur={() => setMouseFocus(false)}
+      >
         <MapGL
           ref={mapRef}
           mapboxAccessToken={token}
@@ -572,9 +660,11 @@ export function StudioMap({ token }: { token: string }) {
           cursor={
             tool === "lasso" || measuring
               ? "crosshair"
-              : hoveredId
-                ? "pointer"
-                : "grab"
+              : dragging
+                ? "grabbing"
+                : litId
+                  ? "pointer"
+                  : "grab"
           }
           // While measuring, a double click ends the line, not a zoom.
           doubleClickZoom={!measuring}
@@ -584,6 +674,8 @@ export function StudioMap({ token }: { token: string }) {
           dragPan={tool !== "lasso"}
           boxZoom={false}
           onMouseDown={onMouseDown}
+          onDragStart={() => setDragging(true)}
+          onDragEnd={() => setDragging(false)}
           logoPosition="bottom-left"
           attributionControl={false}
           // The map never turns or tilts: there is no north to reset.
@@ -614,25 +706,12 @@ export function StudioMap({ token }: { token: string }) {
           }}
           style={{ width: "100%", height: "100%" }}
         >
-          <Source id="sections" type="geojson" data={lines}>
-            {/* A line pointed at, here or in a panel, or picked for the
-                question: a wide pale halo. */}
+          {/* A line pointed at, here or in a panel, or picked for the
+              question: a wide pale halo, under every line. */}
+          <Source id="pointed" type="geojson" data={pointedLines}>
             <Layer
               id="sections-pointed"
               type="line"
-              filter={[
-                "in",
-                ["get", "id"],
-                [
-                  "literal",
-                  [
-                    ...(pointedIds ?? []),
-                    ...pickedIds,
-                    pointedId ?? "",
-                    hoveredId ?? "",
-                  ],
-                ],
-              ]}
               layout={{ "line-cap": "round", "line-join": "round" }}
               paint={{
                 "line-color": colors.selected,
@@ -640,6 +719,9 @@ export function StudioMap({ token }: { token: string }) {
                 "line-opacity": HALO_OPACITY,
               }}
             />
+          </Source>
+
+          <Source id="sections" type="geojson" data={lines}>
             <Layer
               id="sections-faint"
               type="line"

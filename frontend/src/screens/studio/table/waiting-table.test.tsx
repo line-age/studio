@@ -61,6 +61,17 @@ describe("the table of claims waiting for review", { timeout: 30_000 }, () => {
     expect(table.queryByRole("button", { name: /^Accept/ })).toBeNull()
   })
 
+  it("lights the section's line on the map while the pointer is on its claim", async () => {
+    const { user, table } = await openWaiting()
+    const row = within(
+      table.getByRole("table", { name: "Claims waiting for review" })
+    ).getAllByRole("row")[1]
+    await user.hover(row)
+    expect(useStudio.getState().pointedIds).toEqual(["s-2"])
+    await user.unhover(row)
+    expect(useStudio.getState().pointedIds).toBeNull()
+  })
+
   it("opens the section's Details at the fact, and a claim decided there leaves the table", async () => {
     const { user, table } = await openWaiting()
     await user.click(table.getByRole("button", { name: /^Read Diameter of / }))

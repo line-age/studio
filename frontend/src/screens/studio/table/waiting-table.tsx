@@ -44,6 +44,7 @@ export function WaitingTable({ onClose }: { onClose: () => void }) {
   const entries = useDetails((s) => s.entries)
   const openCitation = useStudio((s) => s.openCitation)
   const takeOff = useStudio((s) => s.takeOff)
+  const pointAtMany = useStudio((s) => s.pointAtMany)
   const sections = useMemo(
     () =>
       shown.flatMap((s): Section[] => {
@@ -113,7 +114,11 @@ export function WaitingTable({ onClose }: { onClose: () => void }) {
           </tr>
         ) : (
           rows.map((row, i) => (
-            <tr key={row.key}>
+            <tr
+              key={row.key}
+              onPointerEnter={() => pointAtMany([row.sectionId])}
+              onPointerLeave={() => pointAtMany(null)}
+            >
               <Cell kind="index" value={String(i + 1)} />
               <Cell
                 kind="name"

@@ -240,13 +240,9 @@ export interface StudioState {
    */
   agentBarDismissed: ReadonlySet<string> | null
   /**
-   * The section whose row the pointer is on, so the map can mark its line.
-   * Looking only: never the selection, never in the link.
-   */
-  pointedSectionId: string | null
-  /**
-   * Sections a button in the chat would select, while the pointer is on it:
-   * the map lights them before anything is selected. Looking only.
+   * Sections the row or button under the pointer is about (a table row, the
+   * left list, the chat): the map lights them. Looking only: never the
+   * selection, never in the link.
    */
   pointedIds: readonly string[] | null
   /** The filters are open in place of the list, in the list's panel. */
@@ -633,7 +629,6 @@ export const useStudio = create<StudioState>((set) => ({
   selectedPipelineId: null,
   selection: new Set(),
   agentBarDismissed: null,
-  pointedSectionId: null,
   pointedIds: null,
   filtersOpen: false,
   chatView: null,

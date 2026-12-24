@@ -224,6 +224,8 @@ export function SectionRow({
       aria-selected={selected}
       aria-rowindex={rowIndex}
       onFocus={onFocus}
+      onPointerEnter={() => useStudio.getState().pointAtMany([section.id])}
+      onPointerLeave={() => useStudio.getState().pointAtMany(null)}
       className={cn(
         "group/row",
         selected ? "bg-primary-subtle" : "hover:bg-hover"
