@@ -4,9 +4,10 @@ the tools returned in what it says. On the invented world."""
 import pytest
 
 from evals.world import FakeStore, load_world
+from src.answer import prose
 from src.answer.binding import misplaced
 from src.answer.grounding import problems_of, reads_from
-from src.answer.render import BY_HAND, render, short_id
+from src.answer.render import BY_HAND, Read, render, short_id, value_words
 from src.answer.schemas import Draft
 from src.answer.unknowns import held_but_said_unknown
 from tests.support import bound_tools
@@ -257,6 +258,32 @@ def test_a_word_that_counts_the_steps_of_an_answer_is_not_a_name(world, opening)
         world, f"First, it is drawn as a line. {opening}, it is part of a pipeline.", "s02"
     )
     assert not [p for p in problems if f"'{opening}'" in p]
+
+
+def test_a_check_reads_each_claims_words_a_fixed_number_of_times(monkeypatch):
+    def reads(sections):
+        read = Read()
+        for n in range(sections):
+            claim = {
+                "id": f"c{n}",
+                "attribute_key": "owner",
+                "status": "accepted",
+                "value_text": "Example Gas Co.",
+                "citations": [],
+            }
+            read.feature({"id": f"f{n}", "kind": "section", "label": None, "claims": [claim]})
+        count = 0
+
+        def counted(claim):
+            nonlocal count
+            count += 1
+            return value_words(claim)
+
+        monkeypatch.setattr(prose, "value_words", counted)
+        prose.problems("Example Gas Co. owns them.", read)
+        return count
+
+    assert reads(40) == 2 * reads(20)
 
 
 def test_very_opening_a_sentence_is_not_a_name(world):

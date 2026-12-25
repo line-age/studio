@@ -358,14 +358,10 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
     if re.search(r"\b(km|miles)\b", text) and "drawn" not in text.lower():
         found.append(f'{where}: a length is "as drawn": it is measured on the map')
     # A value only proposed, or turned down, is said as that.
-    for claim in claims_said(text, read):
-        value = value_words(claim).rstrip(".")
-        settled = any(
-            c["status"] == "accepted"
-            and c["attribute_key"] == claim["attribute_key"]
-            and value_words(c).rstrip(".") == value
-            for c in claims_said(text, read)
-        )
+    stated = [(claim, value_words(claim).rstrip(".")) for claim in claims_said(text, read)]
+    accepted = {(c["attribute_key"], value) for c, value in stated if c["status"] == "accepted"}
+    for claim, value in stated:
+        settled = (claim["attribute_key"], value) in accepted
         if claim["status"] == "candidate" and not settled and "propos" not in text.lower():
             found.append(f"{where}: {value} is only proposed, and must be said as proposed")
         if claim["status"] == "rejected" and not settled and "reject" not in text.lower():
