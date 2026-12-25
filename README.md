@@ -14,7 +14,7 @@ Traced pipeline sections on a map, with the claims recorded about each one and t
 
 [What it is for](#what-studio-is-for) · [The Agent and Cite](#the-agent-and-cite) · [Run it](#run-it) · [Develop](#develop) · [Not there yet](#not-there-yet)
 
-<img src="docs/screenshots/demo.gif" alt="A walk through Studio on the invented sample: the whole traced network on the map, a search, one pipeline selected with its sections on the right, a section's cited claims with its hover card, the sources behind its diameter, the right-click menu for changing sections and asking the Agent, the window that edits a section, and the Agent's chat, which changes nothing until a person approves" width="100%">
+<img src=".github/readme/demo.gif" alt="A walk through Studio on the invented sample: the whole traced network on the map, one pipeline chosen in the left list, its sections in the table, one section's claims in Details, its History, and the Agent's chat, which changes nothing until a person approves" width="100%">
 
 <sub>On the invented sample network. Nothing in it is a real pipeline, company or source.</sub>
 
@@ -31,16 +31,17 @@ Traced lines say nothing about who owned a pipeline, how wide it was or when it 
 built. Studio is where a person adds those facts, each with the source that says so, or
 leaves them Unknown. Machines propose; a person decides.
 
-| Step        | What you do                                                | Where                                    |
-| ----------- | ---------------------------------------------------------- | ---------------------------------------- |
-| **Preview** | See the network, what is cited and what is Unknown         | Map, list, filters, a card on hover      |
-| **Ask**     | Ask the Agent what is saved about a section or the network | Agent chat, right-click and Ask          |
-| **Cite**    | Open the sources behind any claim                          | Claim rows, the sources pop-up           |
-| **Edit**    | Make and edit pipelines, type a section's values           | Right-click menu, each in its own window |
-| **Approve** | Approve a change or a search the Agent prepared as a card  | Agent chat                               |
-| **Propose** | Save what a search of our sources found, as a proposal     | The finding's card in the chat           |
+| Step        | What you do                                                    | Where                                  |
+| ----------- | -------------------------------------------------------------- | -------------------------------------- |
+| **Preview** | See the network, what is cited and what is Unknown             | Left list, map, table and its filters  |
+| **Ask**     | Ask the Agent what is saved about a section or the network     | The Agent; Ask, with sections selected |
+| **Cite**    | Open the sources behind any claim, and what changed when       | Details and History, on the right      |
+| **Edit**    | Type a section's values, put it in a pipeline                  | A table cell, a row in Details         |
+| **Approve** | Approve a change or a search the Agent prepared                | The Agent                              |
+| **Propose** | Save what a search of our sources found, as a proposal         | The finding, in the Agent              |
+| **Decide**  | Accept or reject a proposed claim, where its evidence is read  | Details                                |
 
-The Help button in the top bar runs a tour of the screen and has a page on each area.
+Help, in the top bar, runs a tour of the screen and explains each area and word.
 
 ```mermaid
 flowchart LR
@@ -120,7 +121,7 @@ stateDiagram-v2
     Unknown --> Candidate: a tool proposes it
     Candidate --> Cited: a person accepts
     Candidate --> Unknown: a person rejects
-    Unknown --> EnteredByHand: you type it in Edit
+    Unknown --> EnteredByHand: you type it
     EnteredByHand: Entered by hand
 ```
 
@@ -135,10 +136,17 @@ cp .env.example .env.local   # VITE_MAPBOX_TOKEN
 pnpm dev
 ```
 
-On a local store: start [store](https://github.com/line-age/store) with the fake GitHub
-in [`dev/fake-github`](dev/fake-github), add `VITE_DATA_SOURCE=store` and
-`VITE_AUTH=local` to `.env.local`, then `pnpm dev`. You are "Local developer", who reads
-and decides.
+On a local store (needs Docker): start [store](https://github.com/line-age/store) with
+`docker compose up -d --build` in its clone, then from this repo:
+
+```sh
+frontend/scripts/local-token.sh   # makes a token in that store, saved in frontend/.env.local
+cd frontend && VITE_DATA_SOURCE=store VITE_AUTH=local pnpm dev
+```
+
+There is no sign-in: you are "Local developer", a person in that store, who reads and
+decides. The token stays between the dev server and store; the browser never gets it.
+Run the script again after deleting store's database.
 
 Signing in with GitHub: the [backend](backend) stands in front of Studio, signs a person in and
 adds their token to every request to store; store decides who may sign in. To try it on
@@ -149,12 +157,15 @@ With the Agent (store's data only):
 
 ```sh
 cd agent
-cp .env.example .env   # ANTHROPIC_API_KEY, STORE_URL, STORE_CITE_TOKEN; the search needs only the key
+cp .env.example .env   # ANTHROPIC_API_KEY, STORE_URL, STORE_TOKEN, STORE_CITE_TOKEN
 uv sync && uv run python serve.py   # port 47190
 ```
 
+`STORE_TOKEN` can be the one `frontend/scripts/local-token.sh` made. The search alone needs only the key.
+
 In Docker: `docker compose --env-file frontend/.env.local up --build`, then
-<http://localhost:8080>. Add `-f compose.yaml -f compose.store.yaml` for store.
+<http://localhost:8080>. For a local store, run
+`frontend/scripts/local-token.sh` first and add `-f compose.yaml -f compose.store.yaml`.
 
 Images for a deployment are published from `main`: `ghcr.io/line-age/studio-frontend`,
 `studio-backend` and `studio-agent`. The frontend's Mapbox token and network are set when
@@ -179,11 +190,11 @@ The design lives in Figma and the code follows it. Rules for people and coding a
 
 ## Not there yet
 
-- Deciding what tools proposed (pipelines, ends, candidate claims): the Agent's inbox is
-  built and switched off for now. Deciding a proposed cut is not built.
+- Deciding a proposed pipeline, end or cut: the Agent's inbox is built and switched off
+  for now, and deciding a cut is not built. A proposed claim is decided in Details.
 - Typing a date on store's data; a source for a value typed by hand (it reads "Entered
   by hand").
-- The list as a table: built and switched off for now.
+- Comments on the map.
 - The Agent on the sample, and in the Docker image.
 - Saving changes on the sample (memory only).
 

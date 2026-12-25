@@ -7,15 +7,27 @@ import { playwright } from "@vitest/browser-playwright"
 import { defineConfig } from "vitest/config"
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
-  // STORE_URL is read here, on the server side. Store refuses a request with no
-  // token. VITE_AUTH=local sends a fixed one, which a local store pointed at the
-  // fake GitHub (dev/fake-github) takes as the person "Local developer". The
-  // same switch tells the app to ask store who this is instead of the gate.
+export default defineConfig(({ command, mode }) => {
+  // STORE_URL and STORE_TOKEN are read here, on the server side. Store refuses a
+  // request with no token. VITE_AUTH=local sends STORE_TOKEN, which
+  // frontend/scripts/local-token.sh makes for the person "Local developer". The same switch
+  // tells the app to ask store who this is instead of the gate.
   const env = loadEnv(mode, import.meta.dirname, "")
+  const local = env.VITE_AUTH === "local" && !env.GATE_URL
+  if (
+    local &&
+    !env.STORE_TOKEN &&
+    env.VITE_DATA_SOURCE === "store" &&
+    command === "serve" &&
+    mode === "development"
+  ) {
+    throw new Error(
+      "No STORE_TOKEN in frontend/.env.local. Start store, then run frontend/scripts/local-token.sh."
+    )
+  }
   const localToken =
-    env.VITE_AUTH === "local"
-      ? { Authorization: "Bearer local-dev" }
+    local && env.STORE_TOKEN
+      ? { Authorization: `Bearer ${env.STORE_TOKEN}` }
       : undefined
   // With GATE_URL, sign-in, store and the Agent all go through the gate, which
   // adds the signed-in person's token (plan 2026-11-21-003). It keeps the

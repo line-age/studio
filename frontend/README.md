@@ -36,8 +36,9 @@ Set `VITE_STORE_BBOX=minx,miny,maxx,maxy` as well to load only the sections that
 Set `VITE_DATA_SOURCE=store` in `.env.local` and the app reads and writes a local
 Lineage store through its own `/store` path. Store refuses a request with no token, and
 nothing in the browser holds one. With `VITE_AUTH=local` the dev server (and the local
-image's nginx, `nginx.local.conf.template`) adds a fixed token that a store started with
-the fake GitHub (`../dev/fake-github`) takes as "Local developer". With `GATE_URL` set,
+image's nginx, `nginx.local.conf.template`) adds `STORE_TOKEN`, a token of the local
+store's own for "Local developer"; `scripts/local-token.sh` makes it and saves it in
+`.env.local`. With `GATE_URL` set,
 sign-in, `/store` and `/agent` all go through the backend (`../backend`) in place of that: a
 person signs in with GitHub and must be in the team. The backend checks that a write comes
 from its own address, so with `pnpm dev` it needs a GitHub OAuth App whose callback is
