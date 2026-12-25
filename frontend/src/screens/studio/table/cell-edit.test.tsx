@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -202,5 +202,6 @@ describe("editing a cell", { timeout: 30_000 }, () => {
         name: "North line, change the pipeline",
       })
     ).toBeVisible()
+    await waitFor(() => expect(toast).not.toBeInTheDocument())
   })
 })
