@@ -41,11 +41,13 @@ public sealed class ProxyTests : StudioTest
     }
 
     [Test]
-    public async Task An_encoded_slash_in_a_path_reaches_store_still_encoded()
+    [Arguments("/store/sections/a%2Fb")]
+    [Arguments("/STORE/sections/a%2Fb")]
+    public async Task An_encoded_slash_in_a_path_reaches_store_still_encoded(string path)
     {
         await Browser.SignIn();
 
-        await Browser.Get("/store/sections/a%2Fb");
+        await Browser.Get(path);
 
         await Assert.That(Store.Server.To("/sections").Single().Target).IsEqualTo("/sections/a%2Fb");
     }
