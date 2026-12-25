@@ -258,7 +258,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   at its own `/store` path, and nothing in the browser holds a token: on store's data a
   person signs in with GitHub through the gate (plan `2026-11-21-003`), which adds their
   token on the way. Locally (`VITE_AUTH=local`) the dev server and nginx send `STORE_TOKEN`, which
-  `dev/local-token.sh` makes for "Local developer", who reads and decides. Only that
+  `frontend/scripts/local-token.sh` makes for "Local developer", who reads and decides. Only that
   build's image gets the nginx config that adds it (`nginx.local.conf.template`); any other
   image serves the files alone and leaves `/store` and `/agent` to the gate. No token,
   and no name starting with `VITE_` that holds one, ever goes in the code or the bundle.

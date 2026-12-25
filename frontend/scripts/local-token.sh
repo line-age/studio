@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Gives Studio a token for the store running on this machine, as "Local developer".
 #
-#   dev/local-token.sh [env file]     default: frontend/.env.local
+#   frontend/scripts/local-token.sh [env file]     default: frontend/.env.local
 #
 # Saves it as STORE_TOKEN and never prints it. A token that still works is kept. Needs
 # Docker, store started with its own Compose file, and curl. STORE_URL is store's address
 # from this machine; STORE_CONTAINER names its container if Compose did not.
 set -euo pipefail
 
-ENV_FILE=${1:-$(cd "$(dirname "$0")/.." && pwd)/frontend/.env.local}
+ENV_FILE=${1:-$(cd "$(dirname "$0")/.." && pwd)/.env.local}
 STORE_URL=${STORE_URL:-http://localhost:47110}
 
 die() { printf '%s\n' "$*" >&2; exit 1; }

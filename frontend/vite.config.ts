@@ -10,7 +10,7 @@ import { defineConfig } from "vitest/config"
 export default defineConfig(({ command, mode }) => {
   // STORE_URL and STORE_TOKEN are read here, on the server side. Store refuses a
   // request with no token. VITE_AUTH=local sends STORE_TOKEN, which
-  // dev/local-token.sh makes for the person "Local developer". The same switch
+  // frontend/scripts/local-token.sh makes for the person "Local developer". The same switch
   // tells the app to ask store who this is instead of the gate.
   const env = loadEnv(mode, import.meta.dirname, "")
   const local = env.VITE_AUTH === "local" && !env.GATE_URL
@@ -22,7 +22,7 @@ export default defineConfig(({ command, mode }) => {
     mode === "development"
   ) {
     throw new Error(
-      "No STORE_TOKEN in frontend/.env.local. Start store, then run dev/local-token.sh."
+      "No STORE_TOKEN in frontend/.env.local. Start store, then run frontend/scripts/local-token.sh."
     )
   }
   const localToken =

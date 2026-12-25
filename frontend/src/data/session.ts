@@ -19,7 +19,7 @@ import { setting } from "./settings"
  *
  * With VITE_AUTH=local (development and the local container only) there is no
  * gate: store is asked who this is, and the dev proxy or nginx sends the token
- * dev/local-token.sh made for Local developer.
+ * frontend/scripts/local-token.sh made for Local developer.
  * The sample needs no sign-in at all.
  */
 

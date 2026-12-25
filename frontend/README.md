@@ -37,7 +37,7 @@ Set `VITE_DATA_SOURCE=store` in `.env.local` and the app reads and writes a loca
 Lineage store through its own `/store` path. Store refuses a request with no token, and
 nothing in the browser holds one. With `VITE_AUTH=local` the dev server (and the local
 image's nginx, `nginx.local.conf.template`) adds `STORE_TOKEN`, a token of the local
-store's own for "Local developer"; `../dev/local-token.sh` makes it and saves it in
+store's own for "Local developer"; `scripts/local-token.sh` makes it and saves it in
 `.env.local`. With `GATE_URL` set,
 sign-in, `/store` and `/agent` all go through the backend (`../backend`) in place of that: a
 person signs in with GitHub and must be in the team. The backend checks that a write comes

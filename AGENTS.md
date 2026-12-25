@@ -10,8 +10,8 @@ before working there.
 | `agent/`    | The service that answers the chat; its search, cite, runs inside it | `agent/AGENTS.md`    |
 | `backend/`  | The front door: GitHub sign-in, the session, passing requests on    | `backend/AGENTS.md`  |
 
-Outside them: `compose*.yaml` (a local stack), `dev/local-token.sh` (makes the
-token Studio reads a local store with) and `.github/` (one workflow per part, the pull
+Outside them: `compose*.yaml` (a local stack; on a local store it needs the token
+`frontend/scripts/local-token.sh` makes) and `.github/` (one workflow per part, the pull
 request template and the README's recording).
 
 ## Rules that hold in every part

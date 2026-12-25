@@ -140,7 +140,7 @@ On a local store (needs Docker): start [store](https://github.com/line-age/store
 `docker compose up -d --build` in its clone, then from this repo:
 
 ```sh
-dev/local-token.sh   # makes a token in that store, saved in frontend/.env.local
+frontend/scripts/local-token.sh   # makes a token in that store, saved in frontend/.env.local
 cd frontend && VITE_DATA_SOURCE=store VITE_AUTH=local pnpm dev
 ```
 
@@ -161,11 +161,11 @@ cp .env.example .env   # ANTHROPIC_API_KEY, STORE_URL, STORE_TOKEN, STORE_CITE_T
 uv sync && uv run python serve.py   # port 47190
 ```
 
-`STORE_TOKEN` can be the one `dev/local-token.sh` made. The search alone needs only the key.
+`STORE_TOKEN` can be the one `frontend/scripts/local-token.sh` made. The search alone needs only the key.
 
 In Docker: `docker compose --env-file frontend/.env.local up --build`, then
 <http://localhost:8080>. For a local store, run
-`dev/local-token.sh` first and add `-f compose.yaml -f compose.store.yaml`.
+`frontend/scripts/local-token.sh` first and add `-f compose.yaml -f compose.store.yaml`.
 
 Images for a deployment are published from `main`: `ghcr.io/line-age/studio-frontend`,
 `studio-backend` and `studio-agent`. The frontend's Mapbox token and network are set when

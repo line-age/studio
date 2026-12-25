@@ -1,7 +1,7 @@
 # Lineage Studio on real data from a local store, as Local developer. Start store
 # first, then from this directory:
 #
-#   dev/local-token.sh
+#   frontend/scripts/local-token.sh
 #   docker compose -f compose.yaml -f compose.store.yaml \
 #     --env-file frontend/.env.local up --build
 #
@@ -19,7 +19,7 @@ services:
     image: lineage-studio-frontend:local
     environment:
       STORE_URL: ${STORE_URL:-http://api:8000}
-      STORE_TOKEN: ${STORE_TOKEN:?run dev/local-token.sh first}
+      STORE_TOKEN: ${STORE_TOKEN:?run frontend/scripts/local-token.sh first}
     networks: [default, store]
 
 networks:
