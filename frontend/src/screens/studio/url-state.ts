@@ -334,7 +334,7 @@ export function currentView(): UrlView {
       zoom !== null && center !== null
         ? { lng: center[0], lat: center[1], zoom }
         : null,
-    section: s.selection.size === 1 ? s.selectedSectionId : null,
+    section: s.selection.size === 1 ? [...s.selection][0] : null,
     scope: s.scope,
     pipeline: s.selectedPipelineId,
     // As the address says it: nothing for the network the screen opens on.
