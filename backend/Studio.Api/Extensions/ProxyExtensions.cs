@@ -21,7 +21,7 @@ public static class ProxyExtensions
             if (prefix != "") context.AddPathRemovePrefix(prefix);
             context.AddRequestTransform(transform =>
             {
-                if (RawPathAndQuery(transform.HttpContext) is { } raw && raw.StartsWith(prefix + "/"))
+                if (RawPathAndQuery(transform.HttpContext) is { } raw && raw.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase))
                     transform.ProxyRequest.RequestUri =
                         new Uri(transform.DestinationPrefix.TrimEnd('/') + raw[prefix.Length..]);
                 return ValueTask.CompletedTask;
@@ -42,7 +42,9 @@ public static class ProxyExtensions
     static string? RawPathAndQuery(HttpContext context)
     {
         var raw = context.Features.Get<IHttpRequestFeature>()!.RawTarget;
-        return raw.StartsWith('/') ? raw : null;
+        return raw.StartsWith('/') && Uri.TryCreate("http://studio" + raw, UriKind.Absolute, out var target)
+            ? target.PathAndQuery
+            : null;
     }
 
     public static Task ValidateSettings(this WebApplication app) =>

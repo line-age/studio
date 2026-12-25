@@ -176,6 +176,12 @@ describe("the view in the URL", () => {
     expect(currentView()).toEqual({ ...full, section: null })
   })
 
+  it("names the section selected, not one the Agent only opened to read", () => {
+    useStudio.getState().selectSection("s-1")
+    useStudio.getState().selectAttribute("s-2", "Owner", true)
+    expect(currentView().section).toBe("s-1")
+  })
+
   it("follows the view without adding steps to the history", () => {
     vi.useFakeTimers()
     const steps = window.history.length
