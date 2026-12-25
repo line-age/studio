@@ -98,9 +98,8 @@ dotnet run --project Studio.Api
 ```
 
 `appsettings.Development.json` points it at store on 47110, the Agent on 47190 and the
-frontend's dev server on 5173. Store must run without the fake GitHub and with
-`LINEAGE_GITHUB_TEAMS` naming the teams that may sign in; the workspace's
-`tools/gas-stack.sh gate` does that.
+frontend's dev server on 5173. Store must run with
+`LINEAGE_GITHUB_TEAMS` naming the teams that may sign in.
 
 ## Develop
 

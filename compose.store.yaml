@@ -1,12 +1,12 @@
 # Lineage Studio on real data from a local store, as Local developer. Start store
-# with the fake GitHub first (tools/gas-stack.sh does both; see
-# dev/fake-github/compose.yaml), then from this directory:
+# first, then from this directory:
 #
+#   dev/local-token.sh
 #   docker compose -f compose.yaml -f compose.store.yaml \
 #     --env-file frontend/.env.local up --build
 #
-# nginx sends store the fixed token local-dev, which a store on the fake GitHub
-# takes as Local developer and a real one refuses. It is given to nginx when the
+# The script saves STORE_TOKEN in frontend/.env.local, a token of this store's own
+# for Local developer. nginx sends it to store. It is given to nginx when the
 # container starts, not built into the image or what the browser downloads.
 # The image is tagged :local so it is never taken for one to deploy.
 
@@ -19,7 +19,7 @@ services:
     image: lineage-studio-frontend:local
     environment:
       STORE_URL: ${STORE_URL:-http://api:8000}
-      STORE_TOKEN: local-dev
+      STORE_TOKEN: ${STORE_TOKEN:?run dev/local-token.sh first}
     networks: [default, store]
 
 networks:

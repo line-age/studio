@@ -1,7 +1,7 @@
 # Lineage Studio behind the backend, signing in with real GitHub, on a local store.
 # Needs a GitHub OAuth App of your own (backend/README.md) and its values in
-# backend/.env.local (copy backend/.env.example). Start store without the fake GitHub
-# and with LINEAGE_GITHUB_TEAMS set (tools/gas-stack.sh backend does both), then:
+# backend/.env.local (copy backend/.env.example). Start store with
+# LINEAGE_GITHUB_TEAMS naming the teams that may sign in, then:
 #
 #   docker compose -f compose.backend.yaml --env-file frontend/.env.local up --build
 #

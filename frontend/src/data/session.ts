@@ -18,8 +18,8 @@ import { setting } from "./settings"
  *   `?sign_in=not_in_team&login=<login>` or `?sign_in=failed`.
  *
  * With VITE_AUTH=local (development and the local container only) there is no
- * gate: store is asked who this is, and the dev proxy or nginx sends a fixed
- * token that a store started with the fake GitHub takes as Local developer.
+ * gate: store is asked who this is, and the dev proxy or nginx sends the token
+ * dev/local-token.sh made for Local developer.
  * The sample needs no sign-in at all.
  */
 
@@ -133,8 +133,8 @@ export function initialSession(
  */
 export async function loadSession(): Promise<Session> {
   // Locally a 401 also lands on the sign-in page, whose button leads to a
-  // gate that is not there: store is not on the fake GitHub, or the proxy
-  // sends no token. Studio does not open either way (R15).
+  // gate that is not there: the proxy sends no token, or one store
+  // no longer takes. Studio does not open either way (R15).
   const local = setting("VITE_AUTH") === "local"
   let response: Response
   try {
