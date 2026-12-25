@@ -12,9 +12,16 @@ URL=${STUDIO_URL:-http://localhost:5199/}
 F=$(mktemp -d); n=0
 export AGENT_BROWSER_SESSION=studio-demo
 ab() { agent-browser "$@" >/dev/null; }
-# Presses a thing once it is on the screen: role, then name.
+# Waits until a thing is on the screen, by role and name, then presses it once: a second
+# press would close what the first one opened.
 press() {
-  for _ in $(seq 1 40); do ab find role "$1" click --name "$2" 2>/dev/null && return; sleep 1; done
+  for _ in $(seq 1 60); do
+    if agent-browser snapshot -i 2>/dev/null | grep -qF "$1 \"$2"; then
+      ab find role "$1" click --name "$2" || true
+      return
+    fi
+    sleep 1
+  done
   echo "Not on the screen: $1 \"$2\"" >&2; exit 1
 }
 # A caption pill over the map, drawn into the page so it uses the app's font.
