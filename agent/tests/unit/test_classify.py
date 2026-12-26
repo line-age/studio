@@ -137,7 +137,7 @@ def test_it_is_told_what_the_answering_model_is_told_about_the_question(world):
     assert not first.steers_a_search and not second.steers_a_search
 
 
-def test_a_button_press_is_not_told_as_the_persons_words(world):
+def test_button_presses_are_left_out_and_do_not_push_out_what_was_typed(world):
     says = Says(GO_ON)
     graph = build_graph(
         store=FakeStore(world).client(),

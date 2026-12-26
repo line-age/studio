@@ -5,7 +5,7 @@ from collections.abc import Callable
 from typing import Literal
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from src.agent.classify import Message, Verdict
 from src.config import CLASSIFY_SECONDS, CLASSIFY_SURE
@@ -16,7 +16,7 @@ URL = "https://api.openai.com/v1/decisions"
 
 class _Answer(BaseModel):
     type: Literal["predicate", "refusal"]
-    probability: float | None = None
+    probability: float | None = Field(default=None, ge=0, le=1, strict=True)
 
 
 class _Decision(BaseModel):
@@ -49,7 +49,7 @@ def openai_decisions(
         )
         response.raise_for_status()
         [answer] = _Decision.model_validate_json(response.content).answers
-        if answer.probability is None:
+        if answer.type == "refusal" or answer.probability is None:
             return Verdict(relevant=True, sure=False)
         yes = answer.probability
         return Verdict(relevant=yes >= 0.5, sure=max(yes, 1 - yes) >= CLASSIFY_SURE)

@@ -56,7 +56,7 @@ def prepare(
             attached=[item.kind for item in question.about],
             steers_a_search=bool(steering),
             screen=_screen(question),
-            recent=prompt.recent(state["messages"], message, answers=False),
+            recent=prompt.recent(state["messages"], message, typed_only=True),
         )
         asked = Asked(deps.classifier, about_it)
 

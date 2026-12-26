@@ -100,7 +100,7 @@ Behaviours are added one at a time, each with its eval first.
   asked again is not asked about twice) and writes nothing
   a person sees. It is told what the
   person wrote, now and before, and what is attached and on the screen; never what the
-  Agent read or answered. A model provider is one `Classifier`, with
+  Agent read or answered, a button's words, or the rule a selection was made by. A model provider is one `Classifier`, with
   its own short timeout. OpenAI's decision model is the one in use (`agent/decisions.py`,
   asked with `prompts/classify.py`), when `AGENT_OPENAI_API_KEY` is set; sure means 0.9.
 - **A change asked in words is a card, made by Studio** (`change_flow.py`). Code, never

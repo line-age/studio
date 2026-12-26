@@ -45,9 +45,9 @@ def asked(question: Question, steering: Json | None, carried: bool) -> str:
     return "\n".join(lines)
 
 
-def recent(messages: list[Any], current: HumanMessage, *, answers: bool = True) -> list[str]:
-    """The last few turns as words, oldest first; without `answers`, only what the
-    person typed: a button's words can hold a name read from store."""
+def recent(messages: list[Any], current: HumanMessage, *, typed_only: bool = False) -> list[str]:
+    """The last few turns as words, oldest first; `typed_only`: only what the person
+    typed, no answers and no presses: a button's words can hold a name read from store."""
     lines: list[str] = []
     for m in messages:
         if m.id == current.id:
@@ -57,13 +57,15 @@ def recent(messages: list[Any], current: HumanMessage, *, answers: bool = True) 
                 question = question_of(m)
             except ValueError:
                 continue
-            if question.action and not answers:
+            if question.action and typed_only:
                 continue
             attached = f" (attached: {len(question.about)})" if question.about else ""
             lines.append(f"Person{attached}: {question.words[:HISTORY_QUESTION_CHARS]}")
-        elif answers and isinstance(m, AIMessage) and isinstance(m.content, str) and m.content:
+        elif (
+            not typed_only and isinstance(m, AIMessage) and isinstance(m.content, str) and m.content
+        ):
             lines.append(f"You: {m.content[:HISTORY_ANSWER_CHARS]}")
-    return lines[-(2 if answers else 1) * HISTORY_TURNS :]
+    return lines[-(1 if typed_only else 2) * HISTORY_TURNS :]
 
 
 def history(messages: list[Any], current: HumanMessage) -> str:

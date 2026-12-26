@@ -25,8 +25,9 @@ _log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Message:
-    """What the person wrote and has on the screen. Nothing the Agent read or answered:
-    this may go to another company than the answering model's."""
+    """What the person sent and has on the screen, never what the Agent read or answered:
+    this may go to another company than the answering model's. A message Studio drafted
+    and the person sent is theirs, and can name a section's code or towns."""
 
     words: str
     network: str | None

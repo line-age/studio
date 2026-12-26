@@ -5,6 +5,7 @@ import json
 
 import httpx
 import pytest
+from pydantic import ValidationError
 
 from src.agent.classify import Message, Verdict
 from src.agent.decisions import URL, openai_decisions
@@ -51,9 +52,16 @@ def test_the_probability_says_yes_or_no_and_how_sure(probability, relevant, sure
     assert openai_decisions("k", "m", predicate(probability))(PLAIN) == Verdict(relevant, sure)
 
 
-def test_a_question_the_model_refuses_to_judge_is_not_sure():
-    refused = OpenAI(type="refusal", name="about_our_app")
+@pytest.mark.parametrize("more", [{}, {"probability": 0}])
+def test_a_question_the_model_refuses_to_judge_is_not_sure(more):
+    refused = OpenAI(type="refusal", name="about_our_app", **more)
     assert not openai_decisions("k", "m", refused)(PLAIN).sure
+
+
+@pytest.mark.parametrize("probability", [-5, 1.5, "0"])
+def test_an_answer_that_is_no_probability_is_never_a_verdict(probability):
+    with pytest.raises(ValidationError):
+        openai_decisions("k", "m", predicate(probability))(PLAIN)
 
 
 @pytest.mark.parametrize("status", [401, 429, 500])
@@ -90,7 +98,7 @@ def test_a_plain_message_is_sent_with_nothing_else():
     assert sent == "Network on screen: none\n\nThe message to judge:\nHello"
 
 
-def test_its_key_is_a_setting_never_shown_and_off_when_empty(monkeypatch):
+def test_only_the_agents_own_key_is_read_and_it_is_never_shown(monkeypatch):
     monkeypatch.delenv("AGENT_OPENAI_API_KEY", raising=False)
     monkeypatch.setenv("OPENAI_API_KEY", "for another program")
     assert load().openai_key == ""
