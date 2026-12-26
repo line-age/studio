@@ -91,6 +91,8 @@ class QuestionContext:
     # Each set a tool found or read, by its D handle, for `show` (plan 2026-12-15-001).
     data: dict[str, DataSet] = field(default_factory=dict)
     drawn: dict[str, tuple[str, str]] = field(default_factory=dict)
+    # A lookup whose answer is words (a count, what is near, lines) was made.
+    in_words: bool = False
 
     def keep(self, data: DataSet) -> str:
         """Keep a set for `show` and give it its handle; the tool call running now

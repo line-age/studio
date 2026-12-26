@@ -24,6 +24,10 @@ from src.worked_out.widget_build import Measure
 # Facts a pipeline holds of its own.
 PIPELINE_FACTS: list[str] = list(facts.FROM_PIPELINE)
 NETWORK = "network"
+IN_WORDS = (
+    "Nothing was drawn: this question is answered in words, so answer it now. Only when the "
+    "person's own words ask for a drawing, call this again with `called_for` true."
+)
 
 
 @tool(
@@ -77,6 +81,12 @@ def show(
     sort: Annotated[
         Literal["size", "name"], Field(description="The order of the groups.")
     ] = "size",
+    called_for: Annotated[
+        bool,
+        Field(
+            description='true when the person\'s words ask for a drawing ("chart", "as a table", "list them with their owners"), or ask how something is spread, how it grew or which group has the most. After a count, what is near or find_lines, nothing is drawn without it.'
+        ),
+    ] = False,
 ) -> tuple[str, Json]:
     """Draw a chart, a table, facts or a timeline of a set, under your answer. You choose what
     to show; code fills every number and value. It comes back with a handle (W1) and what the
@@ -86,6 +96,8 @@ def show(
     Not for: one or two facts, a yes or no, a comparison or what is near: those need no drawing;
     colouring the map (set_style); what the screen's own table lists (set_table)."""
     question = runtime.context
+    if question.in_words and not called_for:
+        return IN_WORDS, {}
     key = studio_key(group_by.strip().lower()) if group_by else None
     listed = [studio_key(c.strip().lower()) for c in columns or []]
     wanted = set_handle.strip().upper()

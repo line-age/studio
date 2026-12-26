@@ -11,7 +11,13 @@ from src.answer.schemas import Question
 from src.clients.network_words import line_sentence
 from src.clients.value_rules import facts_line
 from src.config import HISTORY_ANSWER_CHARS, HISTORY_QUESTION_CHARS, HISTORY_TURNS
+from src.flows import read_flow
 from src.json_types import Json
+
+TIMELINE = (
+    "A timeline of who changed that fact is drawn under your answer when the data holds one: "
+    "do not call show. Write one or two sentences."
+)
 
 
 def asked(question: Question, steering: Json | None, carried: bool) -> str:
@@ -43,6 +49,8 @@ def asked(question: Question, steering: Json | None, carried: bool) -> str:
         )
     else:
         lines.append("Nothing is attached.")
+    if question.about and read_flow.asks_history(question.words, question.network):
+        lines += ["", TIMELINE]
     lines += ["", line_sentence(question.network), facts_line(question.network)]
     return "\n".join(lines)
 

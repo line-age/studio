@@ -464,8 +464,10 @@ def test_a_count_the_widget_beside_it_shows_is_backed():
 
 def test_a_count_no_widget_shows_is_still_caught():
     rows = [[f"section {n}", "77 km"] for n in range(5)]
-    assert any("count 6" in p for p in judged(OKLAHOMA, more=(drawn("5 sections", rows, 5),)))
-    assert any("count 6" in p for p in judged(OKLAHOMA))
+    wrong = OKLAHOMA.replace("6", "7", 1)
+    assert any("count 7" in p for p in judged(wrong, more=(drawn("5 sections", rows, 5),)))
+    assert any("count 7" in p for p in judged(wrong))
+    assert judged(OKLAHOMA) == []
 
 
 def by_owner(rows: list[list[str]]) -> dict:

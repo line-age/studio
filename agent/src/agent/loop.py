@@ -17,14 +17,14 @@ from langgraph.graph.state import CompiledStateGraph
 from src.agent.classify import classify
 from src.agent.progress import step_middleware
 from src.answer.schemas import Draft
-from src.middleware.limits import loop_middleware
+from src.middleware.limits import loop_middleware, read_once
 from src.prompts.system import SYSTEM
 from src.tools import TOOLS
 from src.tools.question import QuestionContext
 
 
 def _middleware() -> list[AgentMiddleware[Any, Any, Any]]:
-    return [*loop_middleware(), *step_middleware(), classify]
+    return [*loop_middleware(), *step_middleware(), read_once, classify]
 
 
 def build_loop(model: BaseChatModel) -> CompiledStateGraph[Any, QuestionContext, Any, Any]:

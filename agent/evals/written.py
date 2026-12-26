@@ -40,8 +40,10 @@ ATTRIBUTES = {
 # D1: the phrasings that say a value is not known.
 _NO = (
     r"no (?:source|record|known|recorded|accepted)|not known|unknown|not recorded|nothing says"
-    r"|no (?:owner|operator|name|diameter) (?:given|is known|was known|is decided|is accepted)"
+    r"|no (?:owner|operator|name|diameter) (?:given|is known|was known|is decided|is accepted|is recorded)"
 )
+_THE_OTHERS = re.compile(r"\bthe (?:other|others|rest)\b", re.IGNORECASE)
+_OF_A_FACT = re.compile(rf"\b(?:{'|'.join(ATTRIBUTES.values())})\b", re.IGNORECASE)
 _NOT_KNOWN = re.compile(rf"\b(?:{_NO})\b", re.IGNORECASE)
 # A clause that refuses what it names: the person's own words may be said back in one.
 _DENIES = re.compile(
@@ -76,7 +78,7 @@ _COUNT_OF = re.compile(
 )
 _DISTANCE = re.compile(
     r"\bwithin (\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\b|"
-    r"(\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\s+(?:away|apart|from|off)\b",
+    r"(\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\s+(?:or (?:more|less)\s+)?(?:away|apart|from|off)\b",
     re.IGNORECASE,
 )
 _DECADE = re.compile(r"\b(1[89]\d)0s\b")
@@ -143,6 +145,7 @@ VOCABULARY = {
 # held to the sheet like a word inside the sentence: "Acme is my best guess."
 OPENERS = frozenset(
     [
+        "Check",
         "Colouring",
         "Filtering",
         "Grouping",
@@ -473,6 +476,7 @@ class Sheet:
         return {
             sum(1 for f in some if state in states_of(_routes(self.world, f)))
             for some in (dict.fromkeys(own), self.drawn)
+            if some
         }
 
     def named_in(self, text: str) -> list[str]:
@@ -507,6 +511,18 @@ def _has_marker(text: str, marker: re.Pattern[str]) -> bool:
     return False
 
 
+def _placed(sheet: Sheet, text: str) -> set[int]:
+    """How many sections lie in each state the sentence or the question names."""
+    return {n for s in all_states() if s.name in text for n in sheet.in_state(s.name)}
+
+
+def _states_counted(sheet: Sheet, sentence: str) -> set[str]:
+    """The names of the states a sentence gives the right number of sections for."""
+    told = {int(n) for n in re.findall(r"\b\d+\b", sentence)}
+    counted = [s.name for s in all_states() if s.name in sentence]
+    return {w for name in counted if told & sheet.in_state(name) for w in _tokens(name)}
+
+
 def _unbacked(
     where: str, text: str, sheet: Sheet, question: str, beside: str, cited: list[str]
 ) -> list[str]:
@@ -526,7 +542,12 @@ def _unbacked(
         if _DENIES.search(sentence) or _NOUGHT.search(sentence):
             words += " " + question  # said back to refuse it, never to confirm it
         plain = sheet.without_names(sentence)
+        unnamed = sheet.drawn if not named and _THE_OTHERS.search(sentence) else []
         known_numbers = set(_NUMBER.findall(words))
+        placed = (
+            _placed(sheet, f"{sentence} {question}") if not _OF_A_FACT.search(sentence) else set()
+        )
+        known_numbers |= {str(n) for n in placed}
         typed: set[str] = set()
         for found in _DISTANCE.finditer(plain):
             told = found.group(1) or found.group(3)
@@ -541,7 +562,7 @@ def _unbacked(
                 and not re.search(rf"\b{re.escape(told)}[\s-]*{re.escape(unit)}\b", said_by)
                 and not any(
                     abs(value - m / size) <= max(0.6, 0.02 * m / size)
-                    for m in [*sheet.lengths(fids), *sheet.gaps_to(fids)]
+                    for m in [*sheet.lengths(fids), *sheet.gaps_to(fids + unnamed)]
                 )
             ):
                 problems.append(f"{where}: nothing gave a distance of {told} {unit}")
@@ -559,7 +580,9 @@ def _unbacked(
         for told, of in _COUNT_OF.findall(plain):
             for n in (told, of):
                 typed.add(n)
-                if int(n) not in sheet.counts("sections") and n not in _NUMBER.findall(beside):
+                if int(n) not in sheet.counts("sections") | placed and n not in _NUMBER.findall(
+                    beside
+                ):
                     problems.append(f"{where}: the count {n} sections is not what the world has")
         for told, unit in _LENGTH.findall(plain_lengths):
             size = 1_000.0 if unit.lower().startswith("k") else 1_609.344
@@ -590,7 +613,7 @@ def _unbacked(
             pool = real | sheet.counts("pipelines") if "of" in noun.lower() else real
             for n in filter(None, (told, of)):
                 typed.add(n)
-                if int(n) not in pool and n not in _NUMBER.findall(beside):
+                if int(n) not in pool | placed and n not in _NUMBER.findall(beside):
                     problems.append(f"{where}: the count {n} {noun} is not what the world has")
         for found in _FIRST.finditer(plain):
             year = found.group(1) or found.group(2)
@@ -610,7 +633,7 @@ def _unbacked(
         for number in _NUMBER.findall(plain):
             if number not in known_numbers and number not in typed:
                 problems.append(f"{where}: the number {number} is in nothing it speaks of")
-        known_words = _tokens(words)
+        known_words = _tokens(words) | _states_counted(sheet, sentence)
         first = re.match(r"\W*(?:[A-Z][A-Za-z ]{0,14}: )?\W*([A-Z][A-Za-z]*)", plain)
         opening = (first.end(1) - len(first.group(1))) if first else -1
         for found in re.finditer(r"\b[A-Z][A-Za-z]+", plain):

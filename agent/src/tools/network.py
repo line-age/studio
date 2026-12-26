@@ -206,6 +206,8 @@ def find_sections(
     if not count_only:
         # What `show` draws this set by; a number asked for alone is not drawn.
         view["data"] = runtime.context.keep(kept)
+    else:
+        runtime.context.in_words = True
     artifact: Json = {
         "network": len(sections),
         "context_features": [named[i].stub() for i in fact.rests_on],
@@ -238,6 +240,9 @@ def find_sections(
     return json.dumps(view, ensure_ascii=False), artifact
 
 
+LIKE_IT = 3
+
+
 @tool(response_format="content_and_artifact")
 def find_lines(
     runtime: ToolRuntime[QuestionContext, Any],
@@ -245,7 +250,8 @@ def find_lines(
         str | None,
         Field(
             description="Lines this company owns now: its whole name, in any capitals. "
-            "When none has it, names like it come back: say them."
+            "When none has it, names like it come back with their lines: say them, with no "
+            "second call."
         ),
     ] = None,
     lacking: Annotated[
@@ -303,12 +309,18 @@ def find_lines(
         "worked_out": [{"handle": fact.handle, "text": fact.text}],
         "data": runtime.context.keep(kept),
     }
+    runtime.context.in_words = True
+    likely = [
+        network.pipelines_fact(pipelines, lacking, proposed_only, cut, handles.worked, name)
+        for name in like_it[:LIKE_IT]
+    ]
     if like_it:
         view["owners_like_it"] = like_it
+        view["worked_out"] += [{"handle": w.handle, "text": w.text} for w in likely]
     artifact = {
         "network_pipelines": len(pipelines),
         "context_features": [by_id[i] for i in fact.rests_on]
         + [p.feature for p in pipelines if set(like_it) & set(p.owners())],
-        "worked_out": [fact.model_dump()],
+        "worked_out": [w.model_dump() for w in (fact, *likely)],
     }
     return json.dumps(view, ensure_ascii=False), artifact

@@ -71,7 +71,9 @@ Behaviours are added one at a time, each with its eval first.
   table), how something is spread or grew. Never for one or two facts, how many, a yes or
   no, a comparison, what is near or a change to the screen. After `show` drew, the next
   model call is the answer (`answer_after_a_drawing`), and so after `waiting_claims` drew. A
-  counted set (`count_only`) has no D handle, so nothing draws it. A table that lists the
+  counted set (`count_only`) has no D handle, so nothing draws it. After a count, `find_nearby` or
+  `find_lines`, `show` draws only with `called_for`: the person's words asked for it. The same
+  lookup made twice is answered without reading (`read_once`). A table that lists the
   attached section takes the place of its card. An answer longer than two sentences beside a
   drawing goes back once to be shortened, and is shown as it was if the shorter one fails.
   Who changed one fact (Figma `128:429`, widget 1): asked "who set the owner?" or "history

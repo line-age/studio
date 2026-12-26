@@ -12,10 +12,13 @@ from langchain.agents.middleware import (
     ToolCallLimitMiddleware,
     before_model,
     wrap_model_call,
+    wrap_tool_call,
 )
+from langchain.agents.middleware.types import ToolCallRequest
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
-from langchain_core.messages import AIMessage, AnyMessage, BaseMessage, ToolMessage
+from langchain_core.messages import AIMessage, AnyMessage, BaseMessage, ToolCall, ToolMessage
 from langgraph.runtime import Runtime
+from langgraph.types import Command
 
 from src.config import MODEL_CALLS, REPEAT, TOOL_CALLS
 from src.json_types import Json
@@ -92,6 +95,38 @@ def answer_after_only_repeats(
             model_settings={**request.model_settings, "tool_choice": NO_TOOLS}
         )
     return handler(request)
+
+
+LOOKUPS = frozenset(
+    ["find_sections", "find_lines", "line_sections", "sections_together", "waiting_claims"]
+)
+
+
+@wrap_tool_call
+def read_once(
+    request: ToolCallRequest, handler: Callable[[ToolCallRequest], ToolMessage | Command[Any]]
+) -> ToolMessage | Command[Any]:
+    """The same lookup made again, word for word, reads nothing: its result stands above.
+    Live (2026-12-27) one count was asked for three times in a row."""
+    call = request.tool_call
+    if call["name"] in LOOKUPS and _made_before(request.state["messages"], call):
+        return ToolMessage(
+            "You already made this call: its result is above and is whole. Answer from it.",
+            tool_call_id=call["id"] or "",
+            name=call["name"],
+            artifact={REPEAT: True},
+        )
+    return handler(request)
+
+
+def _made_before(messages: Sequence[AnyMessage], call: ToolCall) -> bool:
+    answered = {m.tool_call_id for m in messages if isinstance(m, ToolMessage) and m.artifact}
+    return any(
+        made["name"] == call["name"] and made["args"] == call["args"] and made["id"] in answered
+        for m in messages
+        if isinstance(m, AIMessage)
+        for made in m.tool_calls
+    )
 
 
 @wrap_model_call

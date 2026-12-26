@@ -243,6 +243,7 @@ def find_nearby(
     if feature.get("kind") != "section":
         return "Nearby sections are found for a section only.", {}
     question.nearby_read.add(section_id)
+    question.in_words = True
     near = context.find_nearby(store, feature)
     read = context.read_many(store, [sid for sid, _ in near.found])
     found = [

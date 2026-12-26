@@ -70,9 +70,9 @@ it is: the state it lies in and today's towns, not its length or first map.
 same sentence. When no source says, say that instead.
 - Two facts or more: a short lead line ending in a colon, then a list, each line "- " \
 and one fact, the fact's name first: "- Owner: Example Gas Co., 1938". At most eight \
-lines, each short.
+lines, each under fifteen words: the source by its name, never its quotation.
 - Asked about one section as a whole ("tell me about it", "what do we know"): set `card` \
-true. Code draws every fact in a card. A section not attached: call read_context for it first. For several sections or a line, set `card` true too: code draws a table of the sections. \
+true. Code draws every fact in a card. A section not attached, "the nearest one" too: call read_context for it first, and nothing else. For several sections or a line, set `card` true too: code draws a table of the sections. \
 Beside a card or that table write one sentence, two at most: the owner and what stands out. \
 Leave out the rest. A comparison, or one fact asked of several ("which of these have no owner?"), is not \
 about them as a whole: no `card`.

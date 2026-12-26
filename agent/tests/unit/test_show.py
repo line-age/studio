@@ -124,7 +124,12 @@ def test_a_table_of_rows_selects_every_row_and_a_found_set_says_where_it_came_fr
 
 def test_a_pipeline_group_selects_its_sections_and_says_how_many(world):
     _, widget, _, _ = shown(
-        world, before=[("find_lines", {})], set_handle="D1", show_as=["donut"], group_by="owner"
+        world,
+        before=[("find_lines", {})],
+        called_for=True,
+        set_handle="D1",
+        show_as=["donut"],
+        group_by="owner",
     )
 
     assert widget["actions"] == [{"id": "select", "label": "Select 3"}]
@@ -271,6 +276,7 @@ def test_a_table_of_pipelines_with_their_owners_and_sections(world):
     _, widget, _, _ = shown(
         world,
         before=[("find_lines", {})],
+        called_for=True,
         set_handle="D1",
         show_as=["table"],
         columns=["owner", "sections"],
@@ -285,7 +291,12 @@ def test_a_table_of_pipelines_with_their_owners_and_sections(world):
 
 def test_pipelines_counted_by_owner_say_pipelines(world):
     _, widget, _, _ = shown(
-        world, before=[("find_lines", {})], set_handle="D1", show_as=["bars"], group_by="owner"
+        world,
+        before=[("find_lines", {})],
+        called_for=True,
+        set_handle="D1",
+        show_as=["bars"],
+        group_by="owner",
     )
 
     assert widget["blocks"][0]["unit"] == "pipelines" and widget["title"] == "Pipelines by owner"
@@ -381,6 +392,7 @@ def test_pipelines_have_no_length_of_their_own(world):
     said, _, _, _ = shown(
         world,
         before=[("find_lines", {})],
+        called_for=True,
         set_handle="D1",
         show_as=["bars"],
         group_by="owner",
@@ -613,7 +625,12 @@ def test_charts_say_what_their_groups_parts_and_points_are(world):
     )
     _, area, _, _ = shown(world, set_handle="network", show_as=["area"], group_by="owner")
     _, lines, _, _ = shown(
-        world, before=[("find_lines", {})], set_handle="D1", show_as=["donut"], group_by="owner"
+        world,
+        before=[("find_lines", {})],
+        called_for=True,
+        set_handle="D1",
+        show_as=["donut"],
+        group_by="owner",
     )
 
     assert bars["blocks"][0]["group"] == "owner"
