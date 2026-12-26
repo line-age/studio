@@ -4,6 +4,8 @@ answering model; every other goes on. Offline: invented world, scripted model an
 import threading
 import time
 
+import anthropic
+import httpx2
 import pytest
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import InMemorySaver
@@ -43,7 +45,7 @@ class Says:
         return self.verdict
 
 
-def ask(world, model, says, *asked):
+def ask(world, model, says, *asked, view=None):
     """Each (words, attached ids) as one turn of a thread; the last turn's output."""
     graph = build_graph(
         store=FakeStore(world).client(), model=model, cite=None, writer=None, classifier=says
@@ -52,6 +54,8 @@ def ask(world, model, says, *asked):
     out = {}
     for n, (words, ids) in enumerate(asked, 1):
         question = {"words": words, "about": [{"kind": "section", "id": i} for i in ids]}
+        if view is not None:
+            question["view"] = view
         out = graph.invoke(
             {"messages": [studio_message(words, question, id=f"q{n}")]},
             {"configurable": {"thread_id": "t"}},
@@ -111,15 +115,65 @@ def test_a_verdict_that_takes_too_long_is_not_waited_for(world, monkeypatch):
     assert said(out)[0] == "greeting"
 
 
-def test_it_is_told_the_words_the_kinds_attached_and_the_recent_chat(world):
+def test_it_is_told_what_the_answering_model_is_told_about_the_question(world):
     s01 = world["codes"]["s01"]
     says = Says(GO_ON)
-    ask(world, scripted(GREETING, GREETING), says, ("Hi there, all", [s01]), ("And its owner?", []))
+    looking = {"selected": 3, "selected_by": "no owner"}
+    ask(
+        world,
+        scripted(GREETING, GREETING),
+        says,
+        ("Hi there, all", [s01]),
+        ("And its owner?", []),
+        view=looking,
+    )
     first, second = says.asked
-    assert first == Message("Hi there, all", ["section"], [])
-    assert (second.words, second.attached) == ("And its owner?", [])
+    assert (first.words, first.network, first.attached) == ("Hi there, all", "gas", ["section"])
+    assert first.recent == []
+    assert "3 sections are selected, selected by the rule: no owner" in first.screen
+    assert (second.words, second.attached) == ("And its owner?", ["section"])
     assert second.recent[0] == "Person (attached: 1): Hi there, all"
     assert second.recent[1].startswith("You: Hello.")
+    assert not first.steers_a_search and not second.steers_a_search
+
+
+def test_a_plan_the_answering_model_made_is_not_shown_on_the_refusal(world):
+    s01 = world["codes"]["s01"]
+    plan = [("find_nearby", {"section_id": s01}), ("find_nearby", {"section_id": s01})]
+    out = ask(world, scripted(plan, GREETING), Says(SURE_NO, after=0.3), (POEM, [s01]))
+    assert said(out) == ("refusal", FIXED_LINES["unrelated"])
+    assert out["messages"][-1].additional_kwargs["steps"] == []
+
+
+def test_an_earlier_question_asked_again_is_not_asked_about_twice(world):
+    says = Says(GO_ON)
+    again = {"statements": [{"kind": "asked_again", "text": "", "refs": [], "value": "Q1"}]}
+    out = ask(
+        world,
+        scripted(GREETING, again, GREETING),
+        says,
+        ("Hi there, all", []),
+        ("Ask my first question again.", []),
+    )
+    assert [s["kind"] for s in out["answer"]["statements"]] == ["asked_again", "greeting"]
+    assert [m.words for m in says.asked] == ["Hi there, all", "Ask my first question again."]
+
+
+def test_it_is_not_asked_again_when_the_answering_model_is_tried_again(world):
+    class Busy(ScriptedModel):
+        _failed: bool = PrivateAttr(default=False)
+
+        def _generate(self, *args, **kwargs):
+            if not self._failed:
+                self._failed = True
+                request = httpx2.Request("POST", "https://model.invalid/v1/messages")
+                raise anthropic.APIConnectionError(request=request)
+            return super()._generate(*args, **kwargs)
+
+    says = Says(GO_ON)
+    out = ask(world, Busy(messages=scripted(GREETING).messages), says, ("Hi there, all", []))
+    assert said(out)[0] == "greeting"
+    assert len(says.asked) == 1
 
 
 def test_it_is_asked_once_however_often_the_model_is(world):

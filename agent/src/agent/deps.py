@@ -44,7 +44,6 @@ class Deps:
     loop: Any = None
     # Where flags are appended; None: kept nowhere (tests, evals).
     flags_log: Path | None = None
-    # None: every message goes to the answering model.
     classifier: Classifier | None = None
 
 

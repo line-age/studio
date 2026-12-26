@@ -24,9 +24,7 @@ from src.tools.question import QuestionContext
 
 
 def _middleware() -> list[AgentMiddleware[Any, Any, Any]]:
-    # `classify` first, so the call it does not wait for is the whole of one. The steps
-    # last, so those Studio follows see the call the limits let through.
-    return [classify, *loop_middleware(), *step_middleware()]
+    return [*loop_middleware(), *step_middleware(), classify]
 
 
 def build_loop(model: BaseChatModel) -> CompiledStateGraph[Any, QuestionContext, Any, Any]:

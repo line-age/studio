@@ -63,7 +63,7 @@ def ask_model(turn: Turn, again: bool) -> Ran | Json:
         return turn.end(failure(_MODEL_LINES.get(model_errors.kind_of(error), "model_failed")))
     turn.steps.drop_live()
     if turn.context.asked is not None and turn.context.asked.turned_away:
-        return turn.end(refused("unrelated"))
+        return finish(refused("unrelated"), turn.message, turn.tools, turn.blocked)
     run = result["messages"][len(turn.messages) :]
     turn.tools += [c["name"] for m in run if isinstance(m, AIMessage) for c in m.tool_calls]
     artifacts = [m.artifact for m in run if isinstance(m, ToolMessage) and m.artifact]

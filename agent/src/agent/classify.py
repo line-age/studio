@@ -1,7 +1,11 @@
 """Is this message about our app? A small, fast model is asked while the answering model
 makes its first call, so a person waits for it only when it is the slower of the two. Only
 a sure no turns the message away, with a fixed line; not sure, a failure or no answer in
-time lets it through, and the answering model still refuses what it should."""
+time lets it through, and the answering model still refuses what it should.
+
+A `Classifier` is one model provider's way to answer; another model is another one, and
+nothing else changes. It sets its own short timeout with no retry: a message stops waiting
+after `CLASSIFY_SECONDS`, the call does not."""
 
 import logging
 import threading
@@ -21,8 +25,13 @@ _log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Message:
+    """What the answering model is told about a question, less anything read from store."""
+
     words: str
+    network: str | None
     attached: list[str]
+    steers_a_search: bool
+    screen: str
     recent: list[str]
 
 
@@ -32,19 +41,17 @@ class Verdict:
     sure: bool
 
 
-# One model provider's way to answer. Another model is another one of these; nothing else
-# changes.
 Classifier = Callable[[Message], Verdict]
 
 
-def _beside[In, Out](work: Callable[[In], Out], given: In) -> Future[Out]:
+def _beside[Out](work: Callable[[], Out]) -> Future[Out]:
     """`work` in a thread of its own, with this one's context (the run it streams and
     traces to). A daemon: one nobody waits for any more never holds the service open."""
     future: Future[Out] = Future()
 
     def run() -> None:
         try:
-            future.set_result(work(given))
+            future.set_result(work())
         except BaseException as error:  # noqa: BLE001 - raised where the result is read
             future.set_exception(error)
 
@@ -57,7 +64,7 @@ class Asked:
 
     def __init__(self, classifier: Classifier, message: Message) -> None:
         self._until = time.monotonic() + CLASSIFY_SECONDS
-        self._verdict = _beside(classifier, message)
+        self._verdict = _beside(lambda: classifier(message))
         self.turned_away: bool | None = None
 
     def wait(self) -> bool:
@@ -75,11 +82,12 @@ def classify(
     request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
 ) -> ModelResponse:
     """Beside the first model call only. On a sure no that call is not waited for, and the
-    empty message ends the loop."""
+    empty message ends the loop. Innermost of the middleware: what is dropped is the model's
+    call alone, and nothing it plans is told to Studio."""
     asked = getattr(request.runtime.context, "asked", None)
     if not isinstance(asked, Asked) or asked.turned_away is not None:
         return handler(request)
-    response = _beside(handler, request)
+    response = _beside(lambda: handler(request))
     if asked.wait():
         return ModelResponse(result=[AIMessage("")])
     return response.result()

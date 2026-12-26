@@ -37,11 +37,8 @@ def prepare(
     is no longer in store."""
     cite_state = object_in(state, "cite")
     # An earlier question asked again lists none: it is answered as it was asked.
-    earlier = (
-        []
-        if message.additional_kwargs.get("again")
-        else earlier_questions(state["messages"], message)
-    )
+    again = message.additional_kwargs.get("again")
+    earlier = [] if again else earlier_questions(state["messages"], message)
     searches = cite_flow.on_network(cite_state, question.network)
     steering = (
         cite_flow.latest_section(searches) if deps.cite is not None and not question.about else None
@@ -49,20 +46,19 @@ def prepare(
     # A follow-up: nothing attached and no search to steer, so the things of the
     # last question are read again and the question is asked of them (B32).
     carried = [] if question.about or steering else carried_from(state["messages"], message)
-    asked = (
-        Asked(
-            deps.classifier,
-            Message(
-                question.words,
-                [i.kind for i in question.about],
-                prompt.recent(state["messages"], message),
-            ),
-        )
-        if deps.classifier and not message.additional_kwargs.get("again")
-        else None
-    )
     if carried:
         question = question.model_copy(update={"about": carried})
+    asked = None
+    if deps.classifier and not again:
+        about_it = Message(
+            words=question.words,
+            network=question.network,
+            attached=[item.kind for item in question.about],
+            steers_a_search=bool(steering),
+            screen=view_flow.note_for(question).strip(),
+            recent=prompt.recent(state["messages"], message),
+        )
+        asked = Asked(deps.classifier, about_it)
 
     steps = Steps(get_stream_writer())
     steps.start("Reading the data", phase="thinking")

@@ -42,7 +42,6 @@ HISTORY_TURNS = 4
 HISTORY_ANSWER_CHARS = 500
 HISTORY_QUESTION_CHARS = 300
 
-# The longest a question waits to hear whether it is about our app; then it goes on.
 CLASSIFY_SECONDS = 1.5
 
 # How long one pass of `follow_cite_search` waits for news before the graph shows what it has.
