@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn, within } from "storybook/test"
+import { expect, fn, within, waitFor } from "storybook/test"
 
 import {
   ContextMenu,
@@ -65,8 +65,8 @@ export const Opens: Story = {
     await expect(more).toHaveAttribute("aria-haspopup", "menu")
     await userEvent.click(more)
     const body = within(canvasElement.ownerDocument.body)
-    await expect(
-      await body.findByRole("menuitem", { name: "Edit" })
-    ).toBeVisible()
+    await waitFor(() =>
+      expect(body.getByRole("menuitem", { name: "Edit" })).toBeVisible()
+    )
   },
 }

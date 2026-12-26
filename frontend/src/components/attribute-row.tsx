@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from "react"
 
+import { AgentIcon } from "@/components/agent-icon"
 import { Icon } from "@/components/icons/icon"
 import { StatusWord } from "@/components/status-word"
 import {
@@ -11,17 +12,21 @@ import { WarningMark } from "@/components/warning-mark"
 import { cn } from "@/lib/utils"
 
 /**
- * One fact in Details (Figma AttributeRow, `8:459`): the label, a grey field
- * with the value, and a quiet word at its end. The value is the fact as it
+ * One fact in Details (Figma AttributeRow, `8:459`): the label, a box with
+ * the value, and a quiet word at its end. With `onEdit` the box is the darker
+ * one and a press edits the value; without, it is the lighter one: the value
+ * is read from somewhere else (the owner, 2026-12-26). The value is the fact as it
  * holds now; null is Unknown, the orange word. The word at the end is a
  * source count, "worked out" or "from pipeline" (muted), "1 proposed"
  * (purple), or one blue action ("Search", "Hide · 2 claims"). A row with
- * claims opens in place (`onOpen`, `open`): the whole field is its button.
+ * claims opens in place (`onOpen`, `open`): the whole box is its button, or
+ * the word alone where a press on the value edits. A number's unit (`unit`)
+ * stands in a box of its own beside it.
  * A value that is a link (`onLink`, a section's Pipeline) is blue and goes
  * there. Values are never cut: a long one wraps. With `onFind`, a sparkle
  * button, "Find a source", takes the word's place while the row is pointed
  * at or holds keyboard focus (always on a touch screen), and the key F in
- * the row does the same.
+ * the row does the same. Its room is kept, so the row never moves.
  */
 export function AttributeRow({
   label,
@@ -30,6 +35,8 @@ export function AttributeRow({
   tone = "muted",
   onMeta,
   onOpen,
+  onEdit,
+  unit,
   open = false,
   onLink,
   notice,
@@ -48,6 +55,10 @@ export function AttributeRow({
   onMeta?: () => void
   /** Opens the row in place to its claims; a second press closes it. */
   onOpen?: () => void
+  /** Edits the value in place; "unit" when its unit was pressed. */
+  onEdit?: (part?: "unit") => void
+  /** The number's unit, in a box of its own; only with `onEdit`. */
+  unit?: string
   /** The row is open: its claims show under it. */
   open?: boolean
   /** The value is a link to another thing. */
@@ -60,6 +71,12 @@ export function AttributeRow({
   onFind?: () => void
   className?: string
 }) {
+  const sourcesApart = Boolean(onEdit && onOpen && meta && !onMeta)
+  const press = onEdit ? () => onEdit() : onOpen
+  const inWordsPlace = Boolean(onFind && meta && !sourcesApart)
+  const swaps =
+    inWordsPlace &&
+    "group-hover/row:opacity-0 group-has-[:focus-visible]/row:opacity-0 [@media(hover:none)]:opacity-0"
   const word = meta ? (
     <span
       className={cn(
@@ -67,8 +84,7 @@ export function AttributeRow({
         tone === "muted" && "text-muted-foreground",
         tone === "proposed" && "text-state-proposed",
         tone === "action" && "text-link",
-        onFind &&
-          "group-hover/row:hidden group-has-[:focus-visible]/row:hidden [@media(hover:none)]:hidden"
+        swaps
       )}
     >
       {meta}
@@ -104,8 +120,8 @@ export function AttributeRow({
         {notice !== undefined && <WarningMark why={notice} />}
       </span>
       {/* A space, so the value and the word read apart (the row's name). */}
-      {!onMeta && word && " "}
-      {!onMeta && word}
+      {!onMeta && !sourcesApart && word && " "}
+      {!onMeta && !sourcesApart && word}
     </>
   )
   const find = (event: KeyboardEvent) => {
@@ -119,26 +135,36 @@ export function AttributeRow({
     <div
       data-open={open || undefined}
       onKeyDown={onFind ? find : undefined}
-      className={cn("group/row flex min-h-6 items-start gap-1.5", className)}
+      className={cn(
+        "group/row flex min-h-control-sm items-start gap-1.5",
+        className
+      )}
     >
-      <span className="flex min-h-6 w-16 shrink-0 items-center type-label text-foreground">
+      <span className="flex min-h-control-sm w-18 shrink-0 items-center type-label text-foreground">
         {label}
       </span>
-      <div className="flex min-h-6 min-w-0 flex-1 items-center gap-1.5 rounded-lg bg-input px-1.75 py-1">
-        {onOpen && !onLink ? (
+      <div
+        className={cn(
+          "relative flex min-h-control-sm min-w-0 flex-1 items-center gap-1.5 rounded-md border border-transparent px-2 py-1 transition-colors duration-100",
+          open ? "bg-primary-subtle" : onEdit ? "bg-input" : "bg-band",
+          press && !onLink && "hover:border-border"
+        )}
+      >
+        {press && !onLink ? (
           <button
             type="button"
-            aria-expanded={open}
+            aria-expanded={onEdit ? undefined : open}
             aria-label={[
               `${label}:`,
               value ?? "Unknown",
+              unit,
               unknown,
-              onMeta ? undefined : meta,
+              onMeta || sourcesApart ? undefined : meta,
             ]
               .filter(Boolean)
               .join(" ")}
-            onClick={onOpen}
-            className="-my-1 -ml-1.75 flex min-h-6 min-w-0 flex-1 items-center gap-1.5 rounded-lg py-1 pl-1.75 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            onClick={press}
+            className="-my-1 -ml-2 flex min-h-6.5 min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             {body}
           </button>
@@ -148,15 +174,26 @@ export function AttributeRow({
         {onMeta && (
           <button
             type="button"
+            tabIndex={inWordsPlace ? -1 : undefined}
             onClick={onMeta}
             className={cn(
               // A flex box, so the button is as tall as its word: a block
               // takes the row's taller line and the row grew, then shrank
               // when hover swapped the word for the Find button.
               "flex shrink-0 items-center rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50",
-              onFind &&
-                "group-hover/row:hidden group-has-[:focus-visible]/row:hidden [@media(hover:none)]:hidden"
+              swaps
             )}
+          >
+            {word}
+          </button>
+        )}
+        {sourcesApart && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={`${label}, ${meta}`}
+            onClick={onOpen}
+            className="order-last flex shrink-0 items-center rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             {word}
           </button>
@@ -170,16 +207,38 @@ export function AttributeRow({
                   aria-label={`Find a source for ${label}`}
                   aria-keyshortcuts="F"
                   onClick={onFind}
-                  className="-my-0.5 -mr-1 hidden size-5 shrink-0 items-center justify-center rounded-md text-state-proposed outline-none group-hover/row:flex group-has-[:focus-visible]/row:flex hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 [@media(hover:none)]:flex"
+                  className={cn(
+                    "pointer-events-none flex size-5 shrink-0 items-center justify-center rounded-md text-state-proposed opacity-0 outline-none group-hover/row:pointer-events-auto group-hover/row:opacity-100 group-has-[:focus-visible]/row:pointer-events-auto group-has-[:focus-visible]/row:opacity-100 hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100",
+                    inWordsPlace
+                      ? "absolute top-1/2 right-1 -translate-y-1/2"
+                      : "-my-0.5 -mr-1"
+                  )}
                 />
               }
             >
-              <Icon name="ask" className="size-3.5" />
+              <AgentIcon className="size-3.5" />
             </TooltipTrigger>
             <TooltipContent>Find a source (F)</TooltipContent>
           </Tooltip>
         )}
       </div>
+      {unit && onEdit && (
+        <button
+          type="button"
+          aria-label={`Unit of ${label}: ${unit}`}
+          onClick={() => onEdit("unit")}
+          className={cn(
+            "flex min-h-control-sm w-14 shrink-0 items-center justify-between rounded-md border border-transparent px-2 type-label text-strong-foreground transition-colors duration-100 outline-none hover:border-border focus-visible:ring-2 focus-visible:ring-ring/50",
+            open ? "bg-primary-subtle" : "bg-input"
+          )}
+        >
+          {unit}
+          <Icon
+            name="chevron-down"
+            className="size-3.5 text-muted-foreground"
+          />
+        </button>
+      )}
     </div>
   )
 }

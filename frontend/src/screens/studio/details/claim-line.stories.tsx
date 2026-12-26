@@ -1,59 +1,45 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn } from "storybook/test"
-
-import { controlled } from "@/test/controlled"
+import { expect } from "storybook/test"
 
 import { ClaimLine } from "./claim-line"
 
-/** One claim of a fact, in a fact opened in Details (Figma `8:478`). */
+/** What heads a claim's sources, in a fact opened in Details (Figma `387:3378`). */
 const meta = {
   title: "Studio/Details/ClaimLine",
   component: ClaimLine,
   decorators: [
-    controlled<React.ComponentProps<typeof ClaimLine>>("onToggle", (c) => ({
-      open: !c.open,
-    })),
     (Story) => (
-      <div className="w-70 rounded-lg bg-band p-1.75">
+      <div className="w-70 rounded-lg bg-band p-2.5">
         <Story />
       </div>
     ),
   ],
-  args: {
-    value: "16 in",
-    state: "cited",
-    period: "by 1947",
-    sources: "7 sources",
-    open: true,
-    onToggle: fn(),
-  },
+  args: { value: "16 in", state: "cited", period: "by 1947" },
 } satisfies Meta<typeof ClaimLine>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** An accepted, cited claim, open to its citations. */
-export const CitedOpen: Story = {
-  name: "Cited, open",
-  play: async ({ canvas, userEvent, args }) => {
-    const line = canvas.getByRole("button", { name: /16 in/ })
-    await expect(line).toHaveAttribute("aria-expanded", "true")
-    await userEvent.click(line)
-    await expect(args.onToggle).toHaveBeenCalled()
-    await expect(line).toHaveAttribute("aria-expanded", "false")
+/** One of several claims: its value, its state, its period. */
+export const Cited: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("16 in")).toBeVisible()
+    await expect(canvas.getByText("Cited")).toBeVisible()
   },
 }
 
-/** A proposal waiting: its purple word, folded. */
-export const ProposedFolded: Story = {
-  name: "Proposed, folded",
-  args: {
-    value: "18 in",
-    state: "proposed",
-    period: "from 1953",
-    sources: "1 source",
-    open: false,
+/** The only claim: the row above says its value. */
+export const ValueAbove: Story = {
+  name: "Value said above",
+  args: { value: undefined },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText("16 in")).toBeNull()
   },
+}
+
+/** A proposal waiting: its purple word. */
+export const Proposed: Story = {
+  args: { value: "18 in", state: "proposed", period: "from 1953" },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Proposed")).toBeVisible()
   },
@@ -66,8 +52,6 @@ export const ByHand: Story = {
     value: "Calder Valley Gas Co.",
     state: "by hand",
     period: undefined,
-    sources: "Entered by hand",
-    open: false,
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Entered by hand")).toBeVisible()

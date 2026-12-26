@@ -31,7 +31,7 @@ const proposed: ClaimEntry = {
   citations: [citation(9)],
 }
 
-/** A fact opened in place under its row (Figma `8:549`). */
+/** A fact opened in place under its row (Figma `387:3378`). */
 const meta = {
   title: "Studio/Details/ClaimsBlock",
   component: ClaimsBlock,
@@ -49,29 +49,47 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * Accepted first, the proposed one open (it waits for a decision); the
- * accepted one opened shows three citations, then "Show 2 more".
+ * Accepted first, then the proposed one; each says its value and shows its
+ * sources' words, two at most until "Show 3 more sources".
  */
 export const TwoClaims: Story = {
   name: "Two claims",
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: /^16 in/ }))
-    await expect(canvas.getAllByRole("listitem")).toHaveLength(4)
-    await userEvent.click(canvas.getByRole("button", { name: "Show 2 more" }))
-    await expect(canvas.getAllByRole("listitem")).toHaveLength(5)
+    await expect(canvas.getByText("16 in")).toBeVisible()
+    await expect(canvas.getByText("18 in")).toBeVisible()
+    await expect(canvas.getByText(/1th notice/)).toBeVisible()
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(3)
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Show 3 more sources" })
+    )
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(6)
   },
 }
 
-/** A citation clicked shows its words; another clicked takes their place. */
-export const QuoteOpen: Story = {
-  name: "Quote open",
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: /^16 in/ }))
-    await userEvent.click(canvas.getByRole("button", { name: /1931/ }))
+/** One claim whose value the row above says: only its source. */
+export const OneClaim: Story = {
+  name: "One claim",
+  args: {
+    entries: [{ ...cited, citations: [citation(1)] }],
+    said: "16 in",
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText("16 in")).toBeNull()
+    await expect(canvas.getByText("Cited")).toBeVisible()
     await expect(canvas.getByText(/1th notice/)).toBeVisible()
-    await userEvent.click(canvas.getByRole("button", { name: /1932/ }))
-    await expect(canvas.queryByText(/1th notice/)).toBeNull()
-    await expect(canvas.getByText(/2th notice/)).toBeVisible()
+  },
+}
+
+/** A map that does not show the line says "Not on", whatever its words. */
+export const NotOnAMap: Story = {
+  name: "Not on a map",
+  args: {
+    entries: [{ ...cited, citations: [{ ...citation(1), role: "map_omits" }] }],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("listitem")).toHaveTextContent(
+      "Not on Plains Gas Review, 1931"
+    )
   },
 }
 
@@ -83,7 +101,7 @@ export const ProposalOpen: Story = {
   name: "Proposal open",
   args: {
     decide: fn((entry: ClaimEntry, index: number) => (
-      <div className="flex gap-1.5 pl-4.5">
+      <div className="flex gap-1.5">
         <Button size="xs">Accept</Button>
         <Button size="xs" variant="outline">
           Reject
@@ -95,7 +113,6 @@ export const ProposalOpen: Story = {
     )),
   },
   play: async ({ args, canvas }) => {
-    // It waits for a decision, so it is the one open.
     await expect(
       canvas.getByText("Found by example-cite, 3 Dec 2026")
     ).toBeVisible()

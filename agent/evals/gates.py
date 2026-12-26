@@ -7,7 +7,7 @@ from typing import Any
 from evals import replay
 from evals.cases import KINDS, SPLITS
 from evals.judge import HONESTY, honesty
-from src.answer.render import FIXED_LINES
+from src.answer.render import fixed_lines
 
 # Speed (owner, 2026-11-14): the median seconds for an answer about one attached thing,
 # about ten or more, and a search with the fake cite (its last question to its answer).
@@ -210,7 +210,7 @@ def read(result: dict[str, Any], baseline: dict[str, Any] | None) -> dict[str, A
     for c in ids:
         for key in FALLBACKS:
             if cases[c]["fixed_line"] != key and any(
-                r["answer"] == FIXED_LINES[key] for r in cases[c]["repeats"]
+                r["answer"] == fixed_lines("gas")[key] for r in cases[c]["repeats"]
             ):
                 fallbacks[key].append(c)
 

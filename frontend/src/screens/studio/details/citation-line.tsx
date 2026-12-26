@@ -1,21 +1,15 @@
-import { cn } from "@/lib/utils"
-
 /**
- * One citation on one line (Figma CitationLine, `8:500`): its number, what
- * it does for the claim ("Shown on", "States", "Not on"), the source and
- * where in it. Its quoted words show only once the line is clicked; a
- * second click hides them. In Details there is no Open link; History, which
- * shows the words apart, gives `href` and the source opens its page.
+ * One citation of a change in History, on one line (Figma CitationLine,
+ * `8:500`): its number, what it does for the claim ("Shown on", "States",
+ * "Not on"), the source, which opens its page where it has one, and where
+ * in it. In Details a source is a `QuoteCard`.
  */
 export function CitationLine({
   number,
   role,
   source,
   where,
-  quote,
   href,
-  open = false,
-  onToggle,
 }: {
   number: number
   /** What the source does for the claim; none when not recorded. */
@@ -23,22 +17,18 @@ export function CitationLine({
   source: string
   /** Where in the source: a page, a grid reference. */
   where?: string
-  /** The source's own words; a line without any does not open. */
-  quote?: string
-  /** The source's page, for a line with no quote: the source opens it. */
+  /** The source's page. */
   href?: string
-  open?: boolean
-  onToggle?: () => void
 }) {
-  const line = (
-    <>
+  return (
+    <li className="flex w-full items-center gap-1.5 rounded-sm px-1 py-px">
       <span className="w-2.5 shrink-0 type-micro text-muted-foreground">
         {number}
       </span>
       <span className="w-14.5 shrink-0 truncate type-micro text-muted-foreground">
         {role}
       </span>
-      {href && !quote ? (
+      {href ? (
         <a
           href={href}
           target="_blank"
@@ -56,29 +46,6 @@ export function CitationLine({
         <span className="shrink-0 type-micro text-muted-foreground">
           {where}
         </span>
-      )}
-    </>
-  )
-  const lineClass = "flex w-full items-center gap-1.5 rounded-sm px-1 py-px"
-  if (!quote) return <li className={lineClass}>{line}</li>
-  return (
-    <li className="flex flex-col gap-0.5">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={onToggle}
-        className={cn(
-          lineClass,
-          "text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50",
-          open && "bg-background hover:bg-background"
-        )}
-      >
-        {line}
-      </button>
-      {open && (
-        <p className="pr-1 pb-0.5 pl-4.5 type-micro text-strong-foreground">
-          {quote}
-        </p>
       )}
     </li>
   )

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn, screen } from "storybook/test"
+import { expect, fn, screen, waitFor } from "storybook/test"
 
 import { FactEdit } from "./fact-edit"
 
@@ -72,7 +72,9 @@ export const NotValid: Story = {
     const field = canvas.getByRole("spinbutton", { name: "Diameter" })
     await userEvent.clear(field)
     await userEvent.type(field, "0{Enter}")
-    await expect(canvas.getByText("Must be more than 0.")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("Must be more than 0.")).toBeVisible()
+    )
     await expect(args.onSave).not.toHaveBeenCalled()
   },
 }
@@ -88,7 +90,9 @@ export const Year: Story = {
   play: async ({ canvas, userEvent, args }) => {
     const field = canvas.getByRole("textbox", { name: "Build date" })
     await userEvent.type(field, "47{Enter}")
-    await expect(canvas.getByText("Give a year, like 1947.")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("Give a year, like 1947.")).toBeVisible()
+    )
     await userEvent.clear(field)
     await userEvent.type(field, "1947{Enter}")
     await expect(args.onSave).toHaveBeenCalledWith("1947")
@@ -125,8 +129,37 @@ export const Failed: Story = {
     const field = canvas.getByRole("spinbutton", { name: "Diameter" })
     await userEvent.clear(field)
     await userEvent.type(field, "16{Enter}")
+    await waitFor(() =>
+      expect(
+        canvas.getByText("Couldn't save. Nothing was changed.")
+      ).toBeVisible()
+    )
+  },
+}
+
+/** Saved with the button, which says how many it changes. */
+export const SavedByButton: Story = {
+  name: "Saved by button",
+  args: { saveWords: "Save on 3 sections" },
+  play: async ({ canvas, userEvent, args }) => {
+    const save = canvas.getByRole("button", { name: "Save on 3 sections" })
+    await expect(save).toBeDisabled()
+    const field = canvas.getByRole("spinbutton", { name: "Diameter" })
+    await userEvent.clear(field)
+    await userEvent.type(field, "16")
+    await userEvent.click(save)
+    await expect(args.onSave).toHaveBeenCalledWith("16 in")
+  },
+}
+
+/** Opened on an Unknown fact: nothing is wrong yet, so nothing is red. */
+export const Empty: Story = {
+  args: { initial: "" },
+  play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("Couldn't save. Nothing was changed.")
-    ).toBeVisible()
+      canvas.getByRole("spinbutton", { name: "Diameter" })
+    ).not.toHaveAttribute("aria-invalid")
+    await expect(canvas.queryByText("Give a value.")).toBeNull()
+    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled()
   },
 }

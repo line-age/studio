@@ -3,14 +3,13 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { Icon } from "@/components/icons/icon"
 
 /*
- * shadcn's Sonner in the redesign's look (Figma Toast, `21:2368`): dark, at
- * the bottom centre, one at a time, gone after 5 s. Only for something a
+ * shadcn's Sonner as a light card, like the popovers (the owner, 2026-12-26;
+ * Figma Toast `21:2368`): at the bottom centre, one at a time, gone after 5 s. Only for something a
  * person did by hand; what the Agent did is a line in the chat. Done and
  * done-and-kept lead with a green check, a failure with a red warning mark
  * and stays until closed (`toastFailed` in `components/toast.tsx`); a plain
  * one has no mark. The marks are the owner's (2026-12-13): Figma draws a red
- * bar on a failure and no mark on the others. Both colours keep 3:1 on the
- * dark toast. One light theme (frontend/AGENTS.md).
+ * bar on a failure and no mark on the others. One light theme (frontend/AGENTS.md).
  */
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
@@ -24,30 +23,38 @@ const Toaster = ({ ...props }: ToasterProps) => {
       closeButton
       className="toaster group"
       icons={{
-        success: <Icon name="check" className="text-state-cited" />,
+        success: (
+          <span className="flex size-5 items-center justify-center rounded-full bg-state-cited-subtle">
+            <Icon name="check" className="size-3.5 text-state-cited" />
+          </span>
+        ),
         info: null,
         warning: null,
-        error: <Icon name="warning" className="text-state-rejected" />,
+        error: (
+          <span className="flex size-5 items-center justify-center rounded-full bg-state-rejected-subtle">
+            <Icon name="warning" className="size-3.5 text-state-rejected" />
+          </span>
+        ),
         close: <Icon name="close" className="size-3" />,
       }}
       toastOptions={{
         unstyled: true,
         classNames: {
           toast:
-            "cn-toast relative flex w-[var(--width)] max-w-[calc(100vw-24px)] items-center gap-3 rounded-xl bg-dark py-2 pr-8 pl-3 text-primary-foreground shadow-float",
+            "cn-toast relative flex w-[var(--width)] max-w-[calc(100vw-24px)] items-center gap-2.5 rounded-xl border border-border bg-popover py-2.5 pr-9 pl-3 text-popover-foreground shadow-float",
           icon: "flex shrink-0 items-center empty:hidden",
           content: "flex min-w-0 flex-1 flex-col gap-px",
-          title: "type-label-strong",
-          description: "type-meta text-off-foreground",
+          title: "type-label-strong text-strong-foreground",
+          description: "type-meta text-muted-foreground",
           actionButton:
-            "shrink-0 rounded-sm type-label-strong text-primary-foreground underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
+            "h-control-xs shrink-0 rounded-lg border border-border bg-background px-2 type-label-strong text-strong-foreground transition-colors duration-100 hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
           cancelButton:
-            "shrink-0 rounded-sm type-label text-off-foreground hover:text-primary-foreground",
+            "shrink-0 rounded-sm type-label text-muted-foreground hover:text-strong-foreground",
           closeButton:
-            "absolute top-1/2 right-2.5 flex size-4 -translate-y-1/2 items-center justify-center rounded-sm text-primary-foreground hover:bg-dark-raised focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
+            "absolute top-1/2 right-2 flex size-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-strong-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
         },
       }}
-      style={{ "--width": "320px" } as React.CSSProperties}
+      style={{ "--width": "400px" } as React.CSSProperties}
       {...props}
     />
   )

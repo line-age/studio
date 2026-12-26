@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { AppMark } from "@/components/app-mark"
+import { AgentIcon } from "@/components/agent-icon"
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -94,7 +94,7 @@ export function Widget({
           data-testid="tool-tile"
         >
           {state === "loading" ? (
-            <AppMark state="thinking" fit="icon" className="size-4" />
+            <AgentIcon state="working" />
           ) : (
             <Icon
               name={tool.icon}

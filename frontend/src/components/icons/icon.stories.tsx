@@ -13,6 +13,7 @@ const ICON_NAMES = [
   "chevron-right",
   "history",
   "chevron-down",
+  "calendar",
   "search",
   "filter",
   "undo",

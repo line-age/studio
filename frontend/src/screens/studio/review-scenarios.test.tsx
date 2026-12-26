@@ -68,7 +68,7 @@ describe("reviewing", () => {
       details().getByRole("button", { name: "Operator: Unknown" })
     ).toBeVisible()
     expect(
-      details().getByRole("button", { name: "Diameter: 12 in 1 source" })
+      details().getByRole("button", { name: "Diameter, 1 source" })
     ).toBeVisible()
     // The link now points at this section.
     expect(window.location.search).toContain("sel=s-1")
@@ -77,17 +77,15 @@ describe("reviewing", () => {
   it("opens the source behind a value, and puts it away", async () => {
     const user = await open()
     act(() => useStudio.getState().select(["s-1"]))
-    // A click on the value opens where it comes from in place.
-    await user.click(
-      details().getByRole("button", { name: /^Diameter: 12 in/ })
-    )
+    // A click on its source word opens where it comes from in place.
+    await user.click(details().getByRole("button", { name: /^Diameter, / }))
     const claims = details().getByRole("group", { name: "Claims of Diameter" })
-    expect(claims).toHaveTextContent("12 in")
+    expect(
+      details().getByRole("button", { name: /^Diameter: 12 in/ })
+    ).toBeVisible()
     expect(claims).toHaveTextContent("1937 edition")
     // A second click puts it away; the section stays open above.
-    await user.click(
-      details().getByRole("button", { name: /^Diameter: 12 in/ })
-    )
+    await user.click(details().getByRole("button", { name: /^Diameter, / }))
     expect(
       details().queryByRole("group", { name: "Claims of Diameter" })
     ).toBeNull()
@@ -99,7 +97,7 @@ describe("reviewing", () => {
     // Clicked in the left list, a pipeline shows its own facts.
     await user.click(setRow(/^North line,/))
     expect(heading()).toHaveTextContent("North line")
-    await user.click(details().getByRole("button", { name: /^Owner:/ }))
+    await user.click(details().getByRole("button", { name: /^Owner, / }))
     const owners = within(
       details().getByRole("group", { name: "Claims of Owner" })
     )
@@ -117,7 +115,7 @@ describe("reviewing", () => {
     // Pipeline row leads back to the pipeline.
     act(() => useStudio.getState().select(["s-1"]))
     await user.click(details().getByRole("button", { name: /^Owner:/ }))
-    expect(details().getByText("Owner is set on the pipeline.")).toBeVisible()
+    expect(details().getByText(/^Owner is set on the pipeline\./)).toBeVisible()
     await user.click(details().getByRole("button", { name: "North line" }))
     expect(heading()).toHaveTextContent("North line")
     expect(details().getByRole("button", { name: /^Owner:/ })).toBeVisible()
@@ -127,17 +125,17 @@ describe("reviewing", () => {
     const user = await open()
     act(() => useStudio.getState().select(["s-2"]))
     const diameter = details().getByRole("button", { name: /^Diameter:/ })
-    expect(diameter).toHaveTextContent("1 proposed")
     // The proposed value is not shown as if it were cited.
     expect(diameter).toHaveTextContent("Unknown")
     expect(diameter).not.toHaveTextContent("8 in")
 
     // Opening the fact shows what is proposed and on what evidence.
-    await user.click(diameter)
+    await user.click(
+      details().getByRole("button", { name: "Diameter, 1 proposed" })
+    )
     const claims = details().getByRole("group", { name: "Claims of Diameter" })
-    expect(
-      within(claims).getByRole("button", { name: /^8 in/ })
-    ).toHaveTextContent("Proposed")
+    expect(within(claims).getByText("8 in")).toBeVisible()
+    expect(within(claims).getByText("Proposed")).toBeVisible()
     expect(claims).toHaveTextContent("1937 edition")
     // It is decided where its evidence is read (plan 2026-12-18-001, R5).
     expect(

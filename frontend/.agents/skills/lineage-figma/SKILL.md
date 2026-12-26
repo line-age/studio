@@ -379,3 +379,12 @@ the electricity screen is not redrawn, in the app it is another place; the selec
 between the app's name and the trail ("Lineage Studio, Electricity, Northgate, Halden
 to Marlow"). Not drawn: the select disabled, one network only, the Voltage filter, the
 menus and windows in electricity's words.
+
+## Fields and toast: where the code differs (2026-12-26)
+
+In the redesign file, Input, Select, Textarea, DateField (`21:2458`), AttributeRow
+(`8:459`) and Toast (`21:2368`) are not redrawn yet. In code the toast is a light card,
+not dark; Details' fields are 28 high, not 24; pointing at a field shows an edge; the
+filter's number box is filled like every other field; DateField leads with a calendar
+icon, which is not on the Icons page. The rules are in `docs/design-system.md`, "Fields"
+and "Toasts".

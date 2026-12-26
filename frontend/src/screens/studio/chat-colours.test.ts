@@ -5,6 +5,7 @@ import { wordsOf } from "@/data/network-words"
 import { testNetwork } from "@/test/network"
 
 import {
+  BY_COLOUR_VALUE,
   askedNote,
   colourByGroups,
   colourCss,
@@ -14,7 +15,6 @@ import {
   SET_COLOURS,
   TOKEN_OF,
 } from "./chat-colours"
-import { PALETTE } from "./map/pipeline-style"
 
 /*
  * The chat's colours on the map (KTD9, R18): up to six groups a line colour
@@ -74,9 +74,7 @@ describe("colouring by groups", () => {
   })
 
   it("draws a group's colour as the map's line colour, and a set's as its token", () => {
-    expect(colourCss("pine")).toBe(
-      PALETTE.find((p) => p.name === "Pine")?.color
-    )
+    expect(colourCss("pine")).toBe(BY_COLOUR_VALUE.pine)
     expect(colourCss("red")).toBe("var(--state-rejected)")
   })
 
@@ -293,7 +291,7 @@ describe("a pipeline's colour off the map", () => {
       s.id === "d" ? { id: "y", label: "Y" } : { id: "x", label: "X" }
     )
     expect([...pipelineColours(sections, by)]).toEqual([
-      ["p-1", PALETTE.find((p) => p.name === "Pine")?.color],
+      ["p-1", BY_COLOUR_VALUE.pine],
     ])
   })
 

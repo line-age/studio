@@ -59,6 +59,19 @@ export const Chosen: Story = {
   render: (args) => <Units {...args} />,
 }
 
+/** Reached by keyboard: the same blue edge as an Input. */
+export const Focused: Story = {
+  render: (args) => <Units {...args} />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab()
+    const trigger = canvas.getByRole("combobox")
+    await expect(trigger).toHaveFocus()
+    await waitFor(() =>
+      expect(getComputedStyle(trigger).borderTopColor).toBe("rgb(36, 99, 223)")
+    )
+  },
+}
+
 /** The small size. */
 export const Small: Story = {
   args: { defaultValue: "in" },

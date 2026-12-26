@@ -2,10 +2,10 @@ import { useState } from "react"
 
 import { emptyWords } from "@/components/empty-words"
 import { AttributeRow } from "@/components/attribute-row"
+import { Unfold } from "@/components/unfold"
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
-import { Button } from "@/components/ui/button"
-import { pipelineLabel, type PipelineSummary } from "@/data/derive"
+import { formatCount, pipelineLabel, type PipelineSummary } from "@/data/derive"
 import { citedCount, valueWords } from "@/data/evidence"
 import { lineAttributes } from "@/data/fact-catalogue"
 import { entriesOf, shownValue } from "@/data/facts"
@@ -20,10 +20,17 @@ import { useWords } from "../words-context"
 import { ClaimsBlock } from "./claims-block"
 import { ProposalDecide } from "./proposal-decide"
 import { FactEdit } from "./fact-edit"
-import { factEditKind, notTypedWords, usedValues } from "./fact-edit-kind"
+import {
+  factEditKind,
+  notTypedWords,
+  usedValues,
+  valueParts,
+  type FactEditKind,
+} from "./fact-edit-kind"
 import { useFindSource } from "./find-source"
 import { GroupHead } from "./group-head"
 import { PipelineOnTheMap } from "./pipeline-on-the-map"
+import { RowGlide } from "./row-glide"
 import { ReadingHead } from "./reading-head"
 import { SectionsSummary } from "./set-summary"
 
@@ -32,9 +39,9 @@ const NAME = "Name"
 
 /**
  * A pipeline's Details (Figma DetailsPanel for a pipeline; R14): its name,
- * then every attribute a pipeline has, each opening in place to its
- * claims and editing there; then Its sections, worked out from them; then
- * On the map: its colour, its label and whether its lines are drawn.
+ * then every attribute a pipeline has, a press on a value editing it and
+ * its source word opening its claims; then Style: its colour, and whether
+ * its line and name are drawn; then its sections together, worked out from them.
  */
 export function PipelineDetails({ row }: { row: PipelineSummary }) {
   const w = useWords()
@@ -42,7 +49,10 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
   const findSource = useFindSource()
   const requestFit = useStudio((s) => s.requestFit)
   const [open, setOpen] = useState<string | null>(null)
-  const [editing, setEditing] = useState<string | null>(null)
+  const [editing, setEditing] = useState<{
+    attribute: string
+    part?: "unit"
+  } | null>(null)
   const pipeline = row.pipeline
   const claims = pipeline?.claims ?? []
   const label = pipeline ? pipelineLabel(pipeline) : row.label
@@ -72,27 +82,27 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
     const proposals = entries.length - accepted.length
     const n = mine.reduce((sum, c) => sum + citedCount(c.citations), 0)
     const isOpen = open === attribute
-    if (editing === attribute) {
+    const kind: FactEditKind =
+      attribute === NAME
+        ? { type: "text" }
+        : factEditKind(attribute, usedValues(network, attribute))
+    if (editing?.attribute === attribute) {
       return (
-        <FactEdit
-          key={attribute}
-          label={attribute}
-          initial={value ?? ""}
-          kind={
-            attribute === NAME
-              ? { type: "text" }
-              : factEditKind(attribute, usedValues(network, attribute))
-          }
-          errorOf={(text) => pipelineTypedError(attribute, text)}
-          onSave={(text) => save(attribute, text)}
-          onCancel={() => setEditing(null)}
-        />
+        <RowGlide key={attribute} view="edit">
+          <FactEdit
+            label={attribute}
+            initial={value ?? ""}
+            kind={kind}
+            startOn={editing.part}
+            errorOf={(text) => pipelineTypedError(attribute, text)}
+            onSave={(text) => save(attribute, text)}
+            onCancel={() => setEditing(null)}
+          />
+        </RowGlide>
       )
     }
     const meta = isOpen
-      ? entries.length === 0
-        ? "Hide"
-        : `Hide · ${entries.length === 1 ? "1 claim" : `${entries.length} claims`}`
+      ? "Hide"
       : proposals > 0
         ? `${proposals} proposed`
         : value === null
@@ -102,11 +112,13 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
             : n === 1
               ? "1 source"
               : `${n} sources`
+    const canEdit = pipeline !== undefined && notTypedWords(attribute) === null
+    const parts = canEdit ? valueParts(kind, value) : { value }
     return (
-      <div key={attribute} className="flex flex-col gap-1">
+      <RowGlide key={attribute} view="read">
         <AttributeRow
           label={attribute}
-          value={value}
+          {...parts}
           meta={meta}
           tone={isOpen ? "action" : proposals > 0 ? "proposed" : "muted"}
           open={isOpen}
@@ -114,45 +126,45 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
             setEditing(null)
             setOpen(isOpen ? null : attribute)
           }}
+          onEdit={
+            canEdit ? (part) => setEditing({ attribute, part }) : undefined
+          }
           onFind={
             pipeline
               ? () => findSource({ kind: "pipeline", pipeline }, attribute)
               : undefined
           }
         />
-        {isOpen && (
-          <ClaimsBlock
-            label={attribute}
-            entries={entries}
-            decide={
-              pipeline
-                ? (entry, index) => (
-                    <ProposalDecide
-                      owner="pipeline"
-                      ownerId={pipeline.id}
-                      attribute={attribute}
-                      entry={entry}
-                      index={index}
-                    />
-                  )
-                : undefined
-            }
-            empty={emptyWords.nothingYet("claim")}
-          >
-            {pipeline && notTypedWords(attribute) === null && (
-              <div>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => setEditing(attribute)}
-                >
-                  Edit
-                </Button>
-              </div>
-            )}
-          </ClaimsBlock>
-        )}
-      </div>
+        <Unfold open={isOpen}>
+          <div className="pt-1">
+            <ClaimsBlock
+              label={attribute}
+              entries={entries}
+              said={value}
+              decide={
+                pipeline
+                  ? (entry, index) => (
+                      <ProposalDecide
+                        owner="pipeline"
+                        ownerId={pipeline.id}
+                        attribute={attribute}
+                        entry={entry}
+                        index={index}
+                      />
+                    )
+                  : undefined
+              }
+              empty={emptyWords.nothingYet("claim")}
+            >
+              {!canEdit && (
+                <p className="type-micro text-muted-foreground">
+                  {notTypedWords(attribute) ?? emptyWords.notOffered}
+                </p>
+              )}
+            </ClaimsBlock>
+          </div>
+        </Unfold>
+      </RowGlide>
     )
   }
 
@@ -172,11 +184,19 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
           )
         }
       />
-      <GroupHead title={`${w.Line} attributes`}>
+      <GroupHead title="Attributes">
         {lineAttributes(w.key).map(fact)}
       </GroupHead>
-      <SectionsSummary title="Its sections" sections={row.sections} />
       <PipelineOnTheMap pipelineId={row.id} />
+      <SectionsSummary
+        title={
+          row.sections.length === 1
+            ? "Its 1 section"
+            : `All ${formatCount(row.sections.length)} sections`
+        }
+        sections={row.sections}
+        folded
+      />
     </>
   )
 }

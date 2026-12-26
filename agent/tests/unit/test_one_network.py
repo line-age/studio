@@ -223,6 +223,39 @@ def test_a_message_with_nothing_attached_steers_the_search_on_its_own_network(mo
     assert s01 in read and out["answer"]["carried"] == []
 
 
+def test_a_follow_up_is_about_the_last_things_asked_not_an_older_search(monkeypatch):
+    no_towns(monkeypatch)
+    world = load_world("small")
+    s01, s02 = world["codes"]["s01"], world["codes"]["s02"]
+    out, read = follow_up(
+        world,
+        (WAITS_FOR_TOWNS, [s01], "gas"),
+        ("What is near by this line", [s02], "gas"),
+        ("I mean a place or a town", [], "gas"),
+        cite=FakeCite(),
+        steps=[request(s01), GREETING, GREETING],
+    )
+    assert s02 in read and s01 not in read
+    assert out["cite"]["pending"]["section_id"] == s01
+
+
+def test_a_follow_up_after_an_unattached_question_is_still_about_the_waiting_search(monkeypatch):
+    no_towns(monkeypatch)
+    world = load_world("small")
+    s01, s02 = world["codes"]["s01"], world["codes"]["s02"]
+    out, read = follow_up(
+        world,
+        ("Hello", [s02], "gas"),
+        (WAITS_FOR_TOWNS, [s01], "gas"),
+        ("Hello again", [], "gas"),
+        ("What about it?", [], "gas"),
+        cite=FakeCite(),
+        steps=[GREETING, request(s01), GREETING, unknown_owner(s01)],
+    )
+    assert s01 in read and s02 not in read
+    assert out["answer"]["carried"] == []
+
+
 def test_a_search_on_another_network_is_not_steered_and_the_last_things_here_are_carried(
     monkeypatch,
 ):
