@@ -15,7 +15,7 @@ from src.config import CONTEXT_FOR, REPEAT
 from src.json_types import Json
 from src.tools.handles import Handles
 from src.tools.question import DataSet, QuestionContext
-from src.tools.views import not_found, own_claims, with_merged
+from src.tools.views import not_found, own_claims, unresolved_feature, with_merged
 from src.worked_out import context, geometry, leads, pack, section_card
 
 
@@ -43,6 +43,10 @@ def read_context(
     Not for: its recorded facts (read_feature); how far other sections are (find_nearby).
     Limit: three sections a question."""
     question = runtime.context
+    resolved = question.resolve_feature_id(section_id)
+    if resolved is None:
+        return unresolved_feature(section_id)
+    section_id = resolved
     with question.lock:
         if section_id in question.contexts_read:
             return f"You already read the context of {section_id}. Use that result.", {REPEAT: True}
@@ -75,7 +79,9 @@ def _context_of(store: StoreReads, handles: Handles, section_id: str) -> tuple[s
     try:
         feature = store.feature(section_id)
     except StoreError as error:
-        if error.kind in ("not_found", "bad_request"):
+        if error.kind == "bad_request":
+            return unresolved_feature(section_id)
+        if error.kind == "not_found":
             return not_found(section_id)
         raise
     if feature.get("kind") != "section":

@@ -12,7 +12,7 @@ from src.clients.store_client import StoreError
 from src.config import FULL_VIEWS, REPEAT
 from src.json_types import Json
 from src.tools.question import DataSet, QuestionContext
-from src.tools.views import feature_view, not_found, with_merged
+from src.tools.views import feature_view, not_found, unresolved_feature, with_merged
 
 
 @tool(response_format="content_and_artifact")
@@ -33,6 +33,10 @@ def read_feature(
     Not for: what is attached, already read for you; where a section lies or what is near
     it (read_context, find_nearby); a line's sections (line_sections)."""
     question = runtime.context
+    resolved = question.resolve_feature_id(feature_id)
+    if resolved is None:
+        return unresolved_feature(feature_id)
+    feature_id = resolved
     if feature_id in question.features_read:
         note = f"You already read {feature_id} for this question. Use that result."
         return note, {REPEAT: True}
@@ -40,7 +44,9 @@ def read_feature(
     try:
         feature = store.feature(feature_id)
     except StoreError as error:
-        if error.kind in ("not_found", "bad_request"):
+        if error.kind == "bad_request":
+            return unresolved_feature(feature_id)
+        if error.kind == "not_found":
             return not_found(feature_id)
         raise
     merged, missing = with_merged(store, feature)

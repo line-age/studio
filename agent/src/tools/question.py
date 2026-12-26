@@ -5,7 +5,9 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from itertools import chain
 from typing import Annotated, Any, Literal
+from uuid import UUID
 
 from langchain.tools import ToolRuntime
 from langchain_core.messages import ToolCall, ToolMessage
@@ -13,7 +15,9 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
 from pydantic import Field
 
+from src.answer.render import feature_name, short_id
 from src.clients.store_client import Listing
+from src.json_types import Json
 from src.tools.handles import Handles
 
 AlsoAsked = Annotated[
@@ -107,10 +111,50 @@ class QuestionContext:
                 self.listings[key] = self.store.sections(network=network, summary=summary)
             return self.listings[key]
 
+    def resolve_feature_id(self, name: str) -> str | None:
+        """Resolve a UUID or a section name backed by this question's reads."""
+        name = name.strip()
+        try:
+            return str(UUID(name))
+        except ValueError:
+            pass
+
+        with self.lock:
+            listings = tuple(self.listings.values())
+            sets = tuple(self.data.values())
+        listed = (
+            {"id": props["section_id"], "kind": "section", "label": props.get("label")}
+            for listing in listings
+            for row in listing.rows
+            if (props := row["properties"]).get("section_id")
+        )
+        kept = (
+            feature
+            for data in sets
+            for feature in data.features.values()
+            if feature.get("kind") == "section"
+        )
+        wanted = name.casefold()
+        matches: set[str] = set()
+        for feature in chain(listed, kept):
+            if _matches_section(wanted, feature):
+                try:
+                    matches.add(str(UUID(feature["id"])))
+                except ValueError:
+                    continue
+        return next(iter(matches)) if len(matches) == 1 else None
+
     def fresh(self) -> "QuestionContext":
         """The same question with nothing read yet, for a try after the model failed;
         the handles stay, so C1 still means C1."""
         return QuestionContext(self.store, self.handles, self.network, steps=self.steps)
+
+
+def _matches_section(wanted: str, feature: Json) -> bool:
+    if wanted == feature_name(feature).casefold():
+        return True
+    code = short_id(feature["id"])
+    return wanted in {code, f"section {code}", f"pipeline {code}", f"line {code}"}
 
 
 def runtime_for(
