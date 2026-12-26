@@ -18,7 +18,6 @@ import { valueWords } from "@/data/evidence"
 import { sectionAttributes } from "@/data/fact-catalogue"
 import { formatLength } from "@/data/length-unit"
 import { actionKey } from "@/data/store/write"
-import { dataSource } from "@/data/load-network"
 import { typedError, writableOnStore } from "@/data/store/write-edits"
 
 import { savedWords, useSaveSectionEdits } from "../panels/section-edits"
@@ -28,12 +27,18 @@ import { useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
 import { useWords } from "../words-context"
 import { FactEdit } from "./fact-edit"
-import { factEditKind, notTypedWords, usedValues } from "./fact-edit-kind"
+import {
+  factEditKind,
+  notTypedWords,
+  usedValues,
+  valueParts,
+} from "./fact-edit-kind"
 import { GroupHead } from "./group-head"
 import { PipelineFactRow } from "./pipeline-fact-row"
 import { usePlace } from "./pipeline-pick"
 import type { Reading } from "./reading"
 import { sharedValues } from "./shared-values"
+import { RowGlide } from "./row-glide"
 import { placeWords, ReadingHead, sectionsWords } from "./reading-head"
 
 /**
@@ -46,6 +51,7 @@ export function SectionsSummary({
   sections,
   pipelines,
   attributes = true,
+  figure,
 }: {
   /** The group's heading: "Its sections", "Summary". */
   title: string
@@ -54,6 +60,8 @@ export function SectionsSummary({
   pipelines?: number
   /** False where the attributes stand in a group of their own. */
   attributes?: boolean
+  /** Starts folded, saying how long they are, or how many and how long. */
+  figure?: "both" | "length"
 }) {
   const w = useWords()
   const unit = useLengthUnit()
@@ -66,7 +74,16 @@ export function SectionsSummary({
   })
   const seen = yearsWords(years)
   return (
-    <GroupHead title={title}>
+    <GroupHead
+      title={title}
+      folded={figure !== undefined}
+      figure={
+        figure === "length"
+          ? formatLength(km, unit)
+          : figure &&
+            `${formatCount(sections.length)} · ${formatLength(km, unit)}`
+      }
+    >
       <AttributeRow label="Sections" value={formatCount(sections.length)} />
       {pipelines !== undefined && (
         <AttributeRow label={w.Lines} value={formatCount(pipelines)} />
@@ -102,7 +119,10 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
   const { network } = useStudioData()
   const place = usePlace()
   const saveEdits = useSaveSectionEdits()
-  const [editing, setEditing] = useState<string | null>(null)
+  const [editing, setEditing] = useState<{
+    attribute: string
+    part?: "unit"
+  } | null>(null)
   const ids = sections.map((s) => s.id)
   const count = sectionsWords(sections.length)
   const pipelineIds = new Set(sections.map((s) => s.pipelineId))
@@ -114,7 +134,7 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
   const editable = (attribute: string) =>
     notTypedWords(attribute) === null &&
     can.includes(attribute) &&
-    (dataSource() !== "store" || writableOnStore(attribute))
+    writableOnStore(attribute)
   const save = async (attribute: string, text: string) => {
     const { undo, replaced } = await saveEdits(
       ids,
@@ -126,7 +146,7 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
     toastSaved(savedWords(`Set ${attribute} on ${count}.`, replaced), undo, w)
   }
   return (
-    <GroupHead title="Section attributes">
+    <GroupHead title="Attributes">
       <PipelineFactRow
         value={
           pipeline ? (
@@ -162,30 +182,34 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
       />
       {sectionAttributes(w.key).map((attribute) => {
         const { words, unknown, one } = sharedValues(attribute, sections)
-        if (editing === attribute)
+        const kind = factEditKind(attribute, usedValues(network, attribute))
+        if (editing?.attribute === attribute)
           return (
-            <FactEdit
-              key={attribute}
-              label={attribute}
-              initial={one ? valueWords(attribute, one) : ""}
-              kind={factEditKind(attribute, usedValues(network, attribute))}
-              errorOf={(text) => typedError(attribute, text)}
-              onSave={(text) => save(attribute, text)}
-              onCancel={() => setEditing(null)}
-            />
+            <RowGlide key={attribute} view="edit">
+              <FactEdit
+                label={attribute}
+                initial={one ? valueWords(attribute, one) : ""}
+                kind={kind}
+                startOn={editing.part}
+                saveWords={`Save on ${count}`}
+                errorOf={(text) => typedError(attribute, text)}
+                onSave={(text) => save(attribute, text)}
+                onCancel={() => setEditing(null)}
+              />
+            </RowGlide>
           )
         return (
-          <AttributeRow
-            key={attribute}
-            label={attribute}
-            value={words}
-            unknown={unknown}
-            {...(editable(attribute) && {
-              meta: "Edit",
-              tone: "action",
-              onOpen: () => setEditing(attribute),
-            })}
-          />
+          <RowGlide key={attribute} view="read">
+            <AttributeRow
+              label={attribute}
+              value={words}
+              unknown={unknown}
+              {...(editable(attribute) && {
+                ...(unknown ? {} : valueParts(kind, words)),
+                onEdit: (part?: "unit") => setEditing({ attribute, part }),
+              })}
+            />
+          </RowGlide>
         )
       })}
     </GroupHead>
@@ -236,6 +260,7 @@ export function SetSummary({
         sections={sections}
         pipelines={pipelines}
         attributes={kind === "set"}
+        figure={kind === "selection" ? "length" : undefined}
       />
     </>
   )

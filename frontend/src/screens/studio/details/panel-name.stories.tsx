@@ -7,7 +7,7 @@ import { StatusWord } from "@/components/status-word"
 
 import { PanelName } from "./panel-name"
 
-/** The thing clicked last, atop Details and History (Figma `8:410`). */
+/** The thing clicked last, atop Details and History (Figma `384:3378`). */
 const meta = {
   title: "Studio/Details/PanelName",
   component: PanelName,
@@ -22,7 +22,7 @@ const meta = {
     type: "Section",
     icon: "section",
     name: "Marsh Fork to Calder Jct",
-    about: "S-0140 · Calder Valley",
+    about: "S-0140",
     actions: (
       <IconButton label="Zoom to" kind="tile">
         <Icon name="focus" />
@@ -34,32 +34,37 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A section: its kind, its name, then its code and its pipeline. */
+/** A section: its icon, its name, then its kind and code. */
 export const Section: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading")).toHaveTextContent(
       "Marsh Fork to Calder Jct"
     )
-    await expect(canvas.getByText("Section")).toBeVisible()
+    await expect(canvas.getByText("Section · S-0140")).toBeVisible()
   },
 }
 
-/** A pipeline no source names: the orange words, its code beside them. */
+/** A pipeline no source names: the orange words, its code under them. */
 export const UnknownName: Story = {
   name: "Unknown name",
   args: {
     type: "Pipeline",
     icon: "line",
-    name: (
-      <span className="flex items-baseline gap-1.5">
-        <StatusWord kind="unknown">Unknown name</StatusWord>
-        <span className="type-meta text-muted-foreground">P-017</span>
-      </span>
-    ),
-    about: "3 sections · 41 mi",
+    name: <StatusWord kind="unknown">Unknown name</StatusWord>,
+    about: "P-017",
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Unknown name")).toBeVisible()
+  },
+}
+
+/** A named pipeline: its name and its kind say it all. */
+export const Pipeline: Story = {
+  args: {
+    type: "Pipeline",
+    icon: "line",
+    name: "Calder Valley",
+    about: undefined,
   },
 }
 

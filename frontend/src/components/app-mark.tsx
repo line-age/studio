@@ -5,8 +5,7 @@ import { cn } from "@/lib/utils"
 /*
  * The app's mark (logo A, "Editions"): an L drawn as a line, with two earlier
  * editions of it behind, fainter. The same network at three dates. It is the
- * only drawing of the mark: the top bar, the sign-in card, the rail and the
- * Agent all use this part. Its motion is in `index.css` (`.app-mark`).
+ * only drawing of the mark: the top bar and the sign-in card use this part. Its motion is in `index.css` (`.app-mark`).
  */
 
 /** Earliest edition first; the last is the line as it is now. */
@@ -17,12 +16,11 @@ const EDITIONS = [
 ] as const
 
 /**
- * What the mark is doing. `still` everywhere but where the Agent works:
- * `thinking` lights the editions one after another, latest first; `searching`
- * traces each line from its start; both loop while the work goes on. `settle`
- * (the empty chat) and `grow` (signing in) play once.
+ * What the mark is doing. `still`; `thinking` lights the editions one
+ * after another, latest first, while the network is read or a person signs
+ * in; `grow` plays once. The Agent's own icon is `agent-icon.tsx`.
  */
-type AppMarkState = "still" | "thinking" | "searching" | "settle" | "grow"
+type AppMarkState = "still" | "thinking" | "grow"
 
 export function AppMark({
   state = "still",

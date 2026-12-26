@@ -52,7 +52,7 @@ async function openDiameter() {
   })
   const user = userEvent.setup()
   act(() => useStudio.getState().selectSection("s-0142"))
-  await user.click(details().getByRole("button", { name: /^Diameter:/ }))
+  await user.click(details().getByRole("button", { name: /^Diameter, / }))
   return user
 }
 
@@ -120,8 +120,8 @@ describe("deciding a proposed claim in Details", () => {
     expect(claims().queryByText("12 in")).toBeNull()
     // No claim is left to count: the row says only Hide.
     expect(
-      details().getByRole("button", { name: /^Diameter: Unknown/ })
-    ).not.toHaveTextContent("0 claims")
+      details().getByRole("button", { name: "Diameter, Hide" })
+    ).toBeVisible()
     await user.click(screen.getByRole("tab", { name: "History" }))
     expect(
       within(screen.getByRole("tabpanel", { name: "History" })).queryByText(
@@ -188,7 +188,7 @@ describe("deciding a proposed claim in Details", () => {
         { name: /^Calder Valley,/ }
       )
     )
-    await user.click(details().getByRole("button", { name: /^Owner:/ }))
+    await user.click(details().getByRole("button", { name: /^Owner, / }))
     const owner = within(
       details().getByRole("group", { name: "Claims of Owner" })
     )

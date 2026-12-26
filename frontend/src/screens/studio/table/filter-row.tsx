@@ -2,6 +2,8 @@ import { useId, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons/icon"
 import { rowState, type Comparison, type FilterRow } from "@/data/derive"
+import { fieldGroupBox } from "@/components/ui/field-box"
+import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 import { ComparisonMenu } from "./comparison-menu"
@@ -109,7 +111,7 @@ export function FilterLine({
       />
     )
   } else if (typesNumbers(row.comparison)) {
-    // Figma's value box: white, bordered, red when the range cannot be
+    // The same box as every field (`fieldGroupBox`), red when the range cannot be
     // true; the unit after the number, as the cells write it.
     const shown = (value: number | string | null) =>
       typeof value === "number" ? asTyped(value, fact) : (value ?? "")
@@ -120,12 +122,13 @@ export function FilterLine({
       return (
         <label
           className={cn(
-            "inline-flex h-control-xs shrink-0 items-center gap-1 rounded-lg border bg-background px-2 focus-within:ring-3 focus-within:ring-ring/50",
-            state === "cannot-be-true" ? "border-destructive" : "border-border"
+            fieldGroupBox,
+            "inline-flex h-control-xs shrink-0 items-center gap-1 px-2"
           )}
         >
           <input
             type="number"
+            aria-invalid={state === "cannot-be-true" || undefined}
             aria-label={`${fact.label} ${label}`}
             aria-describedby={fact.unit ? unitId : undefined}
             placeholder="Type a number"
@@ -155,12 +158,12 @@ export function FilterLine({
     )
   } else if (row.comparison === "contains") {
     value = (
-      <input
+      <Input
         aria-label={`${fact.label} contains`}
         placeholder="Type words"
         value={row.values[0] ?? ""}
         onChange={(event) => onChange({ ...row, values: [event.target.value] })}
-        className="h-control-xs w-36 rounded-lg bg-input px-2 type-label text-strong-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="w-36"
       />
     )
   }

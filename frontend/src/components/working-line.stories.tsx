@@ -28,7 +28,6 @@ export const Reading: Story = {
 /** A search, with Esc or a press to stop it. */
 export const Searching: Story = {
   args: {
-    searching: true,
     words: "Searching the web · source 3 of 5",
     onStop: fn(),
     stopLabel: "Stop the search",

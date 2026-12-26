@@ -102,7 +102,7 @@ export function TableBlock({
                 key={r}
                 aria-current={marked || undefined}
                 className={cn(
-                  "cursor-pointer hover:bg-hover",
+                  "cursor-pointer hover:bg-band",
                   marked && "bg-selected"
                 )}
                 // The name's button takes its own click; the rest of the row is

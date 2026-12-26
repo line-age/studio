@@ -777,9 +777,11 @@ export function StudioMap({ token }: { token: string }) {
                 "text-size": 11,
                 "text-font": ["DIN Pro Medium", "Arial Unicode MS Regular"],
                 "symbol-spacing": 320,
+                "text-anchor": "bottom",
+                "text-offset": [0, -0.35],
               }}
               paint={{
-                "text-color": ["get", "color"],
+                "text-color": colors.line,
                 "text-halo-color": colors.halo,
                 "text-halo-width": 1.5,
               }}

@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from "react"
 
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -68,7 +69,7 @@ export function useFactEdit({
     : kind.type === "year" && !/^\d{4}$/.test(text.trim())
       ? "Give a year, like 1947."
       : errorOf(value)
-  const unchanged = value === initial.trim()
+  const unchanged = value === initial.trim() || (empty && initial.trim() === "")
   const quiet = unchanged || (quietWhenUnchanged && empty)
   const shown = failed ?? (quiet ? undefined : error)
   const save = async () => {
@@ -99,6 +100,8 @@ export function useFactEdit({
     unit,
     saving,
     shown,
+    ready: !error && !unchanged && !saving,
+    save,
     keys,
     setText: (next: string) => {
       setText(next)
@@ -122,17 +125,22 @@ export function FactFields({
   label,
   name,
   className,
+  unitClassName,
+  startOn,
 }: {
   edit: FactEditState
   label: string
   name?: string
   className?: string
+  unitClassName?: string
+  /** "unit" opens the units at once: the person pressed the unit. */
+  startOn?: "unit"
 }) {
   const { id, kind, text, unit, saving, shown, keys } = edit
   const field = {
     id,
     // A field that opens on the person's own press takes the cursor.
-    autoFocus: true,
+    autoFocus: startOn !== "unit",
     value: text,
     disabled: saving,
     "aria-label": name,
@@ -144,7 +152,7 @@ export function FactFields({
   }
   if (kind.type === "quantity")
     return (
-      <div className="flex min-w-0 flex-1 items-center gap-1">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
         <Input
           {...field}
           type="number"
@@ -156,6 +164,7 @@ export function FactFields({
           <Select
             items={kind.units.map((u) => ({ value: u, label: u }))}
             value={unit}
+            defaultOpen={startOn === "unit"}
             onValueChange={(next) => {
               if (next) edit.setUnit(next)
             }}
@@ -164,6 +173,7 @@ export function FactFields({
               aria-label={`Unit of ${label}`}
               disabled={saving}
               onKeyDown={keys}
+              className={unitClassName}
             >
               <SelectValue />
             </SelectTrigger>
@@ -216,7 +226,7 @@ export function FactFields({
 /**
  * A fact's value edited where it is, in its row (the click table: "It edits
  * in the row, with no window. Enter saves; Esc cancels"), in the field that
- * fits the fact (`FactFields`). Only a value that truly cannot be read says
+ * fits the fact (`FactFields`), with Save and Cancel under it. Only a value that truly cannot be read says
  * why under the field, and Enter does nothing until it can; a save that
  * fails keeps the field open with the reason.
  */
@@ -227,6 +237,8 @@ export function FactEdit({
   errorOf,
   onSave,
   onCancel,
+  saveWords = "Save",
+  startOn,
 }: {
   /** The fact, as the field's name. */
   label: string
@@ -239,26 +251,53 @@ export function FactEdit({
   /** Saves the text; throws with the reason when it was not saved. */
   onSave: (text: string) => Promise<void>
   onCancel: () => void
+  /** What Save says: "Save on 3 sections". */
+  saveWords?: string
+  /** "unit" opens the units at once. */
+  startOn?: "unit"
 }) {
   const edit = useFactEdit({ initial, kind, errorOf, onSave, onCancel })
   return (
     <div className="flex items-start gap-1.5">
       <label
         htmlFor={edit.id}
-        className="flex min-h-6 w-16 shrink-0 items-center type-label text-foreground"
+        className="flex min-h-control-sm w-18 shrink-0 items-center type-label text-foreground"
       >
         {label}
       </label>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <FactFields edit={edit} label={label} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <FactFields
+          edit={edit}
+          label={label}
+          className="min-h-control-sm starting:focus-visible:border-transparent starting:focus-visible:bg-input"
+          unitClassName="min-h-control-sm w-14"
+          startOn={startOn}
+        />
         {edit.shown && (
-          <p id={`${edit.id}-why`} className="type-micro text-destructive">
+          <p
+            id={`${edit.id}-why`}
+            className="animate-in type-micro text-destructive duration-150 fade-in-0"
+          >
             {edit.shown}
           </p>
         )}
-        {edit.saving && (
-          <p className="type-micro text-muted-foreground">Saving</p>
-        )}
+        <div className="flex animate-in items-center gap-1.5 pb-1 duration-150 ease-out fade-in-0 slide-in-from-top-1 motion-reduce:slide-in-from-top-0">
+          <Button
+            size="xs"
+            disabled={!edit.ready}
+            onClick={() => void edit.save()}
+          >
+            {edit.saving ? "Saving" : saveWords}
+          </Button>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={edit.saving}
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+        </div>
       </div>
     </div>
   )

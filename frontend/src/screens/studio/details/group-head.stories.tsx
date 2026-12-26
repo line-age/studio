@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect } from "storybook/test"
+import { expect, waitFor } from "storybook/test"
 
 import { GroupHead } from "./group-head"
 
@@ -31,6 +31,18 @@ export const Open: Story = {
 export const Folded: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Attributes" }))
-    await expect(canvas.queryByText("Rows")).toBeNull()
+    await waitFor(() => expect(canvas.queryByText("Rows")).toBeNull())
+  },
+}
+
+/** Starts folded, saying what it comes to until it is opened. */
+export const WithAFigure: Story = {
+  name: "With a figure",
+  args: { title: "Its sections", figure: "7", folded: true },
+  play: async ({ canvas, userEvent }) => {
+    await waitFor(() => expect(canvas.getByText("7")).toBeVisible())
+    await userEvent.click(canvas.getByRole("button", { name: /^Its sections/ }))
+    await waitFor(() => expect(canvas.getByText("Rows")).toBeVisible())
+    await expect(canvas.queryByText("7")).toBeNull()
   },
 }

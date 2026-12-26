@@ -107,7 +107,7 @@ describe("Status and Build date in Details", () => {
     expect(
       details().getByText("Build date is read from the status.")
     ).toBeVisible()
-    expect(details().queryByRole("button", { name: "Edit" })).toBeNull()
+    expect(details().queryByRole("textbox")).toBeNull()
   })
 
   it("asks nobody to search for a line's shape", async () => {
@@ -150,18 +150,16 @@ describe("Status in the table's filter", () => {
 })
 
 describe("a selection of several", () => {
-  it("shows every attribute, and Edit only on what a person can type", async () => {
+  it("shows every attribute, and edits only what a person can type", async () => {
     const user = await renderScreen(gasNetwork)
     act(() => useStudio.getState().select(["s-0140", "s-0900", "s-0901"]))
     await user.click(screen.getByRole("button", { name: "Details" }))
     const attributes = within(
-      details().getByRole("region", { name: "Section attributes" })
+      details().getByRole("region", { name: "Attributes" })
     )
     for (const label of sectionAttributes("gas"))
       expect(attributes.getByText(label)).toBeVisible()
-    expect(
-      attributes.getByRole("button", { name: /^Diameter:.*Edit$/ })
-    ).toBeVisible()
+    expect(attributes.getByRole("button", { name: /^Diameter:/ })).toBeVisible()
     expect(attributes.queryByRole("button", { name: /^Status:/ })).toBeNull()
     expect(details().queryByText("Mixed")).toBeNull()
     expect(details().getAllByText("Diameter")).toHaveLength(1)

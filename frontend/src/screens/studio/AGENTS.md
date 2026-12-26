@@ -64,10 +64,25 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 >   the values they have, most common first, three at most, with "2 of 4 Unknown" beside
 >   them; First seen of a set is its range of years (`details/shared-values.ts`). There is
 >   no "Unknown" group and no "Mixed". Not in Figma yet.
-> - Details and History head the thing with its kind and an icon, grey, above its name:
->   Section, Pipeline (the network's word), Selection or Set; under the name, its code and
->   pipeline, or its count (`details/reading-head.tsx`, one for both tabs). A group of
->   attributes says whose they are ("Section attributes"). Not in Figma yet.
+> - Details and History head the thing with its kind's icon on a tinted tile, its name, and
+>   one quiet line: the kind, then a code ("Section · S-0143"), a selection's place or a set's
+>   count (the owner, 2026-12-26; Figma `384:3378`; `details/reading-head.tsx`, one for both
+>   tabs). A pipeline's count and length are the figure of "Its sections".
+> - A fact opened in Details shows every claim, each with its sources as quote cards: the
+>   source's words, then the source and where in it (the owner, 2026-12-26; Figma `387:3378`;
+>   `details/quote-card.tsx`). Nothing folds inside it; past two sources, "Show n more sources".
+>   A lone claim does not repeat the value its row says. "Not on" always shows.
+> - Details is ruled groups that fold (the owner, 2026-12-26; Figma `371:3310`): Attributes,
+>   then Worked out for a section, Style and Its sections for a pipeline, Summary for a
+>   selection; a folded one can say a figure. Every value is a box: darker, a press edits it
+>   in its row, with Save and Cancel under it; lighter, it is read from somewhere else and a
+>   press opens its claims, which say where it is set. On a darker box the source word opens
+>   the claims. What edits is what store takes (`writableOnStore`), on the sample too.
+> - Style holds a pipeline's colour (seven offered, `PALETTE`, or any other from the +, which
+>   warns when it is close to a colour that means something, `map/reserved-colours.ts`), Show
+>   line and Show name. The chat's six colours by a fact are its own (`chat-colours.ts`).
+> - The Agent's icon is the twin sparkle (`components/agent-icon.tsx`), twinkling while it
+>   works; the app mark is the app's alone (top bar, signing in, the browser tab).
 > - A section no source names goes by its code everywhere, Details included ("Unknown
 >   name" under it). In no pipeline is said as "In no pipeline", in the cell, the
 >   footer, the group and the filter, never as Unknown.

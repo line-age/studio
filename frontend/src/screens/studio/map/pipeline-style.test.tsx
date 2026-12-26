@@ -31,7 +31,7 @@ async function openNorthLine() {
   const list = within(screen.getByRole("navigation", { name: "Network" }))
   // A pipeline clicked in the left list: Details shows its own rows.
   await user.click(list.getByRole("button", { name: "North line, 2 sections" }))
-  const rows = await screen.findByRole("region", { name: "On the map" })
+  const rows = await screen.findByRole("region", { name: "Style" })
   return { user, list, rows: within(rows) }
 }
 
@@ -51,25 +51,25 @@ describe("a pipeline on the map, from Details", () => {
     const { user, list, rows } = await openNorthLine()
     const row = list.getByRole("button", { name: "North line, 2 sections" })
     expect(rowLine(row)?.style.backgroundColor).toBe("")
-    await user.click(rows.getByRole("radio", { name: "Rose" }))
-    expect(rows.getByRole("radio", { name: "Rose" })).toHaveAttribute(
+    await user.click(rows.getByRole("radio", { name: "Magenta" }))
+    expect(rows.getByRole("radio", { name: "Magenta" })).toHaveAttribute(
       "aria-checked",
       "true"
     )
-    expect(rowLine(row)?.style.backgroundColor).toBe("rgb(190, 24, 93)")
+    expect(rowLine(row)?.style.backgroundColor).toBe("rgb(217, 34, 168)")
     await user.click(rows.getByRole("radio", { name: "None" }))
     expect(rowLine(row)?.style.backgroundColor).toBe("")
   })
 
   it("keeps the colour after a reload, for this network only", async () => {
     const { user, rows } = await openNorthLine()
-    await user.click(rows.getByRole("radio", { name: "Moss" }))
-    await user.click(rows.getByRole("switch", { name: /Label/ }))
+    await user.click(rows.getByRole("radio", { name: "Lime" }))
+    await user.click(rows.getByRole("switch", { name: "Show name" }))
     // A reload reads the browser again.
     act(() => useMapStyle.getState().reread())
     const held = useMapStyle.getState().held
     expect(held[useStudio.getState().networkKey]?.["p-1"]).toEqual({
-      color: "#4d7c0f",
+      color: "#5f9000",
       label: true,
     })
     expect(
@@ -81,13 +81,13 @@ describe("a pipeline on the map, from Details", () => {
 
   it("hides its lines as the left list's Hide on map does: one state", async () => {
     const { user, list, rows } = await openNorthLine()
-    await user.click(rows.getByRole("switch", { name: /Lines/ }))
+    await user.click(rows.getByRole("switch", { name: "Show line" }))
     expect(useStudio.getState().hiddenPipelines.has("p-1")).toBe(true)
     expect(
       list.getByRole("button", { name: "Show on map", hidden: true })
     ).toBeInTheDocument()
     act(() => useStudio.getState().toggleHidden("p-1"))
-    expect(rows.getByRole("switch", { name: /Lines/ })).toBeChecked()
+    expect(rows.getByRole("switch", { name: "Show line" })).toBeChecked()
   })
 })
 

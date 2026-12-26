@@ -6,7 +6,7 @@ import { Button } from "./button"
 import { Toaster } from "./sonner"
 
 /**
- * shadcn's Sonner in Studio's look: bottom right, our icons, the state colour
+ * shadcn's Sonner in Studio's look: a light card, our icons, the state colour
  * beside its words, an action as a small outline button. Each story shows
  * one toast when a button is pressed, as the app shows one after a save.
  */

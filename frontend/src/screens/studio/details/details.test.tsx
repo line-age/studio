@@ -51,12 +51,12 @@ describe("what Details reads", () => {
     await user.click(list().getByRole("button", { name: /^Calder Valley,/ }))
     expect(heading()).toHaveTextContent("Calder Valley")
     const panel = within(details())
-    expect(panel.getByText(/^\d+ sections · [\d.,]+ (mi|km)$/)).toBeVisible()
+    expect(panel.getByText(/^\d+ · [\d.,]+ (mi|km)$/)).toBeVisible()
     expect(
       panel.getByRole("button", { name: /^Owner: Calder Valley Gas Co\./ })
     ).toBeVisible()
     expect(panel.getByRole("region", { name: "Its sections" })).toBeVisible()
-    expect(panel.getByRole("region", { name: "On the map" })).toBeVisible()
+    expect(panel.getByRole("region", { name: "Style" })).toBeVisible()
     expect(useStudio.getState().selection.size).toBe(0)
   })
 
@@ -65,16 +65,18 @@ describe("what Details reads", () => {
     act(() => useStudio.getState().selectSection("s-0140"))
     expect(heading()).toHaveTextContent("Marsh Fork to Calder Jct")
     const panel = within(details())
-    expect(panel.getByText("S-0140 · Calder Valley")).toBeVisible()
+    expect(panel.getByText("Section · S-0140")).toBeVisible()
     expect(panel.getByRole("button", { name: "Calder Valley" })).toBeVisible()
     expect(
       panel.getByRole("button", {
         name: "Owner: Calder Valley Gas Co. from pipeline",
       })
     ).toBeVisible()
-    expect(panel.getByText("Length").parentElement).toHaveTextContent(
-      "worked out"
-    )
+    expect(
+      within(panel.getByRole("region", { name: "Worked out" })).getByText(
+        "Length"
+      )
+    ).toBeVisible()
   })
 
   it("shows All sections and then Unplaced as a summary while nothing is clicked", async () => {
@@ -82,7 +84,7 @@ describe("what Details reads", () => {
     await renderScreen()
     await user.click(list().getByRole("button", { name: /All sections/ }))
     expect(heading()).toHaveTextContent("All sections")
-    expect(within(details()).getByText("38 sections")).toBeVisible()
+    expect(within(details()).getByText("Set · 38 sections")).toBeVisible()
     const summary = (label: string) =>
       within(within(details()).getByRole("region", { name: "Summary" }))
         .getByText(label)
@@ -106,7 +108,7 @@ describe("what Details reads", () => {
     expect(
       within(details()).getAllByText(/Calder Valley, 2 sections in none$/)
     ).toHaveLength(2)
-    expect(within(details()).getByText("Selection")).toBeVisible()
+    expect(within(details()).getByText(/^Selection · In /)).toBeVisible()
   })
 
   it("says in History too what kind of thing it is about", async () => {
@@ -115,8 +117,7 @@ describe("what Details reads", () => {
     act(() => useStudio.getState().selectSection("s-0140"))
     await user.click(screen.getByRole("tab", { name: "History" }))
     const history = within(screen.getByRole("tabpanel", { name: "History" }))
-    expect(history.getByText("Section")).toBeVisible()
-    expect(history.getByText("S-0140 · Calder Valley")).toBeVisible()
+    expect(history.getByText("Section · S-0140")).toBeVisible()
   })
 
   it("goes back to the chosen row's summary when the selection is cleared", async () => {
@@ -209,26 +210,18 @@ describe("the summary of a set", () => {
 })
 
 describe("a fact opened in place", () => {
-  it("opens to its claim, and shows a citation's words only when clicked", async () => {
+  it("opens to its claim, with each source's own words in view", async () => {
     const user = userEvent.setup()
     await renderScreen()
     act(() => useStudio.getState().selectSection("s-0140"))
     const panel = within(details())
-    await user.click(panel.getByRole("button", { name: /^Diameter: 12 in/ }))
+    await user.click(panel.getByRole("button", { name: /^Diameter, / }))
     const claims = within(
       panel.getByRole("group", { name: "Claims of Diameter" })
     )
-    expect(claims.getByRole("button", { name: /12 in/ })).toHaveAttribute(
-      "aria-expanded",
-      "true"
-    )
     expect(claims.getByText("Cited")).toBeVisible()
-    expect(claims.getByText("States")).toBeVisible()
-    expect(claims.queryByText('"12 IN."')).toBeNull()
-    await user.click(
-      claims.getByRole("button", { name: /Trunk gas lines map/ })
-    )
-    expect(claims.getByText('"12 IN."')).toBeVisible()
+    expect(claims.getByText("“12 IN.”")).toBeVisible()
+    expect(claims.getByText(/^Trunk gas lines map/)).toBeVisible()
   })
 
   it("keeps one fact open at a time", async () => {
@@ -236,7 +229,7 @@ describe("a fact opened in place", () => {
     await renderScreen()
     act(() => useStudio.getState().selectSection("s-0140"))
     const panel = within(details())
-    await user.click(panel.getByRole("button", { name: /^Diameter:/ }))
+    await user.click(panel.getByRole("button", { name: /^Diameter,/ }))
     await user.click(panel.getByRole("button", { name: /^First seen:/ }))
     expect(
       panel.queryByRole("group", { name: "Claims of Diameter" })
@@ -253,8 +246,9 @@ describe("a fact opened in place", () => {
     const panel = within(details())
     const row = panel.getByRole("button", { name: /^Diameter: Unknown/ })
     expect(row).toHaveTextContent("Unknown")
-    expect(row).toHaveTextContent("1 proposed")
-    await user.click(row)
+    await user.click(
+      panel.getByRole("button", { name: "Diameter, 1 proposed" })
+    )
     expect(
       within(
         panel.getByRole("group", { name: "Claims of Diameter" })
@@ -282,7 +276,7 @@ describe("a fact opened in place", () => {
       })
     })
     await user.click(
-      within(details()).getByRole("button", { name: /^Diameter:/ })
+      within(details()).getByRole("button", { name: /^Diameter, / })
     )
     act(() => useStudio.getState().undoChatView())
     expect(
@@ -305,7 +299,6 @@ describe("editing in Details", () => {
     act(() => useStudio.getState().selectSection("s-0142"))
     const panel = within(details())
     await user.click(panel.getByRole("button", { name: /^Diameter: Unknown/ }))
-    await user.click(panel.getByRole("button", { name: "Edit" }))
     // A number, its unit beside it already the network's usual one.
     expect(
       panel.getByRole("combobox", { name: "Unit of Diameter" })
@@ -329,8 +322,37 @@ describe("editing in Details", () => {
     act(() => useStudio.getState().selectSection("s-0140"))
     const panel = within(details())
     await user.click(panel.getByRole("button", { name: /^Owner:/ }))
-    expect(panel.queryByRole("button", { name: "Edit" })).toBeNull()
-    expect(panel.getByText("Owner is set on the pipeline.")).toBeVisible()
+    expect(panel.queryByRole("combobox", { name: "Owner" })).toBeNull()
+    expect(panel.getByText(/^Owner is set on the pipeline\./)).toBeVisible()
+    await user.click(panel.getByRole("button", { name: "Open Calder Valley" }))
+    expect(heading()).toHaveTextContent("Calder Valley")
+  })
+
+  it("opens a fact's claims from its source word, and edits from its value", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    act(() => useStudio.getState().selectSection("s-0140"))
+    const panel = within(details())
+    await user.click(panel.getByRole("button", { name: /^Diameter, / }))
+    expect(
+      panel.getByRole("group", { name: "Claims of Diameter" })
+    ).toBeVisible()
+    expect(panel.queryByRole("spinbutton")).toBeNull()
+    await user.click(panel.getByRole("button", { name: /^Diameter:/ }))
+    expect(panel.getByRole("spinbutton", { name: "Diameter" })).toHaveFocus()
+    await user.click(panel.getByRole("button", { name: "Cancel" }))
+    expect(panel.queryByRole("spinbutton")).toBeNull()
+  })
+
+  it("opens the units at once when the unit is pressed", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    act(() => useStudio.getState().selectSection("s-0140"))
+    const panel = within(details())
+    await user.click(
+      panel.getByRole("button", { name: "Unit of Diameter: in" })
+    )
+    expect(await screen.findByRole("option", { name: "mm" })).toBeVisible()
   })
 
   it("cancels an edit with Esc and saves nothing", async () => {
@@ -339,7 +361,6 @@ describe("editing in Details", () => {
     act(() => useStudio.getState().selectSection("s-0140"))
     const panel = within(details())
     await user.click(panel.getByRole("button", { name: /^Diameter:/ }))
-    await user.click(panel.getByRole("button", { name: "Edit" }))
     const field = panel.getByRole("spinbutton", { name: "Diameter" })
     expect(field).toHaveValue(12)
     await user.clear(field)
@@ -356,7 +377,6 @@ describe("editing in Details", () => {
     act(() => useStudio.getState().selectSection("s-0140"))
     const panel = within(details())
     await user.click(panel.getByRole("button", { name: /^Diameter:/ }))
-    await user.click(panel.getByRole("button", { name: "Edit" }))
     const field = panel.getByRole("spinbutton", { name: "Diameter" })
     await user.clear(field)
     await user.type(field, "0{Enter}")
@@ -365,11 +385,10 @@ describe("editing in Details", () => {
     expect(field).toHaveFocus()
   })
 
-  it("gives Length no Edit: it is worked out", async () => {
+  it("does not edit Length: it is worked out", async () => {
     await renderScreen()
     act(() => useStudio.getState().selectSection("s-0140"))
     const length = within(details()).getByText("Length").parentElement
-    expect(length).toHaveTextContent("worked out")
     expect(within(length ?? document.body).queryByRole("button")).toBeNull()
   })
 
@@ -379,7 +398,6 @@ describe("editing in Details", () => {
     await user.click(list().getByRole("button", { name: /^Calder Valley,/ }))
     const panel = within(details())
     await user.click(panel.getByRole("button", { name: /^Owner:/ }))
-    await user.click(panel.getByRole("button", { name: "Edit" }))
     // A name: the names already used are offered.
     const field = panel.getByRole("combobox", { name: "Owner" })
     await user.clear(field)
