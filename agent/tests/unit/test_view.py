@@ -5,7 +5,7 @@ import pytest
 
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
-from src.answer.schemas import Answer, Looking, MapView, Question
+from src.answer.schemas import Answer, Looking, MapView, Question, QuestionItem
 from src.flows import view_flow
 from src.flows.view_flow import Intent, read_intent
 from tests.support import recording, scripted, studio_message
@@ -629,6 +629,21 @@ def test_the_model_is_told_what_here_means_and_that_it_cannot_read_by_place():
     assert "The map shows a part of the network, about 12 km across." in note
     assert "you cannot read sections by where the map is" in note
     assert view_flow.note_for(Question(words="hi")) == ""
+
+
+def test_a_wide_map_is_said_by_its_state():
+    wide = MapView(place="Oklahoma", across_km=486, bounds=[-100, 34, -95, 37])
+    note = view_flow.note_for(Question(words="what is here?", view=Looking(map_view=wide)))
+    assert "The map shows the state of Oklahoma, about 486 km across." in note
+
+
+def test_here_is_where_the_attached_things_are_when_no_map_view_is_sent():
+    question = Question(
+        words="what is near here?",
+        about=[QuestionItem(kind="section", id="s-1")],
+        view=Looking(selected=1),
+    )
+    assert '"near here" mean where the attached things are' in view_flow.note_for(question)
 
 
 def test_a_thing_named_goes_to_studio_in_the_persons_words(world):

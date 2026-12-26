@@ -130,6 +130,7 @@ export function planSelect(
 /** What hides sections: the switch, and each filter that alone would. */
 export interface Hiding {
   scope: boolean
+  list?: boolean
   filters: Filter[]
 }
 
@@ -167,6 +168,7 @@ export function showing(by: Hiding): Partial<FilterState> {
 function hiddenBy(by: Hiding): string {
   const parts = [
     ...(by.scope ? ["the switch"] : []),
+    ...(by.list ? ["what the left list shows"] : []),
     ...(by.filters.length > 0 ? ["your filters"] : []),
   ]
   return parts.join(" and ") || "what the screen shows"
@@ -176,6 +178,7 @@ function hiddenBy(by: Hiding): string {
 export interface Said {
   line: string
   note?: string
+  kept?: boolean
 }
 
 const CUT = "The list was cut off, so the set may be incomplete."
@@ -217,19 +220,22 @@ export function saySelect(
       ...rest,
     }
   if (mode === "narrow" || mode === "drop") {
-    if (total === 0) return { line: "Nothing is selected to work on." }
+    if (total === 0)
+      return { line: "Nothing is selected to work on.", kept: true }
     return {
       line:
         mode === "narrow" && took > 0
           ? `All ${plural(total, "selected section")} already match: ${rule}.`
           : `Nothing selected matches: ${rule}. The selection is kept.`,
       ...rest,
+      kept: true,
     }
   }
   if (already > 0)
     return {
       line: `Already selected, all ${already}: ${rule}.`,
       ...rest,
+      kept: true,
     }
   if (hidden.length > 0)
     return {
@@ -239,10 +245,12 @@ export function saySelect(
           : `All ${hidden.length} found are`
       } hidden by ${hiddenBy(by)}.`,
       ...notes(lost, cutShort && CUT),
+      kept: true,
     }
   return {
     line: `No sections found: ${rule}. The selection is kept.`,
     ...notes(lost, cutShort && CUT),
+    kept: true,
   }
 }
 

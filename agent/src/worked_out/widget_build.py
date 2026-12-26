@@ -171,7 +171,7 @@ def donut(
     label: Callable[[Group], str],
     state: Callable[[Group], PartState],
 ) -> DonutBlock:
-    """Parts of one whole, a part per group (two to four: Figma `118:241`)."""
+    """Parts of one whole, a part per group (one to four: Figma `118:241`)."""
     return DonutBlock(
         kind="donut",
         total=whole,

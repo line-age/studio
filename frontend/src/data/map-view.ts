@@ -17,7 +17,19 @@ export function acrossKm([west, south, east, north]: Bounds): number {
   return Math.max(1, Math.round(EARTH_KM * Math.cos(lat) * Math.abs(dLon)))
 }
 
-/** The map view's pill and line: "Around Tulsa", or with no place, the part shown. */
+const TOWN_KM = 160
+const STATE_KM = 1500
+
+export function placeKind(bounds: Bounds): "place" | "region" | null {
+  const across = acrossKm(bounds)
+  if (across <= TOWN_KM) return "place"
+  return across <= STATE_KM ? "region" : null
+}
+
+/**
+ * The map view's pill and line: "Around Tulsa" close in, the state's name
+ * further out, or with no place, the part shown.
+ */
 export function mapViewWords(
   place: string | null,
   bounds: Bounds,
@@ -25,7 +37,11 @@ export function mapViewWords(
 ) {
   const across = Math.max(1, Math.round(fromKm(acrossKm(bounds), unit)))
   return {
-    value: place ? `Around ${place}` : "This part of the map",
+    value: !place
+      ? "This part of the map"
+      : placeKind(bounds) === "region"
+        ? place
+        : `Around ${place}`,
     note: `about ${across} ${unit} across`,
   }
 }

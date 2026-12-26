@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { acrossKm, mapViewOf, mapViewWords } from "./map-view"
+import { acrossKm, mapViewOf, mapViewWords, placeKind } from "./map-view"
 
 describe("the map view's words", () => {
   it("measures the map across its middle, narrower away from the equator", () => {
@@ -18,6 +18,13 @@ describe("the map view's words", () => {
     expect(mapViewWords(null, [-97, 35, -96, 36]).value).toBe(
       "This part of the map"
     )
+  })
+
+  it("names a town close in, the state further out, and nothing across many states", () => {
+    expect(placeKind([-97, 35, -96, 36])).toBe("place")
+    expect(placeKind([-100, 34, -95, 37])).toBe("region")
+    expect(placeKind([-125, 25, -67, 49])).toBeNull()
+    expect(mapViewWords("Oklahoma", [-100, 34, -95, 37]).value).toBe("Oklahoma")
   })
 })
 

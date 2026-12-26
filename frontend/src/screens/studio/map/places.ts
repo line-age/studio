@@ -81,18 +81,19 @@ const reverseAnswer = z.object({
 })
 
 /**
- * The town or city at a point, by Geocoding v6 reverse (`types=place`), or
- * null where Mapbox names none. Only the point goes to Mapbox.
+ * The town or city at a point (`place`), or its state (`region`), by
+ * Geocoding v6 reverse, or null where Mapbox names none. Only the point goes to Mapbox.
  */
 export async function placeAt(
   [longitude, latitude]: [number, number],
   token: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  kind: "place" | "region" = "place"
 ): Promise<string | null> {
   const url = new URL(REVERSE)
   url.searchParams.set("longitude", String(longitude))
   url.searchParams.set("latitude", String(latitude))
-  url.searchParams.set("types", "place")
+  url.searchParams.set("types", kind)
   url.searchParams.set("limit", "1")
   url.searchParams.set("access_token", token)
   const response = await fetch(url, { signal })

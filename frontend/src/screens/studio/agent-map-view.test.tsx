@@ -109,8 +109,8 @@ describe("the map view on a question", { timeout: 30_000 }, () => {
     expect(await agent.findByText("This part of the map")).toBeVisible()
   })
 
-  it("is not shown in a card until the question carries a section", async () => {
-    const { agent } = await open()
+  it("gives way to an attached section, which is what goes with the question", async () => {
+    const { user, agent, box } = await open()
     expect(
       agent.queryByRole("region", { name: "Context for this chat" })
     ).toBeNull()
@@ -118,22 +118,17 @@ describe("the map view on a question", { timeout: 30_000 }, () => {
     const card = within(
       await agent.findByRole("region", { name: "Context for this chat" })
     )
-    expect(card.getByText("1 section")).toBeVisible()
-    expect(card.getByText("This part of the map")).toBeVisible()
+    expect(card.getByText("Section")).toBeVisible()
+    expect(card.getByText("Alder to Birch")).toBeVisible()
     expect(card.getByText("Sent with your next question")).toBeVisible()
-  })
-
-  it("takes the map view off in the card and above the question alike", async () => {
-    const { user, agent } = await open()
-    act(() => useStudio.getState().select(["s-1"]))
-    const card = within(
-      await agent.findByRole("region", { name: "Context for this chat" })
-    )
-    await user.click(card.getByRole("button", { name: "Take off Map view" }))
     expect(agent.queryByText("This part of the map")).toBeNull()
+
+    await user.type(box, "what is near here?{Enter}")
+    await waitFor(() => expect(service.ask).toHaveBeenCalled())
+    expect(lastMapView()).toBeUndefined()
   })
 
-  it("clears everything off the question, and sends nothing of it", async () => {
+  it("comes back once what was attached is cleared", async () => {
     const { user, agent, box } = await open()
     act(() => useStudio.getState().select(["s-1"]))
     const card = within(
@@ -143,13 +138,26 @@ describe("the map view on a question", { timeout: 30_000 }, () => {
     expect(
       agent.queryByRole("region", { name: "Context for this chat" })
     ).toBeNull()
+    expect(agent.getByText("This part of the map")).toBeVisible()
+
     await user.type(box, "what is the longest pipeline?{Enter}")
     await waitFor(() => expect(service.ask).toHaveBeenCalled())
     const question = service.ask.mock.calls.at(-1)?.[0] as {
       about: unknown[]
     }
     expect(question.about).toEqual([])
-    expect(lastMapView()).toBeUndefined()
+    expect(lastMapView()).toMatchObject({ bounds: VIEW })
+  })
+
+  it("is taken off in the card while sections are being picked", async () => {
+    const { user, agent } = await open()
+    act(() => useStudio.getState().setAgentPicking(true))
+    const card = within(
+      await agent.findByRole("region", { name: "Context for this chat" })
+    )
+    expect(card.getByText("This part of the map")).toBeVisible()
+    await user.click(card.getByRole("button", { name: "Take off Map view" }))
+    expect(agent.queryByText("This part of the map")).toBeNull()
   })
 
   it("starts picking on the map from the card", async () => {

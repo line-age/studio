@@ -45,7 +45,7 @@ def show(
     show_as: Annotated[
         list[design.As],
         Field(
-            description="One or two; the second draws the same set again. bars, donut and area need `group_by`; a donut has 2 to 4 parts; facts and timeline are for one thing; a timeline is who changed the fact in `group_by`."
+            description="One or two; the second draws the same set again. bars, donut and area need `group_by`; a donut (a pie) has 1 to 4 parts, one when every section is the same; facts and timeline are for one thing; a timeline is who changed the fact in `group_by`."
         ),
     ],
     group_by: Annotated[

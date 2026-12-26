@@ -41,6 +41,23 @@ describe("naming where the map is", () => {
     expect(mapViewNow()).toMatchObject({ place: null })
   })
 
+  it("asks for the state when zoomed out, and for nothing across many states", async () => {
+    const fetch = vi.fn().mockResolvedValue(named("Oklahoma"))
+    vi.stubGlobal("fetch", fetch)
+    act(() => useStudio.getState().setView([-100, 34, -95, 37]))
+    const { result } = renderHook(() => {
+      useNameMapView()
+      return useMapViewChip()
+    })
+    await waitFor(() => expect(result.current?.value).toBe("Oklahoma"))
+    expect(String(fetch.mock.calls[0][0])).toContain("types=region")
+
+    act(() => useStudio.getState().setView([-125, 25, -67, 49]))
+    await new Promise((done) => setTimeout(done, 500))
+    expect(result.current?.value).toBe("This part of the map")
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
   it("names nothing when the geocoder cannot say", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")))
     act(() => useStudio.getState().setView([-90.5, 30.5, -90, 31]))

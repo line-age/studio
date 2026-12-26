@@ -154,3 +154,94 @@ it("selects a group from a chart's table, as from its bar", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Ash" }))
   expect(selected()).toEqual(["s-1", "s-2"])
 })
+
+describe("picking while the left list shows fewer", () => {
+  const pick = async (label: string) =>
+    userEvent.click(
+      screen.getByRole("button", { name: new RegExp(`^${label}`) })
+    )
+
+  it("selects every section the bar counts and lists all sections, with Undo", async () => {
+    const north = { kind: "pipeline", id: "p-1" } as const
+    useStudio.setState({ chosen: north })
+    const spec = byWord("Alder")
+    spec.sets = { Alder: ["s-1", "s-3", "s-4"] }
+    await renderInStudio(<AgentWidget spec={spec} />)
+
+    await pick("Alder ")
+
+    expect(selected()).toEqual(["s-1", "s-3", "s-4"])
+    expect(useStudio.getState().chosen).toEqual({ kind: "all" })
+    expect(screen.getByText(/^Selected 3 sections/)).toBeVisible()
+
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }))
+
+    expect(selected()).toEqual([])
+    expect(useStudio.getState().chosen).toEqual(north)
+  })
+
+  it("lists all sections when they are selected already", async () => {
+    useStudio.setState({
+      chosen: { kind: "pipeline", id: "p-1" },
+      selection: new Set(["s-1", "s-3"]),
+    })
+    const spec = byWord("Alder")
+    spec.sets = { Alder: ["s-1", "s-3"] }
+    await renderInStudio(<AgentWidget spec={spec} />)
+
+    await pick("Alder ")
+
+    expect(selected()).toEqual(["s-1", "s-3"])
+    expect(useStudio.getState().chosen).toEqual({ kind: "all" })
+  })
+
+  it("keeps a filter, says how many it hides on every pick, and shows them on a press", async () => {
+    useStudio.setState({ firstSeenEditions: ["ed-1931"] })
+    const all = ["s-1", "s-2", "s-3", "s-4", "s-5"]
+    const spec = byWord("Alder")
+    spec.sets = { Alder: all }
+    await renderInStudio(<AgentWidget spec={spec} />)
+
+    await pick("Alder ")
+    expect(selected().length).toBeLessThan(5)
+    expect(screen.getByText(/hidden by your filters\.$/)).toBeVisible()
+
+    await pick("Alder ")
+    expect(screen.getByText(/^Already selected/)).toBeVisible()
+    expect(screen.getByText(/hidden by your filters\.$/)).toBeVisible()
+
+    await userEvent.click(screen.getByRole("button", { name: "Show them" }))
+    expect(selected()).toEqual(all)
+    expect(useStudio.getState().firstSeenEditions).toEqual([])
+  })
+
+  it("says why nothing was selected when the sections are not loaded", async () => {
+    const spec = byWord("Alder")
+    spec.sets = { Alder: ["elsewhere"] }
+    await renderInStudio(<AgentWidget spec={spec} />)
+
+    await pick("Alder ")
+
+    expect(
+      screen.getByText("1 section found is not in the data loaded here.")
+    ).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Show them" })).toBeNull()
+  })
+})
+
+it("lights what Select would take while it is pointed at", async () => {
+  const spec = byWord("Alder")
+  spec.actions = [{ id: "select", label: "Select 2" }]
+  spec.sets = { ...spec.sets, select: ["s-1", "s-2"] }
+  await renderInStudio(<AgentWidget spec={spec} />)
+  const press = screen.getByRole("button", { name: "Select 2" })
+
+  await userEvent.hover(press)
+  expect(useStudio.getState().pointedIds).toEqual(["s-1", "s-2"])
+  await userEvent.unhover(press)
+  expect(useStudio.getState().pointedIds).toBeNull()
+
+  await userEvent.click(press)
+  expect(selected()).toEqual(["s-1", "s-2"])
+  expect(useStudio.getState().pointedIds).toBeNull()
+})

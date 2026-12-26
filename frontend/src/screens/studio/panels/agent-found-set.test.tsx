@@ -189,6 +189,32 @@ describe("told to select", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull()
   })
 
+  it("names the left list as what hides the rest, and Show them brings it back to all", async () => {
+    useStudio.setState({ chosen: { kind: "pipeline", id: "p-1" } })
+    await show(view())
+
+    expect(selected()).toEqual(["s-1", "s-2"])
+    expect(
+      screen.getByText("1 more is hidden by what the left list shows.")
+    ).toBeVisible()
+
+    await userEvent.click(screen.getByRole("button", { name: "Show them" }))
+
+    expect(selected()).toEqual(["s-1", "s-2", "s-4"])
+    expect(useStudio.getState().chosen).toEqual({ kind: "all" })
+  })
+
+  it("offers Show them when all of the found is hidden", async () => {
+    useStudio.setState({ scope: "unplaced" })
+    await show(view({ section_ids: ["s-1"] }))
+    expect(selected()).toEqual([])
+
+    await userEvent.click(screen.getByRole("button", { name: "Show them" }))
+
+    expect(selected()).toEqual(["s-1"])
+    expect(useStudio.getState().scope).toBe("all")
+  })
+
   it("adds to, narrows and takes away from the selection as it is", async () => {
     useStudio.setState({ selection: new Set(["s-3", "s-1"]) })
     await show(view({ select: "add" }))
