@@ -1,6 +1,7 @@
 """The step that ends a turn records what code noticed in it and could not handle (`flags`):
 in the flags log and on that step's own traced run. It changes nothing a person sees."""
 
+import logging
 from collections.abc import Callable
 
 from langchain_core.runnables import RunnableConfig
@@ -12,11 +13,12 @@ from src.agent.state import AgentState
 from src.clients.store_client import object_in, objects_in
 from src.json_types import Json
 
+_log = logging.getLogger(__name__)
 
-def noting(deps: Deps, node: Callable[..., Json], *, config: bool = False):
+
+def recording_flags(deps: Deps, node: Callable[..., Json], *, takes_config: bool = False):
     """`node`, recording its turn's flags when the turn ends with it: a reply is made and
-    no search goes on. `config` when the node takes the run's config too."""
-    takes_config = config
+    no search goes on. A failure to record never costs the answer."""
 
     def run(state: AgentState, config: RunnableConfig) -> Json:
         out = node(state, config) if takes_config else node(state)
@@ -28,7 +30,7 @@ def noting(deps: Deps, node: Callable[..., Json], *, config: bool = False):
             *flags.of_blocked(after.get("blocked") or []),
             *flags.of_answer(after.get("answer")),
         ]
-        if found:
+        try:
             flags.tag_run(found)
             flags.write(
                 deps.flags_log,
@@ -37,6 +39,8 @@ def noting(deps: Deps, node: Callable[..., Json], *, config: bool = False):
                 question=after.get("answers"),
                 attached=_attached(state),
             )
+        except Exception as error:  # noqa: BLE001 - the answer is made: keep it
+            _log.warning("flags not recorded: %s", type(error).__name__)
         return {**out, "flags": found}
 
     return run

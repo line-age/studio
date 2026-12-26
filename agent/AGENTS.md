@@ -305,7 +305,7 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `src/agent/classify.py` | Whether a message is about our app: asked of a small model, its verdict awaited beside the loop's first call; what one is asked and answers (`Message`, `Verdict`, `Classifier`), the wait, and the middleware |
 | `src/agent/progress.py` | What the loop tells Studio's working line while it runs: each tool by its kind (`TOOL_KEYS`), the plan when more than one runs at once, reading the result; sent on the graph's custom stream, dropped from the saved steps |
 | `src/agent/state.py`, `question.py`, `prefetch.py`, `reply.py` | What a thread keeps; the question a message carries and what the thread says about it; store with the attached things fetched in parallel; the reply, `finish`, and the steps Studio shows |
-| `src/agent/noted.py` | The node a turn ends with records its flags: the wrapper every such node has in `graph.py` |
+| `src/agent/record_flags.py` | The node a turn ends with records its flags: the wrapper every such node has in `graph.py` |
 | `src/agent/flags.py`, `flags_report.py` | What code noticed and could not handle, kept per turn; the count of them (see "Flags") |
 | `src/agent/nodes/` | One module per part of the graph: `start_turn` (take the question in, route a button), `guardrails` (a typed message nothing can be read for gets its fixed line), `generate_reply` (a typed question, by the steps in `src/agent/generate/`), `cite` (the search card, then `start_cite_search`, `follow_cite_search`, `report_cite_search`), `actions` (`propose`, `search`, `outcome`, `fresh_start`, `way`) |
 | `src/agent/generate/` | The steps of `generate_reply`, in order: `commands` (what code answers from the words alone, no model) with `change` (a change asked in words is code's card); `prepare` (reads what is attached, puts the model's messages together) with `prompt` (their words); `ask_model` (the loop, one more try when the model was busy, its failure lines); `check` (the draft against what was read); `build` (the reply a person sees) with `drawn` (its widgets). `turn` is what they share for one question |
@@ -388,7 +388,8 @@ needs no tracing code of its own; the variables are enough. Read traces with the
 
 Code notes what it noticed in a turn and could not handle, so a person can see where
 the Agent struggles without reading every chat (2026-12-06). `src/agent/flags.py`;
-the node a turn ends with records them (`src/agent/noted.py`), on its own traced run.
+the node a turn ends with records them (`src/agent/record_flags.py`), on its own traced run. After
+Stop, the node still at work may finish unseen and record what it met.
 
 - **Kinds.** `blocked` (a draft the grounding check sent back, by which check),
   `not_implemented` (by topic), `refusal`, `failure` (by the fixed line),

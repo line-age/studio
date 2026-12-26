@@ -241,6 +241,25 @@ def test_a_log_that_cannot_be_written_never_stops_the_answer(world, tmp_path):
     assert out["answer"]["statements"][0]["kind"] == "not_implemented"
 
 
+def test_flags_that_cannot_be_recorded_never_cost_the_answer(world, log, monkeypatch):
+    def broken(_):
+        raise RuntimeError("tracing is down")
+
+    monkeypatch.setattr(flags, "tag_run", broken)
+    out = Chat(world, log, draft("not_implemented", topic="tracer")).ask(WORDS)
+    assert out["answer"]["statements"][0]["kind"] == "not_implemented"
+    assert out["flags"] == [{"kind": "not_implemented", "code": "tracer"}]
+
+
+def test_a_search_turn_is_tagged_once_when_it_ends(world, log, monkeypatch):
+    s01, tagged = world["codes"]["s01"], []
+    chat = Chat(world, log, request(s01, places=["Sampleton"]), cite=FakeCite("nothing_found"))
+    offered = chat.ask("Find the owner, through Sampleton.", [s01])
+    monkeypatch.setattr(flags, "tag_run", tagged.append)
+    out = press_search(chat, offered)
+    assert [found for found in tagged if found] == [out["flags"]]
+
+
 def test_a_traced_run_gets_the_flags_as_tags_and_metadata(monkeypatch):
     class Run:
         def __init__(self):
