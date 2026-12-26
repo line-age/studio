@@ -12,7 +12,7 @@ from src.config import HISTORY_ANSWER_CHARS, HISTORY_QUESTION_CHARS, HISTORY_TUR
 from src.json_types import Json
 
 
-def asked(question: Question, steering: Json | None = None, carried: bool = False) -> str:
+def asked(question: Question, steering: Json | None, carried: bool) -> str:
     lines = [question.words, ""]
     if question.about:
         lines.append(

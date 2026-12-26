@@ -8,7 +8,6 @@ from langchain_core.messages import AIMessage, ToolMessage
 from src.agent.generate.turn import Ran, Turn
 from src.agent.reply import STORE_FAILURES, finish
 from src.answer.render import failure
-from src.answer.schemas import Draft
 from src.clients import model_errors
 from src.clients.store_client import StoreError
 from src.json_types import Json
@@ -67,13 +66,7 @@ def ask_model(turn: Turn, again: bool) -> Ran | Json:
     turn.tools += [c["name"] for m in run if isinstance(m, AIMessage) for c in m.tool_calls]
     artifacts = [m.artifact for m in run if isinstance(m, ToolMessage) and m.artifact]
     turn.artifacts += artifacts
-    draft = result.get("structured_response")
-    return Ran(
-        messages=result["messages"],
-        draft=draft if isinstance(draft, Draft) else None,
-        unshaped=draft,
-        artifacts=artifacts,
-    )
+    return Ran(result["messages"], result.get("structured_response"), artifacts)
 
 
 def _run(turn: Turn) -> dict[str, Any]:

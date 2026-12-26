@@ -15,7 +15,7 @@ from src.agent.question import typed
 from src.agent.reply import finish
 from src.agent.state import AgentState
 from src.answer.render import failure, which_earlier
-from src.answer.schemas import Answer
+from src.answer.schemas import Answer, Draft
 from src.clients.store_client import object_in
 from src.config import MAX_ATTACHED
 from src.json_types import Json
@@ -55,7 +55,8 @@ def _answer(turn: Turn) -> Json:
 
 
 def _send_back(turn: Turn, ran: Ran, problems: list[str]) -> None:
-    written = ran.draft.model_dump_json() if ran.draft is not None else repr(ran.unshaped)
+    draft = ran.draft
+    written = draft.model_dump_json() if isinstance(draft, Draft) else repr(draft)
     turn.blocked.append([*problems, "draft: " + written[:1500]])
     turn.messages = [
         *ran.messages,

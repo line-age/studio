@@ -19,7 +19,7 @@ class Checked:
 def check_draft(turn: Turn, ran: Ran) -> Checked | list[str]:
     """The draft as it is shown, with what it rests on; or what is wrong with it."""
     turn.steps.start("Checking the answer")
-    if ran.draft is None:
+    if not isinstance(ran.draft, Draft):
         return ["no answer in the required shape"]
     draft, read = ran.draft, _read_for(turn)
     for statement in draft.statements:

@@ -9,7 +9,7 @@ from src.agent.deps import Deps
 from src.agent.question import to_read
 from src.agent.reply import Steps, finish
 from src.agent.state import AgentState
-from src.answer.schemas import Answer, Draft, Question
+from src.answer.schemas import Answer, Question
 from src.json_types import Json
 from src.tools.question import QuestionContext
 
@@ -46,6 +46,5 @@ class Ran:
     """One run of the model's loop: all its messages, the draft and what its tools made."""
 
     messages: list[BaseMessage]
-    draft: Draft | None
-    unshaped: object
+    draft: object
     artifacts: list[Json]
