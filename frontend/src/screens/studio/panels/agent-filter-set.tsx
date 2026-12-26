@@ -117,7 +117,7 @@ export function useChatFilters(change: ViewChange) {
     /** Every filter off, the switch left alone; the sentence. */
     clearAll: (): Said => {
       const now = filterState(useStudio.getState())
-      const any = filtersInForce(now).length > 0
+      const any = filtersInForce(now).length + now.rows.length > 0
       const shown = shownWith(ALL_OFF)
       if (any)
         useStudio.getState().applyChatView({ id: change.id, show: ALL_OFF })

@@ -461,6 +461,28 @@ describe("told to clear the filters", () => {
     expect(state().firstSeenEditions).toEqual(["ed-1931"])
   })
 
+  it("turns off a filter that is a condition row, and Undo puts it back", async () => {
+    const user = userEvent.setup()
+    const row = {
+      fact: "state",
+      comparison: "is" as const,
+      values: ["Ohio"],
+      low: null,
+      high: null,
+      inAnyGroup: false,
+      from: "agent" as const,
+    }
+    act(() => state().setRows([row]))
+
+    await show(clear())
+
+    expect(screen.getByText(/^Filters cleared\./)).toBeVisible()
+    expect(state().rows).toEqual([])
+
+    await user.click(screen.getByRole("button", { name: "Undo" }))
+    expect(state().rows).toEqual([row])
+  })
+
   it("says so when none was set", async () => {
     await show(clear())
 
