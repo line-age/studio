@@ -192,6 +192,19 @@ def test_no_towns_near_it_asks_for_them_and_the_next_message_steers_the_kept_req
     assert second["cite"]["pending"] is None
 
 
+def test_a_search_pressed_after_another_question_is_the_one_the_next_message_steers(world):
+    s01, s02 = world["codes"]["s01"], world["codes"]["s02"]
+    hello = {"statements": [{"kind": "greeting", "text": "", "refs": []}]}
+    chat = Chat(world, request(s01, places=["Sampleton"]), hello, hello)
+    offer = offered(chat.ask("Look for its owner near Sampleton.", [s01], press=False))
+    chat.ask("Hello", [s02])
+    chat.ask("Search", action={"kind": "search", "offer": offer["search"]["id"]}, press=False)
+    chat.store.requests.clear()
+    out = chat.ask("Try other years")
+    assert any(s01 in r for r in chat.store.requests)
+    assert out["answer"]["carried"] == []
+
+
 @pytest.mark.parametrize(
     ("steer", "refused"),
     [
