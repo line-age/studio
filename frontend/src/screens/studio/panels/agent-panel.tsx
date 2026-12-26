@@ -15,8 +15,8 @@ import { Button } from "@/components/ui/button"
 import {
   geometryBounds,
   plural,
-  unionBounds,
   sectionLabel,
+  unionBounds,
 } from "@/data/derive"
 import {
   buildQuestion,

@@ -1,3 +1,4 @@
+import { useState } from "react"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, waitFor } from "storybook/test"
 
@@ -85,6 +86,48 @@ export const FoldedAgain: Story = {
     await waitFor(() =>
       expect(canvas.getByRole("button", { name: /more$/ })).toHaveFocus()
     )
+  },
+}
+
+export const FitsOnceSomeAreGone: Story = {
+  render: function Removing() {
+    const [names, setNames] = useState(NAMES)
+    return (
+      <PillStack
+        pills={names.map((name) => ({
+          key: name,
+          pill: (
+            <ReferencePill
+              icon="section"
+              name={name}
+              onRemove={() => setNames(names.filter((n) => n !== name))}
+            />
+          ),
+        }))}
+      />
+    )
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: /more$/ }))
+    for (const name of NAMES.slice(0, 5))
+      await userEvent.click(
+        canvas.getByRole("button", { name: `Remove ${name}` })
+      )
+    await expect(canvas.queryByRole("button", { name: "Show less" })).toBeNull()
+    await expect(canvas.getAllByRole("button")).toHaveLength(3)
+  },
+}
+
+export const FoldsWhenNarrowed: Story = {
+  args: { pills: pillsOf(NAMES.slice(0, 4)) },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.queryByRole("button", { name: /more$/ })).toBeNull()
+    const box = canvasElement.querySelector<HTMLElement>(".w-96")
+    if (box) box.style.width = "200px"
+    await expect(
+      await canvas.findByRole("button", { name: /more$/ })
+    ).toBeVisible()
+    await waitFor(() => expect(rowsOf(canvasElement)).toBe(2))
   },
 }
 

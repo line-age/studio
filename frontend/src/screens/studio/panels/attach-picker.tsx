@@ -38,7 +38,7 @@ const PICK_ON_MAP: Choice = {
 
 /**
  * Picks a pipeline or a section to attach to the message being written: what
- * the composer's attach button and "#" open. A pick attaches it and closes.
+ * "@" or "#" opens. A pick attaches it and closes.
  * Its first choice starts picking sections on the map instead.
  */
 export function AttachPicker({ onClose }: { onClose: () => void }) {
@@ -49,14 +49,14 @@ export function AttachPicker({ onClose }: { onClose: () => void }) {
 
   const choices = useMemo<Choice[]>(() => {
     const pipelines = network.pipelines.map((pipeline) => {
-      const ids = network.sections
-        .filter((s) => s.pipelineId === pipeline.id)
-        .map((s) => s.id)
+      const count = network.sections.filter(
+        (s) => s.pipelineId === pipeline.id
+      ).length
       return {
         key: `pipeline:${pipeline.id}`,
         label: pipelineLabel(pipeline),
-        meta: `${w.Line}, ${plural(ids.length, "section")}`,
-        attachment: { pipelineId: pipeline.id, sectionIds: ids },
+        meta: `${w.Line}, ${plural(count, "section")}`,
+        attachment: { pipelineId: pipeline.id, sectionIds: "all" as const },
       }
     })
     const sections = network.sections.map((section) => ({

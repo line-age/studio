@@ -178,7 +178,7 @@ export interface Looking {
   /** What is typed in the search box. */
   query?: string
   /**
-   * Where the map is, while its chip is on the question: the place at its
+   * Where the map is, while its pill is on the question: the place at its
    * centre (null where none is named), its width and its bounds.
    */
   map_view?: {

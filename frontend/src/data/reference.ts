@@ -1,7 +1,7 @@
 import { pipelineLabel, plural, sectionLabel } from "./derive"
 import type { NetworkWords } from "./network-words"
 import type { QuestionItem } from "./question"
-import type { Network, Section } from "./schema"
+import type { Network } from "./schema"
 
 export interface Reference {
   key: string
@@ -11,22 +11,14 @@ export interface Reference {
   title?: string
 }
 
-export function pipelineReference(
+const NAMED = 20
+
+export function wholePipeline(
   key: string,
   name: string,
-  count: number,
-  total: number,
   words: Pick<NetworkWords, "line">
 ): Reference {
-  if (count === total)
-    return { key, kind: "pipeline", name, detail: `whole ${words.line}` }
-  return {
-    key,
-    kind: "pipeline",
-    name,
-    detail: `${count} of ${total}`,
-    title: `${name} · ${count} of ${plural(total, "section")}`,
-  }
+  return { key, kind: "pipeline", name, detail: `whole ${words.line}` }
 }
 
 export function askedAbout(
@@ -46,56 +38,28 @@ export function askedAbout(
         ? pipelineLabel(pipeline)
         : undefined
   }
-  const attached = new Map<string, Section[]>()
-  for (const item of about) {
-    const section =
-      item.kind === "section" && item.id ? sections.get(item.id) : undefined
-    if (!section) continue
-    const group = section.pipelineId ?? section.id
-    attached.set(group, [...(attached.get(group) ?? []), section])
-  }
-  const drawn = new Set<string>()
-  let unknownSections = 0
+  const items = new Map(
+    about.map((item, i) => [`${item.kind}:${item.id ?? i}`, item])
+  )
+  const asked = [...items.values()].filter((i) => i.kind === "section").length
+  let countedSections = 0
   let unknownPipelines = 0
   const references: Reference[] = []
-  about.forEach((item, i) => {
-    const key = `${item.kind}:${item.id ?? i}`
+  for (const [key, item] of items) {
     switch (item.kind) {
       case "section": {
         const section = item.id ? sections.get(item.id) : undefined
-        if (!section) {
-          unknownSections += 1
-          return
-        }
-        const group = section.pipelineId ?? section.id
-        if (drawn.has(group)) return
-        drawn.add(group)
-        const together = attached.get(group) ?? []
-        const pipeline = pipelines.get(group)
-        references.push(
-          together.length > 1 && pipeline
-            ? pipelineReference(
-                key,
-                pipelineLabel(pipeline),
-                together.length,
-                network.sections.filter((s) => s.pipelineId === group).length,
-                words
-              )
-            : { key, kind: "section", name: sectionLabel(section) }
-        )
-        return
+        if (section && asked <= NAMED)
+          references.push({ key, kind: "section", name: sectionLabel(section) })
+        else countedSections += 1
+        break
       }
       case "pipeline": {
         const pipeline = item.id ? pipelines.get(item.id) : undefined
-        if (!pipeline) unknownPipelines += 1
-        else
-          references.push({
-            key,
-            kind: "pipeline",
-            name: pipelineLabel(pipeline),
-            detail: `whole ${words.line}`,
-          })
-        return
+        if (pipeline)
+          references.push(wholePipeline(key, pipelineLabel(pipeline), words))
+        else unknownPipelines += 1
+        break
       }
       case "claim":
         references.push({
@@ -103,8 +67,11 @@ export function askedAbout(
           kind: "claim",
           name: item.on?.attribute ?? "Claim",
           detail: nameOf(item.on),
+          title: [item.on?.attribute, "Claim", nameOf(item.on)]
+            .filter(Boolean)
+            .join(" · "),
         })
-        return
+        break
       case "citation":
         references.push({
           key,
@@ -114,7 +81,7 @@ export function askedAbout(
             .filter(Boolean)
             .join(" of "),
         })
-        return
+        break
       case "link":
         references.push({
           key,
@@ -123,12 +90,12 @@ export function askedAbout(
           detail: nameOf(item.on),
         })
     }
-  })
-  if (unknownSections > 0)
+  }
+  if (countedSections > 0)
     references.push({
-      key: "unknown:sections",
+      key: "counted:sections",
       kind: "sections",
-      name: plural(unknownSections, "section"),
+      name: plural(countedSections, "section"),
     })
   if (unknownPipelines > 0)
     references.push({

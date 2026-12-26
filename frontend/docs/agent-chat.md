@@ -13,7 +13,9 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   `414:4590`; `components/reference-pill.tsx`), never green, which says cited. The map
   view goes along by itself, so it has no fill. Only the cross is pressed. Past two rows
   the rest are counted, and "+6 more" opens them in place (`components/pill-stack.tsx`).
-  A sent message keeps its pills, without the cross (`panels/agent-references.tsx`).
+  A sent message keeps its pills, without the cross (`panels/agent-references.tsx`): it
+  names what was sent, never regrouped by today's pipelines; over 20 sections are one
+  count. "Whole pipeline" is said only when the pipeline itself is attached.
 - The Agent's inbox (`panels/agent-inbox.tsx`, items in `panels/agent-inbox-item.tsx`),
   switched off (`INBOX_SHOWN` in `panels/inbox-shown.ts`; tests that decide a proposal
   turn it on). When shown, above the chat: "n proposals waiting", folded until opened, then each proposal on the

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { testNetwork } from "@/test/network"
 
+import { sectionLabel } from "./derive"
 import { GAS_WORDS } from "./network-words"
 import type { QuestionItem } from "./question"
 import { askedAbout } from "./reference"
@@ -20,30 +21,35 @@ describe("what a sent question was about", () => {
     expect(asked(section("s-1"))).toEqual(["section | Alder to Birch"])
   })
 
-  it("draws several sections of one pipeline as that pipeline, counted", () => {
-    const three = {
-      ...network,
-      sections: network.sections.map((s) =>
-        s.id === "s-4" ? { ...s, pipelineId: "p-1" } : s
-      ),
-    }
-    expect(
-      askedAbout([section("s-1"), section("s-4")], three, GAS_WORDS)
-    ).toEqual([
-      {
-        key: "section:s-1",
-        kind: "pipeline",
-        name: "North line",
-        detail: "2 of 3",
-        title: "North line · 2 of 3 sections",
-      },
+  it("draws a section sent twice once", () => {
+    expect(asked(section("s-1"), section("s-1"))).toEqual([
+      "section | Alder to Birch",
     ])
   })
 
-  it("says whole when every section of a pipeline went, or the pipeline did", () => {
-    const whole = ["pipeline | North line | whole pipeline"]
-    expect(asked(...north.map((s) => section(s.id)))).toEqual(whole)
-    expect(asked({ kind: "pipeline", id: "p-1" })).toEqual(whole)
+  it("names sections one by one, though a pipeline holds them all today", () => {
+    expect(asked(...north.map((s) => section(s.id)))).toEqual(
+      north.map((s) => `section | ${sectionLabel(s)}`)
+    )
+  })
+
+  it("says whole only when the pipeline itself was sent", () => {
+    expect(asked({ kind: "pipeline", id: "p-1" })).toEqual([
+      "pipeline | North line | whole pipeline",
+    ])
+  })
+
+  it("counts sections once there are too many to name", () => {
+    const many = Array.from({ length: 21 }, (_, i) => ({
+      ...network.sections[0],
+      id: `m-${i}`,
+    }))
+    const about = many.map((s) => section(s.id))
+    const wide = { ...network, sections: many }
+    expect(askedAbout(about.slice(1), wide, GAS_WORDS)).toHaveLength(20)
+    expect(askedAbout(about, wide, GAS_WORDS)).toEqual([
+      { key: "counted:sections", kind: "sections", name: "21 sections" },
+    ])
   })
 
   it("names sections of no pipeline one by one", () => {

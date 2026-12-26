@@ -28,7 +28,9 @@ export function ReferencePill({
       )}
     >
       <Icon name={icon} className="size-3.5 text-muted-foreground" />
+      <span className="sr-only">{title}</span>
       <span
+        aria-hidden
         className={cn(
           "max-w-48 truncate",
           quiet ? "type-label" : "type-label-strong"
@@ -37,7 +39,10 @@ export function ReferencePill({
         {name}
       </span>
       {detail && (
-        <span className="max-w-48 truncate type-label text-muted-foreground">
+        <span
+          aria-hidden
+          className="max-w-48 truncate type-label text-muted-foreground"
+        >
           {detail}
         </span>
       )}

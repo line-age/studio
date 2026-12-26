@@ -74,7 +74,7 @@ export function Composer({
         }}
       >
         {attachments && (
-          <div className="max-h-48 overflow-y-auto empty:hidden">
+          <div className="-m-0.5 max-h-48 overflow-y-auto p-0.5 empty:hidden">
             {attachments}
           </div>
         )}

@@ -52,7 +52,7 @@ export function useNameMapView() {
           named.set(key, place)
           useMapViewPlace.setState({ place })
         })
-        // Not named (offline, refused): the chip says "This part of the map".
+        // Not named (offline, refused): the pill says "This part of the map".
         .catch(() => undefined)
     }, 400)
     return () => {
@@ -62,7 +62,7 @@ export function useNameMapView() {
   }, [view])
 }
 
-/** The map view's chip words, or none while it is off or no map is drawn. */
+/** The map view's pill words, or none while it is off or no map is drawn. */
 export function useMapViewChip(): { value: string; note: string } | null {
   const view = useStudio((s) => s.view)
   const off = useStudio((s) => s.mapViewOff)

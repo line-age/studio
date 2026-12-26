@@ -3,16 +3,15 @@ import { useMemo } from "react"
 import type { IconName } from "@/components/icons/icon"
 import { PillStack } from "@/components/pill-stack"
 import { ReferencePill } from "@/components/reference-pill"
-import { plural, sectionLabel } from "@/data/derive"
+import { pipelineLabel, plural, sectionLabel } from "@/data/derive"
 import { useDetailLookup } from "@/data/detail-store"
 import {
   refKey,
   refParts,
-  refWords,
   type AgentRef,
   type QuestionItem,
 } from "@/data/question"
-import { askedAbout, pipelineReference, type Reference } from "@/data/reference"
+import { askedAbout, wholePipeline, type Reference } from "@/data/reference"
 
 import { useStudioData } from "../studio-data"
 import { useStudio, type AgentAttachment } from "../studio-store"
@@ -43,22 +42,31 @@ function useReferences(
   const details = useDetailLookup()
   const attached = items.flatMap((item): Reference[] => {
     const key = item.pipelineId
+    if (item.sectionIds === "all") {
+      const pipeline = network.pipelines.find((p) => p.id === key)
+      return pipeline ? [wholePipeline(key, pipelineLabel(pipeline), w)] : []
+    }
     const group = summaryById.get(key) ?? everySection.find((g) => g.id === key)
     const only =
-      item.sectionIds !== "all" && item.sectionIds.length === 1
+      item.sectionIds.length === 1
         ? sectionById.get(item.sectionIds[0])
         : undefined
     if (only) return [{ key, kind: "section", name: sectionLabel(only) }]
-    const total = group?.sections.length ?? 0
-    const count = item.sectionIds === "all" ? total : item.sectionIds.length
+    const count = item.sectionIds.length
     const counted = plural(count, "section")
-    if (!group)
-      return item.sectionIds === "all"
-        ? []
-        : [{ key, kind: "sections", name: counted }]
-    return group.unassigned
-      ? [{ key, kind: "sections", name: group.name, detail: counted }]
-      : [pipelineReference(key, group.name, count, total, w)]
+    if (!group) return [{ key, kind: "sections", name: counted }]
+    if (group.unassigned)
+      return [{ key, kind: "sections", name: group.name, detail: counted }]
+    const total = group.sections.length
+    return [
+      {
+        key,
+        kind: "pipeline",
+        name: group.name,
+        detail: `${count} of ${total}`,
+        title: `${group.name} · ${count} of ${plural(total, "section")}`,
+      },
+    ]
   })
   const handed = refs.map((ref): Reference => {
     const { title: name, kind, of } = refParts(ref, network, details)
@@ -67,7 +75,7 @@ function useReferences(
       kind: REF_KIND[kind],
       name,
       detail: of,
-      title: `${name} · ${refWords(ref, network, details).meta}`,
+      title: `${name} · ${kind} · ${of}`,
     }
   })
   return { attached, handed }
@@ -111,7 +119,7 @@ export function PendingReferences() {
                 quiet
                 icon="pin"
                 name={mapView.value}
-                title={`The map view, ${mapView.note}`}
+                title={`${mapView.value} · the map view, ${mapView.note}`}
                 onRemove={leaveOut}
                 removeLabel={`Do not send the map view, ${mapView.value.toLowerCase()}`}
               />
