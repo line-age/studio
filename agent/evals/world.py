@@ -1038,8 +1038,13 @@ class FakeStore(httpx.BaseTransport):
     def _summary(self, row: dict[str, Any]) -> dict[str, Any]:
         """A row with store's `include=summary`: per attribute, the accepted claims that
         have a citation, newest first, and how many cited candidates wait."""
-        claims = self.world["features"][row["properties"]["section_id"]]["claims"]
-        cited = [c for c in claims if c["citations"]]
+        section = row["properties"]["section_id"]
+        cited = [
+            c | {"of": fid}
+            for fid in scope(self.world["links"], section)
+            for c in self.world["features"][fid]["claims"]
+            if c["citations"]
+        ]
         accepted: dict[str, list[dict[str, Any]]] = {}
         candidates: dict[str, int] = {}
         for c in sorted(cited, key=lambda c: c["created_at"], reverse=True):
@@ -1062,10 +1067,10 @@ class FakeStore(httpx.BaseTransport):
                             ),
                             default=None,
                         ),
-                        "inherited_from": None,
+                        "inherited_from": c["of"] if c["of"] != section else None,
                     }
                 )
-            elif c["status"] == "candidate":
+            elif c["status"] == "candidate" and c["of"] == section:
                 candidates[c["attribute_key"]] = candidates.get(c["attribute_key"], 0) + 1
         return row | {
             "properties": row["properties"] | {"accepted": accepted, "candidates": candidates}

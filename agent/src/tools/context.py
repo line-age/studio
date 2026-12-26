@@ -266,10 +266,9 @@ def find_nearby(
         "nearby": [
             {
                 "section": feature_name(other),
-                "km_away": round(gap / 1_000, 1),
                 "claims_of_that_section": own_claims(other, handles),
             }
-            for other, gap in found
+            for other, _ in found
         ],
     }
     artifact = {
