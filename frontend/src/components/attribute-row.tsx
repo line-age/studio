@@ -136,16 +136,16 @@ export function AttributeRow({
       data-open={open || undefined}
       onKeyDown={onFind ? find : undefined}
       className={cn(
-        "group/row flex min-h-control-sm items-start gap-1.5",
+        "group/row flex min-h-control-xs items-start gap-1.5",
         className
       )}
     >
-      <span className="flex min-h-control-sm w-18 shrink-0 items-center type-label text-foreground">
+      <span className="flex min-h-control-xs w-18 shrink-0 items-center type-label text-foreground">
         {label}
       </span>
       <div
         className={cn(
-          "relative flex min-h-control-sm min-w-0 flex-1 items-center gap-1.5 rounded-md border border-transparent px-2 py-1 transition-colors duration-100",
+          "relative flex min-h-control-xs min-w-0 flex-1 items-center gap-1.5 rounded-md border border-transparent px-2 py-0.75 transition-colors duration-100",
           open ? "bg-primary-subtle" : onEdit ? "bg-input" : "bg-band",
           press && !onLink && "hover:border-border"
         )}
@@ -164,7 +164,7 @@ export function AttributeRow({
               .filter(Boolean)
               .join(" ")}
             onClick={press}
-            className="-my-1 -ml-2 flex min-h-6.5 min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="-my-0.75 -ml-2 flex min-h-5.5 min-w-0 flex-1 items-center gap-1.5 rounded-md py-0.75 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             {body}
           </button>
@@ -214,7 +214,7 @@ export function AttributeRow({
           aria-label={`Unit of ${label}: ${unit}`}
           onClick={() => onEdit("unit")}
           className={cn(
-            "flex min-h-control-sm w-14 shrink-0 items-center justify-between rounded-md border border-transparent px-2 type-label text-strong-foreground transition-colors duration-100 outline-none hover:border-border focus-visible:ring-2 focus-visible:ring-ring/50",
+            "flex min-h-control-xs w-14 shrink-0 items-center justify-between rounded-md border border-transparent px-2 type-label text-strong-foreground transition-colors duration-100 outline-none hover:border-border focus-visible:ring-2 focus-visible:ring-ring/50",
             open ? "bg-primary-subtle" : "bg-input"
           )}
         >

@@ -8,7 +8,6 @@ import {
   firstSeenEditionId,
   pipelineLabel,
   formatCount,
-  lengthKm,
   unionBounds,
   yearsWords,
   geometryBounds,
@@ -37,36 +36,30 @@ import { GroupHead } from "./group-head"
 import { PipelineFactRow } from "./pipeline-fact-row"
 import { usePlace } from "./pipeline-pick"
 import type { Reading } from "./reading"
+import { SharedRow } from "./shared-row"
 import { sharedValues } from "./shared-values"
 import { RowGlide } from "./row-glide"
-import { placeWords, ReadingHead, sectionsWords } from "./reading-head"
+import { placeWords, ReadingHead, sectionsWords, totalKm } from "./reading-head"
 
 /**
- * What a set of sections comes to, as rows (R14, R15): how many, how long,
- * then per attribute the values they have and how many have it Unknown.
- * Every number is worked out from the sections; none is a claim.
+ * What a set of sections says, one line per attribute (Figma `429:5360`,
+ * design 1). How many they are and how long stand in the heading above, or
+ * in the group's own title and figure for a pipeline's sections.
  */
 export function SectionsSummary({
   title,
   sections,
-  pipelines,
-  attributes = true,
   folded = false,
 }: {
-  /** The group's heading: "All 7 sections", "Summary". */
+  /** The group's heading: "All 7 sections", "Attributes". */
   title: string
   sections: readonly ListedSection[]
-  /** How many pipelines they are in, where the set may span several. */
-  pipelines?: number
-  /** False where the attributes stand in a group of their own. */
-  attributes?: boolean
   /** Starts folded, saying how long they are together. */
   folded?: boolean
 }) {
   const w = useWords()
   const unit = useLengthUnit()
   const { editionYears } = useStudioData()
-  const km = sections.reduce((sum, s) => sum + lengthKm(s), 0)
   const years = sections.flatMap((s) => {
     const id = firstSeenEditionId(s, editionYears)
     const year = id ? editionYears.get(id) : undefined
@@ -77,29 +70,20 @@ export function SectionsSummary({
     <GroupHead
       title={title}
       folded={folded}
-      figure={folded ? formatLength(km, unit) : undefined}
+      figure={folded ? formatLength(totalKm(sections), unit) : undefined}
     >
-      <AttributeRow label="Sections" value={formatCount(sections.length)} />
-      {pipelines !== undefined && (
-        <AttributeRow label={w.Lines} value={formatCount(pipelines)} />
-      )}
-      <AttributeRow
-        label="Length"
-        value={formatLength(km, unit)}
-        meta="worked out"
-      />
-      {attributes &&
-        sectionAttributes(w.key).map((attribute) => {
-          const { words, unknown } = sharedValues(attribute, sections)
-          return (
-            <AttributeRow
-              key={attribute}
-              label={attribute}
-              value={attribute === "First seen" ? (seen ?? words) : words}
-              unknown={unknown}
-            />
-          )
-        })}
+      {sectionAttributes(w.key).map((attribute) => {
+        const { known, unknown } = sharedValues(attribute, sections)
+        return (
+          <SharedRow
+            key={attribute}
+            label={attribute}
+            known={known}
+            unknown={unknown}
+            says={attribute === "First seen" ? (seen ?? undefined) : undefined}
+          />
+        )
+      })}
     </GroupHead>
   )
 }
@@ -176,7 +160,11 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
         }}
       />
       {sectionAttributes(w.key).map((attribute) => {
-        const { words, unknown, one } = sharedValues(attribute, sections)
+        const { known, unknown, one } = sharedValues(attribute, sections)
+        const words =
+          known.length > 1
+            ? `${known[0].value} +${formatCount(known.length - 1)}`
+            : (known[0]?.value ?? null)
         const kind = factEditKind(attribute, usedValues(network, attribute))
         if (editing?.attribute === attribute)
           return (
@@ -198,9 +186,13 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
             <AttributeRow
               label={attribute}
               value={words}
-              unknown={unknown}
+              unknown={
+                words !== null && unknown > 0
+                  ? `${formatCount(unknown)} Unknown`
+                  : undefined
+              }
               {...(editable(attribute) && {
-                ...(unknown ? {} : valueParts(kind, words)),
+                ...(one === null ? {} : valueParts(kind, words)),
                 onEdit: (part?: "unit") => setEditing({ attribute, part }),
               })}
             />
@@ -223,9 +215,6 @@ export function SetSummary({
 }) {
   const { kind, sections } = reading
   const requestFit = useStudio((s) => s.requestFit)
-  const pipelines = new Set(
-    sections.flatMap((s) => (s.pipelineId ? [s.pipelineId] : []))
-  ).size
   return (
     <>
       <ReadingHead
@@ -247,16 +236,11 @@ export function SetSummary({
           )
         }
       />
-      {kind === "selection" && sections.length > 0 && (
-        <SelectionEdits sections={sections} />
+      {kind === "selection" ? (
+        sections.length > 0 && <SelectionEdits sections={sections} />
+      ) : (
+        <SectionsSummary title="Attributes" sections={sections} />
       )}
-      <SectionsSummary
-        title="Summary"
-        sections={sections}
-        pipelines={pipelines}
-        attributes={kind === "set"}
-        folded={kind === "selection"}
-      />
     </>
   )
 }

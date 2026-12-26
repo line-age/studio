@@ -35,7 +35,7 @@ export const Folded: Story = {
   },
 }
 
-/** Starts folded, saying what it comes to until it is opened. */
+/** Starts folded, saying what it comes to, open or not. */
 export const WithAFigure: Story = {
   name: "With a figure",
   args: { title: "All 7 sections", figure: "94 mi", folded: true },
@@ -45,6 +45,6 @@ export const WithAFigure: Story = {
       canvas.getByRole("button", { name: /^All 7 sections/ })
     )
     await waitFor(() => expect(canvas.getByText("Rows")).toBeVisible())
-    await expect(canvas.queryByText("94 mi")).toBeNull()
+    await expect(canvas.getByText("94 mi")).toBeVisible()
   },
 }

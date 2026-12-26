@@ -86,14 +86,16 @@ describe("what Details reads", () => {
     await renderScreen()
     await user.click(list().getByRole("button", { name: /All sections/ }))
     expect(heading()).toHaveTextContent("All sections")
-    expect(within(details()).getByText("Set · 38 sections")).toBeVisible()
+    expect(
+      within(details()).getByText(
+        /^38 sections · 7 pipelines · [\d.,]+ (mi|km)$/
+      )
+    ).toBeVisible()
     const summary = (label: string) =>
-      within(within(details()).getByRole("region", { name: "Summary" }))
+      within(within(details()).getByRole("region", { name: "Attributes" }))
         .getByText(label)
         .closest("div")
-    expect(summary("Diameter")).toHaveTextContent(
-      /\d+ in, .* and \d more \d+ of 38 Unknown$/
-    )
+    expect(summary("Diameter")).toHaveTextContent(/\d+ in \+\d \d+ Unknown/)
     expect(summary("First seen")).toHaveTextContent("1931 to 1937")
     await user.click(list().getByRole("button", { name: /Unplaced/ }))
     expect(heading()).toHaveTextContent("Unplaced")
@@ -108,9 +110,10 @@ describe("what Details reads", () => {
     await user.click(screen.getByRole("button", { name: "Details" }))
     expect(heading()).toHaveTextContent("3 sections")
     expect(
-      within(details()).getAllByText(/Calder Valley, 2 sections in none$/)
-    ).toHaveLength(2)
-    expect(within(details()).getByText(/^Selection · In /)).toBeVisible()
+      within(details()).getByText(
+        /^Selection · In Calder Valley, 2 sections in none · [\d.,]+ (mi|km)$/
+      )
+    ).toBeVisible()
   })
 
   it("says in History too what kind of thing it is about", async () => {

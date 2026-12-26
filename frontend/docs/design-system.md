@@ -203,7 +203,7 @@ Every control a person types in or picks from is one box, defined once in
 | Cannot be saved | White fill, `destructive` edge, and why under the field          |
 | Disabled        | Half strength                                                    |
 
-- 28 high in the right panel (`control-sm`), 24 in the table, filters and menus.
+- 24 high in the right panel, the table, filters and menus (`control-xs`).
 - A fact's row and the field it turns into are the same size, with the value in the
   same place, so nothing moves when Edit is pressed.
 - A date leads with the calendar icon; a select ends with a chevron. A number has no

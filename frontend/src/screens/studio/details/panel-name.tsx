@@ -15,8 +15,8 @@ export function PanelName({
   about,
   actions,
 }: {
-  /** What kind of thing it is: "Section", "Pipeline". */
-  type: string
+  /** What kind of thing it is: "Section", "Pipeline"; none when its name says so. */
+  type?: string
   /** The kind's icon, so kinds tell apart at a glance. */
   icon: IconName
   /** Its name; a thing no source names says so with the orange word. */
@@ -27,17 +27,18 @@ export function PanelName({
   actions?: ReactNode
 }) {
   return (
-    <div className="flex items-center gap-2.5 p-3">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary">
-        <Icon name={icon} className="size-4.5" />
+    <div className="flex items-center gap-2 px-3 py-2">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary-subtle text-primary">
+        <Icon name={icon} className="size-4" />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h2 className="type-title break-words text-strong-foreground">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <h2 className="type-body-strong break-words text-strong-foreground">
           {name}
         </h2>
         <p className="type-meta text-muted-foreground">
           {type}
-          {about && <> · {about}</>}
+          {type && about && " · "}
+          {about}
         </p>
       </div>
       {actions}
