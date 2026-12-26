@@ -155,13 +155,7 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
                   : undefined
               }
               empty={emptyWords.nothingYet("claim")}
-            >
-              {!canEdit && (
-                <p className="type-micro text-muted-foreground">
-                  {notTypedWords(attribute) ?? emptyWords.notOffered}
-                </p>
-              )}
-            </ClaimsBlock>
+            />
           </div>
         </Unfold>
       </RowGlide>

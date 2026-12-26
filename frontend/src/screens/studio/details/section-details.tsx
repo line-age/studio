@@ -63,7 +63,7 @@ function editable(section: Section, attribute: string): boolean {
  * by, then Length and State, worked out. A press on a fact a person can set
  * edits it in its row (saved as "Entered by hand"); its source word opens
  * its claims and their citations, one fact at a time. A press on any other
- * fact opens its claims and says where it is set.
+ * fact opens its claims; Name, Owner and Operator link to the pipeline.
  */
 export function SectionDetails({ section }: { section: Section }) {
   const w = useWords()
@@ -147,14 +147,10 @@ export function SectionDetails({ section }: { section: Section }) {
     const proposals = value?.proposals ?? 0
     const meta = open
       ? "Hide"
-      : shown === null
-        ? proposals > 0
-          ? `${proposals} proposed`
-          : attribute === "Geometry"
-            ? undefined
-            : "Search"
-        : proposals > 0
-          ? `${proposals} proposed`
+      : proposals > 0
+        ? `${proposals} proposed`
+        : shown === null
+          ? undefined
           : value?.fromPipeline
             ? `from ${w.line}`
             : status === "loading"
@@ -170,17 +166,13 @@ export function SectionDetails({ section }: { section: Section }) {
         : () => findSource({ kind: "section", section }, attribute)
     const canEdit = editable(section, attribute)
     const parts = canEdit ? valueParts(kind, shown) : { value: shown }
-    const searching = find && !open && shown === null && proposals === 0
     return (
       <RowGlide key={attribute} view="read">
         <AttributeRow
           label={attribute}
           {...parts}
           meta={meta}
-          tone={
-            open || searching ? "action" : proposals > 0 ? "proposed" : "muted"
-          }
-          onMeta={searching ? find : undefined}
+          tone={open ? "action" : proposals > 0 ? "proposed" : "muted"}
           onFind={find}
           notice={value?.notice}
           open={open}
@@ -214,39 +206,34 @@ export function SectionDetails({ section }: { section: Section }) {
                     : emptyWords.nothingYet("claim")
               }
             >
-              {(status === "failed" || !canEdit) && (
-                <div className="flex items-center gap-1.5">
-                  {status === "failed" && (
-                    <Button variant="outline" size="xs" onClick={retry}>
-                      Try again
-                    </Button>
+              {status === "failed" && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className="self-start"
+                  onClick={retry}
+                >
+                  Try again
+                </Button>
+              )}
+              {NOT_EDITABLE_ON_SECTION.includes(attribute) && (
+                <p className="type-micro text-muted-foreground">
+                  {`${attribute} is set on the ${w.line}.`}
+                  {pipeline && (
+                    <>
+                      {" "}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setClicked({ kind: "pipeline", id: pipeline.id })
+                        }
+                        className="rounded-sm text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                      >
+                        Open {pipelineLabel(pipeline)}
+                      </button>
+                    </>
                   )}
-                  {!canEdit && (
-                    <p className="type-micro text-muted-foreground">
-                      {NOT_EDITABLE_ON_SECTION.includes(attribute)
-                        ? `${attribute} is set on the ${w.line}.`
-                        : (notTypedWords(attribute) ?? emptyWords.notOffered)}
-                      {NOT_EDITABLE_ON_SECTION.includes(attribute) &&
-                        pipeline && (
-                          <>
-                            {" "}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setClicked({
-                                  kind: "pipeline",
-                                  id: pipeline.id,
-                                })
-                              }
-                              className="rounded-sm text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
-                            >
-                              Open {pipelineLabel(pipeline)}
-                            </button>
-                          </>
-                        )}
-                    </p>
-                  )}
-                </div>
+                </p>
               )}
             </ClaimsBlock>
           </div>

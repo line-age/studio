@@ -32,11 +32,11 @@ export function PipelineFactRow({
 }) {
   const w = useWords()
   return (
-    <div className="flex min-h-control-sm items-start gap-1.5">
-      <span className="flex min-h-control-sm w-18 shrink-0 items-center type-label text-foreground">
+    <div className="flex min-h-control-xs items-start gap-1.5">
+      <span className="flex min-h-control-xs w-18 shrink-0 items-center type-label text-foreground">
         {w.Line}
       </span>
-      <div className="flex min-h-control-sm min-w-0 flex-1 items-center gap-1.5 rounded-md border border-transparent bg-input px-2 py-1 transition-colors duration-100 hover:border-border">
+      <div className="flex min-h-control-xs min-w-0 flex-1 items-center gap-1.5 rounded-md border border-transparent bg-input px-2 py-0.75 transition-colors duration-100 hover:border-border">
         <span className="flex min-w-0 items-center">{value}</span>
         <PipelinePick
           label={`${w.Line} of ${name}`}
@@ -47,7 +47,7 @@ export function PipelineFactRow({
             <button
               type="button"
               aria-label={`Change the ${w.line} of ${name}`}
-              className="-my-1 -mr-2 flex min-h-6.5 flex-1 items-center justify-end rounded-md py-1 pr-2 text-muted-foreground outline-none hover:text-strong-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="-my-0.75 -mr-2 flex min-h-5.5 flex-1 items-center justify-end rounded-md py-0.75 pr-2 text-muted-foreground outline-none hover:text-strong-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <Icon name="chevron-down" className="size-3.5" />
             </button>

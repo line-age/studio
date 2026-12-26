@@ -177,7 +177,12 @@ export function FactFields({
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent
+              aria-label={`Units of ${label}`}
+              align="end"
+              alignItemWithTrigger={false}
+              className="min-w-20"
+            >
               <SelectGroup>
                 {kind.units.map((u) => (
                   <SelectItem key={u} value={u}>
@@ -261,7 +266,7 @@ export function FactEdit({
     <div className="flex items-start gap-1.5">
       <label
         htmlFor={edit.id}
-        className="flex min-h-control-sm w-18 shrink-0 items-center type-label text-foreground"
+        className="flex min-h-control-xs w-18 shrink-0 items-center type-label text-foreground"
       >
         {label}
       </label>
@@ -269,8 +274,8 @@ export function FactEdit({
         <FactFields
           edit={edit}
           label={label}
-          className="min-h-control-sm starting:focus-visible:border-transparent starting:focus-visible:bg-input"
-          unitClassName="min-h-control-sm w-14"
+          className="starting:focus-visible:border-transparent starting:focus-visible:bg-input"
+          unitClassName="w-14"
           startOn={startOn}
         />
         {edit.shown && (

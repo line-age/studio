@@ -57,6 +57,12 @@ export const OtherUnit: Story = {
     await userEvent.click(
       canvas.getByRole("combobox", { name: "Unit of Diameter" })
     )
+    const box = canvas.getByRole("combobox", { name: "Unit of Diameter" })
+    await waitFor(() =>
+      expect(
+        screen.getByRole("option", { name: "in" }).getBoundingClientRect().top
+      ).toBeGreaterThanOrEqual(box.getBoundingClientRect().bottom)
+    )
     await userEvent.click(await screen.findByRole("option", { name: "mm" }))
     const field = canvas.getByRole("spinbutton", { name: "Diameter" })
     await userEvent.clear(field)

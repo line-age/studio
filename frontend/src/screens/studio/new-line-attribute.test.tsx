@@ -109,7 +109,10 @@ describe("an attribute only the rules file knows, on a whole line", () => {
     await user.click(
       attributes.getByRole("button", { name: /^Permit class: Unknown/ })
     )
-    expect(attributes.getByText("Not editable yet.")).toBeVisible()
+    expect(
+      attributes.getByRole("group", { name: "Claims of Permit class" })
+    ).toBeVisible()
+    expect(attributes.queryByRole("textbox")).toBeNull()
     await user.click(
       attributes.getByRole("button", { name: /^Design pressure: 800/ })
     )

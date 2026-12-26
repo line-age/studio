@@ -102,11 +102,14 @@ describe("Status and Build date in Details", () => {
       details().getByRole("button", { name: /^Status: In operation/ })
     )
     expect(details().queryByText("operational")).toBeNull()
-    expect(details().getByText("Not editable yet.")).toBeVisible()
+    expect(
+      details().getByRole("group", { name: "Claims of Status" })
+    ).toBeVisible()
     await user.click(details().getByRole("button", { name: /^Build date:/ }))
     expect(
-      details().getByText("Build date is read from the status.")
+      details().getByRole("group", { name: "Claims of Build date" })
     ).toBeVisible()
+    expect(details().queryByText(/Not editable|is read from/)).toBeNull()
     expect(details().queryByRole("textbox")).toBeNull()
   })
 
@@ -119,7 +122,7 @@ describe("Status and Build date in Details", () => {
     act(() => useStudio.getState().selectSection(without.id))
     expect(row("Geometry")).toHaveTextContent("Unknown")
     expect(
-      within(row("Geometry")).queryByRole("button", { name: "Search" })
+      within(row("Geometry")).queryByRole("button", { name: /^Find a source/ })
     ).toBeNull()
   })
 })
