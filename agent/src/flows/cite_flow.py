@@ -34,7 +34,7 @@ from src.answer.schemas import (
     Ref,
     Statement,
 )
-from src.clients.store_client import objects_in
+from src.clients.store_client import object_in, objects_in
 from src.flows.cite_input import FROM_CITE, TO_CITE, WORDS, CiteAsk, years_in
 from src.flows.cite_networks import CITE_FACTS, cite_network
 from src.flows.cite_result import CiteClaim, CiteResult, CiteSearchStep
@@ -608,6 +608,32 @@ def so_far(cite: Json, names: dict[str, str]) -> str:
             f"- waiting for towns to search for the {what} of section id {pending['section_id']}"
         )
     return "\n".join(lines)
+
+
+def searched_on(cite: Json, section_id: str, network: str | None) -> None:
+    """Keep the network of a section a search is asked for, for `on_network`."""
+    cite["networks"] = {**object_in(cite, "networks"), section_id: network}
+
+
+def on_network(cite: Json, network: str | None) -> Json:
+    """What a question on `network` may know of the thread's searches: those of a section
+    on it. One kept before networks were is shown everywhere, as it was."""
+    known = object_in(cite, "networks")
+
+    def here(section_id: str) -> bool:
+        return known.get(section_id, network) == network
+
+    pending = cite.get("pending")
+    return {
+        **cite,
+        "runs": [r for r in objects_in(cite, "runs") if here(r["section_id"])],
+        "pending": pending if pending and here(pending["section_id"]) else None,
+        "findings": {
+            handle: record
+            for handle, record in object_in(cite, "findings").items()
+            if here(record["finding"]["section_id"])
+        },
+    }
 
 
 def latest_section(cite: Json) -> str | None:

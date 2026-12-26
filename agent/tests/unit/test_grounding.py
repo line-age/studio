@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.grounding import fact_problems, own_words_problems, problems_of, reads_from
-from src.answer.render import FIXED_LINES, render
+from src.answer.render import render
 from src.answer.schemas import Draft
 from src.tools.handles import Handles
 from tests.support import bound_tools, scripted, studio_message
@@ -145,16 +145,6 @@ def ask(world, model, question, store=None):
 
     graph = build_graph(store=(store or FakeStore(world)).client(), model=model)
     return graph.invoke({"messages": [studio_message("hi", question, id="q")]})
-
-
-def test_a_question_studio_would_never_send_is_answered_with_the_fixed_line(world):
-    out = ask(world, scripted(), {"words": "hi", "about": [{"kind": "nope"}]})
-    assert out["answer"]["statements"][0]["text"] == FIXED_LINES["check_failed"]
-
-
-def test_the_length_limit_is_on_the_words_that_reach_the_model(world):
-    out = ask(world, scripted(), {"words": "x" * 100_000, "about": []})
-    assert out["answer"]["statements"][0]["text"] == FIXED_LINES["check_failed"]
 
 
 def test_an_attached_id_in_capitals_is_the_same_section(world):

@@ -5,13 +5,13 @@ import time
 import uuid
 from typing import Any
 
-from langchain_core.messages import HumanMessage
 from pydantic import TypeAdapter
 
 from src.agent import flags
 from src.agent.deps import Deps
+from src.agent.generate.turn import Turn
 from src.agent.question import people_words
-from src.agent.reply import STORE_FAILURES, Steps, finish, replace_reply
+from src.agent.reply import STORE_FAILURES, replace_reply
 from src.agent.state import AgentState
 from src.answer.render import FIXED_LINES, Read
 from src.answer.schemas import Answer, Draft, Ref, RuledOut, SearchOffer, Statement, YearsBasis
@@ -44,9 +44,11 @@ def _replace_request(state: AgentState, line: str) -> list[Statement]:
     ]
 
 
-def _cite_input(deps: Deps, ask: cite_input.CiteAsk) -> tuple[Json, cite_input.Reasons] | str:
+def _cite_input(
+    deps: Deps, ask: cite_input.CiteAsk
+) -> tuple[Json, cite_input.Reasons, str | None] | str:
     """cite's input for one search, read from store, with the reasons the search card
-    says; or the line saying why there is none (no printing shows it, store cannot be
+    says and the section's network; or the line saying why there is none (no printing shows it, store cannot be
     read, nothing to search by)."""
     store = deps.store
     try:
@@ -78,7 +80,7 @@ def _cite_input(deps: Deps, ask: cite_input.CiteAsk) -> tuple[Json, cite_input.R
         return FIXED_LINES[STORE_FAILURES.get(error.kind, "store_unreachable")]
     if not section["places"] and not section["name"]:
         return cite_flow.CITE_LINES["nothing_to_search_by"]
-    return section, why
+    return section, why, feature.get("network")
 
 
 def ask_of(job: Json) -> cite_input.CiteAsk:
@@ -92,9 +94,12 @@ def ask_of(job: Json) -> cite_input.CiteAsk:
     )
 
 
-def ask_for_places(cite_state: Json, verdict: cite_flow.AskForPlaces, refs: list[Ref]) -> Statement:
+def ask_for_places(
+    cite_state: Json, verdict: cite_flow.AskForPlaces, refs: list[Ref], network: str | None
+) -> Statement:
     """A search card that waits for a town: nothing to search by yet. Recorded as the
     pending search, so the person's next words can give the towns."""
+    cite_flow.searched_on(cite_state, verdict.section_id, network)
     cite_state["pending"] = {
         "section_id": verdict.section_id,
         "attributes": verdict.attributes,
@@ -125,7 +130,7 @@ def offer_search(
     given = _cite_input(deps, verdict)
     if isinstance(given, str):
         return Statement(kind="citation_request", text=given, refs=refs)
-    section, why = given
+    section, why, network = given
     offer_id = str(uuid.uuid4())
     window = section.get("search_window")
     line = Statement(
@@ -144,6 +149,7 @@ def offer_search(
             line_type=section.get("line_type"),
         ),
     )
+    cite_flow.searched_on(cite_state, verdict.section_id, network)
     cite_state["pending"] = None
     cite_state["offers"] = {
         **object_in(cite_state, "offers"),
@@ -161,22 +167,11 @@ def offer_search(
     return line
 
 
-def with_search(
-    deps: Deps,
-    state: AgentState,
-    draft: Draft,
-    rendered: Answer,
-    read: Read,
-    message: HumanMessage,
-    tools: list[str],
-    seen: int,
-    blocked: list[list[str]],
-    steps: Steps,
-) -> Json:
+def with_search(turn: Turn, draft: Draft, rendered: Answer, read: Read) -> Json:
     """The checked answer asks for a search: the guard decides (plan D8), and the
     request's statement becomes code's line for what happens next."""
-    store = deps.store
-    cite_state = dict(object_in(state, "cite"))
+    store = turn.deps.store
+    cite_state = dict(turn.cite_state)
     pairs = [
         (d, r)
         for d, r in zip(draft.statements, rendered.statements, strict=True)
@@ -201,31 +196,30 @@ def with_search(
         [d for d, _ in pairs],
         [r for _, r in pairs],
         read,
-        people_words(state["messages"]),
-        object_in(cite_state, "findings"),
-        cite_state.get("runs") or [],
+        people_words(turn.state["messages"]),
+        object_in(turn.searches, "findings"),
+        turn.searches["runs"],
         gaps=gaps,
-        pending=cite_state.get("pending"),
+        pending=turn.searches["pending"],
     )
     refs = [ref for _, r in pairs for ref in r.refs if ref.type == "feature"][:1]
     subject = refs[0].label if refs and refs[0].label else "the section"
-    job = None
     if isinstance(verdict, cite_flow.Refused):
         line = Statement(kind="citation_request", text=verdict.line, refs=refs)
     elif isinstance(verdict, cite_flow.AskForPlaces):
-        line = ask_for_places(cite_state, verdict, refs)
+        asked_of = read.features.get(verdict.section_id) or {}
+        line = ask_for_places(cite_state, verdict, refs, asked_of.get("network"))
     else:
         # Guard passed: offered as a card, never started from words (plan 2b). Only
         # the person's Search starts it: a search costs money and minutes.
         hints = [h for _, r in pairs if r.request for h in r.request.hints]
-        line = offer_search(deps, cite_state, verdict, refs, subject, hints)
+        line = offer_search(turn.deps, cite_state, verdict, refs, subject, hints)
     first = rendered.statements.index(pairs[0][1])
     # Nothing is searched yet (it waits for Search), so what the answer says is not
     # known stays: the person reads it above the search card.
     kept = [st for st in rendered.statements if st.kind != "citation_request"]
     answer_ = Answer(statements=[*kept[:first], line, *kept[first:]])
-    out = finish(answer_, message, tools, seen, blocked, steps=steps)
-    return {**out, "cite": cite_state, "cite_job": job}
+    return {**turn.end(answer_), "cite": cite_state}
 
 
 def _service(deps: Deps) -> CiteService:
@@ -254,7 +248,7 @@ def start_cite_search(deps: Deps, state: AgentState) -> Json:
     given = _cite_input(deps, ask)
     if isinstance(given, str):
         return stop(given)
-    section, _ = given
+    section, _, _ = given
     try:
         run = _service(deps).start(section)
     except CiteBusy:

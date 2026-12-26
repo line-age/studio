@@ -18,15 +18,13 @@ def change_offer(
     question: Question,
     request: change_flow.Request,
     message: HumanMessage,
-    taken: Prefetched | None,
-    seen: int,
 ) -> Json:
     """The card for a change asked for in words, or its fixed line. Reads what is
     attached and, for a pipeline named in the words, store's pipelines. No model."""
     store = deps.store
 
     def say(statement: Statement, steps: Steps | None = None) -> Json:
-        return finish(Answer(statements=[statement]), message, [], seen, steps=steps)
+        return finish(Answer(statements=[statement]), message, [], steps=steps)
 
     section_ids = list(dict.fromkeys(i.id for i in question.about if i.id and i.kind == "section"))
     pipeline_ids = list(
@@ -34,7 +32,7 @@ def change_offer(
     )
     if len(section_ids) > change_flow.MAX_SECTIONS:
         return say(Statement(kind="refusal", text=change_flow.LINES["too_many"]))
-    reader = taken if taken is not None else Prefetched(store, [*section_ids, *pipeline_ids])
+    reader = Prefetched(store, [*section_ids, *pipeline_ids])
     try:
         sections = [reader.feature(i) for i in section_ids]
         pipelines = [reader.feature(i) for i in pipeline_ids]

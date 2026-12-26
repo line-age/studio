@@ -16,20 +16,18 @@ class AgentState(MessagesState, total=False):
     # it (schemas.Answer). None while a question is being worked on.
     answer: Json | None
     answers: str | None
-    # How many messages the thread held when the last turn ended.
-    seen: int
     # The tools the model called for the last question, in order. For step lines and evals.
     tools: list[str]
-    # What the grounding check found in each draft that was sent back. For traces and evals.
+    # Why each draft was sent back, or why the question was not answered (turned away, too
+    # much attached, a failed run). For traces and evals.
     blocked: list[list[str]]
-    # What the Agent does for the question, in plain words, as it goes: set by `read`
-    # (what it read, and what it is doing next) and by `answer` (all of it, done).
-    # Studio shows them while it works; it reads the graph's values, which it always
-    # receives.
+    # What the Agent does for the question, in plain words, as it goes: sent on
+    # the custom stream while `generate_reply` works, and kept here once it is done. The
+    # search's own steps are set as it goes; Studio reads them from the graph's values.
     steps: list[Json]
     # What cite found in this thread (plan D4), kept until "Clear chat": `runs` (each
     # search, in order), `findings` (by handle, F1...), `pending` (a search waiting for
-    # towns). Never cleared by a new question.
+    # towns), `networks` (of each section searched for). Never cleared by a new question.
     cite: Json
     # The search the current question started, while it runs. Cleared by each question.
     cite_job: Json | None

@@ -6,10 +6,12 @@ import re
 import httpx
 import pytest
 
-from src.agent.nodes.answer import _prompt
-from src.answer.schemas import Question
+from evals.world import FakeStore
+from evals.world import load_world as load_small
+from src.agent.graph import build_graph
 from src.clients import store_writer, value_rules
 from src.clients.store_client import StoreError
+from tests.support import recording, studio_message
 from tests.unit.test_pipeline import load_world
 
 CITED = {"citations": [{"citation": "page", "role": "states"}]}
@@ -181,6 +183,12 @@ def test_the_model_is_told_the_facts_of_its_own_network_only(network, has, never
 
 
 def test_every_question_tells_the_model_its_networks_facts():
-    prompt = _prompt(Question(words="Which are over 100 kV?", network="electric"))
-    assert prompt.endswith(value_rules.facts_line("electric"))
+    model = recording({"statements": [{"kind": "greeting", "text": "", "refs": []}]})
+    store = FakeStore(load_small("small")).client()
+    graph = build_graph(store=store, model=model, cite=None, writer=None)
+    words = "Which are over 100 kV?"
+    question = {"words": words, "network": "electric"}
+    graph.invoke({"messages": [studio_message(words, question, id="q1")]})
+    prompt = model.sent[0].rpartition(words)[2]
+    assert value_rules.facts_line("electric") in prompt
     assert "diameter" not in prompt

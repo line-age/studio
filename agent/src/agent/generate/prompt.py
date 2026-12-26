@@ -1,0 +1,87 @@
+"""What the model is told of a question: its words, what is attached and what came before."""
+
+from typing import Any
+
+from langchain_core.messages import AIMessage, HumanMessage
+
+from src.agent.question import question_of
+from src.answer.render import ASKED_LIST, earlier_handle
+from src.answer.schemas import Question
+from src.clients.value_rules import facts_line
+from src.config import HISTORY_ANSWER_CHARS, HISTORY_QUESTION_CHARS, HISTORY_TURNS
+from src.json_types import Json
+
+
+def asked(question: Question, steering: Json | None, carried: bool) -> str:
+    lines = [question.words, ""]
+    if question.about:
+        lines.append(
+            "Nothing is attached to this message. The person's last question was about "
+            "these, read again for you now. If this message goes on about them (a "
+            'follow-up, "try again", "and its owner?"), answer about them. If it '
+            "asks for something else, answer it as if nothing were attached:"
+            if carried
+            else "Attached:"
+        )
+        for item in question.about:
+            where = f" on {item.on.model_dump(exclude_none=True)}" if item.on else ""
+            if item.kind in ("claim", "citation") and item.on and item.on.sectionId:
+                lines.append(
+                    f"- a {item.kind}, id {item.id}, on the section {item.on.sectionId}"
+                    + (f" ({item.on.attribute})" if item.on.attribute else "")
+                    + ". It is in that section's result."
+                )
+            else:
+                lines.append(f"- a {item.kind}, id {item.id}{where}")
+    elif steering:
+        lines.append(
+            f"Nothing is attached. The latest search in this chat was about "
+            f"{steering['name']} (id {steering['id']}): a message steering the search "
+            "(other years, towns, not that value, another attribute) is about it."
+        )
+    else:
+        lines.append("Nothing is attached.")
+    lines += ["", facts_line(question.network)]
+    return "\n".join(lines)
+
+
+def history(messages: list[Any], current: HumanMessage) -> str:
+    """The last few turns as words, so the model knows what "it" or "try again" means.
+    Never a source: a value still enters only through a slot filled from this run."""
+    lines: list[str] = []
+    for m in messages:
+        if m.id == current.id:
+            continue
+        if isinstance(m, HumanMessage):
+            try:
+                question = question_of(m)
+            except ValueError:
+                continue
+            attached = f" (attached: {len(question.about)})" if question.about else ""
+            lines.append(f"Person{attached}: {question.words[:HISTORY_QUESTION_CHARS]}")
+        elif isinstance(m, AIMessage) and isinstance(m.content, str) and m.content:
+            lines.append(f"You: {m.content[:HISTORY_ANSWER_CHARS]}")
+    lines = lines[-2 * HISTORY_TURNS :]
+    if not lines:
+        return ""
+    return (
+        "\n\nEarlier in this chat, oldest first. It tells you what the person means "
+        '("it", "try again", "and the other one"). It is never a source: say only what '
+        "was read for this message.\n" + "\n".join(lines)
+    )
+
+
+def asked_earlier(earlier: list[Question]) -> str:
+    """The person's latest earlier questions by handle, for asked_before and asked_again
+    (R16). Their words, never a source."""
+    if not earlier:
+        return ""
+    first = max(1, len(earlier) - ASKED_LIST + 1)
+    lines = [
+        f"{earlier_handle(n)}: {earlier[n - 1].words[:HISTORY_QUESTION_CHARS]}"
+        for n in range(first, len(earlier) + 1)
+    ]
+    return (
+        "\n\nThe person's earlier questions in this chat, oldest first, by handle. Only "
+        "for asked_before and asked_again:\n" + "\n".join(lines)
+    )

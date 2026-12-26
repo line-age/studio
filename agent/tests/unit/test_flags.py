@@ -260,6 +260,9 @@ def test_every_failure_a_check_can_write_has_a_code(module):
     [
         "the question is not one Studio sends: bad",
         "the question is longer than 2000 characters",
+        "the question has no words",
+        "no message to answer",
+        "the question names no network store has: 'steam'",
         "12 things attached, over 10",
         "no answer in the required shape",
         "the answer could not be checked: KeyError",

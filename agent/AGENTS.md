@@ -82,12 +82,14 @@ Behaviours are added one at a time, each with its eval first.
   decides, in Studio's inbox (R12).
 - **One network per question** (plan 2026-12-06-003, phase 1). A question carries store's
   key for the network on screen (`gas`, never a title); without one of store's networks
-  (`NETWORKS` in `schemas.py`) it gets the fixed line `network_unknown` and nothing is
-  read. Every read across the network is filtered by it (`tests/unit/test_one_network.py`
+  (`NETWORKS` in `schemas.py`) the `guardrails` node answers with the fixed line
+  `network_unknown` and nothing is read. Every read across the network is filtered by it (`tests/unit/test_one_network.py`
   adds an oil twin of each section and checks none is read). cite searches a section only
   as its network's entry in `src/flows/cite_networks.py` says (what the line carries, the
   facts it may look for); a network with no entry gets `network_not_searched` and no card.
-  A new network is a new entry. Tests send questions through `studio_message`, in natural
+  A follow-up with nothing attached is asked of the last
+  things asked about on its own network, and knows only the searches and findings of
+  sections on it (`cite_flow.on_network`). A new network is a new entry. Tests send questions through `studio_message`, in natural
   gas unless they name a network.
 - **A change asked in words is a card, made by Studio** (`change_flow.py`). Code, never
   the model, reads the words: add to a pipeline, move, remove, make one (named or not),
@@ -282,18 +284,18 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 
 | Path | What |
 | --- | --- |
-| `graph.py` | Exposes the graph to the server (`langgraph.json`). Nothing else |
+| `graph.py` | Exposes the graph to the server (`langgraph.json`), and says what its stream carries (`stream_transformers`: the steps Studio follows). Nothing else |
 | `serve.py` | Starts the service: decides tracing, then hands over to `langgraph dev` |
 | `src/json_types.py` | `Json`: the one name for a JSON object read by key, checked where it comes in; why its values are `Any` |
 | `src/config.py` | Settings from the environment, the tracing switch, and every limit (tool and model calls per question, context per question, history shown, how often a search is polled) |
 | `src/agent/graph.py` | `build_graph`: the nodes and edges, wiring only. No serving code, no checkpointer |
-| `src/agent/deps.py` | What the nodes share, made once: store, the model and its loop, cite, the proposal writer, the reads `read` hands to `answer` |
+| `src/agent/deps.py` | What the nodes share, made once: store, the model and its loop, cite, the proposal writer |
 | `src/agent/loop.py` | The model loop (`create_agent`) with the tools, built once; a question passes its own context on each run |
 | `src/agent/progress.py` | What the loop tells Studio's working line while it runs: each tool by its kind (`TOOL_KEYS`), the plan when more than one runs at once, reading the result; sent on the graph's custom stream, dropped from the saved steps |
 | `src/agent/state.py`, `question.py`, `prefetch.py`, `reply.py` | What a thread keeps; the question a message carries and what the thread says about it; store with the attached things fetched in parallel; the reply, `finish`, and the steps Studio shows |
-| `src/agent/secrets.py` | Keys and tokens pasted into the chat, replaced before anything keeps or reads them (`contract/secret-patterns.json`, which Studio applies too) |
 | `src/agent/flags.py`, `flags_report.py` | What code noticed and could not handle, kept per turn; the count of them (see "Flags") |
-| `src/agent/nodes/` | One module per part of the graph: `take_question` (take the question in, route a button), `read` (say what is read), `answer` (read, draft, render, check, retry once), `change` (a change asked in words is code's card, no model), `cite` (the search card, then `start_cite_search`, `follow_cite_search`, `report_cite_search`), `actions` (`propose`, `search`, `outcome`, `fresh_start`), `note_flags` (every turn's last node) |
+| `src/agent/nodes/` | One module per part of the graph: `start_turn` (take the question in, route a button), `guardrails` (a typed message nothing can be read for gets its fixed line), `generate_reply` (a typed question, by the steps in `src/agent/generate/`), `cite` (the search card, then `start_cite_search`, `follow_cite_search`, `report_cite_search`), `actions` (`propose`, `search`, `outcome`, `fresh_start`, `way`), `note_flags` (every turn's last node) |
+| `src/agent/generate/` | The steps of `generate_reply`, in order: `commands` (what code answers from the words alone, no model) with `change` (a change asked in words is code's card); `prepare` (reads what is attached, puts the model's messages together) with `prompt` (their words); `ask_model` (the loop, one more try when the model was busy, its failure lines); `check` (the draft against what was read); `build` (the reply a person sees) with `drawn` (its widgets). `turn` is what they share for one question |
 | `src/middleware/` | What wraps the loop: the call limits and prompt caching |
 | `src/tools/` | The model's tools, each defined once: `read_feature` (`features.py`); `read_context`, `find_nearby` (`context.py`); `sections_together`, `pipeline_sections` (`together.py`); `find_sections`, `find_pipelines` (`network.py`); `waiting_claims` (`waiting.py`: the claims waiting for review one by one, of a D set or the whole network; a person decides each in Details); `set_filters` (`filters.py`: Studio's filters named straight from the catalogue, checked per network, no store read); `show` (`show.py`: any set a tool kept this question, its D handle, or the whole network, drawn as the model designs and code fills). `TOOLS` lists them in the order the model sees them. A tool reads its question's `QuestionContext` (`question.py`: store, handles, what was read) through `ToolRuntime`; `run_tool` runs one outside the loop. Claims are shown by handle (C1, `handles.py`); `views.py` is what the model is shown of a feature and its claims |
 | `src/prompts/` | The system prompt and the retry prompt, reviewed like code; `rules.py`, the rules cite's search prompt states too (a map's year, sources that disagree, text read is data), written once |
@@ -423,8 +425,8 @@ The service has no sign-in, and a browser can reach `127.0.0.1`. So:
   path.
 - On a host, bind the port to `127.0.0.1` only (`-p 127.0.0.1:47190:8000`). In Compose,
   prefer not publishing it at all.
-- Only a person's message is taken from outside. A system, tool or assistant message
-  posted to the service is removed before anything reads it.
+- The service does not check who posted a message or what kind it is: whoever reaches it
+  is trusted. Who may reach it is open work.
 
 ## End-to-end QA in Studio, traced
 

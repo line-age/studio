@@ -87,7 +87,7 @@ export function savedMessage(raw: unknown): RawMessage {
 
 const toolNames = z.array(z.string())
 const savedValues = z.object({ messages: z.array(z.unknown()).optional() })
-/** What the answer node sends on the custom stream while its loop runs. */
+/** What `generate_reply` sends on the custom stream while its loop runs. */
 const sentSteps = z.object({ steps: agentStep.array() })
 
 /**
@@ -208,7 +208,7 @@ export function questionMessage(question: Question, id: string) {
 
 export function useAgent() {
   const threadId = useThreadId()
-  // The steps the answer node sends as they change, while its loop runs (the
+  // The steps `generate_reply` sends as they change, while its loop runs (the
   // graph's custom stream): which tool runs, the plan. Values arrive only as
   // each node ends, so without these the line would stand still.
   const [sent, setSent] = useState<AgentStep[] | null>(null)
@@ -299,13 +299,13 @@ export function useAgent() {
 
   // A run stopped mid-graph leaves the thread waiting on its next step, which
   // the stream reads as still running, even after a reload. Ending the graph
-  // where an answer ends (no search left to follow) makes it idle again.
+  // as its last node (no search left to follow) makes it idle again.
   const stop = async () => {
     await stream.stop({ cancel: true })
     await client.threads
       .updateState(threadId, {
         values: { cite_job: null },
-        asNode: "answer",
+        asNode: "note_flags",
       })
       .catch(() => undefined)
   }

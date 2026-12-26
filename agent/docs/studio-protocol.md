@@ -21,16 +21,19 @@ Measured with `@langchain/react` 1.2.14 `useStream` against `langgraph dev`
   `answer-<question id>`. `useStream`'s live `messages` lack `additional_kwargs` for a
   reply still arriving, and its `values.messages` are serialised LangChain objects, so
   Studio reads the thread's state again whenever a run ends (`src/data/agent/`).
-- **Steps while it works (checked 2026-11-14).** Custom stream events
-  (`get_stream_writer`) and the tools channel reached nothing in Studio through the
-  `/agent` proxy: `useChannel` and `useToolCalls` open their own subscriptions, and those
-  got no events, while `values` and `messages` did. So the steps live in the graph's
-  state (`steps`), set by `read` and by `answer`, and Studio reads `stream.values.steps`
-  while a run is going and the reply's `steps` after.
+- **Steps while it works.** `generate_reply` sends them on the custom stream
+  (`get_stream_writer`), and Studio follows them with `useChannelEffect` on the root
+  stream (`frontend/src/data/agent/use-agent.ts`). The server leaves that stream out unless
+  `graph.py` asks for it (`stream_transformers`). `useChannel` and `useToolCalls` do not
+  work through the `/agent` proxy: they open their own subscriptions, which got no events
+  (checked 2026-11-14). A finished reply keeps its steps. A search's are in the graph's
+  state (`steps`, read as `stream.values.steps`).
 - **One run at a time.** `submit(..., { multitaskStrategy: "reject" })` throws in the
   browser that already has a run. A second browser gets a 409 from the server.
 - **Stop.** `stop({ cancel: true })` ends the run as `interrupted`. The question stays
-  in the thread. The graph clears `answer` when it takes a question in and sets
+  in the thread. Studio then ends the graph as its last node, `note_flags`
+  (`updateState`, `asNode`): any other node leaves the thread waiting on a next step,
+  which reads as still running after a reload. The graph clears `answer` when it takes a question in and sets
   `answers` to the id of the question an answer belongs to, so show a turn only when
   `answers` names its question.
 - **Clear chat.** Stop, `threads.delete`, create again, remount the hook. A run that was

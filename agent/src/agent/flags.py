@@ -33,14 +33,21 @@ from src.json_types import Json
 log = logging.getLogger(__name__)
 
 # What a grounding, render or prose failure is, by its words. The messages are fixed
-# sentences written by code (grounding.py, render.py, prose.py, nodes/answer.py), and
+# sentences written by code (grounding.py, render.py, prose.py, generate/), and
 # tests/unit/test_flags.py checks that every one of them has a code here. Each code is
 # found by any of its patterns; the first code that matches wins, so a narrow one comes
 # before a wide one.
 _BLOCKED: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "question_refused",
-        ("not one Studio sends", r"is longer than \d+ characters", "things attached, over"),
+        (
+            "no message to answer",
+            "not one Studio sends",
+            "the question has no words",
+            r"is longer than \d+ characters",
+            "names no network store has",
+            "things attached, over",
+        ),
     ),
     ("says_studio_cannot", ("never say it cannot",)),
     ("no_shape", ("no answer in the required shape",)),

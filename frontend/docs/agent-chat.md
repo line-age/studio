@@ -226,8 +226,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   while the Agent answers waits, with what was attached, and goes when it finishes
   (`panels/send-when-free.tsx`; one at a time, a second stays in the box; Clear chat puts
   it back in the box). A key or token in the words is replaced before any question
-  leaves the browser (`data/agent/secrets.ts`, the Agent's `contract/secret-patterns.json`,
-  held equal by a test). From 12 turns
+  leaves the browser (`data/agent/secrets.ts`, `secret-patterns.json`). From 12 turns
   a quiet line suggests starting fresh; no colour, since the Agent reads no earlier turn.
   Only an answer the service checked is shown. Its contract is
   `agent/contract/`, whose examples the tests read. An answer is shown as Figma

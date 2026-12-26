@@ -31,7 +31,20 @@ def ask_raw(world, model, question, *, fail=None, msg_id="q1"):
     return graph.invoke({"messages": [message]}), store
 
 
-# take_question, read and answer
+# start_turn and generate_reply
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["Clear the filters", "Colour these red", "Open this section", "Accept this proposal"],
+)
+def test_words_code_answers_alone_read_nothing_of_what_is_attached(world, words):
+    s01 = world["codes"]["s01"]
+    out, store = ask_raw(
+        world, scripted(), {"words": words, "about": [{"kind": "section", "id": s01}]}
+    )
+    assert store.requests == []
+    assert out["answer"]["statements"] and out["steps"] == []
 
 
 def test_an_id_that_is_not_a_uuid_is_kept_as_given_and_not_found(world):
@@ -60,11 +73,11 @@ def test_a_claim_attached_reads_its_section_by_canonical_id(world):
     assert kinds(out) == ["unknown"]
 
 
-def test_no_question_in_the_thread_fails_the_check(world):
+def test_a_thread_with_no_question_is_said_to_be_unreadable(world):
     store = FakeStore(world)
     graph = build_graph(store=store.client(), model=scripted(), cite=None, writer=None)
     out = graph.invoke({"messages": []})
-    assert texts(out) == [FIXED_LINES["check_failed"]]
+    assert texts(out) == [FIXED_LINES["not_a_question"]]
     assert out["answers"] is None
 
 

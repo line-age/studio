@@ -1,46 +1,33 @@
 import { describe, expect, it } from "vitest"
 
 import { redact } from "./secrets"
-import frontendCopy from "./secret-patterns.json"
+import patterns from "./secret-patterns.json"
 import { questionMessage } from "./use-agent"
 
 /* A key pasted into the chat never leaves the browser. Invented examples only, kept in
  * two parts in the file so that no file holds a whole one. */
 
-const examples = frontendCopy.redacted.map(
+const examples = patterns.redacted.map(
   (e) =>
     [
       e.before + e.secret.join("") + e.after,
-      e.before + frontendCopy.mark + e.after,
+      e.before + patterns.mark + e.after,
     ] as const
 )
-
-const AGENT_COPY = import.meta.glob(
-  "../../../../agent/contract/secret-patterns.json",
-  { eager: true, import: "default" }
-)
-
-describe("the patterns file", () => {
-  it("is the same file the Agent redacts with", () => {
-    const agentCopy = Object.values(AGENT_COPY)[0]
-    expect(agentCopy).toBeDefined()
-    expect(frontendCopy).toEqual(agentCopy)
-  })
-})
 
 describe("redacting what a person types", () => {
   it.each(examples)("replaces the secret in %j", (sent, kept) => {
     expect(redact(sent)).toBe(kept)
   })
 
-  it.each(frontendCopy.kept)("leaves %j as typed", (words) => {
+  it.each(patterns.kept)("leaves %j as typed", (words) => {
     expect(redact(words)).toBe(words)
   })
 
   it("redacts every secret in the words, not only the first", () => {
     const one = examples[1][0]
     expect(redact(`${one} and ${one}`)).toBe(
-      `${frontendCopy.mark} and ${frontendCopy.mark}`
+      `${patterns.mark} and ${patterns.mark}`
     )
   })
 })
