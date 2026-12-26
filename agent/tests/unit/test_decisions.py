@@ -91,8 +91,9 @@ def test_a_plain_message_is_sent_with_nothing_else():
 
 
 def test_its_key_is_a_setting_never_shown_and_off_when_empty(monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("AGENT_OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "for another program")
     assert load().openai_key == ""
-    monkeypatch.setenv("OPENAI_API_KEY", " secret ")
+    monkeypatch.setenv("AGENT_OPENAI_API_KEY", " secret ")
     assert load().openai_key == "secret"
     assert "secret" not in repr(load())

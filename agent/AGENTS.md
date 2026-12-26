@@ -102,7 +102,7 @@ Behaviours are added one at a time, each with its eval first.
   person wrote, now and before, and what is attached and on the screen; never what the
   Agent read or answered. A model provider is one `Classifier`, with
   its own short timeout. OpenAI's decision model is the one in use (`agent/decisions.py`,
-  asked with `prompts/classify.py`), when `OPENAI_API_KEY` is set; sure means 0.9.
+  asked with `prompts/classify.py`), when `AGENT_OPENAI_API_KEY` is set; sure means 0.9.
 - **A change asked in words is a card, made by Studio** (`change_flow.py`). Code, never
   the model, reads the words: add to a pipeline, move, remove, make one (named or not),
   rename one, set a section's diameter or a pipeline's owner or operator. It checks them

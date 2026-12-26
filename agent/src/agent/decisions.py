@@ -26,10 +26,14 @@ class _Decision(BaseModel):
 def openai_decisions(
     key: str, model: str, transport: httpx.BaseTransport | None = None
 ) -> Callable[[Message], Verdict]:
-    """One client for every question, so its connection is reused. A call that fails or
-    is late raises, and `classify` lets the message through; it is never tried again."""
+    """One client for every question, so its connection is reused. A call that fails
+    raises, and `classify` lets the message through; it is never tried again. The timeout is
+    for each part of a call; how long a person waits is `classify`'s to say."""
     client = httpx.Client(
-        headers={"Authorization": f"Bearer {key}"}, timeout=CLASSIFY_SECONDS, transport=transport
+        headers={"Authorization": f"Bearer {key}"},
+        timeout=CLASSIFY_SECONDS,
+        limits=httpx.Limits(keepalive_expiry=300),
+        transport=transport,
     )
 
     def ask(message: Message) -> Verdict:

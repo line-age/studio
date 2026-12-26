@@ -134,7 +134,7 @@ def load() -> Settings:
         store_token=os.environ.get("STORE_TOKEN", ""),
         cite_store_token=os.environ.get("STORE_CITE_TOKEN", ""),
         flags_log=_flags_log(os.environ.get("AGENT_FLAGS_LOG", "")),
-        openai_key=os.environ.get("OPENAI_API_KEY", "").strip(),
+        openai_key=os.environ.get("AGENT_OPENAI_API_KEY", "").strip(),
         classify_model=os.environ.get("CLASSIFY_MODEL", "").strip() or "gpt-6-luna",
     )
 

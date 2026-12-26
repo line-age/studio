@@ -46,7 +46,8 @@ def asked(question: Question, steering: Json | None, carried: bool) -> str:
 
 
 def recent(messages: list[Any], current: HumanMessage, *, answers: bool = True) -> list[str]:
-    """The last few turns as words, oldest first; without `answers`, the person's alone."""
+    """The last few turns as words, oldest first; without `answers`, only what the
+    person typed: a button's words can hold a name read from store."""
     lines: list[str] = []
     for m in messages:
         if m.id == current.id:
@@ -55,6 +56,8 @@ def recent(messages: list[Any], current: HumanMessage, *, answers: bool = True) 
             try:
                 question = question_of(m)
             except ValueError:
+                continue
+            if question.action and not answers:
                 continue
             attached = f" (attached: {len(question.about)})" if question.about else ""
             lines.append(f"Person{attached}: {question.words[:HISTORY_QUESTION_CHARS]}")

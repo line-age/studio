@@ -137,6 +137,29 @@ def test_it_is_told_what_the_answering_model_is_told_about_the_question(world):
     assert not first.steers_a_search and not second.steers_a_search
 
 
+def test_a_button_press_is_not_told_as_the_persons_words(world):
+    says = Says(GO_ON)
+    graph = build_graph(
+        store=FakeStore(world).client(),
+        model=scripted(GREETING, GREETING),
+        cite=None,
+        writer=None,
+        classifier=says,
+    )
+    graph.checkpointer = InMemorySaver()
+    pressed = {"kind": "way", "offer": "gone"}
+    for n, (words, more) in enumerate(
+        [
+            ("When was it built?", {}),
+            *[("Add to Invented North line", {"action": pressed})] * 5,
+            ("The second one", {}),
+        ]
+    ):
+        message = studio_message(words, {"words": words, **more}, id=f"q{n}")
+        graph.invoke({"messages": [message]}, {"configurable": {"thread_id": "t"}})
+    assert says.asked[-1].recent == ["Person: When was it built?"]
+
+
 def test_a_plan_the_answering_model_made_is_not_shown_on_the_refusal(world):
     s01 = world["codes"]["s01"]
     plan = [("find_nearby", {"section_id": s01}), ("find_nearby", {"section_id": s01})]
