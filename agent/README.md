@@ -88,7 +88,7 @@ agent/
 │   │   ├── question.py      # the question a message carries
 │   │   ├── prefetch.py      # store, with the attached things already fetched
 │   │   ├── reply.py         # the reply and its steps
-│   │   ├── nodes/           # start_turn, guardrails, generate_reply, cite, actions, note_flags
+│   │   ├── nodes/           # start_turn, guardrails, generate_reply, cite, actions
 │   │   └── generate/        # the steps of generate_reply: commands, prepare, ask_model, check, build
 │   ├── middleware/          # what wraps the loop: limits, prompt caching
 │   ├── tools/               # the model's tools, defined once; the question's context
@@ -125,9 +125,9 @@ agent/
 6. **finish** puts the checked answer and its steps on the reply. An answer that asks
    for a search gets a search card; `start_cite_search`, `follow_cite_search` and `report_cite_search` run it
    only after the person presses Search.
-7. **note_flags** ends every turn: what code noticed and could not handle (a draft sent
-   back, something not implemented, a search that found nothing) goes to the flags log
-   and the traced run, as codes and ids only. `uv run python -m src.agent.flags_report`
+7. **The node a turn ends with** also records what code noticed and could not handle (a
+   draft sent back, something not implemented, a search that found nothing) in the flags
+   log and on its traced run, as codes and ids only. `uv run python -m src.agent.flags_report`
    counts them.
 
 ```mermaid

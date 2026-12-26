@@ -32,6 +32,6 @@ class AgentState(MessagesState, total=False):
     # The search the current question started, while it runs. Cleared by each question.
     cite_job: Json | None
     # What code noticed in this turn and could not handle (src/agent/flags.py): set by
-    # `report_cite_search` and gathered by `note_flags`, the last node. Never shown.
+    # `report_cite_search` and gathered by the node the turn ends with. Never shown.
     # Cleared by each question.
     flags: list[Json]

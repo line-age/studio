@@ -309,8 +309,8 @@ A first smoke suite asked five cases with a scripted model (two questions and th
 edits) and printed the steps DeepEval saw; it is replaced by the suite above. Found on
 2026-12-12 with deepeval 4.3.7:
 
-- Each graph node is a step (`start_turn`, `route_question`, `guardrails`, `generate_reply`,
-  `note_flags`), under one `studio-agent` step.
+- Each graph node is a step (`start_turn`, `route_question`, `guardrails`, `generate_reply`),
+  under one `studio-agent` step.
 - The reads code makes before the model are tool steps directly under `generate_reply`. The
   model's own calls are tool steps inside `studio-agent-loop`, under `tools`. So the two
   can be told apart by where they sit, which the `tools` list in state cannot do.

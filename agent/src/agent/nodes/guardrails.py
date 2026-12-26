@@ -1,5 +1,10 @@
 """What a typed message must be before anything is read for it. No store, no model."""
 
+# pyright: reportMissingTypeStubs=false
+# (langgraph ships py.typed, but its namespace is shared by several distributions.)
+
+from langgraph.graph import END
+
 from src.agent.question import last_message, refusal_of
 from src.agent.reply import finish
 from src.agent.state import AgentState
@@ -17,4 +22,4 @@ def guardrails(state: AgentState) -> Json:
 
 
 def let_through(state: AgentState) -> str:
-    return "note_flags" if state.get("answer") else "generate_reply"
+    return END if state.get("answer") else "generate_reply"

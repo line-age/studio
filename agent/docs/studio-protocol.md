@@ -31,8 +31,8 @@ Measured with `@langchain/react` 1.2.14 `useStream` against `langgraph dev`
 - **One run at a time.** `submit(..., { multitaskStrategy: "reject" })` throws in the
   browser that already has a run. A second browser gets a 409 from the server.
 - **Stop.** `stop({ cancel: true })` ends the run as `interrupted`. The question stays
-  in the thread. Studio then ends the graph as its last node, `note_flags`
-  (`updateState`, `asNode`): any other node leaves the thread waiting on a next step,
+  in the thread. Studio then ends the graph as `generate_reply`
+  (`updateState`, `asNode`), a node nothing follows: one with a next step leaves the thread waiting on a next step,
   which reads as still running after a reload. The graph clears `answer` when it takes a question in and sets
   `answers` to the id of the question an answer belongs to, so show a turn only when
   `answers` names its question.
