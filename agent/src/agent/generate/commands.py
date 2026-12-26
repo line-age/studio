@@ -7,7 +7,6 @@ from langchain_core.messages import HumanMessage
 
 from src.agent.deps import Deps
 from src.agent.generate.change import change_offer
-from src.agent.prefetch import Prefetched
 from src.agent.reply import STORE_FAILURES, finish
 from src.answer.render import failure
 from src.answer.schemas import Answer, Question, Statement
@@ -24,7 +23,6 @@ def answered_by_code(
     deps: Deps,
     question: Question,
     message: HumanMessage,
-    taken: Prefetched | None,
     cite_state: Json,
     seen: int,
 ) -> Json | None:
@@ -36,7 +34,7 @@ def answered_by_code(
     request = change_flow.read_request(question.words)
     if request is not None:
         # A change asked for in words: code's card, made by Studio on Approve (D1, D4).
-        return change_offer(deps, question, request, message, taken, seen)
+        return change_offer(deps, question, request, message, seen)
     if change_flow.asks_to_decide(question.words):
         # Deciding what a tool proposed is a person's, in the inbox (R12).
         return say(Statement(kind="refusal", text=change_flow.LINES["person_decides"]))

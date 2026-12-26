@@ -31,7 +31,6 @@ def prepare(
     config: RunnableConfig,
     message: HumanMessage,
     question: Question,
-    taken: Prefetched | None,
 ) -> Turn | Json:
     """The turn, ready for the model; or its reply, when what is attached cannot be read or
     is no longer in store."""
@@ -55,11 +54,7 @@ def prepare(
 
     steps = Steps(get_stream_writer())
     steps.start("Reading the data", phase="thinking")
-    reader = (
-        taken
-        if taken is not None and not steering and not carried
-        else Prefetched(deps.store, to_read(question, steering))
-    )
+    reader = Prefetched(deps.store, to_read(question, steering))
     turn = Turn(
         deps=deps,
         state=state,

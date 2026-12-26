@@ -31,7 +31,20 @@ def ask_raw(world, model, question, *, fail=None, msg_id="q1"):
     return graph.invoke({"messages": [message]}), store
 
 
-# start_turn, read and generate_reply
+# start_turn and generate_reply
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["Clear the filters", "Colour these red", "Open this section", "Accept this proposal"],
+)
+def test_words_code_answers_alone_read_nothing_of_what_is_attached(world, words):
+    s01 = world["codes"]["s01"]
+    out, store = ask_raw(
+        world, scripted(), {"words": words, "about": [{"kind": "section", "id": s01}]}
+    )
+    assert store.requests == []
+    assert out["answer"]["statements"] and out["steps"] == []
 
 
 def test_an_id_that_is_not_a_uuid_is_kept_as_given_and_not_found(world):

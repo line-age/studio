@@ -1,7 +1,7 @@
-"""What the nodes share: store, the model and its loop, cite, the proposal writer, and the
-reads `read` hands to `generate_reply`. Made once, when the graph is built."""
+"""What the nodes share: store, the model and its loop, cite and the proposal writer. Made
+once, when the graph is built."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -9,7 +9,6 @@ from langchain.chat_models import init_chat_model
 from langchain_core.language_models import BaseChatModel
 
 from src.agent.loop import build_loop
-from src.agent.prefetch import Prefetched
 from src.cite.local import LocalCite
 from src.clients import store_writer
 from src.clients.cite_service import CiteService
@@ -42,8 +41,6 @@ class Deps:
     cite_poll: float = CITE_POLL_SECONDS
     # The model loop, with the tools: built once; a question passes its own context.
     loop: Any = None
-    # Reads `read` made for a question, handed to `generate_reply` in the same process.
-    prefetched: dict[str, Prefetched] = field(default_factory=dict)
     # Where flags are appended; None: kept nowhere (tests, evals).
     flags_log: Path | None = None
 

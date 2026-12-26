@@ -24,9 +24,11 @@ Measured with `@langchain/react` 1.2.14 `useStream` against `langgraph dev`
 - **Steps while it works (checked 2026-11-14).** Custom stream events
   (`get_stream_writer`) and the tools channel reached nothing in Studio through the
   `/agent` proxy: `useChannel` and `useToolCalls` open their own subscriptions, and those
-  got no events, while `values` and `messages` did. So the steps live in the graph's
-  state (`steps`), set by `read` and by `generate_reply`, and Studio reads `stream.values.steps`
-  while a run is going and the reply's `steps` after.
+  got no events, while `values` and `messages` did. So a finished
+  reply keeps its steps, and a search's are in the graph's state (`steps`, read as
+  `stream.values.steps`). The steps of an answer being worked on are sent on the custom
+  stream by `generate_reply`, and Studio follows them with `useChannelEffect` on the
+  root stream, which does get them (`frontend/src/data/agent/use-agent.ts`).
 - **One run at a time.** `submit(..., { multitaskStrategy: "reject" })` throws in the
   browser that already has a run. A second browser gets a 409 from the server.
 - **Stop.** `stop({ cancel: true })` ends the run as `interrupted`. The question stays

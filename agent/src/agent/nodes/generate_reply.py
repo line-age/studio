@@ -27,9 +27,6 @@ DRAFTS = 2
 def generate_reply(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
     seen = len(state["messages"])
     message = last_message(state)
-    # What `read` fetched for this question, if this process ran it: taken at once,
-    # so an early return leaves nothing behind.
-    taken = deps.prefetched.pop(message.id, None) if message is not None and message.id else None
     if message is None:
         return finish(failure("check_failed"), message, [], seen)
     try:
@@ -44,14 +41,14 @@ def generate_reply(deps: Deps, state: AgentState, config: RunnableConfig) -> Jso
         # One network for everything: no read across all of them (plan 003, phase 1).
         blocked = [[f"the question names no network store has: {question.network!r}"[:300]]]
         return finish(failure("network_unknown"), message, [], seen, blocked)
-    said = answered_by_code(deps, question, message, taken, object_in(state, "cite"), seen)
+    said = answered_by_code(deps, question, message, object_in(state, "cite"), seen)
     if said is not None:
         return said
     if len(question.about) > MAX_ATTACHED:
         # Nothing is read: a change asked in words has its own limit, checked above.
         blocked = [[f"{len(question.about)} things attached, over {MAX_ATTACHED}"]]
         return finish(failure("too_many_attached"), message, [], seen, blocked)
-    turn = prepare(deps, state, config, message, question, taken)
+    turn = prepare(deps, state, config, message, question)
     return _answer(turn) if isinstance(turn, Turn) else turn
 
 

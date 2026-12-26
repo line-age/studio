@@ -1,7 +1,7 @@
 """The Agent's graph: take the question in, let the model read store and draft an answer,
 fill the draft's slots, check it against what was read, and only then attach it.
 
-    start_turn -> read -> generate_reply -> END
+    start_turn -> generate_reply -> END
     start_turn -> propose -> END                    (a Propose button, no model)
     start_turn -> search -> start_cite_search -> ...     (a Search button, no model)
         start_cite_search -> follow_cite_search (loops) -> report_cite_search -> END
@@ -40,7 +40,7 @@ from langchain_core.language_models import BaseChatModel
 from langgraph.graph import END, START, StateGraph
 
 from src.agent.deps import UNSET, Writer, make_deps
-from src.agent.nodes import actions, generate_reply, note_flags, read, start_turn
+from src.agent.nodes import actions, generate_reply, note_flags, start_turn
 from src.agent.nodes import cite as searching
 from src.agent.state import AgentState
 from src.clients.cite_service import CiteService
@@ -66,7 +66,6 @@ def build_graph(
 
     builder = StateGraph(AgentState)
     builder.add_node("start_turn", start_turn.start_turn)
-    builder.add_node("read", partial(read.read, deps))
     builder.add_node("generate_reply", partial(generate_reply.generate_reply, deps))
     builder.add_node("propose", partial(actions.propose, deps))
     builder.add_node("search", partial(actions.search, deps))
@@ -91,9 +90,8 @@ def build_graph(
     builder.add_conditional_edges(
         "start_turn",
         start_turn.route_question,
-        ["read", "propose", "search", "outcome", "fresh_start", "way"],
+        ["generate_reply", "propose", "search", "outcome", "fresh_start", "way"],
     )
-    builder.add_edge("read", "generate_reply")
     builder.add_conditional_edges("search", search_asked, ["start_cite_search", "note_flags"])
     builder.add_conditional_edges(
         "start_cite_search", search_started, ["follow_cite_search", "note_flags"]

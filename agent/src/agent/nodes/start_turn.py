@@ -67,12 +67,12 @@ def _without_secrets(message: HumanMessage) -> HumanMessage | None:
 
 
 def route_question(state: AgentState) -> str:
-    """A question goes to `read`; a button press to its own node."""
+    """A question goes to `generate_reply`; a button press to its own node."""
     message = last_message(state)
     try:
         question = question_of(message) if message is not None else None
     except ValueError:
-        return "read"
+        return "generate_reply"
     if question is None or question.action is None:
-        return "read"
+        return "generate_reply"
     return question.action.kind  # propose, search, outcome, fresh_start or way
