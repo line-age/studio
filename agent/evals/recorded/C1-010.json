@@ -1,0 +1,48 @@
+{
+ "key": "c7ebc8877071ccc6",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01TiEZDWQ7SCe69x6whfHhtN"
+    }
+   ],
+   "tokens_in": 17511,
+   "tokens_out": 76,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01EjWYJTd7dzaYXpnmboiL2s"
+    }
+   ],
+   "tokens_in": 17717,
+   "tokens_out": 76,
+   "tokens_cached": 17509
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The owner, Example Pipe Line Co., for March 1932, is accepted and rests on Example Gazette, vol. 32 no. 3, p. 41. The quotation is: \\\"The Example Pipe Line Co. has completed its line to Sampletown.\\\"\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 17818,
+   "tokens_out": 115,
+   "tokens_cached": 17715
+  }
+ ]
+}

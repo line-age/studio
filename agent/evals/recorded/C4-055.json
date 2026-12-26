@@ -1,0 +1,50 @@
+{
+ "key": "b3d11e64731242b8",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "timeline"
+      ],
+      "group_by": "owner"
+     },
+     "id": "toolu_01HdA2zpECBnr83DCqt68txc"
+    }
+   ],
+   "tokens_in": 17471,
+   "tokens_out": 176,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "timeline"
+      ],
+      "group_by": "owner"
+     },
+     "id": "toolu_014fqNPJHcfLA4nAeGAhm8jN"
+    }
+   ],
+   "tokens_in": 17718,
+   "tokens_out": 101,
+   "tokens_cached": 17469
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"A person set the owner, Example Pipe Line Co., for March 1932. It is accepted, and it is cited to Example Gazette, vol. 32 no. 3, p. 41. The timeline below shows the change.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W10\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 17844,
+   "tokens_out": 121,
+   "tokens_cached": 17716
+  }
+ ]
+}

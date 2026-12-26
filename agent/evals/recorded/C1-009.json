@@ -1,0 +1,66 @@
+{
+ "key": "f1e6745d49c7125c",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_014knJXVwycrFJh1JpYQFLpb"
+    }
+   ],
+   "tokens_in": 17087,
+   "tokens_out": 76,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "sections_together",
+     "args": {
+      "section_ids": [
+       "0fc87cac-291d-5c57-9d84-7b1c734d02ec"
+      ]
+     },
+     "id": "toolu_01UKet7VbHUhqqt8h8Lu6CjG"
+    }
+   ],
+   "tokens_in": 17284,
+   "tokens_out": 80,
+   "tokens_cached": 17085
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "facts"
+      ],
+      "title": "Build date"
+     },
+     "id": "toolu_01GPMBcA8dDGuGHs6AhjS9ox"
+    }
+   ],
+   "tokens_in": 17413,
+   "tokens_out": 99,
+   "tokens_cached": 17282
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives a build date for it. The 1932 map is the first to show it, and it is not on the earlier 1926 map, but a map year is not a build date.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 17537,
+   "tokens_out": 121,
+   "tokens_cached": 17411
+  }
+ ]
+}

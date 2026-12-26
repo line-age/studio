@@ -1,0 +1,68 @@
+{
+ "key": "5484849d42ad5760",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "waiting_claims",
+     "args": {},
+     "id": "toolu_014R8MfKDeirmaJ7L9hNppUk"
+    }
+   ],
+   "tokens_in": 15791,
+   "tokens_out": 29,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01XhpKk9jvHuu2Sx4FJ4en25"
+    }
+   ],
+   "tokens_in": 16045,
+   "tokens_out": 74,
+   "tokens_cached": 15787
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01XUKHQciCy6sosJBeZoBrqp"
+    }
+   ],
+   "tokens_in": 16189,
+   "tokens_out": 74,
+   "tokens_cached": 16043
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Two proposals are waiting, not decided yet:\\n- Mockville loop: diameter proposed as 12 in (Example Gazette, vol. 38 no. 11, p. 131)\\n- Section 7228cfbd: owner proposed as Sample Gas Co. (Example Gazette, vol. 38 no. 11, p. 112)\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 16288,
+   "tokens_out": 146,
+   "tokens_cached": 16187
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Waiting for a decision:\\n- Mockville loop: diameter proposed as 12 in (Example Gazette, vol. 38 no. 11, p. 131), not decided yet\\n- Section 7228cfbd: owner proposed as Sample Gas Co. (Example Gazette, vol. 38 no. 11, p. 112), not decided yet\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 16502,
+   "tokens_out": 149,
+   "tokens_cached": 16286
+  }
+ ]
+}

@@ -1,0 +1,108 @@
+{
+ "key": "708a6134148b109b",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_nearby",
+     "args": {
+      "section_id": "777952cb-40a0-580a-8be9-2e4b9305bd79"
+     },
+     "id": "toolu_01TTYZTtjSY2VM5qGqtP3Qig"
+    }
+   ],
+   "tokens_in": 17897,
+   "tokens_out": 75,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D3",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01SMYGbNBfXBXe8tQ14s2hvK"
+    }
+   ],
+   "tokens_in": 19826,
+   "tokens_out": 75,
+   "tokens_cached": 17895
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D3",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01B57WLcHnRhBtreMWMVsDCx"
+    }
+   ],
+   "tokens_in": 19973,
+   "tokens_out": 75,
+   "tokens_cached": 19824
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest sections are section fcf4207a, drawn touching it (0.0 km), and section 1f0c3ef9, 0.4 km away. Both are first shown on the 1932 map. Next are section 7707ea05 at 18.4 km and section 1754eb75 at 26.3 km.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 20073,
+   "tokens_out": 126,
+   "tokens_cached": 19971
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D3",
+      "show_as": [
+       "bars"
+      ],
+      "group_by": "edition"
+     },
+     "id": "toolu_019r9Bug536KKsFEkVnwR8X3"
+    }
+   ],
+   "tokens_in": 20333,
+   "tokens_out": 100,
+   "tokens_cached": 20071
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D3",
+      "show_as": [
+       "table"
+      ],
+      "title": "Nearest sections"
+     },
+     "id": "toolu_01HLjuqkX2HBhmiqj8UzzhtD"
+    }
+   ],
+   "tokens_in": 20506,
+   "tokens_out": 101,
+   "tokens_cached": 20329
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Two sections are within 1 km: section fcf4207a, drawn touching it, and section 1f0c3ef9. Both are first shown on the 1932 map. Next are section 7707ea05, about 18 km away, and section 1754eb75, about 26 km away.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 20632,
+   "tokens_out": 148,
+   "tokens_cached": 20504
+  }
+ ]
+}

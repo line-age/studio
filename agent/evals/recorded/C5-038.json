@@ -1,0 +1,27 @@
+{
+ "key": "0cc08aa49d024966",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 15789,
+   "tokens_out": 66,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_table",
+     "args": {
+      "group_by": "state"
+     },
+     "id": "toolu_0129FQVt1yKeiU7sn7yMpoqx"
+    }
+   ],
+   "tokens_in": 15909,
+   "tokens_out": 49,
+   "tokens_cached": 15785
+  }
+ ]
+}

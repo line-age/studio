@@ -1,0 +1,70 @@
+{
+ "key": "558f9c0ffb14fb5f",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_nearby",
+     "args": {
+      "section_id": "777952cb-40a0-580a-8be9-2e4b9305bd79"
+     },
+     "id": "toolu_01NNtcqm1HQUvSNCtRw6JUjb"
+    }
+   ],
+   "tokens_in": 17897,
+   "tokens_out": 75,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D3",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01EhNYEvqvZpDbqMveUzkrtw"
+    }
+   ],
+   "tokens_in": 19826,
+   "tokens_out": 75,
+   "tokens_cached": 17895
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D3",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01RSAzGVnYrth42nc1Jzv4zp"
+    }
+   ],
+   "tokens_in": 19973,
+   "tokens_out": 75,
+   "tokens_cached": 19824
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest sections are:\\n- Section fcf4207a: drawn touching it, 0.0 km away; owner Invented Natural Gas Corp., 1932\\n- Section 1f0c3ef9: 0.4 km\\n- Section 7707ea05: 18.4 km\\n- Section 1754eb75: 26.3 km\\n- Section a7302236: 184.1 km\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W16\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 20073,
+   "tokens_out": 188,
+   "tokens_cached": 19971
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest sections are:\\n- Section fcf4207a: drawn touching it, within 1 km; owner Invented Natural Gas Corp., 1932\\n- Section 1f0c3ef9: within 1 km\\n- Section 7707ea05: about 18 km\\n- Section 1754eb75: about 26 km\\n- Section a7302236: about 184 km\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 20415,
+   "tokens_out": 195,
+   "tokens_cached": 20071
+  }
+ ]
+}

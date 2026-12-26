@@ -1,0 +1,21 @@
+{
+ "key": "c0047679d0aa47c2",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "near": "Moffat, Colorado",
+      "then": "select"
+     },
+     "id": "toolu_015Hwg7517NF6YHRaNMFaW26"
+    }
+   ],
+   "tokens_in": 15787,
+   "tokens_out": 170,
+   "tokens_cached": 15558
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "key": "fda6988a2058bcdc",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "area"
+      ],
+      "group_by": "owner",
+      "title": "Network growth by edition, split by owner"
+     },
+     "id": "toolu_01J6wXciuQFVNJPFViqnDVdR"
+    }
+   ],
+   "tokens_in": 15794,
+   "tokens_out": 130,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "area"
+      ],
+      "group_by": "owner",
+      "title": "Network growth by edition, split by owner"
+     },
+     "id": "toolu_01Ec8TYwtjCejibqAjTZikUv"
+    }
+   ],
+   "tokens_in": 16014,
+   "tokens_out": 130,
+   "tokens_cached": 15790
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The chart covers 20 sections across the 1926 to 1938 editions, with bands for Example Pipe Line Co., Others and Unknown.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16169,
+   "tokens_out": 105,
+   "tokens_cached": 16012
+  }
+ ]
+}

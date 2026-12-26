@@ -1,0 +1,75 @@
+{
+ "key": "e793a6b6eff962a3",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_lines",
+     "args": {
+      "owner": "Example Pipe"
+     },
+     "id": "toolu_018eA3wipZnqeR9hWpKCNYBU"
+    }
+   ],
+   "tokens_in": 15792,
+   "tokens_out": 54,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_lines",
+     "args": {
+      "owner": "Example Pipe Line Co."
+     },
+     "id": "toolu_01Lf4MSK6sBMtBgjmnuwAuvm"
+    }
+   ],
+   "tokens_in": 15931,
+   "tokens_out": 59,
+   "tokens_cached": 15788
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01Qyt2dTK8uKbT4pYoFcDe9s"
+    }
+   ],
+   "tokens_in": 16072,
+   "tokens_out": 75,
+   "tokens_cached": 15929
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_lines",
+     "args": {
+      "owner": "Example Pipe Line Co."
+     },
+     "id": "toolu_01N44kiYJZWqtAt4iPNYR6LF"
+    }
+   ],
+   "tokens_in": 16175,
+   "tokens_out": 59,
+   "tokens_cached": 16070
+  },
+  {
+   "content": " {\"statements\":[{\"kind\":\"answer\",\"text\":\"No pipeline is owned by a company called exactly Example Pipe. A similar name, Example Pipe Line Co., owns one pipeline: Example trunk line.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16316,
+   "tokens_out": 85,
+   "tokens_cached": 16173
+  }
+ ]
+}

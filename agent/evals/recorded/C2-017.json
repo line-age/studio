@@ -1,0 +1,71 @@
+{
+ "key": "6de8ec7559653518",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D2",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01XV2kA3SxGARF5Aq9YjBt13"
+    }
+   ],
+   "tokens_in": 17503,
+   "tokens_out": 76,
+   "tokens_cached": 17501
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D2",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "owner",
+       "state",
+       "length"
+      ]
+     },
+     "id": "toolu_01RC31KS6GkkMtN4hojoZ9tj"
+    }
+   ],
+   "tokens_in": 17611,
+   "tokens_out": 105,
+   "tokens_cached": 17609
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D2",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01UXrXVHqTD1jvQ2JdexrfoM"
+    }
+   ],
+   "tokens_in": 17789,
+   "tokens_out": 75,
+   "tokens_cached": 17787
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example trunk line, from 1932, has 3 sections:\\n- Owner: Example Pipe Line Co., 1932, for the pipeline itself and all 3 sections\\n- Operator: no source gives it\\n- Diameter: known only for section 9349612f, 16 in and 20 in\\n- First shown: on the 1932 map, with section 7707ea05 on the 1938 map\\n- Where: 2 sections in Arkansas, 1 in Colorado; today's towns include McDougal, Pocahontas, Melbourne and Silver Cliff\\n- Length: about 195 km (121 miles) as drawn\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 17934,
+   "tokens_out": 233,
+   "tokens_cached": 17787
+  }
+ ]
+}
