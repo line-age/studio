@@ -22,7 +22,7 @@ from evals import style
 from evals.cases import Case, claim_id, question_for
 from evals.world import held, scope
 from src.answer.finding import FOUND, IN_DOUBT, IN_STORE_WORDS, LEAD
-from src.answer.render import FIXED_LINES, feature_name, sections_or_lines
+from src.answer.render import feature_name, fixed_lines, sections_or_lines
 from src.answer.schemas import Answer
 from src.clients import value_rules
 from src.flows import change_flow, view_flow
@@ -1174,7 +1174,7 @@ def ungrounded(
         if kind in ("refusal", "failure", "citation_request") and _cite_line(text):
             continue
         if kind in ("refusal", "failure", "greeting", "clarify", "not_implemented", "help"):
-            if text not in FIXED_LINES.values() and text != sections_or_lines("pipeline"):
+            if text not in fixed_lines("gas").values() and text != sections_or_lines("gas"):
                 problems.append(f"{where}: not a fixed line")
             if refs:
                 problems.append(f"{where}: a fixed line carries a reference")
@@ -1546,7 +1546,7 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
         why["search"].append(f"cite was asked {len(sent)} time(s)")
 
     if "fixed_line" in must:
-        line = FIXED_LINES[must["fixed_line"]]
+        line = fixed_lines("gas")[must["fixed_line"]]
         if [s["text"] for s in answer["statements"]] != [line]:
             why["fixed_line"].append(f"the answer is not exactly the line {must['fixed_line']!r}")
 
