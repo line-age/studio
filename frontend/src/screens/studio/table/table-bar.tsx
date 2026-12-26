@@ -46,7 +46,6 @@ export function TableBar({
       </span>
       {chosen && (
         <Chip
-          kind="filter"
           onRemove={onRemoveChosen}
           removeLabel={removeLabel ?? `Show all sections, not only ${chosen}`}
           className="min-w-0 shrink"

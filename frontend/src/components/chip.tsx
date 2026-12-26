@@ -4,20 +4,15 @@ import { Icon } from "@/components/icons/icon"
 import { cn } from "@/lib/utils"
 
 /**
- * A small named thing with an optional way to take it off (Figma Chip,
- * `3:182`). `context` and `selection` sit in the composer: what the next
- * question is about. `filter` is the left list's choice in the table bar;
- * taking it off puts the list back on All sections.
+ * The left list's choice in the table bar, with an optional way to take it
+ * off (Figma Chip, `3:182`), which puts the list back on All sections.
  */
 export function Chip({
-  kind,
   children,
   onRemove,
   removeLabel,
   className,
 }: {
-  /** Where it sits: the composer's context or selection, or a filter. */
-  kind: "context" | "selection" | "filter"
   children: ReactNode
   /** Takes the chip off. Without it the chip has no cross. */
   onRemove?: () => void
@@ -28,13 +23,7 @@ export function Chip({
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center gap-1 type-label whitespace-nowrap",
-        kind === "context" &&
-          "rounded-full border border-border px-1.75 py-0.5 text-foreground",
-        kind === "selection" &&
-          "rounded-full bg-state-cited-subtle py-0.5 pr-1.5 pl-1.75 text-state-cited-foreground",
-        kind === "filter" &&
-          "rounded-lg bg-input py-0.75 pr-1.5 pl-1.75 text-foreground",
+        "inline-flex max-w-full items-center gap-1 rounded-lg bg-input py-0.75 pr-1.5 pl-1.75 type-label whitespace-nowrap text-foreground",
         !onRemove && "pr-1.75",
         className
       )}

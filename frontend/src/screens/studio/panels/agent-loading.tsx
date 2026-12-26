@@ -24,12 +24,7 @@ export function AgentLoading() {
         <SkeletonThread />
       </div>
       <div className="flex shrink-0 flex-col gap-2 px-3 pb-3">
-        <Composer
-          placeholder={AGENT_PLACEHOLDER}
-          disabled
-          // The loaded box always has a row for attachments, empty or not.
-          attachments={<></>}
-        />
+        <Composer placeholder={AGENT_PLACEHOLDER} disabled />
       </div>
     </>
   )
