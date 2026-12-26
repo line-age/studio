@@ -105,8 +105,13 @@ def test_no_rule_counts_the_network_and_its_pipelines():
 
 
 def test_only_the_first_ten_are_named_and_the_rest_counted():
-    text, artifact = find(load_world("wide"), lacking="owner")
+    tool = bound_tools(FakeStore(load_world("wide")).client())[5]
+    content, artifact = tool.func(lacking="owner")
+    result = json.loads(content)
+    text = result["worked_out"][0]["text"]
     assert " The first 10 are: " in text and len(artifact["worked_out"][0]["rests_on"]) == 10
+    assert "gap table" in result["display"] and "automatically" in result["display"]
+    assert result["worked_out"][0]["handle"] in artifact["widgets"]
 
 
 def test_none_and_one_are_said_plainly():
