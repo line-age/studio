@@ -14,7 +14,7 @@ from src.agent.generate.turn import Ran, Turn
 from src.agent.nodes.cite import with_search
 from src.agent.question import to_read
 from src.answer.grounding import ASKED, FIXED
-from src.answer.render import feature_name, say_once
+from src.answer.render import FIXED_LINES, feature_name, say_once
 from src.answer.schemas import Answer, Ref, Statement
 from src.answer.tracer import name_tracers
 from src.clients.store_client import object_in
@@ -25,31 +25,29 @@ from src.json_types import Json
 def told_the_screen(turn: Turn, ran: Ran) -> Json | None:
     """The reply when the person told the screen to change: the change is the whole answer,
     and the loop ended at it (told_ends_the_loop). None for a question."""
-    changes = _named_changes(turn, ran.artifacts)
-    told = view_flow.told_by(turn.artifacts)
-    if told is not None:
-        # Told to (the model read it from the words, as find_sections' `then`), and a rule
-        # found the set: Studio words the change. No sentence was written.
-        told_to, made = told
-        found = view_flow.told_change(object_in(made, "found"), told_to)
-        changes = [found, *widget_of_the_set(told_to.kind, made), *changes]
+    changes = [s for artifact in ran.artifacts for s in _change_of(turn, artifact)]
     if not changes:
         return None
+    if ran.draft is not None:
+        # The loop ends at the last change, so a draft means a call was still refused.
+        changes.append(Statement(kind="refusal", text=FIXED_LINES["not_all_made"]))
+    once = {s.model_dump_json(exclude={"view": {"id"}}): s for s in reversed(changes)}
     turn.steps.reads(ran.artifacts, set())
-    return turn.end(Answer(statements=changes))
+    return turn.end(Answer(statements=list(reversed(once.values()))))
 
 
-def _named_changes(turn: Turn, artifacts: list[Json]) -> list[Statement]:
-    """Every change the model named with a tool that reads nothing, in the order named."""
-    changes: list[Statement] = []
-    for artifact in artifacts:
-        filtered = view_flow.filters_set(artifact)
-        if filtered is not None:
-            changes.append(filtered)
-        named = view_flow.screen_told(artifact)
-        if named is not None:
-            changes += screen_change(turn.deps, turn.question, named).statements
-    return list({(s.kind, s.text): s for s in changes}.values())
+def _change_of(turn: Turn, artifact: Json) -> list[Statement]:
+    """The change one call named, and what is drawn under it; none for a read."""
+    told_to = view_flow.told_by(artifact)
+    if told_to is not None:
+        # A rule found the set: Studio words the change.
+        change = view_flow.told_change(object_in(artifact, "found"), told_to)
+        return [change, *widget_of_the_set(told_to.kind, artifact)]
+    filtered = view_flow.filters_set(artifact)
+    if filtered is not None:
+        return [filtered]
+    named = view_flow.screen_told(artifact)
+    return screen_change(turn.deps, turn.question, named).statements if named else []
 
 
 def build_reply(turn: Turn, checked: Checked) -> Json:

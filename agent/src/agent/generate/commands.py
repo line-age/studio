@@ -30,25 +30,36 @@ def answered_by_code(
     def say(statement: Statement) -> Json:
         return finish(Answer(statements=[statement]), message, [])
 
-    request = change_flow.read_request(question.words)
-    if request is not None:
-        # A change asked for in words: code's card, made by Studio on Approve (D1, D4).
-        return change_offer(deps, question, request, message)
-    if change_flow.asks_to_decide(question.words):
-        # Deciding what a tool proposed is a person's, in the inbox (R12).
-        return say(Statement(kind="refusal", text=change_flow.LINES["person_decides"]))
-    # What code reads of the view with no model (clear, zoom, open, colour, group,
-    # choose, style), before a change to the data is refused. Select and filter are the
-    # model's (find_sections' `then`).
-    intent = view_flow.read_intent(question.words)
-    if intent is not None:
-        return finish(screen_change(deps, question, intent), message, [])
-    if change_flow.sounds_like_a_change(question.words) or view_flow.changes_the_data(
-        question.words
-    ):
-        # A change code could not read: a fixed line, never a wrong card (R9).
-        return say(Statement(kind="refusal", text=change_flow.cannot_read(question.network)))
+    parts = view_flow.several(question.words)
+    if not parts or any(_about_the_data(part) for part in parts):
+        request = change_flow.read_request(question.words)
+        if request is not None:
+            # A change asked for in words: code's card, made by Studio on Approve (D1, D4).
+            return change_offer(deps, question, request, message)
+        if change_flow.asks_to_decide(question.words):
+            # Deciding what a tool proposed is a person's, in the inbox (R12).
+            return say(Statement(kind="refusal", text=change_flow.LINES["person_decides"]))
+        # What code reads of the view with no model (clear, zoom, open, colour, group,
+        # choose, style), before a change to the data is refused. Select and filter are the
+        # model's (find_sections' `then`).
+        intent = view_flow.read_intent(question.words)
+        if intent is not None:
+            return finish(screen_change(deps, question, intent), message, [])
+        if change_flow.sounds_like_a_change(question.words) or view_flow.changes_the_data(
+            question.words
+        ):
+            # A change code could not read: a fixed line, never a wrong card (R9).
+            return say(Statement(kind="refusal", text=change_flow.cannot_read(question.network)))
     if object_in(cite_state, "findings") and _PROPOSE_WORDS.search(question.words):
         # A go-ahead is a button, never words (plan D6).
         return say(Statement(kind="refusal", text=cite_flow.CITE_LINES["propose_words"]))
     return None
+
+
+def _about_the_data(part: str) -> bool:
+    """Whether one of several things told is a change to the data, not to the screen."""
+    if change_flow.read_request(part) is not None or change_flow.asks_to_decide(part):
+        return True
+    return view_flow.read_intent(part) is None and (
+        change_flow.sounds_like_a_change(part) or view_flow.changes_the_data(part)
+    )

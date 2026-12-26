@@ -389,22 +389,33 @@ def _read_view(said: str) -> Intent | None:
     return None
 
 
-_AND_ANOTHER = re.compile(
-    r"(?:,|;|\.|\band\b|\bthen\b)\s*(?:(?:and|then|also|please)\s+)*"
-    r"(?:colou?r|group|zoom|go|take|move|filter|show|hide|select|highlight|open|clear|list)\b"
-    r"(?=\s+\S)",
-    re.IGNORECASE,
+_OPENING = re.compile(rf"^{_POLITE}", re.IGNORECASE)
+_VERBS = (
+    r"colou?r|paint|group|zoom|go|take|move|filter|show|hide|unhide|select|highlight|open|"
+    r"clear|list|remove|drop|turn|make|choose|reset"
 )
+# A verb inside a sentence is not a capital: "the Bear and Clear Creek line" is one name.
+_AND_ANOTHER = re.compile(
+    rf"\s*(?:(?:[,;&]|\band\b|\bthen\b)\s*(?:(?:and|then|also|please)\s+)*(?=(?:{_VERBS})\s+\S)"
+    rf"|(?<=[A-Za-z]{{4}})(?<!Corp)(?<!Bros)\.\s+(?=(?i:{_VERBS})\s+\S))"
+)
+
+
+def several(words: str) -> list[str]:
+    """Each thing the person told the Agent to do, when one message tells several; else []."""
+    said = _GREETING.sub("", " ".join(words.split()), count=1)
+    parts = _AND_ANOTHER.split(_OPENING.sub("", said, count=1))
+    return parts if len(parts) > 1 else []
 
 
 def read_intent(words: str) -> Intent | None:
     """What the person told the Agent to do to the view, or None: a question, or
-    anything code cannot place, or several changes in one message (the model's). Only the words that open the message count, so "how do
-    I select several sections?" stays a question."""
-
-    said = _GREETING.sub("", " ".join(words.split()), count=1)
-    if _AND_ANOTHER.search(said):
+    anything code cannot place, or several changes in one message (the model's). Only the
+    words that open the message count, so "how do I select several sections?" stays a
+    question."""
+    if several(words):
         return None
+    said = _GREETING.sub("", " ".join(words.split()), count=1)
     look = _read_look(said)
     if look is not None:
         return look
@@ -566,17 +577,12 @@ _TOLD: dict[str, Kind] = {
 }
 
 
-def told_by(artifacts: list[Json]) -> tuple[Intent, Json] | None:
-    """What the person told the screen to do, as the model read it from their words
-    (find_sections' `then`), with that call's artifact: the last told call, as
-    told_ends_the_loop reads it, even when a question's call ran beside it. None when
-    no call was told."""
-    for made in reversed(artifacts):
-        then, found = made.get("then"), made.get("found")
-        kind = _TOLD.get(then) if isinstance(then, str) else None
-        if kind is not None and found:
-            return Intent(kind), made
-    return None
+def told_by(artifact: Json) -> Intent | None:
+    """What the person told the screen to do with the set this call found, as the model read
+    it from their words (find_sections' `then`). None for a question's call."""
+    then = artifact.get("then")
+    kind = _TOLD.get(then) if isinstance(then, str) else None
+    return Intent(kind) if kind is not None and artifact.get("found") else None
 
 
 def screen_told(artifact: Json) -> Intent | None:

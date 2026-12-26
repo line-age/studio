@@ -5,6 +5,7 @@ import pytest
 
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
+from src.flows import view_flow
 from tests.support import bound_tools, recording, scripted, studio_message
 
 NO_STORE = object()
@@ -253,3 +254,86 @@ def test_several_changes_in_one_message_are_the_models_to_read(world, words):
     statements, model = answered(world, [COLOUR, GROUP], words=words)
 
     assert len(model.sent) == 1 and len(statements) == 2
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "Clear the filters and move the map to the Alder pipeline",
+        "Drop the filters, then hide the Alder pipeline",
+        "Take me to Ohio and open the Alder pipeline",
+        "colour by owner, group by state and hide one line",
+        "zoom to Ohio and remove the filters",
+        "zoom to Ohio & colour by owner",
+        "Zoom to Ohio. Hide Alder",
+        "Ok, zoom to Ohio and hide Alder",
+    ],
+)
+def test_several_changes_that_name_a_line_are_not_taken_for_a_change_to_the_data(world, words):
+    statements, model = answered(world, [COLOUR, GROUP], words=words)
+
+    assert len(model.sent) == 1 and len(statements) == 2
+
+
+def test_a_change_to_the_data_beside_one_to_the_screen_never_reaches_the_model(world):
+    words = "zoom to Ohio and remove this section from the pipeline"
+
+    [statement], model = answered(world, [COLOUR], words=words)
+
+    assert statement["kind"] == "refusal" and not model.sent
+
+
+@pytest.mark.parametrize(
+    ("words", "kind"),
+    [
+        ("Ok, colour the map by owner", "colour_by"),
+        ("Okay, zoom to Ohio", "zoom"),
+        ("And zoom to Ohio", "zoom"),
+        ("Then clear the filters", "clear"),
+        ("Please, group by state", "group"),
+        ("So, hide Alder", "style"),
+        ("Now, open S-0142", "look"),
+        ("hide the Alder and Clear Fork pipeline", "style"),
+        ("open the Mt. Open Hill pipeline", "look"),
+        ("hide the Example Corp. Group line", "style"),
+        ("zoom to St. Clair, Michigan", "zoom"),
+    ],
+)
+def test_one_change_is_still_read_by_code_however_it_opens(words, kind):
+    intent = view_flow.read_intent(words)
+
+    assert intent is not None and intent.kind == kind
+
+
+def test_a_filter_found_and_filters_cleared_keep_the_order_named(world):
+    cleared = ("set_filters", {"settings": []})
+    found = ("find_sections", {"state": "Oklahoma", "then": "filter"})
+
+    statements, _ = answered(world, [cleared, found])
+
+    assert [s["view"]["filter"] for s in statements] == ["clear", "set"]
+
+
+def test_two_sets_found_in_one_message_are_both_used(world):
+    ohio = ("find_sections", {"state": "Ohio", "then": "filter"})
+    oklahoma = ("find_sections", {"state": "Oklahoma", "then": "select"})
+
+    statements, _ = answered(world, [ohio, oklahoma])
+
+    changes = [s["view"] for s in statements if s["kind"] == "view_change"]
+    assert [(bool(v["filter"]), bool(v["select"])) for v in changes] == [
+        (True, False),
+        (False, True),
+    ]
+
+
+def test_a_change_that_could_not_be_made_is_said_beside_those_that_were(world):
+    draft = {"statements": [{"kind": "greeting", "text": "", "refs": []}]}
+    hide = ("set_style", {"action": "hide", "line_name": "Alder"})
+
+    five, _ = answered(world, [OHIO, COLOUR, GROUP, ZOOM, hide], draft)
+    refused_one, _ = answered(world, [COLOUR, ("set_table", {"group_by": "smell"})], draft)
+
+    for statements in (five, refused_one):
+        assert statements[-1]["text"].startswith("I could not do the rest")
+        assert statements[0]["kind"] == "view_change"

@@ -36,6 +36,7 @@ FIXED_LINES = {
         "I cannot answer that here. I only say what the data, its sources or Studio's help hold."
     ),
     "unknown": "No source says.",
+    "not_all_made": "I could not do the rest of what you asked. Ask for it on its own.",
     "check_failed": (
         "I could not give an answer I can back with the data. Try asking about one thing at a time."
     ),

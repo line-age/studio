@@ -66,7 +66,7 @@ def rules_of(settings: list[FilterArg], network_key: str | None) -> network.Rule
     where: list[network.Where] = []
     twice = {s.filter for s in settings if [o.filter for o in settings].count(s.filter) > 1}
     if twice:
-        return f"Give {', '.join(sorted(twice))} once: two values cannot both hold."
+        return f"Give {', '.join(sorted(twice))} once. For two values of it, or two facts unknown, use find_sections."
     for s in settings:
         if not for_network(studio_key(s.filter), network_key):
             return f"{s.filter!r} is not one of the filters this network has."
