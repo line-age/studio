@@ -6,7 +6,6 @@ from src.agent.generate.turn import Ran, Turn
 from src.answer.grounding import problems_of, reads_from
 from src.answer.render import Read, Unfillable, render
 from src.answer.schemas import Answer, Draft, DraftRef, Question
-from src.clients.network_words import line_word
 from src.clients.store_client import object_in
 
 
@@ -43,7 +42,7 @@ def _read_for(turn: Turn) -> Read:
     read.findings = object_in(turn.searches, "findings")
     read.asked_about = turn.attached
     read.words = turn.question.words
-    read.line = line_word(turn.question.network)
+    read.on_screen = turn.question.network
     read.earlier = [q.words for q in turn.earlier]
     return read
 

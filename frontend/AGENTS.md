@@ -72,8 +72,9 @@ The workspace `AGENTS.md` two levels up says how, in three sections; they hold h
   instead; a pure function, a unit test. A visible change to a component updates
   its stories. The pull request reports coverage of the changed files.
 - **The UI test pipeline** (Storybook's UI Testing Handbook; `.github/workflows/frontend.yml`,
-  three jobs on every pull request): `check` (everything in `pnpm check`: unit and RTL
-  tests, every story's play function and accessibility), `storybook` (it builds on its
+  side by side on every pull request): `check` (everything in `pnpm check`: unit and RTL
+  tests, every story's play function and accessibility; its parts run side
+  by side as `frontend-check: ...`), `storybook` (it builds on its
   own) and `e2e`. There is no screenshot comparison and no approved screenshots in
   the repo (the owner, 2026-12-12): a visible change is checked by its stories' play
   functions and axe, and by looking at it in Storybook.

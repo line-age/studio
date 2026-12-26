@@ -110,19 +110,19 @@ def test_an_edit_with_no_value_is_not_offered(world):
 
 
 def test_a_fact_of_the_pipeline_asked_of_a_section_says_where_it_is_set(world):
-    from src.answer.render import FIXED_LINES
+    from src.answer.render import fixed_lines
 
     statement, problems = offered(
         world, "Set the owner to Example Co.", "owner", "Example Co.", "s01"
     )
-    assert statement.kind == "refusal" and statement.text == FIXED_LINES["edit_on_pipeline"]
+    assert statement.kind == "refusal" and statement.text == fixed_lines(None)["edit_on_pipeline"]
     assert statement.edit is None and problems == []
     statement, _ = offered(world, "its diameter is 20 in", "diameter", "20 in", "l01")
-    assert statement.text == FIXED_LINES["edit_on_section"]
+    assert statement.text == fixed_lines(None)["edit_on_section"]
 
 
 def test_a_sections_own_fact_asked_of_a_line_says_where_it_is_set_on_any_network(world):
-    from src.answer.render import FIXED_LINES
+    from src.answer.render import fixed_lines
 
     statement, _ = offered(_electric(world), "its voltage is 66 kV", "voltage", "66 kV", "l01")
-    assert statement.kind == "refusal" and statement.text == FIXED_LINES["edit_on_section"]
+    assert statement.kind == "refusal" and statement.text == fixed_lines(None)["edit_on_section"]
