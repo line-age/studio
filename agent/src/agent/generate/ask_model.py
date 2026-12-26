@@ -3,7 +3,7 @@ fixed line."""
 
 from typing import Any
 
-from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
+from langchain_core.messages import AIMessage, ToolMessage
 
 from src.agent.generate.turn import Ran, Turn
 from src.agent.reply import STORE_FAILURES, finish
@@ -68,21 +68,8 @@ def ask_model(turn: Turn, again: bool) -> Ran | Json:
     turn.tools += [c["name"] for m in run if isinstance(m, AIMessage) for c in m.tool_calls]
     artifacts = [m.artifact for m in run if isinstance(m, ToolMessage) and m.artifact]
     turn.artifacts += artifacts
-    turn.change_refused = _change_refused(run)
+    turn.ran += run
     return Ran(result["messages"], result.get("structured_response"), artifacts)
-
-
-def _change_refused(run: list[BaseMessage]) -> bool:
-    """Whether a change named beside a question came back refused and was not put right."""
-    beside = {
-        call["id"]
-        for message in run
-        if isinstance(message, AIMessage)
-        for call in message.tool_calls
-        if call["args"].get("also_asked")
-    }
-    results = {m.name: m for m in run if isinstance(m, ToolMessage) and m.tool_call_id in beside}
-    return any(not m.artifact for m in results.values())
 
 
 def _run(turn: Turn) -> dict[str, Any]:

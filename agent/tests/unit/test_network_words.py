@@ -29,7 +29,7 @@ def test_a_network_with_no_words_yet_calls_it_a_line(network):
 
 @pytest.mark.parametrize("network", NETWORKS)
 def test_every_network_says_a_line_is_not_what_is_drawn(network):
-    assert "What is drawn, filtered, selected or counted is sections" in line_sentence(network)
+    assert "What is drawn, filtered or selected is sections" in line_sentence(network)
 
 
 @pytest.mark.parametrize("network", ["gas", "electric"])

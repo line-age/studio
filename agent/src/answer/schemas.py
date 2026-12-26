@@ -306,8 +306,8 @@ class DraftStatement(_Strict):
     )
     text: str = Field(
         description=(
-            "One plain sentence. Values enter only through slots such as {c1.value}; "
-            "for refusal and greeting leave it empty, code writes the line."
+            "For answer: your words, a sentence or a list, each value copied as the tools gave "
+            "it. For every other kind leave it empty: code writes the line."
         )
     )
     refs: list[DraftRef] = Field(default_factory=list)

@@ -28,7 +28,7 @@ def line_sentence(network: str | None) -> str:
     return (
         f'In this network a line is called a "{words.line}"'
         + (f" (people also say {also})" if also else "")
-        + ": one named group of sections. What is drawn, filtered, selected or counted is "
+        + ": one named group of sections. What is drawn, filtered or selected is "
         "sections, unless the person names a line or asks about lines as a whole."
     )
 

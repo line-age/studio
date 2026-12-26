@@ -33,8 +33,8 @@ class Turn:
     artifacts: list[Json] = field(default_factory=lambda: list[Json]())
     blocked: list[list[str]] = field(default_factory=lambda: list[list[str]]())
     retried: bool = False
-    # A change to the screen the model named beside a question was refused, and never made.
-    change_refused: bool = False
+    # The model's calls and their results, over every run of the loop for this question.
+    ran: list[BaseMessage] = field(default_factory=lambda: list[BaseMessage]())
 
     @property
     def attached(self) -> list[str]:

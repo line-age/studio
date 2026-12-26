@@ -30,8 +30,8 @@ def _facts(runtime: ToolRuntime[QuestionContext, Any], also: tuple[str, ...]) ->
     return tuple(dict.fromkeys((*stated, *also)))
 
 
-def _told(words: str, also_asked: bool, **change: Any) -> tuple[str, Json]:
-    return f"Studio does it: {words}.", {"screen": change, "also_asked": also_asked}
+def _told(words: str, **change: Any) -> tuple[str, Json]:
+    return f"Studio does it: {words}.", {"screen": change}
 
 
 @tool(
@@ -49,7 +49,8 @@ def set_style(
     action: Annotated[
         Literal["colour_by", "colour", "hide", "show_again"],
         Field(
-            description="colour_by: every section by a fact. colour: one set in one colour. "
+            description="colour_by: every section by a fact. colour: one set in one colour. The map holds "
+            "one colouring: a new one replaces the last. "
             "hide: take a line off the map. show_again: put a hidden line back."
         ),
     ],
@@ -88,7 +89,6 @@ def set_style(
             return f"No colour by {fact}: give `fact` as one of {', '.join(can)}.", {}
         return _told(
             f"colour by {fact}",
-            also_asked,
             kind="colour_by",
             choice=studio_key(fact).replace("_", " "),
         )
@@ -100,10 +100,8 @@ def set_style(
             return "Give `line_name`, or `target` attached when the line is attached.", {}
         place = {"attached": "", "selection": "selection", "line": line_name or ""}[aim]
         said = (colour or "").strip().lower()
-        return _told(
-            "colour", also_asked, kind="colour", place=place, colour=said, fade=fade_others
-        )
-    return _told(action, also_asked, kind="style", place=line_name or "", hidden=action == "hide")
+        return _told("colour", kind="colour", place=place, colour=said, fade=fade_others)
+    return _told(action, kind="style", place=line_name or "", hidden=action == "hide")
 
 
 @tool(
@@ -147,11 +145,9 @@ def set_table(
         can = (*_facts(runtime, _GROUPED), "none")
         if group_by not in can:
             return f"No group by {group_by}: give `group_by` as one of {', '.join(can)}.", {}
-        return _told(f"group by {group_by}", also_asked, kind="group", choice=studio_key(group_by))
+        return _told(f"group by {group_by}", kind="group", choice=studio_key(group_by))
     listed = studio_key(list_rows or "")
-    return _told(
-        f"list {list_rows}", also_asked, kind="choose", choice=listed, place=line_name or ""
-    )
+    return _told(f"list {list_rows}", kind="choose", choice=listed, place=line_name or "")
 
 
 @tool(
@@ -210,7 +206,7 @@ def move_map(
         if to is None or (to == "place" and not place):
             return "Give `to`, and `place` when it is a place: where to move the map.", {}
         where = {"attached": "this", "selection": "selection", "place": place}[to]
-        return _told("zoom", also_asked, kind="zoom", place=where)
+        return _told("zoom", kind="zoom", place=where)
     if what is None:
         return "Give `what`: the kind of thing to open.", {}
     if what == "sources" and not fact:
@@ -221,7 +217,6 @@ def move_map(
     said = (fact or "").replace("_", " ").lower()
     return _told(
         f"open {what}",
-        also_asked,
         kind="look",
         what=studio_key(what),
         place=name or "",

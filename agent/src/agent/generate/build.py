@@ -1,6 +1,10 @@
 """What the person sees: the change they told the screen to make, or the checked answer with
 its widgets and buttons."""
 
+from collections import Counter
+
+from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
+
 from src.agent.generate.check import Checked
 from src.agent.generate.drawn import (
     fact_histories,
@@ -20,7 +24,9 @@ from src.answer.tracer import name_tracers
 from src.clients.store_client import object_in
 from src.flows import next_steps, view_flow
 from src.json_types import Json
+from src.middleware.limits import also_asked
 
+CHANGES = ("set_style", "set_table", "move_map", "set_filters")
 NOT_ALL_MADE = Statement(kind="refusal", text=FIXED_LINES["not_all_made"])
 
 
@@ -28,12 +34,12 @@ def told_the_screen(turn: Turn, ran: Ran) -> Json | None:
     """The reply when the person told the screen to change: the change is the whole answer,
     and the loop ended at it (told_ends_the_loop). None for a question, or when the message
     asks one too (`with_changes`)."""
-    if any(a.get("also_asked") for a in turn.artifacts):
+    if also_asked(turn.ran):
         return None
-    changes = _changes(turn, ran.artifacts)
+    changes, dropped = _changes(turn, ran.artifacts)
     if not changes:
         return None
-    if ran.draft is not None:
+    if dropped or ran.draft is not None:
         # The loop ends at the last change, so a draft means a call was still refused.
         changes.append(NOT_ALL_MADE)
     turn.steps.reads(ran.artifacts, set())
@@ -42,20 +48,47 @@ def told_the_screen(turn: Turn, ran: Ran) -> Json | None:
 
 def with_changes(turn: Turn, reply: Json) -> Json:
     """The reply to a question under the changes the same message told the screen to make."""
-    if not turn.change_refused and not any(a.get("also_asked") for a in turn.artifacts):
+    if not also_asked(turn.ran):
         return reply
-    changes = _changes(turn, turn.artifacts)
-    if turn.change_refused:
+    changes, dropped = _changes(turn, turn.artifacts)
+    if dropped or _change_refused(turn.ran):
         changes.append(NOT_ALL_MADE)
     said = Answer.model_validate(reply["answer"])
-    said.statements = [*changes, *said.statements]
+    drawn = {s.widget.id for s in changes if s.widget}
+    said.statements = [
+        *changes,
+        *(s for s in said.statements if not (s.widget and s.widget.id in drawn)),
+    ]
     return {**reply, **turn.end(said)}
 
 
-def _changes(turn: Turn, artifacts: list[Json]) -> list[Statement]:
+def _changes(turn: Turn, artifacts: list[Json]) -> tuple[list[Statement], bool]:
+    """Each change made, once, and whether a colouring was dropped: the map keeps the last."""
     made = [s for artifact in artifacts for s in _change_of(turn, artifact)]
     once = {s.model_dump_json(exclude={"view": {"id"}}): s for s in reversed(made)}
-    return list(reversed(once.values()))
+    changes = list(reversed(once.values()))
+    replaced = [s for s in changes if s.view and (s.view.colour_by or s.view.colour_set)][:-1]
+    return [s for s in changes if s not in replaced], bool(replaced)
+
+
+# A filter one of these refuses may be made by the other.
+_FILTERS = ("set_filters", "find_sections")
+
+
+def _change_refused(ran: list[BaseMessage]) -> bool:
+    """Whether a change the model named was refused and never put right by a later call."""
+    results = {m.tool_call_id: m for m in ran if isinstance(m, ToolMessage)}
+    refused: Counter[str] = Counter()
+    for message in ran:
+        if not isinstance(message, AIMessage):
+            continue
+        calls = [c for c in message.tool_calls if c["name"] in CHANGES or c["args"].get("then")]
+        kinds = [("filter" if c["name"] in _FILTERS else c["name"], c["id"]) for c in calls]
+        made = Counter(k for k, i in kinds if i in results and results[i].artifact)
+        refused = (refused - made) + Counter(
+            k for k, i in kinds if i not in results or not results[i].artifact
+        )
+    return refused.total() > 0
 
 
 def _change_of(turn: Turn, artifact: Json) -> list[Statement]:

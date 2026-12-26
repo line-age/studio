@@ -411,13 +411,14 @@ _GIVES_A_VALUE = re.compile(r"^(?:set|rename|make|call|name|add|move|put)\b", re
 
 
 _QUESTION = (
-    r"(?:who|whose|what|which|when|where|why|how|is|are|was|were|does|do|did|has|have|"
-    r"tell\s+me|(?:can|could)\s+you\s+(?:tell|say))\b"
+    r"(?:who|whose|what|which|when|where|why|how|whos|whats|wheres|hows|is|are|was|were|does|do|"
+    r"did|has|have|any|explain|describe|compare|(?:tell|give)\s+me|"
+    r"(?:can|could)\s+you\s+(?:tell|say)|i(?:\s+want|\s+would\s+like|['’]d\s+like)\s+to\s+know)\b"
 )
 _ASKS = re.compile(rf"^{_QUESTION}", re.IGNORECASE)
 # A question after the change: "zoom to Ohio. Who owns this?" is not a place.
 _AND_ASKS = re.compile(
-    rf"(?:[.,;!]|\band\b|\bthen\b)\s+(?:(?:and|then|also|please)\s+)*{_QUESTION}", re.IGNORECASE
+    rf"(?:[.,;:!?&(\n]\s*|\s[-–—]\s+|\b(?:and|then)\s+){_ALSO}{_QUESTION}", re.IGNORECASE
 )
 
 
@@ -438,7 +439,7 @@ def read_intent(words: str) -> Intent | None:
     if several(words):
         return None
     said = _GREETING.sub("", " ".join(words.split()), count=1)
-    if _AND_ASKS.search(said) and not _ASKS.match(said):
+    if _AND_ASKS.search(words.strip()) and not _ASKS.match(said):
         return None
     look = _read_look(said)
     if look is not None:

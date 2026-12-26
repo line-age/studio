@@ -203,7 +203,6 @@ def find_sections(
     if then is not None:
         # What the person told the screen to do with the set: the answer is that change.
         artifact["then"] = then
-        artifact["also_asked"] = also_asked
     if lacking or any(w.comparison == "unknown" for w in checked):
         # A gap: the sections lacking a fact, as a table with Select (R16), drawn when
         # the draft names the handle.

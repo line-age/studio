@@ -156,7 +156,7 @@ def set_filters(
     section (set_table); part of a name ("the gas companies"), sections near a town, or selecting; those
     are find_sections with `then`."""
     if not settings:
-        return "Studio clears its filters.", {"screen": {"kind": "clear"}, "also_asked": also_asked}
+        return "Studio clears its filters.", {"screen": {"kind": "clear"}}
     rules = rules_of(settings, runtime.context.network)
     if isinstance(rules, str):
         return rules, {}
@@ -166,6 +166,5 @@ def set_filters(
             "rule": " and ".join(p.words for p in given),
             "settings": [{"words": p.words, "setting": p.setting} for p in given],
         },
-        "also_asked": also_asked,
     }
     return f"Studio sets its filters: {artifact['set_filters']['rule']}.", artifact

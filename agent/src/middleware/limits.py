@@ -14,7 +14,7 @@ from langchain.agents.middleware import (
     wrap_model_call,
 )
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
-from langchain_core.messages import AIMessage, AnyMessage, ToolMessage
+from langchain_core.messages import AIMessage, AnyMessage, BaseMessage, ToolMessage
 from langgraph.runtime import Runtime
 
 from src.config import MODEL_CALLS, REPEAT, TOOL_CALLS
@@ -93,6 +93,17 @@ def answer_after_only_repeats(
     return handler(request)
 
 
+def also_asked(messages: Sequence[BaseMessage]) -> bool:
+    """Whether a change was called with `also_asked`: the message asks a question too. Read
+    from the calls, since a refused one leaves no artifact."""
+    return any(
+        call["args"].get("also_asked")
+        for message in messages
+        if isinstance(message, AIMessage)
+        for call in message.tool_calls
+    )
+
+
 @before_model(can_jump_to=["end"])
 def told_ends_the_loop(state: AgentState[Any], runtime: Runtime[Any]) -> dict[str, Any] | None:
     """Told to change the screen, and find_sections found the set (`then`), or
@@ -113,5 +124,5 @@ def told_ends_the_loop(state: AgentState[Any], runtime: Runtime[Any]) -> dict[st
         (a.get("then") and a.get("found")) or a.get("set_filters") or a.get("screen")
         for a in artifacts
     )
-    asked = any(a.get("also_asked") for a in artifacts)
+    asked = also_asked(state["messages"])
     return {"jump_to": "end"} if told and not asked else None
