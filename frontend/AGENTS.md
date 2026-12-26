@@ -74,7 +74,7 @@ The workspace `AGENTS.md` two levels up says how, in three sections; they hold h
 - **The UI test pipeline** (Storybook's UI Testing Handbook; `.github/workflows/frontend.yml`,
   side by side on every pull request): `check` (everything in `pnpm check`: unit and RTL
   tests, every story's play function and accessibility; its parts run as
-  `frontend-static` and four `frontend-test` machines), `storybook` (it builds on its
+  `frontend-lint-types-build` and four `frontend-tests` machines), `storybook` (it builds on its
   own) and `e2e`. There is no screenshot comparison and no approved screenshots in
   the repo (the owner, 2026-12-12): a visible change is checked by its stories' play
   functions and axe, and by looking at it in Storybook.

@@ -2,8 +2,9 @@ name: frontend
 
 # The UI test pipeline (Storybook's UI Testing Handbook, "Automate"), as jobs
 # side by side on every pull request:
-#   frontend-static     tokens, types, lint, format, and the production build
-#   frontend-test       the unit and RTL tests, and every story's play function
+#   frontend-lint-types-build
+#                       tokens, types, lint, format, and the production build
+#   frontend-tests      the unit and RTL tests, and every story's play function
 #                       and accessibility check, split over four machines
 #   frontend-check      passes only when the two above did; the one of the three
 #                       that branch protection requires, so the number of test
@@ -33,8 +34,8 @@ defaults:
     working-directory: frontend
 
 jobs:
-  static:
-    name: frontend-static
+  lint-types-build:
+    name: frontend-lint-types-build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -54,8 +55,8 @@ jobs:
       - run: pnpm check:static
       - run: pnpm build
 
-  test:
-    name: frontend-test (${{ matrix.shard }}/4)
+  tests:
+    name: frontend-tests (${{ matrix.shard }} of 4)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -84,20 +85,20 @@ jobs:
   check:
     name: frontend-check
     if: ${{ always() }}
-    needs: [static, test]
+    needs: [lint-types-build, tests]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     defaults:
       run:
         working-directory: .
     steps:
-      - name: Every part passed
+      - name: Lint, types, build and all tests passed
         env:
-          STATIC: ${{ needs.static.result }}
-          TEST: ${{ needs.test.result }}
+          LINT_TYPES_BUILD: ${{ needs.lint-types-build.result }}
+          TESTS: ${{ needs.tests.result }}
         run: |
-          echo "static: $STATIC, test: $TEST"
-          [ "$STATIC" = success ] && [ "$TEST" = success ]
+          echo "lint, types and build: $LINT_TYPES_BUILD; tests: $TESTS"
+          [ "$LINT_TYPES_BUILD" = success ] && [ "$TESTS" = success ]
 
   storybook:
     name: frontend-storybook
