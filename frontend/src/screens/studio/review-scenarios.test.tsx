@@ -189,8 +189,16 @@ describe("reviewing", () => {
 
     const agent = screen.getByRole("complementary", { name: "Agent" })
     // Each pipeline is one chip, whole.
-    expect(within(agent).getByText("North line · whole pipeline")).toBeVisible()
-    expect(within(agent).getByText("South line · whole pipeline")).toBeVisible()
+    expect(
+      within(agent).getByRole("button", {
+        name: "Remove North line · whole pipeline",
+      })
+    ).toBeVisible()
+    expect(
+      within(agent).getByRole("button", {
+        name: "Remove South line · whole pipeline",
+      })
+    ).toBeVisible()
     expect(
       within(agent).getByRole("textbox", { name: "Message to the Agent" })
     ).toHaveFocus()

@@ -14,10 +14,10 @@ the evals for background and memory (B5) are for.
 import re
 
 from src.answer.render import (
-    FIXED_LINES,
     SLOT,
     Read,
     as_it,
+    fixed_lines,
     holder,
     render_statement,
     sections_or_lines,
@@ -278,7 +278,10 @@ def answer_problems(answer: Answer, read: Read) -> list[str]:
         if kind in ASKED:
             continue  # code wrote it from the thread, with no refs
         if kind in FIXED:
-            fixed = (*FIXED_LINES.values(), sections_or_lines(read.line))
+            fixed = (
+                *fixed_lines(read.on_screen).values(),
+                sections_or_lines(read.on_screen),
+            )
             if statement.text not in fixed or refs:
                 problems.append(f"statement {n}: a fixed line was changed")
             continue

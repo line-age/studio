@@ -17,7 +17,7 @@ export function acrossKm([west, south, east, north]: Bounds): number {
   return Math.max(1, Math.round(EARTH_KM * Math.cos(lat) * Math.abs(dLon)))
 }
 
-/** The map view's chip and line: "Around Tulsa", or with no place, the part shown. */
+/** The map view's pill and line: "Around Tulsa", or with no place, the part shown. */
 export function mapViewWords(
   place: string | null,
   bounds: Bounds,
@@ -31,7 +31,7 @@ export function mapViewWords(
 }
 
 /**
- * The map view as it goes with a question: none while its chip is off or the
+ * The map view as it goes with a question: none while its pill is off or the
  * map has not been drawn.
  */
 export function mapViewOf(

@@ -396,7 +396,7 @@ export interface StudioState {
   /** Empty the composer after a question went to the Agent service. */
   clearAgentDraft: () => void
   /**
-   * The person took the map view's chip off the question being written; it
+   * The person took the map view's pill off the question being written; it
    * comes back with the next one (plan 003, C12).
    */
   mapViewOff: boolean
@@ -438,12 +438,29 @@ function mergeRefs(had: AgentRef[], refs: readonly AgentRef[]): AgentRef[] {
   return [...had, ...refs.filter((ref) => !keys.has(refKey(ref)))]
 }
 
+function withoutHeld(
+  item: AgentAttachment,
+  had: readonly AgentAttachment[]
+): AgentAttachment {
+  if (item.sectionIds === "all") return item
+  const held = new Set(
+    had.flatMap((a) =>
+      a.pipelineId === item.pipelineId || a.sectionIds === "all"
+        ? []
+        : a.sectionIds
+    )
+  )
+  return { ...item, sectionIds: item.sectionIds.filter((id) => !held.has(id)) }
+}
+
 function mergeAttachments(
   had: AgentAttachment[],
   items: AgentAttachment[]
 ): AgentAttachment[] {
   const next = [...had]
-  for (const item of items) {
+  for (const given of items) {
+    const item = withoutHeld(given, next)
+    if (item.sectionIds.length === 0) continue
     const at = next.findIndex((a) => a.pipelineId === item.pipelineId)
     if (at === -1) {
       next.push(item)
@@ -910,8 +927,11 @@ export const useStudio = create<StudioState>((set) => ({
   setAgentPicking: (agentPicking) => set({ agentPicking }),
   pickForAgent: (sectionId, group) =>
     set((s) => {
-      const groupId = group.id
-      const had = s.agentAttachments.find((a) => a.pipelineId === groupId)
+      const had =
+        s.agentAttachments.find(
+          (a) => a.sectionIds !== "all" && a.sectionIds.includes(sectionId)
+        ) ?? s.agentAttachments.find((a) => a.pipelineId === group.id)
+      const groupId = had?.pipelineId ?? group.id
       // A whole pipeline on the question: a click takes that one section off.
       const ids = had?.sectionIds === "all" ? group.sectionIds : had?.sectionIds
       if (ids?.includes(sectionId)) {

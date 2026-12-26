@@ -17,7 +17,7 @@ const meta = {
     ),
   ],
   args: {
-    placeholder: "Ask about anything on screen. Type # to add it.",
+    placeholder: "Ask about anything on screen. Type @ to add it.",
     onSend: fn(),
     onAttach: fn(),
   },
@@ -54,9 +54,6 @@ export const Disabled: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("textbox", { name: "Message to the Agent" })
-    ).toBeDisabled()
-    await expect(
-      canvas.getByRole("button", { name: "Attach a section" })
     ).toBeDisabled()
     await expect(canvas.getByRole("button", { name: "Send" })).toBeDisabled()
   },

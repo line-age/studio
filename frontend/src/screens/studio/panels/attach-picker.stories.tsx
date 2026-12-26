@@ -10,7 +10,7 @@ import { AttachPicker } from "./attach-picker"
 
 /**
  * Picks a pipeline or a section to attach to the message being written: what
- * the composer's attach button and "#" open. A pick attaches it and closes.
+ * "@" or "#" opens. A pick attaches it and closes.
  * On the invented test network.
  */
 const meta = {
