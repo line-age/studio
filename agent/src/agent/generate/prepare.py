@@ -13,7 +13,7 @@ from src.agent.generate import prompt
 from src.agent.generate.turn import Turn
 from src.agent.prefetch import Prefetched
 from src.agent.question import carried as carried_from
-from src.agent.question import earlier_questions, to_read
+from src.agent.question import earlier_questions, moved_on, to_read
 from src.agent.reply import STORE_FAILURES, Steps
 from src.agent.state import AgentState
 from src.answer.render import FIXED_LINES, failure, feature_name
@@ -43,6 +43,8 @@ def prepare(
     steering = (
         cite_flow.latest_section(searches) if deps.cite is not None and not question.about else None
     )
+    if steering and moved_on(state["messages"], message, steering):
+        steering = None
     # A follow-up: nothing attached and no search to steer, so the things of the
     # last question are read again and the question is asked of them (B32).
     carried = [] if question.about or steering else carried_from(state["messages"], message)

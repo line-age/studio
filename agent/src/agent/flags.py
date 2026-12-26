@@ -24,8 +24,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from src.answer.render import FIXED_LINES
-from src.answer.schemas import Answer
+from src.answer.render import fixed_lines
+from src.answer.schemas import NETWORKS, Answer
 from src.clients.store_client import objects_in
 from src.flows.cite_flow import CITE_LINES
 from src.json_types import Json
@@ -112,7 +112,9 @@ _BLOCKED: tuple[tuple[str, tuple[str, ...]], ...] = (
 BLOCKED_CODES = tuple((code, re.compile("|".join(patterns))) for code, patterns in _BLOCKED)
 
 # Fixed lines by their words, for the kinds a flag is raised for.
-_LINE_CODES = {text: key for key, text in FIXED_LINES.items()}
+_LINE_CODES = {
+    text: key for network in (*NETWORKS, None) for key, text in fixed_lines(network).items()
+}
 _FLAGGED_KINDS = ("not_implemented", "refusal", "failure")
 
 

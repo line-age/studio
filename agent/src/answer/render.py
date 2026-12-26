@@ -9,6 +9,7 @@ import calendar
 import datetime as dt
 import re
 from decimal import Decimal
+from functools import cache
 
 from src.answer import help_words
 from src.answer.schemas import (
@@ -29,9 +30,9 @@ from src.config import MAX_QUESTION_CHARS
 from src.json_types import Json
 
 # Agreed by the owner. Evals match them exactly; changing one is a deliberate edit
-# with an eval run before and after.
+# with an eval run before and after. `fixed_lines` puts the network's words in the slots.
 FIXED_LINES = {
-    "unrelated": "I can only help with the pipeline data here, its sources and how Studio works.",
+    "unrelated": "I can only help with this network, its sources and how Studio works.",
     "background": (
         "I cannot answer that here. I only say what the data, its sources or Studio's help hold."
     ),
@@ -64,26 +65,29 @@ FIXED_LINES = {
     "blank": "That message is empty. Write a question and send it again.",
     "too_long": f"That message is too long. Keep it under {MAX_QUESTION_CHARS:,} characters.",
     "what_is_meant": (
-        "What do you mean? Attach the section, pipeline, claim or source you are asking about."
+        "What do you mean? Attach the section, {line}, claim or source you are asking about."
     ),
     "not_found": "That is no longer in the data. Attach it again from the list or the map.",
     "too_many_attached": (
         "That is more than 200 things at once. Attach 200 or fewer and ask again, or ask "
         "about the network by a rule."
     ),
-    "greeting": "Hello. Ask me about the sections and pipelines you select, their sources or how Studio works.",
+    "greeting": (
+        "Hello. Ask me about this network: its sections, its {lines}, the sources behind "
+        "them, or how Studio works."
+    ),
     # What the Agent can do, for "What can you do?" (B10). Everything listed works
     # today; change it when a behaviour lands or leaves. A line starting "- " is a list
     # item in Studio; a blank line starts a new paragraph. No "store": a person does not
     # know the word.
     "capabilities": (
-        "I can tell you about the sections and pipelines you select:\n"
+        "I can tell you about this network, its sections and its {lines}:\n"
         "- What is known, such as the owner, the name and the size, each with its source\n"
         "- What is still unknown or only proposed, and where to look next\n"
         "- Which map editions show a section, and the first one that does\n"
         "- Where it lies: its state, today's towns along it, and its length as drawn\n"
         "- What it is drawn touching, and which sections are nearby\n"
-        "- A pipeline as a whole: its sections, how long they are drawn, where they lie, "
+        "- A {line} as a whole: its sections, how long they are drawn, where they lie, "
         "what they share and which lack a fact\n"
         "- The whole network: how many sections have no owner, are in a state, first "
         "appear on a year's map, or have a claim waiting for review\n"
@@ -96,10 +100,10 @@ FIXED_LINES = {
         "I can also:\n"
         "- Search the trade journals for an owner, size or build date, and offer what "
         "I find for you to accept or reject\n"
-        "- Make two or more sections one pipeline, once you confirm\n"
+        "- Make two or more sections one {line}, once you confirm\n"
         "- Count the whole network in a chart: sections or km by owner, size or the "
         "map that first shows them\n"
-        "- Colour the map by a fact, or one pipeline or set in a colour of its own, for "
+        "- Colour the map by a fact, or one {line} or set in a colour of its own, for "
         "you only, with Undo\n"
         "\n"
         "To ask about something, select it on the map or in the list and press Ask the "
@@ -117,7 +121,7 @@ FIXED_LINES = {
         "when the line was built, so a map year is never given as a build date."
     ),
     "why_touching": (
-        "Two lines drawn touching on the map may or may not be pipes that were joined. "
+        "Two lines drawn touching on the map may or may not have been joined. "
         "No source says they were, so I only say they are drawn touching."
     ),
     "why_drawn_length": (
@@ -130,13 +134,13 @@ FIXED_LINES = {
     # How a thing is done in Studio (B42): Studio's own menu words. What a word means is
     # in `contract/help-words.json`, the file Studio's Help reads (added below).
     "help_make_pipeline": (
-        "To make a pipeline, select two or more sections on the map or in the list, "
-        "right-click and choose Make pipeline. Or select them and ask me to make them one "
-        "pipeline: I prepare it and you confirm."
+        "To make a {line}, select two or more sections on the map or in the list, "
+        "right-click and choose Make {line}. Or select them and ask me to make them one "
+        "{line}: I prepare it and you confirm."
     ),
     "help_edit": (
         "To change what is recorded, right-click a section, or several, and choose Edit; "
-        "for a pipeline, choose Edit pipeline. I cannot make changes for you."
+        "for a {line}, choose Edit {line}. I cannot make changes for you."
     ),
     "help_ask": (
         "To ask about something, select it on the map or in the list and press Ask the "
@@ -147,16 +151,16 @@ FIXED_LINES = {
         "open in a pop-up, with the passage each one quotes and a link where there is one."
     ),
     "help_pipeline_facts": (
-        "A pipeline's name, owner and operator are under its row in the list: open the "
+        "A {line}'s name, owner and operator are under its row in the list: open the "
         "row with its arrow. Each section's own facts are in the right panel."
     ),
     # An edit asked of the wrong thing: where Studio sets it.
     "edit_on_pipeline": (
-        "A name, owner or operator is set on the pipeline, not on a section. Select the "
-        "pipeline and ask again."
+        "A name, owner or operator is set on the {line}, not on a section. Select the "
+        "{line} and ask again."
     ),
     "edit_on_section": (
-        "That fact is set on a section, not on a pipeline. Select the section and ask again."
+        "That fact is set on a section, not on a {line}. Select the section and ask again."
     ),
     # What the Agent cannot do yet, one line per topic (B31). A line leaves when its
     # behaviour is built; the wording waits for the owner's review of B31's cases.
@@ -170,15 +174,23 @@ FIXED_LINES = {
     ),
     "not_implemented_help": "I cannot explain Studio or its words yet. Help is in the top bar.",
 }
-FIXED_LINES.update(help_words.help_lines())
+
+
+@cache
+def fixed_lines(network: str | None) -> dict[str, str]:
+    """Every fixed line as the network on the screen says it."""
+    filled = {key: help_words.fill(line, network) for key, line in FIXED_LINES.items()}
+    return filled | help_words.help_lines(network)
+
+
 UNKNOWN_OPENING = "No source says"
 # Where a tracer's name goes in a `traced` statement, put in after the answer is checked.
 TRACER_SLOT = "{tracer}"
 # A help topic and the line that answers it: why an answer is worded as it is, what a
 # word means, how a thing is done.
-HELP_LINES = {k.split("_", 1)[1]: k for k in FIXED_LINES if k.startswith(("why_", "help_"))} | {
-    "capabilities": "capabilities"
-}
+HELP_LINES = {
+    k.split("_", 1)[1]: k for k in fixed_lines(None) if k.startswith(("why_", "help_"))
+} | {"capabilities": "capabilities"}
 NOT_IMPLEMENTED_TOPICS = tuple(
     k.removeprefix("not_implemented_") for k in FIXED_LINES if k.startswith("not_implemented_")
 )
@@ -595,8 +607,8 @@ class Read:
         # The person's earlier questions in this chat, oldest first, in their words: the
         # only thing a list of them, or one asked again, may come from (R16).
         self.earlier: list[str] = []
-        # What a line is called in the network on the screen.
-        self.line: str = "line"
+        # The network on the screen: its words go in the fixed lines.
+        self.on_screen: str | None = None
 
     @property
     def network(self) -> str | None:
@@ -802,12 +814,13 @@ def asked_again(value: str | None, earlier: list[str]) -> str:
     return f"Asked again, and read now: {_quoted(earlier[which_earlier(value, earlier)])}"
 
 
-def sections_or_lines(line: str) -> str:
-    return f"Do you mean sections, or whole {line}s?"
+def sections_or_lines(network: str | None) -> str:
+    return help_words.fill("Do you mean sections, or whole {lines}?", network)
 
 
 def render_statement(draft: DraftStatement, read: Read, name_things: bool = False) -> Statement:
     """Fill a draft statement's slots. Raises Unfillable; never invents."""
+    lines = fixed_lines(read.on_screen)
     if draft.kind == "not_implemented":
         if draft.topic not in NOT_IMPLEMENTED_TOPICS:
             raise Unfillable("a not_implemented statement needs one of its topics")
@@ -815,16 +828,16 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
     if draft.kind == "help":
         if draft.topic not in HELP_LINES:
             raise Unfillable("a help statement needs one of its topics")
-        return Statement(kind="help", text=FIXED_LINES[HELP_LINES[draft.topic]])
+        return Statement(kind="help", text=lines[HELP_LINES[draft.topic]])
     if draft.kind == "refusal":
         line = "background" if draft.topic == "background" else "unrelated"
         return Statement(kind="refusal", text=FIXED_LINES[line])
     if draft.kind in FIXED_KINDS:
-        return Statement(kind=draft.kind, text=FIXED_LINES[draft.kind])
+        return Statement(kind=draft.kind, text=lines[draft.kind])
     if draft.kind == "clarify" and draft.topic == "sections_or_lines":
-        return Statement(kind="clarify", text=sections_or_lines(read.line))
+        return Statement(kind="clarify", text=sections_or_lines(read.on_screen))
     if draft.kind == "clarify":
-        return Statement(kind="clarify", text=FIXED_LINES["what_is_meant"])
+        return Statement(kind="clarify", text=lines["what_is_meant"])
 
     keys: dict[str, DraftRef] = {}
     for ref in draft.refs:
@@ -1041,7 +1054,7 @@ def _edit_offer(draft: DraftStatement, read: "Read") -> Statement:
         if draft.attribute in editable(other, on):
             # Asked of the wrong thing: say where it is set, in a fixed line.
             line = "edit_on_pipeline" if kind == "section" else "edit_on_section"
-            return Statement(kind="refusal", text=FIXED_LINES[line])
+            return Statement(kind="refusal", text=fixed_lines(read.on_screen)[line])
         what = "pipeline" if kind == "line" else "section"
         raise Unfillable(f"the Edit form of a {what} has no {draft.attribute}")
     if _plain(value) not in _plain(read.words):

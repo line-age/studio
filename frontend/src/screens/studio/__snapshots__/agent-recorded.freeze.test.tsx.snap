@@ -165,7 +165,7 @@ exports[`the chat as it draws a saved thread (frozen) > answer-help 1`] = `
   "Who owns Alder to Birch?",
   "[article: The Agent's answer]",
   "[button: Read 1 thing]",
-  "I can tell you about the sections and pipelines you select:",
+  "I can tell you about this network, its sections and its pipelines:",
   "What is known, such as the owner, the name and the size, each with its source",
   "What is still unknown or only proposed, and where to look next",
   "Which map editions show a section, and the first one that does",
@@ -242,7 +242,7 @@ exports[`the chat as it draws a saved thread (frozen) > answer-refusal 1`] = `
   "Who owns Alder to Birch?",
   "[article: The Agent's answer]",
   "[button: Read 1 thing]",
-  "I can only help with the pipeline data here, its sources and how Studio works.",
+  "I can only help with this network, its sources and how Studio works.",
 ]
 `;
 
