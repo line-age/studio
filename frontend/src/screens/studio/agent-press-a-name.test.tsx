@@ -94,7 +94,7 @@ describe("a name in an answer, pressed", () => {
     )
     expect([...useStudio.getState().selection]).toEqual(["s-1"])
     expect(
-      screen.getByRole("button", { name: "Remove Alder to Birch" })
+      screen.getByRole("button", { name: "Take off selection Alder to Birch" })
     ).toBeInTheDocument()
   })
 

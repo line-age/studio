@@ -56,7 +56,7 @@ import {
 } from "./section-features"
 import { AgentBar } from "./selection-bar"
 import { PickForAgentBar } from "./pick-for-agent-bar"
-import { useQuestionSectionCount } from "../add-to-agent"
+import { useAttachedToQuestion, useQuestionSectionCount } from "../add-to-agent"
 import { ToolBar } from "./tool-bar"
 import { ZoomControl } from "./zoom-control"
 
@@ -201,7 +201,7 @@ export function StudioMap({ token }: { token: string }) {
   const agentPicking = useStudio((s) => s.agentPicking)
   const pickForAgent = useStudio((s) => s.pickForAgent)
   const onQuestion = useQuestionSectionCount()
-  const attachments = useStudio((s) => s.agentAttachments)
+  const attachments = useAttachedToQuestion()
   // While picking, the sections on the question wear the pointed halo, so a
   // person sees what a click has put on it.
   const pickedIds = useMemo(

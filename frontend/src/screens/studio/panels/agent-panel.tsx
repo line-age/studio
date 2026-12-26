@@ -40,12 +40,16 @@ import { INBOX_SHOWN } from "./inbox-shown"
 import { AGENT_PLACEHOLDER } from "./agent-placeholder"
 import { AttachPicker } from "./attach-picker"
 import { AgentContextCard } from "./agent-context-card"
-import { PendingReferences, SentReferences } from "./agent-references"
+import { SentReferences } from "./agent-references"
 import { SendWhenFree } from "./send-when-free"
 import { useRevealSection, useStudioData } from "../studio-data"
 import { lookingOf } from "../looking"
 import { mapViewNow } from "../use-map-view"
-import { useStudio, type SentQuestion } from "../studio-store"
+import {
+  attachedToQuestion,
+  useStudio,
+  type SentQuestion,
+} from "../studio-store"
 
 /*
  * The conversation with the Agent service, on store's data only, with the
@@ -257,9 +261,8 @@ export function AgentPanel() {
   const send = useStudio((s) => s.sendQuestion)
   const messageRef = useRef<HTMLTextAreaElement>(null)
   // While the Agent is open, what is selected is what the next question is
-  // about (the owner, 2026-11-22): it is attached as it is selected, and again
-  // after a question is sent, so a follow-up is about the same thing. Nothing
-  // selected leaves the attachments as they are (the picker still adds). A
+  // about (the owner, 2026-11-22): it goes along as it is selected, beside what
+  // was attached by hand, and goes when nothing is selected. A
   // claim or a source handed over is more exact than the selection: then the
   // selection is not added to it.
   const selection = useStudio((s) => s.selection)
@@ -268,15 +271,24 @@ export function AgentPanel() {
   const exact = useStudio((s) => s.agentRefs.length > 0)
   const mirrored = useRef<ReadonlySet<string> | null>(null)
   useEffect(() => {
-    if (selection.size === 0 || exact) return
+    if (selection.size === 0) {
+      mirrored.current = null
+      attachSelection([])
+      return
+    }
+    if (exact) return
     // Only a change of selection attaches. Once sent, or taken off by the
     // person, the same selection is not put back: a follow-up is about the
     // last question's things anyway, and a removed attachment stays removed.
     if (mirrored.current === selection) return
+    const first = mirrored.current === null
     mirrored.current = selection
     // A selection the chat made is not attached (it may be the whole
     // network): "these" reads it from what the question says of the screen.
-    if (useStudio.getState().chatView?.selection === selection) return
+    if (useStudio.getState().chatView?.selection === selection) {
+      if (!first) attachSelection([])
+      return
+    }
     attachSelection(selected)
     // `selected` is derived from `selection`; listing it would loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -353,7 +365,6 @@ export function AgentPanel() {
       <AgentContextCard />
       <Composer
         placeholder={AGENT_PLACEHOLDER}
-        attachments={<PendingReferences />}
         onAttach={() => setPicking(true)}
         picker={
           picking && (
@@ -370,14 +381,14 @@ export function AgentPanel() {
         draft={draft === null ? undefined : { text: draft, nonce: asked }}
         onSend={(words) => {
           const s = useStudio.getState()
-          const attachments = s.agentAttachments
+          const attachments = attachedToQuestion(s)
           const refs = s.agentRefs
           // What the screen shows, in counts and words: so "these" has a
           // meaning; and where the map is, unless its chip was taken off: so
           // "here" has one. Read on Send, also for a message that waits.
           const map_view = mapViewNow()
           const view: Looking = {
-            ...lookingOf(s, network),
+            ...lookingOf(s, network, s.filtersLeftOut),
             ...(map_view ? { map_view } : {}),
           }
           if (agent) {

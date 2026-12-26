@@ -17,7 +17,7 @@ import {
 import { formatCount, plural } from "@/data/derive"
 import { cn } from "@/lib/utils"
 
-import { useAskAgent, useSelectionAttachments } from "../add-to-agent"
+import { useAskAboutSelection, useSelectionAttachments } from "../add-to-agent"
 import { useHelp } from "../help/help-store"
 import { HELP_STEPS } from "../help/steps"
 import { useStudioData } from "../studio-data"
@@ -60,7 +60,7 @@ function AgentBarShown() {
   const select = useStudio((s) => s.select)
   const requestFit = useStudio((s) => s.requestFit)
   const attachments = useSelectionAttachments()
-  const askAgent = useAskAgent()
+  const askAgent = useAskAboutSelection()
   const rule = useStudio(chatRule)
   const sections = network.sections.filter((s) => selection.has(s.id))
   const onHidden = [

@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils"
 
 /**
  * The message box of the Agent panel (Figma Composer, `8:919`, in the soft
- * filled look it had before the redesign, the owner 2026-12-13): what the
- * Agent is looking at as pills, the message, then send. No
+ * filled look it had before the redesign, the owner 2026-12-13): the message,
+ * then send; what goes along is the card's above it. No
  * example typeahead and no promise line (the owner, 2026-12-13).
  * "@" or "#" at the start of a word picks a section to attach. While the
  * Agent works, send is Stop (a filled square).
@@ -18,7 +18,6 @@ export function Composer({
   onSend,
   onStop,
   onAttach,
-  attachments,
   picker,
   inputRef,
   draft,
@@ -35,8 +34,6 @@ export function Composer({
   onAttach?: () => void
   /** What attach opens, shown above the message while it is open. */
   picker?: ReactNode
-  /** Attachment pills for the message being written, shown above it. */
-  attachments?: ReactNode
   /** The message box, for moving the cursor into it. */
   inputRef?: Ref<HTMLTextAreaElement>
   /**
@@ -73,11 +70,6 @@ export function Composer({
           setMessage("")
         }}
       >
-        {attachments && (
-          <div className="-m-0.5 max-h-48 overflow-y-auto p-0.5 empty:hidden">
-            {attachments}
-          </div>
-        )}
         {picker}
         <label htmlFor={id} className="sr-only">
           Message to the Agent

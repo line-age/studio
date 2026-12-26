@@ -56,6 +56,17 @@ describe("picking for the question", () => {
     ])
   })
 
+  it("takes a section off the selection's part of the question too", () => {
+    useStudio.setState({
+      agentSelection: [{ pipelineId: "p-1", sectionIds: ["s-1", "s-2"] }],
+    })
+    useStudio.getState().pickForAgent("s-1", P1)
+    expect(on()).toEqual([])
+    expect(useStudio.getState().agentSelection).toEqual([
+      { pipelineId: "p-1", sectionIds: ["s-2"] },
+    ])
+  })
+
   it("counts what the question carries, a whole pipeline by its size", () => {
     expect(
       sectionsOn(
@@ -70,14 +81,14 @@ describe("picking for the question", () => {
 
   it("clears the map view off when nothing else is on the question", () => {
     useStudio.getState().setAgentPicking(true)
-    useStudio.getState().clearAgentContext()
+    useStudio.getState().clearAgentContext([])
     expect(useStudio.getState().mapViewOff).toBe(true)
   })
 
   it("clears what is attached, leaves the map view to come back, and ends picking", () => {
     useStudio.getState().setAgentPicking(true)
     useStudio.getState().pickForAgent("s-1", P1)
-    useStudio.getState().clearAgentContext()
+    useStudio.getState().clearAgentContext([])
     expect(on()).toEqual([])
     expect(useStudio.getState().mapViewOff).toBe(false)
     expect(useStudio.getState().agentPicking).toBe(false)

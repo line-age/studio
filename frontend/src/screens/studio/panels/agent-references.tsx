@@ -14,11 +14,10 @@ import {
 import { askedAbout, wholePipeline, type Reference } from "@/data/reference"
 
 import { useStudioData } from "../studio-data"
-import { useStudio, type AgentAttachment } from "../studio-store"
-import { useMapViewChip, useNameMapView } from "../use-map-view"
+import type { AgentAttachment } from "../studio-store"
 import { useWords } from "../words-context"
 
-const ICON: Record<Reference["kind"], IconName> = {
+export const REFERENCE_ICON: Record<Reference["kind"], IconName> = {
   section: "section",
   sections: "layers",
   pipeline: "branch",
@@ -33,7 +32,7 @@ const REF_KIND = {
   Proposal: "proposal",
 } as const
 
-function useReferences(
+export function useReferences(
   items: readonly AgentAttachment[],
   refs: readonly AgentRef[]
 ): { attached: Reference[]; handed: Reference[] } {
@@ -81,56 +80,18 @@ function useReferences(
   return { attached, handed }
 }
 
-function pillOf(
-  { key, kind, name, detail, title }: Reference,
-  onRemove?: () => void
-) {
+function pillOf({ key, kind, name, detail, title }: Reference) {
   return {
     key,
     pill: (
       <ReferencePill
-        icon={ICON[kind]}
+        icon={REFERENCE_ICON[kind]}
         name={name}
         detail={detail}
         title={title}
-        onRemove={onRemove}
       />
     ),
   }
-}
-
-export function PendingReferences() {
-  useNameMapView()
-  const mapView = useMapViewChip()
-  const leaveOut = useStudio((s) => s.leaveOutMapView)
-  const detach = useStudio((s) => s.detachFromAgent)
-  const detachRef = useStudio((s) => s.detachRef)
-  const { attached, handed } = useReferences(
-    useStudio((s) => s.agentAttachments),
-    useStudio((s) => s.agentRefs)
-  )
-  const pills = [
-    ...(mapView
-      ? [
-          {
-            key: "map-view",
-            pill: (
-              <ReferencePill
-                quiet
-                icon="pin"
-                name={mapView.value}
-                title={`${mapView.value} · the map view, ${mapView.note}`}
-                onRemove={leaveOut}
-                removeLabel={`Do not send the map view, ${mapView.value.toLowerCase()}`}
-              />
-            ),
-          },
-        ]
-      : []),
-    ...attached.map((r) => pillOf(r, () => detach(r.key))),
-    ...handed.map((r) => pillOf(r, () => detachRef(r.key))),
-  ]
-  return pills.length > 0 ? <PillStack pills={pills} /> : null
 }
 
 function Sent({ references }: { references: readonly Reference[] }) {
@@ -138,10 +99,7 @@ function Sent({ references }: { references: readonly Reference[] }) {
   return (
     <>
       <span className="sr-only">Attached: </span>
-      <PillStack
-        className="justify-end"
-        pills={references.map((r) => pillOf(r))}
-      />
+      <PillStack className="justify-end" pills={references.map(pillOf)} />
     </>
   )
 }

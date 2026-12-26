@@ -3,7 +3,7 @@ import type { Network } from "@/data/schema"
 
 import { rowState } from "@/data/derive"
 
-import { filtersInForce, type FilterState } from "./filters"
+import { filtersInForce, type FilterState, type FilterWords } from "./filters"
 import { factWords, rowWords } from "./table/filter-facts"
 import type { ChatView, StudioState } from "./studio-store"
 
@@ -14,6 +14,26 @@ import type { ChatView, StudioState } from "./studio-store"
  */
 /** A chosen pipeline with neither name nor code. */
 const UNNAMED = "a pipeline" // words: sent to the Agent, which reads natural gas's words
+
+export const SEARCH = "search"
+
+export function filtersSaid(
+  state: FilterState,
+  words: FilterWords
+): { key: string; label: string }[] {
+  return [
+    ...filtersInForce(state).map((filter) => ({
+      key: filter.key,
+      label: filter.chip(state, words).label,
+    })),
+    ...state.rows
+      .filter((row) => rowState(row) === "whole")
+      .map((row) => ({
+        key: `row:${rowWords(row)}`,
+        label: rowWords(row, words.pipelineName, words.factLabel),
+      })),
+  ]
+}
 
 export function lookingOf(
   state: FilterState &
@@ -26,7 +46,8 @@ export function lookingOf(
     },
   network: Pick<Network, "editions"> & {
     pipelines: readonly { id: string; code: string; name: string | null }[]
-  }
+  },
+  leftOut: ReadonlySet<string> = new Set()
 ): Looking {
   const editions = new Map(network.editions.map((e) => [e.id, e.label]))
   const pipelines = new Map(
@@ -52,18 +73,12 @@ export function lookingOf(
           : (pipelines.get(chosen.id) ?? UNNAMED),
     ...(state.group ? { grouped_by: factWords(state.group) } : {}),
     ...(hidden.length > 0 ? { hidden } : {}),
-    filters: [
-      ...filtersInForce(state).map(
-        (filter) =>
-          filter.chip(state, {
-            editionLabel: (id) => editions.get(id) ?? id,
-            tracerName: () => "a person chosen in Studio",
-          }).label
-      ),
-      ...state.rows
-        .filter((row) => rowState(row) === "whole")
-        .map((row) => rowWords(row)),
-    ],
-    ...(query ? { query } : {}),
+    filters: filtersSaid(state, {
+      editionLabel: (id) => editions.get(id) ?? id,
+      tracerName: () => "a person chosen in Studio",
+    })
+      .filter((filter) => !leftOut.has(filter.key))
+      .map((filter) => filter.label),
+    ...(query && !leftOut.has(SEARCH) ? { query } : {}),
   }
 }

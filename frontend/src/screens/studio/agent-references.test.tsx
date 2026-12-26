@@ -67,7 +67,7 @@ const attach = (
 ) => act(() => useStudio.getState().attachToAgent(items))
 const removes = () =>
   panel()
-    .queryAllByRole("button", { name: /^Remove / })
+    .queryAllByRole("button", { name: /^Take off attached / })
     .map((b) => b.getAttribute("aria-label"))
 const asked = (...about: QuestionItem[]) => {
   agent.turns = [
@@ -90,8 +90,8 @@ describe("what the next question is about", () => {
     )
     await user.type(panel().getByRole("combobox"), "North")
     await user.click(await screen.findByRole("option", { name: /^North line/ }))
-    expect(removes()).toEqual(["Remove North line · whole pipeline"])
-    expect(panel().getByText("2 sections")).toBeVisible()
+    expect(removes()).toEqual(["Take off attached North line"])
+    expect(panel().getByText("whole pipeline")).toBeVisible()
 
     await user.type(
       panel().getByRole("textbox", { name: "Message to the Agent" }),
@@ -105,22 +105,25 @@ describe("what the next question is about", () => {
   it("counts sections of a pipeline, and never calls them the whole of it", async () => {
     await open()
     attach({ pipelineId: "p-1", sectionIds: ["s-1", "s-2"] })
-    expect(removes()).toEqual(["Remove North line · 2 of 2 sections"])
+    expect(removes()).toEqual(["Take off attached North line"])
+    expect(panel().getByText("2 of 2")).toBeVisible()
   })
 
   it("keeps a pipeline's pill while the list shows only what is unplaced", async () => {
     const user = await open()
     attach({ pipelineId: "p-1", sectionIds: "all" })
     act(() => useStudio.getState().setScope("unplaced"))
-    expect(removes()).toEqual(["Remove North line · whole pipeline"])
-    await user.click(panel().getByRole("button", { name: /^Remove North/ }))
+    expect(removes()).toEqual(["Take off attached North line"])
+    await user.click(
+      panel().getByRole("button", { name: "Take off attached North line" })
+    )
     expect(useStudio.getState().agentAttachments).toEqual([])
   })
 
   it("counts sections of a group the list no longer has", async () => {
     await open()
     attach({ pipelineId: "gone", sectionIds: ["s-1", "s-2"] })
-    expect(removes()).toEqual(["Remove 2 sections"])
+    expect(removes()).toEqual(["Take off attached 2 sections"])
   })
 })
 

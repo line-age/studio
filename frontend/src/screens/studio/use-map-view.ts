@@ -8,7 +8,7 @@ import type { Looking } from "@/data/question"
 import { mapboxToken } from "./map/map-code"
 import { useLengthUnit } from "./units/length-unit-store"
 import { placeAt } from "./map/places"
-import { useStudio, type StudioState } from "./studio-store"
+import { carriesNothing, useStudio } from "./studio-store"
 
 /** A point's place as Mapbox named it, kept by a key ~1 km wide. */
 const named = new Map<string, string | null>()
@@ -62,10 +62,6 @@ export function useNameMapView() {
     }
   }, [view])
 }
-
-const carriesNothing = (
-  s: Pick<StudioState, "agentAttachments" | "agentRefs">
-) => s.agentAttachments.length === 0 && s.agentRefs.length === 0
 
 /**
  * The map view's pill words, or none while it is off, no map is drawn, or
