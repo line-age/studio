@@ -76,11 +76,11 @@ export function useMapViewChip(): { value: string; note: string } | null {
 }
 
 /** The map view as the question goes now, read when Send is pressed. */
-export function mapViewNow(): Looking["map_view"] {
+export function mapViewNow(tagged: boolean): Looking["map_view"] {
   const s = useStudio.getState()
   return mapViewOf(
     s.view,
-    s.mapViewOff || !carriesNothing(s),
+    tagged || s.mapViewOff || !carriesNothing(s),
     useMapViewPlace.getState().place
   )
 }

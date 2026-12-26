@@ -3,6 +3,7 @@ import { use, useEffect, useRef, useState } from "react"
 import { AgentHeader } from "@/components/agent-header"
 import { DoneAction, DoneLine } from "@/components/done-line"
 import { SkeletonThread } from "@/components/skeleton-thread"
+import { TaggedWords } from "@/components/tagged-words"
 import { WaitingLine } from "@/components/waiting-line"
 import { WaitingRow } from "@/components/waiting-row"
 import { YourMessage } from "@/components/your-message"
@@ -399,8 +400,13 @@ function Turn({
   return (
     <>
       <div className="flex flex-col items-end gap-1.5">
-        <AskedReferences about={turn.question.about} />
-        <YourMessage>{turn.question.words}</YourMessage>
+        <AskedReferences question={turn.question} />
+        <YourMessage>
+          <TaggedWords
+            words={turn.question.words}
+            tags={turn.question.tags ?? []}
+          />
+        </YourMessage>
       </div>
       {turn.answer ? (
         <div

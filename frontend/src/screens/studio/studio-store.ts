@@ -1,4 +1,6 @@
 import { create } from "zustand"
+
+import type { Tag } from "@/lib/tagged-text"
 import { z } from "zod"
 
 import { lineColour, type LineColour } from "@/data/agent/widget-spec"
@@ -7,6 +9,7 @@ import {
   refKey,
   type AgentAttachment,
   type AgentRef,
+  type Mentioned,
   type Question,
 } from "@/data/question"
 import type { SectionStatus } from "@/data/status"
@@ -272,6 +275,7 @@ export interface StudioState {
   agentRefs: AgentRef[]
   /** Words a starter question put in the message box; null leaves it alone. */
   agentDraft: string | null
+  agentDraftTags: readonly Tag<Mentioned>[]
   /** Goes up each time something is handed to the Agent; the chat takes focus. */
   agentAsked: number
   /** Bumped by Open in inbox on a card: the Agent's inbox opens. */
@@ -392,7 +396,11 @@ export interface StudioState {
    */
   askAgent: (
     items: AgentAttachment[],
-    more?: { refs?: readonly AgentRef[]; words?: string }
+    more?: {
+      refs?: readonly AgentRef[]
+      words?: string
+      tags?: readonly Tag<Mentioned>[]
+    }
   ) => void
   detachFromAgent: (pipelineId: string) => void
   detachRef: (key: string) => void
@@ -518,6 +526,7 @@ const NOTHING_ON_QUESTION = {
   agentSelection: [],
   agentRefs: [],
   agentDraft: null,
+  agentDraftTags: [],
   mapViewOff: false,
   filtersLeftOut: NONE_LEFT_OUT,
 }
@@ -709,6 +718,7 @@ export const useStudio = create<StudioState>((set) => ({
   filtersLeftOut: NONE_LEFT_OUT,
   agentRefs: [],
   agentDraft: null,
+  agentDraftTags: [],
   agentAsked: 0,
   inboxAsked: 0,
   agentAskFocused: 0,
@@ -945,6 +955,7 @@ export const useStudio = create<StudioState>((set) => ({
     set((s) => ({
       agentSelection: items,
       agentDraft: null,
+      agentDraftTags: [],
       agentAsked: s.agentAsked + 1,
     })),
   leaveOutFilter: (key) =>
@@ -954,6 +965,7 @@ export const useStudio = create<StudioState>((set) => ({
       agentAttachments: mergeAttachments(s.agentAttachments, items),
       agentRefs: mergeRefs(s.agentRefs, more.refs ?? []),
       agentDraft: more.words ?? null,
+      agentDraftTags: more.tags ?? [],
       agentAsked: s.agentAsked + 1,
     })),
   detachRef: (key) =>

@@ -21,7 +21,7 @@ const listed = (names: readonly string[], most: number) =>
     ...(names.length > most ? [`and ${names.length - most} more`] : []),
   ].join(", ")
 
-export function AgentContextCard() {
+export function AgentContextCard({ tagged = false }: { tagged?: boolean }) {
   useNameMapView()
   const picking = useStudio((s) => s.agentPicking)
   const setPicking = useStudio((s) => s.setAgentPicking)
@@ -61,7 +61,7 @@ export function AgentContextCard() {
       title: r.title,
       takeOff: () => detachRef(r.key),
     })),
-    ...(mapView
+    ...(mapView && !tagged
       ? [
           {
             id: "view",

@@ -7,15 +7,25 @@ wins over the rules below. The service's own rules are in `agent/AGENTS.md`.
 Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a bare
 `panels/`, `map/`, `table/` or `widgets/` is under `src/screens/studio/`.
 
-- "@" or "#" at the start of a word opens a picker of pipelines and sections; a pick
-  attaches it. There is no attach button (the owner, 2026-12-26).
-- What a question is about is a white pill with an icon for its kind (redesign file,
-  `414:4590`; `components/reference-pill.tsx`), never green, which says cited. The map
-  view goes along by itself, so it has no fill. Only the cross is pressed. Past two rows
-  the rest are counted, and "+6 more" opens them in place (`components/pill-stack.tsx`).
-  A sent message keeps its pills, without the cross (`panels/agent-references.tsx`): it
-  names what was sent, never regrouped by today's pipelines; over 20 sections are one
-  count. "Whole pipeline" is said only when the pipeline itself is attached.
+- "@" or "#" at the start of a word offers what is here now (the selection, the last
+  answer's sections, what Details shows), then pipelines and sections by name or code, from
+  the network the browser holds: no request, no model (`panels/use-mentions.ts`,
+  `components/mention-menu.tsx`). A pick stays in the words as a tag, "@Harlow trunk"
+  (redesign file, `434:5812`). The box stays a plain textarea, so typing in any script,
+  pasting and screen readers work as they do everywhere; the tag's pill is drawn behind its
+  words (`components/composer.tsx`, `lib/tagged-text.ts`). An edit inside a tag makes it
+  plain words; Backspace takes it off whole. The Agent is sent the name without its mark,
+  and the thing first in `about`; where the tags stand goes beside the question, only for
+  Studio to draw them again (`data/question-tags.ts`).
+- What goes with a question is said by the card above the box and nowhere else
+  (`panels/agent-context-card.tsx`, `components/context-card.tsx`): a line each for the
+  selection, what was attached by hand, a claim handed over, the map view while nothing is
+  attached, and each filter and the table's search. Selecting changes the Selection line
+  alone. A filter's cross keeps it from the next question; the filter stays on.
+- A sent message keeps its tags in its words and its other things as white pills above it
+  (redesign file, `414:4590`; `components/reference-pill.tsx`), never green, which says
+  cited. Past two rows the rest are counted, and "+6 more" opens them in place
+  (`components/pill-stack.tsx`, `panels/agent-references.tsx`).
 - The Agent's inbox (`panels/agent-inbox.tsx`, items in `panels/agent-inbox-item.tsx`),
   switched off (`INBOX_SHOWN` in `panels/inbox-shown.ts`; tests that decide a proposal
   turn it on). When shown, above the chat: "n proposals waiting", folded until opened, then each proposal on the

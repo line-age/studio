@@ -3,7 +3,7 @@ import { Suspense, lazy, use, useEffect, useRef, useState } from "react"
 import { AgentHeader } from "@/components/agent-header"
 import { SkeletonThread } from "@/components/skeleton-thread"
 import { Attachment } from "@/components/attachment"
-import { Composer } from "@/components/composer"
+import { TaggedWords } from "@/components/tagged-words"
 import { DoneLine } from "@/components/done-line"
 import { Icon } from "@/components/icons/icon"
 import { Note } from "@/components/note"
@@ -24,11 +24,14 @@ import {
   refWords,
   type AgentRef,
   type Looking,
+  type Mentioned,
 } from "@/data/question"
 import type { ThreadItem } from "@/data/schema"
 
 import { ensureDetails, useDetailLookup } from "@/data/detail-store"
 import { dataSource } from "@/data/load-network"
+
+import { asSent, type Tag } from "@/lib/tagged-text"
 
 import { useSelectionAttachments } from "../add-to-agent"
 import { RegionsContext } from "../left-panel-context"
@@ -38,7 +41,7 @@ import { StudioWaitingRows } from "./studio-waiting-rows"
 import { AgentInbox } from "./agent-inbox"
 import { INBOX_SHOWN } from "./inbox-shown"
 import { AGENT_PLACEHOLDER } from "./agent-placeholder"
-import { AttachPicker } from "./attach-picker"
+import { ChatComposer } from "./chat-composer"
 import { AgentContextCard } from "./agent-context-card"
 import { SentReferences } from "./agent-references"
 import { SendWhenFree } from "./send-when-free"
@@ -62,7 +65,8 @@ const AgentConversation = lazy(() =>
 
 /** A message sent while the Agent answers, with what was attached to it. */
 interface Waiting {
-  words: string
+  message: string
+  tags: readonly Tag<Mentioned>[]
   attachments: ReturnType<typeof useStudio.getState>["agentAttachments"]
   refs: AgentRef[]
   /** What the screen showed, and where the map was, when Send was pressed. */
@@ -137,7 +141,12 @@ function Sent({ sent }: { sent: SentQuestion }) {
     <>
       <div className="flex flex-col items-end gap-1.5">
         <SentReferences items={sent.attachments} refs={sent.refs} />
-        <YourMessage>{sent.question.words}</YourMessage>
+        <YourMessage>
+          <TaggedWords
+            words={sent.question.words}
+            tags={sent.question.tags ?? []}
+          />
+        </YourMessage>
       </div>
       <DoneLine sentence="The Agent cannot answer yet. The question stays here; it was not sent anywhere." />
       {sent.question.about.length > 0 && (
@@ -250,6 +259,7 @@ export function AgentPanel() {
   const { network } = useStudioData()
   const asked = useStudio((s) => s.agentAsked)
   const draft = useStudio((s) => s.agentDraft)
+  const draftTags = useStudio((s) => s.agentDraftTags)
   const sent = useStudio((s) => s.sentQuestions)
   // Keep the newest question and its line in view, as the conversation on
   // store's data does.
@@ -304,8 +314,9 @@ export function AgentPanel() {
   const [waiting, setWaiting] = useState<Waiting | null>(null)
   const sendNow = (
     agent: Agent,
-    { words, attachments, refs, view }: Waiting
+    { message, tags, attachments, refs, view }: Waiting
   ) => {
+    const sent = asSent(message, tags)
     // A claim, a source or a proposal goes by its id: the sections they are on
     // are read first, if they are not yet.
     const sectionIds = [
@@ -322,7 +333,8 @@ export function AgentPanel() {
     void ensureDetails(sectionIds).then((details) => {
       const question = {
         ...buildQuestion({
-          words,
+          words: sent.words,
+          tagged: sent.tags,
           sections: attachments,
           refs,
           network,
@@ -335,12 +347,13 @@ export function AgentPanel() {
       void agent.ask(question, () => {
         // Never over words the person has typed since.
         if (messageRef.current?.value.trim()) return
-        useStudio.getState().askAgent(attachments, { refs, words })
+        useStudio
+          .getState()
+          .askAgent(attachments, { refs, words: message, tags })
       })
     })
   }
-  // The attach picker is open above the message.
-  const [picking, setPicking] = useState(false)
+  const [tagged, setTagged] = useState(false)
 
   const composer = (agent: Agent | null) => (
     <div className="flex shrink-0 flex-col gap-2 px-3 pb-3">
@@ -362,31 +375,28 @@ export function AgentPanel() {
       {held === "down" && fromStore && !agent && (
         <DoneLine sentence="The Agent is not running. Your message waits here." />
       )}
-      <AgentContextCard />
-      <Composer
+      <AgentContextCard tagged={tagged} />
+      <ChatComposer
         placeholder={AGENT_PLACEHOLDER}
-        onAttach={() => setPicking(true)}
-        picker={
-          picking && (
-            <AttachPicker
-              onClose={() => {
-                setPicking(false)
-                messageRef.current?.focus()
-              }}
-            />
-          )
+        lastAnswer={
+          agent?.turns.findLast((turn) => turn.answer)?.answer?.statements
         }
+        onTagged={setTagged}
         inputRef={messageRef}
         onStop={agent?.working ? () => void agent.stop() : undefined}
-        draft={draft === null ? undefined : { text: draft, nonce: asked }}
-        onSend={(words) => {
+        draft={
+          draft === null
+            ? undefined
+            : { text: draft, tags: draftTags, nonce: asked }
+        }
+        onSend={(message, tags) => {
           const s = useStudio.getState()
           const attachments = attachedToQuestion(s)
           const refs = s.agentRefs
           // What the screen shows, in counts and words: so "these" has a
           // meaning; and where the map is, unless its chip was taken off: so
           // "here" has one. Read on Send, also for a message that waits.
-          const map_view = mapViewNow()
+          const map_view = mapViewNow(tags.length > 0)
           const view: Looking = {
             ...lookingOf(s, network, s.filtersLeftOut),
             ...(map_view ? { map_view } : {}),
@@ -398,17 +408,19 @@ export function AgentPanel() {
                 setHeld("working")
                 return false
               }
-              setWaiting({ words, attachments, refs, view })
+              setWaiting({ message, tags, attachments, refs, view })
               s.clearAgentDraft()
               return
             }
             setHeld(null)
-            sendNow(agent, { words, attachments, refs, view })
+            sendNow(agent, { message, tags, attachments, refs, view })
             s.clearAgentDraft()
             return
           }
+          const sent = asSent(message, tags)
           const question = buildQuestion({
-            words,
+            words: sent.words,
+            tagged: sent.tags,
             sections: attachments,
             refs,
             network,
@@ -464,9 +476,11 @@ export function AgentPanel() {
             // chat being cleared.
             onClear={() => {
               if (!waiting) return
-              const { attachments, refs, words } = waiting
+              const { attachments, refs, message, tags } = waiting
               setWaiting(null)
-              useStudio.getState().askAgent(attachments, { refs, words })
+              useStudio
+                .getState()
+                .askAgent(attachments, { refs, words: message, tags })
             }}
           />
         </Suspense>

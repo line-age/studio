@@ -118,31 +118,24 @@ describe("asking the Agent", () => {
     ).toEqual(byRightClick)
   })
 
-  it("picks a section to attach with # or @", async () => {
+  it("names a section in the words with # or @", async () => {
     const user = await open()
-    await user.click(message())
-    await user.keyboard("#")
-    // "#" opened the picker and did not go into the message.
-    expect(screen.getByLabelText("Message to the Agent")).toHaveValue("")
-    const find = within(agent()).getByRole("combobox", {
-      name: "Find a section or pipeline to attach",
-    })
-    await user.type(find, "Birch")
+    await user.type(message(), "#birch t")
     await user.click(
       await screen.findByRole("option", { name: /Birch to Cedar/ })
     )
-    expect(useStudio.getState().agentAttachments).toEqual([
-      { pipelineId: "p-1", sectionIds: ["s-2"] },
-    ])
-    expect(within(agent()).queryByRole("combobox")).toBeNull()
+    expect(message()).toHaveValue("@Birch to Cedar ")
+    expect(message()).toHaveFocus()
 
     // Inside a word "#" is just a character.
     await user.type(message(), "pipe#")
-    expect(message()).toHaveValue("pipe#")
+    expect(message()).toHaveValue("@Birch to Cedar pipe#")
+    expect(screen.queryByRole("listbox")).toBeNull()
 
-    // "@" at the start of a word opens the picker too (Figma Composer).
-    await user.type(message(), " @")
-    expect(within(agent()).getByRole("combobox")).toBeInTheDocument()
+    await user.keyboard("{Enter}")
+    const [{ question }] = useStudio.getState().sentQuestions
+    expect(question.about).toEqual([{ kind: "section", id: "s-2" }])
+    expect(question.words).toBe("Birch to Cedar pipe#")
   })
 
   it("offers the Agent for a selection made with a table group's box", async () => {

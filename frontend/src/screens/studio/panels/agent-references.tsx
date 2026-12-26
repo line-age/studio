@@ -5,12 +5,7 @@ import { PillStack } from "@/components/pill-stack"
 import { ReferencePill } from "@/components/reference-pill"
 import { pipelineLabel, plural, sectionLabel } from "@/data/derive"
 import { useDetailLookup } from "@/data/detail-store"
-import {
-  refKey,
-  refParts,
-  type AgentRef,
-  type QuestionItem,
-} from "@/data/question"
+import { refKey, refParts, type AgentRef, type Question } from "@/data/question"
 import { askedAbout, wholePipeline, type Reference } from "@/data/reference"
 
 import { useStudioData } from "../studio-data"
@@ -115,12 +110,17 @@ export function SentReferences({
   return <Sent references={[...attached, ...handed]} />
 }
 
-export function AskedReferences({ about }: { about: readonly QuestionItem[] }) {
+export function AskedReferences({ question }: { question: Question }) {
+  const { about, tags } = question
   const { network } = useStudioData()
   const words = useWords()
-  const references = useMemo(
-    () => askedAbout(about, network, words),
-    [about, network, words]
-  )
+  const references = useMemo(() => {
+    const inWords = new Set(tags?.flatMap((tag) => tag.ids))
+    return askedAbout(
+      about.filter((item) => item.id === null || !inWords.has(item.id)),
+      network,
+      words
+    )
+  }, [about, tags, network, words])
   return <Sent references={references} />
 }
