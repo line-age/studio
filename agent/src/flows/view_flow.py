@@ -389,11 +389,58 @@ def _read_view(said: str) -> Intent | None:
     return None
 
 
+_OPENING = re.compile(rf"^{_POLITE}", re.IGNORECASE)
+_VERBS = (
+    r"colou?r|paint|group|zoom|go|take|move|filter|show|hide|unhide|select|highlight|open|"
+    r"clear|list|remove|drop|turn|make|choose|reset|accept|reject|approve"
+)
+_SHORT_FORMS = "".join(
+    rf"(?<!\b{form})"
+    for form in ("Co", "Inc", "Ltd", "Corp", "Bros", "Mt", "St", "Ft", "Jr", "Sr", "No")
+)
+# A verb after "and" is not a capital: "the Bear and Clear Creek line" is one name.
+_ALSO = r"(?:(?:and|then|also|please)\s+)*"
+_NEXT = (
+    rf"(?:[,;&]|\band\b|\bthen\b)\s*{_ALSO}(?=(?:{_VERBS})\s+\S)"
+    rf"|{_SHORT_FORMS}\.\s+(?=(?i:{_VERBS})\s+\S)"
+)
+_AND_ANOTHER = re.compile(rf"\s*(?:{_NEXT})")
+# After a comma it may be one, unless a value is being given: "the owner to Smith, Turn & Sons".
+_AND_ANOTHER_CAPITAL = re.compile(rf"\s*(?:{_NEXT}|[,;]\s*{_ALSO}(?=(?i:{_VERBS})\s+\S))")
+_GIVES_A_VALUE = re.compile(r"^(?:set|rename|make|call|name|add|move|put)\b", re.IGNORECASE)
+
+
+_QUESTION = (
+    r"(?:who|whose|what|which|when|where|why|how|whos|whats|wheres|hows|is|are|was|were|does|do|"
+    r"did|has|have|any|explain|describe|compare|(?:tell|give)\s+me|"
+    r"(?:can|could)\s+you\s+(?:tell|say)|i(?:\s+want|\s+would\s+like|['’]d\s+like)\s+to\s+know)\b"
+)
+_ASKS = re.compile(rf"^{_QUESTION}", re.IGNORECASE)
+# A question after the change: "zoom to Ohio. Who owns this?" is not a place.
+_AND_ASKS = re.compile(
+    rf"(?:[.,;:!?&(\n]\s*|\s[-–—]\s+|\b(?:and|then)\s+){_ALSO}{_QUESTION}", re.IGNORECASE
+)
+
+
+def several(words: str) -> list[str]:
+    """Each thing the person told the Agent to do, when one message tells several; else []."""
+    said = _GREETING.sub("", " ".join(words.split()), count=1)
+    said = _OPENING.sub("", said, count=1)
+    another = _AND_ANOTHER if _GIVES_A_VALUE.match(said) else _AND_ANOTHER_CAPITAL
+    parts = another.split(said)
+    return parts if len(parts) > 1 else []
+
+
 def read_intent(words: str) -> Intent | None:
     """What the person told the Agent to do to the view, or None: a question, or
-    anything code cannot place. Only the words that open the message count, so "how do
-    I select several sections?" stays a question."""
+    anything code cannot place, or several changes in one message (the model's). Only the
+    words that open the message count, so "how do I select several sections?" stays a
+    question."""
+    if several(words):
+        return None
     said = _GREETING.sub("", " ".join(words.split()), count=1)
+    if _AND_ASKS.search(words.strip()) and not _ASKS.match(said):
+        return None
     look = _read_look(said)
     if look is not None:
         return look
@@ -535,6 +582,8 @@ def note_for(question: Question) -> str:
             f'\n\nOn the screen, {view.selected} sections are selected{by}. "These" and '
             '"of these" mean them. You cannot read them; Studio holds them.'
         )
+    if view.filters:
+        out += f"\n\nFilters already on: {'; '.join(view.filters)}. A new one adds to them."
     if view.map_view:
         out += (
             f'\n\nThe map shows {_where(view.map_view)}. "Here" and "on the map" mean '
@@ -553,23 +602,24 @@ _TOLD: dict[str, Kind] = {
 }
 
 
-def told_by(artifacts: list[Json]) -> tuple[Intent, Json] | None:
-    """What the person told the screen to do, as the model read it from their words
-    (find_sections' `then`), with that call's artifact: the last told call, as
-    told_ends_the_loop reads it, even when a question's call ran beside it. None when
-    no call was told."""
-    for made in reversed(artifacts):
-        then, found = made.get("then"), made.get("found")
-        kind = _TOLD.get(then) if isinstance(then, str) else None
-        if kind is not None and found:
-            return Intent(kind), made
-    return None
+def told_by(artifact: Json) -> Intent | None:
+    """What the person told the screen to do with the set this call found, as the model read
+    it from their words (find_sections' `then`). None for a question's call."""
+    then = artifact.get("then")
+    kind = _TOLD.get(then) if isinstance(then, str) else None
+    return Intent(kind) if kind is not None and artifact.get("found") else None
 
 
-def filters_set(artifacts: list[Json]) -> Statement | None:
+def screen_told(artifact: Json) -> Intent | None:
+    """The change a screen tool named (set_style, set_table, move_map)."""
+    made = artifact.get("screen")
+    return Intent(**made) if made else None
+
+
+def filters_set(artifact: Json) -> Statement | None:
     """The filters set_filters named, as the change Studio makes: told to, with no
     found set (`found` false); None when it was not called, or refused."""
-    made = next((a["set_filters"] for a in reversed(artifacts) if a.get("set_filters")), None)
+    made = artifact.get("set_filters")
     if made is None:
         return None
     view = ViewChange(

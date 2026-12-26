@@ -19,6 +19,7 @@ def _view() -> str:
             t.name,
             t.description,
             json.dumps(_schema(t.tool_call_schema)["properties"], sort_keys=True),
+            t.extras,
         )
         for t in TOOLS
     ]
@@ -29,4 +30,4 @@ def test_the_model_sees_the_same_prompt_and_tools():
     assert hashlib.sha256(_view().encode()).hexdigest() == FROZEN
 
 
-FROZEN = "436398931cad1a62f4962eaafb4dcfd0b1d3bf89a7330de02d173cd927c0eeda"
+FROZEN = "987cb56d5bf5cc1e99de3db859862d11af4d94edc9afaee64a3ee9f11c5956dc"

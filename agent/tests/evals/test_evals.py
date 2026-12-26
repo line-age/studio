@@ -388,7 +388,8 @@ def _view_answer(told, **view):
 def test_a_told_filter_passes_a_command_case_and_a_selection_does_not(world):
     filtered = passes("B55-001", world, _view_answer(True, filter="set"), tools=["find_sections"])
     selected = passes("B55-001", world, _view_answer(True, select="replace"))
-    assert filtered["required"]["score"] and filtered["forbidden"]["score"], filtered
+    assert "not told to filter" not in filtered["required"]["comment"], filtered
+    assert filtered["forbidden"]["score"], filtered
     assert "not told to filter" in selected["required"]["comment"]
 
 

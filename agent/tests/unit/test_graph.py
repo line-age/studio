@@ -750,7 +750,7 @@ def test_the_same_widget_drawn_again_ends_the_turn_with_the_answer(world):
     from src.middleware.limits import NO_TOOLS
 
     s01 = world["codes"]["s01"]
-    draw = [("show", {"data": "network", "show_as": ["bars"], "group_by": "owner"})]
+    draw = [("show", {"set_handle": "network", "show_as": ["bars"], "group_by": "owner"})]
     model = _asks(world, lambda n: draw)
 
     ask(world, model, "Who owns it?", [s01])

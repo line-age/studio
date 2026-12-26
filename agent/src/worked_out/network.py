@@ -587,15 +587,39 @@ class Pipeline:
             for c in objects_in(self.feature, "claims")
         )
 
+    def owners(self) -> list[str]:
+        """Who owns it now, as its row shows it."""
+        claims = [
+            stated
+            for c in objects_in(self.feature, "claims")
+            if c["attribute_key"] == "owner" and c["status"] == "accepted"
+            if (stated := facts.stated("owner", c)) is not None
+        ]
+        return [s.value for s in facts.holding("owner", claims)]
 
-PIPELINE_LACKABLE = ("name", "owner", "operator")
+
+def owners_named(pipelines: list[Pipeline], name: str) -> tuple[str, list[str]]:
+    """The owner as the lines hold the name, whatever its capitals; and, when no line has it,
+    the owners whose name contains it."""
+    asked = name.strip()
+    held = sorted({owner for p in pipelines for owner in p.owners()})
+    exact = next((o for o in held if o.casefold() == asked.casefold()), None)
+    if exact is not None:
+        return exact, []
+    return asked, [o for o in held if asked.casefold() in o.casefold()]
 
 
 def pipelines_matching(
-    pipelines: list[Pipeline], lacking: str | None, proposed_only: bool | None
+    pipelines: list[Pipeline],
+    lacking: str | None,
+    proposed_only: bool | None,
+    owner: str | None = None,
 ) -> list[Pipeline]:
-    """The pipelines a rule finds: lacking a fact, only proposed, or every one."""
+    """The pipelines a rule finds: owned by one company, lacking a fact, only proposed, or
+    every one."""
     found = pipelines
+    if owner:
+        found = [p for p in found if owner in p.owners()]
     if lacking:
         found = [p for p in found if p.lacks(lacking)]
     if proposed_only is not None:
@@ -603,9 +627,13 @@ def pipelines_matching(
     return found
 
 
-def pipeline_rule_words(lacking: str | None, proposed_only: bool | None) -> list[str]:
+def pipeline_rule_words(
+    lacking: str | None, proposed_only: bool | None, owner: str | None = None
+) -> list[str]:
     """The rule a pipeline was found by, in words; none for every pipeline."""
     words: list[str] = []
+    if owner:
+        words.append(f"owned by {owner}")
     if lacking:
         words.append(f"with no known {lacking}")
     if proposed_only is not None:
@@ -623,12 +651,13 @@ def pipelines_fact(
     proposed_only: bool | None,
     cut: bool,
     handle: Callable[[], str],
+    owner: str | None = None,
 ) -> WorkedOut:
     """Pipelines that match a rule, counted and named; with no rule, how many there are.
     Only pipelines some section is linked to, or proposed for, can be found."""
     total = len(pipelines)
-    found = pipelines_matching(pipelines, lacking, proposed_only)
-    words = pipeline_rule_words(lacking, proposed_only)
+    found = pipelines_matching(pipelines, lacking, proposed_only, owner)
+    words = pipeline_rule_words(lacking, proposed_only, owner)
     if not words:
         only = sum(1 for p in pipelines if p.confirmed == 0)
         text = f"The network has {total} pipelines, {only} of them only proposed."

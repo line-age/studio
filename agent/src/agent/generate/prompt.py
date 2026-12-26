@@ -7,6 +7,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from src.agent.question import question_of
 from src.answer.render import ASKED_LIST, earlier_handle
 from src.answer.schemas import Question
+from src.clients.network_words import line_sentence
 from src.clients.value_rules import facts_line
 from src.config import HISTORY_ANSWER_CHARS, HISTORY_QUESTION_CHARS, HISTORY_TURNS
 from src.json_types import Json
@@ -41,7 +42,7 @@ def asked(question: Question, steering: Json | None, carried: bool) -> str:
         )
     else:
         lines.append("Nothing is attached.")
-    lines += ["", facts_line(question.network)]
+    lines += ["", line_sentence(question.network), facts_line(question.network)]
     return "\n".join(lines)
 
 

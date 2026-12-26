@@ -1,45 +1,76 @@
-"""The tool descriptions the model reads, and the recordings' keys built on them, are the
-same on every Python: 3.12 keeps a docstring's indentation, 3.13 and later strip it."""
+"""What the model reads of each tool, held to the standard every tool is written to
+(AGENTS.md, "How a tool is described")."""
 
-from dataclasses import dataclass
+import json
+import re
 
-from src.tools import TOOLS, _as_the_model_saw_them
+import pytest
 
+from evals.replay import _schema
+from evals.world import FakeStore, load_world
+from src.clients.network_words import studio_key
+from src.clients.screen_commands import FILTERS
+from src.prompts.system import SYSTEM
+from src.tools import TOOLS
+from src.tools.filters import FilterArg
+from tests.support import bound_tools
 
-@dataclass
-class _Tool:
-    description: str
-
-
-def _described(doc: str) -> str:
-    return _as_the_model_saw_them([_Tool(description=doc)])[0].description
-
-
-def test_a_description_reads_the_same_whether_its_docstring_kept_its_indentation_or_not():
-    kept = "Read a feature by its id:\n    every claim.\n\n    And\n      a nested line."
-    stripped = "Read a feature by its id:\nevery claim.\n\nAnd\n  a nested line."
-    assert _described(kept) == _described(stripped)
-    assert _described(stripped) == (
-        "Read a feature by its id:\n        every claim.\n\n        And\n          a nested line."
-    )
+NEAR_TOOLS = {t.name for t in TOOLS}
+ONE_NETWORKS = re.compile(
+    r"\b(pipelines?|pipes?|diameters?|voltages?|roads?|mains?)\b", re.IGNORECASE
+)
+WRITING = re.compile(r"in your own words|your refs|\bsay\b", re.IGNORECASE)
 
 
-def test_every_tool_description_is_indented_eight_spaces_after_its_first_line():
-    for t in TOOLS:
-        rest = [line for line in t.description.split("\n")[1:] if line]
-        assert rest, t.name
-        assert min(len(line) - len(line.lstrip()) for line in rest) == 8, t.name
+def read_by_the_model(tool) -> str:
+    return tool.description + json.dumps(_schema(tool.tool_call_schema))
 
 
-def test_find_sections_still_names_every_rule_it_takes_after_it_was_shortened():
-    # Plan 2026-12-14-002, 4b: the description was cut by half; what it must keep.
-    from src.tools.network import find_sections
+@pytest.mark.parametrize("tool", TOOLS, ids=lambda t: t.name)
+class TestEveryTool:
+    def test_says_when_to_use_it_and_names_the_near_tool_to_use_instead(self, tool):
+        assert "Use when:" in tool.description
+        assert "Not for:" in tool.description
+        instead = tool.description.split("Not for:")[1]
+        assert any(name in instead for name in NEAR_TOOLS - {tool.name})
 
-    described = find_sections.description
-    from evals.replay import _schema
+    def test_describes_every_argument(self, tool):
+        schema = _schema(tool.tool_call_schema)
+        nested = [d for d in schema.get("$defs", {}).values() if "properties" in d]
+        for held in (schema, *nested):
+            for name, argument in held["properties"].items():
+                assert argument.get("description"), name
 
-    for arg in _schema(find_sections.tool_call_schema)["properties"]:
-        assert f"`{arg}`" in described, arg
-    for word in (*("is_not", "contains", "at_least", "at_most", "between"), "unknown"):
-        assert word in described, word
-    assert "the whole answer: call it" in " ".join(described.split())
+    def test_names_no_one_networks_word(self, tool):
+        assert not ONE_NETWORKS.findall(read_by_the_model(tool))
+
+    def test_leaves_how_to_answer_to_the_instructions(self, tool):
+        assert not WRITING.findall(tool.description)
+
+
+@pytest.mark.parametrize(
+    ("name", "example"),
+    [(t.name, e) for t in TOOLS for e in (t.extras or {}).get("input_examples", [])],
+)
+def test_every_example_is_a_call_the_tool_takes(name, example):
+    tools = {t.name: t for t in bound_tools(FakeStore(load_world("small")).client(), network="gas")}
+    if example.get("set_handle") == "D1":
+        tools["find_sections"].func()
+    call = {"name": name, "args": example, "id": "c1", "type": "tool_call"}
+    message = tools[name].invoke(call)
+    assert message.status == "success" and message.artifact
+
+
+def test_tools_with_dependent_arguments_come_with_examples():
+    shown = {t.name for t in TOOLS if (t.extras or {}).get("input_examples")}
+    assert shown == {"find_sections", "set_filters", "show", "set_style", "set_table", "move_map"}
+
+
+def test_every_filter_of_studios_catalogue_can_be_named():
+    names = _schema(FilterArg)["properties"]["filter"]["enum"]
+    assert {studio_key(n) for n in names} == set(FILTERS)
+
+
+def test_the_instructions_name_no_one_networks_word_beside_the_answers_own_topics():
+    topics = re.compile(r"make_pipeline|pipeline_facts|topic pipeline")
+    assert not ONE_NETWORKS.findall(topics.sub("", SYSTEM))

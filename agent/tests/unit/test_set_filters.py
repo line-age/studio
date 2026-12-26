@@ -7,8 +7,8 @@ import pytest
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.schemas import Answer
+from src.clients.network_words import studio_key
 from src.clients.screen_commands import FILTERS
-from src.tools import BY_NAME
 from src.tools.filters import FilterArg
 from tests.support import bound_tools, recording, studio_message
 
@@ -80,7 +80,7 @@ def test_named_filters_are_the_whole_answer_with_one_model_call_and_no_store_rea
     [
         ({"filter": "first_shown", "low": 1926, "high": 1926}, "first shown on the 1926 map"),
         ({"filter": "first_shown", "low": 1930}, "first shown on a map of 1930 or later"),
-        ({"filter": "pipeline", "value": "none"}, "in no pipeline"),
+        ({"filter": "line", "value": "none"}, "in no pipeline"),
         ({"filter": "lacking", "value": "owner"}, "with no known owner"),
         ({"filter": "proposal_waiting"}, "with a claim waiting for review"),
         ({"filter": "proposed_end"}, "with an end proposed, not decided yet"),
@@ -92,18 +92,17 @@ def test_each_filter_of_the_catalogue_goes_as_find_sections_would_send_it(world,
 
     made = artifact["set_filters"]
     assert made["settings"][0]["words"] == words
-    assert made["settings"][0]["setting"].filter == setting["filter"]
+    assert made["settings"][0]["setting"].filter == studio_key(setting["filter"])
     assert said.startswith("Studio sets its filters: ") and store.requests == []
 
 
 @pytest.mark.parametrize(
     ("setting", "why"),
     [
-        ({"filter": "voltage", "value": "230 kV"}, "'voltage' is not one of the filters"),
         ({"filter": "state", "value": "Atlantis"}, "There is no US state called Atlantis"),
         ({"filter": "size", "value": "wide"}, "Diameter wide: Give a number and a unit"),
         ({"filter": "size", "value": "20 kV"}, "Diameter 20 kV: Give the unit: in or mm."),
-        ({"filter": "pipeline", "value": "Sample trunk"}, 'pipeline takes "none"'),
+        ({"filter": "line", "value": "Sample trunk"}, 'line takes "none"'),
         ({"filter": "lacking", "value": "colour"}, "lacking is one of name, owner"),
         ({"filter": "company", "value": " "}, "company takes an owner's whole name"),
         ({"filter": "length"}, "length needs km"),
@@ -143,13 +142,7 @@ def test_a_refused_filter_goes_back_to_the_model_and_nothing_moves(world):
     answer, _, _ = ask(world, model, "only the 230 kV lines")
 
     assert all(s.view is None for s in answer.statements)
-    assert len(model.sent) == 2 and "not one of the filters" in model.sent[1]
-
-
-def test_every_filter_of_the_catalogue_is_in_the_description():
-    described = BY_NAME["set_filters"].description
-    for key in FILTERS:
-        assert f"`{key}`" in described, key
+    assert len(model.sent) == 2 and "Input should be 'state'" in model.sent[1]
 
 
 def test_the_section_list_is_read_once_per_question_however_often_the_model_looks(world):
@@ -165,3 +158,14 @@ def test_the_section_list_is_read_once_per_question_however_often_the_model_look
 
     listed = [r for r in store.requests if r.split("?")[0].endswith("/sections")]
     assert len(listed) == 1, store.requests
+
+
+def test_no_filters_named_clears_them_in_one_call_with_nothing_read(world):
+    model = recording([("set_filters", {"settings": []})], {"statements": []})
+
+    answer, _, store = ask(world, model, "I'd like every section back on the screen")
+
+    [statement] = answer.statements
+    assert (statement.view.told, statement.view.filter) == (True, "clear")
+    assert statement.text == "Told Studio to clear the filters."
+    assert len(model.sent) == 1 and store.requests == []

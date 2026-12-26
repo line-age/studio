@@ -1,32 +1,10 @@
-"""Reading store about one section as a whole (Figma `122:140`, "Read store"): code, never
-the model, reads from the words whether the person asks what store holds about a section
-("what do we know about it?", "tell me about this section"). Then the answer comes with the
-section's card, built by code from what was read; a question about one fact ("who owns
-it?") is answered in words alone. Reading is free and changes nothing."""
+"""Reading store about who changed a fact: code, never the model, reads from the words whether
+the person asks who set it or its history. Then the answer comes with the fact's timeline,
+built by code from what was read. Reading is free and changes nothing."""
 
 import re
 
 from src.clients.value_rules import fact_words, words_pattern
-
-# Words that ask about a thing as a whole, not one fact of it.
-_WHOLE = re.compile(
-    r"\b("
-    r"what (do|does) (we|you|store|lineage) (know|have|hold|say)"
-    r"|what is (known|there|held)"
-    r"|tell me (about|everything|more)"
-    r"|everything (about|on|we know|store)"
-    r"|(give me |show me )?(an? )?(summary|overview|rundown)"
-    r"|summari[sz]e"
-    r"|describe"
-    r")\b",
-    re.IGNORECASE,
-)
-
-
-def asks_whole(words: str) -> bool:
-    """The person asks what store holds about a thing as a whole."""
-    return bool(_WHOLE.search(words))
-
 
 # Words that ask who changed a fact, or its history (Figma `128:429`, "Data activity").
 _CHANGED = re.compile(

@@ -2,10 +2,11 @@
 table lists while "Waiting for review" is on, for the Agent to say."""
 
 import json
-from typing import Any
+from typing import Annotated, Any
 
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
+from pydantic import Field
 
 from src.answer.render import feature_name
 from src.clients.store_client import objects_in
@@ -77,18 +78,27 @@ def rows_of(features: list[Json], handles: Handles) -> list[Json]:
 
 @tool(response_format="content_and_artifact")
 def waiting_claims(
-    runtime: ToolRuntime[QuestionContext, Any], data: str | None = None
+    runtime: ToolRuntime[QuestionContext, Any],
+    set_handle: Annotated[
+        str | None,
+        Field(
+            description='The set to look in, by the D handle a tool gave as `data`, e.g. "D1". Leave out for the whole network.'
+        ),
+    ] = None,
 ) -> tuple[str, Json]:
-    """The claims waiting for review, one row each, oldest first: the section, the fact,
-    what holds now, the value proposed, its source and who found it, with the claim's
-    handle (C1) for your refs. Of the sections of `data` (a D handle another tool gave),
-    or of the whole network without it. A person decides each, with Accept or Reject on
-    the claim in Details; you never do. Say how many wait and name the first few."""
+    """The claims waiting for review, one row each, oldest first: the section, the fact, what
+    holds now, the value proposed, its source, who found it, and the claim's handle (C1).
+    Use when: the person asks what waits for review or what is proposed, claim by claim.
+    Not for: how many sections have a proposal (find_sections with `proposal_waiting`);
+    accepting or rejecting one, which only a person does, in Details."""
     question = runtime.context
-    if data is not None:
-        kept = question.data.get(data)
+    if set_handle is not None and set_handle.strip().lower() != "network":
+        kept = question.data.get(set_handle.strip().upper())
         if kept is None or kept.kind != "sections":
-            return f"{data} is not a set of sections a tool gave in this question.", {}
+            return (
+                f"{set_handle} is not a set of sections a tool gave: leave it out for the network.",
+                {},
+            )
         ids = kept.ids
     else:
         listing = question.sections(question.network, True)

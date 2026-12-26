@@ -38,7 +38,7 @@ def test_a_found_set_is_kept_whole_under_the_handle_the_model_reads(world):
 def test_the_pipelines_a_rule_finds_are_kept_with_their_features(world):
     context, t = tools(world)
 
-    said, _ = t["find_pipelines"].func()
+    said, _ = t["find_lines"].func()
 
     kept = context.data[json.loads(said)["data"]]
     assert kept.kind == "pipelines" and kept.about == "pipelines in the network"
@@ -51,7 +51,7 @@ def test_a_pipeline_read_alone_and_its_sections_are_two_sets(world):
     l01 = world["codes"]["l01"]
 
     one, _ = t["read_feature"].func(l01)
-    members, artifact = t["pipeline_sections"].func(l01)
+    members, artifact = t["line_sections"].func(l01)
 
     pipeline = context.data[json.loads(one)["data"]]
     sections = context.data[json.loads(members)["data"]]

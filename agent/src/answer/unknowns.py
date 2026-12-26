@@ -39,6 +39,7 @@ _LIMITED = re.compile(
     r"today\b(?!['’]s)|(?:in|by|from|for) (?:\w+ ){0,3}?\d{4}",
 )
 _DENIED = re.compile(r"\bnot (?:true|the case|so) that ")
+_BULLET = re.compile(r"^[-*] ")
 _LABEL = re.compile(r"[a-z ]+: ")
 _UNKNOWN_LINE = re.compile(r"\s*(?:not known|unknown): (.*)")
 _JOINED = re.compile(r",? (?:and|or|nor) |, ")
@@ -93,6 +94,11 @@ class _Grammar:
             rf"(?: (?:is |are |was |were )?(?:{_FOUND}|on record))?{_OBJECT}{ends}"
         )
 
+        self.listed_none = re.compile(
+            rf"^(?P<list>{self.item}{more}){_OBJECT}: (?:none|nothing|not given|{_NO_SOURCE})"
+            rf"(?: {_FOUND}| {_GIVES}(?: (?:it|one|this))?)?\s*$"
+        )
+
     def facts(self, listed: str) -> set[str]:
         return {self.words[word] for word in self.fact.findall(listed)} | {
             key for key, who in _WHO.items() if re.search(who, listed)
@@ -102,6 +108,11 @@ class _Grammar:
         line = _UNKNOWN_LINE.fullmatch(sentence)
         if line:
             yield from self._listed(line.group(1))
+        none = self.listed_none.match(sentence)
+        if none:
+            listed = none.group("list")
+            about = none.group("about") or _about_in(listed)
+            yield _Claim(self.facts(listed), about, "source" in sentence)
         for pattern in (self.nothing_gives, self.not_known, self.is_not_known, self.has_none):
             for match in pattern.finditer(sentence):
                 before = sentence[: match.start()]
@@ -169,7 +180,7 @@ def held_but_said_unknown(text: str, read: Read) -> list[str]:
     grammar = _Grammar(read.network)
     found: list[str] = []
     for sentence in _SENTENCE_ENDS.split(text.lower()):
-        sentence = sentence.strip()
+        sentence = _BULLET.sub("", sentence.strip())
         if _LIMITED.match(sentence):
             continue
         for claim in grammar.claims(sentence):

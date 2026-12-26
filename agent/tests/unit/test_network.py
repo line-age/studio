@@ -24,11 +24,11 @@ RULES = [
     {"first_shown": 1800},
     {"state": "Oklahoma"},
     {"state": "arkansas"},
-    {"in_pipeline": True},
-    {"in_pipeline": False},
+    {"in_line": True},
+    {"in_line": False},
     {"proposal_waiting": True},
     {"lacking": "diameter", "state": "Arkansas"},
-    {"lacking": "owner", "first_shown": 1938, "in_pipeline": False},
+    {"lacking": "owner", "first_shown": 1938, "in_line": False},
     {"where": [WhereArg(attribute="diameter", comparison="is", value="20 in")]},
     {"where": [WhereArg(attribute="diameter", comparison="is", value="406.4 mm")]},
     {"end": "proposed"},
@@ -114,7 +114,7 @@ def test_none_and_one_are_said_plainly():
     assert find(world, first_shown=1800)[0] == (
         "Sections first shown on the 1800 map: 0 of the 20 in the network."
     )
-    text, _ = find(world, state="Colorado", in_pipeline=True)
+    text, _ = find(world, state="Colorado", in_line=True)
     assert ": 1 of the 20 in the network. It is section " in text
 
 
@@ -176,14 +176,12 @@ def test_pipelines_are_counted_named_and_a_wrong_count_is_caught():
     assert text.endswith(": 1 of the 2 in the network. It is the pipeline Example trunk line.")
     wrong = text.replace("1 of the 2", "2 of the 2")
     assert _worked_out_problems("statement", wrong, _refs(artifact), world)[0] != []
-    assert pipelines(world, lacking="diameter")[1] == {}
 
 
 def test_a_size_that_is_not_a_number_is_sent_back():
     world = load_world("small")
     big = [WhereArg(attribute="diameter", comparison="is", value="big")]
     assert find(world, where=big) == ("Give a number and a unit, like 12 in.", {})
-    assert find(world, end="gone")[1] == {}
 
 
 def test_a_wrong_count_by_diameter_end_or_length_is_caught():

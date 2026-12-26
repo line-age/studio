@@ -34,6 +34,11 @@ Behaviours are added one at a time, each with its eval first.
 - **Code writes what it works out.** A one-claim fact, a worked-out fact and a lead are
   code's sentences; the model only picks them by handle (C1, W1, L1). A worked-out fact or
   a lead is never shown as a claim: its kind says what it is, and Studio marks it.
+- **An answer is short, and a list when it holds several facts.** One fact, one sentence; two
+  or more, a line each with the fact's name first ("- Owner: ..."), the unknowns together;
+  one sentence beside a card or a drawing. The checks read those lines like any sentence,
+  and `evals/style.py` counts how an answer reads. "Lines", where the network calls them
+  something else, is asked back: sections, or whole ones?
 - **Code draws the widgets.** A drawing the model designs (`show`: a set's D handle or
   the whole network, as bars, donut, area, table, facts or timeline;
   `worked_out/widget_design.py`) or a list of sections lacking a fact (`find_sections`
@@ -49,9 +54,9 @@ Behaviours are added one at a time, each with its eval first.
   count by the latest, as the row shows it. The sections behind each group go with it
   (`sets`), so Studio selects them on a click.
   Reading store (Figma `122:140`): a section's card (`worked_out/section_card.py`, built
-  by `read_context`) is drawn only when code reads the words as asking about the section
-  as a whole (`flows/read_flow.py`: "what do we know about", "tell me about"), at most
-  three, before the other widgets. Each fact as its row shows it now, with how many
+  by `read_context`) is drawn only when the model says the person asks about the section
+  as a whole (the draft's `card`), at most three, before the other widgets; the answer is
+  then one sentence. Each fact as its row shows it now, with how many
   sources stand behind it; First and Last seen from the maps; Built from the status, as
   Studio's Build date row reads it (`facts.build_date`); Length worked out and marked so;
   a count of Cited, Proposed and Unknown. Show on map, and "Search for" the first Unknown
@@ -151,6 +156,15 @@ Behaviours are added one at a time, each with its eval first.
   pipeline, the Filters panel) go to Studio with the attached thing's id or the
   person's own words for it, which Studio finds by code or name. No model and no
   store for any of them, so the prompt is not changed by this.
+  Told in words code does not read, the model names the same changes with `set_style`,
+  `set_table` or `move_map` (`tools/screen.py`): one call ends the loop, and
+  `generate/screen.py` makes the reply, the same as for words code reads. Several changes
+  in one message are the model's to read: each is a call, all are made, in order, and
+  one refused goes back to it before the loop ends. One still not made is said
+  (`not_all_made`). A change and a question in one message: the call says `also_asked`, the
+  loop goes on, and the reply is the change, then the checked answer (`with_changes`).
+  Code reads such a message as neither. A change to the data among them gets the
+  fixed line `change_alone`, never a card.
 - **Finding by any attribute** (`find_sections`'s `where`; plan `2026-12-06-004`,
   phase 4). A rule names an attribute of the rules file that a section of the network
   can hold (`network.attributes_for`: words, a list of words or a quantity; never
@@ -310,14 +324,14 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `src/agent/record_flags.py` | The node a turn ends with records its flags: the wrapper every such node has in `graph.py` |
 | `src/agent/flags.py`, `flags_report.py` | What code noticed and could not handle, kept per turn; the count of them (see "Flags") |
 | `src/agent/nodes/` | One module per part of the graph: `start_turn` (take the question in, route a button), `guardrails` (a typed message nothing can be read for gets its fixed line), `generate_reply` (a typed question, by the steps in `src/agent/generate/`), `cite` (the search card, then `start_cite_search`, `follow_cite_search`, `report_cite_search`), `actions` (`propose`, `search`, `outcome`, `fresh_start`, `way`) |
-| `src/agent/generate/` | The steps of `generate_reply`, in order: `commands` (what code answers from the words alone, no model) with `change` (a change asked in words is code's card); `prepare` (reads what is attached, puts the model's messages together) with `prompt` (their words); `ask_model` (the loop, one more try when the model was busy, its failure lines); `check` (the draft against what was read); `build` (the reply a person sees) with `drawn` (its widgets). `turn` is what they share for one question |
+| `src/agent/generate/` | The steps of `generate_reply`, in order: `commands` (what code answers from the words alone, no model) with `change` (a change asked in words is code's card) and `screen` (a change to the screen as its reply); `prepare` (reads what is attached, puts the model's messages together) with `prompt` (their words); `ask_model` (the loop, one more try when the model was busy, its failure lines); `check` (the draft against what was read); `build` (the reply a person sees) with `drawn` (its widgets). `turn` is what they share for one question |
 | `src/middleware/` | What wraps the loop: the call limits and prompt caching |
-| `src/tools/` | The model's tools, each defined once: `read_feature` (`features.py`); `read_context`, `find_nearby` (`context.py`); `sections_together`, `pipeline_sections` (`together.py`); `find_sections`, `find_pipelines` (`network.py`); `waiting_claims` (`waiting.py`: the claims waiting for review one by one, of a D set or the whole network; a person decides each in Details); `set_filters` (`filters.py`: Studio's filters named straight from the catalogue, checked per network, no store read); `show` (`show.py`: any set a tool kept this question, its D handle, or the whole network, drawn as the model designs and code fills). `TOOLS` lists them in the order the model sees them. A tool reads its question's `QuestionContext` (`question.py`: store, handles, what was read) through `ToolRuntime`; `run_tool` runs one outside the loop. Claims are shown by handle (C1, `handles.py`); `views.py` is what the model is shown of a feature and its claims |
+| `src/tools/` | The model's tools, each defined once: `read_feature` (`features.py`); `read_context`, `find_nearby` (`context.py`); `sections_together`, `line_sections` (`together.py`); `find_sections`, `find_lines` (`network.py`); `waiting_claims` (`waiting.py`: the claims waiting for review one by one, of a D set or the whole network; a person decides each in Details); `set_filters` (`filters.py`: Studio's filters named straight from the catalogue, checked per network, no store read); `set_style`, `set_table`, `move_map` (`screen.py`: the map's colours, the table, where the map is; no store read, the call is the whole answer); `show` (`show.py`: any set a tool kept this question, its D handle, or the whole network, drawn as the model designs and code fills). `TOOLS` lists them in the order the model sees them. A tool reads its question's `QuestionContext` (`question.py`: store, handles, what was read) through `ToolRuntime`; `run_tool` runs one outside the loop. Claims are shown by handle (C1, `handles.py`); `views.py` is what the model is shown of a feature and its claims |
 | `src/prompts/` | The system prompt, the retry prompt and what the small model is asked (`classify.py`), reviewed like code; `rules.py`, the rules cite's search prompt states too (a map's year, sources that disagree, text read is data), written once |
 | `src/answer/` | `schemas.py` (the question, the draft the model writes, the answer Studio renders), `render.py` (the fixed lines, and the one place values become words), `prose.py` (an answer in the model's own words), `binding.py` (each value said only of the thing and the fact it was read of), `echoed.py` (a value that was only in the question, given back as a fact), `marking.py` (the names in a text, found once for these checks), `unknowns.py` (a fact that is held, said to be unknown), `grounding.py` (the check every answer passes before it is shown), `finding.py` (how a finding from cite reads, the same in an answer, the check and the search flow), `finding_facts.py` (the facts a finding may be about: cite's, kept apart so nothing else names one network's size), `tracer.py` (who traced a section, put in after the check), `help_words.py` (what a word means, from the file Studio's Help reads too), `widgets.py` (what a tool sends for a widget, the same shape as Studio's `widget-spec.ts`) |
 | `src/worked_out/` | What code works out: `context.py` (printings, ends, links, drawn touching), `geometry.py` (the 50 m rule), `leads.py` (seven fixed rules), `pack.py` (the section pack, cite's brief), `together.py`, `network.py`, `states.py`, `places.py`, `facts.py` (a row's value from its accepted claims: Studio's `facts.ts` in Python), `counts.py` (a found set's table: the gaps, or the sections found by a fact's value), `widget_build.py` (any widget drawn by code from data: groups, blocks, the spec), `widget_design.py` (a widget the model designs, filled by code from a set's rows; the line a design the set cannot fill gets), `section_card.py` (one section's card: each fact as its row shows it, with its sources), `fact_history.py` (who changed one fact of a section, and what holds now) |
-| `src/flows/` | `change_flow.py` (a change asked in words: what code reads, its checks, its card and lines), `cite_flow.py` (the search guard, "Cite so far", every sentence about a search), `cite_input.py` (a section as cite takes it in), `cite_result.py` (what is read of cite's result), `cite_networks.py` (what cite searches in each network), `view_flow.py` (a change to the view asked in words), `read_flow.py` (whether the words ask about a section as a whole, for its card, or who changed one fact), `next_steps.py` (the buttons after an answer: what can be done next) |
-| `src/clients/` | `store_client.py` (store over HTTP, GET only, a listed set of fields), `store_writer.py` (the one write, `POST /bundles`), `cite_service.py` (what the graph needs of a search: start, follow, stop; the idle rule), `value_rules.py` (what a value may be), `screen_commands.py` (the filters the chat may set on the screen, from `contract/screen-commands.json`, which Studio keeps a copy of), `model_errors.py` (what a model's error means, one kind each) |
+| `src/flows/` | `change_flow.py` (a change asked in words: what code reads, its checks, its card and lines), `cite_flow.py` (the search guard, "Cite so far", every sentence about a search), `cite_input.py` (a section as cite takes it in), `cite_result.py` (what is read of cite's result), `cite_networks.py` (what cite searches in each network), `view_flow.py` (a change to the view asked in words), `read_flow.py` (whether the words ask who changed one fact), `next_steps.py` (the buttons after an answer: what can be done next) |
+| `src/clients/` | `store_client.py` (store over HTTP, GET only, a listed set of fields), `store_writer.py` (the one write, `POST /bundles`), `cite_service.py` (what the graph needs of a search: start, follow, stop; the idle rule), `value_rules.py` (what a value may be), `network_words.py` (what a line is called in each network), `screen_commands.py` (the filters the chat may set on the screen, from `contract/screen-commands.json`, which Studio keeps a copy of), `model_errors.py` (what a model's error means, one kind each) |
 | `src/cite/` | The search engine: one section in, checked citations out; `local.py` runs it in a worker thread, one search at a time. Its README says how it works and its rules |
 | `contract/` | The question, the answer and the section pack as JSON Schema, with examples (one invented pack is the golden cite brief); checked against the code. Also store's bundle (`store-bundle.schema.json`), vendored, and `composer-examples.json` and `help-words.json` (what a word means) and `screen-commands.json` (what the chat may set on the screen); Studio keeps a copy of each |
 | `evals/` | Cases, the judge, runs and reports (`evals/README.md`): `cases.py`, `judge.py` (grounding re-check and case checks), `ask.py` (one case through the Agent), `gates.py` (reading a run, the gates), `report.py` (the report as text), `baseline.py`, `to_langsmith.py` (dataset and experiment), `run.py` (the command and the page), `replay.py`, and `world.py` with `worlds/` (the invented store states, the fake store and the fake cite) |
@@ -337,6 +351,22 @@ frontend-image, agent-check, agent-image, dependency-review.
   three tries that still fail, stop and say what fails and why.
 - A branch that will grow over days opens its pull request early, as a draft, so
   CI runs on it all along.
+
+## How a tool is described
+
+Every tool the model has is written to one standard, and
+`tests/unit/test_tool_descriptions.py` holds all of them to it:
+
+- What it does and what comes back, then "Use when:", then "Not for:" with the tool to use
+  instead.
+- Every argument has its own description; a fixed choice is a `Literal`, so the model sees
+  the choices and a wrong one goes back to it with them.
+- A tool whose arguments depend on each other carries examples (`extras`,
+  `input_examples`), and each example is run by the tests.
+- No network's own word (pipeline, diameter, voltage): a section, a line, and the facts the
+  message lists. What this network calls a line is in the message (`network_words.py`).
+- How to answer is the system prompt's, not a tool's.
+- A line the tool sends back says what to do next.
 
 ## Layers
 

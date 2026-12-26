@@ -118,7 +118,7 @@ def test_a_verdict_that_takes_too_long_is_not_waited_for(world, monkeypatch):
 def test_it_is_told_what_the_answering_model_is_told_about_the_question(world):
     s01 = world["codes"]["s01"]
     says = Says(GO_ON)
-    looking = {"selected": 3, "selected_by": "no owner"}
+    looking = {"selected": 3, "selected_by": "no owner", "filters": ["Owner is Alder Gas"]}
     ask(
         world,
         scripted(GREETING, GREETING),
@@ -131,7 +131,7 @@ def test_it_is_told_what_the_answering_model_is_told_about_the_question(world):
     assert (first.words, first.network, first.attached) == ("Hi there, all", "gas", ["section"])
     assert first.recent == []
     assert "3 sections are selected." in first.screen
-    assert "no owner" not in first.screen
+    assert "no owner" not in first.screen and "Alder" not in first.screen
     assert (second.words, second.attached) == ("And its owner?", ["section"])
     assert second.recent == ["Person (attached: 1): Hi there, all"]
     assert not first.steers_a_search and not second.steers_a_search

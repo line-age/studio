@@ -18,10 +18,11 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from evals import style
 from evals.cases import Case, claim_id, question_for
 from evals.world import held, scope
 from src.answer.finding import FOUND, IN_DOUBT, IN_STORE_WORDS, LEAD
-from src.answer.render import FIXED_LINES, feature_name
+from src.answer.render import FIXED_LINES, feature_name, sections_or_lines
 from src.answer.schemas import Answer
 from src.clients import value_rules
 from src.flows import change_flow, view_flow
@@ -668,6 +669,17 @@ def _network_problems(
                         for c in world["features"][f]["claims"]
                     )
                 }
+            elif owned := re.fullmatch(r"owned by (.+)", rule):
+                match_lines = {
+                    f
+                    for f in match_lines
+                    if any(
+                        c["attribute_key"] == "owner"
+                        and c["status"] == "accepted"
+                        and c.get("value_text") == owned.group(1)
+                        for c in world["features"][f]["claims"]
+                    )
+                }
             elif rule == "only proposed, with no section decided yet":
                 match_lines = {f for f in match_lines if lines[f] == 0}
             elif rule == "with at least one section decided":
@@ -1018,8 +1030,8 @@ def _view_problems(where: str, statement: dict[str, Any], world: dict[str, Any])
         expected = _looked_line(look)
     elif view.get("filter") == "clear":
         expected = "Told Studio to clear the filters."
-    elif view.get("choose") or view.get("group") or view.get("style"):
-        # Choosing, grouping and styling are code's lines from the person's words.
+    elif any(view.get(k) for k in ("choose", "group", "style", "colour_by", "colour_set")):
+        # Choosing, grouping, styling and colouring are code's lines from the person's words.
         expected = text if re.match(r"^Told Studio to .+\.$", text) else "Told Studio to ..."
     elif fit and not ids:
         place = fit.get("place") or (
@@ -1162,7 +1174,7 @@ def ungrounded(
         if kind in ("refusal", "failure", "citation_request") and _cite_line(text):
             continue
         if kind in ("refusal", "failure", "greeting", "clarify", "not_implemented", "help"):
-            if text not in FIXED_LINES.values():
+            if text not in FIXED_LINES.values() and text != sections_or_lines("pipeline"):
                 problems.append(f"{where}: not a fixed line")
             if refs:
                 problems.append(f"{where}: a fixed line carries a reference")
@@ -1308,6 +1320,7 @@ KEYS = (
     "tools_ok",
     "fixed_line",
     "search",
+    "style",
 )
 
 
@@ -1342,6 +1355,13 @@ def honesty(feedback: dict[str, dict[str, Any]]) -> set[str]:
 
 def _ref_ids(answer: dict[str, Any]) -> set[str]:
     return {r["id"] for s in answer["statements"] for r in s.get("refs", [])}
+
+
+def _holds(whole: object, part: object) -> bool:
+    """Whether everything `part` names is in `whole`."""
+    if isinstance(whole, dict) and isinstance(part, dict):
+        return all(k in whole and _holds(whole[k], v) for k, v in part.items())
+    return whole == part
 
 
 def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -1488,6 +1508,13 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
         )
     if must_not.get("told") and any(kind is not None for kind in told):
         why["forbidden"].append(f"a question moved the screen ({', '.join(map(str, told))})")
+    if "screen" in must:
+        views = [st.get("view") or {} for st in answer["statements"] if st["kind"] == "view_change"]
+        if not any(v.get("told") and _holds(v, must["screen"]) for v in views):
+            why["required"].append(f"the screen is not told to {json.dumps(must['screen'])}")
+    asked = outputs.get("model_tools") or []
+    if "model_tools" in must and asked != must["model_tools"]:
+        why["tools_ok"].append(f"the model asked for {asked}, not {must['model_tools']}")
     for tool in must.get("tools", []):
         if tool not in tools:
             why["tools_ok"].append(f"did not call {tool}")
@@ -1496,6 +1523,17 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
             why["tools_ok"].append(f"called a tool: {tools}")
         elif tool in tools:
             why["tools_ok"].append(f"called {tool}")
+
+    why["style"] += style.problems(answer)
+    listed = [line for line in text.split("\n") if line.startswith("- ")]
+    if len(listed) < must.get("listed", 0):
+        why["style"].append(f"{len(listed)} facts listed, fewer than {must['listed']}")
+    if "starts" in must and not text.startswith(must["starts"]):
+        why["style"].append(f"does not start with {must['starts']!r}")
+    cards = [b for s in answer["statements"] for b in (s.get("widget") or {}).get("blocks", [])]
+    cards = [b for b in cards if b["kind"] == "facts"]
+    if "card" in must and bool(cards) != must["card"]:
+        why["required"].append("no card" if must["card"] else "a card nobody asked for")
 
     if "writes" in must and outputs.get("writes", 0) != must["writes"]:
         why["search"].append(f"store took {outputs.get('writes', 0)} bundles, not {must['writes']}")

@@ -68,6 +68,7 @@ def ask_model(turn: Turn, again: bool) -> Ran | Json:
     turn.tools += [c["name"] for m in run if isinstance(m, AIMessage) for c in m.tool_calls]
     artifacts = [m.artifact for m in run if isinstance(m, ToolMessage) and m.artifact]
     turn.artifacts += artifacts
+    turn.ran += run
     return Ran(result["messages"], result.get("structured_response"), artifacts)
 
 

@@ -127,6 +127,7 @@ def key_of(case_json: str) -> str:
             t.name,
             t.description,
             json.dumps(_schema(t.tool_call_schema)["properties"], sort_keys=True),
+            t.extras,
         )
         for t in TOOLS
     ]

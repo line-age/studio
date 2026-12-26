@@ -120,7 +120,7 @@ _SUBJECT_ONLY = re.compile(
 VOCABULARY = {
     "Store", "Studio", "Agent", "Unknown", "I", "My", "Search", "Known", "Proposed", "Not",
     "On", "Sections", "Where", "North", "South", "East", "West", "Owner", "Operator",
-    "Diameter", "Name", "Status", "Section", "Pipeline", "United", "States", "Yes", "No",
+    "Diameter", "Name", "Status", "Same", "Different", "Length", "State", "First", "End", "Section", "Pipeline", "United", "States", "Yes", "No",
     *calendar.month_name[1:], *calendar.month_abbr[1:],
 }  # fmt: skip
 # Words that open a sentence with a capital and name nothing. Any other opening word is

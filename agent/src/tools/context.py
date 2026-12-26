@@ -3,10 +3,11 @@ it."""
 
 import json
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+from typing import Annotated, Any
 
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
+from pydantic import Field
 
 from src.answer.render import feature_name, is_traced_as_gone
 from src.clients.store_client import StoreError, StoreReads, objects_in
@@ -30,13 +31,17 @@ def confirmed_lines(feature: Json, ends: Json) -> list[Json]:
 
 
 @tool(response_format="content_and_artifact")
-def read_context(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) -> tuple[str, Json]:
-    """What code works out about one section from store, beyond its own claims: which
-    map printing first shows it, what store holds about its end, what its links say
-    (its pipeline, with the pipeline's own claims, other traces of the same pipe, a
-    pipe beside it), the sections drawn touching it with their own claims, and leads:
-    where to look next, found by fixed rules. Each item is a sentence code wrote. Say what you
-    need of them in your own answer; a lead is a suggestion, never a fact."""
+def read_context(
+    section_id: Annotated[str, Field(description='The id of the section, e.g. "s01".')],
+    runtime: ToolRuntime[QuestionContext, Any],
+) -> tuple[str, Json]:
+    """What code works out about one section beyond its own claims: the first map that shows
+    it, its end, its line with that line's claims, other traces of the same section, what it is
+    drawn touching, where it lies, its length, what is not known, and leads on where to look.
+    Use when: the person asks where a section is, when it first shows, what it touches, or
+    where to look next, and it was not read for you.
+    Not for: its recorded facts (read_feature); how far other sections are (find_nearby).
+    Limit: three sections a question."""
     question = runtime.context
     with question.lock:
         if section_id in question.contexts_read:
@@ -208,12 +213,17 @@ def _card(card: section_card.Card) -> Json:
 
 
 @tool(response_format="content_and_artifact")
-def find_nearby(section_id: str, runtime: ToolRuntime[QuestionContext, Any]) -> tuple[str, Json]:
-    """The sections in store nearest one section, however far away, nearest first, each with how far it is and what it shares with the section or
-    differs in (owner, operator, size, the first printing that shows it), and its
-    own claims. Use it when asked which other sections are near, nearby, close, in the
-    area, or similar or like this one. Say the nearest ones and how far, in your
-    own words; add what they share only when asked."""
+def find_nearby(
+    section_id: Annotated[
+        str,
+        Field(description="The id of the section to measure from. Use the attached section's id."),
+    ],
+    runtime: ToolRuntime[QuestionContext, Any],
+) -> tuple[str, Json]:
+    """The sections nearest one section, nearest first, with the distance and what each shares
+    with it (owner, operator, size, first map).
+    Use when: the person asks what is near, close to, or similar to a section.
+    Not for: sections near a town; that is find_sections with `near`."""
     question = runtime.context
     store, handles = question.store, question.handles
     if section_id in question.nearby_read:

@@ -95,10 +95,10 @@ def prepare(
 
 
 def _screen(question: Question) -> str:
-    """The screen without the rule a selection was made by: it can hold a value."""
+    """The screen without its rules (a selection's, the filters on): they can hold a value."""
     if question.view is None:
         return ""
-    view = question.view.model_copy(update={"selected_by": None})
+    view = question.view.model_copy(update={"selected_by": None, "filters": []})
     return view_flow.note_for(question.model_copy(update={"view": view})).strip()
 
 
@@ -163,8 +163,8 @@ def _read_attached(turn: Turn, pipelines: list[str]) -> list[Any]:
     # An attached pipeline: its sections, counted and taken together, worked out once.
     calls += [
         ToolCall(
-            name="pipeline_sections",
-            args={"pipeline_id": i.id},
+            name="line_sections",
+            args={"line_id": i.id},
             id=f"members_{n}",
             type="tool_call",
         )

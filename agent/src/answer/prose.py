@@ -14,6 +14,7 @@ import re
 
 from src.answer import binding, echoed, unknowns
 from src.answer.render import Read, feature_name, period_words, source_of, value_words
+from src.clients import value_rules
 from src.clients.store_client import objects_in
 from src.json_types import Json
 
@@ -153,6 +154,9 @@ _COMMON = frozenset(
         "maps",
         "line",
         "lines",
+        "state",
+        "status",
+        "end",
         "town",
         "towns",
         "length",
@@ -201,8 +205,8 @@ _NEVER = re.compile(
 )
 _INTERNAL = re.compile(
     r"\b(store|stored|printing|printings|candidate|candidates|handle|part_of|same_as|"
-    r"read_context|read_feature|sections_together|pipeline_sections|find_sections|"
-    r"find_pipelines|find_nearby|traced as gone)\b",
+    r"read_context|read_feature|sections_together|line_sections|find_sections|"
+    r"find_lines|find_nearby|traced as gone)\b",
     re.IGNORECASE,
 )
 
@@ -292,8 +296,9 @@ _SAYS_CANNOT = re.compile(
 )
 
 
-def _names_beyond(text: str, held: str) -> list[str]:
+def _names_beyond(text: str, held: str, network: str | None) -> list[str]:
     lowered = held.lower()
+    labels = _COMMON | {word.split()[0] for word in value_rules.fact_words(network)}
     names: list[str] = []
     for found_name in re.finditer(r"\b[A-Z][A-Za-z&'-]*", text):
         bare = found_name.group().removesuffix("'s")
@@ -301,8 +306,10 @@ def _names_beyond(text: str, held: str) -> list[str]:
             continue
         # A word that only opens a sentence, a line or a label is an ordinary word when
         # it is one: "Section 1a2b…", "Known:", "Together they…". A name is not.
-        opens = re.search(r"(^|[.!?:][\"”’')\]]*\s+|\n\s*(?:- )?)$", text[: found_name.start()])
-        ordinary = bare.lower() in _COMMON or re.search(rf"\b{re.escape(bare.lower())}\b", lowered)
+        opens = re.search(
+            r"(^(?:- )?|[.!?:][\"”’')\]]*\s+|\n\s*(?:- )?)$", text[: found_name.start()]
+        )
+        ordinary = bare.lower() in labels or re.search(rf"\b{re.escape(bare.lower())}\b", lowered)
         if not (opens and ordinary):
             names.append(bare)
     return list(dict.fromkeys(names))
@@ -340,7 +347,7 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
     for quoted in _QUOTATION.findall(text):
         if quoted not in held:
             found.append(f"{where}: a quotation is in nothing that was read: {quoted[:50]!r}")
-    for bare in _names_beyond(text, held):
+    for bare in _names_beyond(text, held, read.network):
         found.append(f"{where}: the name {bare!r} is in nothing that was read")
     found += [f"{where}: {problem}" for problem in echoed.only_asked(text, read, _returned(read))]
     for size in echoed.sizes_not_read(text, held):

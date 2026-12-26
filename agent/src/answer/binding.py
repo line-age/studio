@@ -26,6 +26,13 @@ _STARTS = re.compile(
     rf"{_VALUE} (?:and|but|while|whereas) )(?:the )?$",
     re.IGNORECASE,
 )
+_FOR = rf"{_VALUE}(?:,? (?:in |by |since )?\(?\d{{4}}\)?,?)? for {_THINGS}"
+_VALUES_FOR = re.compile(
+    rf"(?P<values>{_VALUE}(?:(?:, (?:and )?| and ){_VALUE})*)"
+    rf"(?:,? (?:in |by |since )?\(?\d{{4}}\)?,?)? for (?P<subject>{_THINGS})",
+    re.IGNORECASE,
+)
+_SAME = re.compile(r"^(?:[-*] )?same: (?P<rest>.*)$", re.IGNORECASE | re.MULTILINE)
 _ANOTHER_VALUE = re.compile(rf"(?:, (?:and )?| and ){_VALUE}")
 _UNITLESS = re.compile(r"\d+(?:\.\d+)?")
 
@@ -90,8 +97,17 @@ def _shapes(facts: str) -> list[re.Pattern[str]]:
         rf"{fact} of {_SUBJECT}(?:{_IS}|:) {_VALUES}",
         rf"{_VALUE_FIRST}{_IS} (?:the {fact} of {_SUBJECT}|its (?P<after>{facts})\b)",
         rf"(?P<subject>{_THINGS}) by {_VALUES}",
+        rf"{fact}: {_VALUES}",
     )
     return [re.compile(shape, re.IGNORECASE) for shape in shapes]
+
+
+def _fact_before(facts: str) -> re.Pattern[str]:
+    """The fact a value is listed under: "owner, X for A and " before "Y"."""
+    return re.compile(
+        rf"\b(?P<fact>{facts})(?:,|:| is| are| of)? (?:{_FOR}(?:, (?:and |but )?|; | and | but ))*$",
+        re.IGNORECASE,
+    )
 
 
 def _facts_said(match: re.Match[str], words: dict[str, str]) -> frozenset[str]:
@@ -122,18 +138,75 @@ def _pairs(text: str, read: Read, values: dict[str, list[Json]]) -> Iterator[_Pa
     text = value_rules.units_as_stored(QUOTED.sub(" ", text))
     text, said = marked(text, {**dict.fromkeys(names, "thing"), **dict.fromkeys(values, "value")})
     things = {word: names[name] for word, name in said.items() if name in names}
-    for shape in _shapes(value_rules.words_pattern(words)):
+    listed = value_rules.words_pattern(words)
+    yield from _compared(text, read, words, _fact_before(listed), things, said)
+    shapes = _shapes(listed)
+    for shape in shapes:
         for match in shape.finditer(text):
             if not _STARTS.search(text[: match.start()]):
                 continue
             subjects = _subjects(match, things, read)
             stated = [said[v] for v in re.findall(_VALUE, match.group("values")) if v in said]
+            if (
+                not subjects
+                and shape is shapes[-1]
+                and not re.search(_THING, match.string[: match.start()], re.IGNORECASE)
+            ):
+                yield from _of_none(read, stated, _facts_said(match, words), values)
             if len(subjects) > 1 and (len(stated) > 1 or _ANOTHER_VALUE.match(text, match.end())):
                 continue
             facts = _facts_said(match, words)
             for value in stated:
                 if facts or not _UNITLESS.fullmatch(value):
                     yield from (_Pair(fid, value, facts) for fid in subjects)
+
+
+def _compared(
+    text: str,
+    read: Read,
+    words: dict[str, str],
+    fact_before: re.Pattern[str],
+    things: dict[str, list[str]],
+    said: dict[str, str],
+) -> Iterator[_Pair]:
+    """What a comparison says: "owner, X for A and Y for B", and "Same: owner, X" of each."""
+
+    def under(before: str) -> frozenset[str]:
+        by = re.search(rf"\b(?P<by>{_BY}) by $", before, re.IGNORECASE)
+        match = by or fact_before.search(before)
+        return _facts_said(match, words) if match else frozenset()
+
+    for match in _VALUES_FOR.finditer(text):
+        facts = under(text[: match.start()])
+        for value in re.findall(_VALUE, match.group("values")):
+            if facts or not _UNITLESS.fullmatch(said[value]):
+                for fid in _subjects(match, things, read):
+                    yield _Pair(fid, said[value], facts)
+    for line in _SAME.finditer(text):
+        rest = line.group("rest")
+        if re.search(_THING, rest):
+            continue
+        for value in re.finditer(_VALUE, rest):
+            facts = under(rest[: value.start()])
+            for fid in read.asked_about or []:
+                yield _Pair(fid, said[value.group()], facts)
+
+
+def _of_none(
+    read: Read, stated: list[str], facts: frozenset[str], values: dict[str, list[Json]]
+) -> Iterator[_Pair]:
+    """A value listed under a fact with several attached and none named: a pair for each
+    when not one of them holds it."""
+    asked = [fid for fid in read.asked_about or [] if fid in read.features]
+    for value in stated:
+        held = {
+            c["attribute_key"]
+            for fid in asked
+            for c in values[value]
+            if c["feature_id"] in _holders(fid, read)
+        }
+        if facts - held:
+            yield from (_Pair(fid, value, facts) for fid in asked[:1])
 
 
 def _said_together(pair: _Pair, read: Read) -> bool:
