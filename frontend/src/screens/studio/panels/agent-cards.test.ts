@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import type { AgentStatement } from "@/data/agent/answer"
+import type { AgentFinding, AgentStatement } from "@/data/agent/answer"
 import type { AgentTurn } from "@/data/agent/use-agent"
 import type { QuestionAction } from "@/data/question"
 
@@ -9,7 +9,7 @@ import {
   outcomesIn,
   searchesIn,
   shownOfSearch,
-  waitingFor,
+  waitingIn,
   waysTakenIn,
 } from "./agent-cards"
 
@@ -205,22 +205,89 @@ describe("waiting for a press", () => {
     },
   }
 
-  it("waits while the last answer offers a card no press answered", () => {
-    expect(waitingFor([turn(undefined, [offer])])).toBe(true)
+  const found = (more: Partial<AgentFinding> = {}): AgentStatement => ({
+    ...finding,
+    finding: {
+      handle: "F1",
+      section_id: "s",
+      attribute: "owner",
+      value: "Alder Gas",
+      date_words: "",
+      quote: "Alder Gas owns it.",
+      source: "Invented Journal",
+      title: "Invented issue",
+      url: "https://example.org/1",
+      confidence: 0.9,
+      checks: [],
+      lead: false,
+      flags: [],
+      places_matched: [],
+      places_given: [],
+      proposable: true,
+      ...more,
+    },
+  })
+  const offered = turn(undefined, [offer])
+  const searched = turn({ kind: "search", offer: "offer-9" }, [
+    started,
+    found(),
+  ])
+
+  it("still waits after something else was asked and answered", () => {
+    expect(waitingIn([offered, turn(undefined, [finding])])).toEqual([
+      "offer-9",
+    ])
   })
 
-  it("waits no more once the card was pressed", () => {
+  it("waits on a card a next step brought", () => {
+    expect(waitingIn([turn({ kind: "way", offer: "w-1" }, [offer])])).toEqual([
+      "offer-9",
+    ])
+  })
+
+  it("waits on what a search found once the search was pressed", () => {
+    expect(waitingIn([offered, searched])).toEqual(["F1"])
+  })
+
+  it("counts a finding shown twice once", () => {
+    expect(waitingIn([searched, turn(undefined, [found()])])).toEqual(["F1"])
+  })
+
+  it("does not wait on a finding that cannot be proposed or is already held", () => {
     expect(
-      waitingFor([
-        turn(undefined, [offer]),
-        turn({ kind: "search", offer: "offer-9" }, [started]),
+      waitingIn([
+        turn(undefined, [
+          found({ proposable: false }),
+          found({ handle: "F2", in_store: "candidate" }),
+        ]),
       ])
-    ).toBe(false)
+    ).toEqual([])
+  })
+
+  it("waits no more once a finding is proposed or declined", () => {
+    const proposed = turn({ kind: "propose", finding: "F1" }, [
+      { kind: "proposed", text: "Proposed.", refs: [] },
+    ])
+    const declined = turn({ kind: "outcome", offer: "F1", state: "dismissed" })
+    expect(waitingIn([searched, proposed])).toEqual([])
+    expect(waitingIn([searched, declined])).toEqual([])
+  })
+
+  it("waits again when a Propose was stopped or a change could not be saved", () => {
+    expect(
+      waitingIn([searched, turn({ kind: "propose", finding: "F1" })])
+    ).toEqual(["F1"])
+    expect(
+      waitingIn([
+        offered,
+        turn({ kind: "outcome", offer: "offer-9", state: "failed" }),
+      ])
+    ).toEqual(["offer-9"])
   })
 
   it("does not wait on an answer with no card, or on no answer", () => {
-    expect(waitingFor([turn(undefined, [finding])])).toBe(false)
-    expect(waitingFor([turn()])).toBe(false)
-    expect(waitingFor([])).toBe(false)
+    expect(waitingIn([turn(undefined, [finding])])).toEqual([])
+    expect(waitingIn([turn()])).toEqual([])
+    expect(waitingIn([])).toEqual([])
   })
 })

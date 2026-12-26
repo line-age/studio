@@ -199,9 +199,18 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   each tool; they are not saved. More than one tool at once shows the plan
   above it, ticking off, and each tool that ended leaves its line (done, or
   failed with "Nothing was changed"). A question stopped before its answer
-  reads "Stopped before an answer" with Go on (asks it again); a card that
-  waits for a press ends the thread with a still "Waiting for you", no Esc.
+  reads "Stopped before an answer" with Go on (asks it again); what waits
+  for a press is counted above the message box, still and with no Esc: "2 waiting
+  for you", Show next goes to each (`waitingIn` in `panels/agent-cards.ts`: every change,
+  search and proposable finding in the thread not yet decided, a change that could not
+  be saved among them, and a change started from a menu). It is hidden while the Agent works.
   Rules in `widgets/working-words.ts` and `panels/use-working-line.ts`.
+  Where the chat stands (`panels/use-chat-scroll.ts`): a question just asked is brought
+  into view; after that the chat follows only a person who is at its end, or where it
+  last put them, and never past the start of the newest turn, so a long answer is read
+  from its start. Anyone reading further up is not moved: "New answer" offers to go
+  there. "Clear your chat?" and "The Agent could not answer" stand above the message
+  box, never in the scrolled log.
   The Agent finds sections by a fact's value as the row shows it now (phase 4): its
   reading of "what holds now" is held equal to `src/data/facts.ts` by the cases in
   `agent/contract/fact-cases.json` (`facts.cases.test.ts`); change both together.
