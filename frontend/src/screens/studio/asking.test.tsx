@@ -78,13 +78,15 @@ const message = () => within(agent()).getByRole("textbox")
 /** Details, reading the thing clicked last. */
 const details = () => within(screen.getByRole("tabpanel", { name: "Details" }))
 
-/** Birch to Cedar read in Details; its Unknown Operator asked about with Search. */
+/** Birch to Cedar read in Details; its Unknown Operator asked about with its sparkle. */
 async function searchOperator(user: ReturnType<typeof userEvent.setup>) {
   act(() => useStudio.getState().selectSection("s-2"))
   const row = details().getByRole("button", {
     name: /^Operator:/,
   }).parentElement!
-  await user.click(within(row).getByRole("button", { name: "Search" }))
+  await user.click(
+    within(row).getByRole("button", { name: "Find a source for Operator" })
+  )
 }
 
 async function menu(

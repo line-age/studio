@@ -44,13 +44,16 @@ export const Link: Story = {
   },
 }
 
-/** Unknown: the orange word, and one blue action. */
+/** Unknown: the orange word, and the sparkle that finds a source, always there. */
 export const Unknown: Story = {
-  args: { value: null, meta: "Search", tone: "action", onMeta: fn() },
+  args: { value: null, meta: undefined, onOpen: fn(), onFind: fn() },
   play: async ({ canvas, userEvent, args }) => {
     await expect(canvas.getByText("Unknown")).toBeVisible()
-    await userEvent.click(canvas.getByRole("button", { name: "Search" }))
-    await expect(args.onMeta).toHaveBeenCalled()
+    const find = canvas.getByRole("button", { name: "Find a source for Owner" })
+    await expect(getComputedStyle(find).opacity).toBe("1")
+    await userEvent.click(find)
+    await expect(args.onFind).toHaveBeenCalledOnce()
+    await expect(args.onOpen).not.toHaveBeenCalled()
   },
 }
 
@@ -96,20 +99,6 @@ export const Open: Story = {
     await userEvent.click(row)
     await expect(row).toHaveAttribute("aria-expanded", "true")
     await expect(canvas.getByText("Hide · 2 claims")).toBeVisible()
-  },
-}
-
-/** A value with one action of its own beside it. */
-export const Action: Story = {
-  args: {
-    label: "Lines",
-    value: "Shown",
-    meta: "Hide",
-    tone: "action",
-    onMeta: fn(),
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Hide" })).toBeVisible()
   },
 }
 
@@ -200,23 +189,21 @@ export const StaysStill: Story = {
   },
 }
 
-/** Search is the sparkle's own act, so the keyboard stops only at the sparkle. */
-export const SearchByKeyboard: Story = {
-  name: "Search by keyboard",
+/** Open: "Hide" stays while the row is pointed at, the sparkle beside it. */
+export const OpenKeepsHide: Story = {
+  name: "Open keeps Hide",
   args: {
-    value: null,
-    meta: "Search",
+    meta: "Hide",
     tone: "action",
-    onMeta: fn(),
+    open: true,
     onOpen: fn(),
     onFind: fn(),
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.tab()
-    await expect(canvas.getByRole("button", { name: /Unknown/ })).toHaveFocus()
-    await userEvent.tab()
+    await expect(getComputedStyle(canvas.getByText("Hide")).opacity).toBe("1")
     await expect(
-      canvas.getByRole("button", { name: /^Find a source for/ })
-    ).toHaveFocus()
+      canvas.getByRole("button", { name: "Find a source for Owner" })
+    ).toBeVisible()
   },
 }

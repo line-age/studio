@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils"
  * is read from somewhere else (the owner, 2026-12-26). The value is the fact as it
  * holds now; null is Unknown, the orange word. The word at the end is a
  * source count, "worked out" or "from pipeline" (muted), "1 proposed"
- * (purple), or one blue action ("Search", "Hide · 2 claims"). A row with
+ * (purple), or one blue action ("Hide"). A row with
  * claims opens in place (`onOpen`, `open`): the whole box is its button, or
  * the word alone where a press on the value edits. A number's unit (`unit`)
  * stands in a box of its own beside it.
@@ -26,14 +26,15 @@ import { cn } from "@/lib/utils"
  * there. Values are never cut: a long one wraps. With `onFind`, a sparkle
  * button, "Find a source", takes the word's place while the row is pointed
  * at or holds keyboard focus (always on a touch screen), and the key F in
- * the row does the same. Its room is kept, so the row never moves.
+ * the row does the same. On an Unknown value with no word it always shows,
+ * and on an open row it stands beside "Hide". Its room is kept, so the row
+ * never moves.
  */
 export function AttributeRow({
   label,
   value,
   meta,
   tone = "muted",
-  onMeta,
   onOpen,
   onEdit,
   unit,
@@ -51,8 +52,6 @@ export function AttributeRow({
   meta?: string
   /** How the word reads: muted, a proposal (purple) or an action (blue). */
   tone?: "muted" | "proposed" | "action"
-  /** Makes the word a button of its own: the action it names. */
-  onMeta?: () => void
   /** Opens the row in place to its claims; a second press closes it. */
   onOpen?: () => void
   /** Edits the value in place; "unit" when its unit was pressed. */
@@ -71,9 +70,10 @@ export function AttributeRow({
   onFind?: () => void
   className?: string
 }) {
-  const sourcesApart = Boolean(onEdit && onOpen && meta && !onMeta)
+  const sourcesApart = Boolean(onEdit && onOpen && meta)
   const press = onEdit ? () => onEdit() : onOpen
-  const inWordsPlace = Boolean(onFind && meta && !sourcesApart)
+  const inWordsPlace = Boolean(onFind && meta && !sourcesApart && !open)
+  const findRests = value === null && (open || !meta)
   const swaps =
     inWordsPlace &&
     "group-hover/row:opacity-0 group-has-[:focus-visible]/row:opacity-0 [@media(hover:none)]:opacity-0"
@@ -120,8 +120,8 @@ export function AttributeRow({
         {notice !== undefined && <WarningMark why={notice} />}
       </span>
       {/* A space, so the value and the word read apart (the row's name). */}
-      {!onMeta && !sourcesApart && word && " "}
-      {!onMeta && !sourcesApart && word}
+      {!sourcesApart && word && " "}
+      {!sourcesApart && word}
     </>
   )
   const find = (event: KeyboardEvent) => {
@@ -159,7 +159,7 @@ export function AttributeRow({
               value ?? "Unknown",
               unit,
               unknown,
-              onMeta || sourcesApart ? undefined : meta,
+              sourcesApart ? undefined : meta,
             ]
               .filter(Boolean)
               .join(" ")}
@@ -170,22 +170,6 @@ export function AttributeRow({
           </button>
         ) : (
           body
-        )}
-        {onMeta && (
-          <button
-            type="button"
-            tabIndex={inWordsPlace ? -1 : undefined}
-            onClick={onMeta}
-            className={cn(
-              // A flex box, so the button is as tall as its word: a block
-              // takes the row's taller line and the row grew, then shrank
-              // when hover swapped the word for the Find button.
-              "flex shrink-0 items-center rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50",
-              swaps
-            )}
-          >
-            {word}
-          </button>
         )}
         {sourcesApart && (
           <button
@@ -208,7 +192,9 @@ export function AttributeRow({
                   aria-keyshortcuts="F"
                   onClick={onFind}
                   className={cn(
-                    "pointer-events-none flex size-5 shrink-0 items-center justify-center rounded-md text-state-proposed opacity-0 outline-none group-hover/row:pointer-events-auto group-hover/row:opacity-100 group-has-[:focus-visible]/row:pointer-events-auto group-has-[:focus-visible]/row:opacity-100 hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100",
+                    "flex size-5 shrink-0 items-center justify-center rounded-md text-state-proposed outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50",
+                    !findRests &&
+                      "pointer-events-none opacity-0 group-hover/row:pointer-events-auto group-hover/row:opacity-100 group-has-[:focus-visible]/row:pointer-events-auto group-has-[:focus-visible]/row:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100",
                     inWordsPlace
                       ? "absolute top-1/2 right-1 -translate-y-1/2"
                       : "-my-0.5 -mr-1"

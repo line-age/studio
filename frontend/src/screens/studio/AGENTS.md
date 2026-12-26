@@ -76,7 +76,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 >   then Worked out for a section, Style and All n sections for a pipeline, Summary for a
 >   selection; a folded one can say a figure. Every value is a box: darker, a press edits it
 >   in its row, with Save and Cancel under it; lighter, it is read from somewhere else and a
->   press opens its claims, which say where it is set. On a darker box the source word opens
+>   press opens its claims and nothing explains why it does not edit (a section's Owner alone links to its pipeline). On a darker box the source word opens
 >   the claims. What edits is what store takes (`writableOnStore`), on the sample too.
 > - Style holds a pipeline's colour (seven offered, `PALETTE`, or any other from the +, which
 >   warns when it is close to a colour that means something, `map/reserved-colours.ts`), Show

@@ -152,12 +152,14 @@ describe("Find a source", () => {
     expect(useStudio.getState().sentQuestions).toHaveLength(0)
   })
 
-  it("is what Search on an Unknown fact does", async () => {
+  it("is what the sparkle on an Unknown fact does", async () => {
     const user = await renderScreen()
     act(() => useStudio.getState().selectSection("s-0904"))
     const diameter = details().getByText("Diameter").parentElement
     await user.click(
-      within(diameter ?? document.body).getByRole("button", { name: "Search" })
+      within(diameter ?? document.body).getByRole("button", {
+        name: "Find a source for Diameter",
+      })
     )
     expect(agent().getByRole("textbox")).toHaveValue(
       "Find a source for the Diameter of S-0904"

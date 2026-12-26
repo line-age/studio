@@ -177,7 +177,12 @@ export function FactFields({
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent
+              aria-label={`Units of ${label}`}
+              align="end"
+              alignItemWithTrigger={false}
+              className="min-w-20"
+            >
               <SelectGroup>
                 {kind.units.map((u) => (
                   <SelectItem key={u} value={u}>
