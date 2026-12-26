@@ -126,6 +126,26 @@ def carried(messages: list[Any], current: HumanMessage) -> list[Any]:
     return []
 
 
+def moved_on(messages: list[Any], current: HumanMessage, section_id: str) -> bool:
+    """Whether the person has asked about something else since the search on `section_id`: a
+    message with nothing attached is then a follow-up to that, and steers no search."""
+    network = question_of(current).network
+    for m in reversed(messages):
+        if m.id == current.id or not isinstance(m, HumanMessage):
+            continue
+        try:
+            question = question_of(m)
+        except ValueError:
+            continue
+        if question.network != network:
+            continue
+        if question.action is not None and question.action.kind == "search":
+            return False
+        if question.about:
+            return section_id not in to_read(question)
+    return False
+
+
 def earlier_questions(messages: list[Any], current: HumanMessage) -> list[Question]:
     """The person's questions before this one, oldest first: never a button press, never
     one the guardrails turned away, and never an earlier question asked again (R16), which
