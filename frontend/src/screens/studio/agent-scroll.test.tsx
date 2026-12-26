@@ -21,6 +21,7 @@ const agent = vi.hoisted(() => ({
   working: false,
   turns: [] as unknown[],
   liveSteps: [] as unknown[],
+  error: null as string | null,
 }))
 
 vi.mock("@/data/load-network", async (original) => ({
@@ -36,7 +37,6 @@ vi.mock("@/data/agent/use-agent", () => ({
     ask: () => Promise.resolve(),
     stop: () => Promise.resolve(),
     clear: () => Promise.resolve(),
-    error: null,
   }),
 }))
 
@@ -121,6 +121,7 @@ beforeEach(() => {
   useCamera.setState(useCamera.getInitialState(), true)
   agent.working = false
   agent.liveSteps = []
+  agent.error = null
   agent.turns = [turn(1, said(1)), turn(2, said(2))]
 })
 afterEach(() => {
@@ -151,6 +152,7 @@ describe("where the chat stands as it grows", () => {
     await user.click(screen.getByRole("button", { name: "New answer" }))
     expect(log.scrollTop).toBe(2 * TURN + ANSWER_AT - 8)
     expect(newAnswer()).toBeNull()
+    expect(log).toHaveFocus()
   })
 
   it("takes the offer away once the person scrolls to the answer", async () => {
@@ -189,6 +191,45 @@ describe("where the chat stands as it grows", () => {
     act(() => useStudio.getState().edit({ kind: "make", sectionIds: ["s-4"] }))
     expect(log.scrollTop).toBe(2 * TURN - VIEW)
     expect(panel.getByText("1 waiting for you")).toBeVisible()
+  })
+
+  it("goes to a question just asked while a change from a menu waits", async () => {
+    const { user, log, scroll, grow } = await open()
+    act(() => useStudio.getState().edit({ kind: "make", sectionIds: ["s-4"] }))
+    scroll(0)
+    grow({ turns: [...agent.turns, turn(3, null)], working: true })
+    expect(log.scrollTop).toBe(2 * TURN - 8)
+    grow({ liveSteps: [{ text: "Reading the section", done: false }] })
+    expect(log.scrollTop).toBe(2 * TURN - 8)
+
+    scroll(200)
+    grow({
+      turns: [...agent.turns.slice(0, 2), turn(3, said(3))],
+      working: false,
+      liveSteps: [],
+    })
+    expect(log.scrollTop).toBe(200)
+    await user.click(screen.getByRole("button", { name: "New answer" }))
+    expect(log.scrollTop).toBe(2 * TURN + ANSWER_AT - 8)
+  })
+
+  it("keeps a change from a menu in view while the saved chat loads", async () => {
+    const saved = agent.turns
+    agent.turns = []
+    const { log, grow } = await open()
+    act(() => useStudio.getState().edit({ kind: "make", sectionIds: ["s-4"] }))
+    grow({ turns: saved })
+    expect(log.scrollTop).toBe(2 * TURN - VIEW)
+  })
+
+  it("says the Agent could not answer beside the message box, wherever the person reads", async () => {
+    const { log, panel, scroll, grow } = await open()
+    scroll(200)
+    grow({ error: "Error: unreachable" })
+    expect(panel.getByRole("alert")).toHaveTextContent(
+      "The Agent could not answer"
+    )
+    expect(within(log).queryByText(/could not answer/)).toBeNull()
   })
 })
 

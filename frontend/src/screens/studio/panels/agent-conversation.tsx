@@ -603,8 +603,9 @@ function Conversation({
           ref={logRef}
           onScroll={onScroll}
           role="log"
+          tabIndex={-1}
           aria-label="Conversation with the Agent"
-          className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3 pt-2 pb-3"
+          className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3 pt-2 pb-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
         >
           {long && (
             <DoneLine
@@ -642,9 +643,6 @@ function Conversation({
           </AgentCards>
           {agent.turns.length === 0 &&
             (agent.reading ? <SkeletonThread /> : <EmptyChat />)}
-          {agent.error && (
-            <DoneLine sentence="The Agent could not answer. Send the question again to retry." />
-          )}
           <Waits id={EDITING}>
             <StudioWaitingRows />
           </Waits>
@@ -661,6 +659,11 @@ function Conversation({
           </Button>
         )}
       </div>
+      {agent.error && (
+        <div role="alert" className="shrink-0 px-3 py-2">
+          <DoneLine sentence="The Agent could not answer. Send the question again to retry." />
+        </div>
+      )}
       {confirmClear && (
         <div className="shrink-0 px-3 pb-2">
           <WaitingRow

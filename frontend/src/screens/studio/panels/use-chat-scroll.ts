@@ -40,7 +40,12 @@ export function useChatScroll({
   const logRef = useRef<HTMLDivElement>(null)
   const following = useRef(true)
   const placed = useRef<number | null>(null)
-  const was = useRef({ asked, answered, editing })
+  const atEditing = useRef(false)
+  const was = useRef<{
+    asked: string | undefined
+    answered: string | undefined
+    editing: string | null
+  }>({ asked, answered, editing: null })
   const [unseen, setUnseen] = useState(false)
 
   const place = useCallback((log: HTMLElement, top: number) => {
@@ -56,8 +61,13 @@ export function useChatScroll({
     const before = was.current
     was.current = { asked, answered, editing }
     const end = endOf(log)
-    if (editing !== null) {
-      if (editing !== before.editing || following.current) place(log, end)
+    const started = editing !== null && editing !== before.editing
+    const loading = before.asked === undefined
+    if (started || (editing !== null && loading)) atEditing.current = true
+    else if (editing === null || asked !== before.asked)
+      atEditing.current = false
+    if (started || (atEditing.current && following.current)) {
+      place(log, end)
       return
     }
     const target = Math.min(end, startOf(log, "turn"))
@@ -86,7 +96,9 @@ export function useChatScroll({
 
   const showNewest = () => {
     const log = logRef.current
-    if (log) place(log, Math.min(endOf(log), startOf(log, "answer")))
+    if (!log) return
+    place(log, Math.min(endOf(log), startOf(log, "answer")))
+    log.focus({ preventScroll: true })
   }
 
   return { logRef, onScroll, unseen, showNewest }
