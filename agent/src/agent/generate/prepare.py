@@ -7,6 +7,7 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolCall, ToolMessa
 from langchain_core.runnables import RunnableConfig
 from langgraph.config import get_stream_writer
 
+from src.agent.classify import Asked, Message
 from src.agent.deps import Deps
 from src.agent.generate import prompt
 from src.agent.generate.turn import Turn
@@ -36,11 +37,8 @@ def prepare(
     is no longer in store."""
     cite_state = object_in(state, "cite")
     # An earlier question asked again lists none: it is answered as it was asked.
-    earlier = (
-        []
-        if message.additional_kwargs.get("again")
-        else earlier_questions(state["messages"], message)
-    )
+    again = message.additional_kwargs.get("again")
+    earlier = [] if again else earlier_questions(state["messages"], message)
     searches = cite_flow.on_network(cite_state, question.network)
     steering = (
         cite_flow.latest_section(searches) if deps.cite is not None and not question.about else None
@@ -50,6 +48,17 @@ def prepare(
     carried = [] if question.about or steering else carried_from(state["messages"], message)
     if carried:
         question = question.model_copy(update={"about": carried})
+    asked = None
+    if deps.classifier and not again:
+        about_it = Message(
+            words=question.words,
+            network=question.network,
+            attached=[item.kind for item in question.about],
+            steers_a_search=bool(steering),
+            screen=view_flow.note_for(question).strip(),
+            recent=prompt.recent(state["messages"], message, answers=False),
+        )
+        asked = Asked(deps.classifier, about_it)
 
     steps = Steps(get_stream_writer())
     steps.start("Reading the data", phase="thinking")
@@ -66,7 +75,7 @@ def prepare(
         cite_state=cite_state,
         searches=searches,
         steps=steps,
-        context=QuestionContext(reader, network=question.network, steps=steps),
+        context=QuestionContext(reader, network=question.network, steps=steps, asked=asked),
     )
     try:
         first_reads = _read_attached(turn, reader.pipelines)

@@ -91,6 +91,17 @@ Behaviours are added one at a time, each with its eval first.
   things asked about on its own network, and knows only the searches and findings of
   sections on it (`cite_flow.on_network`). A new network is a new entry. Tests send questions through `studio_message`, in natural
   gas unless they name a network.
+- **Only a sure no is turned away early** (`agent/classify.py`). A typed question that code
+  does not answer by itself is also put to a small model before the attached things are
+  read, and its verdict awaited beside the answering model's first call: is it about our
+  app? Sure it is not: the fixed line `unrelated`, without
+  waiting for the answer. Not sure, a failure or no verdict in 1.5 s: it goes on, and the
+  answering model refuses what it should. It is asked once per question (an earlier question
+  asked again is not asked about twice) and writes nothing
+  a person sees. It is told what the
+  person wrote, now and before, and what is attached and on the screen; never what the
+  Agent read or answered. A model provider is one `Classifier`, with
+  its own short timeout; none is set yet, so nothing is asked.
 - **A change asked in words is a card, made by Studio** (`change_flow.py`). Code, never
   the model, reads the words: add to a pipeline, move, remove, make one (named or not),
   rename one, set a section's diameter or a pipeline's owner or operator. It checks them
@@ -291,6 +302,7 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `src/agent/graph.py` | `build_graph`: the nodes and edges, wiring only. No serving code, no checkpointer |
 | `src/agent/deps.py` | What the nodes share, made once: store, the model and its loop, cite, the proposal writer |
 | `src/agent/loop.py` | The model loop (`create_agent`) with the tools, built once; a question passes its own context on each run |
+| `src/agent/classify.py` | Whether a message is about our app: asked of a small model, its verdict awaited beside the loop's first call; what one is asked and answers (`Message`, `Verdict`, `Classifier`), the wait, and the middleware |
 | `src/agent/progress.py` | What the loop tells Studio's working line while it runs: each tool by its kind (`TOOL_KEYS`), the plan when more than one runs at once, reading the result; sent on the graph's custom stream, dropped from the saved steps |
 | `src/agent/state.py`, `question.py`, `prefetch.py`, `reply.py` | What a thread keeps; the question a message carries and what the thread says about it; store with the attached things fetched in parallel; the reply, `finish`, and the steps Studio shows |
 | `src/agent/flags.py`, `flags_report.py` | What code noticed and could not handle, kept per turn; the count of them (see "Flags") |
