@@ -11,13 +11,13 @@ from src.agent.generate.check import Checked, check_draft
 from src.agent.generate.commands import answered_by_code
 from src.agent.generate.prepare import prepare
 from src.agent.generate.turn import Ran, Turn
-from src.agent.question import last_message, question_of
+from src.agent.question import typed
 from src.agent.reply import finish
 from src.agent.state import AgentState
 from src.answer.render import failure, which_earlier
-from src.answer.schemas import NETWORKS, Answer
+from src.answer.schemas import Answer
 from src.clients.store_client import object_in
-from src.config import MAX_ATTACHED, MAX_QUESTION_CHARS
+from src.config import MAX_ATTACHED
 from src.json_types import Json
 from src.prompts.retry import RETRY
 
@@ -25,21 +25,7 @@ DRAFTS = 2
 
 
 def generate_reply(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
-    message = last_message(state)
-    if message is None:
-        return finish(failure("check_failed"), message, [])
-    try:
-        question = question_of(message)
-    except ValueError as error:
-        blocked = [[f"the question is not one Studio sends: {str(error)[:300]}"]]
-        return finish(failure("check_failed"), message, [], blocked)
-    if len(question.words) > MAX_QUESTION_CHARS:
-        blocked = [[f"the question is longer than {MAX_QUESTION_CHARS} characters"]]
-        return finish(failure("check_failed"), message, [], blocked)
-    if question.network not in NETWORKS:
-        # One network for everything: no read across all of them (plan 003, phase 1).
-        blocked = [[f"the question names no network store has: {question.network!r}"[:300]]]
-        return finish(failure("network_unknown"), message, [], blocked)
+    message, question = typed(state)
     said = answered_by_code(deps, question, message, object_in(state, "cite"))
     if said is not None:
         return said

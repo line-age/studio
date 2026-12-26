@@ -149,12 +149,12 @@ def ask(world, model, question, store=None):
 
 def test_a_question_studio_would_never_send_is_answered_with_the_fixed_line(world):
     out = ask(world, scripted(), {"words": "hi", "about": [{"kind": "nope"}]})
-    assert out["answer"]["statements"][0]["text"] == FIXED_LINES["check_failed"]
+    assert out["answer"]["statements"][0]["text"] == FIXED_LINES["not_a_question"]
 
 
 def test_the_length_limit_is_on_the_words_that_reach_the_model(world):
     out = ask(world, scripted(), {"words": "x" * 100_000, "about": []})
-    assert out["answer"]["statements"][0]["text"] == FIXED_LINES["check_failed"]
+    assert out["answer"]["statements"][0]["text"] == FIXED_LINES["too_long"]
 
 
 def test_an_attached_id_in_capitals_is_the_same_section(world):

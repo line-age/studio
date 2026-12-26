@@ -25,6 +25,7 @@ from src.answer.schemas import (
 )
 from src.clients import value_rules
 from src.clients.store_client import objects_in
+from src.config import MAX_QUESTION_CHARS
 from src.json_types import Json
 
 # Agreed by the owner. Evals match them exactly; changing one is a deliberate edit
@@ -58,6 +59,9 @@ FIXED_LINES = {
         "I cannot tell which network you are looking at, so I read nothing. Reload Studio "
         "and ask again."
     ),
+    "not_a_question": "I could not read that message. Reload Studio and send it again.",
+    "blank": "That message is empty. Write a question and send it again.",
+    "too_long": f"That message is too long. Keep it under {MAX_QUESTION_CHARS:,} characters.",
     "what_is_meant": (
         "What do you mean? Attach the section, pipeline, claim or source you are asking about."
     ),
@@ -257,6 +261,11 @@ class Unfillable(Exception):
 def failure(line: str = "check_failed") -> Answer:
     """A checked answer holding one fixed line. Nothing in it comes from a model."""
     return Answer(checked=True, statements=[Statement(kind="failure", text=FIXED_LINES[line])])
+
+
+def refused(line: str) -> Answer:
+    """The same for a line trying again will not change: Studio offers no Try again."""
+    return Answer(checked=True, statements=[Statement(kind="refusal", text=FIXED_LINES[line])])
 
 
 # How a statement that is not a claim is marked when the answer is read as plain text.

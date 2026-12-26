@@ -88,7 +88,7 @@ agent/
 │   │   ├── question.py      # the question a message carries
 │   │   ├── prefetch.py      # store, with the attached things already fetched
 │   │   ├── reply.py         # the reply and its steps
-│   │   ├── nodes/           # start_turn, generate_reply, cite, actions, note_flags
+│   │   ├── nodes/           # start_turn, guardrails, generate_reply, cite, actions, note_flags
 │   │   └── generate/        # the steps of generate_reply: commands, prepare, ask_model, check, build
 │   ├── middleware/          # what wraps the loop: limits, prompt caching
 │   ├── tools/               # the model's tools, defined once; the question's context
@@ -109,22 +109,23 @@ agent/
 
 ## How it works
 
-1. **start_turn** clears the last answer. A button on a
-   card (Propose, Search, what came of a card, Start fresh) goes to its own node, with
-   no model.
-2. **generate_reply** reads the question. Words code answers alone (a change to the data, a
+1. **start_turn** clears the last answer. A button on a card (Propose, Search, what came
+   of a card, Start fresh) goes to its own node, with no model.
+2. **guardrails** answers a typed message nothing can be read for with a fixed line: not
+   a question, blank, too long, or no network store has. No store, no model.
+3. **generate_reply** reads the question. Words code answers alone (a change to the data, a
    change to the screen) read only what they need; otherwise the attached things, their
    pipelines and the first three sections' context are read, at once, before the model
    starts.
-3. **The model loop** drafts: it may call the tools (each read is its question's own,
+4. **The model loop** drafts: it may call the tools (each read is its question's own,
    passed as the loop's context), and picks claims, worked-out facts and leads by handle
    (C1, W1, L1).
-4. **render** writes the values from what was read; **the grounding check** passes the
+5. **render** writes the values from what was read; **the grounding check** passes the
    answer or sends it back once.
-5. **finish** puts the checked answer and its steps on the reply. An answer that asks
+6. **finish** puts the checked answer and its steps on the reply. An answer that asks
    for a search gets a search card; `start_cite_search`, `follow_cite_search` and `report_cite_search` run it
    only after the person presses Search.
-6. **note_flags** ends every turn: what code noticed and could not handle (a draft sent
+7. **note_flags** ends every turn: what code noticed and could not handle (a draft sent
    back, something not implemented, a search that found nothing) goes to the flags log
    and the traced run, as codes and ids only. `uv run python -m src.agent.flags_report`
    counts them.
@@ -134,7 +135,9 @@ flowchart TD
     Q(["Studio: a question (words + attached ids)<br/>or an action (a button on a card)"]) --> start_turn
 
     start_turn["<b>start_turn</b><br/>clear the last answer"]
-    start_turn -->|a question| generate_reply
+    start_turn -->|a question| guardrails["<b>guardrails</b><br/>a question? words? not too long? a network store has?<br/>no store, no model"]
+    guardrails -->|yes| generate_reply
+    guardrails -->|no: its fixed line| finish
     start_turn -->|Propose on a finding| propose["<b>propose</b><br/>the one write: a candidate claim<br/>POST /bundles, cite's own token"]
     start_turn -->|Search on a search card| search["<b>search</b><br/>the request the thread kept, once"]
     start_turn -->|what came of a card| outcome["<b>outcome</b><br/>recorded in the thread<br/>no model, no write"]
@@ -143,8 +146,8 @@ flowchart TD
     cite --> F(["Studio: a card per finding<br/>Propose or Dismiss"])
 
     subgraph generate_reply["<b>generate_reply</b> node"]
-        parse["read the question<br/>check its shape and length"]
-        parse -->|not a question Studio sends| fail
+        parse["read the question"]
+        parse -->|over 200 things attached| fail
         parse -->|a change asked in words| offer["<b>change_flow</b>, no model<br/>one change card, or a fixed line"]
         parse -->|asks to look something up| soffer["a search card:<br/>section, years, towns<br/>nothing runs, nothing is spent"]
         parse --> attached

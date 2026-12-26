@@ -11,7 +11,9 @@ from pydantic import Field
 
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
+from src.agent.question import earlier_questions
 from src.answer.render import FIXED_LINES
+from src.config import MAX_QUESTION_CHARS
 from tests.support import ScriptedModel, scripted, studio_message
 from tests.unit.test_graph import unknown_owner
 
@@ -19,6 +21,71 @@ from tests.unit.test_graph import unknown_owner
 @pytest.fixture
 def world():
     return load_world("small")
+
+
+# Messages turned away before anything is read
+
+
+def turn(world, words, network="gas", raw=None):
+    """One typed message about a section: what came of it, and what store was asked."""
+    store = FakeStore(world)
+    graph = build_graph(store=store.client(), model=scripted(), cite=None, writer=None)
+    about = [{"kind": "section", "id": world["codes"]["s01"]}]
+    question = raw or {"words": words, "about": about, "network": network}
+    out = graph.invoke({"messages": [studio_message(words, question, id="q1")]})
+    [statement] = out["answer"]["statements"]
+    return statement, out, store.requests
+
+
+@pytest.mark.parametrize(
+    ("words", "line"),
+    [
+        ("", "blank"),
+        (" \n\t ", "blank"),
+        ("a" * (MAX_QUESTION_CHARS + 1), "too_long"),
+        # Longer than allowed, and words code would answer: the length is checked first.
+        ("Clear the filters " + "please " * MAX_QUESTION_CHARS, "too_long"),
+    ],
+)
+def test_a_message_code_cannot_take_is_refused_and_nothing_is_read(world, words, line):
+    statement, out, requests = turn(world, words)
+    assert (statement["kind"], statement["text"]) == ("refusal", FIXED_LINES[line])
+    assert requests == [] and out["steps"] == [] and out["answers"] == "q1"
+
+
+def test_a_message_of_exactly_the_most_characters_is_answered(world):
+    words = "Clear the filters".ljust(MAX_QUESTION_CHARS)
+    statement, _, _ = turn(world, words)
+    assert statement["kind"] == "view_change"
+
+
+def test_a_message_that_is_not_one_studio_sends_says_to_reload(world):
+    statement, out, requests = turn(world, "Hi", raw={"words": "Hi", "nonsense": 1})
+    assert (statement["kind"], statement["text"]) == ("failure", FIXED_LINES["not_a_question"])
+    assert requests == [] and out["answers"] == "q1"
+
+
+def test_the_line_for_a_long_message_names_the_limit_in_force():
+    assert f"{MAX_QUESTION_CHARS:,} characters" in FIXED_LINES["too_long"]
+
+
+@pytest.mark.parametrize(
+    ("words", "network"),
+    [("", "gas"), ("a" * (MAX_QUESTION_CHARS + 1), "gas"), ("Who owns it?", None)],
+)
+def test_a_message_turned_away_is_flagged_and_cannot_be_asked_again(world, words, network):
+    _, out, _ = turn(world, words, network)
+    assert {"kind": "blocked", "code": "question_refused", "attempt": 1} in out["flags"]
+    later = studio_message("Ask that again", {"words": "Ask that again"}, id="q2")
+    assert earlier_questions([*out["messages"], later], later) == []
+
+
+@pytest.mark.parametrize("words", ["", "a" * (MAX_QUESTION_CHARS + 1)])
+def test_a_button_is_never_held_to_the_rules_for_typed_words(world, words):
+    graph = build_graph(store=FakeStore(world).client(), model=scripted(), cite=None, writer=None)
+    pressed = {"words": words, "action": {"kind": "fresh_start"}}
+    out = graph.invoke({"messages": [studio_message(words, pressed, id="q1")]})
+    assert out["messages"] == [] and out["answer"] is None
 
 
 class Watching(ScriptedModel):

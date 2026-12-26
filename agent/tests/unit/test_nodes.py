@@ -73,11 +73,11 @@ def test_a_claim_attached_reads_its_section_by_canonical_id(world):
     assert kinds(out) == ["unknown"]
 
 
-def test_no_question_in_the_thread_fails_the_check(world):
+def test_a_thread_with_no_question_is_said_to_be_unreadable(world):
     store = FakeStore(world)
     graph = build_graph(store=store.client(), model=scripted(), cite=None, writer=None)
     out = graph.invoke({"messages": []})
-    assert texts(out) == [FIXED_LINES["check_failed"]]
+    assert texts(out) == [FIXED_LINES["not_a_question"]]
     assert out["answers"] is None
 
 

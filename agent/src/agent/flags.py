@@ -40,7 +40,14 @@ log = logging.getLogger(__name__)
 _BLOCKED: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "question_refused",
-        ("not one Studio sends", r"is longer than \d+ characters", "things attached, over"),
+        (
+            "no message to answer",
+            "not one Studio sends",
+            "the question has no words",
+            r"is longer than \d+ characters",
+            "names no network store has",
+            "things attached, over",
+        ),
     ),
     ("says_studio_cannot", ("never say it cannot",)),
     ("no_shape", ("no answer in the required shape",)),

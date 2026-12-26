@@ -1,7 +1,7 @@
 """The Agent's graph: take the question in, let the model read store and draft an answer,
 fill the draft's slots, check it against what was read, and only then attach it.
 
-    start_turn -> generate_reply -> END
+    start_turn -> guardrails -> generate_reply -> END
     start_turn -> propose -> END                    (a Propose button, no model)
     start_turn -> search -> start_cite_search -> ...     (a Search button, no model)
         start_cite_search -> follow_cite_search (loops) -> report_cite_search -> END
@@ -11,7 +11,8 @@ fill the draft's slots, check it against what was read, and only then attach it.
 Every turn's last node is note_flags (in place of END above): what code noticed and
 could not handle, written to the flags log and the traced run (flags.py).
 
-`generate_reply` runs the model loop (`create_agent`, tools read store), renders the draft
+`guardrails` turns away a message nothing can be read for (blank, too long, no network)
+with a fixed line; every other goes on. `generate_reply` runs the model loop (`create_agent`, tools read store), renders the draft
 and checks it (grounding.py). A draft that fails goes back once with what failed; a second
 failure ends with the fixed "could not answer" line. When the checked answer asks for a
 search and the guard lets it through, it comes as a card, and cite searches the journals
@@ -40,7 +41,7 @@ from langchain_core.language_models import BaseChatModel
 from langgraph.graph import END, START, StateGraph
 
 from src.agent.deps import UNSET, Writer, make_deps
-from src.agent.nodes import actions, generate_reply, note_flags, start_turn
+from src.agent.nodes import actions, generate_reply, guardrails, note_flags, start_turn
 from src.agent.nodes import cite as searching
 from src.agent.state import AgentState
 from src.clients.cite_service import CiteService
@@ -66,6 +67,7 @@ def build_graph(
 
     builder = StateGraph(AgentState)
     builder.add_node("start_turn", start_turn.start_turn)
+    builder.add_node("guardrails", guardrails.guardrails)
     builder.add_node("generate_reply", partial(generate_reply.generate_reply, deps))
     builder.add_node("propose", partial(actions.propose, deps))
     builder.add_node("search", partial(actions.search, deps))
@@ -90,7 +92,10 @@ def build_graph(
     builder.add_conditional_edges(
         "start_turn",
         start_turn.route_question,
-        ["generate_reply", "propose", "search", "outcome", "fresh_start", "way"],
+        ["guardrails", "propose", "search", "outcome", "fresh_start", "way"],
+    )
+    builder.add_conditional_edges(
+        "guardrails", guardrails.let_through, ["generate_reply", "note_flags"]
     )
     builder.add_conditional_edges("search", search_asked, ["start_cite_search", "note_flags"])
     builder.add_conditional_edges(

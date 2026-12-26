@@ -29,12 +29,12 @@ def start_turn(state: AgentState) -> Json:
 
 
 def route_question(state: AgentState) -> str:
-    """A question goes to `generate_reply`; a button press to its own node."""
+    """A question goes to `guardrails`; a button press to its own node."""
     message = last_message(state)
     try:
         question = question_of(message) if message is not None else None
     except ValueError:
-        return "generate_reply"
+        return "guardrails"
     if question is None or question.action is None:
-        return "generate_reply"
+        return "guardrails"
     return question.action.kind  # propose, search, outcome, fresh_start or way
