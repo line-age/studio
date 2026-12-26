@@ -76,7 +76,7 @@ export function AttributeRow({
   const inWordsPlace = Boolean(onFind && meta && !sourcesApart)
   const swaps =
     inWordsPlace &&
-    "group-hover/row:invisible group-has-[:focus-visible]/row:invisible [@media(hover:none)]:invisible"
+    "group-hover/row:opacity-0 group-has-[:focus-visible]/row:opacity-0 [@media(hover:none)]:opacity-0"
   const word = meta ? (
     <span
       className={cn(
@@ -208,7 +208,7 @@ export function AttributeRow({
                   aria-keyshortcuts="F"
                   onClick={onFind}
                   className={cn(
-                    "invisible flex size-5 shrink-0 items-center justify-center rounded-md text-state-proposed outline-none group-hover/row:visible group-has-[:focus-visible]/row:visible hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 [@media(hover:none)]:visible",
+                    "pointer-events-none flex size-5 shrink-0 items-center justify-center rounded-md text-state-proposed opacity-0 outline-none group-hover/row:pointer-events-auto group-hover/row:opacity-100 group-has-[:focus-visible]/row:pointer-events-auto group-has-[:focus-visible]/row:opacity-100 hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100",
                     inWordsPlace
                       ? "absolute top-1/2 right-1 -translate-y-1/2"
                       : "-my-0.5 -mr-1"

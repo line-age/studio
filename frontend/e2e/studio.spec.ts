@@ -112,3 +112,24 @@ test("a section's name in the table opens Details, and a cell's edit shows there
   await expect(row).toContainText("Ferngate Gas Co.")
   await expect(details).toContainText("Ferngate Gas Co.")
 })
+
+test("Tab walks every row of Details, stopping at Find a source, and back", async ({
+  page,
+}) => {
+  await page.goto("/?sel=s-0142")
+  const details = page.getByRole("tabpanel", { name: "Details" })
+  const status = details.getByRole("button", { name: "Status: Unknown" })
+  const find = details.getByRole("button", {
+    name: "Find a source for Status",
+  })
+  const build = details.getByRole("button", { name: "Build date: Unknown" })
+  await status.focus()
+  await page.keyboard.press("Tab")
+  await expect(find).toBeFocused()
+  await page.keyboard.press("Tab")
+  await expect(build).toBeFocused()
+  await page.keyboard.press("Shift+Tab")
+  await expect(find).toBeFocused()
+  await page.keyboard.press("Shift+Tab")
+  await expect(status).toBeFocused()
+})
