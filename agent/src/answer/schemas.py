@@ -337,7 +337,9 @@ class DraftStatement(_Strict):
         default=False,
         description=(
             "For answer: true when the person asks about a section, several sections or a line "
-            "as a whole. Code draws a section's card, or a table of the sections, under your words."
+            "as a whole. Code draws a section's card, or a table of the sections, under your words, "
+            "so `text` is then one or two short sentences. False for a comparison, for one "
+            "fact, and for one fact asked of several."
         ),
     )
 

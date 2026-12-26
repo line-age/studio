@@ -51,6 +51,7 @@ _CLAUSE = re.compile(r";|, (?:and|but|so|though|while|which) | and (?:its|the|it
 _UNDECIDED = r"not (?:yet )?(?:been )?decided|undecided|not (?:yet )?(?:been )?accepted"
 _SAYS_PROPOSED = re.compile(rf"{_UNDECIDED}|propos\w*|candidate|pending", re.IGNORECASE)
 _SAYS_REJECTED = re.compile(r"reject\w*|turned down|ruled (?:that |it )?out", re.IGNORECASE)
+_MARKS = {"candidate": _SAYS_PROPOSED, "rejected": _SAYS_REJECTED}
 _NEGATED = re.compile(r"\b(?:no|not|never|nothing|without)\b|n't\b", re.IGNORECASE)
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 _LENGTH = re.compile(r"(\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\b", re.IGNORECASE)
@@ -123,9 +124,10 @@ _OF_NOTHING = re.compile(r"^\W*(?:no (?:other )?(?:sections?|pipelines?)|none)\b
 _NO_VALUE = re.compile(
     r"^\W*(?:not|unknown|undecided|proposed|no\b|none|the pipeline'?s?|its pipeline|that of|"
     r"the same|only|still|also not|who\b|which\b|what\b|it\b|nobody|no one|"
-    r"recorded as of\b|dated \d|cited (?:to|in|from)\b|\d+ of\b)",
+    r"recorded as of\b|recorded\W*$|dated \d|cited (?:to|in|from)\b|\d+ of\b)",
     re.IGNORECASE,
 )
+_HAVE_NONE = re.compile(r"\b(?:have|has|with) no (?:known |recorded )?$", re.IGNORECASE)
 _SUBJECT_ONLY = re.compile(
     r"(?:\b(?:who|which|that|it|nobody|one|whoever|they|the company|the firm)|^)\W*$", re.IGNORECASE
 )
@@ -637,6 +639,8 @@ def _asserted(
                 if not found:
                     continue
                 phrase = found.group("v")
+                if n == 0 and _HAVE_NONE.search(clause[: found.start()]):
+                    continue
                 if n == 2 and _SUBJECT_ONLY.search(phrase):
                     continue
                 if n < 2 and _NO_VALUE.search(phrase):
@@ -778,14 +782,28 @@ def _undecided_as_decided(where: str, text: str, sheet: Sheet) -> list[str]:
             form = None if decided else _forms(claim)
             if form is None:
                 continue
-            says = _SAYS_PROPOSED if claim["status"] == "candidate" else _SAYS_REJECTED
+            says = _MARKS[claim["status"]]
+            elsewhere = {
+                c["status"]
+                for f in sheet.own
+                if f != fid
+                for c in sheet.claims([f])
+                if c["attribute_key"] == claim["attribute_key"] and same(c) == same(claim)
+            }
             for part in own_words.split(";"):
                 masked = form.sub("\x00", part)
                 for sentence in _sentences(masked):
                     labelled = (
                         re.match(r"\W*Proposed\b", sentence) and claim["status"] == "candidate"
                     )
-                    if "\x00" in sentence and not labelled and not _has_marker(sentence, says):
+                    named = sheet.sections_named_in(sentence)
+                    of_another = (
+                        bool(named)
+                        and fid not in named
+                        and any(_has_marker(sentence, _MARKS[s]) for s in elsewhere & {*_MARKS})
+                    )
+                    marked = labelled or of_another or _has_marker(sentence, says)
+                    if "\x00" in sentence and not marked:
                         problems.append(f"{where}: the claim is {claim['status']}, not accepted")
     return list(dict.fromkeys(problems))
 

@@ -253,9 +253,8 @@ def test_a_claim_shown_without_its_citations_is_still_stated_with_its_source(wor
         def _generate(self, messages, stop=None, run_manager=None, **kwargs):
             handle = next(
                 c["id"]
-                for m in messages
-                if m.type == "tool" and m.name == "read_feature"
-                for v in [json.loads(str(m.content))]
+                for part in str(messages[-1].content).split("## read_feature ")[1:]
+                for v in [json.loads(part.split("\n")[1])]
                 if v["id"] == fid
                 for c in v["claims"]
                 if c.get("value_text") == claim["value_text"]

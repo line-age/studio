@@ -751,6 +751,31 @@ FROM_THE_CORE_RUN = [
         "is proposed as owner for 1938, not decided yet",
         "is the owner",
     ),
+    (
+        ("s01", "s03", "s04"),
+        (
+            f"These have no owner: {name('s01')}, {name('s03')} and {name('s04')}. "
+            f"Sample Gas Co. is proposed, not decided yet, for {name('s03')}. "
+            f"For {name('s04')}, Sample Gas Co. was rejected as owner."
+        ),
+        "Sample Gas Co. was rejected as owner",
+        "Sample Gas Co. is the owner",
+    ),
+    (
+        ("s01", "s03", "s04"),
+        (
+            f"Sample Gas Co. is proposed, not decided yet, for {name('s03')}. "
+            f"For {name('s04')}, Sample Gas Co. was rejected as owner."
+        ),
+        "is proposed, not decided yet, for",
+        "was rejected for",
+    ),
+    (
+        ("s05",),
+        "Two accepted operators are recorded, and they overlap:\n- Example Pipe Line Co.\n- Sample Gas Co.",
+        "are recorded, and they overlap",
+        "are recorded as Acme, and they overlap",
+    ),
 ]
 
 

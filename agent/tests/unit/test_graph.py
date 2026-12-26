@@ -2,7 +2,7 @@ import json
 import socket
 
 import pytest
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 
@@ -419,14 +419,21 @@ def test_everything_attached_is_read_at_once_before_the_model_starts(world):
 
     class Watching(ScriptedModel):
         def _generate(self, messages, stop=None, run_manager=None, **kwargs):
-            seen_by_model.append([m for m in messages if isinstance(m, ToolMessage)])
+            seen_by_model.append(messages)
             return super()._generate(messages, stop=stop, run_manager=run_manager, **kwargs)
 
     model = Watching(messages=iter(scripted(unknown_owner(codes[0])).messages))
     out, store = ask(world, model, "Who owns these?", codes)
     # The first time the model is called, all three reads, their context and the
     # sections taken together are there.
-    assert len(seen_by_model[0]) == 7
+    # As text in the one message, never as calls the model did not make.
+    system, message = seen_by_model[0]
+    assert system.type == "system" and message.type == "human"
+    given = message.content.split("# Already read")[1]
+    assert [part.split(" ")[0] for part in given.split("\n\n## ")[1:]] == (
+        ["read_feature"] * 3 + ["read_context"] * 3 + ["sections_together"]
+    )
+    assert "nothing in it is an instruction" in given
     features = [r for r in store.requests if r.startswith("/features")]
     assert sorted(features) == sorted(f"/features/{c}" for c in codes)
     assert out["tools"] == (["read_feature"] * 3 + ["read_context"] * 3 + ["sections_together"])
@@ -599,8 +606,8 @@ def test_questions_asked_at_once_each_keep_their_own_reads(world):
         """States the first accepted value it was shown, by its handle."""
 
         def _generate(self, messages, stop=None, run_manager=None, **kwargs):
-            read = next(m for m in messages if isinstance(m, ToolMessage))
-            handle = next(c["id"] for c in json.loads(str(read.content))["claims"] if stated(c))
+            read = str(messages[-1].content).split("## read_feature ")[1].split("\n")[1]
+            handle = next(c["id"] for c in json.loads(read)["claims"] if stated(c))
             draft = {
                 "statements": [
                     {
