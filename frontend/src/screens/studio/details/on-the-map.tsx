@@ -1,17 +1,25 @@
 import { useId } from "react"
 
-import { GroupHead } from "./group-head"
-
+import { ColourPicker } from "@/components/colour-picker"
+import { Icon } from "@/components/icons/icon"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
 import { PALETTE } from "../map/pipeline-style"
+import { reservedWarning } from "../map/reserved-colours"
+import { GroupHead } from "./group-head"
+
+const FIRST_OWN = "#2f7d6b"
 
 /**
- * A pipeline's "On the map" rows in Details (issue #86, R14): Colour from a
- * fixed palette that leaves out the state colours and the selection blue,
- * Label (its name along its line) and Lines (shown or hidden, the same
- * state as Hide on map in the left list). Each change shows at once and is
+ * How a pipeline is drawn, in Details (issue #86, R14; Figma boards I and J,
+ * `371:3310`, `374:3416`): its colour, from the ones offered or any other,
+ * and whether its line and its name show. Each change shows at once and is
  * kept in this browser; nothing is saved for others.
  */
 export function OnTheMap({
@@ -33,55 +41,94 @@ export function OnTheMap({
   onShownChange: (shown: boolean) => void
 }) {
   const id = useId()
+  const own =
+    color !== null && !PALETTE.some((swatch) => swatch.color === color)
+      ? color
+      : null
   return (
-    <GroupHead title="On the map">
-      <div className="flex min-h-6 items-center gap-2 py-1">
+    <GroupHead title="Style">
+      <div className="flex min-h-control-sm items-center gap-1.5">
         <span
           id={`${id}-colour`}
-          className="w-20 shrink-0 type-meta text-muted-foreground"
+          className="w-18 shrink-0 type-label text-foreground"
         >
           Colour
         </span>
-        <div
-          role="radiogroup"
-          aria-labelledby={`${id}-colour`}
-          className="flex flex-wrap items-center gap-0.5"
-        >
-          <Swatch
-            name="None"
-            checked={color === null}
-            onPick={() => onColorChange(null)}
-          />
-          {PALETTE.map((swatch) => (
+        <div className="-mx-0.75 flex flex-1 items-center justify-between">
+          <div
+            role="radiogroup"
+            aria-labelledby={`${id}-colour`}
+            className="contents"
+          >
             <Swatch
-              key={swatch.color}
-              name={swatch.name}
-              color={swatch.color}
-              checked={color === swatch.color}
-              onPick={() => onColorChange(swatch.color)}
+              name="None"
+              checked={color === null}
+              onPick={() => onColorChange(null)}
             />
-          ))}
+            {PALETTE.map((swatch) => (
+              <Swatch
+                key={swatch.color}
+                name={swatch.name}
+                color={swatch.color}
+                checked={color === swatch.color}
+                onPick={() => onColorChange(swatch.color)}
+              />
+            ))}
+          </div>
+          <Popover>
+            <PopoverTrigger
+              aria-label={own ? `Your own colour: ${own}` : "Your own colour"}
+              title="Your own colour"
+              className="flex size-6 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              {own ? (
+                <Dot color={own} checked />
+              ) : (
+                <span className="flex size-4.5 items-center justify-center rounded-full border border-muted-foreground text-foreground">
+                  <Icon name="plus" className="size-3" />
+                </span>
+              )}
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              aria-label="Your own colour"
+              className="w-59.5"
+            >
+              <ColourPicker
+                value={color ?? FIRST_OWN}
+                onChange={onColorChange}
+                warning={own ? reservedWarning(own) : undefined}
+              />
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
-      <label className="flex min-h-6 items-center gap-2 py-1">
-        <span className="w-20 shrink-0 type-meta text-muted-foreground">
-          Label
-        </span>
-        <Switch checked={label} onCheckedChange={onLabelChange} />
-        <span className="type-label text-foreground">
-          {label ? "Name along the line" : "No name"}
-        </span>
-      </label>
-      <label className="flex min-h-6 items-center gap-2 py-1">
-        <span className="w-20 shrink-0 type-meta text-muted-foreground">
-          Lines
-        </span>
+      <label className="flex min-h-control-sm items-center gap-2 type-label text-foreground">
+        <span className="min-w-0 flex-1">Show line</span>
         <Switch checked={shown} onCheckedChange={onShownChange} />
-        <span className="type-label text-foreground">
-          {shown ? "Shown" : "Hidden"}
-        </span>
+      </label>
+      <label className="flex min-h-control-sm items-center gap-2 type-label text-foreground">
+        <span className="min-w-0 flex-1">Show name</span>
+        <Switch checked={label} onCheckedChange={onLabelChange} />
       </label>
     </GroupHead>
+  )
+}
+
+function Dot({ color, checked }: { color?: string; checked: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex size-4.5 items-center justify-center rounded-full text-background",
+        !color && "bg-foreground",
+        checked &&
+          "ring-[1.5px] ring-strong-foreground ring-offset-[1.5px] ring-offset-background"
+      )}
+      style={color ? { backgroundColor: color } : undefined}
+    >
+      {checked && <Icon name="check" className="size-3" />}
+    </span>
   )
 }
 
@@ -107,16 +154,7 @@ function Swatch({
       onClick={onPick}
       className="flex size-6 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "size-4 rounded-full",
-          !color && "border border-border bg-foreground",
-          checked &&
-            "ring-2 ring-strong-foreground ring-offset-2 ring-offset-background"
-        )}
-        style={color ? { backgroundColor: color } : undefined}
-      />
+      <Dot color={color} checked={checked} />
     </button>
   )
 }

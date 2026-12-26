@@ -1,3 +1,4 @@
+import { AgentIcon } from "@/components/agent-icon"
 import { AppMarkTile } from "@/components/app-mark-tile"
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
@@ -94,7 +95,8 @@ function NetworkSelect({ current, offered, onPick, disabled }: NetworkChoice) {
 
 /**
  * The Agent button (Figma AgentButton, `4:65`): the sparkle and "Agent". It
- * is pressed while the Agent is open. Its dot says something waits there.
+ * is pressed while the Agent is open; closed, the sparkle twinkles while the
+ * Agent works. Its dot says something waits there.
  */
 function AgentButton({ open, onToggle, busy, waiting }: AgentToggle) {
   return (
@@ -112,7 +114,10 @@ function AgentButton({ open, onToggle, busy, waiting }: AgentToggle) {
           : "border-transparent hover:bg-topbar-hover"
       )}
     >
-      <Icon name="ask" className="size-3.75" />
+      <AgentIcon
+        state={busy && !open ? "working" : "still"}
+        className="size-3.75"
+      />
       Agent
       {waiting && (
         <span

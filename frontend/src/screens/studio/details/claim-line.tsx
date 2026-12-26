@@ -1,58 +1,34 @@
-import { Icon } from "@/components/icons/icon"
 import { StatusWord } from "@/components/status-word"
 
 /**
- * One claim on one line (Figma ClaimLine, `8:478`): its value, its state
- * word in its colour, the period it holds for and how many sources cite
- * it. A click folds its citations in or out.
+ * What heads a claim's sources (Figma `387:3378`): its value where the row
+ * above does not say it already, its state word in its colour, and the
+ * period it holds for.
  */
 export function ClaimLine({
   value,
   state,
   period,
-  sources,
-  open,
-  onToggle,
 }: {
-  value: string
+  /** Left out when the row above already says it. */
+  value?: string
   state: "cited" | "proposed" | "by hand"
   /** "by 1947", "from 1953"; none when the source gives no period. */
   period?: string
-  /** "7 sources", "Entered by hand". */
-  sources: string
-  open: boolean
-  onToggle: () => void
 }) {
   return (
-    <button
-      type="button"
-      aria-expanded={open}
-      onClick={onToggle}
-      className="flex w-full items-center gap-1.5 rounded-sm text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50"
-    >
-      <Icon
-        name={open ? "chevron-down" : "chevron-right"}
-        className="size-3 text-strong-foreground"
-      />
-      <span className="min-w-0 type-label break-words text-strong-foreground">
-        {value}
-      </span>
-      {state === "by hand" ? (
-        <span className="shrink-0 type-micro text-muted-foreground">
-          By hand
+    <p className="flex flex-wrap items-baseline gap-x-1.5 type-meta text-muted-foreground">
+      {value && (
+        <span className="min-w-0 type-label-strong break-words text-strong-foreground">
+          {value}
         </span>
+      )}
+      {state === "by hand" ? (
+        <span>Entered by hand</span>
       ) : (
         <StatusWord kind={state} />
       )}
-      {period && (
-        <span className="shrink-0 type-micro text-muted-foreground">
-          {period}
-        </span>
-      )}
-      <span className="flex-1" />
-      <span className="shrink-0 type-micro text-muted-foreground">
-        {sources}
-      </span>
-    </button>
+      {period && <span>{period}</span>}
+    </p>
   )
 }

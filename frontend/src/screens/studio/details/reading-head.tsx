@@ -4,18 +4,15 @@ import type { IconName } from "@/components/icons/icon"
 import { StatusWord } from "@/components/status-word"
 import {
   formatCount,
-  lengthKm,
   pipelineLabel,
   sectionLabel,
   type ListedSection,
 } from "@/data/derive"
-import { formatLength } from "@/data/length-unit"
 import type { NetworkWords } from "@/data/network-words"
 import { noLine } from "@/data/section-facts"
-import type { Pipeline, Section } from "@/data/schema"
+import type { Pipeline } from "@/data/schema"
 
 import { useStudioData } from "../studio-data"
-import { useLengthUnit } from "../units/length-unit-store"
 import { useWords } from "../words-context"
 import { PanelName } from "./panel-name"
 import type { Reading } from "./reading"
@@ -40,20 +37,7 @@ export function placeWords(
   return none === 0 ? where : `${where}, ${sectionsWords(none)} in none`
 }
 
-function sectionAbout(section: Section, place: string): ReactNode {
-  return (
-    <>
-      {section.name === null ? (
-        <StatusWord kind="unknown">Unknown name</StatusWord>
-      ) : (
-        section.code
-      )}
-      {` · ${place}`}
-    </>
-  )
-}
-
-/** The heading of Details and of History: what kind of thing is read, its name, then what it comes to. */
+/** The heading of Details and of History: what kind of thing is read, its name, then what tells it apart. */
 export function ReadingHead({
   reading,
   actions,
@@ -63,7 +47,6 @@ export function ReadingHead({
   actions?: ReactNode
 }) {
   const w = useWords()
-  const unit = useLengthUnit()
   const { network } = useStudioData()
   const place = (sections: readonly Pick<ListedSection, "pipelineId">[]) =>
     placeWords(sections, network.pipelines, w)
@@ -71,7 +54,7 @@ export function ReadingHead({
     type: string
     icon: IconName
     name: ReactNode
-    about: ReactNode
+    about?: ReactNode
   } => {
     switch (reading.kind) {
       case "section":
@@ -79,28 +62,27 @@ export function ReadingHead({
           type: "Section",
           icon: "section",
           name: sectionLabel(reading.section),
-          about: sectionAbout(reading.section, place([reading.section])),
+          about:
+            reading.section.name === null ? (
+              <StatusWord kind="unknown">Unknown name</StatusWord>
+            ) : (
+              reading.section.code
+            ),
         }
       case "pipeline": {
-        const { pipeline, label, sections } = reading.row
-        const km = sections.reduce((sum, s) => sum + lengthKm(s), 0)
+        const { pipeline, label } = reading.row
         return {
           type: w.Line,
           icon: "line",
           name:
             pipeline?.name === null ? (
-              <span className="flex items-baseline gap-1.5">
-                <StatusWord kind="unknown">Unknown name</StatusWord>
-                <span className="type-meta text-muted-foreground">
-                  {pipeline.code}
-                </span>
-              </span>
+              <StatusWord kind="unknown">Unknown name</StatusWord>
             ) : pipeline ? (
               pipelineLabel(pipeline)
             ) : (
               label
             ),
-          about: `${sectionsWords(sections.length)} · ${formatLength(km, unit)}`,
+          about: pipeline?.name === null ? pipeline.code : undefined,
         }
       }
       case "set":

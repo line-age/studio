@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn } from "storybook/test"
+import { expect, fn, waitFor } from "storybook/test"
 
 import { Input } from "./input"
 
@@ -35,15 +35,19 @@ export const Typing: Story = {
   },
 }
 
-/** Keyboard focus shows the ring. */
+/** Focused: white, with a blue edge. */
 export const Focused: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.tab()
-    await expect(canvas.getByRole("textbox", { name: "Owner" })).toHaveFocus()
+    const box = canvas.getByRole("textbox", { name: "Owner" })
+    await expect(box).toHaveFocus()
+    await waitFor(() =>
+      expect(getComputedStyle(box).borderTopColor).toBe("rgb(36, 99, 223)")
+    )
   },
 }
 
-/** A value that breaks a rule: red border and ring. */
+/** A value that breaks a rule: red edge on white. */
 export const Invalid: Story = {
   args: { defaultValue: "20", "aria-invalid": true },
 }

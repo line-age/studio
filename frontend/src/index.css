@@ -85,38 +85,20 @@
 
 /*
  * The app mark's motion (`components/app-mark.tsx`; logo canvas boards H and
- * I). Settle and grow play once on the motion scale. Thinking and searching
- * loop while the Agent works: with the LoadBar, the guide's exceptions to the
+ * I). Grow plays once on the motion scale. Thinking loops while the app works:
+ * with the Agent's sparkle and the LoadBar, the guide's exceptions to the
  * scale ("Motion"). Under reduced motion the mark stays still.
  */
 .app-mark[data-state="thinking"] path {
   animation: app-mark-breathe 1800ms ease-in-out infinite;
 }
-.app-mark[data-state="searching"] path {
-  stroke-dasharray: 1;
-  animation: app-mark-trace 2600ms ease-out infinite;
-}
-.app-mark[data-state="settle"] path {
-  animation: app-mark-settle 200ms ease-out both;
-}
 .app-mark[data-state="grow"] path {
   animation: app-mark-grow 200ms ease-out both;
 }
-/* Thinking, searching and settling start from the line as it is now. */
-.app-mark:is(
-    [data-state="thinking"],
-    [data-state="searching"],
-    [data-state="settle"]
-  )
-  path:nth-child(2) {
+.app-mark[data-state="thinking"] path:nth-child(2) {
   animation-delay: 200ms;
 }
-.app-mark:is(
-    [data-state="thinking"],
-    [data-state="searching"],
-    [data-state="settle"]
-  )
-  path:nth-child(1) {
+.app-mark[data-state="thinking"] path:nth-child(1) {
   animation-delay: 400ms;
 }
 /* Growing goes the other way: the earliest edition first, as history did. */
@@ -134,26 +116,6 @@
   }
   40% {
     opacity: 1;
-  }
-}
-@keyframes app-mark-trace {
-  0% {
-    stroke-dashoffset: 1;
-  }
-  45%,
-  85% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-}
-@keyframes app-mark-settle {
-  from {
-    opacity: 0;
-    transform: translate(-1.5px, 1.5px);
   }
 }
 @keyframes app-mark-grow {
@@ -190,10 +152,67 @@
   }
 }
 
+/*
+ * The Agent's sparkle (`components/agent-icon.tsx`; Figma `368:3373`). It
+ * twinkles while the Agent works; it comes into view once in the empty chat,
+ * and moves once when its button is pointed at.
+ */
+.agent-icon {
+  overflow: visible;
+}
+.agent-icon path {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.agent-icon[data-state="working"] path:nth-child(1) {
+  animation: sparkle-large 1800ms ease-in-out infinite;
+}
+.agent-icon[data-state="working"] path:nth-child(2) {
+  animation: sparkle-small 1800ms ease-in-out infinite;
+}
+.agent-icon[data-state="arrive"] path:nth-child(1) {
+  animation: sparkle-in 200ms ease-out both;
+}
+.agent-icon[data-state="arrive"] path:nth-child(2) {
+  animation: sparkle-in 200ms ease-out 150ms both;
+}
+button:is(:hover, :focus-visible)
+  > .agent-icon[data-state="still"]
+  path:nth-child(2) {
+  animation: sparkle-pop 200ms ease-out;
+}
+@keyframes sparkle-large {
+  50% {
+    transform: scale(0.84);
+  }
+}
+@keyframes sparkle-small {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.45);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+@keyframes sparkle-in {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+@keyframes sparkle-pop {
+  from {
+    transform: scale(0.3) rotate(-45deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .app-mark path {
+  .app-mark path,
+  .agent-icon path {
     animation: none !important;
-    stroke-dasharray: none;
   }
 }
 

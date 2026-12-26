@@ -50,7 +50,7 @@ export function ProposalDecide({
       )
   }
   return (
-    <div className="flex flex-col gap-1 pl-4.5">
+    <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1.5">
         <Button
           size="xs"
@@ -58,7 +58,7 @@ export function ProposalDecide({
           aria-label={`Accept ${value} for ${attribute}`}
           onClick={() => void decide("confirm")}
         >
-          Accept
+          <span className="max-w-40 truncate">Accept {value}</span>
         </Button>
         <Button
           size="xs"

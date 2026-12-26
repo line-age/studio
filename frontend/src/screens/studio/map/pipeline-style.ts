@@ -11,19 +11,19 @@ import { useStudio } from "../studio-store"
  */
 
 /**
- * The colours a pipeline can take: the redesign file's map colours (MapKey
- * `14:1473`, Legend `8:881`). The file says they are "not tokens yet", so
- * they are written here, once. None is a state colour or the selection
+ * The colours offered for a pipeline (Figma ColourSwatches, `376:2504`; the
+ * owner, 2026-12-26), each at least 3:1 on the map and easy to tell from the
+ * next. They are not tokens, so they are written here, once. None is a state colour or the selection
  * blue: colour changes the hue only, dash and weight keep their meaning.
  */
 export const PALETTE = [
-  { name: "Teal", color: "#0d9488" },
-  { name: "Pine", color: "#0f766e" },
-  { name: "Slate", color: "#475569" },
-  { name: "Brown", color: "#92400e" },
-  { name: "Rose", color: "#be185d" },
-  { name: "Moss", color: "#4d7c0f" },
-  { name: "Navy", color: "#1e3a8a" },
+  { name: "Aqua", color: "#0891a5" },
+  { name: "Lime", color: "#5f9000" },
+  { name: "Forest", color: "#0b4a26" },
+  { name: "Navy", color: "#1a1f78" },
+  { name: "Magenta", color: "#d922a8" },
+  { name: "Plum", color: "#74105a" },
+  { name: "Cocoa", color: "#6f4a22" },
 ] as const
 
 const STYLE = z.object({
@@ -88,7 +88,7 @@ export function usePipelineStyles(): Readonly<Record<string, PipelineStyle>> {
 }
 
 /**
- * What the right panel's "On the map" rows show for one pipeline and do:
+ * What the right panel's Style rows show for one pipeline and do:
  * its colour, its label and whether its lines are drawn.
  */
 export function usePipelineOnTheMap(pipelineId: string) {

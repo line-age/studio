@@ -3,6 +3,7 @@ import { useMemo, useState } from "react"
 import { Hint } from "@/components/hint"
 import { Icon } from "@/components/icons/icon"
 import { Calendar } from "@/components/ui/calendar"
+import { fieldBox } from "@/components/ui/field-box"
 import {
   Popover,
   PopoverContent,
@@ -111,17 +112,20 @@ export function DateField({
               disabled={disabled}
               autoFocus={autoFocus}
               aria-invalid={!!error}
-              className="flex h-control-xs w-full min-w-0 items-center justify-between gap-1.5 rounded-lg border border-transparent bg-input pr-1.5 pl-2 text-left type-label text-strong-foreground transition-colors outline-none focus-visible:bg-background disabled:cursor-not-allowed disabled:opacity-50 aria-expanded:border-ring aria-expanded:bg-background aria-invalid:border-destructive aria-invalid:bg-background"
+              className={cn(
+                fieldBox,
+                "flex h-control-sm w-full min-w-0 items-center gap-1.5 px-2 text-left"
+              )}
             />
           }
         >
+          <Icon
+            name="calendar"
+            className="size-4 shrink-0 text-muted-foreground"
+          />
           <span className={cn("truncate", isMixed && "text-muted-foreground")}>
             {isMixed ? "Mixed" : value}
           </span>
-          <Icon
-            name="chevron-down"
-            className="size-3 shrink-0 text-muted-foreground"
-          />
         </PopoverTrigger>
         <PopoverContent
           align="start"

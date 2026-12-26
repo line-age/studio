@@ -57,7 +57,6 @@ describe("a fact's field", () => {
     await user.click(
       details().getByRole("button", { name: /^Diameter: Unknown/ })
     )
-    await user.click(details().getByRole("button", { name: "Edit" }))
     await user.click(
       details().getByRole("combobox", { name: "Unit of Diameter" })
     )
@@ -78,7 +77,6 @@ describe("a fact's field", () => {
     const user = await renderScreen()
     await user.click(list().getByRole("button", { name: /^Calder Valley,/ }))
     await user.click(details().getByRole("button", { name: /^Operator:/ }))
-    await user.click(details().getByRole("button", { name: "Edit" }))
     const field = details().getByRole("combobox", { name: "Operator" })
     const offered = document.getElementById(field.getAttribute("list") ?? "")
     expect(
@@ -90,7 +88,6 @@ describe("a fact's field", () => {
     const user = await renderScreen()
     await user.click(list().getByRole("button", { name: /^Calder Valley,/ }))
     await user.click(details().getByRole("button", { name: /^Name:/ }))
-    await user.click(details().getByRole("button", { name: "Edit" }))
     const field = details().getByRole("textbox", { name: "Name" })
     await user.clear(field)
     await user.type(field, "Calder main{Enter}")
@@ -248,7 +245,10 @@ describe("a section's pipeline, changed in Details", () => {
     await user.click(details().getByRole("button", { name: /^Diameter:/ }))
     const field = details().getByRole("spinbutton", { name: "Diameter" })
     await user.clear(field)
-    await user.type(field, "20{Enter}")
+    await user.type(field, "20")
+    await user.click(
+      details().getByRole("button", { name: "Save on 2 sections" })
+    )
     expect(await screen.findByText("Set Diameter on 2 sections.")).toBeVisible()
     expect(
       details().getByRole("button", { name: /^Diameter: 20 in/ })
