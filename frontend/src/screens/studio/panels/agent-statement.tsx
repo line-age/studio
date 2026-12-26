@@ -1,14 +1,9 @@
-import { BY_HAND_SOURCE } from "@/data/evidence"
-import { createContext, use, type ReactNode } from "react"
+import { createContext, Fragment, use, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons/icon"
-import { Badge } from "@/components/ui/badge"
+import { InlineReference } from "@/components/inline-reference"
+import { StatusLabel } from "@/components/status-label"
 import { assertNever } from "@/lib/assert-never"
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card"
 import {
   Tooltip,
   TooltipContent,
@@ -21,7 +16,6 @@ import type {
   AnswerPiece,
 } from "@/data/agent/answer"
 import { linesOf } from "@/data/agent/answer-lines"
-import { isCitationRole } from "@/data/schema"
 
 import { AgentFoundSet } from "./agent-found-set"
 import { AgentChangeCard } from "./agent-change-card"
@@ -30,6 +24,7 @@ import { AgentFindingCard } from "./agent-finding"
 import { AgentNotice } from "./agent-notice"
 import { AgentSearchCard } from "./agent-search-card"
 import { AgentNextStep } from "./agent-next-step"
+import { SourceNumbers } from "./agent-sources"
 import { AgentWidget } from "./agent-widget"
 import { partFor, STATEMENT_KINDS } from "./statement-kinds"
 import { Waits } from "./waits"
@@ -44,9 +39,9 @@ export const ProposeFinding = createContext<
  * own look, so none is taken for another:
  *  - the kind, when it is not a claim: a grey prefix ("Inferred", "Lead,
  *    not in store"), with what it means on hover where the word is not enough;
- *  - a section the sentence names: a link in the text, which opens it;
- *  - what it rests on: a neutral pill with the source icon, the source and
- *    page; a click opens the claim. Its state is in the sentence's words.
+ *  - a section or pipeline the sentence names: the white pill in the text;
+ *  - a value read from the data: strong; Unknown and proposed in their colours;
+ *  - what a line rests on: its sources' numbers right after it (agent-sources).
  */
 
 /**
@@ -80,37 +75,57 @@ function thingOf(
     : ref
 }
 
-function Pieces({
-  pieces,
+export interface Things {
+  isPipeline: (id: string) => boolean
+  point: (id: string | null) => void
+}
+
+function AnswerPieceView({
+  piece,
   refs,
   open,
   loaded,
+  things,
 }: {
-  pieces: readonly AnswerPiece[]
+  piece: AnswerPiece
   refs: readonly AgentAnswerRef[]
   open: (ref: AgentAnswerRef) => void
   loaded: (id: string) => boolean
+  things?: Things
 }) {
-  return pieces.map((piece, i) => {
-    const thing = thingOf(piece, refs)
-    if (!thing) return piece.text
-    if (!loaded(thing.id))
+  switch (piece.kind) {
+    case "words":
+      return piece.text
+    case "value":
       return (
-        <span key={i} title={NOT_LOADED}>
+        <span className="type-ui-sm-medium text-strong-foreground">
           {piece.text}
         </span>
       )
-    return (
-      <button
-        key={i}
-        type="button"
-        onClick={() => open(thing)}
-        className="rounded-sm text-primary underline underline-offset-2 outline-none hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50"
-      >
-        {piece.text}
-      </button>
-    )
-  })
+    case "unknown":
+      return (
+        <StatusLabel status="unknown" size="sm">
+          {piece.text}
+        </StatusLabel>
+      )
+    case "proposed":
+      return <span className="text-state-proposed">{piece.text}</span>
+    case "thing": {
+      const thing = thingOf(piece, refs)
+      if (!thing) return piece.text
+      if (!loaded(thing.id)) return <span title={NOT_LOADED}>{piece.text}</span>
+      return (
+        <InlineReference
+          icon={things?.isPipeline(thing.id) ? "branch" : "section"}
+          name={piece.text}
+          onPress={() => open(thing)}
+          onPoint={(on) => things?.point(on ? thing.id : null)}
+        />
+      )
+    }
+    default:
+      return assertNever(piece.kind)
+  }
 }
 
 function withoutLabel(line: AnswerLine): {
@@ -147,7 +162,7 @@ function Lines({
     else blocks.push([line])
   }
   return (
-    <div className="flex flex-col gap-1 type-ui-sm">
+    <div className="flex flex-col gap-1 type-ui-sm leading-6">
       {prefix && lines[0]?.item && <p>{prefix}</p>}
       {blocks.map((block, i) => {
         if (block[0].item)
@@ -175,139 +190,6 @@ function Lines({
         )
       })}
     </div>
-  )
-}
-
-/** A claim's state as Studio shows it everywhere: a coloured badge with its word. */
-const STATE_BADGE: Record<
-  string,
-  { word: string; variant: "cited" | "ai" | "destructive" }
-> = {
-  accepted: { word: "Cited", variant: "cited" },
-  candidate: { word: "Proposed", variant: "ai" },
-  rejected: { word: "Rejected", variant: "destructive" },
-}
-
-/** What the source does for the claim, in Studio's words ("Shown on", "States"). */
-function roleLine(claim: AgentAnswerRef): string | null {
-  const year = claim.as_of?.match(/^\d{4}/)?.[0]
-  // No role, or one Studio has no words for yet: no line.
-  if (!isCitationRole(claim.role)) return null
-  switch (claim.role) {
-    case "map_shows":
-      return year ? `Shown on this map, as of ${year}` : "Shown on this map"
-    case "map_omits":
-      return year ? `Not on this map, as of ${year}` : "Not on this map"
-    case "states":
-      return "States it"
-    case "confirms":
-      return "Confirms it"
-    default:
-      return assertNever(claim.role)
-  }
-}
-
-/**
- * A source a statement rests on, as AI Elements' Inline Citation: the pill
- * opens the claim it was cited for; hovering it shows what the source does for
- * the claim, the source, the passage it quotes, the claim's state, and a link to
- * the source, without leaving the chat.
- */
-/** The source Studio saves a hand-typed value under (data/store/write-edits.ts). */
-
-function SourceCitation({
-  source,
-  claim,
-  open,
-}: {
-  source: string
-  claim: AgentAnswerRef
-  open: (ref: AgentAnswerRef) => void
-}) {
-  // A value typed into Studio's Edit form is saved under the source "Studio
-  // edit", because every value needs one. It is not a citation and is not shown
-  // as one: nothing was cited.
-  const byHand = source === BY_HAND_SOURCE
-  const shown = byHand ? "Entered by hand" : source
-  const state = claim.status && !byHand ? STATE_BADGE[claim.status] : undefined
-  const role = byHand
-    ? "Entered by hand in Studio. No source is cited."
-    : roleLine(claim)
-  const link =
-    "type-ui-xs-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 rounded-sm"
-  return (
-    <HoverCard>
-      <HoverCardTrigger
-        delay={150}
-        closeDelay={100}
-        render={
-          <button
-            type="button"
-            aria-label={
-              byHand
-                ? "Entered by hand, open it"
-                : `Open the citation, from ${source}`
-            }
-            onClick={() => open(claim)}
-            className="max-w-full min-w-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-          />
-        }
-      >
-        {/* A long source shortens; the hover card has it whole. */}
-        <Badge
-          variant="secondary"
-          className="max-w-full hover:bg-secondary-hover"
-        >
-          <Icon name="source" data-icon="inline-start" />
-          <span className="truncate">{shown}</span>
-        </Badge>
-      </HoverCardTrigger>
-      <HoverCardContent className="flex w-80 flex-col gap-2.5">
-        <div className="flex flex-col gap-1">
-          {role && (
-            <span className="flex items-center gap-1.5 type-ui-xs text-muted-foreground">
-              <Icon name="source" className="size-3.5" />
-              {role}
-            </span>
-          )}
-          <span className="type-ui-sm-medium">{shown}</span>
-        </div>
-        {claim.quote && (
-          <blockquote
-            title={claim.quote}
-            className="line-clamp-6 border-l-2 border-border pl-2 type-ui-xs"
-          >
-            “{claim.quote}”
-          </blockquote>
-        )}
-        {(state || claim.label) && (
-          <div className="flex items-center gap-1.5">
-            {state && <Badge variant={state.variant}>{state.word}</Badge>}
-            {claim.label && (
-              <span className="type-ui-xs text-muted-foreground">
-                {claim.label}
-              </span>
-            )}
-          </div>
-        )}
-        <div className="flex items-center gap-3 border-t border-border-subtle pt-2">
-          <button type="button" onClick={() => open(claim)} className={link}>
-            {byHand ? "Open it" : "Open the citation"}
-          </button>
-          {claim.url && (
-            <a
-              href={claim.url}
-              target="_blank"
-              rel="noreferrer"
-              className={link}
-            >
-              Open the source
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          )}
-        </div>
-      </HoverCardContent>
-    </HoverCard>
   )
 }
 
@@ -346,12 +228,14 @@ export function AgentStatementView({
   name,
   open,
   subject,
+  things,
 }: {
   statement: AgentStatement
   name: (id: string) => string | null
   open: (ref: AgentAnswerRef) => void
   /** The one thing the question was about: the sentence calls it "it". */
   subject?: string
+  things?: Things
 }) {
   const propose = use(ProposeFinding)
   const part = partFor(statement)
@@ -401,13 +285,6 @@ export function AgentStatementView({
       line.pieces.map((piece) => thingOf(piece, statement.refs)?.id)
     )
   )
-  // One pill per source; a claim with none says so.
-  const sources = new Map<string, AgentAnswerRef>()
-  for (const ref of statement.refs) {
-    if (ref.type !== "claim") continue
-    const key = ref.source ?? "No source recorded"
-    if (!sources.has(key)) sources.set(key, ref)
-  }
   // A section or link the sentence does not name still opens from below it.
   const others = statement.refs.filter(
     (ref) =>
@@ -421,14 +298,23 @@ export function AgentStatementView({
     <div className="flex flex-col gap-1" data-kind={statement.kind}>
       <Lines
         lines={lines}
-        draw={(pieces) => (
-          <Pieces
-            pieces={pieces}
-            refs={statement.refs}
-            open={open}
-            loaded={loaded}
-          />
-        )}
+        draw={(pieces) =>
+          pieces.map((piece, i) => (
+            <Fragment key={i}>
+              <AnswerPieceView
+                piece={piece}
+                refs={statement.refs}
+                open={open}
+                loaded={loaded}
+                things={things}
+              />
+              <SourceNumbers
+                claims={piece.sources.flatMap((at) => statement.refs[at] ?? [])}
+                open={open}
+              />
+            </Fragment>
+          ))
+        }
         prefix={prefix && <KindPrefix kind={statement.kind} prefix={prefix} />}
       />
       {statement.way && statement.way.length > 0 && (
@@ -442,16 +328,8 @@ export function AgentStatementView({
           />
         </Waits>
       )}
-      {(sources.size > 0 || others.length > 0) && (
+      {others.length > 0 && (
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          {[...sources].map(([source, ref]) => (
-            <SourceCitation
-              key={source}
-              source={source}
-              claim={ref}
-              open={open}
-            />
-          ))}
           {others.map((ref) => {
             const label =
               (ref.type === "feature" ? name(ref.id) : null) ??

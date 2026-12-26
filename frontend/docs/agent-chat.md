@@ -242,12 +242,18 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   section 13 (`260:10851`) has it, each kind of thing in its own look
   (`panels/agent-steps.tsx`, `agent-statement.tsx`, `agent-sources.tsx`): what the
   Agent read is a chain of thought above it (open while it works, from the graph's
-  `steps` state; folded after, "Read 4 things in store"); what a statement rests on is a
-  neutral source pill that opens the claim, its state said in the sentence; a section
-  the sentence names is a link in the text; a worked-out fact or a lead carries a grey
-  prefix ("Inferred", with what it means on hover; "Lead, not in store") and is never
-  shown as a claim; "Used n
-  sources" ends it. What cite found is a finding card (`panels/agent-finding.tsx`, Figma
+  `steps` state; folded after, "Read 4 things in store"); a section
+  or pipeline the sentence names is a white pill at the height of the text
+  (`components/inline-reference.tsx`; pointed at, its lines light on the map; pressed, it
+  is selected, and the map moves only when it is out of view); a value from the data is
+  strong, Unknown and proposed have their colours; what a line rests on is a small number
+  right after it, never a pill, and the sources are listed under the answer (all up to
+  four; from five, three and "2 more sources"). A number and its line in the list light
+  together and open the source's quote card; a press opens the claim. The Agent's code
+  says what is what and which source backs what (`lines`, `src/data/agent/answer-lines.ts`
+  cuts an older answer's text itself); a value with no clear source has no number (redesign
+  file, `442:5674`). A worked-out fact or a lead carries a grey prefix ("Inferred", with
+  what it means on hover; "Lead, not in store") and is never shown as a claim. What cite found is a finding card (`panels/agent-finding.tsx`, Figma
   section 29 board B, without the page image: cite reads text only), on the DecisionCard
   like every card: the value as the title, the page's words, the source, How sure (cite's
   confidence from 0 to 1 and how many of its checks passed, then Passed and Missing), Goes

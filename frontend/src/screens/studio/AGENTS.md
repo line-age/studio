@@ -344,8 +344,8 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   is Unknown with nothing proposed opens it too: "No source yet." and "Ask the Agent
   about this" (the question "What could we look for here?"); every row that reacts
   to the pointer opens something. The Pipeline
-  row opens the same pop-up with which pipeline and why. A source pill in an Agent's
-  answer opens it too.
+  row opens the same pop-up with which pipeline and why. A source's number in an
+  Agent's answer opens it too.
 - The counts in Filters are what the switch shows after the other filters; they never
   follow the map.
   Only the list follows it (`listFollowsMap`), and only once the person turns it on: Studio

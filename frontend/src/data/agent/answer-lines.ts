@@ -1,3 +1,4 @@
+import { isByHand } from "./answer-sources"
 import type { AgentStatement, AnswerLine, AnswerPiece } from "./answer"
 
 const ITEM = "- "
@@ -40,13 +41,19 @@ function piecesOf(text: string, names: Map<string, number>): AnswerPiece[] {
     })
 }
 
+function citedBy(statement: AgentStatement): number[] {
+  return statement.refs.flatMap((ref, at) =>
+    ref.type === "claim" && ref.source && !isByHand(ref.source) ? [at] : []
+  )
+}
+
 export function linesOf(
   statement: AgentStatement,
   nameOf: NameOf
 ): AnswerLine[] {
   if (statement.lines?.length) return statement.lines
   const names = namesIn(statement, nameOf)
-  return statement.text
+  const lines: AnswerLine[] = statement.text
     .split("\n")
     .filter((line) => line.trim() !== "")
     .map((line) => {
@@ -56,4 +63,7 @@ export function linesOf(
         pieces: piecesOf(item ? line.slice(ITEM.length) : line, names),
       }
     })
+  const last = lines.at(-1)?.pieces.at(-1)
+  if (last) last.sources = citedBy(statement)
+  return lines
 }
