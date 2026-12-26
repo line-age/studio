@@ -276,6 +276,11 @@ def test_several_changes_in_one_message_are_the_models_to_read(world, words):
         "remove the state filter, then open the Alder pipeline",
         "drop the grouping and colour the Alder pipeline red",
         "move the map north and show the Alder pipeline",
+        "How do I open a claim and accept it?",
+        "What happens when I open a proposal and approve it?",
+        "Who can accept, reject or approve a claim?",
+        "How do I review a claim and reject it?",
+        "Can I select several claims and accept them all?",
         "Ok, zoom to Ohio and hide Alder",
     ],
 )
@@ -302,6 +307,13 @@ def test_several_changes_that_name_a_line_are_not_taken_for_a_change_to_the_data
         "hide Alder and set the diameter to 12 in, then zoom to Ohio",
         "show these and rename the pipeline to Birch, then hide Alder",
         "zoom to Ohio, accept it and open S-0142",
+        "zoom to Ohio, change the owner to Alder Gas and open it",
+        "hide Alder and update the diameter to 12 in, then zoom to Ohio",
+        "select these and include them in the Alder pipeline, then zoom to Ohio",
+        "select these and place them in the Alder pipeline, then zoom to Ohio",
+        "show this and correct the owner to Alder Gas, then hide Birch",
+        "move these to Alder on the map and zoom to Ohio",
+        "move these to Map Gas and hide Alder",
     ],
 )
 def test_a_change_to_the_data_beside_one_to_the_screen_is_asked_for_alone(world, words):
