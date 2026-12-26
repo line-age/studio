@@ -151,6 +151,7 @@ export interface Sort {
 export interface ViewSaid {
   line?: string
   note?: string
+  kept?: boolean
   /** A window was open when it arrived: it waits for a press. */
   held?: boolean
   undone?: boolean

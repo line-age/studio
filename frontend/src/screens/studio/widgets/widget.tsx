@@ -34,6 +34,7 @@ export function Widget({
   state = "ready",
   onUndo,
   onAction,
+  onPointAction,
   onMeta,
   count,
   arrive = false,
@@ -49,6 +50,7 @@ export function Widget({
   onUndo?: () => void
   /** A press on one of the foot's actions, by its id. */
   onAction?: (id: string) => void
+  onPointAction?: (id: string | null) => void
   /** A choice in the head's switch. */
   onMeta?: (option: string) => void
   /** The whole, said in the head before the switch: "2,324 sections" (a donut's). */
@@ -150,6 +152,10 @@ export function Widget({
               variant={i === shown.length - 1 ? "outline" : "ghost"}
               size="sm"
               onClick={() => onAction?.(action.id)}
+              onPointerEnter={() => onPointAction?.(action.id)}
+              onPointerLeave={() => onPointAction?.(null)}
+              onFocus={() => onPointAction?.(action.id)}
+              onBlur={() => onPointAction?.(null)}
             >
               {action.label}
             </Button>

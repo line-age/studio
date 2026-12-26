@@ -35,8 +35,8 @@ const lowerFirst = (words: string) =>
  * `115:1700`). The head's switch (Chart | Table) is the person's and stays in
  * this visit. A bar, a part or an action whose sections the tool sent
  * (`sets`) selects them as a click would, through the same line every chat
- * selection uses (`AgentFoundSet`: only what the screen shows, "Show them",
- * Undo); a folded "n others" selects every group in it. Pointing at one
+ * selection uses (`AgentFoundSet`), all of them: the left list goes to All
+ * sections when it left some out; a filter still holds ("Show them"); Undo; a folded "n others" selects every group in it. Pointing at one
  * lights its sections on the map first (`pointedIds`), as pointing at the
  * chat's Select does. Any other action is left off, since a button must do
  * what it says. A donut's whole is said in the head (Figma `118:197`).
@@ -160,6 +160,7 @@ export function AgentWidget({
         spec={{ ...spec, meta, actions }}
         onMeta={setChosen}
         onAction={act}
+        onPointAction={(id) => point(id === null ? null : [id])}
         count={chosen === "Table" ? undefined : whole}
       >
         <WidgetBlocks
@@ -194,7 +195,7 @@ function PickedSet({ change }: { change: ViewChange }) {
   )
   return (
     <AgentCards value={mine}>
-      <AgentFoundSet change={change} />
+      <AgentFoundSet change={change} whole />
     </AgentCards>
   )
 }

@@ -92,7 +92,9 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   at the button lights the lines (`pointedIds`). The Agent sends the set a rule found
   across the network and the rule in its code's words; Studio selects only what the
   screen shows (the switch and the filters), counts the rest and offers "Show them",
-  which clears only what hides them. Every count and sentence a person reads is made
+  which clears only what hides them. A press on a widget (a bar, a row, Select n) takes
+  all of its sections: the left list goes to All sections when it left some out, and only
+  the filters still hold. Every count and sentence a person reads is made
   in `screens/studio/view-change.ts` (pure), never taken from the Agent. The store
   keeps the view before the change (`chatView`) for the answer's Undo, which puts
   back the selection, the switch, the filters and the map; it is offered until the
