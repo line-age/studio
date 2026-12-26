@@ -11,6 +11,7 @@ from src.agent.generate.drawn import (
 )
 from src.agent.generate.turn import Ran, Turn
 from src.agent.nodes.cite import with_search
+from src.agent.question import to_read
 from src.answer.grounding import ASKED, FIXED
 from src.answer.render import feature_name, say_once
 from src.answer.schemas import Answer, Ref
@@ -71,7 +72,7 @@ def build_reply(turn: Turn, checked: Checked) -> Json:
     if (
         found is not None
         and not selects
-        and (change := view_flow.offered_change(found, turn.attached))
+        and (change := view_flow.offered_change(found, to_read(question)))
     ):
         # Asked: the same set as a button. Nothing moves until it is pressed.
         rendered.statements.append(change)
