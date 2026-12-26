@@ -77,6 +77,13 @@ _FOR_THE_SCREEN = re.compile(
     r".*\b(?:filters?|grouping|table|map)\b",
     re.IGNORECASE,
 )
+# A verb of the data after the part's own: "select these and add them to the Alder line".
+_THEN_THE_DATA = re.compile(
+    r"(?:[,;&.]|\band\b|\bthen\b)\s*(?:(?:and|then|also|please)\s+)*"
+    r"(?:add|set|rename|call|name|put|join|merge|combine|propose|accept|reject|approve)\b",
+    re.IGNORECASE,
+)
+_INTO_A_LINE = re.compile(r"^move\s+(?:in)?to\b.*line\b", re.IGNORECASE)
 
 
 def _about_the_data(words: str, parts: list[str]) -> bool:
@@ -91,6 +98,8 @@ def _about_the_data(words: str, parts: list[str]) -> bool:
 
 
 def _for_the_screen(part: str) -> bool:
+    if _INTO_A_LINE.search(part) or _THEN_THE_DATA.search(part):
+        return False
     return bool(_FOR_THE_SCREEN.search(part)) or view_flow.read_intent(part) is not None
 
 

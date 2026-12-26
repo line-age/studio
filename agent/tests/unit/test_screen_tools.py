@@ -314,6 +314,11 @@ def test_several_changes_that_name_a_line_are_not_taken_for_a_change_to_the_data
         "show this and correct the owner to Alder Gas, then hide Birch",
         "move these to Alder on the map and zoom to Ohio",
         "move these to Map Gas and hide Alder",
+        "select these and add S-0142 to the Alder pipeline, then zoom to Ohio",
+        "select these and merge them, then open the new pipeline",
+        "select these and join them, then colour the new pipeline red",
+        "select these and move into the Alder pipeline",
+        "show these and move to the Alder pipeline",
     ],
 )
 def test_a_change_to_the_data_beside_one_to_the_screen_is_asked_for_alone(world, words):
