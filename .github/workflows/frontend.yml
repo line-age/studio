@@ -2,13 +2,11 @@ name: frontend
 
 # The UI test pipeline (Storybook's UI Testing Handbook, "Automate"), as jobs
 # side by side on every pull request:
-#   frontend-lint-types-build
-#                       tokens, types, lint, format, and the production build
-#   frontend-tests      the unit and RTL tests, and every story's play function
-#                       and accessibility check, split over four machines
-#   frontend-check      passes only when the two above did; the one of the three
-#                       that branch protection requires, so the number of test
-#                       machines can change without touching the ruleset
+#   frontend-check      tokens, types, lint, format, the production build, the
+#                       unit and RTL tests, and every story's play function and
+#                       accessibility check. Its parts run on their own machines
+#                       as "frontend-check: ..."; the plain name passes only when
+#                       they all did, and is the one branch protection requires
 #   frontend-storybook  Storybook builds on its own ("build in isolation"); the
 #                       build is kept as an artifact to download and open
 #   frontend-e2e        the user flows: the built app in a browser, on the sample
@@ -35,7 +33,7 @@ defaults:
 
 jobs:
   lint-types-build:
-    name: frontend-lint-types-build
+    name: "frontend-check: lint, types, build"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -56,7 +54,7 @@ jobs:
       - run: pnpm build
 
   tests:
-    name: frontend-tests (${{ matrix.shard }} of 4)
+    name: "frontend-check: tests ${{ matrix.shard }} of 4"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
