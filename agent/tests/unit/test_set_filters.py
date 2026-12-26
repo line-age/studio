@@ -159,3 +159,14 @@ def test_the_section_list_is_read_once_per_question_however_often_the_model_look
 
     listed = [r for r in store.requests if r.split("?")[0].endswith("/sections")]
     assert len(listed) == 1, store.requests
+
+
+def test_no_filters_named_clears_them_in_one_call_with_nothing_read(world):
+    model = recording([("set_filters", {"settings": []})], {"statements": []})
+
+    answer, _, store = ask(world, model, "I'd like every section back on the screen")
+
+    [statement] = answer.statements
+    assert (statement.view.told, statement.view.filter) == (True, "clear")
+    assert statement.text == "Told Studio to clear the filters."
+    assert len(model.sent) == 1 and store.requests == []

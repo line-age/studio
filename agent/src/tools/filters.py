@@ -141,14 +141,18 @@ def rules_of(settings: list[FilterArg], network_key: str | None) -> network.Rule
 )
 def set_filters(
     runtime: ToolRuntime[QuestionContext, Any],
-    settings: Annotated[list[FilterArg], Field(description="Every filter to set, each once.")],
+    settings: Annotated[
+        list[FilterArg], Field(description="Every filter to set, each once. Empty clears them all.")
+    ],
 ) -> tuple[str, Json]:
     """Set Studio's own filters on the screen. Nothing is read: Studio sets them and counts what
     shows. The change is the whole answer: call it once and write nothing after.
     Use when: the person tells the screen to show only some sections, and every part of what
-    they ask is one of these filters.
+    they ask is one of these filters; or to show everything again.
     Not for: part of a name ("the gas companies"), sections near a town, or selecting; those
     are find_sections with `then`."""
+    if not settings:
+        return "Studio clears its filters.", {"screen": {"kind": "clear"}}
     rules = rules_of(settings, runtime.context.network)
     if isinstance(rules, str):
         return rules, {}
