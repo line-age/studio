@@ -160,13 +160,13 @@ def _ask_again(
 ) -> Json:
     """An earlier question asked again (R16): its attached things read now and answered
     as that question was, under code's line saying so. The earlier question is put to
-    `answer` as if it were new; it is never kept in the thread."""
+    `generate_reply` as if it were new; it is never kept in the thread."""
     again = HumanMessage(
         earlier.words,
         id=f"{message.id}-again",
         additional_kwargs={"question": earlier.model_dump(mode="json"), "again": True},
     )
-    out = answer(deps, {**state, "messages": [*state["messages"], again]}, config)
+    out = generate_reply(deps, {**state, "messages": [*state["messages"], again]}, config)
     said = Answer.model_validate(out["answer"])
     said.statements.insert(0, line)
     steps.items += out["steps"]
@@ -421,7 +421,7 @@ def _zoom(deps: Deps, question: Question, place: str, message: HumanMessage, see
     return finish(Answer(statements=[statement]), message, [], seen)
 
 
-def answer(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
+def generate_reply(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
     store, cite = deps.store, deps.cite
     seen = len(state["messages"])
     cite_state = object_in(state, "cite")

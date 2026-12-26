@@ -1,5 +1,5 @@
 """What the nodes share: store, the model and its loop, cite, the proposal writer, and the
-reads `read` hands to `answer`. Made once, when the graph is built."""
+reads `read` hands to `generate_reply`. Made once, when the graph is built."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -42,7 +42,7 @@ class Deps:
     cite_poll: float = CITE_POLL_SECONDS
     # The model loop, with the tools: built once; a question passes its own context.
     loop: Any = None
-    # Reads `read` made for a question, handed to `answer` in the same process.
+    # Reads `read` made for a question, handed to `generate_reply` in the same process.
     prefetched: dict[str, Prefetched] = field(default_factory=dict)
     # Where flags are appended; None: kept nowhere (tests, evals).
     flags_log: Path | None = None

@@ -31,7 +31,7 @@ def ask_raw(world, model, question, *, fail=None, msg_id="q1"):
     return graph.invoke({"messages": [message]}), store
 
 
-# take_question, read and answer
+# start_turn, read and generate_reply
 
 
 def test_an_id_that_is_not_a_uuid_is_kept_as_given_and_not_found(world):

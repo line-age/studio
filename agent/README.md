@@ -88,7 +88,7 @@ agent/
 │   │   ├── question.py      # the question a message carries
 │   │   ├── prefetch.py      # store, with the attached things already fetched
 │   │   ├── reply.py         # the reply and its steps
-│   │   └── nodes/           # take_question, read, answer, change, cite, actions, note_flags
+│   │   └── nodes/           # start_turn, read, generate_reply, change, cite, actions, note_flags
 │   ├── middleware/          # what wraps the loop: limits, prompt caching
 │   ├── tools/               # the model's tools, defined once; the question's context
 │   ├── prompts/             # system, retry
@@ -108,12 +108,12 @@ agent/
 
 ## How it works
 
-1. **take_question** keeps only a person's message and clears the last answer. A button on a
+1. **start_turn** keeps only a person's message and clears the last answer. A button on a
    card (Propose, Search, what came of a card, Start fresh) goes to its own node, with
    no model.
 2. **read** reads what is attached and its pipelines, at once, and says so in the steps
    Studio shows.
-3. **answer** reads the question. A change asked in words is code's card; otherwise the
+3. **generate_reply** reads the question. A change asked in words is code's card; otherwise the
    attached things and the first three sections' context are read before the model
    starts.
 4. **The model loop** drafts: it may call the tools (each read is its question's own,
@@ -131,20 +131,20 @@ agent/
 
 ```mermaid
 flowchart TD
-    Q(["Studio: a question (words + attached ids)<br/>or an action (a button on a card)"]) --> take_question
+    Q(["Studio: a question (words + attached ids)<br/>or an action (a button on a card)"]) --> start_turn
 
-    take_question["<b>take_question</b><br/>keep only a person's message<br/>clear the last answer"]
-    take_question -->|a question| read
-    take_question -->|Propose on a finding| propose["<b>propose</b><br/>the one write: a candidate claim<br/>POST /bundles, cite's own token"]
-    take_question -->|Search on a search card| search["<b>search</b><br/>the request the thread kept, once"]
-    take_question -->|what came of a card| outcome["<b>outcome</b><br/>recorded in the thread<br/>no model, no write"]
-    take_question -->|Start fresh| fresh["<b>fresh_start</b><br/>the messages go<br/>what cite found stays"]
+    start_turn["<b>start_turn</b><br/>keep only a person's message<br/>clear the last answer"]
+    start_turn -->|a question| read
+    start_turn -->|Propose on a finding| propose["<b>propose</b><br/>the one write: a candidate claim<br/>POST /bundles, cite's own token"]
+    start_turn -->|Search on a search card| search["<b>search</b><br/>the request the thread kept, once"]
+    start_turn -->|what came of a card| outcome["<b>outcome</b><br/>recorded in the thread<br/>no model, no write"]
+    start_turn -->|Start fresh| fresh["<b>fresh_start</b><br/>the messages go<br/>what cite found stays"]
     search --> cite["<b>start_cite_search, follow_cite_search, report_cite_search</b><br/>cite in this process, followed step by step<br/>code writes every sentence about a finding"]
     cite --> F(["Studio: a card per finding<br/>Propose or Dismiss"])
 
-    read["<b>read</b><br/>read what is attached and its pipelines, at once<br/>steps: what was read, what comes next"] --> answer
+    read["<b>read</b><br/>read what is attached and its pipelines, at once<br/>steps: what was read, what comes next"] --> generate_reply
 
-    subgraph answer["<b>answer</b> node"]
+    subgraph generate_reply["<b>generate_reply</b> node"]
         parse["read the question<br/>check its shape and length"]
         parse -->|not a question Studio sends| fail
         parse -->|a change asked in words| offer["<b>change_flow</b>, no model<br/>one change card, or a fixed line"]

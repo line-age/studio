@@ -25,7 +25,7 @@ Measured with `@langchain/react` 1.2.14 `useStream` against `langgraph dev`
   (`get_stream_writer`) and the tools channel reached nothing in Studio through the
   `/agent` proxy: `useChannel` and `useToolCalls` open their own subscriptions, and those
   got no events, while `values` and `messages` did. So the steps live in the graph's
-  state (`steps`), set by `read` and by `answer`, and Studio reads `stream.values.steps`
+  state (`steps`), set by `read` and by `generate_reply`, and Studio reads `stream.values.steps`
   while a run is going and the reply's `steps` after.
 - **One run at a time.** `submit(..., { multitaskStrategy: "reject" })` throws in the
   browser that already has a run. A second browser gets a 409 from the server.

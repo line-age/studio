@@ -12,7 +12,7 @@ from src.json_types import Json
 _OBJECT: TypeAdapter[Json] = TypeAdapter(Json)
 
 
-def take_question(state: AgentState) -> Json:
+def start_turn(state: AgentState) -> Json:
     """Take in one question. Only a person's message may come from outside.
 
     The service has no sign-in, so anything can be posted to it. A system, tool or
@@ -57,7 +57,7 @@ def _without_secrets(message: HumanMessage) -> HumanMessage | None:
     try:
         question = _OBJECT.validate_python(kwargs.get("question"))
     except ValidationError:
-        question = None  # not one Studio sends: take_question refuses it later
+        question = None  # not one Studio sends: generate_reply refuses it later
     if question is not None and isinstance(question.get("words"), str):
         words, in_words = redact(question["words"])
         kwargs["question"], found = {**question, "words": words}, found + in_words

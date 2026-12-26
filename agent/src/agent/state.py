@@ -23,7 +23,7 @@ class AgentState(MessagesState, total=False):
     # What the grounding check found in each draft that was sent back. For traces and evals.
     blocked: list[list[str]]
     # What the Agent does for the question, in plain words, as it goes: set by `read`
-    # (what it read, and what it is doing next) and by `answer` (all of it, done).
+    # (what it read, and what it is doing next) and by `generate_reply` (all of it, done).
     # Studio shows them while it works; it reads the graph's values, which it always
     # receives.
     steps: list[Json]

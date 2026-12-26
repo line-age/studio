@@ -209,7 +209,6 @@ def with_search(
     )
     refs = [ref for _, r in pairs for ref in r.refs if ref.type == "feature"][:1]
     subject = refs[0].label if refs and refs[0].label else "the section"
-    job = None
     if isinstance(verdict, cite_flow.Refused):
         line = Statement(kind="citation_request", text=verdict.line, refs=refs)
     elif isinstance(verdict, cite_flow.AskForPlaces):
@@ -225,7 +224,7 @@ def with_search(
     kept = [st for st in rendered.statements if st.kind != "citation_request"]
     answer_ = Answer(statements=[*kept[:first], line, *kept[first:]])
     out = finish(answer_, message, tools, seen, blocked, steps=steps)
-    return {**out, "cite": cite_state, "cite_job": job}
+    return {**out, "cite": cite_state}
 
 
 def _service(deps: Deps) -> CiteService:

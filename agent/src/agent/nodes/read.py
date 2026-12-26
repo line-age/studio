@@ -14,7 +14,7 @@ from src.json_types import Json
 def read(deps: Deps, state: AgentState) -> Json:
     """Say what is being read before the model starts: the attached features and
     their pipelines, read in parallel (fast), then what comes next. Studio shows
-    these while the answer is worked on; `answer` reads again for itself, so
+    these while the answer is worked on; `generate_reply` reads again for itself, so
     nothing here is relied on."""
     message = last_message(state)
     try:
@@ -24,7 +24,7 @@ def read(deps: Deps, state: AgentState) -> Json:
     if (
         question is None
         or not question.about
-        or len(question.words) > MAX_QUESTION_CHARS  # `answer` turns these away
+        or len(question.words) > MAX_QUESTION_CHARS  # `generate_reply` turns these away
         or len(question.about) > MAX_ATTACHED
     ):
         return {"steps": [{"text": "Writing the answer", "done": False}]}
@@ -33,7 +33,7 @@ def read(deps: Deps, state: AgentState) -> Json:
     if message is not None and message.id:
         if len(deps.prefetched) > 32:  # runs that died between the nodes; never grows
             deps.prefetched.clear()
-        deps.prefetched[message.id] = reader  # `answer` takes these reads over
+        deps.prefetched[message.id] = reader  # `generate_reply` takes these reads over
     steps: list[Json] = []
     for fid in [*ids, *reader.pipelines]:
         try:
