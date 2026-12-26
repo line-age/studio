@@ -23,7 +23,8 @@ Measured with `@langchain/react` 1.2.14 `useStream` against `langgraph dev`
   Studio reads the thread's state again whenever a run ends (`src/data/agent/`).
 - **Steps while it works.** `generate_reply` sends them on the custom stream
   (`get_stream_writer`), and Studio follows them with `useChannelEffect` on the root
-  stream (`frontend/src/data/agent/use-agent.ts`). `useChannel` and `useToolCalls` do not
+  stream (`frontend/src/data/agent/use-agent.ts`). The server leaves that stream out unless
+  `graph.py` asks for it (`stream_transformers`). `useChannel` and `useToolCalls` do not
   work through the `/agent` proxy: they open their own subscriptions, which got no events
   (checked 2026-11-14). A finished reply keeps its steps. A search's are in the graph's
   state (`steps`, read as `stream.values.steps`).

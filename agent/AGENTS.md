@@ -284,7 +284,7 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 
 | Path | What |
 | --- | --- |
-| `graph.py` | Exposes the graph to the server (`langgraph.json`). Nothing else |
+| `graph.py` | Exposes the graph to the server (`langgraph.json`), and says what its stream carries (`stream_transformers`: the steps Studio follows). Nothing else |
 | `serve.py` | Starts the service: decides tracing, then hands over to `langgraph dev` |
 | `src/json_types.py` | `Json`: the one name for a JSON object read by key, checked where it comes in; why its values are `Any` |
 | `src/config.py` | Settings from the environment, the tracing switch, and every limit (tool and model calls per question, context per question, history shown, how often a search is polled) |
