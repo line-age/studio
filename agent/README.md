@@ -88,7 +88,8 @@ agent/
 │   │   ├── question.py      # the question a message carries
 │   │   ├── prefetch.py      # store, with the attached things already fetched
 │   │   ├── reply.py         # the reply and its steps
-│   │   └── nodes/           # start_turn, read, generate_reply, change, cite, actions, note_flags
+│   │   ├── nodes/           # start_turn, read, generate_reply, cite, actions, note_flags
+│   │   └── generate/        # the steps of generate_reply: commands, prepare, ask_model, check, build
 │   ├── middleware/          # what wraps the loop: limits, prompt caching
 │   ├── tools/               # the model's tools, defined once; the question's context
 │   ├── prompts/             # system, retry

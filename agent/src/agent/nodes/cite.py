@@ -5,13 +5,13 @@ import time
 import uuid
 from typing import Any
 
-from langchain_core.messages import HumanMessage
 from pydantic import TypeAdapter
 
 from src.agent import flags
 from src.agent.deps import Deps
+from src.agent.generate.turn import Turn
 from src.agent.question import people_words
-from src.agent.reply import STORE_FAILURES, Steps, finish, replace_reply
+from src.agent.reply import STORE_FAILURES, replace_reply
 from src.agent.state import AgentState
 from src.answer.render import FIXED_LINES, Read
 from src.answer.schemas import Answer, Draft, Ref, RuledOut, SearchOffer, Statement, YearsBasis
@@ -161,22 +161,11 @@ def offer_search(
     return line
 
 
-def with_search(
-    deps: Deps,
-    state: AgentState,
-    draft: Draft,
-    rendered: Answer,
-    read: Read,
-    message: HumanMessage,
-    tools: list[str],
-    seen: int,
-    blocked: list[list[str]],
-    steps: Steps,
-) -> Json:
+def with_search(turn: Turn, draft: Draft, rendered: Answer, read: Read) -> Json:
     """The checked answer asks for a search: the guard decides (plan D8), and the
     request's statement becomes code's line for what happens next."""
-    store = deps.store
-    cite_state = dict(object_in(state, "cite"))
+    store = turn.deps.store
+    cite_state = dict(turn.cite_state)
     pairs = [
         (d, r)
         for d, r in zip(draft.statements, rendered.statements, strict=True)
@@ -201,7 +190,7 @@ def with_search(
         [d for d, _ in pairs],
         [r for _, r in pairs],
         read,
-        people_words(state["messages"]),
+        people_words(turn.state["messages"]),
         object_in(cite_state, "findings"),
         cite_state.get("runs") or [],
         gaps=gaps,
@@ -217,14 +206,13 @@ def with_search(
         # Guard passed: offered as a card, never started from words (plan 2b). Only
         # the person's Search starts it: a search costs money and minutes.
         hints = [h for _, r in pairs if r.request for h in r.request.hints]
-        line = offer_search(deps, cite_state, verdict, refs, subject, hints)
+        line = offer_search(turn.deps, cite_state, verdict, refs, subject, hints)
     first = rendered.statements.index(pairs[0][1])
     # Nothing is searched yet (it waits for Search), so what the answer says is not
     # known stays: the person reads it above the search card.
     kept = [st for st in rendered.statements if st.kind != "citation_request"]
     answer_ = Answer(statements=[*kept[:first], line, *kept[first:]])
-    out = finish(answer_, message, tools, seen, blocked, steps=steps)
-    return {**out, "cite": cite_state}
+    return {**turn.end(answer_), "cite": cite_state}
 
 
 def _service(deps: Deps) -> CiteService:

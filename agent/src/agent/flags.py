@@ -33,7 +33,7 @@ from src.json_types import Json
 log = logging.getLogger(__name__)
 
 # What a grounding, render or prose failure is, by its words. The messages are fixed
-# sentences written by code (grounding.py, render.py, prose.py, nodes/generate_reply.py), and
+# sentences written by code (grounding.py, render.py, prose.py, generate/), and
 # tests/unit/test_flags.py checks that every one of them has a code here. Each code is
 # found by any of its patterns; the first code that matches wins, so a narrow one comes
 # before a wide one.
