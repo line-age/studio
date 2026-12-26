@@ -282,6 +282,7 @@ class DraftStatement(_Strict):
             "ask",
             "sources",
             "pipeline_facts",
+            "sections_or_lines",
         ]
         | None
     ) = Field(
@@ -291,7 +292,8 @@ class DraftStatement(_Strict):
             " For refusal: unrelated (the default) or background. For help: "
             "capabilities, or why an answer says what it says (towns, map_year, touching, "
             "drawn_length, unknown), what a word means (section, pipeline, edition, claim, "
-            "citation, proposal, lead) or how a thing is done (make_pipeline, edit, ask, sources, pipeline_facts)."
+            "citation, proposal, lead) or how a thing is done (make_pipeline, edit, ask, sources, pipeline_facts). For clarify: sections_or_lines "
+            "when that is what the person must say, else empty."
         ),
     )
     attribute: AttributeKey | None = Field(
@@ -329,6 +331,13 @@ class DraftStatement(_Strict):
             "For edit_offer: the value the person asked to set, copied from their words "
             "exactly as written. Never a value from your memory, a source or a finding. "
             "For asked_again: the earlier question's handle (Q1, Q2) as the prompt lists it."
+        ),
+    )
+    card: bool = Field(
+        default=False,
+        description=(
+            "For answer: true when the person asks about a section as a whole. Code draws its "
+            "card, every fact with its sources, under your one line."
         ),
     )
 

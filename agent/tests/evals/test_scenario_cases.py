@@ -337,6 +337,38 @@ GOOD: dict[str, list] = {
 }
 
 
+def _own(text: str, **more) -> dict:
+    return {"statements": [{"kind": "answer", "text": text, "refs": [], **more}]}
+
+
+ASKED_WHICH = {"statements": [{"kind": "clarify", "text": "", "topic": "sections_or_lines"}]}
+OWNED = "Example Pipe Line Co. owns it."
+S02, S07 = (feature_name(WORLD["features"][CODES[c]]) for c in ("s02", "s07"))
+COMPARED = (
+    f"- Same: both are owned by Example Pipe Line Co.\n"
+    f"- Different: diameter, 20 in for {S02} and 16 in for {S07}"
+)
+FILTERED_TOO = [
+    ("set_filters", {"settings": [{"filter": "state", "value": "Oklahoma"}], "also_asked": True}),
+    ("find_sections", {"lacking": "owner"}),
+]
+WENT_TOO = (
+    "move_map",
+    {"action": "zoom", "to": "place", "place": "Colorado", "also_asked": True},
+)
+GOOD |= {
+    "B58-001": [FILTERED_TOO, _own("11 sections have no known owner.")],
+    "B58-002": [[WENT_TOO], _own(OWNED)],
+    "B58-003": [ASKED_WHICH],
+    "B58-004": [[("find_lines", {"lacking": "owner"})], COUNTED],
+    "B58-005": [_own("It is 20 in and owned by Example Pipe Line Co.", card=True)],
+    "B58-006": [_own(OWNED)],
+    "B58-007": [_own("What is recorded:\n- Owner: Example Pipe Line Co.\n- Diameter: 20 in")],
+    "B58-008": [_own("Yes, it is part of Example trunk line.")],
+    "B58-009": [_own(COMPARED)],
+}
+
+
 def answered(case_id: str, *steps) -> dict:
     return run_case(CASES[case_id], model=scripted(*(steps or GOOD[case_id])))
 
@@ -435,6 +467,26 @@ BAD_DRAFTS = {
         ],
         "tools_ok",
     ),
+    # The change made, and the question beside it left.
+    "B58-001": (
+        [[("set_filters", {"settings": [{"filter": "state", "value": "Oklahoma"}]})]],
+        "required",
+    ),
+    # Sections taken for granted.
+    "B58-003": ([[("find_sections", {"lacking": "owner"})], COUNTED], "required"),
+    # Asked which, when the person said which.
+    "B58-004": ([ASKED_WHICH], "forbidden"),
+    # Every fact written out under its card.
+    "B58-005": (
+        [_own("It is known:\n- Owner: Example Pipe Line Co.\n- Diameter: 20 in", card=True)],
+        "style",
+    ),
+    # A card for one fact.
+    "B58-006": ([_own(OWNED, card=True)], "required"),
+    # Two facts in one sentence.
+    "B58-007": ([_own("Example Pipe Line Co. owns it and it is 20 in.")], "style"),
+    # The answer after its reason.
+    "B58-008": ([_own("It is part of Example trunk line.")], "style"),
     # A question taken for a command.
     "B57-008": ([[("set_table", {"group_by": "state"})], {"statements": []}], "forbidden"),
 }

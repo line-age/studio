@@ -12,7 +12,7 @@ from src.clients import value_rules
 from src.clients.network_words import studio_key
 from src.clients.screen_commands import FILTERS
 from src.json_types import Json
-from src.tools.question import QuestionContext
+from src.tools.question import AlsoAsked, QuestionContext
 from src.worked_out import network
 
 FilterName = Literal[
@@ -145,16 +145,18 @@ def set_filters(
         list[FilterArg],
         Field(description="Every filter to set, each once. Empty clears every filter."),
     ],
+    also_asked: AlsoAsked = False,
 ) -> tuple[str, Json]:
     """Add Studio's own filters to those already on the screen, or clear them all. Nothing is
-    read: Studio sets them and counts what shows. The change is the whole answer: call it once and write nothing after.
+    read: Studio sets them and counts what shows. The change is the whole answer: call
+    it once and write nothing after, unless `also_asked`.
     Use when: the person tells the screen to show only some sections, and every part of what
     they ask is one of these filters; or to clear the filters.
     Not for: a question ("what would I see if"); leaving one line or the unplaced for every
     section (set_table); part of a name ("the gas companies"), sections near a town, or selecting; those
     are find_sections with `then`."""
     if not settings:
-        return "Studio clears its filters.", {"screen": {"kind": "clear"}}
+        return "Studio clears its filters.", {"screen": {"kind": "clear"}, "also_asked": also_asked}
     rules = rules_of(settings, runtime.context.network)
     if isinstance(rules, str):
         return rules, {}
@@ -163,6 +165,7 @@ def set_filters(
         "set_filters": {
             "rule": " and ".join(p.words for p in given),
             "settings": [{"words": p.words, "setting": p.setting} for p in given],
-        }
+        },
+        "also_asked": also_asked,
     }
     return f"Studio sets its filters: {artifact['set_filters']['rule']}.", artifact

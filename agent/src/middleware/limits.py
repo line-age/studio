@@ -99,7 +99,8 @@ def told_ends_the_loop(state: AgentState[Any], runtime: Runtime[Any]) -> dict[st
     set_filters named the filters, or a screen tool the change: it is the whole answer,
     built by code, so the model is not called again for a sentence nobody reads (plan
     2026-12-14-002, U2, U3). Not while one of the calls just made was refused: the model
-    puts that one right first, and the changes already named are kept."""
+    puts that one right first, and the changes already named are kept. Not either when the message
+    also asks a question: the model answers it next."""
     del runtime
     if any(not m.artifact for m in _just_answered(state["messages"])):
         return None
@@ -112,4 +113,5 @@ def told_ends_the_loop(state: AgentState[Any], runtime: Runtime[Any]) -> dict[st
         (a.get("then") and a.get("found")) or a.get("set_filters") or a.get("screen")
         for a in artifacts
     )
-    return {"jump_to": "end"} if told else None
+    asked = any(a.get("also_asked") for a in artifacts)
+    return {"jump_to": "end"} if told and not asked else None

@@ -410,6 +410,17 @@ _AND_ANOTHER_CAPITAL = re.compile(rf"\s*(?:{_NEXT}|[,;]\s*{_ALSO}(?=(?i:{_VERBS}
 _GIVES_A_VALUE = re.compile(r"^(?:set|rename|make|call|name|add|move|put)\b", re.IGNORECASE)
 
 
+_QUESTION = (
+    r"(?:who|whose|what|which|when|where|why|how|is|are|was|were|does|do|did|has|have|"
+    r"tell\s+me|(?:can|could)\s+you\s+(?:tell|say))\b"
+)
+_ASKS = re.compile(rf"^{_QUESTION}", re.IGNORECASE)
+# A question after the change: "zoom to Ohio. Who owns this?" is not a place.
+_AND_ASKS = re.compile(
+    rf"(?:[.,;!]|\band\b|\bthen\b)\s+(?:(?:and|then|also|please)\s+)*{_QUESTION}", re.IGNORECASE
+)
+
+
 def several(words: str) -> list[str]:
     """Each thing the person told the Agent to do, when one message tells several; else []."""
     said = _GREETING.sub("", " ".join(words.split()), count=1)
@@ -427,6 +438,8 @@ def read_intent(words: str) -> Intent | None:
     if several(words):
         return None
     said = _GREETING.sub("", " ".join(words.split()), count=1)
+    if _AND_ASKS.search(said) and not _ASKS.match(said):
+        return None
     look = _read_look(said)
     if look is not None:
         return look

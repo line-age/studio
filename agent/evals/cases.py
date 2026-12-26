@@ -150,6 +150,11 @@ MUST_KEYS = {
     # The tools the model asked for itself, exactly and in order: a change to the screen is
     # one call and ends the loop.
     "model_tools",
+    # How it reads: at least this many facts in a list; its first word; whether the
+    # section's card is under it.
+    "listed",
+    "starts",
+    "card",
 }
 # `told` in must_not: a question never moves the screen (C2).
 MUST_NOT_KEYS = {"kinds", "refs", "tools", "text", "cite", "told"}

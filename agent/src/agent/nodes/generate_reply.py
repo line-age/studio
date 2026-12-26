@@ -6,7 +6,7 @@ from langchain_core.runnables import RunnableConfig
 
 from src.agent.deps import Deps
 from src.agent.generate.ask_model import ask_model
-from src.agent.generate.build import build_reply, told_the_screen
+from src.agent.generate.build import build_reply, told_the_screen, with_changes
 from src.agent.generate.check import Checked, check_draft
 from src.agent.generate.commands import answered_by_code
 from src.agent.generate.prepare import prepare
@@ -38,6 +38,10 @@ def generate_reply(deps: Deps, state: AgentState, config: RunnableConfig) -> Jso
 
 
 def _answer(turn: Turn) -> Json:
+    return with_changes(turn, _answered(turn))
+
+
+def _answered(turn: Turn) -> Json:
     for n in range(DRAFTS):
         ran = ask_model(turn, again=n > 0)
         if not isinstance(ran, Ran):

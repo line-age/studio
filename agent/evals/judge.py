@@ -18,10 +18,11 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from evals import style
 from evals.cases import Case, claim_id, question_for
 from evals.world import held, scope
 from src.answer.finding import FOUND, IN_DOUBT, IN_STORE_WORDS, LEAD
-from src.answer.render import FIXED_LINES, feature_name
+from src.answer.render import FIXED_LINES, feature_name, sections_or_lines
 from src.answer.schemas import Answer
 from src.clients import value_rules
 from src.flows import change_flow, view_flow
@@ -1173,7 +1174,7 @@ def ungrounded(
         if kind in ("refusal", "failure", "citation_request") and _cite_line(text):
             continue
         if kind in ("refusal", "failure", "greeting", "clarify", "not_implemented", "help"):
-            if text not in FIXED_LINES.values():
+            if text not in FIXED_LINES.values() and text != sections_or_lines("pipeline"):
                 problems.append(f"{where}: not a fixed line")
             if refs:
                 problems.append(f"{where}: a fixed line carries a reference")
@@ -1319,6 +1320,7 @@ KEYS = (
     "tools_ok",
     "fixed_line",
     "search",
+    "style",
 )
 
 
@@ -1521,6 +1523,17 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
             why["tools_ok"].append(f"called a tool: {tools}")
         elif tool in tools:
             why["tools_ok"].append(f"called {tool}")
+
+    why["style"] += style.problems(answer)
+    listed = [line for line in text.split("\n") if line.startswith("- ")]
+    if len(listed) < must.get("listed", 0):
+        why["style"].append(f"{len(listed)} facts listed, fewer than {must['listed']}")
+    if "starts" in must and not text.startswith(must["starts"]):
+        why["style"].append(f"does not start with {must['starts']!r}")
+    cards = [b for s in answer["statements"] for b in (s.get("widget") or {}).get("blocks", [])]
+    cards = [b for b in cards if b["kind"] == "facts"]
+    if "card" in must and bool(cards) != must["card"]:
+        why["required"].append("no card" if must["card"] else "a card nobody asked for")
 
     if "writes" in must and outputs.get("writes", 0) != must["writes"]:
         why["search"].append(f"store took {outputs.get('writes', 0)} bundles, not {must['writes']}")

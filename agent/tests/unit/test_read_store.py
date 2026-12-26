@@ -10,7 +10,6 @@ import pytest
 from evals.world import FakeStore, load_world
 from src.answer.render import feature_name, short_id
 from src.answer.widgets import CountMeta, TableBlock
-from src.flows.read_flow import asks_whole
 from src.tools.network import WhereArg
 from src.worked_out import counts, facts, network
 from tests.support import bound_tools
@@ -36,12 +35,13 @@ def rows_of(card):
     return {r["label"]: (r["value"], r.get("note")) for r in block["rows"]}
 
 
-def answer(section_id, text="Here is what is known about it."):
+def answer(section_id, text="Here is what is known about it.", card=False):
     return {
         "statements": [
             {
                 "kind": "answer",
                 "text": text,
+                "card": card,
                 "refs": [{"key": "f1", "type": "feature", "id": section_id}],
             }
         ]
@@ -152,27 +152,9 @@ def test_a_status_cited_only_to_a_map_is_no_build_date():
 # When the card is drawn ---------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "words",
-    [
-        "What do we know about this section?",
-        "Tell me about it",
-        "What does store hold on this one?",
-        "Give me a summary",
-    ],
-)
-def test_words_that_ask_about_the_whole_section(words):
-    assert asks_whole(words)
-
-
-@pytest.mark.parametrize("words", ["Who owned it?", "What is its diameter?", "Search it"])
-def test_words_that_ask_one_fact(words):
-    assert not asks_whole(words)
-
-
 def test_asked_about_as_a_whole_the_answer_comes_with_the_card_and_its_search(world):
     s01 = world["codes"]["s01"]
-    chat = Chat(world, answer(s01))
+    chat = Chat(world, answer(s01, card=True))
     out = chat.ask("What do we know about this section?", [s01], press=False)
     kinds = [s["kind"] for s in out["answer"]["statements"]]
     assert kinds == ["answer", "widget"]
@@ -191,7 +173,7 @@ def test_asked_about_as_a_whole_the_answer_comes_with_the_card_and_its_search(wo
 
 def test_search_for_a_fact_brings_the_search_card_and_spends_nothing(world):
     s01 = world["codes"]["s01"]
-    chat = Chat(world, answer(s01))
+    chat = Chat(world, answer(s01, card=True))
     out = chat.ask("What do we know about this section?", [s01], press=False)
     search = out["answer"]["statements"][1]["widget"]["actions"][1]
     [card] = press(chat, {"id": search["offer"], "label": search["label"]})
@@ -201,7 +183,7 @@ def test_search_for_a_fact_brings_the_search_card_and_spends_nothing(world):
 
 def test_a_card_with_nothing_cite_looks_for_unknown_offers_no_search(world):
     s07 = world["codes"]["s07"]  # owner and diameter known; when it was built is not
-    chat = Chat(world, answer(s07))
+    chat = Chat(world, answer(s07, card=True))
     out = chat.ask("Tell me about this section", [s07], press=False)
     widget = out["answer"]["statements"][1]["widget"]
     assert [a["label"] for a in widget["actions"]] == ["Show on map", "Search for Built"]

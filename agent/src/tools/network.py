@@ -8,7 +8,7 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
 from src.json_types import Json
-from src.tools.question import DataSet, QuestionContext
+from src.tools.question import AlsoAsked, DataSet, QuestionContext
 from src.worked_out import context, counts, network
 
 
@@ -119,12 +119,13 @@ def find_sections(
             description='Only when the person tells the screen to change. filter: see only these ("show only", "hide everything except"). select: pick them out ("highlight"). add: to the selection. narrow: of the selected, only these. drop: out of the selection. For add, narrow and drop give only the new rule. Leave out for a question ("which are in Ohio?", "how many", "how do I filter", "what would I see if").'
         ),
     ] = None,
+    also_asked: AlsoAsked = False,
 ) -> tuple[str, Json]:
     """Sections across the whole network that match every rule given: how many, and the first
     ten by name. With no rule, how many sections there are. Nothing needs to be attached.
     Use when: the person asks which or how many sections, or tells the screen to filter or
     select by a rule. With `then` the set goes to Studio and is the whole answer: call it once
-    and write nothing after.
+    and write nothing after, unless `also_asked`.
     Not for: lines as wholes (find_lines); a filter Studio has by itself (set_filters); what is
     near a section (find_nearby)."""
     store, handles, network_key = (
@@ -202,6 +203,7 @@ def find_sections(
     if then is not None:
         # What the person told the screen to do with the set: the answer is that change.
         artifact["then"] = then
+        artifact["also_asked"] = also_asked
     if lacking or any(w.comparison == "unknown" for w in checked):
         # A gap: the sections lacking a fact, as a table with Select (R16), drawn when
         # the draft names the handle.
@@ -242,7 +244,8 @@ def find_lines(
     """Lines across the whole network that match every rule given: how many, and the first ten
     by name. With no rule, how many lines there are. Nothing needs to be attached.
     Use when: the person asks which or how many lines as wholes, or you need a line's id.
-    Not for: sections, even when the person calls what is drawn "lines" (find_sections)."""
+    Not for: sections (find_sections); "lines" in a network that calls them something else,
+    when the person may mean sections."""
     store, handles, network_key = (
         runtime.context.store,
         runtime.context.handles,

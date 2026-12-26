@@ -21,19 +21,41 @@ from src.clients.store_client import object_in
 from src.flows import next_steps, view_flow
 from src.json_types import Json
 
+NOT_ALL_MADE = Statement(kind="refusal", text=FIXED_LINES["not_all_made"])
+
 
 def told_the_screen(turn: Turn, ran: Ran) -> Json | None:
     """The reply when the person told the screen to change: the change is the whole answer,
-    and the loop ended at it (told_ends_the_loop). None for a question."""
-    changes = [s for artifact in ran.artifacts for s in _change_of(turn, artifact)]
+    and the loop ended at it (told_ends_the_loop). None for a question, or when the message
+    asks one too (`with_changes`)."""
+    if any(a.get("also_asked") for a in turn.artifacts):
+        return None
+    changes = _changes(turn, ran.artifacts)
     if not changes:
         return None
     if ran.draft is not None:
         # The loop ends at the last change, so a draft means a call was still refused.
-        changes.append(Statement(kind="refusal", text=FIXED_LINES["not_all_made"]))
-    once = {s.model_dump_json(exclude={"view": {"id"}}): s for s in reversed(changes)}
+        changes.append(NOT_ALL_MADE)
     turn.steps.reads(ran.artifacts, set())
-    return turn.end(Answer(statements=list(reversed(once.values()))))
+    return turn.end(Answer(statements=changes))
+
+
+def with_changes(turn: Turn, reply: Json) -> Json:
+    """The reply to a question under the changes the same message told the screen to make."""
+    if not turn.change_refused and not any(a.get("also_asked") for a in turn.artifacts):
+        return reply
+    changes = _changes(turn, turn.artifacts)
+    if turn.change_refused:
+        changes.append(NOT_ALL_MADE)
+    said = Answer.model_validate(reply["answer"])
+    said.statements = [*changes, *said.statements]
+    return {**reply, **turn.end(said)}
+
+
+def _changes(turn: Turn, artifacts: list[Json]) -> list[Statement]:
+    made = [s for artifact in artifacts for s in _change_of(turn, artifact)]
+    once = {s.model_dump_json(exclude={"view": {"id"}}): s for s in reversed(made)}
+    return list(reversed(once.values()))
 
 
 def _change_of(turn: Turn, artifact: Json) -> list[Statement]:
@@ -53,6 +75,8 @@ def _change_of(turn: Turn, artifact: Json) -> list[Statement]:
 def build_reply(turn: Turn, checked: Checked) -> Json:
     """The reply made of a checked draft."""
     question, read = turn.question, checked.read
+    # What a change told to the screen found is that change's, not the answer's.
+    artifacts = [a for a in turn.artifacts if not a.get("then")]
     # Checked: now, and only now, a tracer's name goes in (never to the model).
     rendered = name_tracers(checked.rendered, turn.deps.store)
     if turn.carried and any(st.refs for st in rendered.statements):
@@ -71,14 +95,14 @@ def build_reply(turn: Turn, checked: Checked) -> Json:
         return turn.end(rendered)
     # What can be done next, as buttons; nothing spends until one is pressed.
     rendered, ways = next_steps.add_ways(rendered, read)
-    drawn = titled(widgets_named(checked.draft, turn.artifacts), turn.artifacts, read)
-    cards, card_ways = section_cards(question.words, question.network, turn.artifacts)
+    drawn = titled(widgets_named(checked.draft, artifacts), artifacts, read)
+    cards, card_ways = section_cards(checked.draft, question.network, turn.artifacts)
     ways = {**ways, **card_ways}
     histories = fact_histories(question.words, question.network, turn.artifacts)
     rendered.statements += cards + histories + drawn
     # A widget with its own Select takes the set: no second button for it.
     selects = any(w.widget and w.widget.sets for w in drawn)
-    found = view_flow.latest_found(turn.artifacts)
+    found = view_flow.latest_found(artifacts)
     if (
         found is not None
         and not selects

@@ -10,7 +10,7 @@ from pydantic import Field
 from src.clients.network_words import studio_key
 from src.clients.value_rules import stated_facts
 from src.json_types import Json
-from src.tools.question import QuestionContext
+from src.tools.question import AlsoAsked, QuestionContext
 
 _COLOURED = ("first_seen", "last_seen", "state", "length", "line", "traced_by")
 _SOURCED = ("first_seen", "last_seen", "status", "build_date")
@@ -30,8 +30,8 @@ def _facts(runtime: ToolRuntime[QuestionContext, Any], also: tuple[str, ...]) ->
     return tuple(dict.fromkeys((*stated, *also)))
 
 
-def _told(words: str, **change: Any) -> tuple[str, Json]:
-    return f"Studio does it: {words}.", {"screen": change}
+def _told(words: str, also_asked: bool, **change: Any) -> tuple[str, Json]:
+    return f"Studio does it: {words}.", {"screen": change, "also_asked": also_asked}
 
 
 @tool(
@@ -75,9 +75,10 @@ def set_style(
     fade_others: Annotated[
         bool, Field(description="For colour: true to draw everything else faint.")
     ] = False,
+    also_asked: AlsoAsked = False,
 ) -> tuple[str, Json]:
-    """Colour the map, or hide a line on it. The change is the whole answer: call
-    it once and write nothing after.
+    """Colour the map, or hide a line on it. The change is the whole
+    answer: call it once and write nothing after, unless `also_asked`.
     Use when: the person tells you to colour, highlight in a colour, or hide a line.
     Not for: a chart (show); which sections are shown or selected (set_filters,
     find_sections)."""
@@ -86,7 +87,10 @@ def set_style(
         if fact not in can:
             return f"No colour by {fact}: give `fact` as one of {', '.join(can)}.", {}
         return _told(
-            f"colour by {fact}", kind="colour_by", choice=studio_key(fact).replace("_", " ")
+            f"colour by {fact}",
+            also_asked,
+            kind="colour_by",
+            choice=studio_key(fact).replace("_", " "),
         )
     if action == "colour":
         if line_name and target not in (None, "line"):
@@ -96,8 +100,10 @@ def set_style(
             return "Give `line_name`, or `target` attached when the line is attached.", {}
         place = {"attached": "", "selection": "selection", "line": line_name or ""}[aim]
         said = (colour or "").strip().lower()
-        return _told("colour", kind="colour", place=place, colour=said, fade=fade_others)
-    return _told(action, kind="style", place=line_name or "", hidden=action == "hide")
+        return _told(
+            "colour", also_asked, kind="colour", place=place, colour=said, fade=fade_others
+        )
+    return _told(action, also_asked, kind="style", place=line_name or "", hidden=action == "hide")
 
 
 @tool(
@@ -127,9 +133,10 @@ def set_table(
         ),
     ] = None,
     line_name: LineName = None,
+    also_asked: AlsoAsked = False,
 ) -> tuple[str, Json]:
-    """Group the table, or change what it lists. The change is the whole answer: call it
-    once and write nothing after.
+    """Group the table, or change what it lists. The change is the whole
+    answer: call it once and write nothing after, unless `also_asked`.
     Use when: the person tells you to group the table, or to list every section, the
     unplaced ones or one line's.
     Not for: a table or chart in the answer (show); sections by a rule (set_filters,
@@ -140,9 +147,11 @@ def set_table(
         can = (*_facts(runtime, _GROUPED), "none")
         if group_by not in can:
             return f"No group by {group_by}: give `group_by` as one of {', '.join(can)}.", {}
-        return _told(f"group by {group_by}", kind="group", choice=studio_key(group_by))
+        return _told(f"group by {group_by}", also_asked, kind="group", choice=studio_key(group_by))
     listed = studio_key(list_rows or "")
-    return _told(f"list {list_rows}", kind="choose", choice=listed, place=line_name or "")
+    return _told(
+        f"list {list_rows}", also_asked, kind="choose", choice=listed, place=line_name or ""
+    )
 
 
 @tool(
@@ -189,9 +198,10 @@ def move_map(
     fact: Annotated[
         str | None, Field(description='For open sources: whose sources, e.g. "owner".')
     ] = None,
+    also_asked: AlsoAsked = False,
 ) -> tuple[str, Json]:
-    """Move the map, or open a thing on the screen. The change is the whole answer: call it
-    once and write nothing after.
+    """Move the map, or open a thing on the screen. The change is the whole
+    answer: call it once and write nothing after, unless `also_asked`.
     Use when: the person tells you to go to or zoom to a place, or to go to or open one named
     section or line.
     Not for: showing the sections that match a rule (set_filters, find_sections); a question about the
@@ -200,7 +210,7 @@ def move_map(
         if to is None or (to == "place" and not place):
             return "Give `to`, and `place` when it is a place: where to move the map.", {}
         where = {"attached": "this", "selection": "selection", "place": place}[to]
-        return _told("zoom", kind="zoom", place=where)
+        return _told("zoom", also_asked, kind="zoom", place=where)
     if what is None:
         return "Give `what`: the kind of thing to open.", {}
     if what == "sources" and not fact:
@@ -210,5 +220,10 @@ def move_map(
         return f"No sources for {fact}: give `fact` as one of {', '.join(sourced)}.", {}
     said = (fact or "").replace("_", " ").lower()
     return _told(
-        f"open {what}", kind="look", what=studio_key(what), place=name or "", attribute=said
+        f"open {what}",
+        also_asked,
+        kind="look",
+        what=studio_key(what),
+        place=name or "",
+        attribute=said,
     )

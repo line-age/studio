@@ -90,6 +90,7 @@ def _shapes(facts: str) -> list[re.Pattern[str]]:
         rf"{fact} of {_SUBJECT}(?:{_IS}|:) {_VALUES}",
         rf"{_VALUE_FIRST}{_IS} (?:the {fact} of {_SUBJECT}|its (?P<after>{facts})\b)",
         rf"(?P<subject>{_THINGS}) by {_VALUES}",
+        rf"{fact}: {_VALUES}",
     )
     return [re.compile(shape, re.IGNORECASE) for shape in shapes]
 

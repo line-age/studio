@@ -39,6 +39,7 @@ _LIMITED = re.compile(
     r"today\b(?!['’]s)|(?:in|by|from|for) (?:\w+ ){0,3}?\d{4}",
 )
 _DENIED = re.compile(r"\bnot (?:true|the case|so) that ")
+_BULLET = re.compile(r"^[-*] ")
 _LABEL = re.compile(r"[a-z ]+: ")
 _UNKNOWN_LINE = re.compile(r"\s*(?:not known|unknown): (.*)")
 _JOINED = re.compile(r",? (?:and|or|nor) |, ")
@@ -169,7 +170,7 @@ def held_but_said_unknown(text: str, read: Read) -> list[str]:
     grammar = _Grammar(read.network)
     found: list[str] = []
     for sentence in _SENTENCE_ENDS.split(text.lower()):
-        sentence = sentence.strip()
+        sentence = _BULLET.sub("", sentence.strip())
         if _LIMITED.match(sentence):
             continue
         for claim in grammar.claims(sentence):

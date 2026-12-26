@@ -5,15 +5,24 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from langchain.tools import ToolRuntime
 from langchain_core.messages import ToolCall, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
+from pydantic import Field
 
 from src.clients.store_client import Listing
 from src.tools.handles import Handles
+
+AlsoAsked = Annotated[
+    bool,
+    Field(
+        description="true when the same message also asks a question: the change is made and you "
+        "answer the question next."
+    ),
+]
 
 
 @dataclass

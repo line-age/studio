@@ -84,13 +84,13 @@ CARDS = 3
 
 
 def section_cards(
-    words: str, network: str | None, artifacts: list[Json]
+    draft: Draft, network: str | None, artifacts: list[Json]
 ) -> tuple[list[Statement], Json]:
-    """The card of each section read for this question (Figma `122:140`), when the person
-    asks what store holds about it as a whole; none for a question about one fact. Each
+    """The card of each section read for this question (Figma `122:140`), when the model
+    says the person asks about it as a whole (the draft's `card`). Each
     card whose facts leave one Unknown that cite looks for offers "Search for" it, a next
     step kept by id like any other: a press brings the search card and spends nothing."""
-    if not read_flow.asks_whole(words):
+    if not any(s.kind == "answer" and s.card for s in draft.statements):
         return [], {}
     entry = cite_network(network)
     searchable = entry.facts if entry is not None else ()
