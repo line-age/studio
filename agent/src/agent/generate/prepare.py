@@ -41,20 +41,15 @@ def prepare(
         if message.additional_kwargs.get("again")
         else earlier_questions(state["messages"], message)
     )
-    steering = (
-        cite_flow.latest_section(cite_state)
-        if deps.cite is not None and not question.about
-        else None
-    )
+    steps = Steps(get_stream_writer())
+    steps.start("Reading the data", phase="thinking")
+    steering, reader = _steered(deps, question, cite_state)
     # A follow-up: nothing attached and no search to steer, so the things of the
     # last question are read again and the question is asked of them (B32).
     carried = [] if question.about or steering else carried_from(state["messages"], message)
     if carried:
         question = question.model_copy(update={"about": carried})
-
-    steps = Steps(get_stream_writer())
-    steps.start("Reading the data", phase="thinking")
-    reader = Prefetched(deps.store, to_read(question, steering))
+    reader = reader or Prefetched(deps.store, to_read(question))
     turn = Turn(
         deps=deps,
         state=state,
@@ -83,6 +78,24 @@ def prepare(
         )
     turn.messages = [HumanMessage(_first_message(turn)), *first_reads]
     return turn
+
+
+def _steered(
+    deps: Deps, question: Question, cite_state: Json
+) -> tuple[str | None, Prefetched | None]:
+    """The section of the latest search, read, when a message with nothing attached is about
+    it: never one on another network than the question's."""
+    section = cite_flow.latest_section(cite_state)
+    if deps.cite is None or question.about or section is None:
+        return None, None
+    reader = Prefetched(deps.store, [section])
+    try:
+        network = reader.feature(section).get("network")
+    except StoreError:
+        network = None  # said when the section is read for the answer
+    if network not in (None, question.network):
+        return None, None
+    return section, reader
 
 
 def _first_message(turn: Turn) -> str:

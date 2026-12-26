@@ -87,7 +87,9 @@ Behaviours are added one at a time, each with its eval first.
   adds an oil twin of each section and checks none is read). cite searches a section only
   as its network's entry in `src/flows/cite_networks.py` says (what the line carries, the
   facts it may look for); a network with no entry gets `network_not_searched` and no card.
-  A new network is a new entry. Tests send questions through `studio_message`, in natural
+  A follow-up with nothing attached is asked of the last
+  things asked about on its own network, and steers a search only on the searched
+  section's network. A new network is a new entry. Tests send questions through `studio_message`, in natural
   gas unless they name a network.
 - **A change asked in words is a card, made by Studio** (`change_flow.py`). Code, never
   the model, reads the words: add to a pipeline, move, remove, make one (named or not),

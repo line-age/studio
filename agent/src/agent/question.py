@@ -110,17 +110,18 @@ def to_read(question: Question, steering: str | None = None) -> list[str]:
 
 
 def carried(messages: list[Any], current: HumanMessage) -> list[Any]:
-    """What the person's last question was about, when this one has nothing attached:
-    the whole attached set of the latest earlier question that had one."""
+    """What the person's last question was about, when this one has nothing attached: the
+    whole attached set of the latest earlier question on the same network that had one."""
+    network = question_of(current).network
     for m in reversed(messages):
         if m.id == current.id or not isinstance(m, HumanMessage):
             continue
         try:
-            about = question_of(m).about
+            question = question_of(m)
         except ValueError:
             continue
-        if about:
-            return about
+        if question.about and question.network == network:
+            return question.about
     return []
 
 
