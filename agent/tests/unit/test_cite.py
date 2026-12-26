@@ -62,7 +62,7 @@ class Chat:
         self.n += 1
         question = {
             "words": words,
-            "about": [{"kind": "section", "id": i} for i in about],
+            "about": [i if isinstance(i, dict) else {"kind": "section", "id": i} for i in about],
             "network": self.network,
         }
         if action:

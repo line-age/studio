@@ -235,16 +235,12 @@ def test_two_blocks_draw_the_same_groups_twice(world):
     assert [r["value"] for r in bars["rows"]] == [float(r[1]) for r in table["rows"]]
 
 
-def test_the_facts_of_one_section_as_its_row_shows_them(world):
+def test_the_facts_of_one_section_go_back_to_its_card(world):
     code = world["codes"]["s02"]
-    _, widget, _, _ = shown(
+    said, widget, _, _ = shown(
         world, before=[("read_feature", {"feature_id": code})], set_handle="D1", show_as=["facts"]
     )
-
-    [facts] = widget["blocks"]
-    rows = {r["label"]: r["value"] for r in facts["rows"]}
-    assert rows["Owner"] == "Example Pipe Line Co." and rows["Operator"] is None
-    assert facts["summary"]["unknown"] >= 1 and widget["title"] == "Sampletown lateral"
+    assert widget is None and "`card` true" in said
 
 
 def test_a_timeline_of_who_changed_a_fact_of_a_section_read(world):
@@ -523,7 +519,7 @@ def test_a_donut_of_sections_all_the_same_is_one_part(world):
 
 
 def test_a_donut_of_values_marks_only_unknown_as_unknown(world):
-    _, widget, _, _ = shown(world, set_handle="network", show_as=["donut"], group_by="owner")
+    _, widget, _, _ = shown(world, set_handle="network", show_as=["donut"], group_by="owner", top=2)
 
     states = {p["label"]: p["state"] for p in widget["blocks"][0]["parts"]}
     assert states.pop("Unknown") == "unknown" and set(states.values()) == {"other"}
@@ -599,9 +595,10 @@ def test_the_tile_s_tool_is_a_key_studio_knows_never_show(world, show_as, group_
 
 
 def test_facts_read_store_and_a_timeline_is_a_history(world):
-    code = world["codes"]["s02"]
+    code, line = world["codes"]["s02"], world["codes"]["l01"]
     read = [("read_feature", {"feature_id": code})]
-    _, facts, _, _ = shown(world, before=read, set_handle="D1", show_as=["facts"])
+    whole = [("read_feature", {"feature_id": line})]
+    _, facts, _, _ = shown(world, before=whole, set_handle="D1", show_as=["facts"])
     _, history, _, _ = shown(
         world, before=read, set_handle="D1", show_as=["timeline"], group_by="owner"
     )
@@ -612,7 +609,7 @@ def test_charts_say_what_their_groups_parts_and_points_are(world):
     _, bars, _, _ = shown(world, set_handle="network", show_as=["bars"], group_by="owner")
     _, donut, _, _ = shown(world, set_handle="network", show_as=["donut"], group_by="known:owner")
     _, km, _, _ = shown(
-        world, set_handle="network", show_as=["donut"], group_by="owner", measure="km"
+        world, set_handle="network", show_as=["donut"], group_by="owner", measure="km", top=2
     )
     _, area, _, _ = shown(world, set_handle="network", show_as=["area"], group_by="owner")
     _, lines, _, _ = shown(

@@ -137,7 +137,8 @@ def set_table(
     answer: call it once and write nothing after, unless `also_asked`.
     Use when: the person tells you to group the table, or to list every section, the
     unplaced ones or one line's.
-    Not for: a table or chart in the answer (show); sections by a rule (set_filters,
+    Not for: "show" or "list ... as a table" and any chart: those are drawn in the answer
+    (show); sections by a rule (set_filters,
     find_sections)."""
     if (group_by is None) == (list_rows is None):
         return "Give one of `group_by` and `list_rows`.", {}
@@ -200,7 +201,7 @@ def move_map(
     answer: call it once and write nothing after, unless `also_asked`.
     Use when: the person tells you to go to or zoom to a place, or to go to or open one named
     section or line.
-    Not for: showing the sections that match a rule (set_filters, find_sections); a question about the
+    Not for: any question, "tell me about these" or "where is it" too: the map stays; showing the sections that match a rule (set_filters, find_sections); a question about the
     thing (read_feature)."""
     if action == "zoom":
         if to is None or (to == "place" and not place):

@@ -41,7 +41,7 @@ Behaviours are added one at a time, each with its eval first.
   something else, is asked back: sections, or whole ones?
 - **Code draws the widgets.** A drawing the model designs (`show`: a set's D handle or
   the whole network, as bars, donut, area, table, facts or timeline;
-  `worked_out/widget_design.py`) or a list of sections lacking a fact (`find_sections`
+  `worked_out/widget_design.py`; `facts` is for a line, a section has its card) or a list of sections lacking a fact (`find_sections`
   with `lacking`, or a fact `unknown`; `worked_out/counts.py`) comes with a widget built
   from the same groups as its sentence, under its W handle. It
   is drawn under the answer whether or not the draft names that handle: the ones it
@@ -56,14 +56,21 @@ Behaviours are added one at a time, each with its eval first.
   Reading store (Figma `122:140`): a section's card (`worked_out/section_card.py`, built
   by `read_context`) is drawn only when the model says the person asks about the section
   as a whole (the draft's `card`), at most three, before the other widgets; the answer is
-  then one sentence. Each fact as its row shows it now, with how many
+  then one sentence. A line or several sections asked about as a whole get one table of the
+  sections instead (`show.table_of`). Each fact as its row shows it now, with how many
   sources stand behind it; First and Last seen from the maps; Built from the status, as
   Studio's Build date row reads it (`facts.build_date`); Length worked out and marked so;
   a count of Cited, Proposed and Unknown. Show on map, and "Search for" the first Unknown
   fact cite looks for: a next step kept by id (`offer`), whose press brings the search
   card and spends nothing. Sections found by a fact's value (`where`, `diameter`; "owned
   by X") come as a table of at most eight (Section, Diameter, Length) with Select and,
-  when there are more, Show all; every other found set keeps its Select button.
+  when there are more, Show all; sections found by any other rule come as the gaps' table.
+  Asked only how many (`count_only`), no table: the set keeps its Select button.
+  What is drawn unasked: one section as a whole, a line or several as a whole, which
+  sections match, who changed a fact, what waits for review (`waiting_claims` draws its
+  table), how something is spread or grew. Never for one or two facts, how many, a yes or
+  no, a comparison, what is near or a change to the screen. After `show` drew, the next
+  model call is the answer (`answer_after_a_drawing`).
   Who changed one fact (Figma `128:429`, widget 1): asked "who set the owner?" or "history
   of its diameter" (`read_flow.asks_history`), each section read gets a timeline
   (`worked_out/fact_history.py`) from its claims and their reviews, newest first: who

@@ -272,8 +272,8 @@ def test_nothing_found_draws_no_table(world):
     assert "widgets" not in artifact
 
 
-def test_a_found_set_by_place_or_year_keeps_its_select_button(world):
-    _, artifact = find(world, first_shown=1932)
+def test_a_count_of_a_found_set_by_place_or_year_keeps_its_select_button(world):
+    _, artifact = find(world, first_shown=1932, count_only=True)
     assert "widgets" not in artifact
 
 
@@ -290,3 +290,33 @@ def test_a_feature_read_twice_is_marked_as_a_repeat_and_read_once():
 
     assert said.startswith("You already read") and artifact == {"repeat": True}
     assert len(store.requests) == asked
+
+
+# A pipeline or several sections as a whole -----------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("codes", "title"),
+    [
+        (["l01"], "The sections of Example trunk line"),
+        (["s02", "s06", "s07"], "These sections"),
+    ],
+)
+def test_a_whole_of_several_sections_comes_with_one_table_of_them(world, codes, title):
+    ids = [world["codes"][c] for c in codes]
+    chat = Chat(world, answer(ids[0], "It is owned by Example Pipe Line Co.", card=True))
+    kinds = {"l": "pipeline", "s": "section"}
+    about = [{"kind": kinds[c[0]], "id": i} for c, i in zip(codes, ids, strict=True)]
+    out = chat.ask("Tell me about these", about, press=False)
+    [widget] = [s["widget"] for s in out["answer"]["statements"] if s["kind"] == "widget"]
+    [table] = widget["blocks"]
+    assert table["columns"] == ["Section", "Owner", "First shown", "Length"]
+    assert widget["title"] == title
+    assert len(table["rows"]) == 3 and widget["actions"][0]["label"] == "Select 3"
+
+
+def test_several_sections_asked_one_thing_have_no_table(world):
+    ids = [world["codes"][c] for c in ("s02", "s06")]
+    chat = Chat(world, answer(ids[0], "Both are owned by Example Pipe Line Co."))
+    out = chat.ask("Who owns these?", ids, press=False)
+    assert "widget" not in [s["kind"] for s in out["answer"]["statements"]]

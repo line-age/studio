@@ -107,6 +107,8 @@ class QuestionContext:
         """The network's section list, read from store once per question."""
         key = (network, summary)
         with self.lock:
+            if not summary and (network, True) in self.listings:
+                return self.listings[(network, True)]
             if key not in self.listings:
                 self.listings[key] = self.store.sections(network=network, summary=summary)
             return self.listings[key]

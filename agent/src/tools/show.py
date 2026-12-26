@@ -11,6 +11,7 @@ from pydantic import Field
 
 from src.answer.render import feature_name
 from src.answer.schemas import WorkedOut
+from src.answer.widgets import WidgetSpec
 from src.clients.network_words import studio_key
 from src.config import REPEAT
 from src.json_types import Json
@@ -45,7 +46,7 @@ def show(
     show_as: Annotated[
         list[design.As],
         Field(
-            description="One or two; the second draws the same set again. bars, donut and area need `group_by`; a donut (a pie) has 1 to 4 parts, one when every section is the same; facts and timeline are for one thing; a timeline is who changed the fact in `group_by`."
+            description="One or two; the second draws the same set again. facts is for one line: a section has its card. bars, donut and area need `group_by`; a donut (a pie) has 1 to 4 parts, one when every section is the same; a timeline is for one section, and says who changed the fact in `group_by`."
         ),
     ],
     group_by: Annotated[
@@ -79,10 +80,11 @@ def show(
 ) -> tuple[str, Json]:
     """Draw a chart, a table, facts or a timeline of a set, under your answer. You choose what
     to show; code fills every number and value. It comes back with a handle (W1) and what the
-    drawing says.
-    Use when: the person asks to chart, draw, list in a table or break down, or how something
-    is spread.
-    Not for: colouring the map (set_style); what the screen's own table lists (set_table)."""
+    drawing says. Two drawings are two calls at once.
+    Use when: the person asks to chart, draw, "show ... as a table" or break down, how
+    something is spread or grew, which group has the most, or which sections a line has.
+    Not for: one or two facts, a yes or no, a comparison or what is near: those need no drawing;
+    colouring the map (set_style); what the screen's own table lists (set_table)."""
     question = runtime.context
     key = studio_key(group_by.strip().lower()) if group_by else None
     listed = [studio_key(c.strip().lower()) for c in columns or []]
@@ -144,6 +146,24 @@ def show(
         "titles": {drawn.widget.id: drawn.title},
     }
     return json.dumps(view, ensure_ascii=False), artifact
+
+
+WHOLE_COLUMNS = ["owner", design.EDITION, "length"]
+
+
+def table_of(question: QuestionContext, ids: list[str], about: str) -> WidgetSpec | None:
+    kept, rows, attributes, features = _rows(question, DataSet("sections", ids, about), True)
+    if isinstance(rows, str) or not rows:
+        return None
+    drawn = design.draw_design(
+        rows,
+        "sections",
+        kept.about,
+        design.Design(show=["table"], columns=WHOLE_COLUMNS),
+        attributes,
+        features,
+    )
+    return None if isinstance(drawn, str) else drawn.widget
 
 
 def _same_as(widget: Json) -> str:

@@ -34,6 +34,7 @@ def loop_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
         ToolCallLimitMiddleware(run_limit=TOOL_CALLS, exit_behavior="continue"),
         answer_at_the_tool_limit,
         answer_after_only_repeats,
+        answer_after_a_drawing,
         told_ends_the_loop,
         AnthropicPromptCachingMiddleware(unsupported_model_behavior="ignore"),
     ]
@@ -87,6 +88,19 @@ def answer_after_only_repeats(
         cast("Json", m.artifact) if isinstance(m.artifact, dict) else {} for m in results
     ]
     if artifacts and all(a.get(REPEAT) for a in artifacts):
+        request = request.override(
+            model_settings={**request.model_settings, "tool_choice": NO_TOOLS}
+        )
+    return handler(request)
+
+
+@wrap_model_call
+def answer_after_a_drawing(
+    request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
+) -> ModelResponse:
+    results = _just_answered(request.state["messages"])
+    drew = [m.name == "show" and bool(m.artifact) for m in results]
+    if drew and all(drew):
         request = request.override(
             model_settings={**request.model_settings, "tool_choice": NO_TOOLS}
         )

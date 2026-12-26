@@ -113,6 +113,12 @@ def find_sections(
     where: Annotated[
         list[WhereArg] | None, Field(description="Rules on a fact's value, all of which must hold.")
     ] = None,
+    count_only: Annotated[
+        bool,
+        Field(
+            description='true when the person asks only how many ("how many have no owner?") or what a filter would show: no table is drawn. Leave out for "which".'
+        ),
+    ] = False,
     then: Annotated[
         Literal["filter", "select", "add", "narrow", "drop"] | None,
         Field(
@@ -149,7 +155,11 @@ def find_sections(
     checked = [w for w in named if not isinstance(w, str)]
     # Sizes that disagree are blank on the row: their sizes are in the summary.
     # The summary also says, per fact, which claims wait as Studio counts them.
-    listing = runtime.context.sections(network_key, bool(checked) or bool(proposal_waiting))
+    plain_is_held = (network_key, False) in runtime.context.listings
+    listing = runtime.context.sections(
+        network_key,
+        bool(checked or proposal_waiting) or (lacking is not None and not plain_is_held),
+    )
     sections = network.sections_of(listing.rows)
     if checked and sections and not any(s.summarised for s in sections):
         return NO_SUMMARY, {}
@@ -185,6 +195,8 @@ def find_sections(
     )
     found, words = network.find(sections, rules, lacking_ids)
     fact = network.network_fact(sections, found, words, cut, handles.worked)
+    gaps = {k for k in (lacking, *(w.attribute for w in checked if w.comparison == "unknown")) if k}
+    fact.text += network.only_proposed(found, gaps)
     named = {s.id: s for s in found}
     found_set = network.found_set(sections, found, rules, lacking_ids, cut)
     kept = DataSet("sections", found_set["ids"], f"sections {found_set['rule']}", cut=cut)
@@ -203,20 +215,24 @@ def find_sections(
     if then is not None:
         # What the person told the screen to do with the set: the answer is that change.
         artifact["then"] = then
-    if lacking or any(w.comparison == "unknown" for w in checked):
+    if gaps and not count_only:
         artifact["widgets"] = {
             fact.handle: counts.gaps_table(found, found_set["rule"], cut).model_dump(mode="json")
         }
-        if then is None:
-            view["display"] = (
-                "A gap table of these sections appears automatically under the answer."
-            )
-    elif found and checked:
+    elif found and checked and not count_only:
         # Found by a fact's value ("owned by X"): the sections as a table with Select and
-        # Show all (Figma `122:140`). Every other found set keeps its Select button.
+        # Show all (Figma `122:140`).
         rules_said = [(w.attribute, w.comparison, w.text) for w in checked]
         table = counts.sections_table(found, found_set["rule"], rules_said, cut, lines)
         artifact["widgets"] = {fact.handle: table.model_dump(mode="json")}
+    elif found and words and then is None and not count_only:
+        table = counts.gaps_table(found, found_set["rule"], cut)
+        artifact["widgets"] = {fact.handle: table.model_dump(mode="json")}
+    if "widgets" in artifact and then is None:
+        view["display"] = (
+            f"A {'gap ' if gaps else ''}table of these sections appears automatically under "
+            "the answer."
+        )
     kept.drawn = [fact.handle] if "widgets" in artifact else []
     return json.dumps(view, ensure_ascii=False), artifact
 
@@ -245,8 +261,8 @@ def find_lines(
     """Lines across the whole network that match every rule given: how many, and the first ten
     by name. With no rule, how many lines there are. Nothing needs to be attached.
     Use when: the person asks which or how many lines as wholes, or you need a line's id.
-    Not for: sections (find_sections); "lines" in a network that calls them something else,
-    when the person may mean sections."""
+    Not for: sections (find_sections); "lines" where the message says this network calls a
+    line something else: the person may mean sections, so ask which, with no call."""
     store, handles, network_key = (
         runtime.context.store,
         runtime.context.handles,

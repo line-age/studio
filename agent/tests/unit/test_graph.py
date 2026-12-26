@@ -746,7 +746,7 @@ def test_a_turn_with_one_new_call_is_not_cut_off(world):
     assert NO_TOOLS not in model._offered
 
 
-def test_the_same_widget_drawn_again_ends_the_turn_with_the_answer(world):
+def test_a_drawing_is_followed_by_the_answer_with_no_tool(world):
     from src.middleware.limits import NO_TOOLS
 
     s01 = world["codes"]["s01"]
@@ -755,4 +755,24 @@ def test_the_same_widget_drawn_again_ends_the_turn_with_the_answer(world):
 
     ask(world, model, "Who owns it?", [s01])
 
-    assert model._offered[:3] == [None, None, NO_TOOLS]
+    assert model._offered == [None, NO_TOOLS]
+
+
+def test_a_drawing_beside_another_read_does_not_end_the_reading(world):
+    from src.middleware.limits import NO_TOOLS
+
+    s01, s02 = world["codes"]["s01"], world["codes"]["s02"]
+    draw = ("show", {"set_handle": "network", "show_as": ["bars"], "group_by": "owner"})
+    model = _asks(world, lambda n: [draw, ("read_feature", {"feature_id": s02})] if n == 1 else [])
+    ask(world, model, "Who owns it?", [s01])
+    assert NO_TOOLS not in model._offered
+
+
+def test_a_drawing_that_was_refused_may_be_put_right(world):
+    from src.middleware.limits import NO_TOOLS
+
+    s01 = world["codes"]["s01"]
+    wrong = ("show", {"set_handle": "D9", "show_as": ["bars"], "group_by": "owner"})
+    model = _asks(world, lambda n: [wrong] if n == 1 else [])
+    ask(world, model, "Who owns it?", [s01])
+    assert NO_TOOLS not in model._offered

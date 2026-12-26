@@ -336,8 +336,8 @@ class DraftStatement(_Strict):
     card: bool = Field(
         default=False,
         description=(
-            "For answer: true when the person asks about a section as a whole. Code draws its "
-            "card, every fact with its sources, under your one line."
+            "For answer: true when the person asks about a section, several sections or a line "
+            "as a whole. Code draws a section's card, or a table of the sections, under your words."
         ),
     )
 

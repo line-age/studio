@@ -3,7 +3,7 @@
 from typing import cast
 
 from src.answer import prose
-from src.answer.render import Read
+from src.answer.render import Read, feature_name
 from src.answer.schemas import Draft, Statement
 from src.answer.widgets import WidgetSpec
 from src.clients.store_client import object_in, objects_in
@@ -83,8 +83,26 @@ def widget_of_the_set(kind: str, made: Json) -> list[Statement]:
 CARDS = 3
 
 
+def asks_whole(draft: Draft) -> bool:
+    return any(s.kind == "answer" and s.card for s in draft.statements)
+
+
+def whole_set(artifacts: list[Json]) -> tuple[list[str], str] | None:
+    for artifact in reversed(artifacts):
+        if members := _texts(artifact.get("members")):
+            line = objects_in(artifact, "context_features")[0]
+            return members, f"the sections of {feature_name(line)}"
+        if together := _texts(artifact.get("together")):
+            return together, "these sections"
+    return None
+
+
 def section_cards(
-    draft: Draft, network: str | None, artifacts: list[Json], attached: list[str]
+    draft: Draft,
+    network: str | None,
+    artifacts: list[Json],
+    attached: list[str],
+    table: WidgetSpec | None = None,
 ) -> tuple[list[Statement], Json]:
     """The card of each section read for this question (Figma `122:140`), when the model
     says the person asks about it as a whole (the draft's `card`). What is attached is
@@ -92,13 +110,15 @@ def section_cards(
     ("the nearest section to this one"), and only that one has a card. Each
     card whose facts leave one Unknown that cite looks for offers "Search for" it, a next
     step kept by id like any other: a press brings the search card and spends nothing."""
-    if not any(s.kind == "answer" and s.card for s in draft.statements):
+    if not asks_whole(draft):
         return [], {}
     entry = cite_network(network)
     searchable = entry.facts if entry is not None else ()
     cards: dict[str, Json] = {
         section: card for a in artifacts for section, card in object_in(a, "cards").items()
     }
+    if table is not None and not any(section not in attached for section in cards):
+        return [Statement(kind="widget", text=table.title, widget=table)], {}
     beside = {section: card for section, card in cards.items() if section not in attached}
     out: list[Statement] = []
     kept: Json = {}

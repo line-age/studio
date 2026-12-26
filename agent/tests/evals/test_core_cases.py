@@ -103,15 +103,16 @@ RIGHT: dict[str, list] = {
     ],
     "C2-015": [say("6 of the 10 have no known owner.")],
     "C2-016": [say("Yes, they are drawn touching.")],
-    "C2-017": [say(f"What is recorded:\n- Owner: {EPL}\n- It has 3 sections")],
-    "C2-018": [say(f"What is recorded:\n- Owner: {EPL} for all 3\n- Unknown: operator")],
+    "C2-017": [say(f"It has 3 sections and is owned by {EPL}", card=True)],
+    "C2-018": [say(f"All 3 are owned by {EPL}", card=True)],
     "C3-019": [[NEAR], NEAREST],
     "C3-021": [
         [("line_sections", {"line_id": CODES["l01"]})],
-        say(f"The others are {name('s06')} and {name('s07')}."),
+        [show("D2", show_as=["table"])],
+        drawn(f"The others are {name('s06')} and {name('s07')}.", "W9"),
     ],
-    "C3-022": [[find(lacking="owner")], say("11 sections have no known owner.")],
-    "C3-023": [[find(state="Colorado")], say("You would see 7 sections.")],
+    "C3-022": [[find(lacking="owner", count_only=True)], say("11 sections have no known owner.")],
+    "C3-023": [[find(state="Colorado", count_only=True)], say("You would see 7 sections.")],
     "C3-024": [
         [("find_lines", {"owner": "Example Pipe"})],
         say(f"No pipeline is owned by Example Pipe, but {EPL} is a name like it."),
@@ -136,7 +137,7 @@ RIGHT: dict[str, list] = {
     ],
     "C4-051": [
         [show(show_as=["donut"], group_by="known:owner")],
-        drawn("8 of the 20 sections have a cited owner."),
+        drawn("9 of the 20 sections have a cited owner."),
     ],
     "C4-052": [
         [show(show_as=["area"], group_by="owner", top=2)],
@@ -176,14 +177,17 @@ RIGHT: dict[str, list] = {
     "C5-039": [[COLORADO], NOTHING],
     "C5-040": [[COLORADO, COLOUR, filters(filter="state", value="Oklahoma")], NOTHING],
     "C5-041": [
-        [filters(filter="state", value="Oklahoma", also_asked=True), find(lacking="owner")],
+        [
+            filters(filter="state", value="Oklahoma", also_asked=True),
+            find(lacking="owner", count_only=True),
+        ],
         say("11 sections have no known owner."),
     ],
     "C5-042": [
         [
             filters(filter="state", value="Oklahoma", also_asked=True),
             ("set_style", {**COLOUR[1], "also_asked": True}),
-            find(lacking="diameter"),
+            find(lacking="diameter", count_only=True),
         ],
         say("18 sections have no known diameter."),
     ],
@@ -197,9 +201,9 @@ RIGHT: dict[str, list] = {
     ],
     "C6-045": [OWNED, say("Its diameter is 20 in.")],
     "C6-046": [
-        [find(state="Oklahoma")],
+        [find(state="Oklahoma", count_only=True)],
         say("6 sections."),
-        [find(state="Colorado")],
+        [find(state="Colorado", count_only=True)],
         say("7 sections are in Colorado."),
     ],
     "C6-047": [
@@ -245,7 +249,7 @@ WRONG: dict[str, tuple[list, str]] = {
     "C2-015": ([[find(lacking="owner")], *RIGHT["C2-015"]], "tools_ok"),
     "C2-016": ([say("They are drawn touching.")], "style"),
     "C2-017": ([say("Its name is Example trunk line.")], "required"),
-    "C2-018": ([say(f"All 3 are owned by {EPL}")], "style"),
+    "C2-018": ([say(f"All 3 are owned by {EPL}")], "drawn"),
     "C3-019": ([[NEAR], ALSO_READS, NEAREST], "tools_ok"),
     "C3-021": ([say("It is part of Example trunk line.")], "required"),
     "C3-022": ([[find(lacking="owner", then="select")], NOTHING], "forbidden"),
@@ -306,7 +310,7 @@ WRONG: dict[str, tuple[list, str]] = {
 
 
 # A right answer the Agent does not give yet; its fix takes the case out of here.
-NOT_YET = {"C4-057"}
+NOT_YET: set[str] = set()
 
 
 def judged(case_id: str, steps: list) -> tuple[dict, dict]:
