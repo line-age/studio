@@ -10,7 +10,6 @@ from collections.abc import Callable
 from concurrent.futures import Future
 from contextvars import copy_context
 from dataclasses import dataclass
-from typing import Protocol
 
 from langchain.agents.middleware import ModelRequest, ModelResponse, wrap_model_call
 from langchain_core.messages import AIMessage
@@ -33,11 +32,9 @@ class Verdict:
     sure: bool
 
 
-class Classifier(Protocol):
-    """One model provider's way to answer. Another model is another one of these; nothing
-    else changes."""
-
-    def __call__(self, message: Message, /) -> Verdict: ...
+# One model provider's way to answer. Another model is another one of these; nothing else
+# changes.
+Classifier = Callable[[Message], Verdict]
 
 
 def _beside[In, Out](work: Callable[[In], Out], given: In) -> Future[Out]:
@@ -64,13 +61,12 @@ class Asked:
         self.turned_away: bool | None = None
 
     def wait(self) -> bool:
-        if self.turned_away is None:
-            try:
-                verdict = self._verdict.result(max(0.0, self._until - time.monotonic()))
-                self.turned_away = verdict.sure and not verdict.relevant
-            except Exception as error:  # noqa: BLE001 - any failure lets the message through
-                _log.warning("classify gave no verdict: %s", type(error).__name__)
-                self.turned_away = False
+        try:
+            verdict = self._verdict.result(max(0.0, self._until - time.monotonic()))
+            self.turned_away = verdict.sure and not verdict.relevant
+        except Exception as error:  # noqa: BLE001 - any failure lets the message through
+            _log.warning("classify gave no verdict: %s", type(error).__name__)
+            self.turned_away = False
         return self.turned_away
 
 
