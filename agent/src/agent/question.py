@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from src.agent.state import AgentState
 from src.answer.render import failure, refused
 from src.answer.schemas import NETWORKS, Action, Answer, MapView, Question
-from src.config import MAX_QUESTION_CHARS
+from src.config import MAX_ATTACHED, MAX_QUESTION_CHARS
 
 
 def _canonical(feature_id: str | None) -> str | None:
@@ -51,12 +51,12 @@ def refusal_of(message: HumanMessage | None) -> Refusal | None:
     """Why a typed message cannot be handled, with the line that says so; None when it
     can."""
     if message is None:
-        return Refusal(failure("not_a_question"), "no message to answer")
+        return Refusal(refused("not_a_question"), "no message to answer")
     try:
         question = question_of(message)
     except ValueError as error:
         why = f"the question is not one Studio sends: {str(error)[:300]}"
-        return Refusal(failure("not_a_question"), why)
+        return Refusal(refused("not_a_question"), why)
     if not question.words.strip():
         return Refusal(refused("blank"), "the question has no words")
     if len(question.words) > MAX_QUESTION_CHARS:
@@ -111,7 +111,8 @@ def to_read(question: Question, steering: str | None = None) -> list[str]:
 
 def carried(messages: list[Any], current: HumanMessage) -> list[Any]:
     """What the person's last question was about, when this one has nothing attached: the
-    whole attached set of the latest earlier question on the same network that had one."""
+    whole attached set of the latest earlier question on the same network that had one;
+    nothing when that was too many to read."""
     network = question_of(current).network
     for m in reversed(messages):
         if m.id == current.id or not isinstance(m, HumanMessage):
@@ -121,7 +122,7 @@ def carried(messages: list[Any], current: HumanMessage) -> list[Any]:
         except ValueError:
             continue
         if question.about and question.network == network:
-            return question.about
+            return question.about if len(question.about) <= MAX_ATTACHED else []
     return []
 
 

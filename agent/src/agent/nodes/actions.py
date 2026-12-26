@@ -7,6 +7,7 @@ No model."""
 
 from langchain_core.messages import AIMessage, RemoveMessage
 from langgraph.graph.message import REMOVE_ALL_MESSAGES
+from pydantic import BaseModel
 
 from src.agent.deps import Deps
 from src.agent.nodes.cite import ask_for_places, ask_of, offer_search
@@ -25,6 +26,20 @@ from src.worked_out.context import route_lines
 from src.worked_out.places import towns_along
 
 
+class _Card(BaseModel):
+    id: str
+
+
+class _Drawn(BaseModel):
+    change: _Card | None = None
+    search: _Card | None = None
+    view: _Card | None = None
+
+
+class _Kept(BaseModel):
+    statements: list[_Drawn] = []
+
+
 def _cards_in(state: AgentState) -> set[str]:
     """The ids of every card in this thread: change and search offers, changes to the
     view, and the handles of what cite found."""
@@ -32,11 +47,12 @@ def _cards_in(state: AgentState) -> set[str]:
     for m in state["messages"]:
         if not isinstance(m, AIMessage):
             continue
-        answer = object_in(m.additional_kwargs, "answer")
-        for st in objects_in(answer, "statements"):
-            for field in ("change", "search", "view"):
-                if st.get(field):
-                    ids.add(st[field]["id"])
+        try:
+            kept = _Kept.model_validate(m.additional_kwargs.get("answer") or {})
+        except ValueError:
+            continue
+        for st in kept.statements:
+            ids |= {card.id for card in (st.change, st.search, st.view) if card}
     return ids
 
 

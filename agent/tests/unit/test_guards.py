@@ -3,17 +3,23 @@ before anything is read, and an answer cut off by the output limit is said as su
 Offline: invented world, scripted model."""
 
 import json
+import re
+import uuid
+from typing import cast
 
 import pytest
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_core.runnables import RunnableConfig
+from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import Field
 
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.agent.question import earlier_questions
+from src.agent.state import AgentState
 from src.answer.render import FIXED_LINES
-from src.config import MAX_QUESTION_CHARS
+from src.config import MAX_ATTACHED, MAX_QUESTION_CHARS, ROOT
 from tests.support import ScriptedModel, scripted, studio_message
 from tests.unit.test_graph import unknown_owner
 
@@ -21,9 +27,6 @@ from tests.unit.test_graph import unknown_owner
 @pytest.fixture
 def world():
     return load_world("small")
-
-
-# Messages turned away before anything is read
 
 
 def turn(world, words, network="gas", raw=None):
@@ -43,7 +46,6 @@ def turn(world, words, network="gas", raw=None):
         ("", "blank"),
         (" \n\t ", "blank"),
         ("a" * (MAX_QUESTION_CHARS + 1), "too_long"),
-        # Longer than allowed, and words code would answer: the length is checked first.
         ("Clear the filters " + "please " * MAX_QUESTION_CHARS, "too_long"),
     ],
 )
@@ -61,7 +63,7 @@ def test_a_message_of_exactly_the_most_characters_is_answered(world):
 
 def test_a_message_that_is_not_one_studio_sends_says_to_reload(world):
     statement, out, requests = turn(world, "Hi", raw={"words": "Hi", "nonsense": 1})
-    assert (statement["kind"], statement["text"]) == ("failure", FIXED_LINES["not_a_question"])
+    assert (statement["kind"], statement["text"]) == ("refusal", FIXED_LINES["not_a_question"])
     assert requests == [] and out["answers"] == "q1"
 
 
@@ -86,6 +88,46 @@ def test_a_button_is_never_held_to_the_rules_for_typed_words(world, words):
     pressed = {"words": words, "action": {"kind": "fresh_start"}}
     out = graph.invoke({"messages": [studio_message(words, pressed, id="q1")]})
     assert out["messages"] == [] and out["answer"] is None
+
+
+def test_a_follow_up_to_too_many_things_does_not_read_them_after_all(world):
+    store = FakeStore(world)
+    model = scripted({"statements": [{"kind": "greeting", "text": "", "refs": []}]})
+    graph = build_graph(store=store.client(), model=model, cite=None, writer=None)
+    graph.checkpointer = InMemorySaver()
+    config: RunnableConfig = {"configurable": {"thread_id": "t"}}
+    about = [{"kind": "section", "id": str(uuid.uuid4())} for _ in range(MAX_ATTACHED + 1)]
+    many = {"words": "Who owns these?", "about": about}
+    out = graph.invoke({"messages": [studio_message("a", many, id="q1")]}, config)
+    assert out["answer"]["statements"][0]["text"] == FIXED_LINES["too_many_attached"]
+    graph.invoke({"messages": [studio_message("b", {"words": "Hello"}, id="q2")]}, config)
+    assert store.requests == []
+
+
+@pytest.mark.parametrize("answer", ["x", {"statements": "x"}, {"statements": [{"view": "x"}]}])
+def test_a_reply_that_is_not_one_of_ours_does_not_stop_a_card_being_recorded(world, answer):
+    graph = build_graph(store=FakeStore(world).client(), model=scripted(), cite=None, writer=None)
+    odd = AIMessage("", id="a", additional_kwargs={"answer": answer})
+    pressed = {"words": "", "action": {"kind": "outcome", "offer": "gone", "state": "done"}}
+    out = graph.invoke({"messages": [odd, studio_message("", pressed, id="q1")]})
+    assert out["answers"] == "q1"
+
+
+STUDIO_STOP = ROOT.parent / "frontend" / "src" / "data" / "agent" / "use-agent.ts"
+
+
+@pytest.mark.parametrize("stopped_before", ["guardrails", "generate_reply"])
+def test_studios_stop_leaves_the_thread_with_nothing_to_run(world, stopped_before):
+    """Studio ends a stopped run as one of the graph's nodes, by name."""
+    [as_node] = re.findall(r'asNode: "(\w+)"', STUDIO_STOP.read_text())
+    graph = build_graph(store=FakeStore(world).client(), model=scripted(), cite=None, writer=None)
+    graph.checkpointer = InMemorySaver()
+    config: RunnableConfig = {"configurable": {"thread_id": "t"}}
+    asked = {"messages": [studio_message("Hello", {"words": "Hello"}, id="q1")]}
+    graph.invoke(cast(AgentState, asked), config, interrupt_before=[stopped_before])
+    assert graph.get_state(config).next == (stopped_before,)
+    graph.update_state(config, {"cite_job": None}, as_node=as_node)
+    assert graph.get_state(config).next == ()
 
 
 class Watching(ScriptedModel):
