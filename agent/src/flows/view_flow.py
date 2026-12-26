@@ -566,6 +566,12 @@ def told_by(artifacts: list[Json]) -> tuple[Intent, Json] | None:
     return None
 
 
+def screen_told(artifacts: list[Json]) -> Intent | None:
+    """The change a screen tool named (set_style, set_table, move_map), the last one."""
+    made = next((a["screen"] for a in reversed(artifacts) if a.get("screen")), None)
+    return Intent(**made) if made else None
+
+
 def filters_set(artifacts: list[Json]) -> Statement | None:
     """The filters set_filters named, as the change Studio makes: told to, with no
     found set (`found` false); None when it was not called, or refused."""

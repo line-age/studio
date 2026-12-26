@@ -90,13 +90,16 @@ def answer_after_only_repeats(
 @before_model(can_jump_to=["end"])
 def told_ends_the_loop(state: AgentState[Any], runtime: Runtime[Any]) -> dict[str, Any] | None:
     """Told to change the screen, and find_sections found the set (`then`), or
-    set_filters named the filters: the change is the whole answer, built by code, so the
-    model is not called again for a sentence nobody reads (plan 2026-12-14-002, U2, U3)."""
+    set_filters named the filters, or a screen tool the change: it is the whole answer,
+    built by code, so the model is not called again for a sentence nobody reads (plan 2026-12-14-002, U2, U3)."""
     del runtime
     artifacts: list[Json] = [
         cast("Json", m.artifact)  # a tool's artifact is the Json it returned
         for m in state["messages"]
         if isinstance(m, ToolMessage) and isinstance(m.artifact, dict)
     ]
-    told = any((a.get("then") and a.get("found")) or a.get("set_filters") for a in artifacts)
+    told = any(
+        (a.get("then") and a.get("found")) or a.get("set_filters") or a.get("screen")
+        for a in artifacts
+    )
     return {"jump_to": "end"} if told else None

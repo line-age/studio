@@ -9,6 +9,7 @@ from src.agent.generate.drawn import (
     widget_of_the_set,
     widgets_named,
 )
+from src.agent.generate.screen import screen_change
 from src.agent.generate.turn import Ran, Turn
 from src.agent.nodes.cite import with_search
 from src.agent.question import to_read
@@ -29,6 +30,12 @@ def told_the_screen(turn: Turn, ran: Ran) -> Json | None:
         # The filters named straight from the catalogue, nothing read (set_filters).
         turn.steps.reads(ran.artifacts, set())
         return turn.end(Answer(statements=[filtered]))
+    named = view_flow.screen_told(ran.artifacts)
+    if named is not None:
+        change = screen_change(turn.deps, turn.question, named)
+        if change is not None:
+            turn.steps.reads(ran.artifacts, set())
+            return turn.end(change)
     told = view_flow.told_by(turn.artifacts)
     if told is None:
         return None

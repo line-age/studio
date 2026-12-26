@@ -9,6 +9,7 @@ from src.tools.context import find_nearby, read_context
 from src.tools.features import read_feature
 from src.tools.filters import set_filters
 from src.tools.network import find_pipelines, find_sections
+from src.tools.screen import move_map, set_style, set_table
 from src.tools.show import show
 from src.tools.together import pipeline_sections, sections_together
 from src.tools.waiting import waiting_claims
@@ -46,6 +47,9 @@ TOOLS = _as_the_model_saw_them(
         waiting_claims,
         set_filters,
         show,
+        set_style,
+        set_table,
+        move_map,
     ]
 )
 BY_NAME = {t.name: t for t in TOOLS}
@@ -65,4 +69,7 @@ TOOL_KEYS: dict[str, ToolKey] = {
     "set_filters": "filter",
     "show": "count",
     "find_pipelines": "store",
+    "set_style": "style",
+    "set_table": "column",
+    "move_map": "map",
 }
