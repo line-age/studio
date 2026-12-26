@@ -3,7 +3,15 @@ import json
 import pytest
 
 from evals.world import FakeStore, load_world
-from src.answer.render import FIXED_LINES, Read, Unfillable, period_words, render, value_words
+from src.answer.render import (
+    FIXED_LINES,
+    Read,
+    Unfillable,
+    fixed_lines,
+    period_words,
+    render,
+    value_words,
+)
 from src.answer.schemas import Answer, Draft, Question, SectionPack
 from src.config import ROOT
 from src.flows.cite_result import CiteResult
@@ -42,7 +50,7 @@ def test_a_fixed_line_in_an_example_is_the_line_code_writes():
     for path in (CONTRACT / "examples").glob("answer-*.json"):
         for statement in Answer.model_validate_json(path.read_text()).statements:
             if statement.kind in ("refusal", "failure", "greeting", "not_implemented", "help"):
-                assert statement.text in FIXED_LINES.values()
+                assert statement.text in fixed_lines("gas").values()
                 assert statement.refs == []
 
 
@@ -212,7 +220,7 @@ def test_a_not_implemented_statement_without_one_of_its_topics_cannot_be_written
 def test_what_the_agent_can_do_is_codes_text_whatever_the_model_wrote(s02):
     answer = render(draft("I can do anything.", [], kind="help", topic="capabilities"), s02)
     assert answer.statements[0].kind == "help"
-    assert answer.statements[0].text == FIXED_LINES["capabilities"]
+    assert answer.statements[0].text == fixed_lines(None)["capabilities"]
 
 
 @pytest.mark.parametrize("topic", [None, "network"])
