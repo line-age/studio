@@ -27,7 +27,7 @@ export function SetRow({
       type="button"
       aria-current={current || undefined}
       className={cn(
-        "flex h-7 w-full items-center gap-1.5 rounded-lg px-1.75 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50",
+        "flex h-7 w-full items-center gap-1.5 rounded-lg px-1.75 text-left outline-none hover:bg-band focus-visible:ring-2 focus-visible:ring-ring/50",
         current && "bg-primary-subtle hover:bg-primary-subtle",
         className
       )}
@@ -37,13 +37,18 @@ export function SetRow({
         className={cn(
           "min-w-0 flex-1 truncate",
           current
-            ? "type-label-strong text-strong-foreground"
+            ? "type-label-strong text-primary"
             : "type-label text-foreground"
         )}
       >
         {label}
       </span>
-      <span className="shrink-0 type-meta text-muted-foreground">
+      <span
+        className={cn(
+          "shrink-0 type-meta",
+          current ? "text-primary" : "text-muted-foreground"
+        )}
+      >
         {formatCount(count)}
       </span>
     </button>

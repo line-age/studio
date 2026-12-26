@@ -2,6 +2,7 @@ import { useId, useState, type ReactElement } from "react"
 
 import { StatusWord } from "@/components/status-word"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
 import {
   Popover,
   PopoverContent,
@@ -58,13 +59,12 @@ export function ValueMenu({
         align="start"
         className="w-64 gap-1 rounded-xl p-1.5 shadow-float"
       >
-        <input
+        <Input
           type="search"
           aria-label={`Search ${noun}`}
           placeholder={`Search ${formatCount(options.length)} ${noun}`}
           value={find}
           onChange={(event) => setFind(event.target.value)}
-          className="h-control-xs rounded-lg bg-input px-2 type-label text-strong-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         />
         <ul aria-label={noun} className="flex max-h-64 flex-col overflow-auto">
           {found.map((o, i) => (

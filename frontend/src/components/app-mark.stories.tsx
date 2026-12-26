@@ -42,15 +42,6 @@ export const Thinking: Story = {
   decorators: onTile,
 }
 
-/** While cite searches: each line is traced from its start. */
-export const Searching: Story = {
-  args: { state: "searching" },
-  decorators: onTile,
-}
-
-/** The empty chat: the lines settle into place once. */
-export const Settle: Story = { args: { state: "settle" }, decorators: onTile }
-
 /** Signing in: the network grows, earliest edition first, once. */
 export const Grow: Story = { args: { state: "grow" }, decorators: onTile }
 

@@ -1,11 +1,11 @@
 import type { ReactNode } from "react"
 
-import { AppMark } from "@/components/app-mark"
+import { AgentIcon } from "@/components/agent-icon"
 
 /**
  * The Agent waiting for a person (Figma `127:248`, "Waiting for you"): the
- * next step spends money or writes to store, so nothing runs. The mark is
- * still, not lit in turn, and there is no Esc: nothing is running to cancel.
+ * next step spends money or writes to store, so nothing runs. The sparkle
+ * is still, and there is no Esc: nothing is running to cancel.
  * The buttons are the card's own, Not now then the act. Above the message box
  * it counts what waits in the thread, and Show goes to it.
  */
@@ -23,11 +23,7 @@ export function WaitingLine({
 }) {
   return (
     <div role="status" className="flex w-full items-center gap-1.5">
-      <AppMark
-        state="still"
-        fit="icon"
-        className="size-4 shrink-0 text-agent-working"
-      />
+      <AgentIcon className="text-agent-working" />
       <span className="min-w-0 flex-1 truncate type-label-strong text-agent-working">
         {words}
       </span>

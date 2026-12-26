@@ -190,6 +190,31 @@ Sentence case everywhere: titles, buttons, menu items, labels.
   do not fit on one line, the period goes under the value and the row grows
   (`AttributeRow`; measured at the left list's 300 px).
 
+### Fields
+
+Every control a person types in or picks from is one box, defined once in
+`components/ui/field-box.ts`. No part writes its own.
+
+| State           | Look                                                             |
+| --------------- | ---------------------------------------------------------------- |
+| Rest            | `input` fill, no edge, `rounded-lg`, `type-label` in strong text |
+| Pointed at      | A `border` edge. Only on what can be pressed or typed in         |
+| Focused or open | White fill, blue `ring` edge. No halo                            |
+| Cannot be saved | White fill, `destructive` edge, and why under the field          |
+| Disabled        | Half strength                                                    |
+
+- 28 high in the right panel (`control-sm`), 24 in the table, filters and menus.
+- A fact's row and the field it turns into are the same size, with the value in the
+  same place, so nothing moves when Edit is pressed.
+- A date leads with the calendar icon; a select ends with a chevron. A number has no
+  stepper arrows.
+
+### Toasts
+
+A light card like the popovers: white, `border` edge, `rounded-xl`, `shadow-float`. The
+mark sits in a small tinted disc (green check for done, red warning for failed) and the
+one action is a small outlined button. When to show one is in `components/toast.tsx`.
+
 ### Motion
 
 - Hover and pressed: a colour fade of 100 ms.
@@ -205,20 +230,28 @@ Sentence case everywhere: titles, buttons, menu items, labels.
   Table slides its thumb, fades the new view in and glides the frame to its height
   (150 ms, `widgets/use-switch-glide.ts`). Drawn again with the same data, nothing
   moves.
+- Something shown or hidden in place (a group in Details, a fact's claims) grows and
+  shrinks to its height over 200 ms (`Unfold`), its chevron turning; a row that turns into
+  a field glides to its new height in 150 ms and Save and Cancel fade in.
 - Durations are 100, 150 or 200 ms and nothing else. Three exceptions: the LoadBar
-  (fills over 700 ms, fades out over 300 ms), the app mark while the Agent works
+  (fills over 700 ms, fades out over 300 ms), the Agent's sparkle while it works
   (below) and the sign-in page's decoration behind its card (a network line fades in
   and turns from new to old over 1400 ms, `transition-growth`; a pointer hovers on a 7
   or 8 s round). The design-rules guard checks this.
-- The app mark (`AppMark`; logo canvas, boards A, H and I) is the only drawing of the
-  logo. It is still everywhere but where the Agent works: on the rail and the step
-  line its editions light in turn while the Agent reads (1800 ms loop), and in the
-  search card's dot each line is traced while cite searches (2600 ms loop); the tab
-  then reads "Searching · " and its icon moves. It settles once as the empty chat
-  opens and grows line by line on the sign-in card (200 ms each). It is decoration:
-  the words beside it say what goes on. Under reduced motion it stays still.
+- The app mark (`AppMark`; logo canvas, boards A, H and I) is the app's own drawing: the
+  top bar, signing in and the browser tab. It moves only while the network is read or a
+  person signs in.
+- The Agent's icon is the twin sparkle (`AgentIcon`; Figma `365:3363`, motion `368:3373`).
+  It twinkles while the Agent works, comes into view once in the empty chat, is still while
+  it waits for a person, and moves once when its button is pointed at. Under reduced motion
+  both stay still.
 - Under reduced motion every movement becomes a plain fade (`motion-reduce:`).
 - In Figma prototypes a plain dissolve; Smart Animate only for the LoadBar.
+
+### Switches
+
+The words first, the switch after them at the right edge, one to a row
+(the owner, 2026-12-26). The whole row is the label, so a press on the words turns it.
 
 ### Icons
 

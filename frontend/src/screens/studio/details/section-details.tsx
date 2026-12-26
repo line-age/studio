@@ -14,7 +14,6 @@ import { useSectionDetail } from "@/data/detail-store"
 import { citedCount, valueWords } from "@/data/evidence"
 import { sectionAttributes } from "@/data/fact-catalogue"
 import { entriesOf } from "@/data/facts"
-import { dataSource } from "@/data/load-network"
 import type { ClaimValue, Section } from "@/data/schema"
 import { formatLength } from "@/data/length-unit"
 import { NOT_EDITABLE_ON_SECTION } from "@/data/status"
@@ -32,35 +31,39 @@ import { useLengthUnit } from "../units/length-unit-store"
 import { useWords } from "../words-context"
 import { emptyWords } from "@/components/empty-words"
 import { AttributeRow } from "@/components/attribute-row"
+import { Unfold } from "@/components/unfold"
 import { ClaimsBlock } from "./claims-block"
 import { FactEdit } from "./fact-edit"
-import { factEditKind, notTypedWords, usedValues } from "./fact-edit-kind"
+import {
+  factEditKind,
+  notTypedWords,
+  usedValues,
+  valueParts,
+} from "./fact-edit-kind"
 import { useFindSource } from "./find-source"
 import { PipelineFactRow } from "./pipeline-fact-row"
 import { usePlace } from "./pipeline-pick"
 import { GroupHead } from "./group-head"
+import { RowGlide } from "./row-glide"
 import { ReadingHead } from "./reading-head"
 import { ProposalDecide } from "./proposal-decide"
-
-/** "2 claims", "1 claim". */
-const claimsWords = (n: number) => (n === 1 ? "1 claim" : `${n} claims`)
 
 /** Whether a person can set this fact of the section here. */
 function editable(section: Section, attribute: string): boolean {
   return (
     notTypedWords(attribute) === null &&
     editableAttributes([section]).includes(attribute) &&
-    (dataSource() !== "store" || writableOnStore(attribute))
+    writableOnStore(attribute)
   )
 }
 
 /**
  * A section's Details (Figma DetailsPanel, `8:702`; R13): its name and
- * code, then Pipeline (a link), every attribute its network has, Length,
- * State and Traced by. A fact opens in place to its claims and their
- * citations, one at a time; an open fact a person can set has Edit, which
- * turns the row into a field (Enter saves as "Entered by hand", Esc
- * cancels). Length is worked out and does not edit.
+ * code, then Pipeline (a link), every attribute its network has and Traced
+ * by, then Length and State, worked out. A press on a fact a person can set
+ * edits it in its row (saved as "Entered by hand"); its source word opens
+ * its claims and their citations, one fact at a time. A press on any other
+ * fact opens its claims and says where it is set.
  */
 export function SectionDetails({ section }: { section: Section }) {
   const w = useWords()
@@ -75,7 +78,10 @@ export function SectionDetails({ section }: { section: Section }) {
   const findSource = useFindSource()
   const place = usePlace()
   const saveEdits = useSaveSectionEdits()
-  const [editing, setEditing] = useState<string | null>(null)
+  const [editing, setEditing] = useState<{
+    attribute: string
+    part?: "unit"
+  } | null>(null)
   const openAttribute =
     opened?.sectionId === section.id ? opened.attribute : null
   const pipeline = section.pipelineId
@@ -121,25 +127,26 @@ export function SectionDetails({ section }: { section: Section }) {
     const open = openAttribute === attribute
     const shown =
       value?.value == null ? null : valueWords(attribute, value.value)
-    if (editing === attribute) {
+    const kind = factEditKind(attribute, usedValues(network, attribute))
+    if (editing?.attribute === attribute) {
       return (
-        <FactEdit
-          key={attribute}
-          label={attribute}
-          initial={editStart(attribute, shown)}
-          kind={factEditKind(attribute, usedValues(network, attribute))}
-          errorOf={(text) => typedError(attribute, text)}
-          onSave={(text) => save(attribute, text)}
-          onCancel={() => setEditing(null)}
-        />
+        <RowGlide key={attribute} view="edit">
+          <FactEdit
+            label={attribute}
+            initial={editStart(attribute, shown)}
+            kind={kind}
+            startOn={editing.part}
+            errorOf={(text) => typedError(attribute, text)}
+            onSave={(text) => save(attribute, text)}
+            onCancel={() => setEditing(null)}
+          />
+        </RowGlide>
       )
     }
     const n = citedCount(claim?.citations)
     const proposals = value?.proposals ?? 0
     const meta = open
-      ? entries.length > 0
-        ? `Hide · ${claimsWords(entries.length)}`
-        : "Hide"
+      ? "Hide"
       : shown === null
         ? proposals > 0
           ? `${proposals} proposed`
@@ -161,12 +168,14 @@ export function SectionDetails({ section }: { section: Section }) {
       attribute === "Geometry"
         ? undefined
         : () => findSource({ kind: "section", section }, attribute)
+    const canEdit = editable(section, attribute)
+    const parts = canEdit ? valueParts(kind, shown) : { value: shown }
     const searching = find && !open && shown === null && proposals === 0
     return (
-      <div key={attribute} className="flex flex-col gap-1">
+      <RowGlide key={attribute} view="read">
         <AttributeRow
           label={attribute}
-          value={shown}
+          {...parts}
           meta={meta}
           tone={
             open || searching ? "action" : proposals > 0 ? "proposed" : "muted"
@@ -176,55 +185,73 @@ export function SectionDetails({ section }: { section: Section }) {
           notice={value?.notice}
           open={open}
           onOpen={() => toggle(attribute)}
+          onEdit={
+            canEdit ? (part) => setEditing({ attribute, part }) : undefined
+          }
         />
-        {open && (
-          <ClaimsBlock
-            label={attribute}
-            entries={entries}
-            decide={(entry, index) =>
-              entry.inheritedFrom ? null : (
-                <ProposalDecide
-                  owner="section"
-                  ownerId={section.id}
-                  attribute={attribute}
-                  entry={entry}
-                  index={index}
-                />
-              )
-            }
-            empty={
-              status === "loading"
-                ? "Reading the sources"
-                : status === "failed"
-                  ? "Could not read the sources."
-                  : emptyWords.nothingYet("claim")
-            }
-          >
-            <div className="flex items-center gap-1.5">
-              {status === "failed" && (
-                <Button variant="outline" size="xs" onClick={retry}>
-                  Try again
-                </Button>
+        <Unfold open={open}>
+          <div className="pt-1">
+            <ClaimsBlock
+              label={attribute}
+              entries={entries}
+              said={shown}
+              decide={(entry, index) =>
+                entry.inheritedFrom ? null : (
+                  <ProposalDecide
+                    owner="section"
+                    ownerId={section.id}
+                    attribute={attribute}
+                    entry={entry}
+                    index={index}
+                  />
+                )
+              }
+              empty={
+                status === "loading"
+                  ? "Reading the sources"
+                  : status === "failed"
+                    ? "Could not read the sources."
+                    : emptyWords.nothingYet("claim")
+              }
+            >
+              {(status === "failed" || !canEdit) && (
+                <div className="flex items-center gap-1.5">
+                  {status === "failed" && (
+                    <Button variant="outline" size="xs" onClick={retry}>
+                      Try again
+                    </Button>
+                  )}
+                  {!canEdit && (
+                    <p className="type-micro text-muted-foreground">
+                      {NOT_EDITABLE_ON_SECTION.includes(attribute)
+                        ? `${attribute} is set on the ${w.line}.`
+                        : (notTypedWords(attribute) ?? emptyWords.notOffered)}
+                      {NOT_EDITABLE_ON_SECTION.includes(attribute) &&
+                        pipeline && (
+                          <>
+                            {" "}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setClicked({
+                                  kind: "pipeline",
+                                  id: pipeline.id,
+                                })
+                              }
+                              className="rounded-sm text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                            >
+                              Open {pipelineLabel(pipeline)}
+                            </button>
+                          </>
+                        )}
+                    </p>
+                  )}
+                </div>
               )}
-              {editable(section, attribute) ? (
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => setEditing(attribute)}
-                >
-                  Edit
-                </Button>
-              ) : (
-                <p className="type-micro text-muted-foreground">
-                  {NOT_EDITABLE_ON_SECTION.includes(attribute)
-                    ? `${attribute} is set on the ${w.line}.`
-                    : (notTypedWords(attribute) ?? emptyWords.notOffered)}
-                </p>
-              )}
-            </div>
-          </ClaimsBlock>
-        )}
-      </div>
+            </ClaimsBlock>
+          </div>
+        </Unfold>
+      </RowGlide>
     )
   }
 
@@ -242,7 +269,7 @@ export function SectionDetails({ section }: { section: Section }) {
           </IconButton>
         }
       />
-      <GroupHead title="Section attributes">
+      <GroupHead title="Attributes">
         <PipelineFactRow
           value={
             pipeline ? (
@@ -286,18 +313,18 @@ export function SectionDetails({ section }: { section: Section }) {
         />
         {facts.map(row)}
         <AttributeRow
+          label="Traced by"
+          value={section.tracedBy?.name ?? null}
+        />
+      </GroupHead>
+      <GroupHead title="Worked out">
+        <AttributeRow
           label="Length"
           value={formatLength(lengthKm(section), unit)}
-          meta="worked out"
         />
         <AttributeRow
           label="State"
           value={states.length > 0 ? states.join(", ") : null}
-          meta="worked out"
-        />
-        <AttributeRow
-          label="Traced by"
-          value={section.tracedBy?.name ?? null}
         />
       </GroupHead>
     </>

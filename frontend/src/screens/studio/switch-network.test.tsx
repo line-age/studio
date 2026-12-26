@@ -92,7 +92,6 @@ async function setNorthLineOwner(
     list().getByRole("button", { name: "North line, 2 sections" })
   )
   await user.click(details().getByRole("button", { name: /^Owner:/ }))
-  await user.click(details().getByRole("button", { name: "Edit" }))
   const field = details().getByRole("combobox", { name: "Owner" })
   await user.clear(field)
   await user.type(field, `${owner}{Enter}`)

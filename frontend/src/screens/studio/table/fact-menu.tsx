@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from "react"
 
 import { TypeBadge } from "@/components/type-badge"
+import { Input } from "@/components/ui/input"
 import {
   Popover,
   PopoverContent,
@@ -45,13 +46,12 @@ export function FactMenu({
         align="start"
         className="w-55 gap-1 rounded-xl p-1.5 shadow-float"
       >
-        <input
+        <Input
           type="search"
           aria-label="Search facts"
           placeholder="Search facts"
           value={find}
           onChange={(event) => setFind(event.target.value)}
-          className="h-control-xs rounded-lg bg-input px-2 type-label text-strong-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         />
         <ul aria-label="Facts" className="flex flex-col">
           {found.map((fact) => (
