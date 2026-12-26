@@ -1,6 +1,6 @@
 """What wraps the model loop of one question: its limits and prompt caching."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, cast
 
 from langchain.agents.middleware import (
@@ -14,7 +14,7 @@ from langchain.agents.middleware import (
     wrap_model_call,
 )
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, AnyMessage, ToolMessage
 from langgraph.runtime import Runtime
 
 from src.config import MODEL_CALLS, REPEAT, TOOL_CALLS
@@ -63,6 +63,17 @@ def answer_at_the_tool_limit(
     return handler(request)
 
 
+def _just_answered(messages: Sequence[AnyMessage]) -> list[ToolMessage]:
+    """The results of the model's latest calls, the last one first."""
+    results: list[ToolMessage] = []
+    for message in reversed(messages):
+        if isinstance(message, AIMessage):
+            break
+        if isinstance(message, ToolMessage):
+            results.append(message)
+    return results
+
+
 @wrap_model_call
 def answer_after_only_repeats(
     request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
@@ -71,12 +82,7 @@ def answer_after_only_repeats(
     widget already drawn) added nothing, so the model may call no tool and its next call
     is the answer. Live (2026-12-20), told so in the tool's reply, it asked again: up to
     twelve reads of one section, four drawings of one table."""
-    results: list[ToolMessage] = []
-    for message in reversed(request.state["messages"]):
-        if isinstance(message, AIMessage):
-            break
-        if isinstance(message, ToolMessage):
-            results.append(message)
+    results = _just_answered(request.state["messages"])
     artifacts: list[Json] = [
         cast("Json", m.artifact) if isinstance(m.artifact, dict) else {} for m in results
     ]
@@ -91,8 +97,12 @@ def answer_after_only_repeats(
 def told_ends_the_loop(state: AgentState[Any], runtime: Runtime[Any]) -> dict[str, Any] | None:
     """Told to change the screen, and find_sections found the set (`then`), or
     set_filters named the filters, or a screen tool the change: it is the whole answer,
-    built by code, so the model is not called again for a sentence nobody reads (plan 2026-12-14-002, U2, U3)."""
+    built by code, so the model is not called again for a sentence nobody reads (plan
+    2026-12-14-002, U2, U3). Not while one of the calls just made was refused: the model
+    puts that one right first, and the changes already named are kept."""
     del runtime
+    if any(not m.artifact for m in _just_answered(state["messages"])):
+        return None
     artifacts: list[Json] = [
         cast("Json", m.artifact)  # a tool's artifact is the Json it returned
         for m in state["messages"]

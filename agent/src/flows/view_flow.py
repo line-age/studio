@@ -389,11 +389,22 @@ def _read_view(said: str) -> Intent | None:
     return None
 
 
+_AND_ANOTHER = re.compile(
+    r"(?:,|;|\.|\band\b|\bthen\b)\s*(?:(?:and|then|also|please)\s+)*"
+    r"(?:colou?r|group|zoom|go|take|move|filter|show|hide|select|highlight|open|clear|list)\b"
+    r"(?=\s+\S)",
+    re.IGNORECASE,
+)
+
+
 def read_intent(words: str) -> Intent | None:
     """What the person told the Agent to do to the view, or None: a question, or
-    anything code cannot place. Only the words that open the message count, so "how do
+    anything code cannot place, or several changes in one message (the model's). Only the words that open the message count, so "how do
     I select several sections?" stays a question."""
+
     said = _GREETING.sub("", " ".join(words.split()), count=1)
+    if _AND_ANOTHER.search(said):
+        return None
     look = _read_look(said)
     if look is not None:
         return look
@@ -535,6 +546,8 @@ def note_for(question: Question) -> str:
             f'\n\nOn the screen, {view.selected} sections are selected{by}. "These" and '
             '"of these" mean them. You cannot read them; Studio holds them.'
         )
+    if view.filters:
+        out += f"\n\nFilters already on: {'; '.join(view.filters)}. A new one adds to them."
     if view.map_view:
         out += (
             f'\n\nThe map shows {_where(view.map_view)}. "Here" and "on the map" mean '
@@ -566,16 +579,16 @@ def told_by(artifacts: list[Json]) -> tuple[Intent, Json] | None:
     return None
 
 
-def screen_told(artifacts: list[Json]) -> Intent | None:
-    """The change a screen tool named (set_style, set_table, move_map), the last one."""
-    made = next((a["screen"] for a in reversed(artifacts) if a.get("screen")), None)
+def screen_told(artifact: Json) -> Intent | None:
+    """The change a screen tool named (set_style, set_table, move_map)."""
+    made = artifact.get("screen")
     return Intent(**made) if made else None
 
 
-def filters_set(artifacts: list[Json]) -> Statement | None:
+def filters_set(artifact: Json) -> Statement | None:
     """The filters set_filters named, as the change Studio makes: told to, with no
     found set (`found` false); None when it was not called, or refused."""
-    made = next((a["set_filters"] for a in reversed(artifacts) if a.get("set_filters")), None)
+    made = artifact.get("set_filters")
     if made is None:
         return None
     view = ViewChange(

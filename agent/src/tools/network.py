@@ -106,7 +106,9 @@ def find_sections(
     ] = None,
     within_km: Annotated[
         float | None,
-        Field(description="With `near`: how far from the town, in km (5 when left out)."),
+        Field(
+            description="With `near`: how far from the town, in km (5 when left out); turn miles into km."
+        ),
     ] = None,
     where: Annotated[
         list[WhereArg] | None, Field(description="Rules on a fact's value, all of which must hold.")
@@ -114,7 +116,7 @@ def find_sections(
     then: Annotated[
         Literal["filter", "select", "add", "narrow", "drop"] | None,
         Field(
-            description='Only when the person tells the screen to change. filter: see only these ("show only", "hide everything except"). select: pick them out ("highlight"). add: to the selection. narrow: of the selected, only these. drop: out of the selection. For add, narrow and drop give only the new rule. Leave out for a question ("which are in Ohio?", "how many", "how do I filter").'
+            description='Only when the person tells the screen to change. filter: see only these ("show only", "hide everything except"). select: pick them out ("highlight"). add: to the selection. narrow: of the selected, only these. drop: out of the selection. For add, narrow and drop give only the new rule. Leave out for a question ("which are in Ohio?", "how many", "how do I filter", "what would I see if").'
         ),
     ] = None,
 ) -> tuple[str, Json]:

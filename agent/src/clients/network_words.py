@@ -27,3 +27,11 @@ def line_sentence(network: str | None) -> str:
         + ": one named group of sections. What is drawn, filtered, selected or counted is "
         "sections, unless the person names a line or asks about lines as a whole."
     )
+
+
+_STUDIO_KEYS = {"line": "pipeline", "proposed_line": "proposed_pipeline"}
+
+
+def studio_key(name: str) -> str:
+    """Studio's key for a thing a tool names in every network's word."""
+    return _STUDIO_KEYS.get(name, name)

@@ -5,7 +5,7 @@ import pytest
 
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
-from tests.support import bound_tools, scripted, studio_message
+from tests.support import bound_tools, recording, scripted, studio_message
 
 NO_STORE = object()
 
@@ -67,7 +67,7 @@ def a_section(world):
         ),
         (
             "set_style",
-            {"action": "line_style", "line_name": "Alder", "hidden": True},
+            {"action": "hide", "line_name": "Alder"},
             "style",
             {"named": "Alder", "hidden": True, "label": None},
         ),
@@ -107,7 +107,14 @@ def test_one_call_is_the_whole_answer_and_studio_makes_the_change(
 
 @pytest.mark.parametrize(
     ("group_by", "expected"),
-    [("state", "state"), ("proposed_line", "proposed_pipeline"), ("none", "none")],
+    [
+        ("state", "state"),
+        ("owner", "owner"),
+        ("diameter", "diameter"),
+        ("line", "pipeline"),
+        ("proposed_line", "proposed_pipeline"),
+        ("none", "none"),
+    ],
 )
 def test_the_table_is_grouped_by_the_fact_named_or_not_at_all(world, group_by, expected):
     assert told(world, "set_table", {"group_by": group_by})["view"]["group"] == expected
@@ -124,7 +131,7 @@ def test_the_attached_section_is_meant_when_nothing_is_named(world):
 
 
 def test_a_thing_nobody_named_or_attached_gets_the_line_that_says_so(world):
-    statement = told(world, "set_style", {"action": "line_style", "label": True})
+    statement = told(world, "set_style", {"action": "hide"})
     assert statement["kind"] == "refusal"
     assert "Nothing is attached" in statement["text"]
 
@@ -135,7 +142,14 @@ def test_a_thing_nobody_named_or_attached_gets_the_line_that_says_so(world):
         ("set_style", {"action": "colour_by"}, "fact"),
         ("set_style", {"action": "colour_by", "fact": "voltage"}, "voltage"),
         ("set_style", {"action": "colour", "target": "line"}, "line_name"),
-        ("set_style", {"action": "line_style", "line_name": "Alder"}, "hidden"),
+        ("set_table", {"group_by": "voltage"}, "voltage"),
+        (
+            "set_style",
+            {"action": "colour", "target": "attached", "line_name": "Alder"},
+            "not both",
+        ),
+        ("move_map", {"action": "open", "what": "sources", "fact": "wibble"}, "wibble"),
+        ("set_filters", {"settings": [{"filter": "state", "value": "Ohio"}] * 2}, "once"),
         ("set_table", {}, "group_by"),
         ("set_table", {"group_by": "state", "list_rows": "all"}, "one"),
         ("move_map", {"action": "zoom"}, "to"),
@@ -153,3 +167,89 @@ def test_every_network_colours_by_its_own_facts(world):
     assert "diameter" in refused(
         "set_style", {"action": "colour_by", "fact": "diameter"}, "electric"
     )
+
+
+def answered(world, *steps, words="colour by owner, group by state and go to Colorado", view=None):
+    model = recording(*steps)
+    graph = build_graph(store=FakeStore(world).client(), model=model)
+    question = {"words": words, "network": "gas", **({"view": view} if view else {})}
+    out = graph.invoke({"messages": [studio_message(words, question, id="q")]})
+    return out["answer"]["statements"], model
+
+
+COLOUR = ("set_style", {"action": "colour_by", "fact": "owner"})
+GROUP = ("set_table", {"group_by": "state"})
+ZOOM = ("move_map", {"action": "zoom", "to": "place", "place": "Colorado"})
+OHIO = ("set_filters", {"settings": [{"filter": "state", "value": "Ohio"}]})
+
+
+def test_every_change_told_in_one_message_is_made_in_the_order_named(world):
+    statements, model = answered(world, [OHIO, COLOUR, GROUP, ZOOM])
+
+    assert [s["text"] for s in statements] == [
+        "Told Studio to set its filters: in Ohio.",
+        "Told Studio to colour the map by owner.",
+        "Told Studio to group the table by state.",
+        "Moved the map to Colorado.",
+    ]
+    assert len({s["view"]["id"] for s in statements}) == 4
+    assert len(model.sent) == 1
+
+
+def test_a_set_found_and_a_change_named_beside_it_are_both_made(world):
+    found = ("find_sections", {"state": "Oklahoma", "then": "select"})
+
+    statements, _ = answered(world, [found, COLOUR])
+
+    changes = [s["view"] for s in statements if s["kind"] == "view_change"]
+    assert [bool(v["select"]) for v in changes] == [True, False]
+    assert changes[1]["colour_by"] == {"fact": "owner"}
+
+
+def test_a_change_refused_beside_one_made_is_put_right_before_the_answer(world):
+    refused_first = ("set_table", {"group_by": "smell"})
+
+    statements, model = answered(world, [COLOUR, refused_first], [GROUP])
+
+    assert "No group by smell" in model.sent[1]
+    assert [s["text"] for s in statements] == [
+        "Told Studio to colour the map by owner.",
+        "Told Studio to group the table by state.",
+    ]
+
+
+def test_the_same_change_named_twice_is_made_once(world):
+    refused_first = ("set_table", {"group_by": "smell"})
+
+    statements, _ = answered(world, [COLOUR, refused_first], [COLOUR, GROUP])
+
+    assert len(statements) == 2
+
+
+def test_the_model_is_told_which_filters_are_on_and_that_a_new_one_adds(world):
+    _, model = answered(world, [OHIO], view={"filters": ["State is Texas"]})
+
+    assert "Filters already on: State is Texas. A new one adds to them." in model.sent[0]
+
+
+def test_a_line_named_is_coloured_whatever_is_attached(world):
+    red = {"action": "colour", "line_name": "Alder", "colour": "red"}
+
+    drawn = told(world, "set_style", red, about=[a_section(world)])["view"]["colour_set"]
+
+    assert (drawn["named"], drawn["section_ids"]) == ("Alder", [])
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "colour by owner, group by state and go to Colorado",
+        "zoom to Colorado and colour by owner",
+        "Clear the filters, then zoom to Ohio",
+        "group by state and hide Alder",
+    ],
+)
+def test_several_changes_in_one_message_are_the_models_to_read(world, words):
+    statements, model = answered(world, [COLOUR, GROUP], words=words)
+
+    assert len(model.sent) == 1 and len(statements) == 2

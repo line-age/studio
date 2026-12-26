@@ -7,8 +7,9 @@ import pytest
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.schemas import Answer
+from src.clients.network_words import studio_key
 from src.clients.screen_commands import FILTERS
-from src.tools.filters import CATALOGUE_KEY, FilterArg
+from src.tools.filters import FilterArg
 from tests.support import bound_tools, recording, studio_message
 
 
@@ -91,9 +92,7 @@ def test_each_filter_of_the_catalogue_goes_as_find_sections_would_send_it(world,
 
     made = artifact["set_filters"]
     assert made["settings"][0]["words"] == words
-    assert made["settings"][0]["setting"].filter == CATALOGUE_KEY.get(
-        setting["filter"], setting["filter"]
-    )
+    assert made["settings"][0]["setting"].filter == studio_key(setting["filter"])
     assert said.startswith("Studio sets its filters: ") and store.requests == []
 
 

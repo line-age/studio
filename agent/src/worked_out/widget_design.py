@@ -25,8 +25,8 @@ from src.worked_out import widget_build as draw
 from src.worked_out.network import Found, claims_of
 from src.worked_out.widget_build import UNKNOWN, Band, Group, Measure, PartState
 
-As = Literal["bars", "donut", "area", "table", "facts", "timeline", "legend"]
-AS: tuple[As, ...] = ("bars", "donut", "area", "table", "facts", "timeline", "legend")
+As = Literal["bars", "donut", "area", "table", "facts", "timeline"]
+AS: tuple[As, ...] = ("bars", "donut", "area", "table", "facts", "timeline")
 # Groups that are not a fact's values.
 EDITION, STATE, PIPELINE, KNOWN = "edition", "state", "pipeline", "known:"
 # How many rows a table sends when the model gives no `top` (Figma `122:140` shows
@@ -58,7 +58,6 @@ TOOL_OF: dict[As, ToolKey] = {
     "table": "store",
     "facts": "store",
     "timeline": "history",
-    "legend": "store",
 }
 # How a fact's state reads on a donut's part and in its sets.
 KNOWN_WORDS = {"cited": "Cited", "proposed": "Only proposed", None: UNKNOWN}
@@ -283,8 +282,6 @@ def draw_design(
         return "show is one or two of: " + ", ".join(AS) + "."
     if len(set(design.show)) != len(design.show):
         return "Two blocks in one widget are two different kinds: give one."
-    if "legend" in design.show:
-        return "A legend says what the map's colours mean: colour the map in words instead."
     if kind == "pipelines" and design.measure != "sections":
         return "A pipeline has no length of its own here: measure its sections."
     if design.top is not None and design.top < 1:

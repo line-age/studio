@@ -9,6 +9,7 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
 from src.clients import value_rules
+from src.clients.network_words import studio_key
 from src.clients.screen_commands import FILTERS
 from src.json_types import Json
 from src.tools.question import QuestionContext
@@ -34,7 +35,7 @@ class FilterArg(BaseModel):
         description="state: a US state. first_shown: the map that first shows them. line: only "
         "those in no line. lacking: no source gives a fact. proposal_waiting: a value proposed, "
         "not decided. size: the network's size fact. proposed_end: an end proposed, not "
-        "decided. length: km as drawn. company: an owner."
+        "decided. length: km as drawn, miles turned into km. company: an owner."
     )
     value: str | None = Field(
         default=None,
@@ -52,10 +53,6 @@ class FilterArg(BaseModel):
     )
 
 
-# The filter of the catalogue a name here stands for, where the two differ.
-CATALOGUE_KEY = {"line": "pipeline"}
-
-
 def for_network(key: str, network_key: str | None) -> bool:
     """Whether the catalogue's filter applies to this network (null: every network)."""
     networks = FILTERS[key]["networks"]
@@ -67,8 +64,11 @@ def rules_of(settings: list[FilterArg], network_key: str | None) -> network.Rule
     setting and row; or why one is not a filter Studio has here."""
     fields: dict[str, Any] = {}
     where: list[network.Where] = []
+    twice = {s.filter for s in settings if [o.filter for o in settings].count(s.filter) > 1}
+    if twice:
+        return f"Give {', '.join(sorted(twice))} once: two values cannot both hold."
     for s in settings:
-        if not for_network(CATALOGUE_KEY.get(s.filter, s.filter), network_key):
+        if not for_network(studio_key(s.filter), network_key):
             return f"{s.filter!r} is not one of the filters this network has."
         match s.filter:
             case "state":
@@ -142,14 +142,16 @@ def rules_of(settings: list[FilterArg], network_key: str | None) -> network.Rule
 def set_filters(
     runtime: ToolRuntime[QuestionContext, Any],
     settings: Annotated[
-        list[FilterArg], Field(description="Every filter to set, each once. Empty clears them all.")
+        list[FilterArg],
+        Field(description="Every filter to set, each once. Empty clears every filter."),
     ],
 ) -> tuple[str, Json]:
-    """Set Studio's own filters on the screen. Nothing is read: Studio sets them and counts what
-    shows. The change is the whole answer: call it once and write nothing after.
+    """Add Studio's own filters to those already on the screen, or clear them all. Nothing is
+    read: Studio sets them and counts what shows. The change is the whole answer: call it once and write nothing after.
     Use when: the person tells the screen to show only some sections, and every part of what
-    they ask is one of these filters; or to show everything again.
-    Not for: part of a name ("the gas companies"), sections near a town, or selecting; those
+    they ask is one of these filters; or to clear the filters.
+    Not for: a question ("what would I see if"); leaving one line or the unplaced for every
+    section (set_table); part of a name ("the gas companies"), sections near a town, or selecting; those
     are find_sections with `then`."""
     if not settings:
         return "Studio clears its filters.", {"screen": {"kind": "clear"}}

@@ -3,7 +3,6 @@ artifact, exactly what store returned: the artifact is what the grounding ledger
 from. What a question owns reaches them as the loop's context (`QuestionContext`)."""
 
 from inspect import cleandoc
-from typing import Protocol
 
 from src.answer.widgets import ToolKey
 from src.tools.context import find_nearby, read_context
@@ -15,37 +14,26 @@ from src.tools.show import show
 from src.tools.together import line_sections, sections_together
 from src.tools.waiting import waiting_claims
 
-
-class _Described(Protocol):
-    description: str
-
-
-def _the_same_on_every_python[T: _Described](tools: list[T]) -> list[T]:
-    """Python 3.13 and later strip a docstring's indentation, 3.12 keeps it; the recordings'
-    keys rest on this text."""
-    for t in tools:
-        t.description = cleandoc(t.description)
-    return tools
-
-
 # In the order the model is shown them.
-TOOLS = _the_same_on_every_python(
-    [
-        read_feature,
-        read_context,
-        find_nearby,
-        sections_together,
-        line_sections,
-        find_sections,
-        find_lines,
-        waiting_claims,
-        set_filters,
-        show,
-        set_style,
-        set_table,
-        move_map,
-    ]
-)
+TOOLS = [
+    read_feature,
+    read_context,
+    find_nearby,
+    sections_together,
+    line_sections,
+    find_sections,
+    find_lines,
+    waiting_claims,
+    set_filters,
+    show,
+    set_style,
+    set_table,
+    move_map,
+]
+# Python 3.13 and later strip a docstring's indentation, 3.12 keeps it; the recordings'
+# keys rest on this text.
+for _tool in TOOLS:
+    _tool.description = cleandoc(_tool.description)
 BY_NAME = {t.name: t for t in TOOLS}
 
 # What Studio calls each tool on the working line (Figma "Agent: working states", board 2,

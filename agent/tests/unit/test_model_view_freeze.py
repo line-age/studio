@@ -30,4 +30,4 @@ def test_the_model_sees_the_same_prompt_and_tools():
     assert hashlib.sha256(_view().encode()).hexdigest() == FROZEN
 
 
-FROZEN = "4d43cc126f355cae121b90cad3763b8dbeb00ac5dc61a6f9acf7fa3428cc0fa5"
+FROZEN = "0a9596f2f7b16b28958165f03722617f5523c82717cdaed3c5e5f8714cc6a39c"

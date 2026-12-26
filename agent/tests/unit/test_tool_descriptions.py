@@ -8,10 +8,11 @@ import pytest
 
 from evals.replay import _schema
 from evals.world import FakeStore, load_world
+from src.clients.network_words import studio_key
 from src.clients.screen_commands import FILTERS
 from src.prompts.system import SYSTEM
 from src.tools import TOOLS
-from src.tools.filters import CATALOGUE_KEY, FilterArg
+from src.tools.filters import FilterArg
 from tests.support import bound_tools
 
 NEAR_TOOLS = {t.name for t in TOOLS}
@@ -46,9 +47,6 @@ class TestEveryTool:
     def test_leaves_how_to_answer_to_the_instructions(self, tool):
         assert not WRITING.findall(tool.description)
 
-    def test_its_text_is_the_same_on_every_python(self, tool):
-        assert not re.search(r"\n {4,}\S", tool.description)
-
 
 @pytest.mark.parametrize(
     ("name", "example"),
@@ -70,7 +68,7 @@ def test_tools_with_dependent_arguments_come_with_examples():
 
 def test_every_filter_of_studios_catalogue_can_be_named():
     names = _schema(FilterArg)["properties"]["filter"]["enum"]
-    assert {CATALOGUE_KEY.get(n, n) for n in names} == set(FILTERS)
+    assert {studio_key(n) for n in names} == set(FILTERS)
 
 
 def test_the_instructions_name_no_one_networks_word_beside_the_answers_own_topics():

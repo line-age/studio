@@ -297,7 +297,7 @@ GOOD: dict[str, list] = {
                 ("set_style", {"action": "colour_by", "fact": "diameter"}),
                 (
                     "set_style",
-                    {"action": "line_style", "line_name": "Example trunk line", "hidden": True},
+                    {"action": "hide", "line_name": "Example trunk line"},
                 ),
                 ("set_table", {"group_by": "state"}),
                 ("move_map", {"action": "zoom", "to": "place", "place": "Colorado"}),

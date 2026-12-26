@@ -7,18 +7,27 @@ from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 from pydantic import Field
 
+from src.clients.network_words import studio_key
 from src.clients.value_rules import stated_facts
 from src.json_types import Json
 from src.tools.question import QuestionContext
 
-# What every network's map can be coloured by, beside its own facts.
-_ALWAYS = ("first_seen", "last_seen", "state", "length", "line", "traced_by")
-_NOT_COLOURED = "name"
+_COLOURED = ("first_seen", "last_seen", "state", "length", "line", "traced_by")
+_SOURCED = ("first_seen", "last_seen", "status", "build_date")
+_GROUPED = (*_COLOURED, "status", "build_date", "proposed_line")
 
 LineName = Annotated[
     str | None,
-    Field(description='The line by its name or code, e.g. "Alder". Leave out for the attached.'),
+    Field(
+        description='The line by its name or code, e.g. "Alder". Leave out '
+        "only when the line itself is attached; for an attached section's line, give its name."
+    ),
 ]
+
+
+def _facts(runtime: ToolRuntime[QuestionContext, Any], also: tuple[str, ...]) -> tuple[str, ...]:
+    stated = (k for k in stated_facts(runtime.context.network) if k != "name")
+    return tuple(dict.fromkeys((*stated, *also)))
 
 
 def _told(words: str, **change: Any) -> tuple[str, Json]:
@@ -31,17 +40,17 @@ def _told(words: str, **change: Any) -> tuple[str, Json]:
         "input_examples": [
             {"action": "colour_by", "fact": "owner"},
             {"action": "colour", "target": "line", "line_name": "Alder", "colour": "red"},
-            {"action": "line_style", "line_name": "Alder", "hidden": True},
+            {"action": "hide", "line_name": "Alder"},
         ]
     },
 )
 def set_style(
     runtime: ToolRuntime[QuestionContext, Any],
     action: Annotated[
-        Literal["colour_by", "colour", "line_style"],
+        Literal["colour_by", "colour", "hide", "show_again"],
         Field(
             description="colour_by: every section by a fact. colour: one set in one colour. "
-            "line_style: hide a line or show its name."
+            "hide: take a line off the map. show_again: put a hidden line back."
         ),
     ],
     fact: Annotated[
@@ -52,9 +61,9 @@ def set_style(
         ),
     ] = None,
     target: Annotated[
-        Literal["attached", "selection", "line"],
-        Field(description="For colour: what to colour. line needs line_name."),
-    ] = "attached",
+        Literal["attached", "selection", "line"] | None,
+        Field(description="For colour: what to colour. Leave out with line_name: it is that line."),
+    ] = None,
     line_name: LineName = None,
     colour: Annotated[
         str | None,
@@ -66,35 +75,29 @@ def set_style(
     fade_others: Annotated[
         bool, Field(description="For colour: true to draw everything else faint.")
     ] = False,
-    hidden: Annotated[
-        bool | None, Field(description="For line_style: true hides the line, false shows it again.")
-    ] = None,
-    label: Annotated[
-        bool | None,
-        Field(description="For line_style: true writes its name on the map, false takes it off."),
-    ] = None,
 ) -> tuple[str, Json]:
-    """Colour the map, or hide or label a line on it. The change is the whole answer: call
+    """Colour the map, or hide a line on it. The change is the whole answer: call
     it once and write nothing after.
-    Use when: the person tells you to colour, highlight in a colour, hide or label.
+    Use when: the person tells you to colour, highlight in a colour, or hide a line.
     Not for: a chart (show); which sections are shown or selected (set_filters,
     find_sections)."""
     if action == "colour_by":
-        facts = [k for k in stated_facts(runtime.context.network) if k != _NOT_COLOURED]
-        if fact not in (*facts, *_ALWAYS):
-            can = ", ".join((*facts, *_ALWAYS))
-            return f"No colour by {fact}: give `fact` as one of {can}, or say these.", {}
-        choice = "pipeline" if fact == "line" else fact.replace("_", " ")
-        return _told(f"colour by {fact}", kind="colour_by", choice=choice)
+        can = _facts(runtime, _COLOURED)
+        if fact not in can:
+            return f"No colour by {fact}: give `fact` as one of {', '.join(can)}.", {}
+        return _told(
+            f"colour by {fact}", kind="colour_by", choice=studio_key(fact).replace("_", " ")
+        )
     if action == "colour":
-        if target == "line" and not line_name:
-            return "Give `line_name`: the line to colour.", {}
-        place = {"attached": "", "selection": "selection", "line": line_name or ""}[target]
+        if line_name and target not in (None, "line"):
+            return f"Give `line_name` or `target` {target}, not both: which one to colour.", {}
+        aim = target or ("line" if line_name else "attached")
+        if aim == "line" and not line_name:
+            return "Give `line_name`, or `target` attached when the line is attached.", {}
+        place = {"attached": "", "selection": "selection", "line": line_name or ""}[aim]
         said = (colour or "").strip().lower()
         return _told("colour", kind="colour", place=place, colour=said, fade=fade_others)
-    if hidden is None and label is None:
-        return "Give `hidden` or `label`: what to change on the line.", {}
-    return _told("line style", kind="style", place=line_name or "", hidden=hidden, label=label)
+    return _told(action, kind="style", place=line_name or "", hidden=action == "hide")
 
 
 @tool(
@@ -107,9 +110,14 @@ def set_style(
     },
 )
 def set_table(
+    runtime: ToolRuntime[QuestionContext, Any],
     group_by: Annotated[
-        Literal["first_seen", "state", "traced_by", "length", "proposed_line", "none"] | None,
-        Field(description="Group the table by this. none stops grouping."),
+        str | None,
+        Field(
+            description="Group the table by this: a fact the message lists for this network, or "
+            "first_seen, last_seen, state, length, line, traced_by, status, build_date, "
+            "proposed_line. none stops grouping."
+        ),
     ] = None,
     list_rows: Annotated[
         Literal["all", "unplaced", "line"] | None,
@@ -129,10 +137,12 @@ def set_table(
     if (group_by is None) == (list_rows is None):
         return "Give one of `group_by` and `list_rows`.", {}
     if group_by is not None:
-        choice = "proposed_pipeline" if group_by == "proposed_line" else group_by
-        return _told(f"group by {group_by}", kind="group", choice=choice)
-    choice = "pipeline" if list_rows == "line" else list_rows
-    return _told(f"list {list_rows}", kind="choose", choice=choice, place=line_name or "")
+        can = (*_facts(runtime, _GROUPED), "none")
+        if group_by not in can:
+            return f"No group by {group_by}: give `group_by` as one of {', '.join(can)}.", {}
+        return _told(f"group by {group_by}", kind="group", choice=studio_key(group_by))
+    listed = studio_key(list_rows or "")
+    return _told(f"list {list_rows}", kind="choose", choice=listed, place=line_name or "")
 
 
 @tool(
@@ -145,9 +155,14 @@ def set_table(
     },
 )
 def move_map(
+    runtime: ToolRuntime[QuestionContext, Any],
     action: Annotated[
         Literal["zoom", "open"],
-        Field(description="zoom: move the map. open: open a thing to read."),
+        Field(
+            description="zoom: move the map to a state, a town, what is attached or the "
+            "selection. open: open a section, a line, sources or the Filters panel; the map goes to "
+            "a section or line it opens."
+        ),
     ],
     to: Annotated[
         Literal["place", "attached", "selection"] | None,
@@ -177,8 +192,9 @@ def move_map(
 ) -> tuple[str, Json]:
     """Move the map, or open a thing on the screen. The change is the whole answer: call it
     once and write nothing after.
-    Use when: the person tells you to go to, zoom to, show on the map or open something.
-    Not for: finding sections near a town (find_sections with `near`); a question about the
+    Use when: the person tells you to go to or zoom to a place, or to go to or open one named
+    section or line.
+    Not for: showing the sections that match a rule (set_filters, find_sections); a question about the
     thing (read_feature)."""
     if action == "zoom":
         if to is None or (to == "place" and not place):
@@ -189,6 +205,10 @@ def move_map(
         return "Give `what`: the kind of thing to open.", {}
     if what == "sources" and not fact:
         return "Give `fact`: whose sources to open.", {}
-    seen = "pipeline" if what == "line" else what
+    sourced = ("name", *_facts(runtime, _SOURCED))
+    if what == "sources" and fact not in sourced:
+        return f"No sources for {fact}: give `fact` as one of {', '.join(sourced)}.", {}
     said = (fact or "").replace("_", " ").lower()
-    return _told(f"open {what}", kind="look", what=seen, place=name or "", attribute=said)
+    return _told(
+        f"open {what}", kind="look", what=studio_key(what), place=name or "", attribute=said
+    )

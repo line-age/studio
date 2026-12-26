@@ -92,10 +92,13 @@ def waiting_claims(
     Not for: how many sections have a proposal (find_sections with `proposal_waiting`);
     accepting or rejecting one, which only a person does, in Details."""
     question = runtime.context
-    if set_handle is not None:
-        kept = question.data.get(set_handle)
+    if set_handle is not None and set_handle.strip().lower() != "network":
+        kept = question.data.get(set_handle.strip().upper())
         if kept is None or kept.kind != "sections":
-            return f"{set_handle} is not a set of sections a tool gave in this question.", {}
+            return (
+                f"{set_handle} is not a set of sections a tool gave: leave it out for the network.",
+                {},
+            )
         ids = kept.ids
     else:
         listing = question.sections(question.network, True)

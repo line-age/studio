@@ -153,7 +153,9 @@ Behaviours are added one at a time, each with its eval first.
   store for any of them, so the prompt is not changed by this.
   Told in words code does not read, the model names the same changes with `set_style`,
   `set_table` or `move_map` (`tools/screen.py`): one call ends the loop, and
-  `generate/screen.py` makes the reply, the same as for words code reads.
+  `generate/screen.py` makes the reply, the same as for words code reads. Several changes
+  in one message are the model's to read: each is a call, all are made, in order, and
+  one refused goes back to it before the loop ends.
 - **Finding by any attribute** (`find_sections`'s `where`; plan `2026-12-06-004`,
   phase 4). A rule names an attribute of the rules file that a section of the network
   can hold (`network.attributes_for`: words, a list of words or a quantity; never

@@ -328,8 +328,6 @@ def test_on_electric_voltage_groups_and_no_gas_word_is_offered(electric):
     ("design", "why"),
     [
         ({"set_handle": "D7", "show_as": ["bars"]}, "D7 is not a set this question read"),
-        ({"set_handle": "network", "show_as": ["pie"]}, "show_as is one or two of"),
-        ({"set_handle": "network", "show_as": ["legend"]}, "A legend says what the map's colours"),
         ({"set_handle": "network", "show_as": ["bars"]}, "bars needs group_by"),
         (
             {"set_handle": "network", "show_as": ["bars"], "group_by": "colour"},

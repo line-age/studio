@@ -41,8 +41,8 @@ def answered_by_code(
     # choose, style), before a change to the data is refused. Select and filter are the
     # model's (find_sections' `then`).
     intent = view_flow.read_intent(question.words)
-    if intent is not None and (change := screen_change(deps, question, intent)) is not None:
-        return finish(change, message, [])
+    if intent is not None:
+        return finish(screen_change(deps, question, intent), message, [])
     if change_flow.sounds_like_a_change(question.words) or view_flow.changes_the_data(
         question.words
     ):

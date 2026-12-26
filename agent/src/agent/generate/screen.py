@@ -10,16 +10,15 @@ from src.flows import view_flow
 from src.worked_out import network
 
 
-def screen_change(deps: Deps, question: Question, intent: view_flow.Intent) -> Answer | None:
-    """None for a kind that needs a found set. Store is read only to move the map to a town
+def screen_change(deps: Deps, question: Question, intent: view_flow.Intent) -> Answer:
+    """Not for a kind that needs a found set. Store is read only to move the map to a town
     whose name is in several states."""
     if intent.kind == "zoom":
         return _zoom(deps, question, intent.place)
-    statement = _statement(question, intent)
-    return Answer(statements=[statement]) if statement else None
+    return Answer(statements=[_statement(question, intent)])
 
 
-def _statement(question: Question, intent: view_flow.Intent) -> Statement | None:
+def _statement(question: Question, intent: view_flow.Intent) -> Statement:
     match intent.kind:
         case "look":
             return view_flow.look(question, intent)
@@ -31,10 +30,8 @@ def _statement(question: Question, intent: view_flow.Intent) -> Statement | None
             return view_flow.group(intent)
         case "style":
             return view_flow.style(question, intent)
-        case "colour" | "colour_by":
-            return view_flow.colour(question, intent)
         case _:
-            return None
+            return view_flow.colour(question, intent)
 
 
 def _zoom(deps: Deps, question: Question, place: str) -> Answer:

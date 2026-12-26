@@ -11,6 +11,7 @@ from pydantic import Field
 
 from src.answer.render import feature_name
 from src.answer.schemas import WorkedOut
+from src.clients.network_words import studio_key
 from src.config import REPEAT
 from src.json_types import Json
 from src.tools.network import NO_SUMMARY
@@ -42,7 +43,7 @@ def show(
         ),
     ],
     show_as: Annotated[
-        list[Literal["bars", "donut", "area", "table", "facts", "timeline"]],
+        list[design.As],
         Field(
             description="One or two; the second draws the same set again. bars, donut and area need `group_by`; a donut has 2 to 4 parts; facts and timeline are for one thing; a timeline is who changed the fact in `group_by`."
         ),
@@ -83,19 +84,15 @@ def show(
     is spread.
     Not for: colouring the map (set_style); what the screen's own table lists (set_table)."""
     question = runtime.context
-    shown = [s.strip().lower() for s in show_as]
-    if any(s not in design.AS for s in shown):
-        return "show_as is one or two of: " + ", ".join(design.AS[:-1]) + ".", {}
-    group_by = _as_studio_keys(group_by)
-    columns = [_as_studio_keys(c) or "" for c in columns or []]
+    key = studio_key(group_by.strip().lower()) if group_by else None
+    listed = [studio_key(c.strip().lower()) for c in columns or []]
     wanted = set_handle.strip().upper()
     kept = None if wanted == NETWORK.upper() else question.data.get(wanted)
     if kept is None and wanted != NETWORK.upper():
         known = ", ".join(question.data) or "none yet"
         return f"{set_handle} is not a set this question read; the sets are: {known}.", {}
-    needs_lines = "facts" in shown or bool(
-        {(group_by or "").strip().lower().removeprefix(design.KNOWN), *(columns or [])}
-        & {*facts.FROM_PIPELINE, design.PIPELINE}
+    needs_lines = "facts" in show_as or bool(
+        {(key or "").removeprefix(design.KNOWN), *listed} & {*facts.FROM_PIPELINE, design.PIPELINE}
     )
     kept, rows, attributes, features = _rows(question, kept, needs_lines)
     if isinstance(rows, str):
@@ -105,10 +102,10 @@ def show(
         kept.kind,
         kept.about,
         design.Design(
-            show=shown,  # pyright: ignore[reportArgumentType] - checked against AS above
-            group_by=group_by.strip().lower() if group_by else None,
+            show=show_as,
+            group_by=key,
             measure=measure,
-            columns=[c.strip().lower() for c in columns or []],
+            columns=listed,
             title=title.strip() if title and title.strip() else None,
             top=top,
             sort=sort,
@@ -147,10 +144,6 @@ def show(
         "titles": {drawn.widget.id: drawn.title},
     }
     return json.dumps(view, ensure_ascii=False), artifact
-
-
-def _as_studio_keys(key: str | None) -> str | None:
-    return design.PIPELINE if key and key.strip().lower() == "line" else key
 
 
 def _same_as(widget: Json) -> str:
