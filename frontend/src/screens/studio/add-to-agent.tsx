@@ -22,9 +22,14 @@ export function useSelectionAttachments(): AgentAttachment[] {
 
 /** How many sections the question being written carries. */
 export function useQuestionSectionCount(): number {
-  const { everySection } = useStudioData()
+  const { everySection, summaries, pipelines } = useStudioData()
   const attachments = useStudio((s) => s.agentAttachments)
-  const size = new Map(everySection.map((r) => [r.id, r.sections.length]))
+  const size = new Map(
+    [...everySection, ...summaries, ...pipelines].map((r) => [
+      r.id,
+      r.sections.length,
+    ])
+  )
   return sectionsOn(attachments, (id) => size.get(id) ?? 0)
 }
 

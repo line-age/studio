@@ -935,12 +935,14 @@ export const useStudio = create<StudioState>((set) => ({
     }),
   detachAllFromAgent: () => set({ agentAttachments: [], agentRefs: [] }),
   clearAgentContext: () =>
-    set({
+    set((s) => ({
       agentAttachments: [],
       agentRefs: [],
-      mapViewOff: true,
+      mapViewOff:
+        s.mapViewOff ||
+        (s.agentAttachments.length === 0 && s.agentRefs.length === 0),
       agentPicking: false,
-    }),
+    })),
   edit: (editing) => set({ editing }),
   detachFromAgent: (pipelineId) =>
     set((s) => ({
