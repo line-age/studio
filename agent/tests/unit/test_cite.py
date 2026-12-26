@@ -386,17 +386,21 @@ def test_two_owners_found_are_not_a_disagreement_and_no_name_ends_in_two_stops()
     assert all(".. " not in s.text and not s.text.endswith("..") for s in statements)
 
 
-def test_a_search_left_running_by_stop_is_recorded_as_stopped():
-    from src.agent.nodes.take_question import take_question
-    from src.agent.state import AgentState
-
-    state: AgentState = {
-        "messages": [],
-        "seen": 0,
-        "cite_job": None,  # Studio's Stop clears it
-        "cite": {"runs": [{"section_id": "s", "outcome": "running"}], "findings": {}},
-    }
-    out = take_question(state)
+def test_a_search_left_running_by_stop_is_recorded_as_stopped(world):
+    graph = build_graph(
+        store=FakeStore(world).client(),
+        model=scripted({"statements": [{"kind": "greeting", "text": "", "refs": []}]}),
+        cite=None,
+        writer=None,
+    )
+    running = {"section_id": "s", "attributes": ["owner"], "outcome": "running"}
+    out = graph.invoke(
+        {
+            "messages": [studio_message("Hello", {"words": "Hello"}, id="q1")],
+            "cite_job": None,  # Studio's Stop clears it
+            "cite": {"runs": [running], "findings": {}},
+        }
+    )
     assert out["cite"]["runs"][-1]["outcome"] == "stopped before it finished"
     assert out["cite_job"] is None
 

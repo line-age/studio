@@ -209,9 +209,14 @@ def test_a_stopped_run_does_not_leave_the_last_answer_against_the_new_question(w
     graph.checkpointer = InMemorySaver()
     thread: RunnableConfig = {"configurable": {"thread_id": "t"}}
     ask(world, None, "Who owns this section?", [s01], graph=graph, config=thread, msg_id="q1")
-    graph.invoke(
-        {"messages": [HumanMessage("second", id="q2")]}, thread, interrupt_after=["take_question"]
+    stopped_after_one_step = graph.stream(
+        {"messages": [studio_message("second", {"words": "second"}, id="q2")]},
+        thread,
+        stream_mode="updates",
+        durability="sync",
     )
+    next(stopped_after_one_step)
+    del stopped_after_one_step
     state = graph.get_state(thread).values
     assert state["messages"][-1].id == "q2"
     assert state["answer"] is None and state["answers"] is None
