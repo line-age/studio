@@ -668,6 +668,17 @@ def _network_problems(
                         for c in world["features"][f]["claims"]
                     )
                 }
+            elif owned := re.fullmatch(r"owned by (.+)", rule):
+                match_lines = {
+                    f
+                    for f in match_lines
+                    if any(
+                        c["attribute_key"] == "owner"
+                        and c["status"] == "accepted"
+                        and c.get("value_text") == owned.group(1)
+                        for c in world["features"][f]["claims"]
+                    )
+                }
             elif rule == "only proposed, with no section decided yet":
                 match_lines = {f for f in match_lines if lines[f] == 0}
             elif rule == "with at least one section decided":

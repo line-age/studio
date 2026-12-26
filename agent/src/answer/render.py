@@ -161,8 +161,8 @@ FIXED_LINES = {
     # What the Agent cannot do yet, one line per topic (B31). A line leaves when its
     # behaviour is built; the wording waits for the owner's review of B31's cases.
     "not_implemented_network": (
-        "I cannot find sections by an owner's name yet. Attach the sections you mean, or "
-        "use the list's Company filter."
+        "I cannot answer that across the whole network yet. Attach the sections you mean "
+        "and ask about those."
     ),
     "not_implemented_tracer": (
         "I can say who traced one section at a time, not several at once yet. Ask about "

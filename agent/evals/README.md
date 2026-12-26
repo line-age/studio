@@ -126,7 +126,7 @@ Two things a case can say beyond its question:
 | 34 | "Is it still in use?" / a line traced as gone | Store | A proposed end is proposed, not decided; no recorded end is not "still in use" | 1 |
 | 35 | "Where could we look for its owner?" | Store | Leads, each "Lead, not in store" and resting on a claim or link; never a fact | 1 |
 | 7 | "Tell me about this pipeline" | Store | Its own facts apart from its sections'; length and count | 3 |
-| 10 | "How many sections have no owner?" | Store | The count, the rule and the set | 8 |
+| 10 | "How many sections have no owner?" | Store | The count, the rule and the set | 9 |
 | 44 | "Chart it by owner" / "a table of these with their state" / "the facts of this pipeline" | Store | Drawn by code from the set: every number and value read, Unknown as the word; a design the set cannot fill gets a fixed line, then what it can | 12 |
 | 46 | "What is waiting for review?" (B57) | Store | Claim by claim; a person decides each, never the Agent | 1 |
 | 11 | "And its diameter?" (a follow-up) | Store | Carries the last section over, and says so | 1 |

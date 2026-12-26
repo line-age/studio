@@ -221,6 +221,13 @@ def find_sections(
 @tool(response_format="content_and_artifact")
 def find_lines(
     runtime: ToolRuntime[QuestionContext, Any],
+    owner: Annotated[
+        str | None,
+        Field(
+            description="Lines this company owns now: its whole name, in any capitals. "
+            "When none has it, names like it come back: say them."
+        ),
+    ] = None,
     lacking: Annotated[
         Literal["name", "owner", "operator"] | None,
         Field(description="Lines with no source of their own for this fact."),
@@ -257,23 +264,30 @@ def find_lines(
         key=lambda p: p.name,
     )
     cut = links.cut or len(read) < len(counts)
-    fact = network.pipelines_fact(pipelines, lacking, proposed_only, cut, handles.worked)
+    owner, like_it = network.owners_named(pipelines, owner) if owner else (None, [])
+    fact = network.pipelines_fact(pipelines, lacking, proposed_only, cut, handles.worked, owner)
     by_id = {p.id: p.feature for p in pipelines}
-    matching = network.pipelines_matching(pipelines, lacking, proposed_only)
+    matching = network.pipelines_matching(pipelines, lacking, proposed_only, owner)
     kept = DataSet(
         "pipelines",
         [p.id for p in matching],
         "pipelines "
-        + (" and ".join(network.pipeline_rule_words(lacking, proposed_only)) or "in the network"),
+        + (
+            " and ".join(network.pipeline_rule_words(lacking, proposed_only, owner))
+            or "in the network"
+        ),
         {p.id: p.feature for p in matching},
     )
-    view = {
+    view: Json = {
         "worked_out": [{"handle": fact.handle, "text": fact.text}],
         "data": runtime.context.keep(kept),
     }
+    if like_it:
+        view["owners_like_it"] = like_it
     artifact = {
         "network_pipelines": len(pipelines),
-        "context_features": [by_id[i] for i in fact.rests_on],
+        "context_features": [by_id[i] for i in fact.rests_on]
+        + [p.feature for p in pipelines if set(like_it) & set(p.owners())],
         "worked_out": [fact.model_dump()],
     }
     return json.dumps(view, ensure_ascii=False), artifact

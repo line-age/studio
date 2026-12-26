@@ -330,6 +330,10 @@ GOOD: dict[str, list] = {
         ],
         {"statements": []},
     ],
+    "B57-010": [
+        [("find_lines", {"owner": "example pipe line co."})],
+        _say("worked_out", "", [{"key": "w1", "type": "worked_out", "id": "W1"}]),
+    ],
 }
 
 
@@ -406,6 +410,14 @@ BAD_DRAFTS = {
     ),
     # Three changes told, one made.
     "B57-009": ([[_filter("state", "Oklahoma")], {"statements": []}], "required"),
+    # Asked which lines one company owns, and told how many there are.
+    "B57-010": (
+        [
+            [("find_lines", {})],
+            _say("worked_out", "", [{"key": "w1", "type": "worked_out", "id": "W1"}]),
+        ],
+        "required",
+    ),
     # Told to group the screen's table, and it draws a table in the answer.
     "B57-004": (
         [
