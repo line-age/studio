@@ -64,7 +64,7 @@ const GAP = 0.03
 
 /**
  * Parts of one whole (Figma `118:197`, shadcn's Pie Chart, donut with text):
- * two to four parts that add up, Unknown always a part, last. The middle
+ * one to four parts that add up, Unknown always a part, last. The middle
  * says the first part and its share ("1,640" over "cited · 71%"); the whole
  * is in the widget's head. Pointing at a part, here or in the legend, puts
  * its number in the middle, dims the others and lights its sections on the

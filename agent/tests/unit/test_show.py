@@ -335,7 +335,7 @@ def test_on_electric_voltage_groups_and_no_gas_word_is_offered(electric):
         ),
         (
             {"set_handle": "network", "show_as": ["donut"], "group_by": "state"},
-            "A donut has 2 to 4 parts; state makes",
+            "A donut has 1 to 4 parts; state makes",
         ),
         (
             {"set_handle": "network", "show_as": ["area"], "group_by": "state"},
@@ -503,6 +503,23 @@ def test_sorted_by_name_the_groups_run_a_to_z_with_unknown_last(world):
 
     labels = [r["label"] for r in widget["blocks"][0]["rows"]]
     assert labels[:-1] == sorted(labels[:-1]) and labels[-1] is None
+
+
+def test_a_donut_of_sections_all_the_same_is_one_part(world):
+    features = {
+        i: {**f, "claims": [c for c in f["claims"] if c["attribute_key"] != "name"]}
+        for i, f in world["features"].items()
+    }
+    _, widget, _, _ = shown(
+        {**world, "features": features},
+        set_handle="network",
+        show_as=["donut"],
+        group_by="known:name",
+    )
+
+    [donut] = widget["blocks"]
+    assert donut["parts"] == [{"label": "Unknown", "value": 20, "state": "unknown"}]
+    assert donut["total"] == "20 sections"
 
 
 def test_a_donut_of_values_marks_only_unknown_as_unknown(world):

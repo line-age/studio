@@ -6,9 +6,9 @@ import { hasCriteria, sectionMatches } from "@/data/derive"
 import { networkKey, wordsOf } from "@/data/network-words"
 import type { Section } from "@/data/schema"
 
-import { filterState } from "../filters"
+import { filterCriteria, filterState } from "../filters"
 import { useCriteria, useStudioData } from "../studio-data"
-import { chatViewStands, useStudio } from "../studio-store"
+import { ALL_SECTIONS, chatViewStands, useStudio } from "../studio-store"
 import {
   boundsOf,
   fitBounds,
@@ -46,7 +46,13 @@ const cap = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
  * asked about. Said in one line; nothing is recorded, as a refused filter
  * records nothing.
  */
-export function AgentFoundSet({ change }: { change: ViewChange }) {
+export function AgentFoundSet({
+  change,
+  whole = false,
+}: {
+  change: ViewChange
+  whole?: boolean
+}) {
   const { network } = useStudioData()
   const here = networkKey(network)
   if (change.network && change.network !== here)
@@ -57,10 +63,16 @@ export function AgentFoundSet({ change }: { change: ViewChange }) {
         line={`Not made: this was asked on ${wordsOf({ network: change.network }).name}, and the screen now shows ${wordsOf(network).name}.`}
       />
     )
-  return <AgentFoundSetHere change={change} />
+  return <AgentFoundSetHere change={change} whole={whole} />
 }
 
-function AgentFoundSetHere({ change }: { change: ViewChange }) {
+function AgentFoundSetHere({
+  change,
+  whole,
+}: {
+  change: ViewChange
+  whole: boolean
+}) {
   if (change.colour_by || change.colour_set)
     return <AgentColour change={change} />
   if (change.look) return <AgentLook change={change} look={change.look} />
@@ -69,7 +81,7 @@ function AgentFoundSetHere({ change }: { change: ViewChange }) {
   return change.filter ? (
     <AgentFilters change={change} />
   ) : (
-    <AgentSelectSet change={change} />
+    <AgentSelectSet change={change} whole={whole} />
   )
 }
 
@@ -91,12 +103,25 @@ function AgentFilters({ change }: { change: ViewChange }) {
   )
 }
 
-function AgentSelectSet({ change }: { change: ViewChange }) {
+function AgentSelectSet({
+  change,
+  whole = false,
+}: {
+  change: ViewChange
+  whole?: boolean
+}) {
   const chat = useChatFilters(change)
   const { made, recorded, fresh, undone, done, undo } = useViewChange(change)
   const { sectionById, shows, network } = useStudioData()
-  const criteria = useCriteria()
+  const asked = useCriteria()
   const filters = useStudio(useShallow(filterState))
+  const criteria = whole
+    ? {
+        ...asked,
+        ...filterCriteria({ ...filters, scope: "all" }),
+        rows: asked.rows,
+      }
+    : asked
   const chatView = useStudio((s) => s.chatView)
   const stands = useStudio(chatViewStands)
   const pointAtMany = useStudio((s) => s.pointAtMany)
@@ -106,7 +131,7 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
     const section = sectionById.get(id)
     return (
       section !== undefined &&
-      shows(id) &&
+      (whole || shows(id)) &&
       (!filtering || sectionMatches(section, criteria))
     )
   }
@@ -115,8 +140,17 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
       const section = sectionById.get(id)
       return section ? [section] : []
     })
-  const whatHides = (ids: readonly string[]) =>
-    hiding(sectionsOf(ids), filters, criteria, shows)
+  const whatHides = (ids: readonly string[]) => {
+    const by = hiding(
+      sectionsOf(ids),
+      filters,
+      criteria,
+      whole ? () => true : shows
+    )
+    return by.scope && filters.scope === "all"
+      ? { ...by, scope: false, list: true }
+      : by
+  }
 
   /** Take a found set to the selection, on the screen as it is now. */
   const select = (
@@ -128,10 +162,12 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
     const state = useStudio.getState()
     // The button that lit the lines may go with the press: put the light out.
     pointAtMany(null)
+    const listed =
+      (whole || showAll) && ids.some((id) => exists(id) && !shows(id))
     const planned = planSelect(
       mode,
       ids,
-      state.selection,
+      listed && mode === "replace" ? new Set() : state.selection,
       exists,
       showAll ? exists : onScreen
     )
@@ -144,7 +180,13 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
         select: planned.next,
         rule,
         hidden: planned.hidden,
-        ...(showAll && { show: showing(by) }),
+        ...((showAll || listed) && {
+          show: {
+            ...(showAll && showing(by)),
+            ...(listed && { scope: "all" }),
+          },
+        }),
+        ...(listed && { look: { chosen: ALL_SECTIONS } }),
         fit: boundsOf(planned.next, sectionById),
       })
     done(saySelect(mode, rule, planned, by, change.cut_short))
@@ -189,23 +231,25 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
   const mine = chatView?.id === change.id ? chatView : null
   const current = mine !== null && stands
 
+  const kept = made?.kept === true && mine === null
+
   if (made && (mine || !partsToOffer(change))) {
+    const showThem: FoundSetAction = {
+      label: "Show them",
+      onPress: () =>
+        select(
+          change.select === "add" ? "add" : "replace",
+          change.section_ids,
+          change.rule,
+          true
+        ),
+    }
+    const canShow =
+      (change.select === "replace" || change.select === "add") &&
+      change.section_ids.some((id) => exists(id) && !onScreen(id))
     const actions: FoundSetAction[] = current
       ? [
-          ...(mine.hidden.length > 0
-            ? [
-                {
-                  label: "Show them",
-                  onPress: () =>
-                    select(
-                      change.select === "add" ? "add" : "replace",
-                      change.section_ids,
-                      change.rule,
-                      true
-                    ),
-                },
-              ]
-            : []),
+          ...(mine.hidden.length > 0 ? [showThem] : []),
           // Every part of the rule has a filter that means the same (R50).
           ...(chat.refused === null && !chat.inForce && change.select
             ? [
@@ -220,13 +264,15 @@ function AgentSelectSet({ change }: { change: ViewChange }) {
             onPress: () => undo(made),
           },
         ]
-      : []
+      : kept && canShow
+        ? [showThem]
+        : []
     return (
       <FoundSet
         line={made.line}
         note={made.note}
         actions={actions}
-        state={current ? "current" : "past"}
+        state={current || kept ? "current" : "past"}
       />
     )
   }

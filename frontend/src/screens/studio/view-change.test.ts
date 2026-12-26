@@ -208,6 +208,7 @@ describe("saySelect", () => {
       saySelect("replace", RULE, plan("replace", [], ["a"]), nothing)
     ).toEqual({
       line: "No sections found: in Calder County. The selection is kept.",
+      kept: true,
     })
   })
 
@@ -259,11 +260,13 @@ describe("saySelect", () => {
       saySelect("replace", RULE, hidden, { scope: true, filters: [] }, true)
     ).toEqual({
       line: "Nothing selected: in Calder County. The 1 found is hidden by the switch.",
+      kept: true,
       note: "The list was cut off, so the set may be incomplete.",
     })
     const none = plan("replace", [], ["z"])
     expect(saySelect("replace", RULE, none, nothing, true)).toEqual({
       line: "No sections found: in Calder County. The selection is kept.",
+      kept: true,
       note: "The list was cut off, so the set may be incomplete.",
     })
   })

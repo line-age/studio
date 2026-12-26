@@ -76,6 +76,23 @@ export const ATinyPart: Story = {
   },
 }
 
+export const OnePart: Story = {
+  name: "One part",
+  args: {
+    block: {
+      kind: "donut",
+      total: "236 sections",
+      parts: [{ label: "Unknown", value: 236, state: "unknown" }],
+    },
+  },
+  play: async ({ canvas, canvasElement, userEvent, args }) => {
+    await expect(canvas.getByText("unknown · 100%")).toBeVisible()
+    await expect(canvasElement.querySelectorAll("svg path")).toHaveLength(1)
+    await userEvent.click(canvas.getByRole("button", { name: /Unknown/ }))
+    await expect(args.onPick).toHaveBeenCalledWith("Unknown")
+  },
+}
+
 /** Where the legend stands against the ring. */
 function legendAgainstRing(canvasElement: HTMLElement) {
   const ring = canvasElement.querySelector("svg")?.getBoundingClientRect()

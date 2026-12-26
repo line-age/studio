@@ -233,8 +233,8 @@ class DonutPart(_Strict):
 class DonutBlock(_Strict):
     kind: Literal["donut"]
     total: Text
-    # Two to four parts that add up; more is a bar chart (Figma `118:241`).
-    parts: Annotated[list[DonutPart], Field(min_length=2, max_length=4)]
+    # One to four parts that add up; more is a bar chart (Figma `118:241`).
+    parts: Annotated[list[DonutPart], Field(min_length=1, max_length=4)]
     # What the parts count ("lines") and what they are ("owner"): the table's headings;
     # absent read "Sections" and "Part".
     unit: Annotated[str, Field(min_length=1)] | None = None
