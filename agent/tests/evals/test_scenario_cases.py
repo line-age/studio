@@ -13,6 +13,7 @@ from evals.cases import load
 from evals.judge import check, ungrounded
 from evals.world import load_world
 from src.answer.render import feature_name
+from src.tools import BY_NAME
 from tests.support import scripted
 
 WORLD = load_world("small")
@@ -65,12 +66,16 @@ def _owner(name: str) -> dict:
     return {"where": [{"attribute": "owner", "comparison": "is", "value": name}]}
 
 
+def _filter(name: str, value: str) -> tuple[str, dict]:
+    return "set_filters", {"settings": [{"filter": name, "value": value}]}
+
+
 # What a good model says for each case; none for a case code answers alone.
 GOOD: dict[str, list] = {
     "B48-001": [],
     "B48-002": [],
     "B48-003": [[("find_sections", {"near": "Moffat", "then": "select"})], {"statements": []}],
-    "B48-004": [[("find_sections", {"lacking": "owner", "then": "filter"})], {"statements": []}],
+    "B48-004": [[_filter("lacking", "owner")], {"statements": []}],
     "B49-001": [],
     "B49-002": [],
     "B49-003": [NO_OWNER],
@@ -104,24 +109,27 @@ GOOD: dict[str, list] = {
     "B53-001": [_say("clarify", "")],
     "B54-001": [SEARCH],
     **{
-        f"B55-{n:03d}": [[("find_sections", {**rule, "then": then})], {"statements": []}]
-        for n, (rule, then) in enumerate(
+        f"B55-{n:03d}": [[call], {"statements": []}]
+        for n, call in enumerate(
             [
-                (_owner("Sample Gas Co."), "filter"),
-                (_owner("Invented Natural Gas Corp."), "filter"),
-                ({"diameter": "20 in"}, "filter"),
-                ({"state": "Oklahoma"}, "filter"),
-                ({"lacking": "owner"}, "filter"),
-                ({"state": "Colorado"}, "filter"),
-                ({"first_shown": 1926}, "filter"),
-                ({"proposal_waiting": True}, "filter"),
-                ({"state": "Oklahoma"}, "select"),
-                (_owner("Example Pipe Line Co."), "select"),
-                ({"longer_than_km": 50}, "select"),
-                ({"in_line": False}, "select"),
-                ({"state": "Colorado"}, "add"),
-                ({"lacking": "owner"}, "narrow"),
-                ({"state": "Oklahoma"}, "drop"),
+                _filter("company", "Sample Gas Co."),
+                _filter("company", "Invented Natural Gas Corp."),
+                _filter("size", "20 in"),
+                _filter("state", "Oklahoma"),
+                _filter("lacking", "owner"),
+                _filter("state", "Colorado"),
+                (
+                    "set_filters",
+                    {"settings": [{"filter": "first_shown", "low": 1926, "high": 1926}]},
+                ),
+                ("set_filters", {"settings": [{"filter": "proposal_waiting"}]}),
+                ("find_sections", {"state": "Oklahoma", "then": "select"}),
+                ("find_sections", {**_owner("Example Pipe Line Co."), "then": "select"}),
+                ("find_sections", {"longer_than_km": 50, "then": "select"}),
+                ("find_sections", {"in_line": False, "then": "select"}),
+                ("find_sections", {"state": "Colorado", "then": "add"}),
+                ("find_sections", {"lacking": "owner", "then": "narrow"}),
+                ("find_sections", {"state": "Oklahoma", "then": "drop"}),
             ],
             start=1,
         )
@@ -314,6 +322,14 @@ GOOD: dict[str, list] = {
         [("show", {"set_handle": "network", "show_as": ["bars"], "group_by": "state"})],
         COUNTED,
     ],
+    "B57-009": [
+        [
+            _filter("state", "Oklahoma"),
+            ("set_style", {"action": "colour_by", "fact": "owner"}),
+            ("move_map", {"action": "zoom", "to": "place", "place": "Colorado"}),
+        ],
+        {"statements": []},
+    ],
 }
 
 
@@ -328,6 +344,17 @@ def feedback(case_id: str, outputs: dict) -> dict:
 def test_every_new_case_has_a_good_answer_here():
     new = {c.id for c in CASES.values() if c.behaviour >= "B48"}
     assert new == set(GOOD)
+
+
+def test_a_case_names_only_tools_the_agent_has():
+    for case in CASES.values():
+        named = {
+            tool
+            for part in (case.must, case.must_not)
+            for key in ("tools", "model_tools")
+            for tool in part.get(key, [])
+        }
+        assert named <= {*BY_NAME, "*"}, case.id
 
 
 @pytest.mark.parametrize("case_id", sorted(GOOD))
@@ -370,6 +397,15 @@ BAD_DRAFTS = {
         [[("find_sections", {"state": "Oklahoma", "then": "select"})], COUNTED],
         "forbidden",
     ),
+    # Another company than the one named.
+    "B55-002": ([[_filter("company", "Sample Gas Co.")], {"statements": []}], "required"),
+    # A filter Studio has, and store is read for it.
+    "B55-004": (
+        [[("find_sections", {"state": "Oklahoma", "then": "filter"})], {"statements": []}],
+        "tools_ok",
+    ),
+    # Three changes told, one made.
+    "B57-009": ([[_filter("state", "Oklahoma")], {"statements": []}], "required"),
     # Told to group the screen's table, and it draws a table in the answer.
     "B57-004": (
         [
@@ -448,12 +484,12 @@ def test_a_set_only_offered_when_told_to_select_fails_the_case():
     assert result["no_ungrounded"]["score"] and not result["required"]["score"]
 
 
-def test_an_empty_or_a_whole_network_filter_fails_the_case():
-    outputs = answered("B48-004")
+def test_an_empty_or_a_whole_network_set_fails_the_case():
+    outputs = answered("B48-003")
     view = _view_of(outputs)
     for ids in ([], [row["id"] for row in WORLD["sections"]]):
-        line = f"Found {len(ids)} sections with no known owner, for Studio to set its filters to."
-        result = feedback("B48-004", _with(outputs, text=line, view={**view, "section_ids": ids}))
+        line = f"Found {len(ids)} sections within 5 km of Moffat, Colorado as drawn, for Studio to select."
+        result = feedback("B48-003", _with(outputs, text=line, view={**view, "section_ids": ids}))
         assert not result["case_passed"]["score"] and not result["required"]["score"]
 
 
