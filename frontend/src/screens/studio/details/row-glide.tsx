@@ -18,7 +18,10 @@ export function RowGlide({
     const was = last.current
     const height = el.offsetHeight
     last.current = { view, height }
-    if (!was || was.view === view || was.height === height) return
+    if (!was || was.view === view) return
+    if (view === "read" && document.activeElement === document.body)
+      el.querySelector("button")?.focus({ preventScroll: true })
+    if (was.height === height) return
     if (typeof el.animate !== "function") return
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     el.animate(

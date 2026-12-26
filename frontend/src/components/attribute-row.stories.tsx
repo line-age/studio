@@ -199,3 +199,24 @@ export const StaysStill: Story = {
     await expect(row?.getBoundingClientRect().height).toBe(before)
   },
 }
+
+/** Search is the sparkle's own act, so the keyboard stops only at the sparkle. */
+export const SearchByKeyboard: Story = {
+  name: "Search by keyboard",
+  args: {
+    value: null,
+    meta: "Search",
+    tone: "action",
+    onMeta: fn(),
+    onOpen: fn(),
+    onFind: fn(),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab()
+    await expect(canvas.getByRole("button", { name: /Unknown/ })).toHaveFocus()
+    await userEvent.tab()
+    await expect(
+      canvas.getByRole("button", { name: /^Find a source for/ })
+    ).toHaveFocus()
+  },
+}

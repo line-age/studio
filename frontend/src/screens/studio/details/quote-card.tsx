@@ -26,7 +26,7 @@ export function QuoteCard({
     <li className="flex flex-col gap-1.5 rounded-md border border-border-subtle bg-background px-2.5 py-2">
       {quote && (
         <blockquote className="type-label break-words text-strong-foreground">
-          “{quote.replace(/^["“](.*)["”]$/s, "$1")}”
+          “{quote.replace(/^["“]([^"“”]*)["”]$/, "$1")}”
         </blockquote>
       )}
       <div className="flex items-start gap-1.5 type-meta text-muted-foreground">

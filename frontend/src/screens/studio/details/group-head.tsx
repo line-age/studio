@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * Heads a group of rows in Details and folds it (Figma GroupHead, `8:415`):
- * Attributes, Style, Its sections. A line above it runs the panel's width.
+ * Attributes, Style, All 7 sections. A line above it runs the panel's width.
  * Folded, it can say one figure.
  */
 export function GroupHead({
@@ -17,7 +17,7 @@ export function GroupHead({
 }: {
   /** The group's name, as the person reads it. */
   title: string
-  /** What it comes to, said while it is folded: "7", "94 mi". */
+  /** What it comes to, said while it is folded: "94 mi". */
   figure?: string
   /** Starts folded. */
   folded?: boolean

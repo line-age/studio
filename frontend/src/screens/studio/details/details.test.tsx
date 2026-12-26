@@ -51,11 +51,13 @@ describe("what Details reads", () => {
     await user.click(list().getByRole("button", { name: /^Calder Valley,/ }))
     expect(heading()).toHaveTextContent("Calder Valley")
     const panel = within(details())
-    expect(panel.getByText(/^\d+ · [\d.,]+ (mi|km)$/)).toBeVisible()
+    expect(panel.getByText(/^[\d.,]+ (mi|km)$/)).toBeVisible()
     expect(
       panel.getByRole("button", { name: /^Owner: Calder Valley Gas Co\./ })
     ).toBeVisible()
-    expect(panel.getByRole("region", { name: "Its sections" })).toBeVisible()
+    expect(
+      panel.getByRole("region", { name: /^All \d+ sections$/ })
+    ).toBeVisible()
     expect(panel.getByRole("region", { name: "Style" })).toBeVisible()
     expect(useStudio.getState().selection.size).toBe(0)
   })
@@ -342,6 +344,25 @@ describe("editing in Details", () => {
     expect(panel.getByRole("spinbutton", { name: "Diameter" })).toHaveFocus()
     await user.click(panel.getByRole("button", { name: "Cancel" }))
     expect(panel.queryByRole("spinbutton")).toBeNull()
+  })
+
+  it("keeps the keyboard's place when an edit ends, and Esc works on its buttons", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    act(() => useStudio.getState().selectSection("s-0140"))
+    const panel = within(details())
+    const value = () => panel.getByRole("button", { name: /^Diameter:/ })
+    await user.click(value())
+    await user.keyboard("{Escape}")
+    expect(value()).toHaveFocus()
+    await user.click(value())
+    await user.click(panel.getByRole("button", { name: "Cancel" }))
+    expect(value()).toHaveFocus()
+    await user.click(value())
+    act(() => panel.getByRole("button", { name: "Cancel" }).focus())
+    await user.keyboard("{Escape}")
+    expect(panel.queryByRole("spinbutton")).toBeNull()
+    expect(value()).toHaveFocus()
   })
 
   it("opens the units at once when the unit is pressed", async () => {

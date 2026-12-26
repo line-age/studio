@@ -51,17 +51,17 @@ export function SectionsSummary({
   sections,
   pipelines,
   attributes = true,
-  figure,
+  folded = false,
 }: {
-  /** The group's heading: "Its sections", "Summary". */
+  /** The group's heading: "All 7 sections", "Summary". */
   title: string
   sections: readonly ListedSection[]
   /** How many pipelines they are in, where the set may span several. */
   pipelines?: number
   /** False where the attributes stand in a group of their own. */
   attributes?: boolean
-  /** Starts folded, saying how long they are, or how many and how long. */
-  figure?: "both" | "length"
+  /** Starts folded, saying how long they are together. */
+  folded?: boolean
 }) {
   const w = useWords()
   const unit = useLengthUnit()
@@ -76,13 +76,8 @@ export function SectionsSummary({
   return (
     <GroupHead
       title={title}
-      folded={figure !== undefined}
-      figure={
-        figure === "length"
-          ? formatLength(km, unit)
-          : figure &&
-            `${formatCount(sections.length)} · ${formatLength(km, unit)}`
-      }
+      folded={folded}
+      figure={folded ? formatLength(km, unit) : undefined}
     >
       <AttributeRow label="Sections" value={formatCount(sections.length)} />
       {pipelines !== undefined && (
@@ -260,7 +255,7 @@ export function SetSummary({
         sections={sections}
         pipelines={pipelines}
         attributes={kind === "set"}
-        figure={kind === "selection" ? "length" : undefined}
+        folded={kind === "selection"}
       />
     </>
   )

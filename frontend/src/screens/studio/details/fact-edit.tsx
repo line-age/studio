@@ -281,7 +281,12 @@ export function FactEdit({
             {edit.shown}
           </p>
         )}
-        <div className="flex animate-in items-center gap-1.5 pb-1 duration-150 ease-out fade-in-0 slide-in-from-top-1 motion-reduce:slide-in-from-top-0">
+        <div
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !edit.saving) edit.keys(event)
+          }}
+          className="flex animate-in items-center gap-1.5 pb-1 duration-150 ease-out fade-in-0 slide-in-from-top-1 motion-reduce:slide-in-from-top-0"
+        >
           <Button
             size="xs"
             disabled={!edit.ready}

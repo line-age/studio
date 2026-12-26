@@ -38,11 +38,13 @@ export const Folded: Story = {
 /** Starts folded, saying what it comes to until it is opened. */
 export const WithAFigure: Story = {
   name: "With a figure",
-  args: { title: "Its sections", figure: "7", folded: true },
+  args: { title: "All 7 sections", figure: "94 mi", folded: true },
   play: async ({ canvas, userEvent }) => {
-    await waitFor(() => expect(canvas.getByText("7")).toBeVisible())
-    await userEvent.click(canvas.getByRole("button", { name: /^Its sections/ }))
+    await waitFor(() => expect(canvas.getByText("94 mi")).toBeVisible())
+    await userEvent.click(
+      canvas.getByRole("button", { name: /^All 7 sections/ })
+    )
     await waitFor(() => expect(canvas.getByText("Rows")).toBeVisible())
-    await expect(canvas.queryByText("7")).toBeNull()
+    await expect(canvas.queryByText("94 mi")).toBeNull()
   },
 }

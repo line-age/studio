@@ -67,13 +67,13 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 > - Details and History head the thing with its kind's icon on a tinted tile, its name, and
 >   one quiet line: the kind, then a code ("Section · S-0143"), a selection's place or a set's
 >   count (the owner, 2026-12-26; Figma `384:3378`; `details/reading-head.tsx`, one for both
->   tabs). A pipeline's count and length are the figure of "Its sections".
+>   tabs). A pipeline's count and length head its sections' group ("All 7 sections", "199 mi").
 > - A fact opened in Details shows every claim, each with its sources as quote cards: the
 >   source's words, then the source and where in it (the owner, 2026-12-26; Figma `387:3378`;
 >   `details/quote-card.tsx`). Nothing folds inside it; past two sources, "Show n more sources".
 >   A lone claim does not repeat the value its row says. "Not on" always shows.
 > - Details is ruled groups that fold (the owner, 2026-12-26; Figma `371:3310`): Attributes,
->   then Worked out for a section, Style and Its sections for a pipeline, Summary for a
+>   then Worked out for a section, Style and All n sections for a pipeline, Summary for a
 >   selection; a folded one can say a figure. Every value is a box: darker, a press edits it
 >   in its row, with Save and Cancel under it; lighter, it is read from somewhere else and a
 >   press opens its claims, which say where it is set. On a darker box the source word opens

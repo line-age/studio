@@ -5,7 +5,7 @@ import { AttributeRow } from "@/components/attribute-row"
 import { Unfold } from "@/components/unfold"
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
-import { pipelineLabel, type PipelineSummary } from "@/data/derive"
+import { formatCount, pipelineLabel, type PipelineSummary } from "@/data/derive"
 import { citedCount, valueWords } from "@/data/evidence"
 import { lineAttributes } from "@/data/fact-catalogue"
 import { entriesOf, shownValue } from "@/data/facts"
@@ -41,7 +41,7 @@ const NAME = "Name"
  * A pipeline's Details (Figma DetailsPanel for a pipeline; R14): its name,
  * then every attribute a pipeline has, a press on a value editing it and
  * its source word opening its claims; then Style: its colour, and whether
- * its line and name are drawn; then Its sections, worked out from them.
+ * its line and name are drawn; then its sections together, worked out from them.
  */
 export function PipelineDetails({ row }: { row: PipelineSummary }) {
   const w = useWords()
@@ -189,9 +189,13 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
       </GroupHead>
       <PipelineOnTheMap pipelineId={row.id} />
       <SectionsSummary
-        title="Its sections"
+        title={
+          row.sections.length === 1
+            ? "Its 1 section"
+            : `All ${formatCount(row.sections.length)} sections`
+        }
         sections={row.sections}
-        figure="both"
+        folded
       />
     </>
   )

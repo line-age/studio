@@ -174,6 +174,7 @@ export function AttributeRow({
         {onMeta && (
           <button
             type="button"
+            tabIndex={inWordsPlace ? -1 : undefined}
             onClick={onMeta}
             className={cn(
               // A flex box, so the button is as tall as its word: a block

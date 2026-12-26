@@ -59,6 +59,15 @@ export const AlreadyQuoted: Story = {
   },
 }
 
+/** Quote marks inside the words stay. */
+export const QuotesInside: Story = {
+  name: "Quotes inside",
+  args: { quote: '"Alder" and "Birch"' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('“"Alder" and "Birch"”')).toBeVisible()
+  },
+}
+
 /** A long title and a long place: both wrap inside the card. */
 export const Long: Story = {
   args: {
