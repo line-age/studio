@@ -3,9 +3,11 @@ in for the real one, so the Agent's code and the judge run for real and nothing 
 
 import json
 
+import anthropic
+import httpx
 import pytest
 
-from evals import run
+from evals import replay, run
 from evals.ask import run_case
 from evals.cases import CORE, load_core
 from evals.judge import check
@@ -13,7 +15,7 @@ from evals.report import text
 from evals.world import load_world
 from src.answer.render import feature_name
 from src.tools import BY_NAME
-from tests.support import scripted
+from tests.support import ScriptedModel, scripted
 
 WORLD = load_world("small")
 CODES = WORLD["codes"]
@@ -346,3 +348,24 @@ def test_the_report_says_the_path_taken_beside_the_one_expected(monkeypatch):
     monkeypatch.setattr(run, "run_case", lambda case, budget=None: outputs)
     page = text(run.read(run.run_local([CASES["C1-002"]], 1, "t"), None))
     assert "Took read_context in 2 model calls; expected no tool in 1 model calls" in page
+
+
+@pytest.mark.parametrize("cap", [0, 1])
+def test_a_run_stopped_at_its_cap_is_not_judged_and_not_recorded(cap, monkeypatch, tmp_path):
+    monkeypatch.setattr(replay, "RECORDED", tmp_path)
+    model = scripted(*RIGHT["C4-030"])
+    outputs = run_case(CASES["C4-030"], replay.Budget(cap), model=model)
+    assert outputs["answer"] is None and "did not answer" in outputs["error"]
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_refused_key_is_not_judged_and_not_recorded(monkeypatch, tmp_path):
+    class Refused(ScriptedModel):
+        def _generate(self, *args, **kwargs):
+            response = httpx.Response(401, request=httpx.Request("POST", "https://example.test"))
+            raise anthropic.AuthenticationError("invalid key", response=response, body=None)
+
+    monkeypatch.setattr(replay, "RECORDED", tmp_path)
+    outputs = run_case(CASES["C1-002"], replay.Budget(), model=Refused(messages=iter([])))
+    assert outputs["answer"] is None and "did not answer" in outputs["error"]
+    assert list(tmp_path.iterdir()) == []

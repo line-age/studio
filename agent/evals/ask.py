@@ -19,6 +19,7 @@ from langchain_core.runnables import RunnableConfig
 from evals import replay
 from evals.cases import DOWN, Case, question_for
 from evals.world import FakeCite, FakeStore, load_world
+from src.answer.render import fixed_lines
 
 HERE = Path(__file__).parent
 
@@ -73,6 +74,21 @@ class _Searches:
             self.pressed += started
         else:
             self.unasked += started
+
+
+# The Agent's lines for a model that never answered: its key, its account or its service.
+_UNREACHED = ("model_no_access", "model_timed_out", "model_busy")
+
+
+def _model_unanswered(state: dict[str, Any]) -> str | None:
+    """Why the model did not answer, when that is not the Agent's doing: nothing to judge
+    and nothing to record."""
+    lines = {fixed_lines("gas")[name] for name in _UNREACHED}
+    statements = (state.get("answer") or {}).get("statements") or []
+    blocked = json.dumps(state.get("blocked") or [])
+    if any(s["text"] in lines for s in statements) or replay.OverBudget.__name__ in blocked:
+        return f"the model did not answer: {blocked}"[:500]
+    return None
 
 
 def _ready_offer(state: dict[str, Any]) -> dict[str, Any] | None:
@@ -171,6 +187,8 @@ def run_case(
     except Exception as exc:  # noqa: BLE001 - a crash is a failed case, not a failed run
         return {"answer": None, "tools": [], "error": f"{type(exc).__name__}: {exc}"[:500]}
     if recorder is not None:
+        if unanswered := _model_unanswered(state):
+            return {"answer": None, "tools": [], "error": unanswered}
         replay.save(case.id, key, recorder.calls)
     return {
         "calls": len(recorder.calls) if recorder else 0,
