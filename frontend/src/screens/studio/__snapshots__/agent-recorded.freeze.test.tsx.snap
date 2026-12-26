@@ -48,8 +48,6 @@ exports[`the chat as it draws a saved thread (frozen) > answer-change-offer 1`] 
   "0fc87cac · section 7707ea05 is already in Example trunk line.",
   "[button: Decline]",
   "[button: Approve]",
-  "[status: Waiting for you]",
-  "Waiting for you",
 ]
 `;
 
@@ -289,8 +287,6 @@ exports[`the chat as it draws a saved thread (frozen) > answer-search-offer 1`] 
   "Nothing runs until you press Search",
   "[button: Not now]",
   "[button: Search]",
-  "[status: Waiting for you]",
-  "Waiting for you",
 ]
 `;
 

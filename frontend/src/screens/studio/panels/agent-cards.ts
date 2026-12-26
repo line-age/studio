@@ -163,27 +163,41 @@ export const AgentCards = createContext<AgentCardsValue>({
 /** The question a card's answer is the answer to, for Ask again. */
 export const CardQuestion = createContext<Question | null>(null)
 
-/**
- * Whether the thread ends on a card that waits for a press (Figma `127:248`,
- * "Waiting for you"): the last answer offers a change or a search that no
- * press has answered yet. Nothing runs until one does.
- */
-export function waitingFor(turns: readonly AgentTurn[]): boolean {
-  const last = turns.at(-1)
-  if (!last?.answer || last.question.action) return false
-  const pressed = new Set(
-    turns.flatMap((turn) => {
-      const offer = turn.question.action?.offer
-      return offer ? [offer] : []
-    })
-  )
-  return last.answer.statements.some((statement) => {
-    const id =
-      statement.kind === "change_offer"
-        ? statement.change?.id
-        : statement.kind === "search_offer"
-          ? statement.search?.id
-          : undefined
-    return id !== undefined && !pressed.has(id)
-  })
+export function drawnStatements(turn: AgentTurn): readonly AgentStatement[] {
+  if (turn.question.action?.kind === "search") return shownOfSearch(turn)
+  return isPress(turn) ? [] : (turn.answer?.statements ?? [])
+}
+
+function decidedIn(turns: readonly AgentTurn[]): ReadonlySet<string> {
+  const decided = new Set<string>()
+  for (const turn of turns) {
+    const action = turn.question.action
+    if (action?.finding && turn.answer) decided.add(action.finding)
+    if (!action?.offer) continue
+    if (action.kind === "search") decided.add(action.offer)
+    if (action.kind !== "outcome" || !action.state) continue
+    if (action.state === "failed") decided.delete(action.offer)
+    else decided.add(action.offer)
+  }
+  return decided
+}
+
+function waitsAs({
+  kind,
+  change,
+  search,
+  finding,
+}: AgentStatement): string | undefined {
+  if (kind === "change_offer") return change?.id
+  if (kind === "search_offer") return search?.id
+  return finding?.proposable && !finding.in_store ? finding.handle : undefined
+}
+
+export function waitingIn(turns: readonly AgentTurn[]): readonly string[] {
+  const decided = decidedIn(turns)
+  const ids = turns
+    .flatMap(drawnStatements)
+    .map(waitsAs)
+    .filter((id) => id !== undefined)
+  return [...new Set(ids)].filter((id) => !decided.has(id))
 }

@@ -2,7 +2,7 @@ import { use, useEffect, useRef, useState } from "react"
 
 import { AgentHeader } from "@/components/agent-header"
 import { Chip } from "@/components/chip"
-import { DoneLine } from "@/components/done-line"
+import { DoneAction, DoneLine } from "@/components/done-line"
 import { SkeletonThread } from "@/components/skeleton-thread"
 import { WaitingLine } from "@/components/waiting-line"
 import { WaitingRow } from "@/components/waiting-row"
@@ -16,6 +16,7 @@ import {
 import { shortId } from "@/data/short-id"
 import { Icon } from "@/components/icons/icon"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   ATTRIBUTE_LABEL,
   type AgentAnswerRef,
@@ -42,11 +43,12 @@ import {
 import {
   AgentCards,
   CardQuestion,
+  drawnStatements,
   isPress,
   outcomesIn,
   searchesIn,
   shownOfSearch,
-  waitingFor,
+  waitingIn,
   waysTakenIn,
   WaysTaken,
   type AgentCardsValue,
@@ -54,10 +56,12 @@ import {
 import { AgentStatementView, ProposeFinding } from "./agent-statement"
 import { AgentSteps } from "./agent-steps"
 import { StepEnd } from "../widgets/step-end"
+import { useChatScroll } from "./use-chat-scroll"
 import { useOutcomeQueue } from "./use-outcome-queue"
 import { EmptyChat } from "./empty-chat"
 import { STATEMENT_KINDS } from "./statement-kinds"
 import { StudioWaitingRows } from "./studio-waiting-rows"
+import { Waits } from "./waits"
 
 /*
  * The conversation with the Agent service, on store's data. Every answer shown
@@ -252,6 +256,8 @@ function AnswerBody({
     </>
   )
 }
+
+const EDITING = "studio-editing"
 
 /** From this many turns the header suggests starting fresh. */
 const LONG_CHAT_TURNS = 12
@@ -465,8 +471,32 @@ function Conversation({
   // A hint, not a warning: the Agent reads no earlier turn, so a long chat does
   // not make answers worse; it buries the current turn and loads slower.
   const long = agent.turns.length >= LONG_CHAT_TURNS
-  const logRef = useRef<HTMLDivElement>(null)
   const last = agent.turns.at(-1)
+  const editing = useStudio((s) => s.editing)
+  const { logRef, onScroll, unseen, showNewest } = useChatScroll({
+    asked: agent.turns.findLast((turn) => !turn.question.action)?.id,
+    answered: agent.turns.findLast((turn) => drawnStatements(turn).length > 0)
+      ?.id,
+    editing: editing && JSON.stringify(editing),
+    progress: [
+      agent.turns.length,
+      last?.answer?.statements.length,
+      agent.working,
+      agent.liveSteps.length,
+    ].join(),
+  })
+  const waiting = [...waitingIn(agent.turns), ...(editing ? [EDITING] : [])]
+  const shownWaiting = useRef<string | null>(null)
+  const showWaiting = () => {
+    const at = waiting.indexOf(shownWaiting.current ?? "")
+    const id = waiting[(at + 1) % waiting.length]
+    shownWaiting.current = id
+    const card = [
+      ...(logRef.current?.querySelectorAll<HTMLElement>("[data-waits]") ?? []),
+    ].find((element) => element.dataset.waits === id)
+    card?.scrollIntoView({ block: "nearest" })
+    card?.focus({ preventScroll: true })
+  }
   // After a finding is proposed, store holds a new candidate claim: read again.
   const reloaded = useRef<string | null>(null)
   useEffect(() => {
@@ -548,10 +578,6 @@ function Conversation({
         []
       ).some((statement) => statement.view?.id === viewId),
   }
-  // Keep the newest turn in view as it is asked and answered.
-  useEffect(() => {
-    logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
-  }, [agent.turns.length, last?.answer, agent.working, agent.liveSteps.length])
   const title = agent.turns.find((turn) => !isPress(turn))?.question.words
   return (
     <div
@@ -572,13 +598,71 @@ function Conversation({
         }
         onCollapse={onCollapse}
       />
-      <div
-        ref={logRef}
-        role="log"
-        aria-label="Conversation with the Agent"
-        className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3 pt-2 pb-3"
-      >
-        {confirmClear && (
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          ref={logRef}
+          onScroll={onScroll}
+          role="log"
+          aria-label="Conversation with the Agent"
+          className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3 pt-2 pb-3"
+        >
+          {long && (
+            <DoneLine
+              sentence={`Long chat: ${plural(agent.turns.length, "turn")}${
+                agent.carried > 0
+                  ? `, ${plural(agent.carried, "finding")} kept`
+                  : ""
+              }. A new chat starts again.`}
+            />
+          )}
+          <AgentCards value={cards}>
+            <ProposeFinding value={propose}>
+              <PipelineOfSection value={pipelineOf}>
+                <ProposeOutcomes value={outcomesOf(agent.turns, agent.working)}>
+                  <WaysTaken value={waysTakenIn(agent.turns)}>
+                    {agent.turns.map((turn, i) => (
+                      <div
+                        key={turn.id}
+                        data-turn
+                        className="flex flex-col gap-2.5 empty:hidden"
+                      >
+                        <Turn
+                          turn={turn}
+                          working={agent.working}
+                          last={i === agent.turns.length - 1}
+                          liveSteps={agent.liveSteps}
+                          stop={() => void agent.stop()}
+                        />
+                      </div>
+                    ))}
+                  </WaysTaken>
+                </ProposeOutcomes>
+              </PipelineOfSection>
+            </ProposeFinding>
+          </AgentCards>
+          {agent.turns.length === 0 &&
+            (agent.reading ? <SkeletonThread /> : <EmptyChat />)}
+          {agent.error && (
+            <DoneLine sentence="The Agent could not answer. Send the question again to retry." />
+          )}
+          <Waits id={EDITING}>
+            <StudioWaitingRows />
+          </Waits>
+        </div>
+        {unseen && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={showNewest}
+            className="absolute bottom-2 left-1/2 -translate-x-1/2"
+          >
+            <Icon name="chevron-down" className="size-3.5" />
+            New answer
+          </Button>
+        )}
+      </div>
+      {confirmClear && (
+        <div className="shrink-0 px-3 pb-2">
           <WaitingRow
             title="Clear your chat and start a new one?"
             detail={`This deletes your messages and what cite found${
@@ -593,44 +677,17 @@ function Conversation({
             refuse="Cancel"
             onRefuse={() => setConfirmClear(false)}
           />
-        )}
-        {long && (
-          <DoneLine
-            sentence={`Long chat: ${plural(agent.turns.length, "turn")}${
-              agent.carried > 0
-                ? `, ${plural(agent.carried, "finding")} kept`
-                : ""
-            }. A new chat starts again.`}
-          />
-        )}
-        <AgentCards value={cards}>
-          <ProposeFinding value={propose}>
-            <PipelineOfSection value={pipelineOf}>
-              <ProposeOutcomes value={outcomesOf(agent.turns, agent.working)}>
-                <WaysTaken value={waysTakenIn(agent.turns)}>
-                  {agent.turns.map((turn, i) => (
-                    <Turn
-                      key={turn.id}
-                      turn={turn}
-                      working={agent.working}
-                      last={i === agent.turns.length - 1}
-                      liveSteps={agent.liveSteps}
-                      stop={() => void agent.stop()}
-                    />
-                  ))}
-                </WaysTaken>
-              </ProposeOutcomes>
-            </PipelineOfSection>
-          </ProposeFinding>
-        </AgentCards>
-        {agent.turns.length === 0 &&
-          (agent.reading ? <SkeletonThread /> : <EmptyChat />)}
-        {agent.error && (
-          <DoneLine sentence="The Agent could not answer. Send the question again to retry." />
-        )}
-        <StudioWaitingRows />
-        {!agent.working && waitingFor(agent.turns) && <WaitingLine />}
-      </div>
+        </div>
+      )}
+      {!agent.working && waiting.length > 0 && (
+        <div className="shrink-0 px-3 py-2">
+          <WaitingLine words={`${waiting.length} waiting for you`}>
+            <DoneAction onClick={showWaiting}>
+              {waiting.length > 1 ? "Show next" : "Show"}
+            </DoneAction>
+          </WaitingLine>
+        </div>
+      )}
       {composer(agent)}
     </div>
   )

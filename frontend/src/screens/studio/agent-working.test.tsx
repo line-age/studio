@@ -18,8 +18,8 @@ import { useCamera, useStudio } from "./studio-store"
  * The Agent's working states in the thread (Figma "Agent: working states",
  * `127:244`; plan 003, C4): one working line, always last, in one of its
  * states; a plan when more than one tool runs; each tool that ended leaves
- * its line; a stopped question offers Go on; a card waiting for a press ends
- * the thread with "Waiting for you". Invented data.
+ * its line; a stopped question offers Go on; a card waiting for a press is
+ * counted above the message box. Invented data.
  */
 
 type Step = {
@@ -211,7 +211,7 @@ describe("how a step ends", () => {
     )
   })
 
-  it("ends the thread with Waiting for you while a card waits for a press", async () => {
+  it("says above the message box that a card waits for a press", async () => {
     agent.working = false
     agent.turns = [
       {
@@ -237,17 +237,19 @@ describe("how a step ends", () => {
         },
       },
     ]
-    const { log } = await open()
-    const line = log.getByRole("status")
-    expect(line).toHaveTextContent("Waiting for you")
+    await open()
+    const line = within(
+      screen.getByRole("complementary", { name: "Agent" })
+    ).getByRole("status")
+    expect(line).toHaveTextContent("1 waiting for you")
     expect(line).not.toHaveTextContent("esc to cancel")
   })
 
   it("has no waiting line once the card was answered", async () => {
     agent.working = false
     agent.turns = []
-    const { log } = await open()
-    expect(log.queryByText("Waiting for you")).toBeNull()
+    await open()
+    expect(screen.queryByText(/waiting for you/)).toBeNull()
   })
 
   it("keeps the plan with the answer, folded as n steps, done", async () => {
