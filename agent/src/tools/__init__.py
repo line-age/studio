@@ -8,10 +8,10 @@ from src.answer.widgets import ToolKey
 from src.tools.context import find_nearby, read_context
 from src.tools.features import read_feature
 from src.tools.filters import set_filters
-from src.tools.network import find_pipelines, find_sections
+from src.tools.network import find_lines, find_sections
 from src.tools.screen import move_map, set_style, set_table
 from src.tools.show import show
-from src.tools.together import pipeline_sections, sections_together
+from src.tools.together import line_sections, sections_together
 from src.tools.waiting import waiting_claims
 
 
@@ -41,9 +41,9 @@ TOOLS = _as_the_model_saw_them(
         read_context,
         find_nearby,
         sections_together,
-        pipeline_sections,
+        line_sections,
         find_sections,
-        find_pipelines,
+        find_lines,
         waiting_claims,
         set_filters,
         show,
@@ -63,12 +63,12 @@ TOOL_KEYS: dict[str, ToolKey] = {
     "read_context": "store",
     "find_nearby": "store",
     "sections_together": "store",
-    "pipeline_sections": "store",
+    "line_sections": "store",
     "waiting_claims": "store",
     "find_sections": "filter",
     "set_filters": "filter",
     "show": "count",
-    "find_pipelines": "store",
+    "find_lines": "store",
     "set_style": "style",
     "set_table": "column",
     "move_map": "map",

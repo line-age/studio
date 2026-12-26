@@ -201,8 +201,8 @@ _NEVER = re.compile(
 )
 _INTERNAL = re.compile(
     r"\b(store|stored|printing|printings|candidate|candidates|handle|part_of|same_as|"
-    r"read_context|read_feature|sections_together|pipeline_sections|find_sections|"
-    r"find_pipelines|find_nearby|traced as gone)\b",
+    r"read_context|read_feature|sections_together|line_sections|find_sections|"
+    r"find_lines|find_nearby|traced as gone)\b",
     re.IGNORECASE,
 )
 

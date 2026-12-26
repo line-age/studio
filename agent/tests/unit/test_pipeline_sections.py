@@ -1,4 +1,4 @@
-"""A pipeline as a whole (tools.pipeline_sections): its sections counted and named, and
+"""A pipeline as a whole (tools.line_sections): its sections counted and named, and
 taken together. On the invented world."""
 
 import json
@@ -138,7 +138,7 @@ def test_an_id_store_does_not_have_is_answered_with_the_pipelines_this_question_
     store = FakeStore(world).client()
     tools = {t.name: t for t in bound_tools(store)}
     tools["read_feature"].func(world["codes"]["s06"])
-    said, artifact = tools["pipeline_sections"].func("x")
+    said, artifact = tools["line_sections"].func("x")
 
     assert said.startswith("Store has no feature with the id x.")
     assert world["codes"]["l01"] in said
@@ -147,6 +147,6 @@ def test_an_id_store_does_not_have_is_answered_with_the_pipelines_this_question_
 
 def test_an_id_store_does_not_have_with_no_pipeline_read_says_how_to_find_one(world):
     tools = {t.name: t for t in bound_tools(FakeStore(world).client())}
-    said, _ = tools["pipeline_sections"].func("none")
+    said, _ = tools["line_sections"].func("none")
 
-    assert "find_pipelines" in said
+    assert "find_lines" in said

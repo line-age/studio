@@ -26,7 +26,7 @@ NETWORK = "network"
 @tool(response_format="content_and_artifact")
 def show(
     runtime: ToolRuntime[QuestionContext, Any],
-    data: str,
+    set_handle: str,
     show_as: list[str],
     group_by: str | None = None,
     measure: Measure = "sections",
@@ -36,7 +36,7 @@ def show(
     sort: str = "size",
 ) -> tuple[str, Json]:
     """Draw a widget for the person from a set this question found or read: code fills
-    every number and value, you choose what to show. `data`: a D handle a tool gave
+    every number and value, you choose what to show. `set_handle`: a D handle a tool gave
     ("D1"), or "network" for every section. `show_as`: one or two of bars, donut,
     area, table, facts, timeline; the second draws the same set again. `group_by`:
     a fact the message lists for this network, edition, state,
@@ -54,10 +54,11 @@ def show(
         return "show_as is one or two of: " + ", ".join(design.AS[:-1]) + ".", {}
     if sort not in ("size", "name"):
         return "sort is size or name.", {}
-    kept = None if data.strip().lower() == NETWORK else question.data.get(data.strip().upper())
-    if kept is None and data.strip().lower() != NETWORK:
+    wanted = set_handle.strip().upper()
+    kept = None if wanted == NETWORK.upper() else question.data.get(wanted)
+    if kept is None and wanted != NETWORK.upper():
         known = ", ".join(question.data) or "none yet"
-        return f"{data} is not a set this question read; the sets are: {known}.", {}
+        return f"{set_handle} is not a set this question read; the sets are: {known}.", {}
     needs_lines = "facts" in shown or bool(
         {(group_by or "").strip().lower().removeprefix(design.KNOWN), *(columns or [])}
         & {*facts.FROM_PIPELINE, design.PIPELINE}

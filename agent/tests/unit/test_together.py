@@ -307,4 +307,4 @@ def test_one_section_or_none_is_pointed_at_what_answers_it(world):
     for ids in ([], [world["codes"]["s01"]]):
         said, _ = tool.func(ids)
         assert "read_feature and read_context" in said
-        assert "pipeline_sections" in said
+        assert "line_sections" in said

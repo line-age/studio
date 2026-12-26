@@ -163,8 +163,8 @@ def _read_attached(turn: Turn, pipelines: list[str]) -> list[Any]:
     # An attached pipeline: its sections, counted and taken together, worked out once.
     calls += [
         ToolCall(
-            name="pipeline_sections",
-            args={"pipeline_id": i.id},
+            name="line_sections",
+            args={"line_id": i.id},
             id=f"members_{n}",
             type="tool_call",
         )

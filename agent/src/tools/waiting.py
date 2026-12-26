@@ -77,18 +77,18 @@ def rows_of(features: list[Json], handles: Handles) -> list[Json]:
 
 @tool(response_format="content_and_artifact")
 def waiting_claims(
-    runtime: ToolRuntime[QuestionContext, Any], data: str | None = None
+    runtime: ToolRuntime[QuestionContext, Any], set_handle: str | None = None
 ) -> tuple[str, Json]:
     """The claims waiting for review, one row each, oldest first: the section, the fact,
     what holds now, the value proposed, its source and who found it, with the claim's
-    handle (C1) for your refs. Of the sections of `data` (a D handle another tool gave),
+    handle (C1) for your refs. Of the sections of `set_handle` (a D handle another tool gave),
     or of the whole network without it. A person decides each, with Accept or Reject on
     the claim in Details; you never do. Say how many wait and name the first few."""
     question = runtime.context
-    if data is not None:
-        kept = question.data.get(data)
+    if set_handle is not None:
+        kept = question.data.get(set_handle)
         if kept is None or kept.kind != "sections":
-            return f"{data} is not a set of sections a tool gave in this question.", {}
+            return f"{set_handle} is not a set of sections a tool gave in this question.", {}
         ids = kept.ids
     else:
         listing = question.sections(question.network, True)

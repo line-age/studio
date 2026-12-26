@@ -24,7 +24,7 @@ def count(world, by, measure="sections", over_editions=False):
     tool = next(t for t in bound_tools(FakeStore(world).client()) if t.name == "show")
     group_by = "edition" if by == "first_shown" else by
     show_as = ["area"] if over_editions else ["donut"] if by.startswith("known:") else ["bars"]
-    return tool.func(data="network", show_as=show_as, group_by=group_by, measure=measure)
+    return tool.func(set_handle="network", show_as=show_as, group_by=group_by, measure=measure)
 
 
 def widget_of(artifact):
@@ -186,8 +186,8 @@ def test_known_groups_are_ordered_by_the_measure_shown():
     assert by_km == by_mi == ["Birch", "Alder", None]
 
 
-BY_OWNER = {"data": "network", "show_as": ["bars"], "group_by": "owner"}
-KNOWN_OWNER = {"data": "network", "show_as": ["donut"], "group_by": "known:owner"}
+BY_OWNER = {"set_handle": "network", "show_as": ["bars"], "group_by": "owner"}
+KNOWN_OWNER = {"set_handle": "network", "show_as": ["donut"], "group_by": "known:owner"}
 
 
 # What the chat gets ---------------------------------------------------------------------
@@ -305,7 +305,7 @@ OWNED = {"where": [{"attribute": "owner", "comparison": "is", "value": "Example 
 def on_the_way(then):
     """Two searches on the way, then the one the person's words told: its `then`."""
     return [
-        [("show", {"data": "network", "show_as": ["bars"], "group_by": "name"})],
+        [("show", {"set_handle": "network", "show_as": ["bars"], "group_by": "name"})],
         [("find_sections", {"diameter": "20 in"})],
         [("find_sections", {**OWNED, "then": then})],
     ]

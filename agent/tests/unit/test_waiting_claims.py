@@ -32,13 +32,13 @@ def test_lists_the_waiting_claims_of_a_set_a_tool_found(world):
     _, t = tools(world)
     found, _ = t["find_sections"].func(proposal_waiting=True)
     handle = json.loads(found)["data"]
-    view = json.loads(t["waiting_claims"].func(data=handle)[0])
+    view = json.loads(t["waiting_claims"].func(set_handle=handle)[0])
     assert view["waiting"] >= 1
 
 
 def test_refuses_a_handle_it_was_not_given(world):
     _, t = tools(world)
-    said, artifact = t["waiting_claims"].func(data="D9")
+    said, artifact = t["waiting_claims"].func(set_handle="D9")
     assert said.startswith("D9 is not a set of sections") and artifact == {}
 
 
@@ -46,7 +46,7 @@ def test_nothing_waits_in_a_set_with_no_proposal(world):
     _, t = tools(world)
     found, _ = t["find_sections"].func(state="Kansas")
     handle = json.loads(found)["data"]
-    view = json.loads(t["waiting_claims"].func(data=handle)[0])
+    view = json.loads(t["waiting_claims"].func(set_handle=handle)[0])
     assert view == {"waiting": 0, "claims": []}
 
 

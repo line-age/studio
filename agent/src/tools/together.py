@@ -35,7 +35,7 @@ def sections_together(
         return (
             "Give two or more sections, by their full ids. One section is answered from "
             "its read_feature and read_context, already above; a pipeline from "
-            "pipeline_sections."
+            "line_sections."
         ), {}
     read = context.read_many(store, ids)
     gone = [i for i in ids if i not in read]
@@ -81,14 +81,12 @@ def _pipelines_known(question: QuestionContext) -> str:
                 if link.get("relation") == "part_of" and link.get("status") == "confirmed":
                     known[link["to_feature_id"]] = None
     if not known:
-        return "No pipeline was read for this question: find one with find_pipelines first."
+        return "No pipeline was read for this question: find one with find_lines first."
     return "The pipelines this question read: " + ", ".join(known) + "."
 
 
 @tool(response_format="content_and_artifact")
-def pipeline_sections(
-    pipeline_id: str, runtime: ToolRuntime[QuestionContext, Any]
-) -> tuple[str, Json]:
+def line_sections(line_id: str, runtime: ToolRuntime[QuestionContext, Any]) -> tuple[str, Json]:
     """A pipeline's sections, worked out by code: how many it has and which, and,
     taking them together, what they share and where they differ (owner, operator,
     size, first map, the states they lie in), how long they are drawn in all,
@@ -100,10 +98,10 @@ def pipeline_sections(
     in your own words, with these values as given."""
     store, handles = runtime.context.store, runtime.context.handles
     try:
-        line = store.feature(pipeline_id)
+        line = store.feature(line_id)
     except StoreError as error:
         if error.kind in ("not_found", "bad_request"):
-            said, artifact = not_found(pipeline_id)
+            said, artifact = not_found(line_id)
             return said + " " + _pipelines_known(runtime.context), artifact
         raise
     if line.get("kind") != "line":

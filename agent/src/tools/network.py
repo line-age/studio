@@ -45,7 +45,7 @@ def find_sections(
     lacking: str | None = None,
     first_shown: int | None = None,
     state: str | None = None,
-    in_pipeline: bool | None = None,
+    in_line: bool | None = None,
     proposal_waiting: bool | None = None,
     end: str | None = None,
     longer_than_km: float | None = None,
@@ -61,7 +61,7 @@ def find_sections(
     ten named; nothing needs to be attached. Rules, together: `lacking` (a fact no
     source gives, one the message lists for this network); `first_shown` (year of the map
     that first shows them), or `first_shown_from` and `first_shown_to` (a span, both
-    counted, either alone); `state` (a US state's full name); `in_pipeline`;
+    counted, either alone); `state` (a US state's full name); `in_line`;
     `proposal_waiting` (a value proposed, not decided: also "what should I work on
     next"); `end` ("proposed", or "no_longer_shown":
     dropped by a later map); `longer_than_km`, `shorter_than_km` (as drawn; miles as
@@ -128,7 +128,7 @@ def find_sections(
         lacking=lacking,
         first_shown=first_shown,
         state=spelled,
-        in_pipeline=in_pipeline,
+        in_pipeline=in_line,
         proposal_waiting=proposal_waiting,
         end=end,
         longer_than_km=longer_than_km,
@@ -177,7 +177,7 @@ def find_sections(
 
 
 @tool(response_format="content_and_artifact")
-def find_pipelines(
+def find_lines(
     runtime: ToolRuntime[QuestionContext, Any],
     lacking: str | None = None,
     proposed_only: bool | None = None,

@@ -52,7 +52,7 @@ COUNTED = _say("worked_out", "", [{"key": "w1", "type": "worked_out", "id": "W1"
 
 
 # The W handles an attached pipeline's own reads take before the model's first call
-# (its read_feature and pipeline_sections, D1 and D2).
+# (its read_feature and line_sections, D1 and D2).
 PIPELINE_READ = 11
 
 
@@ -118,7 +118,7 @@ GOOD: dict[str, list] = {
                 ({"state": "Oklahoma"}, "select"),
                 (_owner("Example Pipe Line Co."), "select"),
                 ({"longer_than_km": 50}, "select"),
-                ({"in_pipeline": False}, "select"),
+                ({"in_line": False}, "select"),
                 ({"state": "Colorado"}, "add"),
                 ({"lacking": "owner"}, "narrow"),
                 ({"state": "Oklahoma"}, "drop"),
@@ -155,12 +155,19 @@ GOOD: dict[str, list] = {
         f"B56-{n:03d}": [*([[step] for step in steps]), _drawn(drawn)]
         for n, (steps, drawn) in enumerate(
             [
-                ([("show", {"data": "network", "show_as": ["bars"], "group_by": "owner"})], 1),
+                (
+                    [("show", {"set_handle": "network", "show_as": ["bars"], "group_by": "owner"})],
+                    1,
+                ),
                 (
                     [
                         (
                             "show",
-                            {"data": "network", "show_as": ["donut"], "group_by": "known:owner"},
+                            {
+                                "set_handle": "network",
+                                "show_as": ["donut"],
+                                "group_by": "known:owner",
+                            },
                         )
                     ],
                     1,
@@ -170,7 +177,7 @@ GOOD: dict[str, list] = {
                         (
                             "show",
                             {
-                                "data": "network",
+                                "set_handle": "network",
                                 "show_as": ["table"],
                                 "group_by": "state",
                                 "measure": "km",
@@ -184,7 +191,11 @@ GOOD: dict[str, list] = {
                         ("find_sections", {"lacking": "diameter"}),
                         (
                             "show",
-                            {"data": "D1", "show_as": ["table"], "columns": ["owner", "state"]},
+                            {
+                                "set_handle": "D1",
+                                "show_as": ["table"],
+                                "columns": ["owner", "state"],
+                            },
                         ),
                     ],
                     2,
@@ -193,27 +204,42 @@ GOOD: dict[str, list] = {
                     [
                         (
                             "show",
-                            {"data": "network", "show_as": ["area"], "group_by": "owner", "top": 2},
+                            {
+                                "set_handle": "network",
+                                "show_as": ["area"],
+                                "group_by": "owner",
+                                "top": 2,
+                            },
                         )
                     ],
                     1,
                 ),
                 (
                     [
-                        ("find_pipelines", {}),
+                        ("find_lines", {}),
                         (
                             "show",
-                            {"data": "D1", "show_as": ["table"], "columns": ["owner", "sections"]},
+                            {
+                                "set_handle": "D1",
+                                "show_as": ["table"],
+                                "columns": ["owner", "sections"],
+                            },
                         ),
                     ],
                     2,
                 ),
-                ([("show", {"data": "D1", "show_as": ["facts"]})], PIPELINE_READ + 1),
+                ([("show", {"set_handle": "D1", "show_as": ["facts"]})], PIPELINE_READ + 1),
                 (
                     [
                         # A donut of more states than it holds goes back: "that is bars".
-                        ("show", {"data": "network", "show_as": ["donut"], "group_by": "state"}),
-                        ("show", {"data": "network", "show_as": ["bars"], "group_by": "state"}),
+                        (
+                            "show",
+                            {"set_handle": "network", "show_as": ["donut"], "group_by": "state"},
+                        ),
+                        (
+                            "show",
+                            {"set_handle": "network", "show_as": ["bars"], "group_by": "state"},
+                        ),
                     ],
                     1,
                 ),
@@ -222,7 +248,7 @@ GOOD: dict[str, list] = {
                         (
                             "show",
                             {
-                                "data": "network",
+                                "set_handle": "network",
                                 "show_as": ["bars"],
                                 "group_by": "diameter",
                                 "measure": "mi",
@@ -231,16 +257,29 @@ GOOD: dict[str, list] = {
                     ],
                     1,
                 ),
-                ([("show", {"data": "network", "show_as": ["bars"], "group_by": "pipeline"})], 1),
                 (
-                    [("show", {"data": "D2", "show_as": ["table"], "columns": ["state"]})],
+                    [
+                        (
+                            "show",
+                            {"set_handle": "network", "show_as": ["bars"], "group_by": "pipeline"},
+                        )
+                    ],
+                    1,
+                ),
+                (
+                    [("show", {"set_handle": "D2", "show_as": ["table"], "columns": ["state"]})],
                     PIPELINE_READ + 1,
                 ),
                 (
                     [
                         (
                             "show",
-                            {"data": "network", "show_as": ["bars"], "group_by": "owner", "top": 2},
+                            {
+                                "set_handle": "network",
+                                "show_as": ["bars"],
+                                "group_by": "owner",
+                                "top": 2,
+                            },
                         )
                     ],
                     1,

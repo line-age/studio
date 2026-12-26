@@ -171,7 +171,7 @@ def test_adding_narrowing_and_taking_away_carry_the_new_rule_alone(world, words,
 
 def test_a_draft_that_fails_its_check_does_not_stop_a_selection_the_tool_found(world):
     wrong = {"statements": [{"kind": "answer", "text": "There are 999 of them.", "refs": []}]}
-    model = scripted([("find_sections", {"then": "select", "in_pipeline": False})], wrong)
+    model = scripted([("find_sections", {"then": "select", "in_line": False})], wrong)
 
     answer, _, _ = ask(world, model, "highlight the sections in no pipeline")
 
@@ -439,7 +439,7 @@ def settings_of(view):
 
 def test_told_to_filter_sends_each_rule_as_its_filter_and_selects_nothing(world):
     model = scripted(
-        [("find_sections", {"then": "filter", "state": "Oklahoma", "in_pipeline": False})],
+        [("find_sections", {"then": "filter", "state": "Oklahoma", "in_line": False})],
         WORKED_OUT,
     )
 
@@ -491,7 +491,7 @@ def test_told_to_filter_sends_each_rule_as_its_filter_and_selects_nothing(world)
             ],
         ),
         # No filter says these: sent as words only, for Studio to say so (R47).
-        ({"in_pipeline": True}, [("in a pipeline", None, None, None, None)]),
+        ({"in_line": True}, [("in a pipeline", None, None, None, None)]),
         ({"end": "no_longer_shown"}, [("no longer shown on a later map", None, None, None, None)]),
     ],
 )
@@ -920,7 +920,7 @@ def test_a_rule_on_an_attribute_comes_as_its_filter_row(world):
 
 def test_a_filter_of_the_panel_comes_with_its_row_too(world):
     model = scripted(
-        [("find_sections", {"then": "filter", "state": "Oklahoma", "in_pipeline": False})],
+        [("find_sections", {"then": "filter", "state": "Oklahoma", "in_line": False})],
         WORKED_OUT,
     )
 
@@ -1039,7 +1039,7 @@ def where(attribute, comparison, value=None, value_to=None):
             [("state", "Oklahoma", None, None, "state", "is", ["Oklahoma"], None)],
         ),
         (
-            {"in_pipeline": False},
+            {"in_line": False},
             [
                 (
                     "pipeline",
@@ -1151,7 +1151,7 @@ def where(attribute, comparison, value=None, value_to=None):
             ],
         ),
         (
-            {"in_pipeline": True},
+            {"in_line": True},
             [(None, None, None, None, None, None, [], "Studio has no filter that says this.")],
         ),
     ],
@@ -1276,15 +1276,15 @@ def test_the_model_is_told_to_say_then_and_that_a_question_has_none():
 @pytest.mark.parametrize(
     ("words", "rule", "then"),
     [
-        ("add the sections in no pipeline in Ohio", {"in_pipeline": False}, "add"),
+        ("add the sections in no pipeline in Ohio", {"in_line": False}, "add"),
         ("include those in Oklahoma", {"state": "Oklahoma"}, "add"),
         ("remove these from the selection", {"state": "Oklahoma"}, "drop"),
-        ("take away those in no pipeline", {"in_pipeline": False}, "drop"),
-        ("remove the Alder pipeline from my selection", {"in_pipeline": True}, "drop"),
-        ("add the Alder pipeline to the selection", {"in_pipeline": True}, "add"),
+        ("take away those in no pipeline", {"in_line": False}, "drop"),
+        ("remove the Alder pipeline from my selection", {"in_line": True}, "drop"),
+        ("add the Alder pipeline to the selection", {"in_line": True}, "add"),
         (
             "drop the sections of the Alder pipeline from the selection",
-            {"in_pipeline": True},
+            {"in_line": True},
             "drop",
         ),
     ],
@@ -1370,7 +1370,7 @@ def test_a_told_set_found_beside_a_question_set_in_one_step_is_still_made(world)
     model = scripted(
         [
             ("find_sections", {"then": "select", "state": "Oklahoma"}),
-            ("find_sections", {"in_pipeline": False}),
+            ("find_sections", {"in_line": False}),
         ],
         WORKED_OUT,
     )
