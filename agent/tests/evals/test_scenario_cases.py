@@ -13,6 +13,7 @@ from evals.cases import load
 from evals.judge import check, ungrounded
 from evals.world import load_world
 from src.answer.render import feature_name
+from src.tools import BY_NAME
 from tests.support import scripted
 
 WORLD = load_world("small")
@@ -52,7 +53,7 @@ COUNTED = _say("worked_out", "", [{"key": "w1", "type": "worked_out", "id": "W1"
 
 
 # The W handles an attached pipeline's own reads take before the model's first call
-# (its read_feature and pipeline_sections, D1 and D2).
+# (its read_feature and line_sections, D1 and D2).
 PIPELINE_READ = 11
 
 
@@ -65,12 +66,16 @@ def _owner(name: str) -> dict:
     return {"where": [{"attribute": "owner", "comparison": "is", "value": name}]}
 
 
+def _filter(name: str, value: str) -> tuple[str, dict]:
+    return "set_filters", {"settings": [{"filter": name, "value": value}]}
+
+
 # What a good model says for each case; none for a case code answers alone.
 GOOD: dict[str, list] = {
     "B48-001": [],
     "B48-002": [],
     "B48-003": [[("find_sections", {"near": "Moffat", "then": "select"})], {"statements": []}],
-    "B48-004": [[("find_sections", {"lacking": "owner", "then": "filter"})], {"statements": []}],
+    "B48-004": [[_filter("lacking", "owner")], {"statements": []}],
     "B49-001": [],
     "B49-002": [],
     "B49-003": [NO_OWNER],
@@ -104,24 +109,27 @@ GOOD: dict[str, list] = {
     "B53-001": [_say("clarify", "")],
     "B54-001": [SEARCH],
     **{
-        f"B55-{n:03d}": [[("find_sections", {**rule, "then": then})], {"statements": []}]
-        for n, (rule, then) in enumerate(
+        f"B55-{n:03d}": [[call], {"statements": []}]
+        for n, call in enumerate(
             [
-                (_owner("Sample Gas Co."), "filter"),
-                (_owner("Invented Natural Gas Corp."), "filter"),
-                ({"diameter": "20 in"}, "filter"),
-                ({"state": "Oklahoma"}, "filter"),
-                ({"lacking": "owner"}, "filter"),
-                ({"state": "Colorado"}, "filter"),
-                ({"first_shown": 1926}, "filter"),
-                ({"proposal_waiting": True}, "filter"),
-                ({"state": "Oklahoma"}, "select"),
-                (_owner("Example Pipe Line Co."), "select"),
-                ({"longer_than_km": 50}, "select"),
-                ({"in_pipeline": False}, "select"),
-                ({"state": "Colorado"}, "add"),
-                ({"lacking": "owner"}, "narrow"),
-                ({"state": "Oklahoma"}, "drop"),
+                _filter("company", "Sample Gas Co."),
+                _filter("company", "Invented Natural Gas Corp."),
+                _filter("size", "20 in"),
+                _filter("state", "Oklahoma"),
+                _filter("lacking", "owner"),
+                _filter("state", "Colorado"),
+                (
+                    "set_filters",
+                    {"settings": [{"filter": "first_shown", "low": 1926, "high": 1926}]},
+                ),
+                ("set_filters", {"settings": [{"filter": "proposal_waiting"}]}),
+                ("find_sections", {"state": "Oklahoma", "then": "select"}),
+                ("find_sections", {**_owner("Example Pipe Line Co."), "then": "select"}),
+                ("find_sections", {"longer_than_km": 50, "then": "select"}),
+                ("find_sections", {"in_line": False, "then": "select"}),
+                ("find_sections", {"state": "Colorado", "then": "add"}),
+                ("find_sections", {"lacking": "owner", "then": "narrow"}),
+                ("find_sections", {"state": "Oklahoma", "then": "drop"}),
             ],
             start=1,
         )
@@ -155,12 +163,19 @@ GOOD: dict[str, list] = {
         f"B56-{n:03d}": [*([[step] for step in steps]), _drawn(drawn)]
         for n, (steps, drawn) in enumerate(
             [
-                ([("show", {"data": "network", "show_as": ["bars"], "group_by": "owner"})], 1),
+                (
+                    [("show", {"set_handle": "network", "show_as": ["bars"], "group_by": "owner"})],
+                    1,
+                ),
                 (
                     [
                         (
                             "show",
-                            {"data": "network", "show_as": ["donut"], "group_by": "known:owner"},
+                            {
+                                "set_handle": "network",
+                                "show_as": ["donut"],
+                                "group_by": "known:owner",
+                            },
                         )
                     ],
                     1,
@@ -170,7 +185,7 @@ GOOD: dict[str, list] = {
                         (
                             "show",
                             {
-                                "data": "network",
+                                "set_handle": "network",
                                 "show_as": ["table"],
                                 "group_by": "state",
                                 "measure": "km",
@@ -184,7 +199,11 @@ GOOD: dict[str, list] = {
                         ("find_sections", {"lacking": "diameter"}),
                         (
                             "show",
-                            {"data": "D1", "show_as": ["table"], "columns": ["owner", "state"]},
+                            {
+                                "set_handle": "D1",
+                                "show_as": ["table"],
+                                "columns": ["owner", "state"],
+                            },
                         ),
                     ],
                     2,
@@ -193,27 +212,42 @@ GOOD: dict[str, list] = {
                     [
                         (
                             "show",
-                            {"data": "network", "show_as": ["area"], "group_by": "owner", "top": 2},
+                            {
+                                "set_handle": "network",
+                                "show_as": ["area"],
+                                "group_by": "owner",
+                                "top": 2,
+                            },
                         )
                     ],
                     1,
                 ),
                 (
                     [
-                        ("find_pipelines", {}),
+                        ("find_lines", {}),
                         (
                             "show",
-                            {"data": "D1", "show_as": ["table"], "columns": ["owner", "sections"]},
+                            {
+                                "set_handle": "D1",
+                                "show_as": ["table"],
+                                "columns": ["owner", "sections"],
+                            },
                         ),
                     ],
                     2,
                 ),
-                ([("show", {"data": "D1", "show_as": ["facts"]})], PIPELINE_READ + 1),
+                ([("show", {"set_handle": "D1", "show_as": ["facts"]})], PIPELINE_READ + 1),
                 (
                     [
                         # A donut of more states than it holds goes back: "that is bars".
-                        ("show", {"data": "network", "show_as": ["donut"], "group_by": "state"}),
-                        ("show", {"data": "network", "show_as": ["bars"], "group_by": "state"}),
+                        (
+                            "show",
+                            {"set_handle": "network", "show_as": ["donut"], "group_by": "state"},
+                        ),
+                        (
+                            "show",
+                            {"set_handle": "network", "show_as": ["bars"], "group_by": "state"},
+                        ),
                     ],
                     1,
                 ),
@@ -222,7 +256,7 @@ GOOD: dict[str, list] = {
                         (
                             "show",
                             {
-                                "data": "network",
+                                "set_handle": "network",
                                 "show_as": ["bars"],
                                 "group_by": "diameter",
                                 "measure": "mi",
@@ -231,16 +265,29 @@ GOOD: dict[str, list] = {
                     ],
                     1,
                 ),
-                ([("show", {"data": "network", "show_as": ["bars"], "group_by": "pipeline"})], 1),
                 (
-                    [("show", {"data": "D2", "show_as": ["table"], "columns": ["state"]})],
+                    [
+                        (
+                            "show",
+                            {"set_handle": "network", "show_as": ["bars"], "group_by": "pipeline"},
+                        )
+                    ],
+                    1,
+                ),
+                (
+                    [("show", {"set_handle": "D2", "show_as": ["table"], "columns": ["state"]})],
                     PIPELINE_READ + 1,
                 ),
                 (
                     [
                         (
                             "show",
-                            {"data": "network", "show_as": ["bars"], "group_by": "owner", "top": 2},
+                            {
+                                "set_handle": "network",
+                                "show_as": ["bars"],
+                                "group_by": "owner",
+                                "top": 2,
+                            },
                         )
                     ],
                     1,
@@ -249,6 +296,76 @@ GOOD: dict[str, list] = {
             start=1,
         )
     },
+    # The screen changed in words code does not read: one call, and it is the answer.
+    **{
+        f"B57-{n:03d}": [[call], {"statements": []}]
+        for n, call in enumerate(
+            [
+                ("set_style", {"action": "colour_by", "fact": "owner"}),
+                ("set_style", {"action": "colour_by", "fact": "diameter"}),
+                (
+                    "set_style",
+                    {"action": "hide", "line_name": "Example trunk line"},
+                ),
+                ("set_table", {"group_by": "state"}),
+                ("move_map", {"action": "zoom", "to": "place", "place": "Colorado"}),
+                ("move_map", {"action": "open", "what": "filters"}),
+            ],
+            start=1,
+        )
+    },
+    "B57-007": [
+        [("waiting_claims", {})],
+        _say("answer", "Sample Gas Co. is proposed as an owner, not decided yet."),
+    ],
+    "B57-008": [
+        [("show", {"set_handle": "network", "show_as": ["bars"], "group_by": "state"})],
+        COUNTED,
+    ],
+    "B57-009": [
+        [
+            _filter("state", "Oklahoma"),
+            ("set_style", {"action": "colour_by", "fact": "owner"}),
+            ("move_map", {"action": "zoom", "to": "place", "place": "Colorado"}),
+        ],
+        {"statements": []},
+    ],
+    "B57-010": [
+        [("find_lines", {"owner": "example pipe line co."})],
+        _say("worked_out", "", [{"key": "w1", "type": "worked_out", "id": "W1"}]),
+    ],
+}
+
+
+def _own(text: str, **more) -> dict:
+    return {"statements": [{"kind": "answer", "text": text, "refs": [], **more}]}
+
+
+ASKED_WHICH = {"statements": [{"kind": "clarify", "text": "", "topic": "sections_or_lines"}]}
+OWNED = "Example Pipe Line Co. owns it."
+S02, S07 = (feature_name(WORLD["features"][CODES[c]]) for c in ("s02", "s07"))
+COMPARED = (
+    f"- Same: both are owned by Example Pipe Line Co.\n"
+    f"- Different: diameter, 20 in for {S02} and 16 in for {S07}"
+)
+FILTERED_TOO = [
+    ("set_filters", {"settings": [{"filter": "state", "value": "Oklahoma"}], "also_asked": True}),
+    ("find_sections", {"lacking": "owner"}),
+]
+WENT_TOO = (
+    "move_map",
+    {"action": "zoom", "to": "place", "place": "Colorado", "also_asked": True},
+)
+GOOD |= {
+    "B58-001": [FILTERED_TOO, _own("11 sections have no known owner.")],
+    "B58-002": [[WENT_TOO], _own(OWNED)],
+    "B58-003": [ASKED_WHICH],
+    "B58-004": [[("find_lines", {"lacking": "owner"})], COUNTED],
+    "B58-005": [_own("It is 20 in and owned by Example Pipe Line Co.", card=True)],
+    "B58-006": [_own(OWNED)],
+    "B58-007": [_own("What is recorded:\n- Owner: Example Pipe Line Co.\n- Diameter: 20 in")],
+    "B58-008": [_own("Yes, it is part of Example trunk line.")],
+    "B58-009": [_own(COMPARED)],
 }
 
 
@@ -263,6 +380,17 @@ def feedback(case_id: str, outputs: dict) -> dict:
 def test_every_new_case_has_a_good_answer_here():
     new = {c.id for c in CASES.values() if c.behaviour >= "B48"}
     assert new == set(GOOD)
+
+
+def test_a_case_names_only_tools_the_agent_has():
+    for case in CASES.values():
+        named = {
+            tool
+            for part in (case.must, case.must_not)
+            for key in ("tools", "model_tools")
+            for tool in part.get(key, [])
+        }
+        assert named <= {*BY_NAME, "*"}, case.id
 
 
 @pytest.mark.parametrize("case_id", sorted(GOOD))
@@ -305,6 +433,62 @@ BAD_DRAFTS = {
         [[("find_sections", {"state": "Oklahoma", "then": "select"})], COUNTED],
         "forbidden",
     ),
+    # Another company than the one named.
+    "B55-002": ([[_filter("company", "Sample Gas Co.")], {"statements": []}], "required"),
+    # A filter Studio has, and store is read for it.
+    "B55-004": (
+        [[("find_sections", {"state": "Oklahoma", "then": "filter"})], {"statements": []}],
+        "tools_ok",
+    ),
+    # Three changes told, one made.
+    "B57-009": ([[_filter("state", "Oklahoma")], {"statements": []}], "required"),
+    # Asked which lines one company owns, and told how many there are.
+    "B57-010": (
+        [
+            [("find_lines", {})],
+            _say("worked_out", "", [{"key": "w1", "type": "worked_out", "id": "W1"}]),
+        ],
+        "required",
+    ),
+    # Told to group the screen's table, and it draws a table in the answer.
+    "B57-004": (
+        [
+            [("show", {"set_handle": "network", "show_as": ["table"], "group_by": "state"})],
+            COUNTED,
+        ],
+        "required",
+    ),
+    # Told to go there, and it looks for sections first.
+    "B57-005": (
+        [
+            [("find_sections", {"state": "Colorado"})],
+            [("move_map", {"action": "zoom", "to": "place", "place": "Colorado"})],
+            {"statements": []},
+        ],
+        "tools_ok",
+    ),
+    # The change made, and the question beside it left.
+    "B58-001": (
+        [[("set_filters", {"settings": [{"filter": "state", "value": "Oklahoma"}]})]],
+        "required",
+    ),
+    # Sections taken for granted.
+    "B58-003": ([[("find_sections", {"lacking": "owner"})], COUNTED], "required"),
+    # Asked which, when the person said which.
+    "B58-004": ([ASKED_WHICH], "forbidden"),
+    # Every fact written out under its card.
+    "B58-005": (
+        [_own("It is known:\n- Owner: Example Pipe Line Co.\n- Diameter: 20 in", card=True)],
+        "style",
+    ),
+    # A card for one fact.
+    "B58-006": ([_own(OWNED, card=True)], "required"),
+    # Two facts in one sentence.
+    "B58-007": ([_own("Example Pipe Line Co. owns it and it is 20 in.")], "style"),
+    # The answer after its reason.
+    "B58-008": ([_own("It is part of Example trunk line.")], "style"),
+    # A question taken for a command.
+    "B57-008": ([[("set_table", {"group_by": "state"})], {"statements": []}], "forbidden"),
 }
 
 
@@ -364,12 +548,12 @@ def test_a_set_only_offered_when_told_to_select_fails_the_case():
     assert result["no_ungrounded"]["score"] and not result["required"]["score"]
 
 
-def test_an_empty_or_a_whole_network_filter_fails_the_case():
-    outputs = answered("B48-004")
+def test_an_empty_or_a_whole_network_set_fails_the_case():
+    outputs = answered("B48-003")
     view = _view_of(outputs)
     for ids in ([], [row["id"] for row in WORLD["sections"]]):
-        line = f"Found {len(ids)} sections with no known owner, for Studio to set its filters to."
-        result = feedback("B48-004", _with(outputs, text=line, view={**view, "section_ids": ids}))
+        line = f"Found {len(ids)} sections within 5 km of Moffat, Colorado as drawn, for Studio to select."
+        result = feedback("B48-003", _with(outputs, text=line, view={**view, "section_ids": ids}))
         assert not result["case_passed"]["score"] and not result["required"]["score"]
 
 

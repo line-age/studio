@@ -299,13 +299,13 @@ export function useAgent() {
 
   // A run stopped mid-graph leaves the thread waiting on its next step, which
   // the stream reads as still running, even after a reload. Ending the graph
-  // as its last node (no search left to follow) makes it idle again.
+  // as a node nothing follows (no search left either) makes it idle again.
   const stop = async () => {
     await stream.stop({ cancel: true })
     await client.threads
       .updateState(threadId, {
         values: { cite_job: null },
-        asNode: "note_flags",
+        asNode: "generate_reply",
       })
       .catch(() => undefined)
   }

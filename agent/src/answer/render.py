@@ -36,6 +36,7 @@ FIXED_LINES = {
         "I cannot answer that here. I only say what the data, its sources or Studio's help hold."
     ),
     "unknown": "No source says.",
+    "not_all_made": "I could not do the rest of what you asked. Ask for it on its own.",
     "check_failed": (
         "I could not give an answer I can back with the data. Try asking about one thing at a time."
     ),
@@ -160,8 +161,8 @@ FIXED_LINES = {
     # What the Agent cannot do yet, one line per topic (B31). A line leaves when its
     # behaviour is built; the wording waits for the owner's review of B31's cases.
     "not_implemented_network": (
-        "I cannot find sections by an owner's name yet. Attach the sections you mean, or "
-        "use the list's Company filter."
+        "I cannot answer that across the whole network yet. Attach the sections you mean "
+        "and ask about those."
     ),
     "not_implemented_tracer": (
         "I can say who traced one section at a time, not several at once yet. Ask about "
@@ -594,6 +595,8 @@ class Read:
         # The person's earlier questions in this chat, oldest first, in their words: the
         # only thing a list of them, or one asked again, may come from (R16).
         self.earlier: list[str] = []
+        # What a line is called in the network on the screen.
+        self.line: str = "line"
 
     @property
     def network(self) -> str | None:
@@ -799,6 +802,10 @@ def asked_again(value: str | None, earlier: list[str]) -> str:
     return f"Asked again, and read now: {_quoted(earlier[which_earlier(value, earlier)])}"
 
 
+def sections_or_lines(line: str) -> str:
+    return f"Do you mean sections, or whole {line}s?"
+
+
 def render_statement(draft: DraftStatement, read: Read, name_things: bool = False) -> Statement:
     """Fill a draft statement's slots. Raises Unfillable; never invents."""
     if draft.kind == "not_implemented":
@@ -814,6 +821,8 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
         return Statement(kind="refusal", text=FIXED_LINES[line])
     if draft.kind in FIXED_KINDS:
         return Statement(kind=draft.kind, text=FIXED_LINES[draft.kind])
+    if draft.kind == "clarify" and draft.topic == "sections_or_lines":
+        return Statement(kind="clarify", text=sections_or_lines(read.line))
     if draft.kind == "clarify":
         return Statement(kind="clarify", text=FIXED_LINES["what_is_meant"])
 

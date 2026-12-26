@@ -7,6 +7,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from src.agent.question import question_of
 from src.answer.render import ASKED_LIST, earlier_handle
 from src.answer.schemas import Question
+from src.clients.network_words import line_sentence
 from src.clients.value_rules import facts_line
 from src.config import HISTORY_ANSWER_CHARS, HISTORY_QUESTION_CHARS, HISTORY_TURNS
 from src.json_types import Json
@@ -41,13 +42,13 @@ def asked(question: Question, steering: Json | None, carried: bool) -> str:
         )
     else:
         lines.append("Nothing is attached.")
-    lines += ["", facts_line(question.network)]
+    lines += ["", line_sentence(question.network), facts_line(question.network)]
     return "\n".join(lines)
 
 
-def history(messages: list[Any], current: HumanMessage) -> str:
-    """The last few turns as words, so the model knows what "it" or "try again" means.
-    Never a source: a value still enters only through a slot filled from this run."""
+def recent(messages: list[Any], current: HumanMessage, *, typed_only: bool = False) -> list[str]:
+    """The last few turns as words, oldest first; `typed_only`: only what the person
+    typed, no answers and no presses: a button's words can hold a name read from store."""
     lines: list[str] = []
     for m in messages:
         if m.id == current.id:
@@ -57,11 +58,21 @@ def history(messages: list[Any], current: HumanMessage) -> str:
                 question = question_of(m)
             except ValueError:
                 continue
+            if question.action and typed_only:
+                continue
             attached = f" (attached: {len(question.about)})" if question.about else ""
             lines.append(f"Person{attached}: {question.words[:HISTORY_QUESTION_CHARS]}")
-        elif isinstance(m, AIMessage) and isinstance(m.content, str) and m.content:
+        elif (
+            not typed_only and isinstance(m, AIMessage) and isinstance(m.content, str) and m.content
+        ):
             lines.append(f"You: {m.content[:HISTORY_ANSWER_CHARS]}")
-    lines = lines[-2 * HISTORY_TURNS :]
+    return lines[-(1 if typed_only else 2) * HISTORY_TURNS :]
+
+
+def history(messages: list[Any], current: HumanMessage) -> str:
+    """The last few turns, so the model knows what "it" or "try again" means. Never a
+    source: a value still enters only through a slot filled from this run."""
+    lines = recent(messages, current)
     if not lines:
         return ""
     return (

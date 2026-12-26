@@ -12,8 +12,8 @@ the person's words, a quote, a value read from store or a name: only codes and i
     search_ended     a search that ended without a finding (code: lost, failed, ...)
     cite_attempt     a claim cite tried and dropped (code: its stage; the page's site)
 
-`note_flags`, the graph's last node, gathers them and writes each to the local log
-and, when the run is traced, onto it as tags. `flags_report` counts the log.
+The node a turn ends with gathers them (record_flags.py) and writes each to the local log and,
+when the run is traced, onto it as tags. `flags_report` counts the log.
 """
 
 import json

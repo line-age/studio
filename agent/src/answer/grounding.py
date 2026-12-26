@@ -20,6 +20,7 @@ from src.answer.render import (
     as_it,
     holder,
     render_statement,
+    sections_or_lines,
     writes_itself,
 )
 from src.answer.schemas import Answer, Draft, Statement
@@ -277,7 +278,8 @@ def answer_problems(answer: Answer, read: Read) -> list[str]:
         if kind in ASKED:
             continue  # code wrote it from the thread, with no refs
         if kind in FIXED:
-            if statement.text not in FIXED_LINES.values() or refs:
+            fixed = (*FIXED_LINES.values(), sections_or_lines(read.line))
+            if statement.text not in fixed or refs:
                 problems.append(f"statement {n}: a fixed line was changed")
             continue
         if kind == "finding":

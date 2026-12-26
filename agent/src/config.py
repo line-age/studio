@@ -42,6 +42,10 @@ HISTORY_TURNS = 4
 HISTORY_ANSWER_CHARS = 500
 HISTORY_QUESTION_CHARS = 300
 
+CLASSIFY_SECONDS = 1.5
+CLASSIFY_SURE = 0.9
+CLASSIFY_MODEL = "gpt-6-luna"
+
 # How long one pass of `follow_cite_search` waits for news before the graph shows what it has.
 CITE_POLL_SECONDS = 2.0
 # Step lines kept from a search: the latest ones, as a person follows them.
@@ -66,6 +70,8 @@ class Settings:
     # AGENT_FLAGS_LOG=off: none are kept. On a real stack the file names sections, so it
     # is kept like the threads: ignored by git, never shared.
     flags_log: Path | None = None
+    openai_key: str = field(default="", repr=False)
+    classify_model: str = CLASSIFY_MODEL
 
 
 TRACING_VARIABLES = (
@@ -129,6 +135,8 @@ def load() -> Settings:
         store_token=os.environ.get("STORE_TOKEN", ""),
         cite_store_token=os.environ.get("STORE_CITE_TOKEN", ""),
         flags_log=_flags_log(os.environ.get("AGENT_FLAGS_LOG", "")),
+        openai_key=os.environ.get("AGENT_OPENAI_API_KEY", "").strip(),
+        classify_model=os.environ.get("CLASSIFY_MODEL", "").strip() or CLASSIFY_MODEL,
     )
 
 

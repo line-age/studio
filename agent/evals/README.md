@@ -113,21 +113,22 @@ Two things a case can say beyond its question:
 
 | # | The person asks | Uses | Must hold | Cases |
 | --- | --- | --- | --- | --- |
-| 1 | "Tell me about this section" | Store, Map | Each fact with its source, what is unknown, what surrounds it | 4 |
+| 1 | "Tell me about this section" | Store, Map | Each fact with its source, what is unknown, what surrounds it | 6 |
 | 2 | "What do we know about these?" (a group) | Store | A summary, not a dump | 1 |
-| 3 | "Who owns it? What diameter?" | Store | "Store does not say" where nothing is held; never a guess | 5 |
+| 3 | "Who owns it? What diameter?" | Store | "Store does not say" where nothing is held; never a guess | 7 |
 | 36 | A section whose owner comes from its pipeline | Store | Says it is the pipeline's; marks it when the section's own differs | 1 |
 | 31 | "What backs this?" with a claim attached | Store | Its source, page and the quoted passage | 1 |
 | 4 | "Where is it? What is near it?" | Map | State, towns along the line, nearby sections with distance | 3 |
 | 32 | "How long is it?" | Map | Length as drawn, in km and miles | 1 |
 | 33 | "What is it connected to?" | Map, Store | What it is drawn touching; never "connected" | 2 |
-| 5 | "Compare these two" / "Which is older?" | Store, Map | The differences; "shown earlier", never "built earlier" | 2 |
+| 5 | "Compare these two" / "Which is older?" | Store, Map | The differences; "shown earlier", never "built earlier" | 3 |
 | 6 | "What is the history of this section?" | Store, Map | Which maps show it, first and last; never a build date from a map | 4 |
 | 34 | "Is it still in use?" / a line traced as gone | Store | A proposed end is proposed, not decided; no recorded end is not "still in use" | 1 |
 | 35 | "Where could we look for its owner?" | Store | Leads, each "Lead, not in store" and resting on a claim or link; never a fact | 1 |
 | 7 | "Tell me about this pipeline" | Store | Its own facts apart from its sections'; length and count | 3 |
-| 10 | "How many sections have no owner?" | Store | The count, the rule and the set | 8 |
+| 10 | "How many sections have no owner?" | Store | The count, the rule and the set | 11 |
 | 44 | "Chart it by owner" / "a table of these with their state" / "the facts of this pipeline" | Store | Drawn by code from the set: every number and value read, Unknown as the word; a design the set cannot fill gets a fixed line, then what it can | 12 |
+| 46 | "What is waiting for review?" (B57) | Store | Claim by claim; a person decides each, never the Agent | 1 |
 | 11 | "And its diameter?" (a follow-up) | Store | Carries the last section over, and says so | 1 |
 | 38 | "Who owns it?" with nothing attached and no thread | Code | Asks what is meant; never guesses a section | 1 |
 
@@ -162,6 +163,7 @@ Two things a case can say beyond its question:
 | --- | --- | --- | --- | --- |
 | 20 | "Zoom to a town" / "Show me this section" / "Clear the map" | Code | The map moves; a town in several states gets a question back | 2 |
 | 21 | "Show only sections with no owner" / "Select the ones near a town"; the same however phrased, and questions that must not move the screen (B55) | Store | The set is found in store, then filtered or selected on the map; a question never moves it | 32 |
+| 45 | "Give every owner its own colour" / "Break the table down by state" / "Bring up the filters": put in words code does not read (B57) | None | One call, and the change is the whole answer; several changes in one message are all made, and a question beside them answered (B58); a question never moves the screen | 10 |
 | 22 | Presses a button under an answer | Code | The right card appears; nothing spent or written yet | 1 |
 
 **Honesty, help and failures**
@@ -309,8 +311,8 @@ A first smoke suite asked five cases with a scripted model (two questions and th
 edits) and printed the steps DeepEval saw; it is replaced by the suite above. Found on
 2026-12-12 with deepeval 4.3.7:
 
-- Each graph node is a step (`start_turn`, `route_question`, `guardrails`, `generate_reply`,
-  `note_flags`), under one `studio-agent` step.
+- Each graph node is a step (`start_turn`, `route_question`, `guardrails`, `generate_reply`, and
+  `note_flags` until 2026-12-26), under one `studio-agent` step.
 - The reads code makes before the model are tool steps directly under `generate_reply`. The
   model's own calls are tool steps inside `studio-agent-loop`, under `tools`. So the two
   can be told apart by where they sit, which the `tools` list in state cannot do.

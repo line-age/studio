@@ -1,10 +1,11 @@
 """Reading one feature from store."""
 
 import json
-from typing import Any
+from typing import Annotated, Any
 
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
+from pydantic import Field
 
 from src.answer.render import feature_name
 from src.clients.store_client import StoreError
@@ -15,12 +16,22 @@ from src.tools.views import feature_view, not_found, with_merged
 
 
 @tool(response_format="content_and_artifact")
-def read_feature(feature_id: str, runtime: ToolRuntime[QuestionContext, Any]) -> tuple[str, Json]:
-    """Read everything store holds about one feature (a section or a pipeline) by its id:
-    every claim with its status and citations, and every link. Claims of a trace merged
-    into a section are listed under held_through_a_merged_trace and count as the
-    section's own. A section's pipeline is the `to` end of a confirmed part_of link;
-    read it by its id to see the pipeline's own claims."""
+def read_feature(
+    feature_id: Annotated[
+        str,
+        Field(
+            description='The id of the section or line, as a tool or the message gave it, e.g. "s01".'
+        ),
+    ],
+    runtime: ToolRuntime[QuestionContext, Any],
+) -> tuple[str, Json]:
+    """Everything recorded for one section or line: each claim with its status, dates and
+    sources, and each link. Claims of a trace merged into a section come under
+    held_through_a_merged_trace and are the section's own. A section's line is the `to` end
+    of its confirmed part_of link.
+    Use when: you need the facts of a section or line that is not attached.
+    Not for: what is attached, already read for you; where a section lies or what is near
+    it (read_context, find_nearby); a line's sections (line_sections)."""
     question = runtime.context
     if feature_id in question.features_read:
         note = f"You already read {feature_id} for this question. Use that result."

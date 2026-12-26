@@ -269,6 +269,18 @@ def test_a_real_run_traces_nothing_unless_its_file_says_so(tmp_path, monkeypatch
     assert "LANGSMITH_API_KEY" not in env
 
 
+@pytest.mark.parametrize(
+    ("line", "key"), [("", None), ("AGENT_OPENAI_API_KEY=of_the_file\n", "of_the_file")]
+)
+def test_a_real_run_asks_openai_only_with_the_key_of_its_own_file(tmp_path, monkeypatch, line, key):
+    import serve
+
+    (tmp_path / ".env.real").write_text("AGENT_TRACING=false\n" + line)
+    monkeypatch.setattr(serve, "ROOT", tmp_path)
+    monkeypatch.setenv("AGENT_OPENAI_API_KEY", "left_in_a_shell")
+    assert serve.real_environment().get("AGENT_OPENAI_API_KEY") == key
+
+
 def test_a_real_run_traces_when_its_file_switches_it_on(tmp_path, monkeypatch):
     import serve
 
@@ -738,7 +750,7 @@ def test_the_same_widget_drawn_again_ends_the_turn_with_the_answer(world):
     from src.middleware.limits import NO_TOOLS
 
     s01 = world["codes"]["s01"]
-    draw = [("show", {"data": "network", "show_as": ["bars"], "group_by": "owner"})]
+    draw = [("show", {"set_handle": "network", "show_as": ["bars"], "group_by": "owner"})]
     model = _asks(world, lambda n: draw)
 
     ask(world, model, "Who owns it?", [s01])

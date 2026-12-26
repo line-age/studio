@@ -5,15 +5,24 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from langchain.tools import ToolRuntime
 from langchain_core.messages import ToolCall, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
+from pydantic import Field
 
 from src.clients.store_client import Listing
 from src.tools.handles import Handles
+
+AlsoAsked = Annotated[
+    bool,
+    Field(
+        description="true when the same message also asks a question: the change is made and you "
+        "answer the question next."
+    ),
+]
 
 
 @dataclass
@@ -71,6 +80,7 @@ class QuestionContext:
     # The question's steps (`src.agent.reply.Steps`), so the loop can say which tool runs
     # while it runs. Typed Any for the same reason as `store`.
     steps: Any = None
+    asked: Any = None
     # The network's section list as store gave it, by (network, summary): read once per
     # question, however many finds and counts the model makes (plan 2026-12-14-002, 4a).
     listings: dict[tuple[str | None, bool], Listing] = field(default_factory=dict)

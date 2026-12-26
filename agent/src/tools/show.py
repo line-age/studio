@@ -3,13 +3,15 @@
 fills every value from the set (`worked_out/widget_design.py`)."""
 
 import json
-from typing import Any
+from typing import Annotated, Any, Literal
 
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
+from pydantic import Field
 
 from src.answer.render import feature_name
 from src.answer.schemas import WorkedOut
+from src.clients.network_words import studio_key
 from src.config import REPEAT
 from src.json_types import Json
 from src.tools.network import NO_SUMMARY
@@ -23,44 +25,74 @@ PIPELINE_FACTS: list[str] = list(facts.FROM_PIPELINE)
 NETWORK = "network"
 
 
-@tool(response_format="content_and_artifact")
+@tool(
+    response_format="content_and_artifact",
+    extras={
+        "input_examples": [
+            {"set_handle": "network", "show_as": ["bars"], "group_by": "owner", "measure": "km"},
+            {"set_handle": "D1", "show_as": ["table"], "columns": ["owner", "state"]},
+        ]
+    },
+)
 def show(
     runtime: ToolRuntime[QuestionContext, Any],
-    data: str,
-    show_as: list[str],
-    group_by: str | None = None,
-    measure: Measure = "sections",
-    columns: list[str] | None = None,
-    title: str | None = None,
-    top: int | None = None,
-    sort: str = "size",
+    set_handle: Annotated[
+        str,
+        Field(
+            description='The set to draw: the D handle a tool gave as `data`, e.g. "D1", or "network" for every section.'
+        ),
+    ],
+    show_as: Annotated[
+        list[design.As],
+        Field(
+            description="One or two; the second draws the same set again. bars, donut and area need `group_by`; a donut has 2 to 4 parts; facts and timeline are for one thing; a timeline is who changed the fact in `group_by`."
+        ),
+    ],
+    group_by: Annotated[
+        str | None,
+        Field(
+            description='A fact the message lists for this network, edition, state or line; or "known:" and a fact for how far it is known, e.g. "known:owner". A table with it has a row per group.'
+        ),
+    ] = None,
+    measure: Annotated[Measure, Field(description="What is added up in each group.")] = "sections",
+    columns: Annotated[
+        list[str] | None,
+        Field(
+            description='For a table without `group_by`: up to 3, in your order: a fact, edition, length, state, line; for lines also sections. E.g. ["owner", "state"].'
+        ),
+    ] = None,
+    title: Annotated[
+        str | None,
+        Field(
+            description='A short title in your words, e.g. "Who owns what". Checked like your answer.'
+        ),
+    ] = None,
+    top: Annotated[
+        int | None,
+        Field(
+            description="How many of the largest groups to keep, the rest as Others; for a table, how many rows (8 when left out)."
+        ),
+    ] = None,
+    sort: Annotated[
+        Literal["size", "name"], Field(description="The order of the groups.")
+    ] = "size",
 ) -> tuple[str, Json]:
-    """Draw a widget for the person from a set this question found or read: code fills
-    every number and value, you choose what to show. `data`: a D handle a tool gave
-    ("D1"), or "network" for every section. `show_as`: one or two of bars, donut,
-    area, table, facts, timeline; the second draws the same set again. `group_by`:
-    a fact the message lists for this network, edition, state,
-    pipeline, or "known:" and a fact for how far it is known; bars, donut and area need
-    it, a table with it has a row per group. `measure`: sections, km or mi. `columns`:
-    a table's facts, in your order, at most 3 (edition, length, state, pipeline too;
-    for pipelines, sections). `title`: your words, checked like your answer. `top`: the
-    largest groups kept, the rest as Others; a table's rows (default 8). `sort`: size
-    or name. A donut has 2 to 4 parts; facts and timeline are for one thing; a
-    timeline is who changed `group_by` of one section read. Put the handle it gives in
-    your refs ({"type": "worked_out", "id": "W1"}) and say what stands out."""
+    """Draw a chart, a table, facts or a timeline of a set, under your answer. You choose what
+    to show; code fills every number and value. It comes back with a handle (W1) and what the
+    drawing says.
+    Use when: the person asks to chart, draw, list in a table or break down, or how something
+    is spread.
+    Not for: colouring the map (set_style); what the screen's own table lists (set_table)."""
     question = runtime.context
-    shown = [s.strip().lower() for s in show_as]
-    if any(s not in design.AS for s in shown):
-        return "show_as is one or two of: " + ", ".join(design.AS[:-1]) + ".", {}
-    if sort not in ("size", "name"):
-        return "sort is size or name.", {}
-    kept = None if data.strip().lower() == NETWORK else question.data.get(data.strip().upper())
-    if kept is None and data.strip().lower() != NETWORK:
+    key = studio_key(group_by.strip().lower()) if group_by else None
+    listed = [studio_key(c.strip().lower()) for c in columns or []]
+    wanted = set_handle.strip().upper()
+    kept = None if wanted == NETWORK.upper() else question.data.get(wanted)
+    if kept is None and wanted != NETWORK.upper():
         known = ", ".join(question.data) or "none yet"
-        return f"{data} is not a set this question read; the sets are: {known}.", {}
-    needs_lines = "facts" in shown or bool(
-        {(group_by or "").strip().lower().removeprefix(design.KNOWN), *(columns or [])}
-        & {*facts.FROM_PIPELINE, design.PIPELINE}
+        return f"{set_handle} is not a set this question read; the sets are: {known}.", {}
+    needs_lines = "facts" in show_as or bool(
+        {(key or "").removeprefix(design.KNOWN), *listed} & {*facts.FROM_PIPELINE, design.PIPELINE}
     )
     kept, rows, attributes, features = _rows(question, kept, needs_lines)
     if isinstance(rows, str):
@@ -70,13 +102,13 @@ def show(
         kept.kind,
         kept.about,
         design.Design(
-            show=shown,  # pyright: ignore[reportArgumentType] - checked against AS above
-            group_by=group_by.strip().lower() if group_by else None,
+            show=show_as,
+            group_by=key,
             measure=measure,
-            columns=[c.strip().lower() for c in columns or []],
+            columns=listed,
             title=title.strip() if title and title.strip() else None,
             top=top,
-            sort="name" if sort == "name" else "size",
+            sort=sort,
         ),
         attributes,
         features,

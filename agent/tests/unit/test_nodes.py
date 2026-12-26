@@ -104,7 +104,7 @@ def test_a_pipeline_attached_reads_its_sections_and_says_so(world):
     l01 = world["codes"]["l01"]
     question = {"words": "What is this pipeline?", "about": [{"kind": "pipeline", "id": l01}]}
     out, _ = ask_raw(world, scripted(unknown_owner(l01)), question)
-    assert "pipeline_sections" in out["tools"]
+    assert "line_sections" in out["tools"]
     assert any(s["text"].startswith("Read its ") for s in out["steps"])
 
 

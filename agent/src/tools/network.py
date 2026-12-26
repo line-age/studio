@@ -1,37 +1,45 @@
 """Looking across the whole network: sections or pipelines that match a rule."""
 
 import json
-from typing import Any
+from typing import Annotated, Any, Literal
 
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
 from src.json_types import Json
-from src.tools.question import DataSet, QuestionContext
+from src.tools.question import AlsoAsked, DataSet, QuestionContext
 from src.worked_out import context, counts, network
 
 
 class WhereArg(BaseModel):
-    """One rule on a fact of a section."""
+    """One rule on a fact of a section, as its row shows it now."""
 
     attribute: str = Field(
         description="The fact: one the message lists for this network, or status."
     )
-    comparison: str = Field(
-        description=(
-            "is, is_not, contains (words); at_least, at_most, between (a quantity); "
-            "unknown, known, proposal_waiting, disagree (any fact, no value)."
-        )
+    comparison: Literal[
+        "is",
+        "is_not",
+        "contains",
+        "at_least",
+        "at_most",
+        "between",
+        "unknown",
+        "known",
+        "proposal_waiting",
+        "disagree",
+    ] = Field(
+        description="Words: is, is_not, contains (part of a name). Status: is, is_not. A "
+        "quantity: is, at_least, at_most, between. Any fact, with no value: unknown, known, "
+        "proposal_waiting, disagree."
     )
     value: str | None = Field(
-        default=None, description='What it is compared with, a quantity with its unit: "20 in".'
+        default=None,
+        description='What it is compared with, a quantity with its unit: "20 in", "66 kV".',
     )
-    value_to: str | None = Field(default=None, description="between: the upper end.")
+    value_to: str | None = Field(default=None, description="For between: the upper end.")
 
-
-# What the person may tell the screen to do with a found set (plan 2026-12-14-002, U2).
-THEN = ("filter", "select", "add", "narrow", "drop")
 
 NO_SUMMARY = (
     "This store does not list the sections' values, so sections cannot be found by "
@@ -39,63 +47,98 @@ NO_SUMMARY = (
 )
 
 
-@tool(response_format="content_and_artifact")
+@tool(
+    response_format="content_and_artifact",
+    extras={
+        "input_examples": [
+            {"where": [{"attribute": "owner", "comparison": "is", "value": "Sample Gas Co."}]},
+            {"state": "Ohio", "in_line": False, "then": "filter"},
+            {"near": "Moffat, Colorado", "within_km": 10},
+        ]
+    },
+)
 def find_sections(
     runtime: ToolRuntime[QuestionContext, Any],
-    lacking: str | None = None,
-    first_shown: int | None = None,
-    state: str | None = None,
-    in_pipeline: bool | None = None,
-    proposal_waiting: bool | None = None,
-    end: str | None = None,
-    longer_than_km: float | None = None,
-    shorter_than_km: float | None = None,
-    first_shown_from: int | None = None,
-    first_shown_to: int | None = None,
-    near: str | None = None,
-    within_km: float | None = None,
-    where: list[WhereArg] | None = None,
-    then: str | None = None,
+    lacking: Annotated[
+        str | None,
+        Field(
+            description='Sections with no source for this fact: one the message lists for this network, e.g. "owner".'
+        ),
+    ] = None,
+    first_shown: Annotated[
+        int | None, Field(description="The year of the map that first shows them, e.g. 1938.")
+    ] = None,
+    state: Annotated[
+        str | None, Field(description='A US state\'s full name, e.g. "Oklahoma".')
+    ] = None,
+    in_line: Annotated[
+        bool | None, Field(description="true: sections in a line. false: sections in none.")
+    ] = None,
+    proposal_waiting: Annotated[
+        bool | None,
+        Field(
+            description='true: sections with a value proposed and not decided; also for "what should I work on next".'
+        ),
+    ] = None,
+    end: Annotated[
+        Literal["proposed", "no_longer_shown"] | None,
+        Field(
+            description="proposed: an end proposed, not decided. no_longer_shown: dropped by a later map."
+        ),
+    ] = None,
+    longer_than_km: Annotated[
+        float | None, Field(description="Length as drawn, in km; turn miles into km.")
+    ] = None,
+    shorter_than_km: Annotated[
+        float | None, Field(description="Length as drawn, in km; turn miles into km.")
+    ] = None,
+    first_shown_from: Annotated[
+        int | None,
+        Field(
+            description="With or without first_shown_to: the first year of a span, itself counted."
+        ),
+    ] = None,
+    first_shown_to: Annotated[
+        int | None, Field(description="The last year of the span, itself counted.")
+    ] = None,
+    near: Annotated[
+        str | None, Field(description='A US town with its state, e.g. "Moffat, Colorado".')
+    ] = None,
+    within_km: Annotated[
+        float | None,
+        Field(
+            description="With `near`: how far from the town, in km (5 when left out); turn miles into km."
+        ),
+    ] = None,
+    where: Annotated[
+        list[WhereArg] | None, Field(description="Rules on a fact's value, all of which must hold.")
+    ] = None,
+    then: Annotated[
+        Literal["filter", "select", "add", "narrow", "drop"] | None,
+        Field(
+            description='Only when the person tells the screen to change. filter: see only these ("show only", "hide everything except"). select: pick them out ("highlight"). add: to the selection. narrow: of the selected, only these. drop: out of the selection. For add, narrow and drop give only the new rule. Leave out for a question ("which are in Ohio?", "how many", "how do I filter", "what would I see if").'
+        ),
+    ] = None,
+    also_asked: AlsoAsked = False,
 ) -> tuple[str, Json]:
-    """Sections across the whole network that match a rule, counted by code, the first
-    ten named; nothing needs to be attached. Rules, together: `lacking` (a fact no
-    source gives, one the message lists for this network); `first_shown` (year of the map
-    that first shows them), or `first_shown_from` and `first_shown_to` (a span, both
-    counted, either alone); `state` (a US state's full name); `in_pipeline`;
-    `proposal_waiting` (a value proposed, not decided: also "what should I work on
-    next"); `end` ("proposed", or "no_longer_shown":
-    dropped by a later map); `longer_than_km`, `shorter_than_km` (as drawn; miles as
-    km); `near` (a US town, "Moffat, Colorado") with `within_km` (default 5; miles as
-    km); `where`: on a fact's value as the row shows it now (its own, or its
-    pipeline's name, owner, operator): `attribute`, `comparison`, `value`. Words by
-    is, is_not, contains ("owned by Example Co.": owner is Example Co.); status by
-    is, is_not; a number by is, at_least, at_most, between with its unit ("20 in",
-    "66 kV"); any fact by unknown, known, proposal_waiting,
-    disagree, no value. No rule: how many sections there are. Say the one-sentence
-    result in your own words, with its counts and names.
-
-    `then`, only when the person tells the screen to change, however put: "filter"
-    (see only these: "show only", "I'd like to see just", "hide everything except"),
-    "select" ("highlight", "pick out"), "add" (to the selection), "narrow" (of the
-    selected, only these), "drop" (out of the selection); for add, narrow and drop
-    give only the new rule. The set goes to Studio and is the whole answer: call it
-    once. Questions: no `then` ("which are in Ohio?", "how many", "how do I filter",
-    "what would I see if")."""
+    """Sections across the whole network that match every rule given: how many, and the first
+    ten by name. With no rule, how many sections there are. Nothing needs to be attached.
+    Use when: the person asks which or how many sections, or tells the screen to filter or
+    select by a rule. With `then` the set goes to Studio and is the whole answer: call it once
+    and write nothing after, unless `also_asked`.
+    Not for: lines as wholes (find_lines); a filter Studio has by itself (set_filters); what is
+    near a section (find_nearby)."""
     store, handles, network_key = (
         runtime.context.store,
         runtime.context.handles,
         runtime.context.network,
     )
-    if then is not None and then not in THEN:
-        return f"then is one of {', '.join(THEN)}, or left out for a question.", {}
     lackable = network.lackable(network_key)
     if lacking is not None and lacking not in lackable:
         return f"lacking is one of {', '.join(lackable)}.", {}
     spelled = network.state_named(state) if state else None
     if state and not spelled:
         return f"There is no US state called {state}. Give its full name.", {}
-    if end is not None and end not in network.END_STATUS:
-        return "end is proposed or no_longer_shown.", {}
     named = [
         network.where_named(w.attribute, w.comparison, w.value, w.value_to, network_key)
         for w in where or []
@@ -128,7 +171,7 @@ def find_sections(
         lacking=lacking,
         first_shown=first_shown,
         state=spelled,
-        in_pipeline=in_pipeline,
+        in_pipeline=in_line,
         proposal_waiting=proposal_waiting,
         end=end,
         longer_than_km=longer_than_km,
@@ -177,26 +220,36 @@ def find_sections(
 
 
 @tool(response_format="content_and_artifact")
-def find_pipelines(
+def find_lines(
     runtime: ToolRuntime[QuestionContext, Any],
-    lacking: str | None = None,
-    proposed_only: bool | None = None,
+    owner: Annotated[
+        str | None,
+        Field(
+            description="Lines this company owns now: its whole name, in any capitals. "
+            "When none has it, names like it come back: say them."
+        ),
+    ] = None,
+    lacking: Annotated[
+        Literal["name", "owner", "operator"] | None,
+        Field(description="Lines with no source of their own for this fact."),
+    ] = None,
+    proposed_only: Annotated[
+        bool | None,
+        Field(
+            description="true: lines only proposed, with no section decided. false: lines with at least one section decided."
+        ),
+    ] = None,
 ) -> tuple[str, Json]:
-    """Pipelines across the whole network that match a rule, counted by code, with
-    the first ten named. Nothing needs to be attached. Rules, either or both:
-    `lacking`: a fact no source gives for the pipeline itself, one of name, owner,
-    operator ("which pipelines have no owner"); `proposed_only`: true for pipelines
-    that are only proposed, with no section decided yet, false for those with at
-    least one section decided. With no rule it says how many pipelines there are.
-    Use it for questions about pipelines; find_sections is for sections. The result
-    is one sentence: say it in your own words, with its counts and names as given."""
+    """Lines across the whole network that match every rule given: how many, and the first ten
+    by name. With no rule, how many lines there are. Nothing needs to be attached.
+    Use when: the person asks which or how many lines as wholes, or you need a line's id.
+    Not for: sections (find_sections); "lines" in a network that calls them something else,
+    when the person may mean sections."""
     store, handles, network_key = (
         runtime.context.store,
         runtime.context.handles,
         runtime.context.network,
     )
-    if lacking is not None and lacking not in network.PIPELINE_LACKABLE:
-        return f"lacking is one of {', '.join(network.PIPELINE_LACKABLE)}.", {}
     links = store.links(relation="part_of")
     counts: dict[str, list[int]] = {}
     for link in links.rows:
@@ -213,23 +266,30 @@ def find_pipelines(
         key=lambda p: p.name,
     )
     cut = links.cut or len(read) < len(counts)
-    fact = network.pipelines_fact(pipelines, lacking, proposed_only, cut, handles.worked)
+    owner, like_it = network.owners_named(pipelines, owner) if owner else (None, [])
+    fact = network.pipelines_fact(pipelines, lacking, proposed_only, cut, handles.worked, owner)
     by_id = {p.id: p.feature for p in pipelines}
-    matching = network.pipelines_matching(pipelines, lacking, proposed_only)
+    matching = network.pipelines_matching(pipelines, lacking, proposed_only, owner)
     kept = DataSet(
         "pipelines",
         [p.id for p in matching],
         "pipelines "
-        + (" and ".join(network.pipeline_rule_words(lacking, proposed_only)) or "in the network"),
+        + (
+            " and ".join(network.pipeline_rule_words(lacking, proposed_only, owner))
+            or "in the network"
+        ),
         {p.id: p.feature for p in matching},
     )
-    view = {
+    view: Json = {
         "worked_out": [{"handle": fact.handle, "text": fact.text}],
         "data": runtime.context.keep(kept),
     }
+    if like_it:
+        view["owners_like_it"] = like_it
     artifact = {
         "network_pipelines": len(pipelines),
-        "context_features": [by_id[i] for i in fact.rests_on],
+        "context_features": [by_id[i] for i in fact.rests_on]
+        + [p.feature for p in pipelines if set(like_it) & set(p.owners())],
         "worked_out": [fact.model_dump()],
     }
     return json.dumps(view, ensure_ascii=False), artifact

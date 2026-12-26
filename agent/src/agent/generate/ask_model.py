@@ -7,7 +7,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 
 from src.agent.generate.turn import Ran, Turn
 from src.agent.reply import STORE_FAILURES, finish
-from src.answer.render import failure
+from src.answer.render import failure, refused
 from src.clients import model_errors
 from src.clients.store_client import StoreError
 from src.json_types import Json
@@ -43,7 +43,7 @@ def _cut_off(error: Exception) -> bool:
 
 
 def ask_model(turn: Turn, again: bool) -> Ran | Json:
-    """What the loop gave, or the turn's reply when it failed."""
+    """What the loop gave, or the turn's reply when it failed or the message is not about our app."""
     # Before the first tool is chosen the Agent is thinking (Figma `127:248`).
     turn.steps.start(
         "Writing the answer again" if again else "Writing the answer",
@@ -62,10 +62,13 @@ def ask_model(turn: Turn, again: bool) -> Ran | Json:
         turn.blocked.append([f"the run failed: {type(error).__name__}: {str(error)[:300]}"])
         return turn.end(failure(_MODEL_LINES.get(model_errors.kind_of(error), "model_failed")))
     turn.steps.drop_live()
+    if turn.context.asked is not None and turn.context.asked.turned_away:
+        return finish(refused("unrelated"), turn.message, turn.tools, turn.blocked)
     run = result["messages"][len(turn.messages) :]
     turn.tools += [c["name"] for m in run if isinstance(m, AIMessage) for c in m.tool_calls]
     artifacts = [m.artifact for m in run if isinstance(m, ToolMessage) and m.artifact]
     turn.artifacts += artifacts
+    turn.ran += run
     return Ran(result["messages"], result.get("structured_response"), artifacts)
 
 

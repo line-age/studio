@@ -65,7 +65,7 @@ def test_the_twins_are_there_to_be_found(worlds):
 
 
 @pytest.mark.parametrize(
-    "rules", [{}, {"lacking": "owner"}, {"in_pipeline": False}, {"near": "Moffat, Colorado"}]
+    "rules", [{}, {"lacking": "owner"}, {"in_line": False}, {"near": "Moffat, Colorado"}]
 )
 def test_sections_across_the_network_are_the_gas_ones_only(worlds, rules):
     plain, twinned, _ = worlds
@@ -148,7 +148,7 @@ def test_drawings_of_the_network_are_of_the_gas_ones_only(worlds, design):
 
     def drawn(world):
         tools = {t.name: t for t in bound_tools(FakeStore(world).client(), network="gas")}
-        return tools["show"].func(data="network", **design)
+        return tools["show"].func(set_handle="network", **design)
 
     assert drawn(twinned) == drawn(plain)
 

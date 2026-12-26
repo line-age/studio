@@ -45,6 +45,10 @@ LINES = {
     "owner_on_pipeline": (
         "An owner or operator belongs to the pipeline. Attach the pipeline and ask again."
     ),
+    "change_alone": (
+        "Ask for a change to the data in a message of its own, so its card holds only that. "
+        "Nothing was changed."
+    ),
     "person_decides": (
         "What a tool proposed is decided by a person, with Accept or Reject on the claim in "
         "Details; Waiting for review lists them. A change you ask for in words comes back "
@@ -247,12 +251,16 @@ def asks_to_decide(words: str) -> bool:
     return bool(_DECIDE.search(words))
 
 
+def is_a_question(words: str) -> bool:
+    return bool(_ASKING.search(words))
+
+
 def sounds_like_a_change(words: str) -> bool:
     """Words that ask for a change code could not read: they get a fixed line."""
     words = _IN_NO_PIPELINE.sub("", words)
     if _OF_THE_SELECTION.search(words):
         return False  # a selection command, for the model and find_sections' `then`
-    return not _ASKING.search(words) and bool(_CHANGE_LIKE.search(words))
+    return not is_a_question(words) and bool(_CHANGE_LIKE.search(words))
 
 
 # The checks ------------------------------------------------------------------------------

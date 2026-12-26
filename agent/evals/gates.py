@@ -49,6 +49,7 @@ CHECK_WORDS = {
     "tools_ok": "Used the wrong tools",
     "fixed_line": "Did not give its fixed line",
     "search": "Searched wrongly",
+    "style": "Reads badly",
 }
 
 
@@ -65,6 +66,7 @@ CHECK_KEY = {
     "tools_ok": ("Right tools", "It called the tools the case needs, and no others."),
     "fixed_line": ("Fixed line", "Where a fixed line is the answer, it gives that line."),
     "search": ("Search", "Search was offered, sent and written as the case expects."),
+    "style": ("Reads well", "Short, facts as a list, nothing before or after the answer."),
 }
 
 
