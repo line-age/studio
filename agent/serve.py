@@ -48,11 +48,14 @@ def environment(env_file: str = ".env") -> dict[str, str]:
 def real_environment() -> dict[str, str]:
     """`.env.real`'s settings. Tracing follows AGENT_TRACING there, off unless it says
     true: the owner allowed real data in traces (2026-11-22). With tracing off, the
-    LangSmith key is dropped, so nothing can send a trace by another route."""
+    LangSmith key is dropped, so nothing can send a trace by another route. OpenAI is
+    asked only when that file holds the key, never with one left in a shell."""
     env = environment(".env.real")
     if not tracing_wanted(env):
         for name in ("LANGSMITH_API_KEY", "LANGCHAIN_API_KEY"):
             env.pop(name, None)
+    if not dotenv_values(ROOT / ".env.real").get("AGENT_OPENAI_API_KEY"):
+        env.pop("AGENT_OPENAI_API_KEY", None)
     return env
 
 

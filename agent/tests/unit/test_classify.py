@@ -130,10 +130,34 @@ def test_it_is_told_what_the_answering_model_is_told_about_the_question(world):
     first, second = says.asked
     assert (first.words, first.network, first.attached) == ("Hi there, all", "gas", ["section"])
     assert first.recent == []
-    assert "3 sections are selected, selected by the rule: no owner" in first.screen
+    assert "3 sections are selected." in first.screen
+    assert "no owner" not in first.screen
     assert (second.words, second.attached) == ("And its owner?", ["section"])
     assert second.recent == ["Person (attached: 1): Hi there, all"]
     assert not first.steers_a_search and not second.steers_a_search
+
+
+def test_button_presses_are_left_out_and_do_not_push_out_what_was_typed(world):
+    says = Says(GO_ON)
+    graph = build_graph(
+        store=FakeStore(world).client(),
+        model=scripted(GREETING, GREETING),
+        cite=None,
+        writer=None,
+        classifier=says,
+    )
+    graph.checkpointer = InMemorySaver()
+    pressed = {"kind": "way", "offer": "gone"}
+    for n, (words, more) in enumerate(
+        [
+            ("When was it built?", {}),
+            *[("Add to Invented North line", {"action": pressed})] * 5,
+            ("The second one", {}),
+        ]
+    ):
+        message = studio_message(words, {"words": words, **more}, id=f"q{n}")
+        graph.invoke({"messages": [message]}, {"configurable": {"thread_id": "t"}})
+    assert says.asked[-1].recent == ["Person: When was it built?"]
 
 
 def test_a_plan_the_answering_model_made_is_not_shown_on_the_refusal(world):
