@@ -147,9 +147,8 @@ flowchart TD
 
     subgraph generate_reply["<b>generate_reply</b> node"]
         parse["read the question"]
-        parse -->|over 200 things attached| fail
         parse -->|a change asked in words| offer["<b>change_flow</b>, no model<br/>one change card, or a fixed line"]
-        parse -->|asks to look something up| soffer["a search card:<br/>section, years, towns<br/>nothing runs, nothing is spent"]
+        parse -->|over 200 things attached| fail
         parse --> attached
         attached["read what is attached and its pipelines, at once"] --> context
 
@@ -180,8 +179,7 @@ flowchart TD
     gone --> finish
     fail --> finish
     offer --> finish
-    soffer --> finish
-    finish["<b>finish</b><br/>checked answer and steps on the reply<br/>id answer-&lt;question id&gt;"] --> A(["Studio: steps above, statements with sources and links,<br/>worked out and leads marked"])
+    finish["<b>finish</b><br/>checked answer and steps on the reply<br/>id answer-&lt;question id&gt;<br/>asks for a search: a search card,<br/>nothing runs, nothing is spent"] --> A(["Studio: steps above, statements with sources and links,<br/>worked out and leads marked"])
 
     store[("store<br/>GET only")] -.- attached
     store -.- tool

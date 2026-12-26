@@ -16,10 +16,10 @@ class AgentState(MessagesState, total=False):
     # it (schemas.Answer). None while a question is being worked on.
     answer: Json | None
     answers: str | None
-    # How many messages the thread held when the last turn ended.
     # The tools the model called for the last question, in order. For step lines and evals.
     tools: list[str]
-    # What the grounding check found in each draft that was sent back. For traces and evals.
+    # Why each draft was sent back, or why the question was not answered (turned away, too
+    # much attached, a failed run). For traces and evals.
     blocked: list[list[str]]
     # What the Agent does for the question, in plain words, as it goes: sent on
     # the custom stream while `generate_reply` works, and kept here once it is done. The

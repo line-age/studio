@@ -7,6 +7,7 @@ fill the draft's slots, check it against what was read, and only then attach it.
         start_cite_search -> follow_cite_search (loops) -> report_cite_search -> END
     start_turn -> outcome -> END                    (what came of a card, no model)
     start_turn -> fresh_start -> END                (Start fresh, no model)
+    start_turn -> way -> END                        (a next step's button, no model)
 
 Every turn's last node is note_flags (in place of END above): what code noticed and
 could not handle, written to the flags log and the traced run (flags.py).
