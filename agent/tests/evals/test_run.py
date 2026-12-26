@@ -699,7 +699,9 @@ def test_a_case_run_keeps_every_field_it_returned_before():
         "store_reads",
     }  # fmt: skip
     assert before <= set(outputs)
-    assert set(outputs) - before == {"model_tools", "cite_pressed", "cite_unasked"}
+    assert set(outputs) - before == {
+        "model_tools", "tool_calls", "model_calls", "cite_pressed", "cite_unasked"
+    }  # fmt: skip
 
 
 def test_a_search_asked_for_in_an_earlier_turn_is_pressed_so_its_finding_can_be_proposed(world):

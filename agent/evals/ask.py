@@ -162,6 +162,7 @@ def run_case(
             if case.cite:
                 state, earlier = _press_search(graph, state, case, n + 1, config, searches)
                 n += earlier
+        asked.question()
         start = time.perf_counter()
         question = _pressed(question_for(case, world), state)
         state = graph.invoke({"messages": [_message(question, n + 1)]}, config)
@@ -192,6 +193,8 @@ def run_case(
         "store_reads": len(store.requests),
         # The tools the model asked for itself, apart from the reads code makes first.
         "model_tools": asked.tools,
+        "tool_calls": asked.calls,
+        "model_calls": asked.model_calls,
         # Searches started by a press of Search, and started by anything else.
         "cite_pressed": searches.pressed,
         "cite_unasked": searches.unasked,

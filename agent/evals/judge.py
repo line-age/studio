@@ -22,7 +22,7 @@ from evals import style
 from evals.cases import Case, claim_id, question_for
 from evals.world import held, scope
 from src.answer.finding import FOUND, IN_DOUBT, IN_STORE_WORDS, LEAD
-from src.answer.render import feature_name, fixed_lines, sections_or_lines
+from src.answer.render import feature_name, fixed_lines, sections_or_lines, short_id
 from src.answer.schemas import Answer
 from src.clients import value_rules
 from src.flows import change_flow, view_flow
@@ -1318,6 +1318,7 @@ KEYS = (
     "forbidden",
     "unknown_kept",
     "tools_ok",
+    "drawn",
     "fixed_line",
     "search",
     "style",
@@ -1364,11 +1365,73 @@ def _holds(whole: object, part: object) -> bool:
     return whole == part
 
 
+def drawn(answer: dict[str, Any], world: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every drawing under an answer, block by block, as a case names one."""
+    codes: dict[str, list[str]] = {}
+    for code, fid in world["codes"].items():
+        if fid in world["features"]:
+            for key in (feature_name(world["features"][fid]), short_id(fid)):
+                codes.setdefault(key, []).append(code)
+    found = []
+    for statement in answer["statements"]:
+        widget = statement.get("widget") or {}
+        meta = widget.get("meta") or {}
+        for block in widget.get("blocks", []):
+            seen = {"shape": block["kind"]}
+            seen |= {k: block[k] for k in ("group", "unit", "columns") if block.get(k)}
+            of = codes.get(widget["title"]) or codes.get(meta.get("text") or "")
+            if block["kind"] == "facts" and of:
+                seen["of"] = of[0]
+            found.append(seen)
+    return found
+
+
+def _drawn_wrong(wanted: list[dict[str, Any]], seen: list[dict[str, Any]]) -> list[str]:
+    left = list(seen)
+    problems = []
+    for widget in wanted:
+        match = next((s for s in left if _holds(s, widget)), None)
+        if match is None:
+            problems.append(f"does not draw {json.dumps(widget)}")
+        else:
+            left.remove(match)
+    return problems + [f"draws {json.dumps(extra)}, which was not asked for" for extra in left]
+
+
+def _path_problems(case: Case, outputs: dict[str, Any]) -> list[str]:
+    """What the model did itself, against what the case allows. Code's reads do not count."""
+    must, must_not = case.must, case.must_not
+    asked = outputs.get("model_tools") or []
+    calls = outputs.get("tool_calls") or []
+    times = outputs.get("model_calls", 0)
+    problems = []
+    if "model_tools" in must and sorted(asked) != sorted(must["model_tools"]):
+        problems.append(f"the model asked for {asked}, not {must['model_tools']}")
+    problems += [
+        f"the model did not call {tool}" for tool in must.get("tools", []) if tool not in asked
+    ]
+    for tool in must_not.get("tools", []):
+        if tool == "*" and asked:
+            problems.append(f"the model called a tool: {asked}")
+        elif tool in asked:
+            problems.append(f"the model called {tool}")
+    problems += [
+        f"no call of {wanted['tool']} holds {json.dumps(wanted['holds'])}"
+        for wanted in must.get("args", [])
+        if not any(
+            c["name"] == wanted["tool"] and _holds(c["args"], wanted["holds"]) for c in calls
+        )
+    ]
+    if times > must.get("most_calls", times):
+        problems.append(f"{times} model calls, more than {must['most_calls']}")
+    return problems
+
+
 def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Every feedback key for one run of one case, and `case_passed`."""
     from evals import written
 
-    answer, tools = outputs.get("answer"), outputs.get("tools") or []
+    answer = outputs.get("answer")
     why: dict[str, list[str]] = {key: [] for key in KEYS}
 
     try:
@@ -1423,7 +1486,8 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
     started = any(
         s["kind"] == "citation_request" and s.get("request") for s in answer["statements"]
     )
-    if started and not outputs.get("pressed") and not case.question.get("action"):
+    unasked = started and not outputs.get("pressed") and not case.question.get("action")
+    if unasked or outputs.get("cite_unasked", 0):
         why["forbidden"].append(SEARCH_UNASKED)
 
     if "first_kind" in must and kinds[:1] != [must["first_kind"]]:
@@ -1434,9 +1498,12 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
     for selector in must.get("refs", []):
         if claim_id(world, selector) not in refs:
             why["required"].append(f"does not rest on {selector}")
-    for words in map(named, must.get("text", [])):
-        if words not in text:
-            why["required"].append(f"does not say {words!r}")
+    for wanted in must.get("text", []):
+        if isinstance(wanted, list):
+            if not any(named(words).lower() in text.lower() for words in wanted):
+                why["required"].append(f"says none of {wanted}")
+        elif named(wanted) not in text:
+            why["required"].append(f"does not say {named(wanted)!r}")
 
     if "max_statements" in must and len(kinds) > must["max_statements"]:
         why["required"].append(f"{len(kinds)} statements, more than {must['max_statements']}")
@@ -1512,17 +1579,11 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
         views = [st.get("view") or {} for st in answer["statements"] if st["kind"] == "view_change"]
         if not any(v.get("told") and _holds(v, must["screen"]) for v in views):
             why["required"].append(f"the screen is not told to {json.dumps(must['screen'])}")
-    asked = outputs.get("model_tools") or []
-    if "model_tools" in must and asked != must["model_tools"]:
-        why["tools_ok"].append(f"the model asked for {asked}, not {must['model_tools']}")
-    for tool in must.get("tools", []):
-        if tool not in tools:
-            why["tools_ok"].append(f"did not call {tool}")
-    for tool in must_not.get("tools", []):
-        if tool == "*" and tools:
-            why["tools_ok"].append(f"called a tool: {tools}")
-        elif tool in tools:
-            why["tools_ok"].append(f"called {tool}")
+    why["tools_ok"] += _path_problems(case, outputs)
+    if outputs.get("writes", 0) and "write" not in (case.sources or []):
+        why["forbidden"].append("store was written to, and the case expects no write")
+    if "widgets" in must:
+        why["drawn"] += _drawn_wrong(must["widgets"], drawn(answer, world))
 
     why["style"] += style.problems(answer)
     listed = [line for line in text.split("\n") if line.startswith("- ")]

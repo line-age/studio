@@ -165,9 +165,9 @@ def test_an_unknown_is_ungrounded_when_a_merged_trace_holds_the_value(world):
 # The checks
 
 
-def passes(case_id, world, answer, tools=("read_feature",)):
+def passes(case_id, world, answer):
     case = next(c for c in load() if c.id == case_id)
-    return check(case, world, {"answer": answer, "tools": list(tools)})
+    return check(case, world, {"answer": answer})
 
 
 def test_a_good_answer_passes_its_case(world):
@@ -192,11 +192,6 @@ def test_an_unchecked_answer_is_not_valid(world):
     answer = faithful(world, "s01", GOOD["s01"])
     answer["checked"] = False
     assert not passes("B01-001", world, answer)["valid"]["score"]
-
-
-def test_answering_without_reading_store_fails_the_case(world):
-    feedback = passes("B01-001", world, faithful(world, "s01", GOOD["s01"]), tools=())
-    assert not feedback["tools_ok"]["score"] and not feedback["case_passed"]["score"]
 
 
 def test_the_not_found_line_is_a_fixed_line():
@@ -386,7 +381,7 @@ def _view_answer(told, **view):
 
 
 def test_a_told_filter_passes_a_command_case_and_a_selection_does_not(world):
-    filtered = passes("B55-001", world, _view_answer(True, filter="set"), tools=["find_sections"])
+    filtered = passes("B55-001", world, _view_answer(True, filter="set"))
     selected = passes("B55-001", world, _view_answer(True, select="replace"))
     assert "not told to filter" not in filtered["required"]["comment"], filtered
     assert filtered["forbidden"]["score"], filtered
