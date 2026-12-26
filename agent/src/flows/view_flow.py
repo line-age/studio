@@ -392,24 +392,30 @@ def _read_view(said: str) -> Intent | None:
 _OPENING = re.compile(rf"^{_POLITE}", re.IGNORECASE)
 _VERBS = (
     r"colou?r|paint|group|zoom|go|take|move|filter|show|hide|unhide|select|highlight|open|"
-    r"clear|list|remove|drop|turn|make|choose|reset"
+    r"clear|list|remove|drop|turn|make|choose|reset|accept|reject|approve"
 )
 _SHORT_FORMS = "".join(
     rf"(?<!\b{form})"
     for form in ("Co", "Inc", "Ltd", "Corp", "Bros", "Mt", "St", "Ft", "Jr", "Sr", "No")
 )
 # A verb after "and" is not a capital: "the Bear and Clear Creek line" is one name.
-_AND_ANOTHER = re.compile(
-    rf"\s*(?:(?:[&]|\band\b|\bthen\b)\s*(?:(?:and|then|also|please)\s+)*(?=(?:{_VERBS})\s+\S)"
-    rf"|[,;]\s*(?:(?:and|then|also|please)\s+)*(?=(?i:{_VERBS})\s+\S)"
-    rf"|{_SHORT_FORMS}\.\s+(?=(?i:{_VERBS})\s+\S))"
+_ALSO = r"(?:(?:and|then|also|please)\s+)*"
+_NEXT = (
+    rf"(?:[,;&]|\band\b|\bthen\b)\s*{_ALSO}(?=(?:{_VERBS})\s+\S)"
+    rf"|{_SHORT_FORMS}\.\s+(?=(?i:{_VERBS})\s+\S)"
 )
+_AND_ANOTHER = re.compile(rf"\s*(?:{_NEXT})")
+# After a comma it may be one, unless a value is being given: "the owner to Smith, Turn & Sons".
+_AND_ANOTHER_CAPITAL = re.compile(rf"\s*(?:{_NEXT}|[,;]\s*{_ALSO}(?=(?i:{_VERBS})\s+\S))")
+_GIVES_A_VALUE = re.compile(r"^(?:set|rename|make|call|name|add|move|put)\b", re.IGNORECASE)
 
 
 def several(words: str) -> list[str]:
     """Each thing the person told the Agent to do, when one message tells several; else []."""
     said = _GREETING.sub("", " ".join(words.split()), count=1)
-    parts = _AND_ANOTHER.split(_OPENING.sub("", said, count=1))
+    said = _OPENING.sub("", said, count=1)
+    another = _AND_ANOTHER if _GIVES_A_VALUE.match(said) else _AND_ANOTHER_CAPITAL
+    parts = another.split(said)
     return parts if len(parts) > 1 else []
 
 

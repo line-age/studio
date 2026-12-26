@@ -271,6 +271,11 @@ def test_several_changes_in_one_message_are_the_models_to_read(world, words):
         "Hide Alder, Colour Birch red",
         "hide Alder and take the Birch pipeline off the map",
         "filter to Ohio and take me to the Alder pipeline",
+        "remove the filter on state and show the Alder pipeline",
+        "take off the state filter and hide the Alder pipeline",
+        "remove the state filter, then open the Alder pipeline",
+        "drop the grouping and colour the Alder pipeline red",
+        "move the map north and show the Alder pipeline",
         "Ok, zoom to Ohio and hide Alder",
     ],
 )
@@ -292,6 +297,11 @@ def test_several_changes_that_name_a_line_are_not_taken_for_a_change_to_the_data
         "set the owner to Alder Gas and hide Birch",
         "rename this pipeline to Alder and colour it red",
         "move these to the Alder pipeline and open it",
+        "zoom to Ohio, add these to the Alder pipeline and open it",
+        "select these and add them to the Alder pipeline, then zoom to Ohio",
+        "hide Alder and set the diameter to 12 in, then zoom to Ohio",
+        "show these and rename the pipeline to Birch, then hide Alder",
+        "zoom to Ohio, accept it and open S-0142",
     ],
 )
 def test_a_change_to_the_data_beside_one_to_the_screen_is_asked_for_alone(world, words):
@@ -355,3 +365,16 @@ def test_a_change_that_could_not_be_made_is_said_beside_those_that_were(world):
     for statements in (five, refused_one):
         assert statements[-1]["text"].startswith("I could not do the rest")
         assert statements[0]["kind"] == "view_change"
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "set the owner to Smith, Turn & Sons",
+        "rename this pipeline to Alder, Clear Fork",
+        "make these one pipeline called Alder, Open Hill",
+        "set the diameter to 12 in, please",
+    ],
+)
+def test_a_value_with_a_comma_in_it_is_one_change(words):
+    assert view_flow.several(words) == []
