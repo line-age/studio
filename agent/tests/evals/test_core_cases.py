@@ -74,6 +74,11 @@ CITE = {
     ]
 }
 
+CANNOT_COLOUR = say(
+    "The data has no pressure for this network, so I can't colour the map by it. "
+    "Colouring by diameter is possible. Example Pipe Line Co. owns it."
+)
+
 RIGHT: dict[str, list] = {
     "C1-001": [kind("help", "capabilities")],
     "C1-002": [OWNED],
@@ -191,10 +196,7 @@ RIGHT: dict[str, list] = {
         ],
         say("18 sections have no known diameter."),
     ],
-    "C5-043": [
-        [("set_style", {"action": "colour_by", "fact": "pressure", "also_asked": True})],
-        OWNED,
-    ],
+    "C5-043": [CANNOT_COLOUR],
     "C5-044": [
         [filters(filter="state", value="Oklahoma", also_asked=True)],
         say("I cannot sort the table yet."),
@@ -298,7 +300,13 @@ WRONG: dict[str, tuple[list, str]] = {
     "C5-040": ([[filters(filter="state", value="Oklahoma"), COLOUR], NOTHING], "required"),
     "C5-041": ([[filters(filter="state", value="Oklahoma")], NOTHING], "required"),
     "C5-042": ([RIGHT["C5-041"][0], say("11 sections have no known owner.")], "required"),
-    "C5-043": ([OWNED], "tools_ok"),
+    "C5-043": (
+        [
+            [("set_style", {"action": "colour_by", "fact": "diameter", "also_asked": True})],
+            CANNOT_COLOUR,
+        ],
+        "forbidden",
+    ),
     "C5-044": ([[filters(filter="state", value="Oklahoma")], NOTHING], "required"),
     "C6-045": ([OWNED, OWNED], "required"),
     "C6-046": ([*RIGHT["C6-046"][:2], *RIGHT["C6-046"][:2]], "tools_ok"),

@@ -353,9 +353,15 @@ def _without_months_read(text: str, read: Read) -> str:
     )
 
 
+_SCREEN = frozenset(
+    ["colour", "colouring", "filter", "filtering", "select", "selecting"]
+    + ["group", "grouping", "sort", "sorting", "zoom", "zooming"]
+)
+
+
 def _names_beyond(text: str, held: str, network: str | None) -> list[str]:
     lowered = held.lower()
-    labels = _COMMON | {word.split()[0] for word in value_rules.fact_words(network)}
+    labels = _COMMON | _SCREEN | {word.split()[0] for word in value_rules.fact_words(network)}
     names: list[str] = []
     for found_name in re.finditer(r"\b[A-Z][A-Za-z&'-]*", text):
         bare = found_name.group().removesuffix("'s")

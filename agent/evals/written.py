@@ -143,6 +143,11 @@ VOCABULARY = {
 # held to the sheet like a word inside the sentence: "Acme is my best guess."
 OPENERS = frozenset(
     [
+        "Colouring",
+        "Filtering",
+        "Grouping",
+        "Selecting",
+        "Sorting",
         "A",
         "All",
         "Along",

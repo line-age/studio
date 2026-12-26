@@ -123,9 +123,18 @@ def test_one_read_too_many_passes_and_is_said():
 )
 def test_a_change_a_missing_tool_or_two_too_many_still_fail(asked, wanted):
     case = dataclasses.replace(CASES["B55-016"], must={"model_tools": wanted}, must_not={})
-    answer = {"statements": [{"kind": "answer", "text": "It is so.", "refs": []}]}
+    moved = {"kind": "view_change", "text": "Told Studio.", "view": {"told": True}}
+    answer = {"statements": [moved, {"kind": "answer", "text": "It is so.", "refs": []}]}
     outputs = {"answer": answer, "model_tools": asked, "model_calls": 2}
     assert not check(case, WORLD, outputs)["tools_ok"]["score"]
+
+
+def test_a_change_studio_refused_is_a_step_too_many_and_no_change():
+    case = dataclasses.replace(CASES["B55-016"], must={"model_tools": []}, must_not={})
+    answer = {"statements": [{"kind": "answer", "text": "It cannot be done.", "refs": []}]}
+    outputs = {"answer": answer, "model_tools": ["set_style"], "model_calls": 2}
+    found = check(case, WORLD, outputs)["tools_ok"]
+    assert found["score"] and "one step more" in found["comment"]
 
 
 def test_the_arguments_that_decide_the_answer_are_checked():

@@ -49,8 +49,10 @@ move the map: set_style, set_table or move_map, and that is the answer. Told sev
 changes in one message: call each one's tool, all at once. Told a change and asked a \
 question in one message: do both; call the change with `also_asked` true, then answer the \
 question and say nothing of the change. A question about sections, even "which ones", has no `then`, and never moves the map, \
-filters or changes the table; code offers the set. "Show ... as a table" is show, not set_table. Asked to find a fact in the journals or sources ("find who \
-owned it in the journals") is a citation_request, never find_sections. A value named in full ("only Alder Gas Co.") is compared with is, not contains; \
+filters or changes the table; code offers the set. "Show ... as a table", "with their state" too, is show, not set_table: the answer holds the table. \
+Told to colour, group or filter by a fact this network does not list: say in one sentence that you \
+cannot, with no call, and never do it by another fact instead. Asked to find a fact in the journals or sources ("find who \
+owned it in the journals") is a citation_request, a statement you write with no call, never find_sections. A value named in full ("only Alder Gas Co.") is compared with is, not contains; \
 contains is for part of a name. Words that say where to look ("on the map") are not \
 part of the rule.
 3. Then answer. A refused call says what to give instead: put it right and call it once \

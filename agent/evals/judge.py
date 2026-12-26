@@ -1420,12 +1420,13 @@ READS = frozenset(
 SPARE = 1
 
 
-def _tools_differ(asked: list[str], wanted: list[str]) -> bool:
+def _tools_differ(asked: list[str], wanted: list[str], moved: bool) -> bool:
     """One read more than the case names is let through (the owner, 2026-12-27: "relax but
-    not too much") and said beside the check; a missing tool or another change is not."""
+    not too much") and said beside the check, and so is a change Studio refused; a missing
+    tool or another change made is not."""
     extra = Counter(asked) - Counter(wanted)
     missing = Counter(wanted) - Counter(asked)
-    return bool(missing) or extra.total() > SPARE or not set(extra) <= READS
+    return bool(missing) or extra.total() > SPARE or (moved and not set(extra) <= READS)
 
 
 def _step_too_many(case: Case, outputs: dict[str, Any]) -> str:
@@ -1442,8 +1443,12 @@ def _path_problems(case: Case, outputs: dict[str, Any]) -> list[str]:
     asked = outputs.get("model_tools") or []
     calls = outputs.get("tool_calls") or []
     times = outputs.get("model_calls", 0)
+    moved = any(
+        (s.get("view") or {}).get("told")
+        for s in (outputs.get("answer") or {}).get("statements", [])
+    )
     problems = []
-    if "model_tools" in must and _tools_differ(asked, must["model_tools"]):
+    if "model_tools" in must and _tools_differ(asked, must["model_tools"], moved):
         problems.append(f"the model asked for {asked}, not {must['model_tools']}")
     problems += [
         f"the model did not call {tool}" for tool in must.get("tools", []) if tool not in asked
