@@ -16,7 +16,7 @@ export function ValueList({
   known,
   unknown,
 }: {
-  /** The attribute, for the list's spoken name: "Values of Diameter". */
+  /** The attribute, for the list's spoken name: "Values of Owner". */
   label: string
   /** Every value with how many sections have it, most common first. */
   known: readonly { value: string; count: number }[]
