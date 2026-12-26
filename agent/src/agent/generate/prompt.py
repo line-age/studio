@@ -45,9 +45,8 @@ def asked(question: Question, steering: Json | None, carried: bool) -> str:
     return "\n".join(lines)
 
 
-def history(messages: list[Any], current: HumanMessage) -> str:
-    """The last few turns as words, so the model knows what "it" or "try again" means.
-    Never a source: a value still enters only through a slot filled from this run."""
+def recent(messages: list[Any], current: HumanMessage) -> list[str]:
+    """The last few turns as words, oldest first."""
     lines: list[str] = []
     for m in messages:
         if m.id == current.id:
@@ -61,7 +60,13 @@ def history(messages: list[Any], current: HumanMessage) -> str:
             lines.append(f"Person{attached}: {question.words[:HISTORY_QUESTION_CHARS]}")
         elif isinstance(m, AIMessage) and isinstance(m.content, str) and m.content:
             lines.append(f"You: {m.content[:HISTORY_ANSWER_CHARS]}")
-    lines = lines[-2 * HISTORY_TURNS :]
+    return lines[-2 * HISTORY_TURNS :]
+
+
+def history(messages: list[Any], current: HumanMessage) -> str:
+    """The last few turns, so the model knows what "it" or "try again" means. Never a
+    source: a value still enters only through a slot filled from this run."""
+    lines = recent(messages, current)
     if not lines:
         return ""
     return (
