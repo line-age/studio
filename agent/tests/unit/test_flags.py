@@ -156,6 +156,62 @@ def test_a_search_that_could_not_run_is_flagged_as_failed(world, log):
     assert {"kind": "search_ended", "code": "failed"} in out["flags"]
 
 
+def test_a_search_that_could_not_start_is_flagged_once(world, log):
+    s01, cite = world["codes"]["s01"], FakeCite("owner_found")
+    chat = Chat(world, log, request(s01, places=["Sampleton"]), cite=cite)
+    out = chat.ask("Find the owner, through Sampleton.", [s01])
+    cite.busy = True
+    out = press_search(chat, out)
+    assert out["cite_job"] is None
+    assert out["flags"] == [{"kind": "search_refused", "code": "busy"}]
+    assert [(e["kind"], e["code"], e["question"]) for e in logged(log)] == [
+        ("search_refused", "busy", "q2")
+    ]
+
+
+def test_a_search_is_logged_once_with_the_press_that_started_it(world, log):
+    s01 = world["codes"]["s01"]
+    chat = Chat(world, log, request(s01, places=["Sampleton"]), cite=FakeCite("nothing_found"))
+    out = press_search(chat, chat.ask("Find the owner, through Sampleton.", [s01]))
+    ended = [e for e in logged(log) if e["kind"] == "search_ended"]
+    assert [(e["code"], e["question"], e["thread"]) for e in ended] == [
+        ("nothing_found", "q2", "t1")
+    ]
+    assert len(logged(log)) == len(out["flags"])
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        {"kind": "propose", "finding": "F9"},
+        {"kind": "search", "offer": "gone"},
+        {"kind": "outcome", "offer": "gone", "state": "done"},
+        {"kind": "way", "offer": "gone"},
+    ],
+    ids=lambda action: action["kind"],
+)
+def test_a_press_on_a_card_that_is_gone_is_flagged_once(world, log, action):
+    out = Chat(world, log).ask("Pressed", action=action)
+    [flagged] = out["flags"]
+    assert flagged["kind"] == "refusal"
+    [entry] = logged(log)
+    assert (entry["kind"], entry["code"], entry["question"]) == ("refusal", flagged["code"], "q1")
+
+
+def test_a_message_the_guardrails_turn_away_is_flagged_once(world, log):
+    out = Chat(world, log).ask("   ")
+    assert [(f["kind"], f["code"]) for f in out["flags"]] == [
+        (e["kind"], e["code"]) for e in logged(log)
+    ]
+    assert ("blocked", "question_refused") in [(f["kind"], f["code"]) for f in out["flags"]]
+
+
+def test_starting_fresh_flags_nothing(world, log):
+    out = Chat(world, log).ask("Start fresh", action={"kind": "fresh_start"})
+    assert out["flags"] == []
+    assert logged(log) == []
+
+
 def test_a_turn_with_nothing_to_flag_writes_nothing_and_the_next_question_starts_clean(world, log):
     s01 = world["codes"]["s01"]
     chat = Chat(world, log, draft("not_implemented", topic="tracer"), draft("greeting"))
@@ -183,6 +239,25 @@ def test_a_log_that_cannot_be_written_never_stops_the_answer(world, tmp_path):
     chat = Chat(world, blocker / "flags.jsonl", draft("not_implemented", topic="tracer"))
     out = chat.ask(WORDS)
     assert out["answer"]["statements"][0]["kind"] == "not_implemented"
+
+
+def test_flags_that_cannot_be_recorded_never_cost_the_answer(world, log, monkeypatch):
+    def broken(_):
+        raise RuntimeError("tracing is down")
+
+    monkeypatch.setattr(flags, "tag_run", broken)
+    out = Chat(world, log, draft("not_implemented", topic="tracer")).ask(WORDS)
+    assert out["answer"]["statements"][0]["kind"] == "not_implemented"
+    assert out["flags"] == [{"kind": "not_implemented", "code": "tracer"}]
+
+
+def test_a_search_turn_is_tagged_once_when_it_ends(world, log, monkeypatch):
+    s01, tagged = world["codes"]["s01"], []
+    chat = Chat(world, log, request(s01, places=["Sampleton"]), cite=FakeCite("nothing_found"))
+    offered = chat.ask("Find the owner, through Sampleton.", [s01])
+    monkeypatch.setattr(flags, "tag_run", tagged.append)
+    out = press_search(chat, offered)
+    assert [found for found in tagged if found] == [out["flags"]]
 
 
 def test_a_traced_run_gets_the_flags_as_tags_and_metadata(monkeypatch):

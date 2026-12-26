@@ -9,8 +9,8 @@ fill the draft's slots, check it against what was read, and only then attach it.
     start_turn -> fresh_start -> END                (Start fresh, no model)
     start_turn -> way -> END                        (a next step's button, no model)
 
-Every turn's last node is note_flags (in place of END above): what code noticed and
-could not handle, written to the flags log and the traced run (flags.py).
+The node a turn ends with also records what code noticed and could not handle, in the
+flags log and on its traced run (record_flags.py, flags.py).
 
 `guardrails` turns away a message nothing can be read for (blank, too long, no network)
 with a fixed line; every other goes on. `generate_reply` runs the model loop (`create_agent`, tools read store), renders the draft
@@ -43,8 +43,9 @@ from langgraph.graph import END, START, StateGraph
 
 from src.agent.classify import Classifier
 from src.agent.deps import UNSET, Writer, make_deps
-from src.agent.nodes import actions, generate_reply, guardrails, note_flags, start_turn
+from src.agent.nodes import actions, generate_reply, guardrails, start_turn
 from src.agent.nodes import cite as searching
+from src.agent.record_flags import recording_flags
 from src.agent.state import AgentState
 from src.clients.cite_service import CiteService
 from src.clients.store_client import StoreClient
@@ -68,25 +69,31 @@ def build_graph(
     and evals keep none. With no `classifier`, no message is asked about first."""
     deps = make_deps(store, model, cite, writer, cite_poll, flags_log, classifier)
 
+    records = partial(recording_flags, deps)
+
     builder = StateGraph(AgentState)
     builder.add_node("start_turn", start_turn.start_turn)
-    builder.add_node("guardrails", guardrails.guardrails)
-    builder.add_node("generate_reply", partial(generate_reply.generate_reply, deps))
-    builder.add_node("propose", partial(actions.propose, deps))
-    builder.add_node("search", partial(actions.search, deps))
-    builder.add_node("outcome", actions.outcome)
-    builder.add_node("fresh_start", actions.fresh_start)
-    builder.add_node("way", partial(actions.way, deps))
-    builder.add_node("start_cite_search", partial(searching.start_cite_search, deps))
+    builder.add_node("guardrails", records(guardrails.guardrails))
+    builder.add_node(
+        "generate_reply", records(partial(generate_reply.generate_reply, deps), takes_config=True)
+    )
+    builder.add_node("propose", records(partial(actions.propose, deps)))
+    builder.add_node("search", records(partial(actions.search, deps)))
+    builder.add_node("outcome", records(actions.outcome))
+    builder.add_node("fresh_start", records(actions.fresh_start))
+    builder.add_node("way", records(partial(actions.way, deps)))
+    builder.add_node("start_cite_search", records(partial(searching.start_cite_search, deps)))
     builder.add_node("follow_cite_search", partial(searching.follow_cite_search, deps))
-    builder.add_node("report_cite_search", partial(searching.report_cite_search, deps))
-    builder.add_node("note_flags", partial(note_flags.note_flags, deps))
+    builder.add_node("report_cite_search", records(partial(searching.report_cite_search, deps)))
+
+    def let_through(state: AgentState) -> str:
+        return END if state.get("answer") else "generate_reply"
 
     def search_asked(state: AgentState) -> str:
-        return "start_cite_search" if state.get("cite_job") else "note_flags"
+        return "start_cite_search" if state.get("cite_job") else END
 
     def search_started(state: AgentState) -> str:
-        return "follow_cite_search" if state.get("cite_job") else "note_flags"
+        return "follow_cite_search" if state.get("cite_job") else END
 
     def still_searching(state: AgentState) -> str:
         return searching.still_searching(deps, state)
@@ -97,17 +104,12 @@ def build_graph(
         start_turn.route_question,
         ["guardrails", "propose", "search", "outcome", "fresh_start", "way"],
     )
-    builder.add_conditional_edges(
-        "guardrails", guardrails.let_through, ["generate_reply", "note_flags"]
-    )
-    builder.add_conditional_edges("search", search_asked, ["start_cite_search", "note_flags"])
-    builder.add_conditional_edges(
-        "start_cite_search", search_started, ["follow_cite_search", "note_flags"]
-    )
+    builder.add_conditional_edges("guardrails", let_through, ["generate_reply", END])
+    builder.add_conditional_edges("search", search_asked, ["start_cite_search", END])
+    builder.add_conditional_edges("start_cite_search", search_started, ["follow_cite_search", END])
     builder.add_conditional_edges(
         "follow_cite_search", still_searching, ["follow_cite_search", "report_cite_search"]
     )
-    # Every turn ends by noting what code could not handle (flags.py).
     for last in (
         "generate_reply",
         "report_cite_search",
@@ -116,7 +118,6 @@ def build_graph(
         "fresh_start",
         "way",
     ):
-        builder.add_edge(last, "note_flags")
-    builder.add_edge("note_flags", END)
+        builder.add_edge(last, END)
     # A search is followed one pass at a time, so its run takes many steps.
     return builder.compile(name="studio-agent").with_config(recursion_limit=1000)

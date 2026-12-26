@@ -305,8 +305,9 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `src/agent/classify.py` | Whether a message is about our app: asked of a small model, its verdict awaited beside the loop's first call; what one is asked and answers (`Message`, `Verdict`, `Classifier`), the wait, and the middleware |
 | `src/agent/progress.py` | What the loop tells Studio's working line while it runs: each tool by its kind (`TOOL_KEYS`), the plan when more than one runs at once, reading the result; sent on the graph's custom stream, dropped from the saved steps |
 | `src/agent/state.py`, `question.py`, `prefetch.py`, `reply.py` | What a thread keeps; the question a message carries and what the thread says about it; store with the attached things fetched in parallel; the reply, `finish`, and the steps Studio shows |
+| `src/agent/record_flags.py` | The node a turn ends with records its flags: the wrapper every such node has in `graph.py` |
 | `src/agent/flags.py`, `flags_report.py` | What code noticed and could not handle, kept per turn; the count of them (see "Flags") |
-| `src/agent/nodes/` | One module per part of the graph: `start_turn` (take the question in, route a button), `guardrails` (a typed message nothing can be read for gets its fixed line), `generate_reply` (a typed question, by the steps in `src/agent/generate/`), `cite` (the search card, then `start_cite_search`, `follow_cite_search`, `report_cite_search`), `actions` (`propose`, `search`, `outcome`, `fresh_start`, `way`), `note_flags` (every turn's last node) |
+| `src/agent/nodes/` | One module per part of the graph: `start_turn` (take the question in, route a button), `guardrails` (a typed message nothing can be read for gets its fixed line), `generate_reply` (a typed question, by the steps in `src/agent/generate/`), `cite` (the search card, then `start_cite_search`, `follow_cite_search`, `report_cite_search`), `actions` (`propose`, `search`, `outcome`, `fresh_start`, `way`) |
 | `src/agent/generate/` | The steps of `generate_reply`, in order: `commands` (what code answers from the words alone, no model) with `change` (a change asked in words is code's card); `prepare` (reads what is attached, puts the model's messages together) with `prompt` (their words); `ask_model` (the loop, one more try when the model was busy, its failure lines); `check` (the draft against what was read); `build` (the reply a person sees) with `drawn` (its widgets). `turn` is what they share for one question |
 | `src/middleware/` | What wraps the loop: the call limits and prompt caching |
 | `src/tools/` | The model's tools, each defined once: `read_feature` (`features.py`); `read_context`, `find_nearby` (`context.py`); `sections_together`, `pipeline_sections` (`together.py`); `find_sections`, `find_pipelines` (`network.py`); `waiting_claims` (`waiting.py`: the claims waiting for review one by one, of a D set or the whole network; a person decides each in Details); `set_filters` (`filters.py`: Studio's filters named straight from the catalogue, checked per network, no store read); `show` (`show.py`: any set a tool kept this question, its D handle, or the whole network, drawn as the model designs and code fills). `TOOLS` lists them in the order the model sees them. A tool reads its question's `QuestionContext` (`question.py`: store, handles, what was read) through `ToolRuntime`; `run_tool` runs one outside the loop. Claims are shown by handle (C1, `handles.py`); `views.py` is what the model is shown of a feature and its claims |
@@ -387,7 +388,8 @@ needs no tracing code of its own; the variables are enough. Read traces with the
 
 Code notes what it noticed in a turn and could not handle, so a person can see where
 the Agent struggles without reading every chat (2026-12-06). `src/agent/flags.py`;
-`note_flags` is every turn's last node.
+the node a turn ends with records them (`src/agent/record_flags.py`), on its own traced run. After
+Stop, the node still at work may finish unseen and record what it met.
 
 - **Kinds.** `blocked` (a draft the grounding check sent back, by which check),
   `not_implemented` (by topic), `refusal`, `failure` (by the fixed line),
@@ -399,7 +401,7 @@ the Agent struggles without reading every chat (2026-12-06). `src/agent/flags.py
 - **Where it goes.** One JSON line each in `.flags/flags.jsonl` (`AGENT_FLAGS_LOG`
   moves it; `off` keeps none), only from the served graph: tests and evals keep none.
   When the run is traced, also its tags (`flag:not_implemented:tracer`) and metadata,
-  and `note_flags`'s output in the trace. On a real stack the file names sections:
+  and that node's output in the trace. On a real stack the file names sections:
   ignored by git, never shared, like the threads.
 - **Reading them.** `uv run python -m src.agent.flags_report` counts the last 7 days,
   most often first. Free. A person decides what to change; a flag seen on real data

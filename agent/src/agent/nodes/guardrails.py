@@ -14,7 +14,3 @@ def guardrails(state: AgentState) -> Json:
     if refusal is None:
         return {}
     return finish(refusal.answer, message, [], [[refusal.why]])
-
-
-def let_through(state: AgentState) -> str:
-    return "note_flags" if state.get("answer") else "generate_reply"
