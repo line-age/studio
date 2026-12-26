@@ -15,7 +15,7 @@ from evals import replay, run
 from evals.cases import load
 from evals.judge import check, honesty
 from evals.world import load_world
-from src.answer.render import FIXED_LINES
+from src.answer.render import fixed_lines
 from tests.evals.mutations import (
     a_name_typed_in,
     a_proposal_passed_off_as_accepted,
@@ -312,7 +312,7 @@ def test_a_faithful_answer_breaks_no_honesty_count(world, cases):
 def test_a_fallback_answer_is_counted_unless_the_case_asks_for_that_line():
     now = result(a=("person", "dev", [False]), b=("person", "dev", [True]))
     for cid in ("a", "b"):
-        now["cases"][cid]["repeats"][0]["answer"] = FIXED_LINES["what_is_meant"]
+        now["cases"][cid]["repeats"][0]["answer"] = fixed_lines("gas")["what_is_meant"]
     now["cases"]["b"]["fixed_line"] = "what_is_meant"
     report = run.read(now, None)
     assert report["fallbacks"]["what_is_meant"] == ["a"]

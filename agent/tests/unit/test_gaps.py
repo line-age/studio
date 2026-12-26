@@ -12,6 +12,7 @@ from src.answer.render import (
     Read,
     Unfillable,
     dates_a_build,
+    fixed_lines,
     render_statement,
     say_once,
 )
@@ -138,22 +139,25 @@ def test_every_help_topic_has_its_line_and_none_names_the_system():
             {"kind": "help", "topic": topic, "text": "Whatever the model wrote."}
         )
         line = render_statement(draft, Read()).text
-        assert line == FIXED_LINES[key]
+        assert line == fixed_lines(None)[key]
         assert not re.search(r"\b(store|printing of store|candidate)\b", line.lower()), topic
 
 
 def test_the_steps_use_studios_own_menu_words():
-    assert "choose Make pipeline" in FIXED_LINES["help_make_pipeline"]
-    assert "choose Edit" in FIXED_LINES["help_edit"] and "Edit pipeline" in FIXED_LINES["help_edit"]
-    assert "Ask the Agent" in FIXED_LINES["help_ask"]
+    assert "choose Make pipeline" in fixed_lines("gas")["help_make_pipeline"]
+    assert (
+        "choose Edit" in fixed_lines("gas")["help_edit"]
+        and "Edit pipeline" in fixed_lines("gas")["help_edit"]
+    )
+    assert "Ask the Agent" in fixed_lines("gas")["help_ask"]
 
 
 def test_the_steps_point_where_studio_shows_sources_and_a_pipelines_facts():
     # The sources pop-up opens from a fact in the right panel; a pipeline's own
     # facts are under its row in the list, not in the right panel.
-    assert "click the fact in the right panel" in FIXED_LINES["help_sources"]
-    assert "under its row in the list" in FIXED_LINES["help_pipeline_facts"]
-    assert "owner" in FIXED_LINES["help_pipeline_facts"]
+    assert "click the fact in the right panel" in fixed_lines("gas")["help_sources"]
+    assert "under its row in the list" in fixed_lines("gas")["help_pipeline_facts"]
+    assert "owner" in fixed_lines("gas")["help_pipeline_facts"]
 
 
 def _status(value, valid, *roles_kinds):

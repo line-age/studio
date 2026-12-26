@@ -18,10 +18,6 @@ LINE_WORDS = {
 _NO_WORDS_YET = LineWords("line")
 
 
-def line_word(network: str | None) -> str:
-    return LINE_WORDS.get(network or "", _NO_WORDS_YET).line
-
-
 def line_sentence(network: str | None) -> str:
     words = LINE_WORDS.get(network or "", _NO_WORDS_YET)
     also = " or ".join(f'"{word}"' for word in words.also)
