@@ -25,29 +25,28 @@ DRAFTS = 2
 
 
 def generate_reply(deps: Deps, state: AgentState, config: RunnableConfig) -> Json:
-    seen = len(state["messages"])
     message = last_message(state)
     if message is None:
-        return finish(failure("check_failed"), message, [], seen)
+        return finish(failure("check_failed"), message, [])
     try:
         question = question_of(message)
     except ValueError as error:
         blocked = [[f"the question is not one Studio sends: {str(error)[:300]}"]]
-        return finish(failure("check_failed"), message, [], seen, blocked)
+        return finish(failure("check_failed"), message, [], blocked)
     if len(question.words) > MAX_QUESTION_CHARS:
         blocked = [[f"the question is longer than {MAX_QUESTION_CHARS} characters"]]
-        return finish(failure("check_failed"), message, [], seen, blocked)
+        return finish(failure("check_failed"), message, [], blocked)
     if question.network not in NETWORKS:
         # One network for everything: no read across all of them (plan 003, phase 1).
         blocked = [[f"the question names no network store has: {question.network!r}"[:300]]]
-        return finish(failure("network_unknown"), message, [], seen, blocked)
-    said = answered_by_code(deps, question, message, object_in(state, "cite"), seen)
+        return finish(failure("network_unknown"), message, [], blocked)
+    said = answered_by_code(deps, question, message, object_in(state, "cite"))
     if said is not None:
         return said
     if len(question.about) > MAX_ATTACHED:
         # Nothing is read: a change asked in words has its own limit, checked above.
         blocked = [[f"{len(question.about)} things attached, over {MAX_ATTACHED}"]]
-        return finish(failure("too_many_attached"), message, [], seen, blocked)
+        return finish(failure("too_many_attached"), message, [], blocked)
     turn = prepare(deps, state, config, message, question)
     return _answer(turn) if isinstance(turn, Turn) else turn
 

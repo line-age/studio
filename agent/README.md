@@ -109,7 +109,7 @@ agent/
 
 ## How it works
 
-1. **start_turn** keeps only a person's message and clears the last answer. A button on a
+1. **start_turn** clears the last answer. A button on a
    card (Propose, Search, what came of a card, Start fresh) goes to its own node, with
    no model.
 2. **generate_reply** reads the question. Words code answers alone (a change to the data, a
@@ -133,7 +133,7 @@ agent/
 flowchart TD
     Q(["Studio: a question (words + attached ids)<br/>or an action (a button on a card)"]) --> start_turn
 
-    start_turn["<b>start_turn</b><br/>keep only a person's message<br/>clear the last answer"]
+    start_turn["<b>start_turn</b><br/>clear the last answer"]
     start_turn -->|a question| generate_reply
     start_turn -->|Propose on a finding| propose["<b>propose</b><br/>the one write: a candidate claim<br/>POST /bundles, cite's own token"]
     start_turn -->|Search on a search card| search["<b>search</b><br/>the request the thread kept, once"]

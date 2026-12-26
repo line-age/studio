@@ -21,7 +21,7 @@ const AGENT_COPY = import.meta.glob(
 )
 
 describe("the patterns file", () => {
-  it("is the same file the Agent redacts with", () => {
+  it("is the same as the one in the Agent's contract", () => {
     const agentCopy = Object.values(AGENT_COPY)[0]
     expect(agentCopy).toBeDefined()
     expect(frontendCopy).toEqual(agentCopy)

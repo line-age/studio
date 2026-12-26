@@ -1,17 +1,16 @@
-"""Guards on what comes in and what goes out (plan 2026-11-24-001, B): a secret typed into
-the chat is never kept or shown to the model, and an answer cut off by the output limit
-is said as such. Offline: invented world, scripted model."""
+"""Guards on what comes in and what goes out: a message code cannot answer is turned away
+before anything is read, and an answer cut off by the output limit is said as such.
+Offline: invented world, scripted model."""
 
 import json
 
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import Field
 
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
-from src.agent.secrets import REDACTED, redact
 from src.answer.render import FIXED_LINES
 from tests.support import ScriptedModel, scripted, studio_message
 from tests.unit.test_graph import unknown_owner
@@ -22,65 +21,6 @@ def world():
     return load_world("small")
 
 
-# Invented, shaped like the real thing; none of them was ever a key.
-SECRETS = [
-    "sk-ant-api03-" + "Ab3" * 30,
-    "sk-proj-" + "x9Z" * 16,
-    "lgt_" + "f00d" * 10,
-    "ghp_" + "A1b2" * 9,
-    "github_pat_" + "11ABCDEFG" * 4,
-    "lsv2_pt_" + "0123456789abcdef" * 2 + "_" + "a1b2c3d4e5",
-    "AKIA" + "ABCDEFGHIJKLMNOP",
-    "xoxb-" + "123456789012-" + "abcdEFGHijkl" * 2,
-    "eyJhbGciOiJIUzI1NiJ9." + "eyJzdWIiOiJleGFtcGxlIn0" + "." + "c2lnbmF0dXJlLWV4YW1wbGU",
-]
-
-
-@pytest.mark.parametrize("secret", SECRETS)
-def test_a_key_or_token_in_the_words_is_redacted(secret):
-    text, found = redact(f"Here is my key {secret}, why does it fail?")
-    assert secret not in text and REDACTED in text and found == 1
-    assert text.startswith("Here is my key ") and text.endswith(", why does it fail?")
-
-
-def test_a_bearer_value_is_redacted_and_the_word_kept():
-    text, found = redact("curl -H 'Authorization: Bearer abc.DEF-123_456789xyz' /features")
-    assert text == f"curl -H 'Authorization: Bearer {REDACTED}' /features" and found == 1
-
-
-@pytest.mark.parametrize(
-    "words",
-    [
-        "Who owns 0fc87cac-291d-5c57-9d84-7b1c734d02ec?",
-        "Compare section 06a875ca with s01, 31 in, built 1931.",
-        "Is the Example Pipe Line Co. the owner? Ask cite for 1930 to 1932.",
-        "The bearer of this news says it was laid in 1931.",
-        "skip the ask-ant part and read sk-8 again",
-    ],
-)
-def test_ordinary_words_ids_and_codes_are_left_alone(words):
-    assert redact(words) == (words, 0)
-
-
-def test_the_shared_examples_are_redacted_as_studio_redacts_them():
-    from src.config import ROOT
-
-    shared = json.loads((ROOT / "contract" / "secret-patterns.json").read_text())
-    for example in shared["redacted"]:
-        sent = example["before"] + "".join(example["secret"]) + example["after"]
-        assert redact(sent)[0] == example["before"] + REDACTED + example["after"]
-    for words in shared["kept"]:
-        assert redact(words) == (words, 0)
-
-
-def test_a_very_long_run_of_letters_is_handled_quickly():
-    import time
-
-    start = time.monotonic()
-    redact("sk-" + "a" * 200_000 + " eyJ" + "b." * 50_000)
-    assert time.monotonic() - start < 1.0
-
-
 class Watching(ScriptedModel):
     """Keeps every message the model was shown."""
 
@@ -89,34 +29,6 @@ class Watching(ScriptedModel):
     def _generate(self, messages, stop=None, run_manager=None, **kwargs):
         self.shown.append("\n".join(str(m.content) for m in messages))
         return super()._generate(messages, stop=stop, run_manager=run_manager, **kwargs)
-
-
-def test_a_secret_never_reaches_the_model_or_the_thread(world):
-    s01 = world["codes"]["s01"]
-    secret = SECRETS[0]
-    model = Watching(messages=iter(scripted(unknown_owner(s01)).messages))
-    graph = build_graph(store=FakeStore(world).client(), model=model, cite=None, writer=None)
-    words = f"My key is {secret}. Who owns this section?"
-    question = {"words": words, "about": [{"kind": "section", "id": s01}]}
-    out = graph.invoke({"messages": [studio_message(words, question, id="q1")]})
-    assert all(secret not in shown for shown in model.shown)
-    [asked] = [m for m in out["messages"] if isinstance(m, HumanMessage)]
-    assert asked.id == "q1"
-    assert secret not in asked.content and REDACTED in asked.content
-    assert secret not in json.dumps(asked.additional_kwargs)
-    assert out["answers"] == "q1"
-
-
-def test_a_question_without_a_secret_is_kept_as_sent(world):
-    s01 = world["codes"]["s01"]
-    graph = build_graph(
-        store=FakeStore(world).client(), model=scripted(unknown_owner(s01)), cite=None, writer=None
-    )
-    question = {"words": "Who owns this section?", "about": [{"kind": "section", "id": s01}]}
-    sent = studio_message("Who owns this section?", question, id="q1")
-    out = graph.invoke({"messages": [sent]})
-    [asked] = [m for m in out["messages"] if isinstance(m, HumanMessage)]
-    assert asked.content == sent.content and asked.additional_kwargs == sent.additional_kwargs
 
 
 # An answer cut off by the output limit

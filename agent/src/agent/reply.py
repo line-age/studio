@@ -172,7 +172,6 @@ def finish(
     answer: Answer,
     question: HumanMessage | None,
     tools: list[str],
-    seen: int,
     blocked: list[list[str]] | None = None,
     steps: Steps | None = None,
 ) -> Json:
@@ -205,7 +204,6 @@ def finish(
         "answers": question.id if question is not None else None,
         "tools": tools,
         "steps": steps.finish_all() if steps is not None else [],
-        "seen": seen + 1,
     }
 
 

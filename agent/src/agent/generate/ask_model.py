@@ -54,7 +54,7 @@ def ask_model(turn: Turn, again: bool) -> Ran | Json:
         result = _run(turn)
     except StoreError as error:
         line = failure(STORE_FAILURES.get(error.kind, "store_unreachable"))
-        return finish(line, turn.message, turn.tools, turn.seen, steps=turn.steps)
+        return finish(line, turn.message, turn.tools, steps=turn.steps)
     except Exception as error:  # noqa: BLE001 - the model or its output failed: say so
         if _cut_off(error):
             # Too long for the output limit: the same size would be cut off again.

@@ -435,7 +435,7 @@ def test_start_fresh_drops_the_messages_and_keeps_what_cite_found(world):
     chat = Chat(world, request(s01, places=["Sampleton"]))
     chat.ask("Find the owner, through Sampleton.", [s01])
     out = chat.ask("Start fresh", action={"kind": "fresh_start"})
-    assert out["messages"] == [] and out["answer"] is None and out["seen"] == 0
+    assert out["messages"] == [] and out["answer"] is None
     assert "F1" in out["cite"]["findings"] and out["cite"]["runs"]
     # The kept finding can still be proposed after a fresh start.
     proposed = chat.ask("Propose F1", action={"kind": "propose", "finding": "F1"})

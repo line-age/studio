@@ -25,7 +25,6 @@ class Turn:
     steering: str | None
     carried: bool
     cite_state: Json
-    seen: int
     steps: Steps
     context: QuestionContext
     messages: list[BaseMessage] = field(default_factory=lambda: list[BaseMessage]())
@@ -39,7 +38,7 @@ class Turn:
         return to_read(self.question, self.steering)
 
     def end(self, answer: Answer) -> Json:
-        return finish(answer, self.message, self.tools, self.seen, self.blocked, self.steps)
+        return finish(answer, self.message, self.tools, self.blocked, self.steps)
 
 
 @dataclass

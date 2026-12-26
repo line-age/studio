@@ -24,17 +24,16 @@ def answered_by_code(
     question: Question,
     message: HumanMessage,
     cite_state: Json,
-    seen: int,
 ) -> Json | None:
     """The reply to words code reads by itself; None when they are for the model."""
 
     def say(statement: Statement) -> Json:
-        return finish(Answer(statements=[statement]), message, [], seen)
+        return finish(Answer(statements=[statement]), message, [])
 
     request = change_flow.read_request(question.words)
     if request is not None:
         # A change asked for in words: code's card, made by Studio on Approve (D1, D4).
-        return change_offer(deps, question, request, message, seen)
+        return change_offer(deps, question, request, message)
     if change_flow.asks_to_decide(question.words):
         # Deciding what a tool proposed is a person's, in the inbox (R12).
         return say(Statement(kind="refusal", text=change_flow.LINES["person_decides"]))
@@ -43,7 +42,7 @@ def answered_by_code(
     # model's (find_sections' `then`).
     intent = view_flow.read_intent(question.words)
     if intent is not None and intent.kind == "zoom":
-        return _zoom(deps, question, intent.place, message, seen)
+        return _zoom(deps, question, intent.place, message)
     if intent is not None and (statement := _view_change(question, intent)) is not None:
         return say(statement)
     if change_flow.sounds_like_a_change(question.words) or view_flow.changes_the_data(
@@ -75,7 +74,7 @@ def _view_change(question: Question, intent: view_flow.Intent) -> Statement | No
             return None
 
 
-def _zoom(deps: Deps, question: Question, place: str, message: HumanMessage, seen: int) -> Json:
+def _zoom(deps: Deps, question: Question, place: str, message: HumanMessage) -> Json:
     """Move the map where the person said. No model; store is read only for a town
     whose name is in several states."""
     from src.worked_out import network
@@ -86,7 +85,5 @@ def _zoom(deps: Deps, question: Question, place: str, message: HumanMessage, see
     try:
         statement = view_flow.zoom(question, place, sections)
     except StoreError as error:
-        return finish(
-            failure(STORE_FAILURES.get(error.kind, "store_unreachable")), message, [], seen
-        )
-    return finish(Answer(statements=[statement]), message, [], seen)
+        return finish(failure(STORE_FAILURES.get(error.kind, "store_unreachable")), message, [])
+    return finish(Answer(statements=[statement]), message, [])

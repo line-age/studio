@@ -45,13 +45,12 @@ def propose(deps: Deps, state: AgentState) -> Json:
     No model; code finds the finding, reads the section again and sends the bundle."""
     store, writer = deps.store, deps.writer
     message, action = pressed(state)
-    seen = len(state["messages"])
     handle = (action.finding or "").strip().upper()
     record = object_in(object_in(state, "cite"), "findings").get(handle)
 
     def say(kind: StatementKind, text: str, refs: list[Ref] | None = None) -> Json:
         answer_ = Answer(statements=[Statement(kind=kind, text=text, refs=refs or [])])
-        return finish(answer_, message, [], seen)
+        return finish(answer_, message, [])
 
     if record is None:
         return say("refusal", cite_flow.CITE_LINES["not_found_finding"])
@@ -126,27 +125,25 @@ def outcome(state: AgentState) -> Json:
     the thread so every reader sees the card's state. No model, nothing written; a
     change was already made by Studio, as the person."""
     message, action = pressed(state)
-    seen = len(state["messages"])
     known = _cards_in(state)
     if action.state is None or (action.offer or "") not in known:
         line = Statement(kind="refusal", text=CARD_GONE)
     else:
         line = Statement(kind="changed", text=change_flow.OUTCOME_LINES[action.state])
-    return finish(Answer(statements=[line]), message, [], seen)
+    return finish(Answer(statements=[line]), message, [])
 
 
 def search(deps: Deps, state: AgentState) -> Json:
     """The person pressed Search on a search offer: start the search it offered, as
     the thread keeps it (Studio sends only its id). No model."""
     message, action = pressed(state)
-    seen = len(state["messages"])
     offer_id = action.offer or ""
     cite_state = dict(object_in(state, "cite"))
     offers = dict(object_in(cite_state, "offers"))
     job = offers.get(offer_id)
 
     def say(text: str) -> Json:
-        return finish(Answer(statements=[Statement(kind="refusal", text=text)]), message, [], seen)
+        return finish(Answer(statements=[Statement(kind="refusal", text=text)]), message, [])
 
     if job is None:
         return say(CARD_GONE)
@@ -166,7 +163,7 @@ def search(deps: Deps, state: AgentState) -> Json:
             hints=job.get("hints") or [],
         ),
     )
-    out = finish(Answer(statements=[line]), message, [], seen)
+    out = finish(Answer(statements=[line]), message, [])
     out["steps"] = [{"text": "Starting the search", "done": False}]
     # Marked run only once cite has started it (start_cite_search): a search that could
     # not start can be pressed again.
@@ -185,7 +182,6 @@ def fresh_start(state: AgentState) -> Json:
         "tools": [],
         "blocked": [],
         "steps": [],
-        "seen": 0,
         "cite_job": None,
     }
 
@@ -196,7 +192,6 @@ def way(deps: Deps, state: AgentState) -> Json:
     brings the search card, never a search; Add brings the change card. No model,
     nothing spent or written."""
     message, action = pressed(state)
-    seen = len(state["messages"])
     cite_state = dict(object_in(state, "cite"))
     kept = object_in(cite_state, "ways").get(action.offer or "")
     if kept is None and action.offer is None and action.section_id and action.attribute:
@@ -204,7 +199,7 @@ def way(deps: Deps, state: AgentState) -> Json:
         kept = {"kind": "search", "section_id": action.section_id, "attribute": action.attribute}
 
     def say(statement: Statement) -> Json:
-        return {**finish(Answer(statements=[statement]), message, [], seen), "cite": cite_state}
+        return {**finish(Answer(statements=[statement]), message, []), "cite": cite_state}
 
     if kept is None:
         return say(Statement(kind="refusal", text=CARD_GONE))

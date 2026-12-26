@@ -291,7 +291,6 @@ Laid out as `langchain-ai/chat-langchain` lays out its agent (`src/agent`, `src/
 | `src/agent/loop.py` | The model loop (`create_agent`) with the tools, built once; a question passes its own context on each run |
 | `src/agent/progress.py` | What the loop tells Studio's working line while it runs: each tool by its kind (`TOOL_KEYS`), the plan when more than one runs at once, reading the result; sent on the graph's custom stream, dropped from the saved steps |
 | `src/agent/state.py`, `question.py`, `prefetch.py`, `reply.py` | What a thread keeps; the question a message carries and what the thread says about it; store with the attached things fetched in parallel; the reply, `finish`, and the steps Studio shows |
-| `src/agent/secrets.py` | Keys and tokens pasted into the chat, replaced before anything keeps or reads them (`contract/secret-patterns.json`, which Studio applies too) |
 | `src/agent/flags.py`, `flags_report.py` | What code noticed and could not handle, kept per turn; the count of them (see "Flags") |
 | `src/agent/nodes/` | One module per part of the graph: `start_turn` (take the question in, route a button), `generate_reply` (a typed question, by the steps in `src/agent/generate/`), `cite` (the search card, then `start_cite_search`, `follow_cite_search`, `report_cite_search`), `actions` (`propose`, `search`, `outcome`, `fresh_start`), `note_flags` (every turn's last node) |
 | `src/agent/generate/` | The steps of `generate_reply`, in order: `commands` (what code answers from the words alone, no model) with `change` (a change asked in words is code's card); `prepare` (reads what is attached, puts the model's messages together) with `prompt` (their words); `ask_model` (the loop, one more try when the model was busy, its failure lines); `check` (the draft against what was read); `build` (the reply a person sees) with `drawn` (its widgets). `turn` is what they share for one question |
@@ -424,8 +423,8 @@ The service has no sign-in, and a browser can reach `127.0.0.1`. So:
   path.
 - On a host, bind the port to `127.0.0.1` only (`-p 127.0.0.1:47190:8000`). In Compose,
   prefer not publishing it at all.
-- Only a person's message is taken from outside. A system, tool or assistant message
-  posted to the service is removed before anything reads it.
+- The service does not check who posted a message or what kind it is: whoever reaches it
+  is trusted. Who may reach it is open work.
 
 ## End-to-end QA in Studio, traced
 

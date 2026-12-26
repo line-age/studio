@@ -17,7 +17,6 @@ class AgentState(MessagesState, total=False):
     answer: Json | None
     answers: str | None
     # How many messages the thread held when the last turn ended.
-    seen: int
     # The tools the model called for the last question, in order. For step lines and evals.
     tools: list[str]
     # What the grounding check found in each draft that was sent back. For traces and evals.

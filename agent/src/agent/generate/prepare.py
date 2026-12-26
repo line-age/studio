@@ -65,7 +65,6 @@ def prepare(
         steering=steering,
         carried=bool(carried),
         cite_state=cite_state,
-        seen=len(state["messages"]),
         steps=steps,
         context=QuestionContext(reader, network=question.network, steps=steps),
     )
