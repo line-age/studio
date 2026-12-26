@@ -45,6 +45,10 @@ LINES = {
     "owner_on_pipeline": (
         "An owner or operator belongs to the pipeline. Attach the pipeline and ask again."
     ),
+    "change_alone": (
+        "Ask for a change to the data in a message of its own, so its card holds only that. "
+        "Nothing was changed."
+    ),
     "person_decides": (
         "What a tool proposed is decided by a person, with Accept or Reject on the claim in "
         "Details; Waiting for review lists them. A change you ask for in words comes back "

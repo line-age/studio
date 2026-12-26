@@ -156,7 +156,8 @@ Behaviours are added one at a time, each with its eval first.
   `generate/screen.py` makes the reply, the same as for words code reads. Several changes
   in one message are the model's to read: each is a call, all are made, in order, and
   one refused goes back to it before the loop ends. One still not made is said
-  (`not_all_made`). A part that would change the data keeps the message with code.
+  (`not_all_made`). A change to the data among them gets the
+  fixed line `change_alone`, never a card.
 - **Finding by any attribute** (`find_sections`'s `where`; plan `2026-12-06-004`,
   phase 4). A rule names an attribute of the rules file that a section of the network
   can hold (`network.attributes_for`: words, a list of words or a quantity; never

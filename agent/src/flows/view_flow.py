@@ -394,10 +394,15 @@ _VERBS = (
     r"colou?r|paint|group|zoom|go|take|move|filter|show|hide|unhide|select|highlight|open|"
     r"clear|list|remove|drop|turn|make|choose|reset"
 )
-# A verb inside a sentence is not a capital: "the Bear and Clear Creek line" is one name.
+_SHORT_FORMS = "".join(
+    rf"(?<!\b{form})"
+    for form in ("Co", "Inc", "Ltd", "Corp", "Bros", "Mt", "St", "Ft", "Jr", "Sr", "No")
+)
+# A verb after "and" is not a capital: "the Bear and Clear Creek line" is one name.
 _AND_ANOTHER = re.compile(
-    rf"\s*(?:(?:[,;&]|\band\b|\bthen\b)\s*(?:(?:and|then|also|please)\s+)*(?=(?:{_VERBS})\s+\S)"
-    rf"|(?<=[A-Za-z]{{4}})(?<!Corp)(?<!Bros)\.\s+(?=(?i:{_VERBS})\s+\S))"
+    rf"\s*(?:(?:[&]|\band\b|\bthen\b)\s*(?:(?:and|then|also|please)\s+)*(?=(?:{_VERBS})\s+\S)"
+    rf"|[,;]\s*(?:(?:and|then|also|please)\s+)*(?=(?i:{_VERBS})\s+\S)"
+    rf"|{_SHORT_FORMS}\.\s+(?=(?i:{_VERBS})\s+\S))"
 )
 
 

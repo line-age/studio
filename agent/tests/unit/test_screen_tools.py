@@ -266,6 +266,11 @@ def test_several_changes_in_one_message_are_the_models_to_read(world, words):
         "zoom to Ohio and remove the filters",
         "zoom to Ohio & colour by owner",
         "Zoom to Ohio. Hide Alder",
+        "Colour Alder red. Group by state",
+        "Open S-0142. Hide Alder",
+        "Hide Alder, Colour Birch red",
+        "hide Alder and take the Birch pipeline off the map",
+        "filter to Ohio and take me to the Alder pipeline",
         "Ok, zoom to Ohio and hide Alder",
     ],
 )
@@ -275,12 +280,25 @@ def test_several_changes_that_name_a_line_are_not_taken_for_a_change_to_the_data
     assert len(model.sent) == 1 and len(statements) == 2
 
 
-def test_a_change_to_the_data_beside_one_to_the_screen_never_reaches_the_model(world):
-    words = "zoom to Ohio and remove this section from the pipeline"
-
+@pytest.mark.parametrize(
+    "words",
+    [
+        "zoom to Ohio and remove this section from the pipeline",
+        "join these, then open the new pipeline",
+        "merge these two and colour the new pipeline red",
+        "take these and move to the Alder pipeline",
+        "Take S-0142 and S-0143 and move into the Alder pipeline",
+        "make these one pipeline called Birch and colour it red",
+        "set the owner to Alder Gas and hide Birch",
+        "rename this pipeline to Alder and colour it red",
+        "move these to the Alder pipeline and open it",
+    ],
+)
+def test_a_change_to_the_data_beside_one_to_the_screen_is_asked_for_alone(world, words):
     [statement], model = answered(world, [COLOUR], words=words)
 
-    assert statement["kind"] == "refusal" and not model.sent
+    assert statement["text"].startswith("Ask for a change to the data in a message of its own")
+    assert not model.sent
 
 
 @pytest.mark.parametrize(
