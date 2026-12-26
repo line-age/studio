@@ -1,42 +1,12 @@
 {
- "key": "0f53e689f5beb89e",
+ "key": "ddc032a0dd26ac94",
  "calls": [
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "kind": "citation_request"
-     },
-     "id": "toolu_0156NfWENNpYTk1h7oEGoFp5"
-    }
-   ],
-   "tokens_in": 17091,
-   "tokens_out": 49,
-   "tokens_cached": 15558
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "read_feature",
-     "args": {
-      "feature_id": "0fc87cac-291d-5c57-9d84-7b1c734d02ec"
-     },
-     "id": "toolu_015dfkBPXtmgP6eh7e3HRBCu"
-    }
-   ],
-   "tokens_in": 17213,
-   "tokens_out": 77,
-   "tokens_cached": 17089
-  },
-  {
-   "content": "",
+   "content": "{\"statements\":[{\"kind\":\"citation_request\",\"attribute\":\"owner\",\"text\":\"\",\"refs\":[{\"key\":\"f1\",\"type\":\"feature\",\"id\":\"0fc87cac-291d-5c57-9d84-7b1c734d02ec\"}],\"places\":[],\"years\":[],\"ruled_out\":[],\"without_places\":false}]}",
    "tool_calls": [],
-   "tokens_in": 17335,
-   "tokens_out": 4000,
-   "tokens_cached": 17211
+   "tokens_in": 17687,
+   "tokens_out": 110,
+   "tokens_cached": 16223
   }
  ]
 }

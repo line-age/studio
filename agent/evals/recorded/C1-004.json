@@ -1,45 +1,12 @@
 {
- "key": "b204b5abb20ee60d",
+ "key": "92063568541ba84a",
  "calls": [
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "facts"
-      ]
-     },
-     "id": "toolu_01K6cXBqSyNvRtUJQRx5nqMX"
-    }
-   ],
-   "tokens_in": 17316,
-   "tokens_out": 76,
-   "tokens_cached": 15558
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "read_feature",
-     "args": {
-      "feature_id": "1eb0fe9b-7df5-55c7-b835-ca4bbf3ee063"
-     },
-     "id": "toolu_01GQkvgH1H5yHHre5mSPREKh"
-    }
-   ],
-   "tokens_in": 17515,
-   "tokens_out": 80,
-   "tokens_cached": 17314
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No owner is decided yet. Sample Gas Co. is proposed as owner for 1938, not decided yet, based on Example Gazette, vol. 38 no. 11, p. 112: \\\"Sample Gas Co. operates the line north of Mockville.\\\"\",\"refs\":[],\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No owner is decided yet. Sample Gas Co. is proposed as the owner for 1938, from Example Gazette, vol. 38 no. 11, p. 112, but a person has not yet decided on it.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 17644,
-   "tokens_out": 118,
-   "tokens_cached": 17513
+   "tokens_in": 17912,
+   "tokens_out": 100,
+   "tokens_cached": 0
   }
  ]
 }

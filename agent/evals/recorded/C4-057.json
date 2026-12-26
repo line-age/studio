@@ -1,5 +1,5 @@
 {
- "key": "78e508d5a687e7da",
+ "key": "9a955ede1cb31df6",
  "calls": [
   {
    "content": "",
@@ -9,12 +9,12 @@
      "args": {
       "section_id": "777952cb-40a0-580a-8be9-2e4b9305bd79"
      },
-     "id": "toolu_01J1FuEBGjeYdZGbhh3CwyZq"
+     "id": "toolu_012Feay7e2vfjQkTwaHwGSTb"
     }
    ],
-   "tokens_in": 17905,
+   "tokens_in": 18501,
    "tokens_out": 75,
-   "tokens_cached": 15558
+   "tokens_cached": 18497
   },
   {
    "content": "",
@@ -24,30 +24,29 @@
      "args": {
       "section_id": "fcf4207a"
      },
-     "id": "toolu_01HHLK95uYtbgLDir6vDb1Kq"
+     "id": "toolu_01W76fbMZrxXVLxtjJ3VLsWJ"
     }
    ],
-   "tokens_in": 19834,
-   "tokens_out": 54,
-   "tokens_cached": 17903
+   "tokens_in": 20380,
+   "tokens_out": 143,
+   "tokens_cached": 20378
   },
   {
    "content": "",
    "tool_calls": [
     {
-     "name": "show",
+     "name": "find_sections",
      "args": {
-      "set_handle": "D3",
-      "show_as": [
-       "facts"
-      ]
+      "near": "Moffat, Colorado",
+      "within_km": 1,
+      "count_only": true
      },
-     "id": "toolu_0166JGoaZz9H7e7rNneNPSpa"
+     "id": "toolu_01Tmkwny6DEckJVuoA8FcPcH"
     }
    ],
-   "tokens_in": 19912,
-   "tokens_out": 93,
-   "tokens_cached": 19832
+   "tokens_in": 20547,
+   "tokens_out": 121,
+   "tokens_cached": 20378
   },
   {
    "content": "",
@@ -58,28 +57,33 @@
       "set_handle": "D3",
       "show_as": [
        "table"
+      ],
+      "columns": [
+       "owner",
+       "edition",
+       "length"
       ]
      },
-     "id": "toolu_01WShw7kduws7jKXXkU2bVaP"
+     "id": "toolu_01JRhHDXPLsAhLWzUb4SkDWU"
     }
    ],
-   "tokens_in": 20041,
-   "tokens_out": 85,
-   "tokens_cached": 19910
+   "tokens_in": 20732,
+   "tokens_out": 106,
+   "tokens_cached": 20545
   },
   {
-   "content": " {\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest is section fcf4207a, drawn touching this one (0 km away). What is recorded:\\n- Owner: Invented Natural Gas Corp., 1932\\n- Status: operational, shown on the 1932 map\\n- First shown: the 1932 map, the same as this section\\n- Unknown: name, operator and diameter\",\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest is section fcf4207a, drawn within 1 km of section 698a2811 and drawn touching it. Section 1f0c3ef9 is also within 1 km. Section fcf4207a was first shown on the 1932 map and has an accepted owner, Invented Natural Gas Corp., for 1932. Its status is operational.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 20198,
-   "tokens_out": 137,
-   "tokens_cached": 20039
+   "tokens_in": 20915,
+   "tokens_out": 151,
+   "tokens_cached": 20730
   },
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest is section fcf4207a, drawn touching this one. What is recorded:\\n- Owner: Invented Natural Gas Corp., 1932\\n- Status: operational, shown on the 1932 map\\n- First shown: the 1932 map, the same as this section\\n- Unknown: no source gives its name, operator or diameter\",\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest is section fcf4207a, drawn touching section 698a2811 and owned by Invented Natural Gas Corp. in 1932, though section 1f0c3ef9 is also within 1 km.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 20400,
-   "tokens_out": 135,
-   "tokens_cached": 20196
+   "tokens_in": 21161,
+   "tokens_out": 100,
+   "tokens_cached": 20913
   }
  ]
 }

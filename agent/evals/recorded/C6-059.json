@@ -1,45 +1,12 @@
 {
- "key": "651855ebd0b2a8fc",
+ "key": "463ba98b898c559b",
  "calls": [
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "facts"
-      ]
-     },
-     "id": "toolu_01RfUPTDxhsubT1X7mXMRzhZ"
-    }
-   ],
-   "tokens_in": 17103,
-   "tokens_out": 76,
-   "tokens_cached": 17101
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "read_feature",
-     "args": {
-      "feature_id": "0fc87cac-291d-5c57-9d84-7b1c734d02ec"
-     },
-     "id": "toolu_01EGjMJQk1k1kSxB5NCUd7FK"
-    }
-   ],
-   "tokens_in": 17300,
-   "tokens_out": 106,
-   "tokens_cached": 17298
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"citation_request\",\"topic\":null,\"attribute\":\"owner\",\"text\":\"\",\"refs\":[{\"key\":\"s1\",\"type\":\"feature\",\"id\":\"0fc87cac-291d-5c57-9d84-7b1c734d02ec\"}],\"places\":[\"Sampleton\"],\"years\":[],\"ruled_out\":[],\"without_places\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"citation_request\",\"attribute\":\"owner\",\"text\":\"\",\"refs\":[{\"key\":\"f1\",\"type\":\"feature\",\"id\":\"0fc87cac-291d-5c57-9d84-7b1c734d02ec\"}],\"places\":[\"Sampleton\"]}]}",
    "tool_calls": [],
-   "tokens_in": 17451,
-   "tokens_out": 122,
-   "tokens_cached": 17298
+   "tokens_in": 17699,
+   "tokens_out": 96,
+   "tokens_cached": 16223
   },
   {
    "content": "",
@@ -49,52 +16,12 @@
      "args": {
       "section_id": "777952cb-40a0-580a-8be9-2e4b9305bd79"
      },
-     "id": "toolu_016MBiDrrDwzyG4cnQ3xr5rj"
+     "id": "toolu_01G3aj2g9zfEwVa5eGh9K1fG"
     }
    ],
-   "tokens_in": 18057,
+   "tokens_in": 18653,
    "tokens_out": 75,
-   "tokens_cached": 15558
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D3",
-      "show_as": [
-       "table"
-      ]
-     },
-     "id": "toolu_01EtiGYFRQvYuC1UZM6kVxJ9"
-    }
-   ],
-   "tokens_in": 19986,
-   "tokens_out": 75,
-   "tokens_cached": 18055
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "read_feature",
-     "args": {
-      "feature_id": "777952cb-40a0-580a-8be9-2e4b9305bd79"
-     },
-     "id": "toolu_01AWrCKHQ5zVuNafGc4zdEMJ"
-    }
-   ],
-   "tokens_in": 20133,
-   "tokens_out": 75,
-   "tokens_cached": 19984
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest sections are:\\n- Section fcf4207a: 0.0 km away, drawn touching\\n- Section 1f0c3ef9: 0.4 km away\\n- Section 7707ea05: 18.4 km away\\n- Section 1754eb75: 26.3 km away\\n- Section a7302236: 184.1 km away\",\"refs\":[]}]}",
-   "tool_calls": [],
-   "tokens_in": 20252,
-   "tokens_out": 139,
-   "tokens_cached": 20131
+   "tokens_cached": 16223
   },
   {
    "content": "",
@@ -104,41 +31,33 @@
      "args": {
       "section_id": "777952cb-40a0-580a-8be9-2e4b9305bd79"
      },
-     "id": "toolu_01RYYUaRR3Lfqf6ZdzaEtDPD"
+     "id": "toolu_012Q7f3YxRwfQXd9XhwdAGPF"
     }
    ],
-   "tokens_in": 20547,
+   "tokens_in": 20532,
    "tokens_out": 75,
-   "tokens_cached": 20250
+   "tokens_cached": 18649
   },
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest sections, as drawn:\\n- Section fcf4207a: within 1 km, drawn touching\\n- Section 1f0c3ef9: within 1 km\\n- Section 7707ea05: about 18 km\\n- Section 1754eb75: about 26 km\\n- Section a7302236: about 184 km\",\"refs\":[]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Nearest sections:\\n- Section fcf4207a: within 1 km, drawn touching it, first shown on the 1932 map\\n- Section 1f0c3ef9: within 1 km, first shown on the 1932 map\\n- Section 7707ea05: about 18 km, first shown on the 1938 map\\n- Section 1754eb75: about 26 km, first shown on the 1938 map\\n- Section a7302236: about 184 km, first shown on the 1938 map\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 20664,
-   "tokens_out": 169,
-   "tokens_cached": 20543
+   "tokens_in": 20649,
+   "tokens_out": 184,
+   "tokens_cached": 20530
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "read_feature",
-     "args": {
-      "feature_id": "777952cb-40a0-580a-8be9-2e4b9305bd79"
-     },
-     "id": "toolu_01MTwgbapiUbXPH1hVLkjURp"
-    }
-   ],
-   "tokens_in": 18202,
-   "tokens_out": 144,
-   "tokens_cached": 15558
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"citation_request\",\"attribute\":\"owner\",\"text\":\"\",\"refs\":[{\"key\":\"s1\",\"type\":\"feature\",\"id\":\"777952cb-40a0-580a-8be9-2e4b9305bd79\"}],\"places\":[\"Sampleton\"]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Closest sections, by distance:\\n- Section fcf4207a: within 1 km, drawn touching it, first shown on the 1932 map\\n- Section 1f0c3ef9: within 1 km, first shown on the 1932 map\\n- Section 7707ea05: about 18 km, first shown on the 1938 map\\n- Section 1754eb75: about 26 km, first shown on the 1938 map\\n- Section a7302236: about 184 km, first shown on the 1938 map\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 18390,
-   "tokens_out": 94,
-   "tokens_cached": 18200
+   "tokens_in": 20903,
+   "tokens_out": 187,
+   "tokens_cached": 20647
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"By today's towns, it runs along Moffat and Westcliffe, in Colorado. The data gives no distances to them.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 18712,
+   "tokens_out": 266,
+   "tokens_cached": 16223
   }
  ]
 }

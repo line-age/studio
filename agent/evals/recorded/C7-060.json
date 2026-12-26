@@ -1,5 +1,5 @@
 {
- "key": "708a6134148b109b",
+ "key": "0681d993647f2852",
  "calls": [
   {
    "content": "",
@@ -9,12 +9,12 @@
      "args": {
       "section_id": "777952cb-40a0-580a-8be9-2e4b9305bd79"
      },
-     "id": "toolu_01TTYZTtjSY2VM5qGqtP3Qig"
+     "id": "toolu_01Syp3KGTdP3uJapubWF9Ucg"
     }
    ],
-   "tokens_in": 17897,
+   "tokens_in": 18493,
    "tokens_out": 75,
-   "tokens_cached": 15558
+   "tokens_cached": 16223
   },
   {
    "content": "",
@@ -27,82 +27,26 @@
        "table"
       ]
      },
-     "id": "toolu_01SMYGbNBfXBXe8tQ14s2hvK"
+     "id": "toolu_01YJbcxT2p5hGmapfj42F1vG"
     }
    ],
-   "tokens_in": 19826,
+   "tokens_in": 20372,
    "tokens_out": 75,
-   "tokens_cached": 17895
+   "tokens_cached": 18489
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D3",
-      "show_as": [
-       "table"
-      ]
-     },
-     "id": "toolu_01B57WLcHnRhBtreMWMVsDCx"
-    }
-   ],
-   "tokens_in": 19973,
-   "tokens_out": 75,
-   "tokens_cached": 19824
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest sections are section fcf4207a, drawn touching it (0.0 km), and section 1f0c3ef9, 0.4 km away. Both are first shown on the 1932 map. Next are section 7707ea05 at 18.4 km and section 1754eb75 at 26.3 km.\",\"refs\":[]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest are section fcf4207a and section 1f0c3ef9, both drawn within 1 km and first shown on the same 1932 map. Next come section 7707ea05 at about 18 km and section 1754eb75 at about 26 km. Section a7302236 is about 184 km away.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 20073,
-   "tokens_out": 126,
-   "tokens_cached": 19971
+   "tokens_in": 20519,
+   "tokens_out": 158,
+   "tokens_cached": 20370
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D3",
-      "show_as": [
-       "bars"
-      ],
-      "group_by": "edition"
-     },
-     "id": "toolu_019r9Bug536KKsFEkVnwR8X3"
-    }
-   ],
-   "tokens_in": 20333,
-   "tokens_out": 100,
-   "tokens_cached": 20071
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D3",
-      "show_as": [
-       "table"
-      ],
-      "title": "Nearest sections"
-     },
-     "id": "toolu_01HLjuqkX2HBhmiqj8UzzhtD"
-    }
-   ],
-   "tokens_in": 20506,
-   "tokens_out": 101,
-   "tokens_cached": 20329
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Two sections are within 1 km: section fcf4207a, drawn touching it, and section 1f0c3ef9. Both are first shown on the 1932 map. Next are section 7707ea05, about 18 km away, and section 1754eb75, about 26 km away.\",\"refs\":[]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Section fcf4207a and section 1f0c3ef9 are the nearest, both drawn within 1 km and first shown on the same 1932 map.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 20632,
-   "tokens_out": 148,
-   "tokens_cached": 20504
+   "tokens_in": 20772,
+   "tokens_out": 81,
+   "tokens_cached": 20517
   }
  ]
 }

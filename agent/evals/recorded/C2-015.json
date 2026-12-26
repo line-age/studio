@@ -1,94 +1,12 @@
 {
- "key": "b4860b948d5131ba",
+ "key": "2e0ae18fab48a5a2",
  "calls": [
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "find_sections",
-     "args": {
-      "where": [
-       {
-        "attribute": "owner",
-        "comparison": "unknown"
-       }
-      ],
-      "also_asked": false
-     },
-     "id": "toolu_013jV5qGL2pDdSswyfbvovLc"
-    }
-   ],
-   "tokens_in": 28574,
-   "tokens_out": 195,
-   "tokens_cached": 15558
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D15",
-      "show_as": [
-       "facts"
-      ]
-     },
-     "id": "toolu_01HwUovesfoVDdu7ZtkbowSy"
-    }
-   ],
-   "tokens_in": 28942,
-   "tokens_out": 76,
-   "tokens_cached": 28572
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D15",
-      "show_as": [
-       "table"
-      ],
-      "columns": [
-       "owner"
-      ]
-     },
-     "id": "toolu_01SsPf2RngBmDGMJ4VyR7eEF"
-    }
-   ],
-   "tokens_in": 29050,
-   "tokens_out": 101,
-   "tokens_cached": 28940
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D15",
-      "show_as": [
-       "table"
-      ],
-      "columns": [
-       "owner"
-      ],
-      "top": 10
-     },
-     "id": "toolu_01BrhpgBaQprF5pPm5cdX3iZ"
-    }
-   ],
-   "tokens_in": 29222,
-   "tokens_out": 122,
-   "tokens_cached": 29048
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Six of the 10 have no owner from any source:\\n- section 06a875ca\\n- section 7228cfbd (an owner is proposed, not decided yet)\\n- section fbfca50c\\n- section aa16d282\\n- section b5ba97b6\\n- section 2d111615\",\"refs\":[],\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives an owner for 6 of the 10 sections: section 06a875ca, section 7228cfbd, section fbfca50c, section aa16d282, section b5ba97b6 and section 2d111615. For section 7228cfbd, an owner is proposed, not decided yet.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 29411,
-   "tokens_out": 133,
-   "tokens_cached": 29220
+   "tokens_in": 28443,
+   "tokens_out": 125,
+   "tokens_cached": 16223
   }
  ]
 }
