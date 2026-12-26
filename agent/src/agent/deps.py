@@ -8,6 +8,7 @@ from typing import Any, Protocol
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models import BaseChatModel
 
+from src.agent.classify import Classifier
 from src.agent.loop import build_loop
 from src.cite.local import LocalCite
 from src.clients import store_writer
@@ -43,6 +44,8 @@ class Deps:
     loop: Any = None
     # Where flags are appended; None: kept nowhere (tests, evals).
     flags_log: Path | None = None
+    # None: every message goes to the answering model.
+    classifier: Classifier | None = None
 
 
 def make_deps(
@@ -52,6 +55,7 @@ def make_deps(
     writer: Writer = UNSET,
     cite_poll: float = CITE_POLL_SECONDS,
     flags_log: Path | None = None,
+    classifier: Classifier | None = None,
 ) -> Deps:
     """Evals and tests pass a store client over a fake store, and may pass a scripted
     model, a fake cite and a proposal client; otherwise all come from the settings."""
@@ -87,4 +91,5 @@ def make_deps(
         cite_poll=cite_poll,
         loop=build_loop(model),
         flags_log=flags_log,
+        classifier=classifier,
     )

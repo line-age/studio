@@ -41,6 +41,7 @@ from pathlib import Path
 from langchain_core.language_models import BaseChatModel
 from langgraph.graph import END, START, StateGraph
 
+from src.agent.classify import Classifier
 from src.agent.deps import UNSET, Writer, make_deps
 from src.agent.nodes import actions, generate_reply, guardrails, note_flags, start_turn
 from src.agent.nodes import cite as searching
@@ -58,13 +59,14 @@ def build_graph(
     writer: Writer = UNSET,
     cite_poll: float = CITE_POLL_SECONDS,
     flags_log: Path | None = None,
+    classifier: Classifier | None = None,
 ):
     """The graph. Evals and tests pass a store client over a fake store, and may pass a
     scripted model, a fake cite and a proposal client; otherwise all come from the
     settings. With SEARCH=off the Agent offers a search and none can start. Flags are
     written only where `flags_log` says: the served graph passes the setting, tests
-    and evals keep none."""
-    deps = make_deps(store, model, cite, writer, cite_poll, flags_log)
+    and evals keep none. With no `classifier`, no message is asked about first."""
+    deps = make_deps(store, model, cite, writer, cite_poll, flags_log, classifier)
 
     builder = StateGraph(AgentState)
     builder.add_node("start_turn", start_turn.start_turn)

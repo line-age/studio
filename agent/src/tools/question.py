@@ -71,6 +71,8 @@ class QuestionContext:
     # The question's steps (`src.agent.reply.Steps`), so the loop can say which tool runs
     # while it runs. Typed Any for the same reason as `store`.
     steps: Any = None
+    # Whether the question is about our app, being asked (`src.agent.classify.Asked`).
+    asked: Any = None
     # The network's section list as store gave it, by (network, summary): read once per
     # question, however many finds and counts the model makes (plan 2026-12-14-002, 4a).
     listings: dict[tuple[str | None, bool], Listing] = field(default_factory=dict)
@@ -100,7 +102,9 @@ class QuestionContext:
     def fresh(self) -> "QuestionContext":
         """The same question with nothing read yet, for a try after the model failed;
         the handles stay, so C1 still means C1."""
-        return QuestionContext(self.store, self.handles, self.network, steps=self.steps)
+        return QuestionContext(
+            self.store, self.handles, self.network, steps=self.steps, asked=self.asked
+        )
 
 
 def runtime_for(

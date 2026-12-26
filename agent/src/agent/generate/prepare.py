@@ -7,6 +7,7 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolCall, ToolMessa
 from langchain_core.runnables import RunnableConfig
 from langgraph.config import get_stream_writer
 
+from src.agent.classify import Asked, Message
 from src.agent.deps import Deps
 from src.agent.generate import prompt
 from src.agent.generate.turn import Turn
@@ -48,6 +49,18 @@ def prepare(
     # A follow-up: nothing attached and no search to steer, so the things of the
     # last question are read again and the question is asked of them (B32).
     carried = [] if question.about or steering else carried_from(state["messages"], message)
+    asked = (
+        Asked(
+            deps.classifier,
+            Message(
+                question.words,
+                [i.kind for i in question.about],
+                prompt.recent(state["messages"], message),
+            ),
+        )
+        if deps.classifier and not message.additional_kwargs.get("again")
+        else None
+    )
     if carried:
         question = question.model_copy(update={"about": carried})
 
@@ -66,7 +79,7 @@ def prepare(
         cite_state=cite_state,
         searches=searches,
         steps=steps,
-        context=QuestionContext(reader, network=question.network, steps=steps),
+        context=QuestionContext(reader, network=question.network, steps=steps, asked=asked),
     )
     try:
         first_reads = _read_attached(turn, reader.pipelines)
