@@ -33,6 +33,15 @@ export function refWords(
   network: Network,
   details: DetailLookup = ownDetail
 ): { title: string; meta: string } {
+  const { title, kind, of } = refParts(ref, network, details)
+  return { title, meta: `${kind} · ${of}` }
+}
+
+export function refParts(
+  ref: AgentRef,
+  network: Network,
+  details: DetailLookup = ownDetail
+): { title: string; kind: "Claim" | "Source" | "Proposal"; of: string } {
   const section = (id: string) => network.sections.find((s) => s.id === id)
   const pipeline = (id: string) => network.pipelines.find((p) => p.id === id)
   const of = (id: string) => {
@@ -43,13 +52,14 @@ export function refWords(
     case "claim":
       return {
         title: ref.attribute,
-        meta:
+        kind: "Claim",
+        of:
           ref.owner === "pipeline"
-            ? `Claim · ${(() => {
+            ? (() => {
                 const found = pipeline(ref.ownerId)
                 return found ? pipelineLabel(found) : ref.ownerId
-              })()}`
-            : `Claim · ${of(ref.ownerId)}`,
+              })()
+            : of(ref.ownerId),
       }
     case "citation": {
       const found = section(ref.sectionId)
@@ -59,7 +69,8 @@ export function refWords(
       const cited = claim?.citations[ref.index]
       return {
         title: cited?.source ?? "Source",
-        meta: `Source · ${ref.attribute} of ${of(ref.sectionId)}`,
+        kind: "Source",
+        of: `${ref.attribute} of ${of(ref.sectionId)}`,
       }
     }
     case "proposal":
@@ -72,7 +83,8 @@ export function refWords(
               : ref.what === "pipeline"
                 ? "Proposed pipeline"
                 : `${ref.attribute}, proposed`,
-        meta: `Proposal · ${of(ref.sectionId)}`,
+        kind: "Proposal",
+        of: of(ref.sectionId),
       }
   }
 }
@@ -166,7 +178,7 @@ export interface Looking {
   /** What is typed in the search box. */
   query?: string
   /**
-   * Where the map is, while its chip is on the question: the place at its
+   * Where the map is, while its pill is on the question: the place at its
    * centre (null where none is named), its width and its bounds.
    */
   map_view?: {

@@ -50,3 +50,17 @@ describe("the message box", () => {
     expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument()
   })
 })
+
+describe("attaching from the message box", () => {
+  it("opens the picker on @ at the start of a word, and has no attach button", async () => {
+    const onAttach = vi.fn()
+    render(<Composer placeholder="Ask" onAttach={onAttach} />)
+    const box = screen.getByLabelText("Message to the Agent")
+    await userEvent.type(box, "me@")
+    expect(onAttach).not.toHaveBeenCalled()
+    await userEvent.type(box, " @")
+    expect(onAttach).toHaveBeenCalledOnce()
+    expect(box).toHaveValue("me@ ")
+    expect(screen.getAllByRole("button")).toHaveLength(1)
+  })
+})
