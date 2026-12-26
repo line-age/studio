@@ -129,7 +129,7 @@ def build_reply(turn: Turn, checked: Checked) -> Json:
     # What can be done next, as buttons; nothing spends until one is pressed.
     rendered, ways = next_steps.add_ways(rendered, read)
     drawn = titled(widgets_named(checked.draft, artifacts), artifacts, read)
-    cards, card_ways = section_cards(checked.draft, question.network, turn.artifacts)
+    cards, card_ways = section_cards(checked.draft, question.network, turn.artifacts, turn.attached)
     ways = {**ways, **card_ways}
     histories = fact_histories(question.words, question.network, turn.artifacts)
     rendered.statements += cards + histories + drawn

@@ -84,10 +84,12 @@ CARDS = 3
 
 
 def section_cards(
-    draft: Draft, network: str | None, artifacts: list[Json]
+    draft: Draft, network: str | None, artifacts: list[Json], attached: list[str]
 ) -> tuple[list[Statement], Json]:
     """The card of each section read for this question (Figma `122:140`), when the model
-    says the person asks about it as a whole (the draft's `card`). Each
+    says the person asks about it as a whole (the draft's `card`). What is attached is
+    read whatever is asked, so a section the model read beside it is the one asked about
+    ("the nearest section to this one"), and only that one has a card. Each
     card whose facts leave one Unknown that cite looks for offers "Search for" it, a next
     step kept by id like any other: a press brings the search card and spends nothing."""
     if not any(s.kind == "answer" and s.card for s in draft.statements):
@@ -97,9 +99,10 @@ def section_cards(
     cards: dict[str, Json] = {
         section: card for a in artifacts for section, card in object_in(a, "cards").items()
     }
+    beside = {section: card for section, card in cards.items() if section not in attached}
     out: list[Statement] = []
     kept: Json = {}
-    for section, card in list(cards.items())[:CARDS]:
+    for section, card in list((beside or cards).items())[:CARDS]:
         widget = WidgetSpec.model_validate(card["widget"])
         key = next((k for k in card["unknown"] if k in searchable), None)
         if key is not None:

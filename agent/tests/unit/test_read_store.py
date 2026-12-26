@@ -189,6 +189,19 @@ def test_a_card_with_nothing_cite_looks_for_unknown_offers_no_search(world):
     assert [a["label"] for a in widget["actions"]] == ["Show on map", "Search for Built"]
 
 
+def test_asked_about_a_section_beside_the_attached_one_only_that_one_has_a_card(world):
+    s14, s15 = world["codes"]["s14"], world["codes"]["s15"]
+    chat = Chat(
+        world,
+        [("find_nearby", {"section_id": s14})],
+        [("read_context", {"section_id": s15})],
+        answer(s15, "It is owned by Invented Natural Gas Corp.", card=True),
+    )
+    out = chat.ask("Tell me about the nearest section to this one", [s14], press=False)
+    cards = [s["widget"]["title"] for s in out["answer"]["statements"] if s["kind"] == "widget"]
+    assert cards == [feature_name(world["features"][s15])]
+
+
 def test_a_question_about_one_fact_has_no_card(world):
     s02 = world["codes"]["s02"]
     chat = Chat(world, answer(s02, "It is owned by Example Pipe Line Co."))
