@@ -1,9 +1,12 @@
 name: frontend
 
-# The UI test pipeline (Storybook's UI Testing Handbook, "Automate"), as four
-# jobs side by side on every pull request:
-#   frontend-check      tokens, types, lint, format, the unit and RTL tests, and
-#                       every story's play function and accessibility check
+# The UI test pipeline (Storybook's UI Testing Handbook, "Automate"), as jobs
+# side by side on every pull request:
+#   frontend-check      tokens, types, lint, format, the production build, the
+#                       unit and RTL tests, and every story's play function and
+#                       accessibility check. Its parts run on their own machines
+#                       as "frontend-check: ..."; the plain name passes only when
+#                       they all did, and is the one branch protection requires
 #   frontend-storybook  Storybook builds on its own ("build in isolation"); the
 #                       build is kept as an artifact to download and open
 #   frontend-e2e        the user flows: the built app in a browser, on the sample
@@ -29,10 +32,35 @@ defaults:
     working-directory: frontend
 
 jobs:
-  check:
-    name: frontend-check
+  lint-types-build:
+    name: "frontend-check: lint, types, build"
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # The version is package.json's packageManager.
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:static
+      - run: pnpm build
+
+  tests:
+    name: "frontend-check: tests ${{ matrix.shard }} of 4"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     # The Playwright image has the browser and its system libraries: no apt step,
     # which failed three times on 2026-12-10 when Ubuntu's mirror did not answer.
     container: mcr.microsoft.com/playwright:v1.65.1-noble
@@ -50,8 +78,25 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm build
+      - run: pnpm test --shard=${{ matrix.shard }}/4
+
+  check:
+    name: frontend-check
+    if: ${{ always() }}
+    needs: [lint-types-build, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Lint, types, build and all tests passed
+        env:
+          LINT_TYPES_BUILD: ${{ needs.lint-types-build.result }}
+          TESTS: ${{ needs.tests.result }}
+        run: |
+          echo "lint, types and build: $LINT_TYPES_BUILD; tests: $TESTS"
+          [ "$LINT_TYPES_BUILD" = success ] && [ "$TESTS" = success ]
 
   storybook:
     name: frontend-storybook
