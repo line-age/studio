@@ -83,6 +83,7 @@ def prepare(
         first_reads = _read_attached(turn, reader.pipelines)
     except StoreError as error:
         return turn.end(failure(STORE_FAILURES.get(error.kind, "store_unreachable")))
+    turn.context.by_model = True
     turn.tools += [c["name"] for m in first_reads[:1] for c in m.tool_calls]
     turn.artifacts += [m.artifact for m in first_reads if isinstance(m, ToolMessage) and m.artifact]
     steps.items.clear()  # "Reading the data" becomes what was read

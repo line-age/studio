@@ -7,9 +7,12 @@ from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
+from src.answer.render import feature_name
+from src.config import ANSWER_NEXT
 from src.json_types import Json
-from src.tools.question import AlsoAsked, DataSet, QuestionContext
-from src.worked_out import context, counts, network
+from src.tools.question import After, AlsoAsked, DataSet, QuestionContext
+from src.worked_out import context, counts, facts, network
+from src.worked_out import widget_design as design
 
 
 class WhereArg(BaseModel):
@@ -116,9 +119,10 @@ def find_sections(
     count_only: Annotated[
         bool,
         Field(
-            description='true when the person asks only how many ("how many have no owner?") or what a filter would show: no table is drawn. Leave out for "which".'
+            description='true when the person asks only how many ("how many have no owner?") or what a filter would show: no table is drawn, and your next step is the answer unless `after` says otherwise. Leave out for "which".'
         ),
     ] = False,
+    after: After = "answer",
     then: Annotated[
         Literal["filter", "select", "add", "narrow", "drop"] | None,
         Field(
@@ -203,12 +207,12 @@ def find_sections(
     view: Json = {
         "worked_out": [{"handle": fact.handle, "text": fact.text}],
     }
-    if not count_only:
+    stops = count_only and after == "answer"
+    if not stops:
         # What `show` draws this set by; a number asked for alone is not drawn.
         view["data"] = runtime.context.keep(kept)
-    else:
-        runtime.context.in_words = True
     artifact: Json = {
+        ANSWER_NEXT: stops,
         "network": len(sections),
         "context_features": [named[i].stub() for i in fact.rests_on],
         "worked_out": [fact.model_dump()],
@@ -241,6 +245,8 @@ def find_sections(
 
 
 LIKE_IT = 3
+# From this many on, lines found come as a table; fewer are named in the sentence.
+TABLE_FROM = 4
 
 
 @tool(response_format="content_and_artifact")
@@ -264,6 +270,11 @@ def find_lines(
             description="true: lines only proposed, with no section decided. false: lines with at least one section decided."
         ),
     ] = None,
+    count_only: Annotated[
+        bool,
+        Field(description="true when the person asks only how many: no table is drawn."),
+    ] = False,
+    after: After = "answer",
 ) -> tuple[str, Json]:
     """Lines across the whole network that match every rule given: how many, and the first ten
     by name. With no rule, how many lines there are. Nothing needs to be attached.
@@ -309,7 +320,6 @@ def find_lines(
         "worked_out": [{"handle": fact.handle, "text": fact.text}],
         "data": runtime.context.keep(kept),
     }
-    runtime.context.in_words = True
     likely = [
         network.pipelines_fact(pipelines, lacking, proposed_only, cut, handles.worked, name)
         for name in like_it[:LIKE_IT]
@@ -317,10 +327,25 @@ def find_lines(
     if like_it:
         view["owners_like_it"] = like_it
         view["worked_out"] += [{"handle": w.handle, "text": w.text} for w in likely]
-    artifact = {
+    artifact: Json = {
         "network_pipelines": len(pipelines),
         "context_features": [by_id[i] for i in fact.rests_on]
         + [p.feature for p in pipelines if set(like_it) & set(p.owners())],
         "worked_out": [w.model_dump() for w in (fact, *likely)],
+        ANSWER_NEXT: after == "answer",
     }
+    if len(matching) >= TABLE_FROM and not count_only:
+        drawn = design.draw_design(
+            design.pipeline_rows([p.feature for p in matching], feature_name),
+            "pipelines",
+            kept.about,
+            design.Design(show=["table"], columns=["owner", "sections"]),
+            list(facts.FROM_PIPELINE),
+            [p.feature for p in matching],
+            cut,
+        )
+        if not isinstance(drawn, str):
+            artifact["widgets"] = {fact.handle: drawn.widget.model_dump(mode="json")}
+            kept.drawn = [fact.handle]
+            view["display"] = "A table of them appears automatically under the answer."
     return json.dumps(view, ensure_ascii=False), artifact

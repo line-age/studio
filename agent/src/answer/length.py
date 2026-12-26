@@ -1,8 +1,11 @@
-"""How long an answer may be beside a drawing: a sentence or two, and no list."""
+"""How long an answer may be: eighty words and short lines; beside a drawing a sentence or
+two, and no list."""
 
 import re
 
 BESIDE_A_DRAWING = 2
+WORDS = 80
+LINE_WORDS = 18
 
 _QUOTED = re.compile(r'"[^"]*"|“[^”]*”')
 _CITED = re.compile(r"\b(?:vol|no|pp?)\.(?=\s*\d)", re.IGNORECASE)
@@ -18,3 +21,12 @@ def sentences(text: str) -> int:
 def repeats_a_drawing(text: str) -> bool:
     listed = any(line.startswith("- ") for line in text.split("\n"))
     return listed or sentences(text) > BESIDE_A_DRAWING
+
+
+def long_lines(text: str) -> list[int]:
+    listed = [line[2:] for line in text.split("\n") if line.startswith("- ")]
+    return [n for line in listed if (n := len(line.split())) > LINE_WORDS]
+
+
+def too_long(text: str) -> bool:
+    return len(text.split()) > WORDS or bool(long_lines(text))

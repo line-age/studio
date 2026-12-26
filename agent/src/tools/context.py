@@ -11,10 +11,10 @@ from pydantic import Field
 
 from src.answer.render import feature_name, is_traced_as_gone
 from src.clients.store_client import StoreError, StoreReads, objects_in
-from src.config import CONTEXT_FOR, REPEAT
+from src.config import ANSWER_NEXT, CONTEXT_FOR, REPEAT
 from src.json_types import Json
 from src.tools.handles import Handles
-from src.tools.question import DataSet, QuestionContext
+from src.tools.question import After, DataSet, QuestionContext
 from src.tools.views import not_found, own_claims, unresolved_feature, with_merged
 from src.worked_out import context, geometry, leads, pack, section_card
 
@@ -71,8 +71,10 @@ def read_context(
         return content, artifact
     section = artifact["features"][0]
     kept = DataSet("sections", [section["id"]], feature_name(section), {section["id"]: section})
-    content = json.dumps({**json.loads(content), "data": question.keep(kept)}, ensure_ascii=False)
-    return content, artifact
+    view = {**json.loads(content), "data": question.keep(kept)}
+    if question.by_model:
+        view["next"] = WHOLE
+    return json.dumps(view, ensure_ascii=False), artifact
 
 
 def _context_of(store: StoreReads, handles: Handles, section_id: str) -> tuple[str, Json]:
@@ -174,7 +176,9 @@ def _context_of(store: StoreReads, handles: Handles, section_id: str) -> tuple[s
     )
     if found_leads:
         view["leads"] = [
-            {"handle": lead.handle, "rule": lead.rule, "text": lead.text} for lead in found_leads
+            {"handle": lead.handle, "rule": lead.rule, "text": lead.text}
+            | ({"about": lead.attribute} if lead.attribute else {})
+            for lead in found_leads
         ]
     if found:
         # Each neighbour's own claims, kept under it: they are that section's.
@@ -214,6 +218,12 @@ def _context_of(store: StoreReads, handles: Handles, section_id: str) -> tuple[s
     return json.dumps(view, ensure_ascii=False), artifact
 
 
+WHOLE = (
+    "Asked about this section as a whole: answer now with `card` true, and code draws its "
+    "card. No other call is needed."
+)
+
+
 def _card(card: section_card.Card) -> Json:
     return {"widget": card.widget.model_dump(mode="json"), "unknown": card.unknown}
 
@@ -225,6 +235,7 @@ def find_nearby(
         Field(description="The id of the section to measure from. Use the attached section's id."),
     ],
     runtime: ToolRuntime[QuestionContext, Any],
+    after: After = "answer",
 ) -> tuple[str, Json]:
     """The sections nearest one section, nearest first, with the distance and what each shares
     with it (owner, operator, size, first map).
@@ -243,7 +254,6 @@ def find_nearby(
     if feature.get("kind") != "section":
         return "Nearby sections are found for a section only.", {}
     question.nearby_read.add(section_id)
-    question.in_words = True
     near = context.find_nearby(store, feature)
     read = context.read_many(store, [sid for sid, _ in near.found])
     found = [
@@ -273,6 +283,7 @@ def find_nearby(
         ],
     }
     artifact = {
+        ANSWER_NEXT: after == "answer",
         "nearby_of": feature["id"],
         "context_features": [feature, *(other for other, _ in found)],
         "worked_out": [w.model_dump() for w in worked],

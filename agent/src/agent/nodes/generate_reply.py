@@ -15,13 +15,13 @@ from src.agent.generate.turn import Ran, Turn
 from src.agent.question import typed
 from src.agent.reply import finish
 from src.agent.state import AgentState
-from src.answer.length import repeats_a_drawing
+from src.answer.length import repeats_a_drawing, too_long
 from src.answer.render import failure, which_earlier
 from src.answer.schemas import Answer, Draft
 from src.clients.store_client import object_in
 from src.config import MAX_ATTACHED
 from src.json_types import Json
-from src.prompts.retry import RETRY, SHORTEN
+from src.prompts.retry import RETRY, SHORTEN, SHORTER
 
 DRAFTS = 2
 
@@ -58,9 +58,10 @@ def _answered(turn: Turn) -> Json:
             asked_again = bool(statements) and statements[0].kind == "asked_again"
             if asked_again:
                 return _ask_again(turn, checked)
-            if n == 0 and _too_long(turn, checked):
+            shorten = _too_long(turn, checked) if n == 0 else None
+            if shorten:
                 long = checked
-                turn.messages = [*ran.messages, HumanMessage(SHORTEN)]
+                turn.messages = [*ran.messages, HumanMessage(shorten)]
                 continue
             return build_reply(turn, _same_card(long, checked) if long else checked)
         if long:
@@ -69,12 +70,15 @@ def _answered(turn: Turn) -> Json:
     return turn.end(failure("check_failed"))
 
 
-def _too_long(turn: Turn, checked: Checked) -> bool:
-    """Whether the answer says over what is drawn under it. It is sent back once, and shown
-    as it was when the shorter one does not pass the check."""
-    return will_draw(
-        checked.draft, turn.question.words, turn.question.network, turn.artifacts
-    ) and any(s.kind == "answer" and repeats_a_drawing(s.text) for s in checked.rendered.statements)
+def _too_long(turn: Turn, checked: Checked) -> str | None:
+    """What an answer that is too long is told: it says over what is drawn under it, or it
+    is over its length with nothing drawn. It is sent back once, and shown as it was when
+    the shorter one does not pass the check."""
+    said = [s.text for s in checked.rendered.statements if s.kind == "answer"]
+    drawn = will_draw(checked.draft, turn.question.words, turn.question.network, turn.artifacts)
+    if drawn and any(repeats_a_drawing(text) for text in said):
+        return SHORTEN
+    return SHORTER if any(too_long(text) for text in said) else None
 
 
 def _same_card(long: Checked, short: Checked) -> Checked:

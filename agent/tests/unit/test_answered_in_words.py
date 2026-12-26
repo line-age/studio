@@ -1,79 +1,197 @@
-"""A question answered in words gets no drawing nobody asked for, and no lookup twice."""
+"""A lookup answered in words is followed by the answer, lines come as a table from four
+on, a long answer is shortened once, and no lookup is made twice."""
 
+import copy
 import json
 from typing import Any, cast
 
 import pytest
+from langchain.agents.middleware import ModelRequest, ModelResponse
+from langchain.agents.middleware.types import ToolCallRequest
+from langchain_core.messages import AIMessage, ToolCall, ToolMessage
 
 from evals.ask import run_case
 from evals.cases import load_core
 from evals.world import FakeStore, load_world
 from src.agent.generate.prompt import TIMELINE, asked
+from src.answer.length import too_long
 from src.answer.schemas import Question
+from src.config import ANSWER_NEXT, REPEAT
+from src.middleware.limits import NO_TOOLS, answer_after_words, read_once
+from src.tools.context import WHOLE
 from tests.support import bound_tools, scripted
 
 WORLD = load_world("small")
 CODES = WORLD["codes"]
 CASES = {c.id: c for c in load_core()}
 COUNT = ("find_sections", {"lacking": "owner", "count_only": True})
-NEAR = ("find_nearby", {"section_id": CODES["s14"]})
-LINES = ("find_lines", {})
-CHART = {"set_handle": "network", "show_as": ["bars"], "group_by": "state"}
+WORDY = "- Different: " + "word " * 19 + "\n- Same: both first shown on the 1932 map"
+SHORT = "- Same: both first shown on the 1932 map"
 
 
 def say(text: str) -> dict:
     return {"statements": [{"kind": "answer", "text": text, "refs": []}]}
 
 
-def tools():
-    return {t.name: t for t in bound_tools(FakeStore(WORLD).client(), network="gas")}
+def tools(world: dict = WORLD) -> dict:
+    return {t.name: t for t in bound_tools(FakeStore(world).client(), network="gas")}
 
 
-@pytest.mark.parametrize("lookup", [COUNT, NEAR, LINES])
-def test_after_a_lookup_answered_in_words_a_drawing_must_be_called_for(lookup):
-    made = tools()
-    name, args = lookup
-    made[name].func(**args)
-    said, artifact = made["show"].func(**CHART)
-    assert "Nothing was drawn" in said and artifact == {}
-    _, artifact = made["show"].func(**CHART, called_for=True)
-    assert artifact["widgets"]
+@pytest.mark.parametrize(
+    ("tool", "args", "stops"),
+    [
+        ("find_sections", {"lacking": "owner", "count_only": True}, True),
+        ("find_sections", {"lacking": "owner", "count_only": True, "after": "draw"}, False),
+        ("find_sections", {"lacking": "owner"}, False),
+        ("find_nearby", {"section_id": CODES["s14"]}, True),
+        ("find_nearby", {"section_id": CODES["s14"], "after": "read"}, False),
+        ("find_lines", {}, True),
+        ("find_lines", {"after": "draw"}, False),
+    ],
+)
+def test_a_lookup_answered_in_words_says_the_answer_is_next(tool, args, stops):
+    _, artifact = tools()[tool].func(**args)
+    assert bool(artifact[ANSWER_NEXT]) is stops
 
 
-def test_a_drawing_with_no_such_lookup_needs_nothing_said():
-    _, artifact = tools()["show"].func(**CHART)
-    assert artifact["widgets"]
+def test_a_count_that_will_be_drawn_keeps_its_set():
+    counted = tools()["find_sections"].func
+    assert "data" not in json.loads(counted(lacking="owner", count_only=True)[0])
+    assert json.loads(counted(lacking="diameter", count_only=True, after="draw")[0])["data"]
 
 
-def test_a_count_followed_by_a_drawing_nobody_asked_for_is_words_alone():
-    outputs = run_case(
-        CASES["C3-025"],
-        model=scripted(
-            [("find_sections", {"state": "Nevada", "count_only": True})],
-            [("show", CHART)],
-            say("None: no sections are in Nevada."),
+WORDS = {ANSWER_NEXT: True}
+SCREEN = {"screen": {"kind": "zoom"}}
+FILTERS = {"set_filters": [{"filter": "state"}]}
+READ = {"features": []}
+
+
+@pytest.mark.parametrize(
+    ("results", "stopped"),
+    [
+        ([("find_sections", WORDS)], True),
+        ([("find_sections", {ANSWER_NEXT: False, "network": 20})], False),
+        ([("set_filters", FILTERS), ("find_sections", WORDS)], True),
+        ([("move_map", SCREEN), ("find_nearby", WORDS)], True),
+        ([("find_sections", WORDS), ("show", {"widgets": {"W1": {}}})], True),
+        ([("find_sections", WORDS), ("set_style", {})], False),
+        ([("find_sections", WORDS), ("read_feature", READ)], False),
+        ([("read_feature", READ)], False),
+    ],
+)
+def test_after_words_the_answer_follows_unless_something_else_was_read(results, stopped):
+    calls = [ToolCall(name=name, args={}, id=str(n)) for n, (name, _) in enumerate(results)]
+    messages = [
+        AIMessage(content="", tool_calls=calls),
+        *(
+            ToolMessage("{}", tool_call_id=str(n), name=name, artifact=artifact)
+            for n, (name, artifact) in enumerate(results)
         ),
+    ]
+    request = ModelRequest(
+        model=scripted(), messages=messages, state=cast("Any", {"messages": messages})
     )
-    assert [s["kind"] for s in outputs["answer"]["statements"] if s.get("widget")] == []
+    seen: list[dict] = []
+
+    def answer(request: ModelRequest) -> ModelResponse:
+        seen.append(request.model_settings)
+        return ModelResponse(result=[AIMessage("")])
+
+    answer_after_words.wrap_model_call(request, answer)
+    assert seen == [{"tool_choice": NO_TOOLS} if stopped else {}]
+
+
+def with_lines(more: int) -> dict:
+    world = copy.deepcopy(WORLD)
+    line = world["features"][CODES["l01"]]
+    link = next(x for x in world["links"] if x["to_feature_id"] == line["id"])
+    for n in range(more):
+        new = f"00000000-0000-4000-8000-00000000000{n}"
+        world["features"][new] = {**copy.deepcopy(line), "id": new, "links": []}
+        world["links"].append(
+            {**link, "id": f"10000000-0000-4000-8000-00000000000{n}", "to_feature_id": new}
+        )
+    return world
+
+
+@pytest.mark.parametrize(
+    ("more", "args", "drawn"),
+    [(0, {}, False), (2, {}, True), (2, {"count_only": True}, False)],
+)
+def test_lines_come_as_a_table_from_four_on(more, args, drawn):
+    said, artifact = tools(with_lines(more))["find_lines"].func(**args)
+    assert ("widgets" in artifact) is drawn and ("display" in json.loads(said)) is drawn
+    if drawn:
+        [widget] = artifact["widgets"].values()
+        [table] = widget["blocks"]
+        assert table["kind"] == "table" and len(table["rows"]) == 2 + more
+
+
+def test_part_of_an_owners_name_brings_the_lines_of_the_whole_name():
+    said, artifact = tools()["find_lines"].func(owner="Example Pipe")
+    view = json.loads(said)
+    assert view["owners_like_it"] == ["Example Pipe Line Co."]
+    assert "Example trunk line" in view["worked_out"][1]["text"]
+    assert len(artifact["worked_out"]) == 2
+
+
+def test_a_section_the_model_reads_is_told_of_its_card_and_an_attached_one_is_not():
+    made = tools()
+    first, _ = made["read_context"].func(section_id=CODES["s14"])
+    made["read_context"].context.by_model = True
+    second, _ = made["read_context"].func(section_id=CODES["s15"])
+    assert "next" not in json.loads(first) and json.loads(second)["next"] == WHOLE
+
+
+def test_a_lead_says_the_fact_it_is_about():
+    said, _ = tools()["read_context"].func(section_id=CODES["s14"])
+    about = [lead.get("about") for lead in json.loads(said)["leads"]]
+    assert "owner" in about and None in about
+
+
+@pytest.mark.parametrize(
+    ("text", "long"),
+    [
+        ("word " * 80, False),
+        ("word " * 81, True),
+        ("- " + "word " * 18, False),
+        ("- " + "word " * 19, True),
+        ("word " * 19, False),
+    ],
+)
+def test_an_answer_is_too_long_past_eighty_words_or_eighteen_in_a_line(text, long):
+    assert too_long(text.strip()) is long
+
+
+def answered(case_id: str, *steps):
+    outputs = run_case(CASES[case_id], model=scripted(*steps))
+    said = [s["text"] for s in outputs["answer"]["statements"] if s["kind"] == "answer"]
+    return said, outputs
+
+
+def test_a_long_answer_with_nothing_drawn_is_shortened_once():
+    said, outputs = answered("C2-014", say(WORDY), say(SHORT))
+    assert said == [SHORT] and outputs["model_calls"] == 2 and not outputs["blocked"]
+
+
+def test_the_long_answer_stands_when_the_shorter_one_is_untrue():
+    said, _ = answered("C2-014", say(WORDY), say("Invented Natural Gas Corp. built both in 1911."))
+    assert said == [WORDY]
+
+
+def test_an_answer_within_its_length_is_not_sent_back():
+    said, outputs = answered("C2-014", say(SHORT))
+    assert said == [SHORT] and outputs["model_calls"] == 1
 
 
 def test_the_same_lookup_is_made_once_and_the_answer_follows():
-    outputs = run_case(
-        CASES["C3-022"],
-        model=scripted([COUNT], [COUNT], say("11 of the 20 sections have no known owner.")),
+    said, outputs = answered(
+        "C3-022", [COUNT], [COUNT], say("11 of the 20 sections have no known owner.")
     )
-    said = [s["text"] for s in outputs["answer"]["statements"] if s["kind"] == "answer"]
-    assert said == ["11 of the 20 sections have no known owner."]
-    assert outputs["model_calls"] == 3
+    assert said == ["11 of the 20 sections have no known owner."] and outputs["model_calls"] == 3
 
 
 def test_a_lookup_with_another_rule_is_made():
-    from langchain.agents.middleware.types import ToolCallRequest
-    from langchain_core.messages import AIMessage, ToolCall, ToolMessage
-
-    from src.config import REPEAT
-    from src.middleware.limits import read_once
-
     first = ToolCall(name=COUNT[0], args=COUNT[1], id="1")
 
     def result(call: ToolCall, artifact: dict) -> ToolMessage:
@@ -96,14 +214,6 @@ def test_a_lookup_with_another_rule_is_made():
     assert result(other, {"network": 20}).content == "read"
     assert result(again, {}).content == "read"
     assert result(ToolCall(name="show", args=COUNT[1], id="2"), {"network": 20}).content == "read"
-
-
-def test_part_of_an_owners_name_brings_the_lines_of_the_whole_name():
-    said, artifact = tools()["find_lines"].func(owner="Example Pipe")
-    view = json.loads(said)
-    assert view["owners_like_it"] == ["Example Pipe Line Co."]
-    assert "Example trunk line" in view["worked_out"][1]["text"]
-    assert len(artifact["worked_out"]) == 2
 
 
 @pytest.mark.parametrize(

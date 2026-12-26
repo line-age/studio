@@ -15,3 +15,9 @@ no call and everything else the same: one sentence, two at most, and no list. Sa
 asked and what stands out. Keep that sources disagree or that a value is only proposed. \
 Leave out what the drawing shows.\
 """
+
+SHORTER = """\
+Your answer is right, and it is too long. Write it again, with no call: under sixty words. In \
+a list keep the two or three lines that matter most, each under fifteen words; a source by \
+its name, never its quotation. Keep that sources disagree or that a value is only proposed.\
+"""

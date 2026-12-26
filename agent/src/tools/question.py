@@ -29,6 +29,17 @@ AlsoAsked = Annotated[
 ]
 
 
+After = Annotated[
+    Literal["answer", "draw", "read"],
+    Field(
+        description="What follows this call. answer: you write the answer next, and no call "
+        "can follow. draw: the person's own words ask for a chart or a table of this result "
+        '("chart", "as a table", "list them with"). read: the person asks about one thing '
+        'this result names ("tell me about the nearest"), and you read it next.'
+    ),
+]
+
+
 @dataclass
 class DataSet:
     """A set a tool found or read this question, kept for `show` to draw (D1): sections by
@@ -91,8 +102,8 @@ class QuestionContext:
     # Each set a tool found or read, by its D handle, for `show` (plan 2026-12-15-001).
     data: dict[str, DataSet] = field(default_factory=dict)
     drawn: dict[str, tuple[str, str]] = field(default_factory=dict)
-    # A lookup whose answer is words (a count, what is near, lines) was made.
-    in_words: bool = False
+    # The attached things are read: a read from here on is the model's own.
+    by_model: bool = False
 
     def keep(self, data: DataSet) -> str:
         """Keep a set for `show` and give it its handle; the tool call running now
@@ -151,7 +162,9 @@ class QuestionContext:
     def fresh(self) -> "QuestionContext":
         """The same question with nothing read yet, for a try after the model failed;
         the handles stay, so C1 still means C1."""
-        return QuestionContext(self.store, self.handles, self.network, steps=self.steps)
+        return QuestionContext(
+            self.store, self.handles, self.network, steps=self.steps, by_model=self.by_model
+        )
 
 
 def _matches_section(wanted: str, feature: Json) -> bool:

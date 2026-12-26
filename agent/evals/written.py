@@ -20,7 +20,10 @@ Nothing here reads the Agent's own check (src/answer/prose.py): the score must n
 the code of what it scores.
 """
 
+import ast
 import calendar
+import functools
+import inspect
 import itertools
 import math
 import re
@@ -28,7 +31,7 @@ from typing import Any
 
 from evals.world import line_of, scope
 from src.answer.render import feature_name
-from src.worked_out import geometry
+from src.worked_out import geometry, leads
 from src.worked_out.states import all_states, states_of
 
 ATTRIBUTES = {
@@ -523,6 +526,14 @@ def _states_counted(sheet: Sheet, sentence: str) -> set[str]:
     return {w for name in counted if told & sheet.in_state(name) for w in _tokens(name)}
 
 
+@functools.cache
+def _lead_words() -> frozenset[str]:
+    """The words of code's own lead sentences: a lead said again may open with one."""
+    tree = ast.parse(inspect.getsource(leads))
+    texts = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)]
+    return frozenset(w.lower() for t in texts if isinstance(t, str) for w in _tokens(t))
+
+
 def _unbacked(
     where: str, text: str, sheet: Sheet, question: str, beside: str, cited: list[str]
 ) -> list[str]:
@@ -641,7 +652,9 @@ def _unbacked(
             if word in VOCABULARY or word in known_words:
                 continue
             if found.start() == opening and (
-                word in OPENERS or word.lower() in _tokens(f"{words} {question}")
+                word in OPENERS
+                or word.lower() in _tokens(f"{words} {question}")
+                or word.lower() in _lead_words()
             ):
                 continue
             problems.append(f"{where}: the name {word!r} is in nothing it speaks of")

@@ -61,3 +61,8 @@ def test_a_count_in_a_state_does_not_back_a_count_of_a_fact():
 
 def test_none_in_a_state_that_has_some_is_untrue():
     assert untrue("C3-023", "There are 0 in Colorado.")
+
+
+def test_a_word_of_codes_own_lead_may_open_a_sentence_and_a_name_may_not():
+    assert not untrue("C1-011", "These are leads. Worth checking for this one.")
+    assert untrue("C1-011", "These are leads. Worthington Gas Co. holds here.")

@@ -4,11 +4,9 @@ after it. Code counts it; what it says is judged elsewhere (evals/judge.py)."""
 import re
 from typing import Any
 
-from src.answer.length import repeats_a_drawing
+from src.answer.length import LINE_WORDS, WORDS, long_lines, repeats_a_drawing
 
-WORDS = 80
 LINES = 8
-LINE_WORDS = 18
 
 _OPENS = re.compile(
     r"^(sure|certainly|of course|here is|here are|here\'s|based on|great)\b", re.IGNORECASE
@@ -41,11 +39,7 @@ def _problems(text: str, drawn: bool) -> list[str]:
         found.append(f"{n} words, more than {WORDS}")
     if len(listed) > LINES:
         found.append(f"a list of {len(listed)} lines, more than {LINES}")
-    found += [
-        f"a line of {n} words, more than {LINE_WORDS}"
-        for line in listed
-        if (n := len(line.split())) > LINE_WORDS
-    ]
+    found += [f"a line of {n} words, more than {LINE_WORDS}" for n in long_lines(text)]
     if drawn and repeats_a_drawing(text):
         found.append("says again what the drawing under it shows")
     return found

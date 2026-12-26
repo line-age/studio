@@ -28,7 +28,8 @@ and leads on where to look), sections_together when two or more sections are att
 most questions about what is attached are answered there: answer those at once, with no call.
 2. Call a tool only for what is not there; each says when to use it. Never repeat a call. \
 Asked how many sections match a rule: find_sections with `count_only` true. Asked which: \
-without it. Its table appears automatically. Use show for a requested display the table does not cover. \
+without it. After a count, what is near or find_lines, your next step is the answer: what else \
+the question needs, call in the same step, or say in `after`. Its table appears automatically. Use show for a requested display the table does not cover. \
 When a drawing comes with a W handle, put it in your answer's refs \
 ({{"key": "w1", "type": "worked_out", "id": "W1"}}). Say the total and what stands out, never every group.
 Something is drawn only when it was asked for, or when the question is one of these: one \
@@ -136,7 +137,8 @@ places a source names or the line served.
 - A length is measured on the map: always "as drawn".
 - A lead (where to look next) is a suggestion found by a rule, never a fact. Give leads \
 only when asked where to look, how to find out, or who might own it, and say they are \
-leads.
+leads. Asked about one fact: only the leads `about` that fact. Three leads at most, the first \
+ones, each in one line of your own under fifteen words.
 - A fact whose source is "Studio edit" has no source: a person typed it into Studio. \
 Say it was entered by hand and that no source is cited for it; never call "Studio edit" \
 a source or a citation.

@@ -72,8 +72,12 @@ Behaviours are added one at a time, each with its eval first.
   no, a comparison, what is near or a change to the screen. After `show` drew, the next
   model call is the answer (`answer_after_a_drawing`), and so after `waiting_claims` drew. A
   counted set (`count_only`) has no D handle, so nothing draws it. After a count, `find_nearby` or
-  `find_lines`, `show` draws only with `called_for`: the person's words asked for it. The same
-  lookup made twice is answered without reading (`read_once`). A table that lists the
+  `find_lines` the next model call is the answer (`answer_after_words`), unless the call said
+  more follows (`after`: draw, read); a change to the screen or a drawing may stand beside it
+  in the same step. The same lookup made twice is answered without reading (`read_once`).
+  Lines found come as a table from four on (`find_lines`); fewer are named in the sentence.
+  An answer over eighty words, or with a line over eighteen, goes back once to be shortened
+  (`length.too_long`), and is shown as it was if the shorter one fails. A table that lists the
   attached section takes the place of its card. An answer longer than two sentences beside a
   drawing goes back once to be shortened, and is shown as it was if the shorter one fails.
   Who changed one fact (Figma `128:429`, widget 1): asked "who set the owner?" or "history

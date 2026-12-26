@@ -228,7 +228,6 @@ GOOD: dict[str, list] = {
                         (
                             "show",
                             {
-                                "called_for": True,
                                 "set_handle": "D1",
                                 "show_as": ["table"],
                                 "columns": ["owner", "sections"],

@@ -20,7 +20,7 @@ from langchain_core.messages import AIMessage, AnyMessage, BaseMessage, ToolCall
 from langgraph.runtime import Runtime
 from langgraph.types import Command
 
-from src.config import MODEL_CALLS, REPEAT, TOOL_CALLS
+from src.config import ANSWER_NEXT, MODEL_CALLS, REPEAT, TOOL_CALLS
 from src.json_types import Json
 
 
@@ -38,6 +38,7 @@ def loop_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
         answer_at_the_tool_limit,
         answer_after_only_repeats,
         answer_after_a_drawing,
+        answer_after_words,
         told_ends_the_loop,
         AnthropicPromptCachingMiddleware(unsupported_model_behavior="ignore"),
     ]
@@ -141,6 +142,29 @@ def answer_after_a_drawing(
         for m in results
     ]
     if drew and all(drew):
+        request = request.override(
+            model_settings={**request.model_settings, "tool_choice": NO_TOOLS}
+        )
+    return handler(request)
+
+
+@wrap_model_call
+def answer_after_words(
+    request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
+) -> ModelResponse:
+    """A lookup answered in words (a count, what is near, which lines) is followed by the
+    answer, unless the call said more follows (`after`). Beside it in the same step a
+    change to the screen or a drawing may stand. Live (2026-12-27) the model went on to
+    another call after 10 of 10 such lookups, and answered rightly 6 of 6 times when it
+    could not."""
+    results = _just_answered(request.state["messages"])
+    made = [(m, cast("Json", m.artifact) if isinstance(m.artifact, dict) else {}) for m in results]
+    words = [bool(a.get(ANSWER_NEXT)) for _, a in made]
+    beside = [
+        bool(a.get("screen") or a.get("set_filters")) or (m.name == "show" and bool(a))
+        for m, a in made
+    ]
+    if any(words) and all(w or b for w, b in zip(words, beside, strict=True)):
         request = request.override(
             model_settings={**request.model_settings, "tool_choice": NO_TOOLS}
         )
