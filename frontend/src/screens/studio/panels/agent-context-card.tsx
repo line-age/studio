@@ -13,8 +13,9 @@ import { Widget } from "../widgets/widget"
 /**
  * What goes with the next question, as one card above the message box
  * (Figma `122:291`, "Context for this chat"): the sections on it, by name and
- * state, or where the map is while there are none, each taken off with its ×; Pick on the map adds sections by
- * clicking them; Clear takes everything off. The same as the chips above the
+ * state, or where the map is while there are none, each taken off with its ×;
+ * Pick on the map adds sections by clicking them; Clear takes everything off.
+ * The same as the pills above the
  * question: one taken off here is gone there too. Shown while the question
  * carries a section, or while sections are being picked.
  */

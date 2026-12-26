@@ -209,13 +209,13 @@ export function StudioMap({ token }: { token: string }) {
       agentPicking
         ? attachments.flatMap((a) =>
             a.sectionIds === "all"
-              ? (everySection
-                  .find((r) => r.id === a.pipelineId)
-                  ?.sections.map((s) => s.id) ?? [])
+              ? network.sections
+                  .filter((s) => s.pipelineId === a.pipelineId)
+                  .map((s) => s.id)
               : [...a.sectionIds]
           )
         : [],
-    [agentPicking, attachments, everySection]
+    [agentPicking, attachments, network]
   )
   // A click can follow the release that ends a loop; it must not select.
   const skipClick = useRef(false)
@@ -549,7 +549,15 @@ export function StudioMap({ token }: { token: string }) {
       const row = id
         ? everySection.find((r) => r.sections.some((s) => s.id === id))
         : undefined
-      if (id && row)
+      const pipelineId = network.sections.find((s) => s.id === id)?.pipelineId
+      if (id && pipelineId)
+        pickForAgent(id, {
+          id: pipelineId,
+          sectionIds: network.sections
+            .filter((s) => s.pipelineId === pipelineId)
+            .map((s) => s.id),
+        })
+      else if (id && row)
         pickForAgent(id, {
           id: row.id,
           sectionIds: row.sections.map((s) => s.id),

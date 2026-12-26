@@ -167,8 +167,11 @@ describe("asking the Agent", () => {
 
     expect(message()).toHaveValue("Find a source for the Operator of S-0002")
     expect(message()).toHaveFocus()
-    expect(agent()).toHaveTextContent("Operator")
-    expect(agent()).toHaveTextContent("Claim · Birch to Cedar")
+    expect(
+      within(agent()).getByRole("button", {
+        name: "Remove Operator · Claim · Birch to Cedar",
+      })
+    ).toBeVisible()
     // The person can change the words before sending.
     await user.clear(message())
     await user.type(message(), "Why is the operator Unknown?")

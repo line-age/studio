@@ -3,7 +3,6 @@ import { Suspense, lazy, use, useEffect, useRef, useState } from "react"
 import { AgentHeader } from "@/components/agent-header"
 import { SkeletonThread } from "@/components/skeleton-thread"
 import { Attachment } from "@/components/attachment"
-import { Chip } from "@/components/chip"
 import { Composer } from "@/components/composer"
 import { DoneLine } from "@/components/done-line"
 import { Icon } from "@/components/icons/icon"
@@ -41,12 +40,12 @@ import { INBOX_SHOWN } from "./inbox-shown"
 import { AGENT_PLACEHOLDER } from "./agent-placeholder"
 import { AttachPicker } from "./attach-picker"
 import { AgentContextCard } from "./agent-context-card"
+import { PendingReferences, SentReferences } from "./agent-references"
 import { SendWhenFree } from "./send-when-free"
 import { useRevealSection, useStudioData } from "../studio-data"
 import { lookingOf } from "../looking"
-import { mapViewNow, useMapViewChip, useNameMapView } from "../use-map-view"
+import { mapViewNow } from "../use-map-view"
 import { useStudio, type SentQuestion } from "../studio-store"
-import { useWords } from "../words-context"
 
 /*
  * The conversation with the Agent service, on store's data only, with the
@@ -133,9 +132,7 @@ function Sent({ sent }: { sent: SentQuestion }) {
   return (
     <>
       <div className="flex flex-col items-end gap-1.5">
-        <div className="flex flex-wrap justify-end gap-1.5">
-          <AttachmentChips items={sent.attachments} refs={sent.refs} />
-        </div>
+        <SentReferences items={sent.attachments} refs={sent.refs} />
         <YourMessage>{sent.question.words}</YourMessage>
       </div>
       <DoneLine sentence="The Agent cannot answer yet. The question stays here; it was not sent anywhere." />
@@ -242,125 +239,6 @@ function ThreadEntry({ item }: { item: ThreadItem }) {
         </Button>
       </div>
     </div>
-  )
-}
-
-/**
- * What is attached to the question being written, as chips (Figma Composer,
- * `8:919`); each can come off. The network is not a chip: the top bar names
- * it, and a chip that cannot come off only repeated it (the owner,
- * 2026-12-13).
- */
-function PendingAttachments() {
-  const items = useStudio((s) => s.agentAttachments)
-  const refs = useStudio((s) => s.agentRefs)
-  const detach = useStudio((s) => s.detachFromAgent)
-  const detachRef = useStudio((s) => s.detachRef)
-  return (
-    <>
-      <AttachmentChips
-        items={items}
-        refs={refs}
-        onRemove={detach}
-        onRemoveRef={detachRef}
-      />
-      <MapViewChip />
-    </>
-  )
-}
-
-/**
- * Where the map is, as a chip on the question being written (Figma
- * `122:291`, "In the composer"): it goes with the next question unless taken
- * off, and comes back for the one after. Nothing of the map is sent that is
- * not shown here.
- */
-function MapViewChip() {
-  useNameMapView()
-  const chip = useMapViewChip()
-  const leaveOut = useStudio((s) => s.leaveOutMapView)
-  if (!chip) return null
-  const { value, note } = chip
-  return (
-    <Chip
-      kind="selection"
-      onRemove={leaveOut}
-      removeLabel={`Do not send the map view, ${value.toLowerCase()}`}
-    >
-      <span title={`The map view, ${note}`}>{value}</span>
-    </Chip>
-  )
-}
-
-/** Chips for attached sections and finer things, removable while written. */
-function AttachmentChips({
-  items,
-  refs,
-  onRemove,
-  onRemoveRef,
-}: {
-  items: SentQuestion["attachments"]
-  refs: readonly AgentRef[]
-  onRemove?: (pipelineId: string) => void
-  onRemoveRef?: (key: string) => void
-}) {
-  const w = useWords()
-  const { network, summaryById, sectionById, everySection } = useStudioData()
-  const details = useDetailLookup()
-  const groupById = new Map(everySection.map((g) => [g.id, g]))
-  const chips = items.map((item) => {
-    const summary =
-      summaryById.get(item.pipelineId) ?? groupById.get(item.pipelineId)
-    const remove = onRemove ? () => onRemove(item.pipelineId) : undefined
-    const total = summary?.sections.length ?? 0
-    const count = item.sectionIds === "all" ? total : item.sectionIds.length
-    // One section reads best by its own name.
-    const only =
-      item.sectionIds !== "all" && item.sectionIds.length === 1
-        ? sectionById.get(item.sectionIds[0])
-        : undefined
-    // A group of another grouping (attached, then the list was regrouped):
-    // its sections are still what was attached.
-    if (!summary && item.sectionIds === "all") return null
-    const words = only
-      ? sectionLabel(only)
-      : !summary
-        ? plural(count, "section")
-        : summary.unassigned
-          ? `${summary.name} · ${plural(count, "section")}`
-          : count === total
-            ? `${summary.name} · whole ${w.line}`
-            : `${summary.name} · ${count} of ${plural(total, "section")}`
-    return (
-      <Chip
-        key={item.pipelineId}
-        kind="selection"
-        onRemove={remove}
-        removeLabel={remove ? `Remove ${words}` : undefined}
-      >
-        {words}
-      </Chip>
-    )
-  })
-  return (
-    <>
-      {chips}
-      {refs.map((ref) => {
-        const key = refKey(ref)
-        const { title, meta } = refWords(ref, network, details)
-        const words = meta ? `${title} · ${meta}` : title
-        return (
-          <Chip
-            key={key}
-            kind="selection"
-            onRemove={onRemoveRef ? () => onRemoveRef(key) : undefined}
-            removeLabel={onRemoveRef ? `Remove ${words}` : undefined}
-          >
-            {words}
-          </Chip>
-        )
-      })}
-    </>
   )
 }
 
@@ -475,7 +353,7 @@ export function AgentPanel() {
       <AgentContextCard />
       <Composer
         placeholder={AGENT_PLACEHOLDER}
-        attachments={<PendingAttachments />}
+        attachments={<PendingReferences />}
         onAttach={() => setPicking(true)}
         picker={
           picking && (

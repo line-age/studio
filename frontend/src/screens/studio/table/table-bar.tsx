@@ -28,7 +28,7 @@ export function TableBar({
   /** The left list's choice in words ("Pipeline is ..."); none on All sections. */
   chosen?: string | null
   /** Takes the choice off: the list goes back to All sections. */
-  onRemoveChosen?: () => void
+  onRemoveChosen: () => void
   /** What taking the chip off does, spoken; the left list's by default. */
   removeLabel?: string
   /** The actions, right-aligned. */
@@ -46,7 +46,6 @@ export function TableBar({
       </span>
       {chosen && (
         <Chip
-          kind="filter"
           onRemove={onRemoveChosen}
           removeLabel={removeLabel ?? `Show all sections, not only ${chosen}`}
           className="min-w-0 shrink"
