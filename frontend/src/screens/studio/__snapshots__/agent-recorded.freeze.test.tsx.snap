@@ -187,6 +187,27 @@ exports[`the chat as it draws a saved thread (frozen) > answer-help 1`] = `
 ]
 `;
 
+exports[`the chat as it draws a saved thread (frozen) > answer-lines 1`] = `
+[
+  "Attached:",
+  "Alder to Birch",
+  "Who owns Alder to Birch?",
+  "[article: The Agent's answer]",
+  "[button: Read 1 thing]",
+  "Same: no source names either",
+  "Different: owner,",
+  "Example Pipe Line Co.",
+  "for",
+  "Sampletown lateral",
+  "Unknown",
+  ": owner of",
+  "section aa16d282",
+  "[button: Open the citation, from Example Gazette, vol. 32 no. 3, p. 41]",
+  "[button: Open the citation, from Example Gazette, vol. 32 no. 3, p. 44]",
+  "[button: Used 2 sources]",
+]
+`;
+
 exports[`the chat as it draws a saved thread (frozen) > answer-not-implemented 1`] = `
 [
   "Attached:",

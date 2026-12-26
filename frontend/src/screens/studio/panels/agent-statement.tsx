@@ -14,7 +14,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import type { AgentAnswerRef, AgentStatement } from "@/data/agent/answer"
+import type {
+  AgentAnswerRef,
+  AgentStatement,
+  AnswerLine,
+  AnswerPiece,
+} from "@/data/agent/answer"
+import { linesOf } from "@/data/agent/answer-lines"
 import { isCitationRole } from "@/data/schema"
 
 import { AgentFoundSet } from "./agent-found-set"
@@ -58,139 +64,118 @@ const LABELS = [
   "Sections",
   "Where to look",
 ] as const
-const LABELLED = new RegExp(`^(${LABELS.join("|")}):\\s+(.*)$`)
-
-/**
- * A text with line breaks: a blank line starts a paragraph, lines starting
- * "- " are a bulleted list, and a line starting with one of LABELS is a
- * labelled line. `inline` turns a line's words into nodes (names as links).
- * `prefix` (the kind, "Inferred") opens the first paragraph, as it opens a
- * one-line statement.
- */
-function TextBlocks({
-  text,
-  inline = (line) => line,
-  prefix,
-}: {
-  text: string
-  inline?: (line: string) => ReactNode
-  prefix?: ReactNode
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      {text.split(/\n\s*\n/).map((block, i) => {
-        const lines = block.split("\n")
-        const items = lines.filter((l) => l.startsWith("- "))
-        const rest = lines.filter((l) => !l.startsWith("- "))
-        const labelled = rest.flatMap((line) => {
-          const found = LABELLED.exec(line)
-          return found ? [{ line, label: found[1], words: found[2] }] : []
-        })
-        const lead = rest.filter((l) => !LABELLED.test(l))
-        const opens = i === 0 ? prefix : null
-        return (
-          <div key={i} className="flex flex-col gap-1">
-            {lead.length > 0 ? (
-              <p className="type-ui-sm">
-                {opens}
-                {inline(lead.join(" "))}
-              </p>
-            ) : (
-              opens && <p className="type-ui-sm">{opens}</p>
-            )}
-            {labelled.map(({ line, label, words }) => {
-              return (
-                <p key={line} className="type-ui-sm">
-                  <span className="type-ui-sm-medium text-muted-foreground">
-                    {label}
-                  </span>
-                  {" · "}
-                  {inline(words)}
-                </p>
-              )
-            })}
-            {items.length > 0 && (
-              <ul className="flex list-disc flex-col gap-0.5 pl-5 type-ui-sm">
-                {/* By place: a list may say the same words twice. */}
-                {items.map((item, j) => (
-                  <li key={j}>{inline(item.slice(2))}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-/** The things a sentence names that can be opened, by the words it uses. */
-function namesIn(
-  refs: readonly AgentAnswerRef[],
-  name: (id: string) => string | null
-): Map<string, AgentAnswerRef> {
-  const names = new Map<string, AgentAnswerRef>()
-  for (const ref of refs) {
-    if (ref.type === "feature") {
-      for (const n of [ref.label, name(ref.id)]) if (n) names.set(n, ref)
-    } else if (ref.type === "claim" && ref.feature_id) {
-      const holder: AgentAnswerRef = {
-        type: "feature",
-        id: ref.feature_id,
-        label: ref.label,
-      }
-      for (const n of [ref.label, name(ref.feature_id)])
-        if (n && !names.has(n)) names.set(n, holder)
-    }
-  }
-  return names
-}
-
-function escape(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-}
+const LABELLED = new RegExp(`^(${LABELS.join("|")}):\\s+`)
 
 /** Said on a name Studio cannot open: the area it loaded leaves it out. */
 export const NOT_LOADED =
   "Not open in Studio: it lies outside the area Studio loaded."
 
-/**
- * The sentence with every name it holds turned into a link. A name Studio
- * has not loaded (`loaded` false) stays plain text, with why on hover: a link
- * that does nothing would look broken.
- */
-function withLinks(
-  text: string,
-  names: Map<string, AgentAnswerRef>,
-  open: (ref: AgentAnswerRef) => void,
+function thingOf(
+  piece: AnswerPiece,
+  refs: readonly AgentAnswerRef[]
+): AgentAnswerRef | undefined {
+  const ref = piece.kind === "thing" ? refs[piece.ref ?? -1] : undefined
+  return ref?.type === "claim" && ref.feature_id
+    ? { type: "feature", id: ref.feature_id, label: ref.label }
+    : ref
+}
+
+function Pieces({
+  pieces,
+  refs,
+  open,
+  loaded,
+}: {
+  pieces: readonly AnswerPiece[]
+  refs: readonly AgentAnswerRef[]
+  open: (ref: AgentAnswerRef) => void
   loaded: (id: string) => boolean
-): { nodes: ReactNode[]; linked: Set<string> } {
-  const linked = new Set<string>()
-  const keys = [...names.keys()].sort((a, b) => b.length - a.length)
-  if (keys.length === 0) return { nodes: [text], linked }
-  const pattern = new RegExp(`(${keys.map(escape).join("|")})`, "g")
-  const nodes = text.split(pattern).map((part, i) => {
-    const ref = names.get(part)
-    if (!ref) return part
-    linked.add(ref.id)
-    if (!loaded(ref.id))
+}) {
+  return pieces.map((piece, i) => {
+    const thing = thingOf(piece, refs)
+    if (!thing) return piece.text
+    if (!loaded(thing.id))
       return (
         <span key={i} title={NOT_LOADED}>
-          {part}
+          {piece.text}
         </span>
       )
     return (
       <button
         key={i}
         type="button"
-        onClick={() => open(ref)}
+        onClick={() => open(thing)}
         className="rounded-sm text-primary underline underline-offset-2 outline-none hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50"
       >
-        {part}
+        {piece.text}
       </button>
     )
   })
-  return { nodes, linked }
+}
+
+function withoutLabel(line: AnswerLine): {
+  label?: string
+  pieces: AnswerPiece[]
+} {
+  const [first, ...rest] = line.pieces
+  const label = line.item ? null : LABELLED.exec(first?.text ?? "")
+  if (!label) return { pieces: line.pieces }
+  return {
+    label: label[1],
+    pieces: [{ ...first, text: first.text.slice(label[0].length) }, ...rest],
+  }
+}
+
+/**
+ * An answer's lines: those of a list together as one, and a line starting with
+ * one of LABELS with that word set apart. `prefix` (the kind, "Inferred") opens
+ * the first line, and stands alone above an answer that is only a list.
+ */
+function Lines({
+  lines,
+  draw,
+  prefix,
+}: {
+  lines: readonly AnswerLine[]
+  draw: (pieces: readonly AnswerPiece[]) => ReactNode
+  prefix?: ReactNode
+}) {
+  const blocks: AnswerLine[][] = []
+  for (const line of lines) {
+    const last = blocks.at(-1)
+    if (line.item && last?.[0].item) last.push(line)
+    else blocks.push([line])
+  }
+  return (
+    <div className="flex flex-col gap-1 type-ui-sm">
+      {prefix && lines[0]?.item && <p>{prefix}</p>}
+      {blocks.map((block, i) => {
+        if (block[0].item)
+          return (
+            <ul key={i} className="flex list-disc flex-col gap-0.5 pl-5">
+              {block.map((line, j) => (
+                <li key={j}>{draw(line.pieces)}</li>
+              ))}
+            </ul>
+          )
+        const { label, pieces } = withoutLabel(block[0])
+        return (
+          <p key={i}>
+            {i === 0 && prefix}
+            {label && (
+              <>
+                <span className="type-ui-sm-medium text-muted-foreground">
+                  {label}
+                </span>
+                {" · "}
+              </>
+            )}
+            {draw(pieces)}
+          </p>
+        )
+      })}
+    </div>
+  )
 }
 
 /** A claim's state as Studio shows it everywhere: a coloured badge with its word. */
@@ -410,8 +395,12 @@ export function AgentStatementView({
   const prefix = STATEMENT_KINDS[statement.kind].prefix
   // Only what Studio has loaded can be opened.
   const loaded = (id: string) => name(id) !== null
-  const names = namesIn(statement.refs, name)
-  const { nodes, linked } = withLinks(statement.text, names, open, loaded)
+  const lines = linesOf(statement, name)
+  const linked = new Set(
+    lines.flatMap((line) =>
+      line.pieces.map((piece) => thingOf(piece, statement.refs)?.id)
+    )
+  )
   // One pill per source; a claim with none says so.
   const sources = new Map<string, AgentAnswerRef>()
   for (const ref of statement.refs) {
@@ -430,20 +419,18 @@ export function AgentStatementView({
   )
   return (
     <div className="flex flex-col gap-1" data-kind={statement.kind}>
-      {statement.text.includes("\n") ? (
-        <TextBlocks
-          text={statement.text}
-          inline={(line) => withLinks(line, names, open, loaded).nodes}
-          prefix={
-            prefix && <KindPrefix kind={statement.kind} prefix={prefix} />
-          }
-        />
-      ) : (
-        <p className="type-ui-sm">
-          {prefix && <KindPrefix kind={statement.kind} prefix={prefix} />}
-          {nodes}
-        </p>
-      )}
+      <Lines
+        lines={lines}
+        draw={(pieces) => (
+          <Pieces
+            pieces={pieces}
+            refs={statement.refs}
+            open={open}
+            loaded={loaded}
+          />
+        )}
+        prefix={prefix && <KindPrefix kind={statement.kind} prefix={prefix} />}
+      />
       {statement.way && statement.way.length > 0 && (
         <AgentNextStep ways={statement.way} open={open} />
       )}
