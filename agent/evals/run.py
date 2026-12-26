@@ -37,7 +37,7 @@ from evals.ask import (
     run_case,
 )
 from evals.baseline import BaselineRefused
-from evals.cases import Case, load
+from evals.cases import Case, load, load_core
 from evals.gates import (
     CHECK_KEY,
     cost,
@@ -107,6 +107,8 @@ def run_local(
             "feedback": check(case, load_world(case.world), outputs),
             "answer": _text(outputs),
             "tools": outputs["tools"],
+            "model_tools": outputs.get("model_tools", []),
+            "model_calls": outputs.get("model_calls", 0),
             "blocked": outputs.get("blocked", []),
             "seconds": outputs.get("seconds"),
             "first_step": outputs.get("first_step"),
@@ -574,7 +576,7 @@ def html(report: dict[str, Any]) -> str:
         timed = legend + timed
 
     def row(r: dict[str, Any]) -> str:
-        why = "".join(f"<li>{e(w)}</li>" for w in r["why"])
+        why = "".join(f"<li>{e(w)}</li>" for w in [*r["why"], *([r["path"]] if r["why"] else [])])
         detail = (f"<ul class='why'>{why}</ul>" if why else "") + (
             f"<details><summary>View the answer</summary><pre>{e(r['answer'])}</pre></details>"
             if r["answer"] and r["now"] == "fail"
@@ -658,6 +660,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--with-keeps", action="store_true", help="also the behaviours these must keep"
     )
+    parser.add_argument("--old", action="store_true", help="the older set, cases/, not core/")
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument(
         "--retry", type=int, default=0, help="more runs of a case that failed (live runs)"
@@ -685,10 +688,12 @@ def main(argv: list[str] | None = None) -> None:
 
         print(f"{sync(Client())} cases in {DATASET}")
         return
-    cases = load(args.behaviour)
+    cases = load(args.behaviour) if args.old else load_core(args.behaviour)
     if args.behaviour and not args.with_keeps:
         cases = [c for c in cases if c.behaviour in args.behaviour]
     name = "-".join(args.behaviour) if args.behaviour else "full"
+    if args.old:
+        name = f"old-{name}"
     if args.live and args.stale:
         name += "-stale"  # a part of the cases: never the baseline's full live run
     if not args.live:

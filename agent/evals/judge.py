@@ -1573,8 +1573,9 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
         why["required"].append(
             f"the screen is not told to {must['told']} (told: {', '.join(map(str, told)) or 'nothing'})"
         )
-    if must_not.get("told") and any(kind is not None for kind in told):
-        why["forbidden"].append(f"a question moved the screen ({', '.join(map(str, told))})")
+    if must_not.get("told") and told:
+        moved = ", ".join(str(kind or "another change") for kind in told)
+        why["forbidden"].append(f"a question moved the screen ({moved})")
     if "screen" in must:
         views = [st.get("view") or {} for st in answer["statements"] if st["kind"] == "view_change"]
         if not any(v.get("told") and _holds(v, must["screen"]) for v in views):

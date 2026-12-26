@@ -235,6 +235,7 @@ def _entry(case: Case) -> dict[str, Any]:
         "cite": case.searches,
         "questions": 1 + len(case.turns),
         "asked": case.question["words"],
+        "expects": {k: case.must[k] for k in ("model_tools", "most_calls") if k in case.must},
         "repeats": [],
     }
 

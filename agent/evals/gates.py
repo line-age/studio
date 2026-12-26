@@ -75,6 +75,20 @@ CHECK_KEY = {
 }
 
 
+def path_of(case: dict[str, Any]) -> str:
+    """The way the model took beside the way the case expects, for the report."""
+
+    def way(tools: list[str], calls: object) -> str:
+        return f"{', '.join(tools) or 'no tool'} in {calls} model calls"
+
+    expects = case.get("expects") or {}
+    ran = next((r for r in case["repeats"] if "model_calls" in r), None)
+    if ran is None or "model_tools" not in expects:
+        return ""
+    took = way(ran["model_tools"], ran["model_calls"])
+    return f"Took {took}; expected {way(expects['model_tools'], expects.get('most_calls', 'any'))}"
+
+
 def why_failed(case: dict[str, Any]) -> list[str]:
     """What went wrong in the first failing repeat, check by check, in plain words."""
     for r in case["repeats"]:
@@ -268,6 +282,7 @@ def read(result: dict[str, Any], baseline: dict[str, Any] | None) -> dict[str, A
         "failing": failing,
         "why": {c: why_failed(cases[c]) for c in failing},
         "asked": {c: cases[c].get("asked", "") for c in ids},
+        "paths": {c: path_of(cases[c]) for c in ids},
         "answers": {
             c: next((r["answer"] for r in cases[c]["repeats"] if r.get("answer")), "") for c in ids
         },

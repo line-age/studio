@@ -3,7 +3,7 @@
 import os
 from typing import Any
 
-from evals.cases import Case, load
+from evals.cases import Case, load, load_core
 from evals.gates import judged
 
 DATASET = "studio-agent-cases"
@@ -33,7 +33,7 @@ def sync(client) -> int:
         )
     dataset = client.read_dataset(dataset_name=DATASET)
     have = {str(e.id) for e in client.list_examples(dataset_id=dataset.id)}
-    cases = load()
+    cases = [*load(), *load_core()]
     new = [_example(c) for c in cases if c.example_id not in have]
     old = [_example(c) for c in cases if c.example_id in have]
     if new:

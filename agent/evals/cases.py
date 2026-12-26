@@ -14,6 +14,8 @@ from typing import Any
 from evals.world import load_world
 
 CASES = Path(__file__).parent / "cases"
+# The core set (plan 2026-12-26): what the Agent is judged on. `cases/` is the older set.
+CORE = Path(__file__).parent / "core"
 # The second namespace (2026-11-30): the first one's ids belong to a dataset since deleted
 # in LangSmith, which never gives an example's id out again.
 NAMESPACE = uuid.UUID("0c1d7e57-ca5e-4000-8000-000000000001")
@@ -286,9 +288,11 @@ def _check(case: Case) -> None:
         assert unknown["feature"] in world["codes"], case.id
 
 
-def load(behaviours: list[str] | None = None, split: str | None = None) -> list[Case]:
+def load(
+    behaviours: list[str] | None = None, split: str | None = None, folder: Path = CASES
+) -> list[Case]:
     cases = []
-    for path in sorted(CASES.glob("B*.jsonl")):
+    for path in sorted(folder.glob("*.jsonl")):
         for line in path.read_text().splitlines():
             if not line.strip():
                 continue
@@ -306,3 +310,7 @@ def load(behaviours: list[str] | None = None, split: str | None = None) -> list[
         for c in cases
         if (not wanted or c.behaviour in wanted) and (not split or c.split == split)
     ]
+
+
+def load_core(behaviours: list[str] | None = None) -> list[Case]:
+    return load(behaviours, folder=CORE)

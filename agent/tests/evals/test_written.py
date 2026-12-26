@@ -704,3 +704,13 @@ def test_an_owner_a_widget_gives_for_other_sections_does_not_back_one_named_sect
     widget = bars("sections", [("Example Pipe Line Co.", 2.0), ("Sample Gas Co.", 1.0)])
     text = f"{name('s02')} is owned by Sample Gas Co."
     assert any("owner" in p for p in judged(text, "s02", more=(widget,)))
+
+
+def test_an_owner_denied_of_every_pipeline_is_not_given_but_one_after_no_is():
+    said = "No pipeline is owned by Remembered Gas"
+    assert not any("says an owner" in p for p in judged(said, question="Remembered Gas"))
+    assert any("says an owner" in p for p in judged("No, it is owned by Remembered Gas", "s02"))
+
+
+def test_none_denies_a_place_the_person_named():
+    assert judged("There are none in Nevada.", question="How many are in Nevada?") == []

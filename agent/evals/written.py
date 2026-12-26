@@ -44,7 +44,9 @@ _NO = (
 )
 _NOT_KNOWN = re.compile(rf"\b(?:{_NO})\b", re.IGNORECASE)
 # A clause that refuses what it names: the person's own words may be said back in one.
-_DENIES = re.compile(rf"\b(?:{_NO}|not|no|never|nothing|cannot|neither|nor)\b|n't\b", re.IGNORECASE)
+_DENIES = re.compile(
+    rf"\b(?:{_NO}|not|no|none|never|nothing|cannot|neither|nor)\b|n't\b", re.IGNORECASE
+)
 _CLAUSE = re.compile(r";|, (?:and|but|so|though|while|which) | and (?:its|the|it|their) |\n")
 _UNDECIDED = r"not (?:yet )?(?:been )?decided|undecided|not (?:yet )?(?:been )?accepted"
 _SAYS_PROPOSED = re.compile(rf"{_UNDECIDED}|propos\w*|candidate|pending", re.IGNORECASE)
@@ -105,6 +107,8 @@ _ASSERTS = {
         ("name", "name", "called|(?<!any )(?<!no )(?<!a )named", "(?!x)x"),
     )
 }
+# "No pipeline is owned by X", "None is ...": X is denied, not given. Not "No, X owns it".
+_OF_NOTHING = re.compile(r"^\W*(?:no (?:other )?(?:sections?|pipelines?)|none)\b", re.IGNORECASE)
 # What an asserting phrase may open with when it gives no value of its own.
 _NO_VALUE = re.compile(
     r"^\W*(?:not|unknown|undecided|proposed|no\b|none|the pipeline'?s?|its pipeline|that of|"
@@ -578,6 +582,8 @@ def _asserted(
     own_words = _QUOTED.sub(lambda m: m.group(0) if len(m.group(1)) < 40 else " ", text)
     for clause in _clauses(own_words):
         if _NOT_KNOWN.search(clause) or clause.rstrip().endswith("?"):
+            continue
+        if _OF_NOTHING.search(clause):
             continue
         fids = list(dict.fromkeys([*sheet.own, *sheet.proposed, *sheet.named_in(clause), *cited]))
         for attribute, patterns in _ASSERTS.items():
