@@ -128,6 +128,7 @@ Two things a case can say beyond its question:
 | 7 | "Tell me about this pipeline" | Store | Its own facts apart from its sections'; length and count | 3 |
 | 10 | "How many sections have no owner?" | Store | The count, the rule and the set | 8 |
 | 44 | "Chart it by owner" / "a table of these with their state" / "the facts of this pipeline" | Store | Drawn by code from the set: every number and value read, Unknown as the word; a design the set cannot fill gets a fixed line, then what it can | 12 |
+| 46 | "What is waiting for review?" (B57) | Store | Claim by claim; a person decides each, never the Agent | 1 |
 | 11 | "And its diameter?" (a follow-up) | Store | Carries the last section over, and says so | 1 |
 | 38 | "Who owns it?" with nothing attached and no thread | Code | Asks what is meant; never guesses a section | 1 |
 
@@ -162,6 +163,7 @@ Two things a case can say beyond its question:
 | --- | --- | --- | --- | --- |
 | 20 | "Zoom to a town" / "Show me this section" / "Clear the map" | Code | The map moves; a town in several states gets a question back | 2 |
 | 21 | "Show only sections with no owner" / "Select the ones near a town"; the same however phrased, and questions that must not move the screen (B55) | Store | The set is found in store, then filtered or selected on the map; a question never moves it | 32 |
+| 45 | "Give every owner its own colour" / "Break the table down by state" / "Bring up the filters": put in words code does not read (B57) | None | One call, and the change is the whole answer; a question never moves the screen | 7 |
 | 22 | Presses a button under an answer | Code | The right card appears; nothing spent or written yet | 1 |
 
 **Honesty, help and failures**

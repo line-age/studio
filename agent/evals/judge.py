@@ -1018,8 +1018,8 @@ def _view_problems(where: str, statement: dict[str, Any], world: dict[str, Any])
         expected = _looked_line(look)
     elif view.get("filter") == "clear":
         expected = "Told Studio to clear the filters."
-    elif view.get("choose") or view.get("group") or view.get("style"):
-        # Choosing, grouping and styling are code's lines from the person's words.
+    elif any(view.get(k) for k in ("choose", "group", "style", "colour_by", "colour_set")):
+        # Choosing, grouping, styling and colouring are code's lines from the person's words.
         expected = text if re.match(r"^Told Studio to .+\.$", text) else "Told Studio to ..."
     elif fit and not ids:
         place = fit.get("place") or (
@@ -1344,6 +1344,13 @@ def _ref_ids(answer: dict[str, Any]) -> set[str]:
     return {r["id"] for s in answer["statements"] for r in s.get("refs", [])}
 
 
+def _holds(whole: object, part: object) -> bool:
+    """Whether everything `part` names is in `whole`."""
+    if isinstance(whole, dict) and isinstance(part, dict):
+        return all(k in whole and _holds(whole[k], v) for k, v in part.items())
+    return whole == part
+
+
 def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Every feedback key for one run of one case, and `case_passed`."""
     from evals import written
@@ -1488,6 +1495,13 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
         )
     if must_not.get("told") and any(kind is not None for kind in told):
         why["forbidden"].append(f"a question moved the screen ({', '.join(map(str, told))})")
+    if "screen" in must:
+        views = [st.get("view") or {} for st in answer["statements"] if st["kind"] == "view_change"]
+        if not any(v.get("told") and _holds(v, must["screen"]) for v in views):
+            why["required"].append(f"the screen is not told to {json.dumps(must['screen'])}")
+    asked = outputs.get("model_tools") or []
+    if "model_tools" in must and asked != must["model_tools"]:
+        why["tools_ok"].append(f"the model asked for {asked}, not {must['model_tools']}")
     for tool in must.get("tools", []):
         if tool not in tools:
             why["tools_ok"].append(f"did not call {tool}")

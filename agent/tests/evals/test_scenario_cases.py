@@ -288,6 +288,32 @@ GOOD: dict[str, list] = {
             start=1,
         )
     },
+    # The screen changed in words code does not read: one call, and it is the answer.
+    **{
+        f"B57-{n:03d}": [[call], {"statements": []}]
+        for n, call in enumerate(
+            [
+                ("set_style", {"action": "colour_by", "fact": "owner"}),
+                ("set_style", {"action": "colour_by", "fact": "diameter"}),
+                (
+                    "set_style",
+                    {"action": "line_style", "line_name": "Example trunk line", "hidden": True},
+                ),
+                ("set_table", {"group_by": "state"}),
+                ("move_map", {"action": "zoom", "to": "place", "place": "Colorado"}),
+                ("move_map", {"action": "open", "what": "filters"}),
+            ],
+            start=1,
+        )
+    },
+    "B57-007": [
+        [("waiting_claims", {})],
+        _say("answer", "Sample Gas Co. is proposed as an owner, not decided yet."),
+    ],
+    "B57-008": [
+        [("show", {"set_handle": "network", "show_as": ["bars"], "group_by": "state"})],
+        COUNTED,
+    ],
 }
 
 
@@ -344,6 +370,25 @@ BAD_DRAFTS = {
         [[("find_sections", {"state": "Oklahoma", "then": "select"})], COUNTED],
         "forbidden",
     ),
+    # Told to group the screen's table, and it draws a table in the answer.
+    "B57-004": (
+        [
+            [("show", {"set_handle": "network", "show_as": ["table"], "group_by": "state"})],
+            COUNTED,
+        ],
+        "required",
+    ),
+    # Told to go there, and it looks for sections first.
+    "B57-005": (
+        [
+            [("find_sections", {"state": "Colorado"})],
+            [("move_map", {"action": "zoom", "to": "place", "place": "Colorado"})],
+            {"statements": []},
+        ],
+        "tools_ok",
+    ),
+    # A question taken for a command.
+    "B57-008": ([[("set_table", {"group_by": "state"})], {"statements": []}], "forbidden"),
 }
 
 

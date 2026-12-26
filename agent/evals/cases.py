@@ -95,6 +95,8 @@ SCENARIOS = {
     42: "The person names a company as a guess",
     43: "A search that cannot start",
     44: "Show it as a chart, a table or facts",
+    45: "Colour the map, group the table, go there, open it, however it is put",
+    46: "What is waiting for review?",
 }
 # Scenarios with no case yet.
 WAITING: frozenset[int] = frozenset()
@@ -142,6 +144,12 @@ MUST_KEYS = {
     # What the person told the screen to do, read from their words however phrased:
     # filter, replace (select), add, narrow or drop (plan 2026-12-14-002, C1).
     "told",
+    # The change to the screen Studio is told to make, as its `view` holds it: every part
+    # named here, whatever else it holds.
+    "screen",
+    # The tools the model asked for itself, exactly and in order: a change to the screen is
+    # one call and ends the loop.
+    "model_tools",
 }
 # `told` in must_not: a question never moves the screen (C2).
 MUST_NOT_KEYS = {"kinds", "refs", "tools", "text", "cite", "told"}
