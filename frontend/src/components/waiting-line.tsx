@@ -6,7 +6,8 @@ import { AppMark } from "@/components/app-mark"
  * The Agent waiting for a person (Figma `127:248`, "Waiting for you"): the
  * next step spends money or writes to store, so nothing runs. The mark is
  * still, not lit in turn, and there is no Esc: nothing is running to cancel.
- * The buttons are the card's own, Not now then the act.
+ * The buttons are the card's own, Not now then the act. Above the message box
+ * it counts what waits in the thread, and Show goes to it.
  */
 export function WaitingLine({
   words = "Waiting for you",
@@ -15,8 +16,8 @@ export function WaitingLine({
   /** What it waits for: "Waiting for you". */
   words?: string
   /**
-   * The buttons: a quiet Not now, then the act (Search, Approve). None at the
-   * foot of the thread, where the card above holds them.
+   * The buttons: a quiet Not now, then the act (Search, Approve). Above the
+   * message box, Show: the cards in the thread hold their own.
    */
   children?: ReactNode
 }) {

@@ -26,6 +26,7 @@ import { AgentSearchCard } from "./agent-search-card"
 import { AgentNextStep } from "./agent-next-step"
 import { AgentWidget } from "./agent-widget"
 import { partFor, STATEMENT_KINDS } from "./statement-kinds"
+import { Waits } from "./waits"
 
 /** Proposes a finding by its handle; null while nothing may be sent. */
 export const ProposeFinding = createContext<
@@ -371,9 +372,17 @@ export function AgentStatementView({
   const part = partFor(statement)
   switch (part.part) {
     case "change-card":
-      return <AgentChangeCard title={part.title} offer={part.offer} />
+      return (
+        <Waits id={part.offer.id}>
+          <AgentChangeCard title={part.title} offer={part.offer} />
+        </Waits>
+      )
     case "search-card":
-      return <AgentSearchCard title={part.title} offer={part.offer} />
+      return (
+        <Waits id={part.offer.id}>
+          <AgentSearchCard title={part.title} offer={part.offer} />
+        </Waits>
+      )
     case "edit-line":
       return (
         <AgentEditOffer text={part.text} note={part.note} offer={part.offer} />
@@ -439,10 +448,12 @@ export function AgentStatementView({
         <AgentNextStep ways={statement.way} open={open} />
       )}
       {statement.finding && (
-        <AgentFindingCard
-          finding={statement.finding}
-          onPropose={propose ?? undefined}
-        />
+        <Waits id={statement.finding.handle}>
+          <AgentFindingCard
+            finding={statement.finding}
+            onPropose={propose ?? undefined}
+          />
+        </Waits>
       )}
       {(sources.size > 0 || others.length > 0) && (
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
