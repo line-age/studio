@@ -96,9 +96,11 @@ Behaviours are added one at a time, each with its eval first.
   read, and its verdict awaited beside the answering model's first call: is it about our
   app? Sure it is not: the fixed line `unrelated`, without
   waiting for the answer. Not sure, a failure or no verdict in 1.5 s: it goes on, and the
-  answering model refuses what it should. It is asked once per question and writes nothing
+  answering model refuses what it should. It is asked once per question (an earlier question
+  asked again is not asked about twice) and writes nothing
   a person sees. It is told what the
-  answering model is told, less store's data. A model provider is one `Classifier`, with
+  person wrote, now and before, and what is attached and on the screen; never what the
+  Agent read or answered. A model provider is one `Classifier`, with
   its own short timeout; none is set yet, so nothing is asked.
 - **A change asked in words is a card, made by Studio** (`change_flow.py`). Code, never
   the model, reads the words: add to a pipeline, move, remove, make one (named or not),

@@ -45,8 +45,8 @@ def asked(question: Question, steering: Json | None, carried: bool) -> str:
     return "\n".join(lines)
 
 
-def recent(messages: list[Any], current: HumanMessage) -> list[str]:
-    """The last few turns as words, oldest first."""
+def recent(messages: list[Any], current: HumanMessage, *, answers: bool = True) -> list[str]:
+    """The last few turns as words, oldest first; without `answers`, the person's alone."""
     lines: list[str] = []
     for m in messages:
         if m.id == current.id:
@@ -58,9 +58,9 @@ def recent(messages: list[Any], current: HumanMessage) -> list[str]:
                 continue
             attached = f" (attached: {len(question.about)})" if question.about else ""
             lines.append(f"Person{attached}: {question.words[:HISTORY_QUESTION_CHARS]}")
-        elif isinstance(m, AIMessage) and isinstance(m.content, str) and m.content:
+        elif answers and isinstance(m, AIMessage) and isinstance(m.content, str) and m.content:
             lines.append(f"You: {m.content[:HISTORY_ANSWER_CHARS]}")
-    return lines[-2 * HISTORY_TURNS :]
+    return lines[-(2 if answers else 1) * HISTORY_TURNS :]
 
 
 def history(messages: list[Any], current: HumanMessage) -> str:

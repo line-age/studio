@@ -3,8 +3,8 @@ makes its first call, so a person waits for it only when it is the slower of the
 a sure no turns the message away, with a fixed line; not sure, a failure or no answer in
 time lets it through, and the answering model still refuses what it should.
 
-A `Classifier` is one model provider's way to answer; another model is another one, and
-nothing else changes. It sets its own short timeout with no retry: a message stops waiting
+A `Classifier` is one model provider's way to answer; another model is another one. It
+lives in `src/agent`, as the layers have it, and is passed to `build_graph`. It sets its own short timeout with no retry: a message stops waiting
 after `CLASSIFY_SECONDS`, the call does not."""
 
 import logging
@@ -25,7 +25,8 @@ _log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Message:
-    """What the answering model is told about a question, less anything read from store."""
+    """What the person wrote and has on the screen. Nothing the Agent read or answered:
+    this may go to another company than the answering model's."""
 
     words: str
     network: str | None

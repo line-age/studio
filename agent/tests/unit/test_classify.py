@@ -132,8 +132,7 @@ def test_it_is_told_what_the_answering_model_is_told_about_the_question(world):
     assert first.recent == []
     assert "3 sections are selected, selected by the rule: no owner" in first.screen
     assert (second.words, second.attached) == ("And its owner?", ["section"])
-    assert second.recent[0] == "Person (attached: 1): Hi there, all"
-    assert second.recent[1].startswith("You: Hello.")
+    assert second.recent == ["Person (attached: 1): Hi there, all"]
     assert not first.steers_a_search and not second.steers_a_search
 
 
