@@ -2,10 +2,12 @@
 model reads (plan 2026-12-15-001, U2). On the invented small world."""
 
 import json
+from copy import deepcopy
 
 import pytest
 
 from evals.world import FakeStore, load_world
+from src.answer.render import short_id
 from src.tools.handles import Handles
 from src.tools.question import QuestionContext
 from tests.support import _Bound
@@ -75,10 +77,49 @@ def test_sections_together_near_and_read_in_context_are_kept(world):
     assert list(context.data) == ["D1", "D2", "D3"]
 
 
-def test_a_read_that_finds_nothing_keeps_nothing(world):
+@pytest.mark.parametrize("tool", ["read_feature", "read_context"])
+@pytest.mark.parametrize("label", [None, "Section Alder", "Pipeline Alder", "Line Alder"])
+def test_a_read_accepts_the_listed_section_name(world, tool, label):
+    world = deepcopy(world)
+    sid = world["codes"]["s01"]
+    world["features"][sid]["label"] = label
+    for row in world["sections"]:
+        if row["properties"]["section_id"] == sid:
+            row["properties"]["label"] = label
+    _, t = tools(world)
+
+    t["find_sections"].func()
+    short = short_id(sid)
+    displayed = label or f"section {short}"
+    _, artifact = t[tool].func(displayed)
+
+    assert artifact["features"][0]["id"] == sid
+    aliases = [sid.upper(), displayed.upper(), short, f"pipeline {short}", f"line {short}"]
+    for alias in aliases:
+        _, artifact = t[tool].func(alias)
+        assert artifact == {"repeat": True}
+
+
+def test_a_context_read_can_use_a_section_name_kept_by_read_feature(world):
+    _, t = tools(world)
+    sid = world["codes"]["s02"]
+    t["read_feature"].func(sid)
+
+    _, artifact = t["read_context"].func("Sampletown lateral")
+
+    assert artifact["context_of"] == sid
+
+
+@pytest.mark.parametrize("tool", ["read_feature", "read_context"])
+def test_a_read_distinguishes_an_unresolved_name_from_an_absent_uuid(world, tool):
     context, t = tools(world)
+    absent = "00000000-0000-0000-0000-ffffffffffff"
 
-    t["read_feature"].func("no-such-id")
-    t["read_context"].func("no-such-id")
+    unresolved, artifact = t[tool].func("no-such-id")
+    assert "Supply its feature UUID" in unresolved
+    assert artifact == {"unresolved_feature": "no-such-id"}
 
+    missing, artifact = t[tool].func(absent)
+    assert missing == f"Store has no feature with the id {absent}."
+    assert artifact == {"not_found": absent}
     assert context.data == {}

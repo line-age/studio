@@ -85,7 +85,7 @@ def prepare(
     turn.artifacts += [m.artifact for m in first_reads if isinstance(m, ToolMessage) and m.artifact]
     steps.items.clear()  # "Reading the data" becomes what was read
     steps.reads(turn.artifacts, {i.id for i in question.about if i.id})
-    # Nothing attached is left in store: the answer is fixed, no model needed.
+    # Every attached feature was missing or could not be identified.
     if _all_gone(question, turn.artifacts):
         return turn.end(
             Answer(statements=[Statement(kind="failure", text=FIXED_LINES["not_found"])])
@@ -176,8 +176,7 @@ def _read_attached(turn: Turn, pipelines: list[str]) -> list[Any]:
 
 
 def _all_gone(question: Question, artifacts: list[Json]) -> bool:
-    """Every attached section or pipeline is one store no longer has. A claim or citation
-    has no read of its own: it is found on its section."""
+    """Whether all attached sections and pipelines are missing or unresolved."""
     attached = [i.id for i in question.about if i.id and i.kind in ("section", "pipeline")]
-    gone = {a["not_found"] for a in artifacts if "not_found" in a}
+    gone = {a[key] for a in artifacts for key in ("not_found", "unresolved_feature") if key in a}
     return bool(attached) and set(attached) <= gone

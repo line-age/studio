@@ -125,3 +125,10 @@ def with_merged(store: StoreReads, feature: Json) -> tuple[list[Json], list[str]
 def not_found(feature_id: str) -> tuple[str, Json]:
     """What a tool says of an id store does not have."""
     return f"Store has no feature with the id {feature_id}.", {"not_found": feature_id}
+
+
+def unresolved_feature(feature_id: str) -> tuple[str, Json]:
+    """Ask for an identifier the read tools can use."""
+    return "Could not identify one feature. Supply its feature UUID.", {
+        "unresolved_feature": feature_id
+    }
