@@ -57,20 +57,20 @@ export const Unknown: Story = {
   },
 }
 
-/** Several sections together: their values, and how many have it Unknown. */
+/** Several sections together: the most common value, and how many have it Unknown. */
 export const PartlyUnknown: Story = {
   name: "Partly Unknown",
   args: {
     label: "Diameter",
-    value: "12 in, 16 in",
-    unknown: "2 of 4 Unknown",
+    value: "12 in",
+    unknown: "2 Unknown",
     onEdit: fn(),
     meta: undefined,
   },
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", {
-        name: "Diameter: 12 in, 16 in 2 of 4 Unknown",
+        name: "Diameter: 12 in 2 Unknown",
       })
     ).toBeVisible()
   },
@@ -89,7 +89,7 @@ export const Open: Story = {
   decorators: [
     controlled<React.ComponentProps<typeof AttributeRow>>("onOpen", (c) => ({
       open: !c.open,
-      meta: c.open ? "2 sources" : "Hide · 2 claims",
+      meta: c.open ? "2 sources" : "Hide",
       tone: c.open ? "muted" : "action",
     })),
   ],
@@ -98,7 +98,7 @@ export const Open: Story = {
     const row = canvas.getByRole("button", { name: /^Owner:/ })
     await userEvent.click(row)
     await expect(row).toHaveAttribute("aria-expanded", "true")
-    await expect(canvas.getByText("Hide · 2 claims")).toBeVisible()
+    await expect(canvas.getByText("Hide")).toBeVisible()
   },
 }
 

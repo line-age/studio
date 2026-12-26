@@ -6,10 +6,7 @@ import { Unfold } from "@/components/unfold"
 import { formatCount } from "@/data/derive"
 import { cn } from "@/lib/utils"
 
-const LISTED = 8
-
-const countWords = (n: number) =>
-  n === 1 ? "1 section" : `${formatCount(n)} sections`
+import { ValueList } from "./value-list"
 
 /**
  * One attribute of many sections, on one line (Figma `429:5360`, design 1):
@@ -45,7 +42,6 @@ export function SharedRow({
       </div>
     )
   const others = known.length - 1
-  const rest = known.slice(LISTED)
   return (
     <div>
       <button
@@ -83,53 +79,10 @@ export function SharedRow({
         />
       </button>
       <Unfold open={open}>
-        <ul
-          id={id}
-          aria-label={`Values of ${label}`}
-          className="my-1 flex flex-col gap-1 rounded-md bg-band px-2.5 py-1.5"
-        >
-          {known.slice(0, LISTED).map(({ value, count }) => (
-            <ValueLine key={value} count={count}>
-              <span className="min-w-0 flex-1 type-label break-words text-strong-foreground">
-                {value}
-              </span>
-            </ValueLine>
-          ))}
-          {rest.length > 0 && (
-            <ValueLine count={rest.reduce((sum, r) => sum + r.count, 0)}>
-              <span className="min-w-0 flex-1 type-label text-foreground">
-                {rest.length === 1
-                  ? "1 more value"
-                  : `${formatCount(rest.length)} more values`}
-              </span>
-            </ValueLine>
-          )}
-          {unknown > 0 && (
-            <ValueLine count={unknown}>
-              <span className="min-w-0 flex-1">
-                <StatusWord kind="unknown" />
-              </span>
-            </ValueLine>
-          )}
-        </ul>
+        <div id={id}>
+          <ValueList label={label} known={known} unknown={unknown} />
+        </div>
       </Unfold>
     </div>
-  )
-}
-
-function ValueLine({
-  count,
-  children,
-}: {
-  count: number
-  children: React.ReactNode
-}) {
-  return (
-    <li className="flex items-baseline gap-2">
-      {children}{" "}
-      <span className="shrink-0 type-micro text-muted-foreground">
-        {countWords(count)}
-      </span>
-    </li>
   )
 }

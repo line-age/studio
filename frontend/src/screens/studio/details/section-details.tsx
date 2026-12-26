@@ -63,7 +63,7 @@ function editable(section: Section, attribute: string): boolean {
  * by, then Length and State, worked out. A press on a fact a person can set
  * edits it in its row (saved as "Entered by hand"); its source word opens
  * its claims and their citations, one fact at a time. A press on any other
- * fact opens its claims and says where it is set.
+ * fact opens its claims; Name, Owner and Operator link to the pipeline.
  */
 export function SectionDetails({ section }: { section: Section }) {
   const w = useWords()
@@ -147,12 +147,10 @@ export function SectionDetails({ section }: { section: Section }) {
     const proposals = value?.proposals ?? 0
     const meta = open
       ? "Hide"
-      : shown === null
-        ? proposals > 0
-          ? `${proposals} proposed`
-          : undefined
-        : proposals > 0
-          ? `${proposals} proposed`
+      : proposals > 0
+        ? `${proposals} proposed`
+        : shown === null
+          ? undefined
           : value?.fromPipeline
             ? `from ${w.line}`
             : status === "loading"

@@ -1598,8 +1598,12 @@ export function formatCount(n: number): string {
 
 export function yearsWords(years: readonly number[]): string | null {
   if (years.length === 0) return null
-  const low = Math.min(...years)
-  const high = Math.max(...years)
+  let [low] = years
+  let high = low
+  for (const year of years) {
+    if (year < low) low = year
+    if (year > high) high = year
+  }
   return low === high ? String(low) : `${low} to ${high}`
 }
 

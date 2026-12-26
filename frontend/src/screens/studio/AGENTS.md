@@ -62,11 +62,13 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 >   and Geometry show and do not edit (`notTypedWords`). Not in Figma yet.
 > - Several sections together (a pipeline's, a set's, a selection's) say each attribute as
 >   one line: the most common value, "+4" for the others and "11 Unknown"; a press lists
->   every value with its count (`details/shared-row.tsx`; the owner, 2026-12-26; Figma
+>   every value with its count (`details/shared-row.tsx`, `details/value-list.tsx`; in a selection a fact that edits
+>   keeps its box, and "3 values" at its end lists them; the owner, 2026-12-26; Figma
 >   `429:5360`). First seen of a set is its range of years. How many they are and how long
 >   stand in the heading. There is no "Unknown" group and no "Mixed".
 > - Rows in Details are 24 high, 28 apart, as in the left list (Figma `429:5176`).
-> - An Unknown value shows the sparkle at rest; a word never turns into it, and "Hide" stays
+> - An Unknown value with nothing proposed shows the sparkle at rest; on other closed rows it
+>   takes the end word's place while the row is pointed at, and "Hide" stays
 >   while an open row is pointed at.
 > - Details and History head the thing with its kind's icon on a tinted tile, its name, and
 >   one quiet line: the kind, then a code ("Section · S-0143"), a selection's place or a set's
@@ -79,7 +81,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 > - Details is ruled groups that fold (the owner, 2026-12-26; Figma `371:3310`): Attributes,
 >   then Worked out for a section, Style and All n sections for a pipeline; a folded one can say a figure. Every value is a box: darker, a press edits it
 >   in its row, with Save and Cancel under it; lighter, it is read from somewhere else and a
->   press opens its claims and nothing explains why it does not edit (a section's Owner alone links to its pipeline). On a darker box the source word opens
+>   press opens its claims and nothing explains why it does not edit (a section's Name, Owner and Operator alone link to its pipeline). On a darker box the source word opens
 >   the claims. What edits is what store takes (`writableOnStore`), on the sample too.
 > - Style holds a pipeline's colour (seven offered, `PALETTE`, or any other from the +, which
 >   warns when it is close to a colour that means something, `map/reserved-colours.ts`), Show

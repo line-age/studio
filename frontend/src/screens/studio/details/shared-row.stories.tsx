@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, waitFor } from "storybook/test"
+import { expect, waitFor, within } from "storybook/test"
 
 import { SharedRow } from "./shared-row"
 
@@ -59,26 +59,14 @@ export const LongValue: Story = {
       { value: "Alder Gas Co.", count: 1 },
     ],
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const row = canvas.getByRole("button", { name: /^Owner/ })
     await expect(row.getBoundingClientRect().height).toBeLessThan(30)
     await expect(canvas.getByText("+1")).toBeVisible()
-  },
-}
-
-/** More than eight values: the rest are counted. */
-export const ManyValues: Story = {
-  name: "Many values",
-  args: {
-    known: Array.from({ length: 11 }, (_, i) => ({
-      value: `${30 - i} in`,
-      count: 1,
-    })),
-    unknown: 0,
-  },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button"))
-    await waitFor(() => expect(canvas.getByText("3 more values")).toBeVisible())
+    await userEvent.click(row)
+    const whole = within(await canvas.findByRole("list")).getByText(/^Harlow/)
+    await waitFor(() => expect(whole).toBeVisible())
+    await expect(whole.scrollWidth).toBeLessThanOrEqual(whole.clientWidth)
   },
 }
 

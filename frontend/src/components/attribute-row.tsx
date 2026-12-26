@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils"
  * one and a press edits the value; without, it is the lighter one: the value
  * is read from somewhere else (the owner, 2026-12-26). The value is the fact as it
  * holds now; null is Unknown, the orange word. The word at the end is a
- * source count, "worked out" or "from pipeline" (muted), "1 proposed"
+ * source count or "from pipeline" (muted), "1 proposed"
  * (purple), or one blue action ("Hide"). A row with
  * claims opens in place (`onOpen`, `open`): the whole box is its button, or
  * the word alone where a press on the value edits. A number's unit (`unit`)
@@ -64,7 +64,7 @@ export function AttributeRow({
   onLink?: () => void
   /** Why the value needs checking, in one sentence: shows the warning icon. */
   notice?: string
-  /** For several sections together: how many have it Unknown ("2 of 4 Unknown"). */
+  /** For several sections together: how many have it Unknown ("2 Unknown"). */
   unknown?: string
   /** Asks the Agent to find a source for this fact. */
   onFind?: () => void

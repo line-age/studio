@@ -274,8 +274,8 @@ export function FactEdit({
         <FactFields
           edit={edit}
           label={label}
-          className="min-h-control-xs starting:focus-visible:border-transparent starting:focus-visible:bg-input"
-          unitClassName="min-h-control-xs w-14"
+          className="starting:focus-visible:border-transparent starting:focus-visible:bg-input"
+          unitClassName="w-14"
           startOn={startOn}
         />
         {edit.shown && (

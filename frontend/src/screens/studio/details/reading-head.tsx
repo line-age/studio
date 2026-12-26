@@ -6,6 +6,7 @@ import {
   formatCount,
   lengthKm,
   pipelineLabel,
+  plural,
   sectionLabel,
   type ListedSection,
 } from "@/data/derive"
@@ -21,8 +22,7 @@ import { PanelName } from "./panel-name"
 import type { Reading } from "./reading"
 
 /** "1 section", "38 sections". */
-export const sectionsWords = (n: number) =>
-  n === 1 ? "1 section" : `${formatCount(n)} sections`
+export const sectionsWords = (n: number) => plural(n, "section")
 
 /** How long the sections are together. */
 export const totalKm = (sections: readonly ListedSection[]) =>
@@ -102,9 +102,7 @@ export function ReadingHead({
           name: reading.id === "all" ? "All sections" : "Unplaced",
           about: [
             sectionsWords(reading.sections.length),
-            ...(lines > 0
-              ? [`${formatCount(lines)} ${lines === 1 ? w.line : w.lines}`]
-              : []),
+            ...(lines > 0 ? [plural(lines, w.line, w.lines)] : []),
             formatLength(totalKm(reading.sections), unit),
           ].join(" · "),
         }

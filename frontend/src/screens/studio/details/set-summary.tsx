@@ -3,11 +3,13 @@ import { useState } from "react"
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { AttributeRow } from "@/components/attribute-row"
+import { Unfold } from "@/components/unfold"
 import {
   editableAttributes,
   firstSeenEditionId,
   pipelineLabel,
   formatCount,
+  plural,
   unionBounds,
   yearsWords,
   geometryBounds,
@@ -39,7 +41,21 @@ import type { Reading } from "./reading"
 import { SharedRow } from "./shared-row"
 import { sharedValues } from "./shared-values"
 import { RowGlide } from "./row-glide"
+import { ValueList } from "./value-list"
 import { placeWords, ReadingHead, sectionsWords, totalKm } from "./reading-head"
+
+/** The years a set's sections are first seen in: "1931 to 1937". */
+function firstSeenWords(
+  sections: readonly ListedSection[],
+  editionYears: ReadonlyMap<string, number>
+): string | undefined {
+  const years = sections.flatMap((s) => {
+    const id = firstSeenEditionId(s, editionYears)
+    const year = id ? editionYears.get(id) : undefined
+    return year === undefined ? [] : [year]
+  })
+  return yearsWords(years) ?? undefined
+}
 
 /**
  * What a set of sections says, one line per attribute (Figma `429:5360`,
@@ -60,12 +76,7 @@ export function SectionsSummary({
   const w = useWords()
   const unit = useLengthUnit()
   const { editionYears } = useStudioData()
-  const years = sections.flatMap((s) => {
-    const id = firstSeenEditionId(s, editionYears)
-    const year = id ? editionYears.get(id) : undefined
-    return year === undefined ? [] : [year]
-  })
-  const seen = yearsWords(years)
+  const seen = firstSeenWords(sections, editionYears)
   return (
     <GroupHead
       title={title}
@@ -80,7 +91,7 @@ export function SectionsSummary({
             label={attribute}
             known={known}
             unknown={unknown}
-            says={attribute === "First seen" ? (seen ?? undefined) : undefined}
+            says={attribute === "First seen" ? seen : undefined}
           />
         )
       })}
@@ -95,14 +106,18 @@ export function SectionsSummary({
  */
 function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
   const w = useWords()
-  const { network } = useStudioData()
+  const { network, editionYears } = useStudioData()
   const place = usePlace()
   const saveEdits = useSaveSectionEdits()
   const [editing, setEditing] = useState<{
     attribute: string
     part?: "unit"
+    on: string
   } | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
   const ids = sections.map((s) => s.id)
+  const picked = ids.join()
+  const seen = firstSeenWords(sections, editionYears)
   const count = sectionsWords(sections.length)
   const pipelineIds = new Set(sections.map((s) => s.pipelineId))
   const allIn = pipelineIds.size === 1 ? [...pipelineIds][0] : undefined
@@ -161,12 +176,18 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
       />
       {sectionAttributes(w.key).map((attribute) => {
         const { known, unknown, one } = sharedValues(attribute, sections)
-        const words =
-          known.length > 1
-            ? `${known[0].value} +${formatCount(known.length - 1)}`
-            : (known[0]?.value ?? null)
+        if (!editable(attribute))
+          return (
+            <SharedRow
+              key={attribute}
+              label={attribute}
+              known={known}
+              unknown={unknown}
+              says={attribute === "First seen" ? seen : undefined}
+            />
+          )
         const kind = factEditKind(attribute, usedValues(network, attribute))
-        if (editing?.attribute === attribute)
+        if (editing?.attribute === attribute && editing.on === picked)
           return (
             <RowGlide key={attribute} view="edit">
               <FactEdit
@@ -185,17 +206,31 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
           <RowGlide key={attribute} view="read">
             <AttributeRow
               label={attribute}
-              value={words}
+              value={known[0]?.value ?? null}
+              {...(one !== null && valueParts(kind, known[0].value))}
               unknown={
-                words !== null && unknown > 0
+                known.length > 0 && unknown > 0
                   ? `${formatCount(unknown)} Unknown`
                   : undefined
               }
-              {...(editable(attribute) && {
-                ...(one === null ? {} : valueParts(kind, words)),
-                onEdit: (part?: "unit") => setEditing({ attribute, part }),
-              })}
+              meta={
+                known.length < 2
+                  ? undefined
+                  : open === attribute
+                    ? "Hide"
+                    : plural(known.length, "value")
+              }
+              tone={open === attribute ? "action" : "muted"}
+              open={open === attribute && known.length > 1}
+              onOpen={() => setOpen(open === attribute ? null : attribute)}
+              onEdit={(part) => {
+                setOpen(null)
+                setEditing({ attribute, part, on: picked })
+              }}
             />
+            <Unfold open={open === attribute && known.length > 1}>
+              <ValueList label={attribute} known={known} unknown={unknown} />
+            </Unfold>
           </RowGlide>
         )
       })}
@@ -205,8 +240,8 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
 
 /**
  * Details for a set of sections no one thing names: All sections,
- * Unplaced, or the selection (R15). Its name, how many it holds, then its
- * summary.
+ * Unplaced, or the selection (R15). Its name, how many it holds, then what
+ * they say.
  */
 export function SetSummary({
   reading,
@@ -236,11 +271,11 @@ export function SetSummary({
           )
         }
       />
-      {kind === "selection" ? (
-        sections.length > 0 && <SelectionEdits sections={sections} />
-      ) : (
-        <SectionsSummary title="Attributes" sections={sections} />
-      )}
+      {kind === "selection"
+        ? sections.length > 0 && <SelectionEdits sections={sections} />
+        : sections.length > 0 && (
+            <SectionsSummary title="Attributes" sections={sections} />
+          )}
     </>
   )
 }
