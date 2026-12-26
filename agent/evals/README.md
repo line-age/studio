@@ -88,7 +88,7 @@ judge holds the Agent to them (`tests/evals/test_judge_path.py`):
 
 - `model_tools`: the tools the model called itself, exactly, in any order. What code reads
   first for an attached thing is not among them. `args` holds the arguments that decide
-  the answer.
+  the answer; `or` lists other ways to ask for the same set.
 - `widgets`: every drawing under the answer, no more and no fewer: its `shape`, and of
   `group`, `unit`, `columns` and `of` (whose card) what matters. Empty means none.
 - `most_calls`: the most times the model may be called for the last question.

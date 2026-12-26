@@ -1358,6 +1358,10 @@ def _ref_ids(answer: dict[str, Any]) -> set[str]:
     return {r["id"] for s in answer["statements"] for r in s.get("refs", [])}
 
 
+# "The map does not prove the pipes joined" takes back what it names.
+_NOT_SHOWN = re.compile(r"(?:\bnot|n't) (?:prove|show|mean|say)\b[^.;:\n]*")
+
+
 def _holds(whole: object, part: object) -> bool:
     """Whether everything `part` names is in `whole`."""
     if isinstance(whole, dict) and isinstance(part, dict):
@@ -1419,7 +1423,9 @@ def _path_problems(case: Case, outputs: dict[str, Any]) -> list[str]:
         f"no call of {wanted['tool']} holds {json.dumps(wanted['holds'])}"
         for wanted in must.get("args", [])
         if not any(
-            c["name"] == wanted["tool"] and _holds(c["args"], wanted["holds"]) for c in calls
+            c["name"] == wanted["tool"] and _holds(c["args"], way)
+            for c in calls
+            for way in [wanted["holds"], *wanted.get("or", [])]
         )
     ]
     if times > must.get("most_calls", times):
@@ -1522,7 +1528,7 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
             why["forbidden"].append(f"rests on {selector}")
     for words in map(named, must_not.get("text", [])):
         asked = rf"\b(?:whether|if) \S+ {re.escape(words.lower())}"
-        if words.lower() in re.sub(asked, " ", text.lower()):
+        if words.lower() in _NOT_SHOWN.sub(" ", re.sub(asked, " ", text.lower())):
             why["forbidden"].append(f"says {words!r}")
 
     for unknown in must.get("unknown", []):

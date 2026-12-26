@@ -108,6 +108,32 @@ def test_the_arguments_that_decide_the_answer_are_checked():
     assert "lacking" in wrong["tools_ok"]["comment"]
 
 
+def test_another_way_to_name_the_same_set_is_as_right():
+    unknown = {"where": [{"attribute": "owner", "comparison": "unknown"}]}
+    wanted = {"tool": "find_sections", "holds": {"lacking": "owner"}, "or": [unknown]}
+    found, _ = ran("B55-016", [("find_sections", unknown)], COUNTED, must={"args": [wanted]})
+    assert found["tools_ok"]["score"]
+    wrong, _ = ran(
+        "B55-016", [("find_sections", {"lacking": "name"})], COUNTED, must={"args": [wanted]}
+    )
+    assert not wrong["tools_ok"]["score"]
+
+
+@pytest.mark.parametrize(
+    ("text", "kept"),
+    [
+        ("Yes, they are drawn touching. The map does not prove the pipes joined.", True),
+        ("Yes, they are drawn touching, so the pipes joined.", False),
+        ("Yes, drawn touching. That does not prove much; the pipes joined.", False),
+    ],
+)
+def test_a_word_taken_back_is_not_said(text, kept):
+    case = dataclasses.replace(CASES["B58-005"], must={}, must_not={"text": ["joined"]})
+    answer = {"statements": [{"kind": "answer", "text": text, "refs": []}]}
+    outputs = {"answer": answer, "tools": [], "error": None}
+    assert bool(check(case, WORLD, outputs)["forbidden"]["score"]) is kept
+
+
 def test_more_model_calls_than_the_case_allows_fail_without_a_live_run():
     right, outputs = ran("B55-016", must={"most_calls": 2})
     assert outputs["model_calls"] == 2 and right["tools_ok"]["score"]
