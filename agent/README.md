@@ -51,6 +51,8 @@ Copy `.env.example` to `.env` (git ignores it). No key or token has a default.
 | Variable | What | Default |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | The model's key | none |
+| `OPENAI_API_KEY` | The key of the small model that says whether a message is about our app. Empty: it is not asked | none |
+| `CLASSIFY_MODEL` | That model, one of OpenAI's decision models | `gpt-6-luna` |
 | `AGENT_MODEL` | The model | `anthropic:claude-sonnet-5-5` |
 | `STORE_URL` | Store, read with GET only | `http://localhost:47110` |
 | `STORE_TOKEN` | A read token for store; empty sends none | empty |

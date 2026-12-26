@@ -130,7 +130,8 @@ def test_it_is_told_what_the_answering_model_is_told_about_the_question(world):
     first, second = says.asked
     assert (first.words, first.network, first.attached) == ("Hi there, all", "gas", ["section"])
     assert first.recent == []
-    assert "3 sections are selected, selected by the rule: no owner" in first.screen
+    assert "3 sections are selected." in first.screen
+    assert "no owner" not in first.screen
     assert (second.words, second.attached) == ("And its owner?", ["section"])
     assert second.recent == ["Person (attached: 1): Hi there, all"]
     assert not first.steers_a_search and not second.steers_a_search

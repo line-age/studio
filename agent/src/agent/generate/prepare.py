@@ -55,7 +55,7 @@ def prepare(
             network=question.network,
             attached=[item.kind for item in question.about],
             steers_a_search=bool(steering),
-            screen=view_flow.note_for(question).strip(),
+            screen=_screen(question),
             recent=prompt.recent(state["messages"], message, answers=False),
         )
         asked = Asked(deps.classifier, about_it)
@@ -92,6 +92,14 @@ def prepare(
         )
     turn.messages = [HumanMessage(_first_message(turn)), *first_reads]
     return turn
+
+
+def _screen(question: Question) -> str:
+    """The screen without the rule a selection was made by: it can hold a value."""
+    if question.view is None:
+        return ""
+    view = question.view.model_copy(update={"selected_by": None})
+    return view_flow.note_for(question.model_copy(update={"view": view})).strip()
 
 
 def _first_message(turn: Turn) -> str:
