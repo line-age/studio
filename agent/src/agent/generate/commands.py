@@ -7,10 +7,10 @@ from langchain_core.messages import HumanMessage
 
 from src.agent.deps import Deps
 from src.agent.generate.change import change_offer
-from src.agent.reply import STORE_FAILURES, finish
-from src.answer.render import failure
+from src.agent.generate.screen import screen_change
+from src.agent.reply import finish
 from src.answer.schemas import Answer, Question, Statement
-from src.clients.store_client import StoreError, object_in
+from src.clients.store_client import object_in
 from src.flows import change_flow, cite_flow, view_flow
 from src.json_types import Json
 
@@ -41,10 +41,8 @@ def answered_by_code(
     # choose, style), before a change to the data is refused. Select and filter are the
     # model's (find_sections' `then`).
     intent = view_flow.read_intent(question.words)
-    if intent is not None and intent.kind == "zoom":
-        return _zoom(deps, question, intent.place, message)
-    if intent is not None and (statement := _view_change(question, intent)) is not None:
-        return say(statement)
+    if intent is not None and (change := screen_change(deps, question, intent)) is not None:
+        return finish(change, message, [])
     if change_flow.sounds_like_a_change(question.words) or view_flow.changes_the_data(
         question.words
     ):
@@ -54,36 +52,3 @@ def answered_by_code(
         # A go-ahead is a button, never words (plan D6).
         return say(Statement(kind="refusal", text=cite_flow.CITE_LINES["propose_words"]))
     return None
-
-
-def _view_change(question: Question, intent: view_flow.Intent) -> Statement | None:
-    match intent.kind:
-        case "look":
-            return view_flow.look(question, intent)
-        case "clear":
-            return view_flow.clear()
-        case "choose":
-            return view_flow.choose(question, intent)
-        case "group":
-            return view_flow.group(intent)
-        case "style":
-            return view_flow.style(question, intent)
-        case "colour" | "colour_by":
-            return view_flow.colour(question, intent)
-        case _:
-            return None
-
-
-def _zoom(deps: Deps, question: Question, place: str, message: HumanMessage) -> Json:
-    """Move the map where the person said. No model; store is read only for a town
-    whose name is in several states."""
-    from src.worked_out import network
-
-    def sections():
-        return network.sections_of(deps.store.sections(network=question.network).rows)
-
-    try:
-        statement = view_flow.zoom(question, place, sections)
-    except StoreError as error:
-        return finish(failure(STORE_FAILURES.get(error.kind, "store_unreachable")), message, [])
-    return finish(Answer(statements=[statement]), message, [])
