@@ -2,6 +2,7 @@ import { useState, type ReactElement } from "react"
 
 import { Icon } from "@/components/icons/icon"
 import { toastFailed } from "@/components/toast"
+import { Input } from "@/components/ui/input"
 import {
   Popover,
   PopoverContent,
@@ -105,7 +106,7 @@ export function PipelinePick({
         align="start"
         className="w-60 gap-1 rounded-xl p-1.5 shadow-float"
       >
-        <input
+        <Input
           aria-label={label}
           placeholder={
             count > 1
@@ -114,7 +115,6 @@ export function PipelinePick({
           }
           value={text}
           onChange={(event) => setText(event.target.value)}
-          className="h-control-xs rounded-lg bg-input px-2 type-label text-strong-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         />
         <ul
           aria-label="Choices"

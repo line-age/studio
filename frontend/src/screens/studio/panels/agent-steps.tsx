@@ -142,12 +142,7 @@ function Working({
           />
         )
       })}
-      <WorkingLine
-        onStop={onStop}
-        searching={line.searching}
-        icon={line.icon}
-        words={line.words}
-      />
+      <WorkingLine onStop={onStop} icon={line.icon} words={line.words} />
     </div>
   )
 }

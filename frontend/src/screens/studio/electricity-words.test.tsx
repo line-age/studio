@@ -101,7 +101,6 @@ describe("on electricity", () => {
     )
     expect(details().getByText("Line", { selector: "p" })).toBeVisible()
     await user.click(details().getByRole("button", { name: /^Owner:/ }))
-    await user.click(details().getByRole("button", { name: "Edit" }))
     // It offers the names already used: a box with a list.
     expect(details().getByRole("combobox", { name: "Owner" })).toBeVisible()
     expect(gasWords()).toEqual([])
@@ -150,7 +149,6 @@ describe("on electricity", () => {
     const user = await open()
     act(() => useStudio.getState().selectSection("e-0001"))
     await user.click(details().getByRole("button", { name: /^Voltage:/ }))
-    await user.click(details().getByRole("button", { name: "Edit" }))
     // A number box, its unit (kV, the only one) written beside it.
     expect(details().getByRole("spinbutton", { name: "Voltage" })).toBeVisible()
     expect(gasWords()).toEqual([])
@@ -189,7 +187,7 @@ describe("on electricity", () => {
     // E-0010 has no name.
     act(() => useStudio.getState().openCitation("e-0010", "Voltage"))
     expect(screen.getByRole("tabpanel", { name: "Details" })).toHaveTextContent(
-      /SectionE-0010Unknown name · /
+      /E-0010Section · Unknown name/
     )
     expect(gasWords()).toEqual([])
   })

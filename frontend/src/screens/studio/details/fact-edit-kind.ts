@@ -18,6 +18,8 @@ export type FactEditKind =
 export function notTypedWords(attribute: string): string | null {
   if (attribute === BUILD_DATE_ATTRIBUTE)
     return "Build date is read from the status."
+  if (attribute === "First seen")
+    return "First seen is worked out from the maps that show the section."
   const key = attributeStoreKey(attribute)
   const rule = key ? ruleFor(key) : undefined
   return rule && !isTyped(rule) ? emptyWords.notOffered : null
@@ -60,4 +62,18 @@ export function usedValues(
     ),
   ]
   return [...new Set(values)].sort((a, b) => a.localeCompare(b))
+}
+
+const QUANTITY = /^(-?\d+(?:\.\d+)?)\s*(\S+)$/
+
+/** A number and its unit apart, where a person can choose between units. */
+export function valueParts(
+  kind: FactEditKind,
+  shown: string | null
+): { value: string | null; unit?: string } {
+  if (kind.type !== "quantity" || kind.units.length < 2) return { value: shown }
+  const match = QUANTITY.exec(shown ?? "")
+  return match && kind.units.includes(match[2])
+    ? { value: match[1], unit: match[2] }
+    : { value: shown }
 }

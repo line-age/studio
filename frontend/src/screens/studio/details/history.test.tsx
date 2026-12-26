@@ -109,7 +109,6 @@ describe("History", () => {
     await user.click(
       panel("Details").getByRole("button", { name: /^Diameter: Unknown/ })
     )
-    await user.click(panel("Details").getByRole("button", { name: "Edit" }))
     await user.type(
       panel("Details").getByRole("spinbutton", { name: "Diameter" }),
       "14{Enter}"

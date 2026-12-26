@@ -228,7 +228,7 @@ export function SectionRow({
       onPointerLeave={() => useStudio.getState().pointAtMany(null)}
       className={cn(
         "group/row",
-        selected ? "bg-primary-subtle" : "hover:bg-hover"
+        selected ? "bg-primary-subtle" : "hover:bg-band"
       )}
     >
       {/* The row's number gives way to its box on hover, on focus and while

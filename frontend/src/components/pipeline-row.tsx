@@ -37,8 +37,9 @@ export function PipelineRow({
   return (
     <div
       className={cn(
-        "group/row flex h-7 items-center gap-1.5 rounded-lg pr-1.75 hover:bg-hover has-aria-expanded:bg-hover",
-        current && "bg-primary-subtle hover:bg-primary-subtle"
+        "group/row flex h-7 items-center gap-1.5 rounded-lg pr-1.75 hover:bg-band has-aria-expanded:bg-band",
+        current &&
+          "bg-primary-subtle hover:bg-primary-subtle has-aria-expanded:bg-primary-subtle"
       )}
     >
       <button
@@ -59,8 +60,12 @@ export function PipelineRow({
         <span
           className={cn(
             "min-w-0 flex-1 truncate",
-            current ? "type-label-strong text-strong-foreground" : "type-label",
-            hidden ? "text-off-foreground" : !current && "text-foreground"
+            current ? "type-label-strong" : "type-label",
+            hidden
+              ? "text-off-foreground"
+              : current
+                ? "text-primary"
+                : "text-foreground"
           )}
         >
           {name}
@@ -75,7 +80,12 @@ export function PipelineRow({
           <Icon name="eye-off" className="size-3.75" />
         </span>
       )}
-      <span className="shrink-0 type-meta text-muted-foreground group-focus-within/row:hidden group-hover/row:hidden group-has-aria-expanded/row:hidden">
+      <span
+        className={cn(
+          "shrink-0 type-meta group-focus-within/row:hidden group-hover/row:hidden group-has-aria-expanded/row:hidden",
+          current ? "text-primary" : "text-muted-foreground"
+        )}
+      >
         {formatCount(count)}
       </span>
       {actions && (

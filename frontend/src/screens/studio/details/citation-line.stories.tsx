@@ -1,18 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn } from "storybook/test"
-
-import { controlled } from "@/test/controlled"
+import { expect } from "storybook/test"
 
 import { CitationLine } from "./citation-line"
 
-/** One citation of a claim, in a fact opened in Details (Figma `8:500`). */
+/** One citation of a claim, in History (Figma `8:500`). */
 const meta = {
   title: "Studio/Details/CitationLine",
   component: CitationLine,
   decorators: [
-    controlled<React.ComponentProps<typeof CitationLine>>("onToggle", (c) => ({
-      open: !c.open,
-    })),
     (Story) => (
       <ol className="w-65 rounded-lg bg-band p-1.75">
         <Story />
@@ -24,41 +19,33 @@ const meta = {
     role: "States",
     source: "Plains Gas Review, 1936",
     where: "p. 214",
-    quote: "a 12-inch line from Marsh Fork to Calder was completed",
-    onToggle: fn(),
+    href: "https://example.org/plains-gas-review/1936",
   },
 } satisfies Meta<typeof CitationLine>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Folded: the number, what it does, the source and where in it. */
-export const Folded: Story = {
+/** A source with a page of its own: its name opens it. */
+export const Linked: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.queryByText(/completed/)).toBeNull()
+    await expect(
+      canvas.getByRole("link", { name: "Plains Gas Review, 1936" })
+    ).toHaveAttribute("href", "https://example.org/plains-gas-review/1936")
   },
 }
 
-/** Clicked: its quoted words show under it. */
-export const Open: Story = {
-  play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(canvas.getByRole("button", { name: /Plains Gas/ }))
-    await expect(args.onToggle).toHaveBeenCalled()
-    await expect(canvas.getByText(/completed/)).toBeVisible()
-  },
-}
-
-/** A citation with no words of its own: a still line, nothing to open. */
-export const NoQuote: Story = {
-  name: "No quote",
+/** A source with no page: plain words, nothing to press. */
+export const NoPage: Story = {
+  name: "No page",
   args: {
     number: 1,
     role: "Shown on",
     source: "Trunk gas lines map, 1937",
     where: "grid ref. D-5",
-    quote: undefined,
+    href: undefined,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("button")).toBeNull()
+    await expect(canvas.queryByRole("link")).toBeNull()
   },
 }

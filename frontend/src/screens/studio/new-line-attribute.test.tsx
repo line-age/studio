@@ -95,7 +95,7 @@ describe("an attribute only the rules file knows, on a whole line", () => {
     expect(claim?.citations).not.toHaveLength(0)
   })
 
-  it("shows in the pipeline's Details, with Edit only where it is typed", async () => {
+  it("shows in the pipeline's Details, editing only where it is typed", async () => {
     load.network = summary()
     const user = userEvent.setup()
     await act(async () => {
@@ -103,17 +103,16 @@ describe("an attribute only the rules file knows, on a whole line", () => {
     })
     act(() => useStudio.getState().setClicked({ kind: "pipeline", id: LINE_1 }))
     const attributes = within(
-      await screen.findByRole("region", { name: "Pipeline attributes" })
+      await screen.findByRole("region", { name: "Attributes" })
     )
     expect(attributes.queryByText("Phase count")).toBeNull()
     await user.click(
       attributes.getByRole("button", { name: /^Permit class: Unknown/ })
     )
-    expect(attributes.queryByRole("button", { name: "Edit" })).toBeNull()
+    expect(attributes.getByText("Not editable yet.")).toBeVisible()
     await user.click(
-      attributes.getByRole("button", { name: /^Design pressure: 800 psi/ })
+      attributes.getByRole("button", { name: /^Design pressure: 800/ })
     )
-    await user.click(attributes.getByRole("button", { name: "Edit" }))
     expect(attributes.getByRole("spinbutton")).toHaveValue(800)
   })
 

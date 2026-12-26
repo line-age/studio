@@ -61,14 +61,13 @@ export const PartlyUnknown: Story = {
     label: "Diameter",
     value: "12 in, 16 in",
     unknown: "2 of 4 Unknown",
-    meta: "Edit",
-    tone: "action",
-    onOpen: fn(),
+    onEdit: fn(),
+    meta: undefined,
   },
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", {
-        name: "Diameter: 12 in, 16 in 2 of 4 Unknown Edit",
+        name: "Diameter: 12 in, 16 in 2 of 4 Unknown",
       })
     ).toBeVisible()
   },
@@ -145,5 +144,79 @@ export const FindASource: Story = {
     await expect(args.onFind).toHaveBeenCalledTimes(1)
     await userEvent.click(find)
     await expect(args.onFind).toHaveBeenCalledTimes(2)
+  },
+}
+
+/** A person can change it: a press edits, the source word opens the claims. */
+export const Editable: Story = {
+  args: { onEdit: fn(), onOpen: fn() },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^Owner:/ }))
+    await expect(args.onEdit).toHaveBeenCalledOnce()
+    await expect(args.onOpen).not.toHaveBeenCalled()
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Owner, 2 sources" })
+    )
+    await expect(args.onOpen).toHaveBeenCalledOnce()
+  },
+}
+
+/** A number with a choice of units: the unit in a box of its own. */
+export const WithUnit: Story = {
+  name: "With a unit",
+  args: {
+    label: "Diameter",
+    value: "12",
+    unit: "in",
+    onEdit: fn(),
+    onOpen: fn(),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Unit of Diameter: in" })
+    )
+    await expect(args.onEdit).toHaveBeenCalledWith("unit")
+  },
+}
+
+/** The sparkle has its room from the start: a long value never wraps on hover. */
+export const StaysStill: Story = {
+  name: "Stays still",
+  args: {
+    value: "Marsh Fork Gathering Co.",
+    meta: "1 source",
+    onEdit: fn(),
+    onOpen: fn(),
+    onFind: fn(),
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const row = canvasElement.querySelector(".group\\/row")
+    const before = row?.getBoundingClientRect().height
+    await userEvent.tab()
+    await expect(
+      canvas.getByRole("button", { name: "Find a source for Owner" })
+    ).toBeVisible()
+    await expect(row?.getBoundingClientRect().height).toBe(before)
+  },
+}
+
+/** Search is the sparkle's own act, so the keyboard stops only at the sparkle. */
+export const SearchByKeyboard: Story = {
+  name: "Search by keyboard",
+  args: {
+    value: null,
+    meta: "Search",
+    tone: "action",
+    onMeta: fn(),
+    onOpen: fn(),
+    onFind: fn(),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab()
+    await expect(canvas.getByRole("button", { name: /Unknown/ })).toHaveFocus()
+    await userEvent.tab()
+    await expect(
+      canvas.getByRole("button", { name: /^Find a source for/ })
+    ).toHaveFocus()
   },
 }

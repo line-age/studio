@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, fn } from "storybook/test"
 
-import { AppMark } from "@/components/app-mark"
+import { AgentIcon } from "@/components/agent-icon"
 import { Icon } from "@/components/icons/icon"
 import { StatusLabel } from "@/components/status-label"
 import { Button } from "@/components/ui/button"
@@ -331,7 +331,7 @@ export const Searching: Story = {
         by="agent"
         title="Searching our sources for the owner"
         who="cite is reading the pages. The answer comes here when it is done."
-        mark={<AppMark fit="icon" state="searching" />}
+        mark={<AgentIcon state="working" />}
       />
       <DecisionCardRows>
         <DecisionCardRow label="Section" code>

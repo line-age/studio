@@ -1,3 +1,4 @@
+import { AgentIcon } from "@/components/agent-icon"
 import { IconButton } from "@/components/icon-button"
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
@@ -234,7 +235,7 @@ export function SelectionBar({
           onClick={onAsk}
           className="h-7.5! shrink-0 rounded-lg"
         >
-          <Icon name="ask" data-icon="inline-start" className="size-4" />
+          <AgentIcon data-icon="inline-start" />
           Ask
         </Button>
       </div>

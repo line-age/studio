@@ -27,6 +27,10 @@ const paths = {
     "M9 5.5V9L11.5 10.5",
   ],
   "chevron-down": ["M4.5 7L9 11.5L13.5 7"],
+  calendar: [
+    "M13.5 4H4.5C3.67 4 3 4.67 3 5.5V13.5C3 14.33 3.67 15 4.5 15H13.5C14.33 15 15 14.33 15 13.5V5.5C15 4.67 14.33 4 13.5 4Z",
+    "M3 7.5H15M6 2.5V4M12 2.5V4",
+  ],
   search: [
     "M8 12.5C10.4853 12.5 12.5 10.4853 12.5 8C12.5 5.51472 10.4853 3.5 8 3.5C5.51472 3.5 3.5 5.51472 3.5 8C3.5 10.4853 5.51472 12.5 8 12.5Z",
     "M11.5 11.5L15 15",
@@ -82,7 +86,8 @@ const paths = {
     "M3 7.5H15M3 11.25H15",
   ],
   ask: [
-    "M9 2.5L10.6 7.4L15.5 9L10.6 10.6L9 15.5L7.4 10.6L2.5 9L7.4 7.4L9 2.5Z",
+    "M7.60 3.40C8.46 7.23 10.37 9.14 14.20 10.00C10.37 10.86 8.46 12.77 7.60 16.60C6.74 12.77 4.83 10.86 1.00 10.00C4.83 9.14 6.74 7.23 7.60 3.40Z",
+    "M14.20 1.10C14.58 2.78 15.42 3.62 17.10 4.00C15.42 4.38 14.58 5.22 14.20 6.90C13.82 5.22 12.98 4.38 11.30 4.00C12.98 3.62 13.82 2.78 14.20 1.10Z",
   ],
   // The redesign ToolBar's pointer (`6:216`), scaled from its 20 grid.
   "tool-select": ["M3.38 3.38L7.88 14.99L9.82 9.82L14.99 7.88L3.38 3.38Z"],
@@ -220,6 +225,8 @@ const paths = {
 
 export type IconName = keyof typeof paths
 
+const SOLID: ReadonlySet<IconName> = new Set(["ask"])
+
 export function Icon({
   name,
   className,
@@ -228,8 +235,8 @@ export function Icon({
   return (
     <svg
       viewBox="0 0 18 18"
-      fill="none"
-      stroke="currentColor"
+      fill={SOLID.has(name) ? "currentColor" : "none"}
+      stroke={SOLID.has(name) ? "none" : "currentColor"}
       strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"

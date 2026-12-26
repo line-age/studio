@@ -4,7 +4,6 @@ import type { NetworkWords } from "@/data/network-words"
 import type { Network } from "@/data/schema"
 
 import type { ChatColour } from "./studio-store"
-import { PALETTE } from "./map/pipeline-style"
 import { groupKeyOf } from "./table/group-keys"
 import { groupNamed } from "./view-change"
 
@@ -39,19 +38,14 @@ export const TOKEN_OF: Record<SeriesColour | MapColour, `--${string}`> = {
   yellow: "--state-note",
 }
 
-/**
- * A group's colour by a fact: the map's line colours, which are not tokens
- * yet (`PALETTE`, written once in `map/pipeline-style.ts`).
- */
-const palette = (name: string) =>
-  PALETTE.find((colour) => colour.name === name)?.color ?? ""
+/** A group's colour by a fact: the map key's line colours, not tokens yet. */
 export const BY_COLOUR_VALUE: Record<ByColour, string> = {
-  pine: palette("Pine"),
-  slate: palette("Slate"),
-  brown: palette("Brown"),
-  rose: palette("Rose"),
-  moss: palette("Moss"),
-  navy: palette("Navy"),
+  pine: "#0f766e",
+  slate: "#475569",
+  brown: "#92400e",
+  rose: "#be185d",
+  moss: "#4d7c0f",
+  navy: "#1e3a8a",
 }
 
 const isBy = (colour: LineColour): colour is ByColour =>
