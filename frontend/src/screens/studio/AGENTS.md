@@ -96,7 +96,8 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 >   place; the warning mark says when two cannot both hold. No Undo. A typed value is
 >   accepted at once, as before.
 > - What goes with a question (plan `2026-12-14-003`, C12; Figma `122:291`): what is
->   attached, and where the map is as a chip ("Around Tulsa", `use-map-view.ts`,
+>   attached, or, while nothing is (the owner, 2026-12-26), where the map is as a chip
+>   ("Around Tulsa" up to 160 km across, the state's name further out, `use-map-view.ts`,
 >   Mapbox reverse geocoding; "This part of the map" without a token), sent as the
 >   view's `map_view`, beside the question so an older Agent answers as before, unless
 >   taken off; it comes back for the next question. While a

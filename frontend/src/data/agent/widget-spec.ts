@@ -257,8 +257,8 @@ const donutBlock = z.object({
         state: z.enum(["cited", "proposed", "unknown", "other"]),
       })
     )
-    /** Two to four parts that add up; more is a bar chart (Figma `118:241`). */
-    .min(2)
+    /** One to four parts that add up; more is a bar chart (Figma `118:241`). */
+    .min(1)
     .max(4),
 })
 

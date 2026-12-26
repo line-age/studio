@@ -35,7 +35,7 @@ ROWS = 8
 # Figma's limits, kept (plan KTD4): a table's columns, the first naming the row
 # (`122:140`); a donut's parts (`118:241`); an area's bands.
 COLUMNS = 4
-DONUT_PARTS = (2, 4)
+DONUT_PARTS = (1, 4)
 BANDS = 3
 # What a widget of the whole network is read from, and its rules, said short in the foot
 # (Figma `118:3`); the sentence says the rest.

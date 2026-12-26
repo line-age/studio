@@ -563,9 +563,15 @@ def _the_view(question: Question) -> str:
     return " ".join(out)
 
 
+TOWN_KM = 160
+
+
 def _where(map_view: MapView) -> str:
     """Where the map is, in words: "around Tulsa, about 80 km across"."""
-    at = f"around {map_view.place}" if map_view.place else "a part of the network"
+    if map_view.place in places.STATE_NAMES.values() and map_view.across_km > TOWN_KM:
+        at = f"the state of {map_view.place}"
+    else:
+        at = f"around {map_view.place}" if map_view.place else "a part of the network"
     return f"{at}, about {map_view.across_km} km across"
 
 
@@ -589,6 +595,8 @@ def note_for(question: Question) -> str:
             f'\n\nThe map shows {_where(view.map_view)}. "Here" and "on the map" mean '
             "that place; you cannot read sections by where the map is."
         )
+    elif question.about:
+        out += '\n\n"Here" and "near here" mean where the attached things are.'
     return out
 
 

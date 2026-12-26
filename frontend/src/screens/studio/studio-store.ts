@@ -151,6 +151,7 @@ export interface Sort {
 export interface ViewSaid {
   line?: string
   note?: string
+  kept?: boolean
   /** A window was open when it arrived: it waits for a press. */
   held?: boolean
   undone?: boolean
@@ -934,12 +935,14 @@ export const useStudio = create<StudioState>((set) => ({
     }),
   detachAllFromAgent: () => set({ agentAttachments: [], agentRefs: [] }),
   clearAgentContext: () =>
-    set({
+    set((s) => ({
       agentAttachments: [],
       agentRefs: [],
-      mapViewOff: true,
+      mapViewOff:
+        s.mapViewOff ||
+        (s.agentAttachments.length === 0 && s.agentRefs.length === 0),
       agentPicking: false,
-    }),
+    })),
   edit: (editing) => set({ editing }),
   detachFromAgent: (pipelineId) =>
     set((s) => ({
