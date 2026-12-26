@@ -39,6 +39,12 @@ Behaviours are added one at a time, each with its eval first.
   one sentence beside a card or a drawing. The checks read those lines like any sentence,
   and `evals/style.py` counts how an answer reads. "Lines", where the network calls them
   something else, is asked back: sections, or whole ones?
+- **Code says which source backs what.** `src/answer/lines.py` cuts a checked answer into
+  lines and pieces: values, things, Unknown, proposed, and after which piece a source's
+  number stands. The model writes no marks. A value is tied to its claim by the fact, the
+  thing and the year said with it; where several claims with different sources still fit,
+  there is no number, never a guess. A name that only names a thing cites nothing. Studio
+  numbers the sources; `text` is the same words, for copying and the chat's history.
 - **Code draws the widgets.** A drawing the model designs (`show`: a set's D handle or
   the whole network, as bars, donut, area, table, facts or timeline;
   `worked_out/widget_design.py`) or a list of sections lacking a fact (`find_sections`
@@ -426,7 +432,8 @@ Stop, the node still at work may finish unseen and record what it met.
 - **Kinds.** `blocked` (a draft the grounding check sent back, by which check),
   `not_implemented` (by topic), `refusal`, `failure` (by the fixed line),
   `search_refused` (by cite's line), `search_ended` (a search that found nothing or
-  could not run), `cite_attempt` (a claim cite dropped, by stage and the page's site).
+  could not run), `cite_attempt` (a claim cite dropped, by stage and the page's site),
+  `source` (a value with no number, because it was not clear which source backs it).
 - **What a flag holds.** A kind, a fixed code, and the turn's ids: thread, question,
   the attached things. Never the person's words, a draft, a quote or a value from
   store. It never changes an answer, and no model writes one.

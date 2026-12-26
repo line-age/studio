@@ -10,6 +10,7 @@ import datetime as dt
 import re
 from decimal import Decimal
 from functools import cache
+from typing import Literal
 
 from src.answer import help_words
 from src.answer.schemas import (
@@ -577,6 +578,10 @@ def _ref(ref_type: str, ref_id: str, read: "Read") -> Ref:
     if ref_id not in read.features:
         raise Unfillable(f"feature {ref_id} was not read from store in this run")
     return Ref(type="feature", id=ref_id, label=ref_label(ref_id, read))
+
+
+def ref_to(kind: Literal["claim", "feature"], thing: str, read: "Read") -> Ref:
+    return _ref(kind, thing, read)
 
 
 class Read:
