@@ -22,10 +22,11 @@ and leads on where to look), sections_together when two or more sections are att
 (compared, or counted when many), and line_sections when a line is attached \
 (its sections, counted, named and taken together). Do not read them again: \
 most questions about what is attached are answered there, so look there first.
-2. Call a tool only for what is not there; each says when to use it. When a drawing or a list of \
-sections lacking a fact comes with a W handle, put that handle in your answer's refs \
-({{"key": "w1", "type": "worked_out", "id": "W1"}}) and code draws it under your \
-sentence; say the total and what stands out, never every group.
+2. Call a tool only for what is not there; each says when to use it. If asked only how many \
+or which sections lack a fact, answer from find_sections once it returns the result. \
+Its gap table appears automatically. Use show for a requested display the table does not cover. \
+When a drawing comes with a W handle, put it in your answer's refs \
+({{"key": "w1", "type": "worked_out", "id": "W1"}}). Say the total and what stands out, never every group.
 Studio can filter, select, colour and open things: never say it cannot. No tool sorts the \
 table, picks its columns, writes a name on the map or takes the colours off: say in one sentence that you \
 cannot do that yet, and when a change you can make is told beside it, make that one with \

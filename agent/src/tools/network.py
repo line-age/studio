@@ -188,7 +188,7 @@ def find_sections(
     named = {s.id: s for s in found}
     found_set = network.found_set(sections, found, rules, lacking_ids, cut)
     kept = DataSet("sections", found_set["ids"], f"sections {found_set['rule']}", cut=cut)
-    view = {
+    view: Json = {
         "worked_out": [{"handle": fact.handle, "text": fact.text}],
         # What `show` draws this set by.
         "data": runtime.context.keep(kept),
@@ -204,11 +204,13 @@ def find_sections(
         # What the person told the screen to do with the set: the answer is that change.
         artifact["then"] = then
     if lacking or any(w.comparison == "unknown" for w in checked):
-        # A gap: the sections lacking a fact, as a table with Select (R16), drawn when
-        # the draft names the handle.
         artifact["widgets"] = {
             fact.handle: counts.gaps_table(found, found_set["rule"], cut).model_dump(mode="json")
         }
+        if then is None:
+            view["display"] = (
+                "A gap table of these sections appears automatically under the answer."
+            )
     elif found and checked:
         # Found by a fact's value ("owned by X"): the sections as a table with Select and
         # Show all (Figma `122:140`). Every other found set keeps its Select button.
