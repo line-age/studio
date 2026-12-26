@@ -649,7 +649,7 @@
             "$ref": "#/$defs/DonutPart"
           },
           "maxItems": 4,
-          "minItems": 2,
+          "minItems": 1,
           "title": "Parts",
           "type": "array"
         },
