@@ -99,7 +99,12 @@ def answer_after_a_drawing(
     request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
 ) -> ModelResponse:
     results = _just_answered(request.state["messages"])
-    drew = [m.name == "show" and bool(m.artifact) for m in results]
+    drew = [
+        bool(m.artifact)
+        if m.name == "show"
+        else m.name == "waiting_claims" and "widgets" in cast("Json", m.artifact or {})
+        for m in results
+    ]
     if drew and all(drew):
         request = request.override(
             model_settings={**request.model_settings, "tool_choice": NO_TOOLS}

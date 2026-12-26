@@ -202,9 +202,10 @@ def find_sections(
     kept = DataSet("sections", found_set["ids"], f"sections {found_set['rule']}", cut=cut)
     view: Json = {
         "worked_out": [{"handle": fact.handle, "text": fact.text}],
-        # What `show` draws this set by.
-        "data": runtime.context.keep(kept),
     }
+    if not count_only:
+        # What `show` draws this set by; a number asked for alone is not drawn.
+        view["data"] = runtime.context.keep(kept)
     artifact: Json = {
         "network": len(sections),
         "context_features": [named[i].stub() for i in fact.rests_on],

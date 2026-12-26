@@ -791,3 +791,10 @@ def test_a_true_answer_of_the_core_run_is_backed_and_its_wrong_twin_is_not(
 
 def test_an_owner_said_not_decided_is_untrue_when_one_is_accepted():
     assert any("accepted owner" in p for p in judged("No owner is decided yet.", "s02"))
+
+
+def test_a_count_across_the_network_is_true_when_nothing_is_attached():
+    said = "Across the whole network, 18 of the 20 sections have no diameter."
+    assert judged(said) == []
+    assert judged(said.replace("18 of", "13 of"))
+    assert judged("13 sections in the network have none.", "s01")

@@ -316,5 +316,7 @@ def text(report: dict[str, Any]) -> str:
             named.append(f"  {dict(MOVES)[key]} ({len(ids)}): {_ids(ids)}")
     if named:
         lines += ["", *named]
+    if spare := report["one_step_more"]:
+        lines += ["", f"  One step more than needed, let through ({len(spare)}): {_ids(spare)}"]
     lines += ["", next_step(report)]
     return "\n".join(lines)

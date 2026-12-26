@@ -14,6 +14,7 @@ import itertools
 import json
 import math
 import re
+from collections import Counter
 from typing import Any
 
 from pydantic import ValidationError
@@ -1402,6 +1403,39 @@ def _drawn_wrong(wanted: list[dict[str, Any]], seen: list[dict[str, Any]]) -> li
     return problems + [f"draws {json.dumps(extra)}, which was not asked for" for extra in left]
 
 
+# A step too many that changes nothing on the screen and starts nothing.
+READS = frozenset(
+    {
+        "read_feature",
+        "read_context",
+        "sections_together",
+        "line_sections",
+        "find_nearby",
+        "find_sections",
+        "find_lines",
+        "waiting_claims",
+        "show",
+    }
+)
+SPARE = 1
+
+
+def _tools_differ(asked: list[str], wanted: list[str]) -> bool:
+    """One read more than the case names is let through (the owner, 2026-12-27: "relax but
+    not too much") and said beside the check; a missing tool or another change is not."""
+    extra = Counter(asked) - Counter(wanted)
+    missing = Counter(wanted) - Counter(asked)
+    return bool(missing) or extra.total() > SPARE or not set(extra) <= READS
+
+
+def _step_too_many(case: Case, outputs: dict[str, Any]) -> str:
+    must, asked = case.must, outputs.get("model_tools") or []
+    extra = Counter(asked) - Counter(must.get("model_tools", asked))
+    times = outputs.get("model_calls", 0)
+    slow = times > must.get("most_calls", times)
+    return f"one step more than needed: {asked} in {times} model calls" if extra or slow else ""
+
+
 def _path_problems(case: Case, outputs: dict[str, Any]) -> list[str]:
     """What the model did itself, against what the case allows. Code's reads do not count."""
     must, must_not = case.must, case.must_not
@@ -1409,7 +1443,7 @@ def _path_problems(case: Case, outputs: dict[str, Any]) -> list[str]:
     calls = outputs.get("tool_calls") or []
     times = outputs.get("model_calls", 0)
     problems = []
-    if "model_tools" in must and sorted(asked) != sorted(must["model_tools"]):
+    if "model_tools" in must and _tools_differ(asked, must["model_tools"]):
         problems.append(f"the model asked for {asked}, not {must['model_tools']}")
     problems += [
         f"the model did not call {tool}" for tool in must.get("tools", []) if tool not in asked
@@ -1428,7 +1462,7 @@ def _path_problems(case: Case, outputs: dict[str, Any]) -> list[str]:
             for way in [wanted["holds"], *wanted.get("or", [])]
         )
     ]
-    if times > must.get("most_calls", times):
+    if times > must.get("most_calls", times) + SPARE:
         problems.append(f"{times} model calls, more than {must['most_calls']}")
     return problems
 
@@ -1621,6 +1655,8 @@ def check(case: Case, world: dict[str, Any], outputs: dict[str, Any]) -> dict[st
     feedback = {
         key: {"score": not reasons, "comment": "; ".join(reasons)} for key, reasons in why.items()
     }
+    if feedback["tools_ok"]["score"]:
+        feedback["tools_ok"]["comment"] = _step_too_many(case, outputs)
     failed = [key for key, value in feedback.items() if not value["score"]]
     feedback["case_passed"] = {"score": not failed, "comment": ", ".join(failed)}
     return feedback

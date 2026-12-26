@@ -8,3 +8,10 @@ Your answer could not be shown, because code checked it and found:
 
 Write the whole answer again, fixing these. Read store again if you need to.\
 """
+
+SHORTEN = """\
+Your answer is right, and it is too long beside the drawing under it. Write it again, with \
+no call and everything else the same: one sentence, two at most, and no list. Say what was \
+asked and what stands out. Keep that sources disagree or that a value is only proposed. \
+Leave out what the drawing shows.\
+"""

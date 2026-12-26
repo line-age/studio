@@ -87,6 +87,32 @@ def asks_whole(draft: Draft) -> bool:
     return any(s.kind == "answer" and s.card for s in draft.statements)
 
 
+def will_draw(draft: Draft, words: str, network: str | None, artifacts: list[Json]) -> bool:
+    made = [a for a in artifacts if not a.get("then")]
+    return (
+        asks_whole(draft)
+        or any(object_in(a, "widgets") for a in made)
+        or bool(fact_histories(words, network, artifacts))
+    )
+
+
+def listed_in(drawn: list[Statement]) -> set[str]:
+    """The sections a table under the answer lists already."""
+    return {
+        section
+        for s in drawn
+        if s.widget and any(b.kind == "table" for b in s.widget.blocks)
+        for members in s.widget.sets.values()
+        for section in members
+    }
+
+
+def not_drawn_already(drawn: list[Statement], histories: list[Statement]) -> list[Statement]:
+    """What the model drew, without a timeline code draws of the same fact."""
+    ours = [(s.widget.title, s.widget.blocks) for s in histories if s.widget]
+    return [s for s in drawn if not (s.widget and (s.widget.title, s.widget.blocks) in ours)]
+
+
 def whole_set(artifacts: list[Json]) -> tuple[list[str], str] | None:
     for artifact in reversed(artifacts):
         if members := _texts(artifact.get("members")):
@@ -103,6 +129,7 @@ def section_cards(
     artifacts: list[Json],
     attached: list[str],
     table: WidgetSpec | None = None,
+    listed: frozenset[str] = frozenset(),
 ) -> tuple[list[Statement], Json]:
     """The card of each section read for this question (Figma `122:140`), when the model
     says the person asks about it as a whole (the draft's `card`). What is attached is
@@ -120,9 +147,10 @@ def section_cards(
     if table is not None and not any(section not in attached for section in cards):
         return [Statement(kind="widget", text=table.title, widget=table)], {}
     beside = {section: card for section, card in cards.items() if section not in attached}
+    shown = beside or {section: card for section, card in cards.items() if section not in listed}
     out: list[Statement] = []
     kept: Json = {}
-    for section, card in list((beside or cards).items())[:CARDS]:
+    for section, card in list(shown.items())[:CARDS]:
         widget = WidgetSpec.model_validate(card["widget"])
         key = next((k for k in card["unknown"] if k in searchable), None)
         if key is not None:

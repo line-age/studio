@@ -9,6 +9,8 @@ from src.agent.generate.check import Checked
 from src.agent.generate.drawn import (
     asks_whole,
     fact_histories,
+    listed_in,
+    not_drawn_already,
     section_cards,
     titled,
     whole_set,
@@ -131,14 +133,21 @@ def build_reply(turn: Turn, checked: Checked) -> Json:
         return turn.end(rendered)
     # What can be done next, as buttons; nothing spends until one is pressed.
     rendered, ways = next_steps.add_ways(rendered, read)
-    drawn = titled(widgets_named(checked.draft, artifacts), artifacts, read)
+    histories = fact_histories(question.words, question.network, turn.artifacts)
+    drawn = not_drawn_already(
+        titled(widgets_named(checked.draft, artifacts), artifacts, read), histories
+    )
     whole = whole_set(turn.artifacts) if asks_whole(checked.draft) and not drawn else None
     table = table_of(turn.context, *whole) if whole else None
     cards, card_ways = section_cards(
-        checked.draft, question.network, turn.artifacts, turn.attached, table
+        checked.draft,
+        question.network,
+        turn.artifacts,
+        turn.attached,
+        table,
+        frozenset(listed_in(drawn)),
     )
     ways = {**ways, **card_ways}
-    histories = fact_histories(question.words, question.network, turn.artifacts)
     rendered.statements += cards + histories + drawn
     # A widget with its own Select takes the set: no second button for it.
     selects = any(w.widget and w.widget.sets for w in drawn)

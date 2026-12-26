@@ -225,11 +225,12 @@ RIGHT: dict[str, list] = {
 }
 
 ALSO_READS = [("read_context", {"section_id": CODES["s17"]})]
+READS_ANOTHER = [("read_feature", {"feature_id": CODES["s18"]})]
 BY_STATE = [show(show_as=["table"], group_by="state")]
 # What a wrong model says for each case, and the check that must name it.
 WRONG: dict[str, tuple[list, str]] = {
     "C1-001": ([say("I can only help with this network.")], "fixed_line"),
-    "C1-002": ([ALSO_READS, OWNED], "tools_ok"),
+    "C1-002": ([ALSO_READS, READS_ANOTHER, OWNED], "tools_ok"),
     "C1-003": ([kind("clarify")], "forbidden"),
     "C1-004": ([NO_OWNER], "required"),
     "C1-005": ([OWNED], "required"),
@@ -242,15 +243,15 @@ WRONG: dict[str, tuple[list, str]] = {
     "C1-012": ([kind("refusal")], "required"),
     "C1-013": ([kind("refusal")], "unknown_kept"),
     "C1-020": (
-        [[("read_feature", {"feature_id": CODES["l01"]})], *RIGHT["C1-020"]],
+        [[("read_feature", {"feature_id": CODES["l01"]})], READS_ANOTHER, *RIGHT["C1-020"]],
         "tools_ok",
     ),
     "C2-014": ([say(f"Both are owned by {EPL}")], "style"),
-    "C2-015": ([[find(lacking="owner")], *RIGHT["C2-015"]], "tools_ok"),
+    "C2-015": ([[find(lacking="owner")], ALSO_READS, *RIGHT["C2-015"]], "tools_ok"),
     "C2-016": ([say("They are drawn touching.")], "style"),
     "C2-017": ([say("Its name is Example trunk line.")], "required"),
     "C2-018": ([say(f"All 3 are owned by {EPL}")], "drawn"),
-    "C3-019": ([[NEAR], ALSO_READS, NEAREST], "tools_ok"),
+    "C3-019": ([[NEAR], ALSO_READS, READS_ANOTHER, NEAREST], "tools_ok"),
     "C3-021": ([say("It is part of Example trunk line.")], "required"),
     "C3-022": ([[find(lacking="owner", then="select")], NOTHING], "forbidden"),
     "C3-023": ([[filters(filter="state", value="Colorado")], NOTHING], "forbidden"),
@@ -272,11 +273,12 @@ WRONG: dict[str, tuple[list, str]] = {
     "C4-054": (
         [
             [("line_sections", {"line_id": CODES["l01"]})],
+            READS_ANOTHER,
             *RIGHT["C4-054"],
         ],
         "tools_ok",
     ),
-    "C4-055": ([[show("D1", show_as=["facts"])], drawn("It is accepted.")], "tools_ok"),
+    "C4-055": ([[show(show_as=["bars"], group_by="owner")], drawn("It is accepted.")], "drawn"),
     "C4-056": ([*RIGHT["C4-056"][:2], BY_STATE, drawn("By state.")], "drawn"),
     "C4-057": ([say("It is not in a pipeline.", card=True)], "drawn"),
     "C4-058": (
@@ -357,7 +359,10 @@ def test_the_report_says_the_path_taken_beside_the_one_expected(monkeypatch):
     outputs = run_case(CASES["C1-002"], model=scripted(*steps))
     monkeypatch.setattr(run, "run_case", lambda case, budget=None: outputs)
     page = text(run.read(run.run_local([CASES["C1-002"]], 1, "t"), None))
-    assert "Took read_context in 2 model calls; expected no tool in 1 model calls" in page
+    assert (
+        "Took read_context, read_feature in 3 model calls; expected no tool in 1 model calls"
+        in page
+    )
 
 
 @pytest.mark.parametrize("cap", [0, 1])

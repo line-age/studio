@@ -455,6 +455,11 @@ class Sheet:
                 1 for f in self.sections if not self.judge._held(self.world, f, attribute)
             )
             counts |= {lacking, len(self.sections) - lacking}
+            if not self.asked:  # Nothing attached: the whole network is spoken of.
+                across = sum(
+                    1 for f in self.drawn if not self.judge._held(self.world, f, attribute)
+                )
+                counts |= {across, len(self.drawn) - across}
         return counts
 
     def in_state(self, state: str) -> set[int]:
