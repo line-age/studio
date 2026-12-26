@@ -2,7 +2,7 @@
 filter one of the catalogue's (`contract/screen-commands.json`), checked by code."""
 
 import re
-from typing import Any
+from typing import Annotated, Any, Literal
 
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
@@ -14,14 +14,46 @@ from src.json_types import Json
 from src.tools.question import QuestionContext
 from src.worked_out import network
 
+FilterName = Literal[
+    "state",
+    "first_shown",
+    "line",
+    "lacking",
+    "proposal_waiting",
+    "size",
+    "proposed_end",
+    "length",
+    "company",
+]
+
 
 class FilterArg(BaseModel):
     """One of Studio's filters, with its value."""
 
-    filter: str = Field(description="The filter's name, one of those listed.")
-    value: str | None = Field(default=None, description="Its value, where it takes one.")
-    low: float | None = Field(default=None, description="first_shown, length: the lower end.")
-    high: float | None = Field(default=None, description="first_shown, length: the upper end.")
+    filter: FilterName = Field(
+        description="state: a US state. first_shown: the map that first shows them. line: only "
+        "those in no line. lacking: no source gives a fact. proposal_waiting: a value proposed, "
+        "not decided. size: the network's size fact. proposed_end: an end proposed, not "
+        "decided. length: km as drawn. company: an owner."
+    )
+    value: str | None = Field(
+        default=None,
+        description='state: its full name, "Oklahoma". line: "none". lacking: a fact the '
+        'message lists for this network. size: with its unit, "20 in" or "66 kV". company: an '
+        'owner\'s whole name, "Sample Gas Co.". The others take none.',
+    )
+    low: float | None = Field(
+        default=None,
+        description="first_shown: the first year; length: km. Either end can be left out.",
+    )
+    high: float | None = Field(
+        default=None,
+        description="first_shown: the last year, the same as low for one map; length: km.",
+    )
+
+
+# The filter of the catalogue a name here stands for, where the two differ.
+CATALOGUE_KEY = {"line": "pipeline"}
 
 
 def for_network(key: str, network_key: str | None) -> bool:
@@ -36,7 +68,7 @@ def rules_of(settings: list[FilterArg], network_key: str | None) -> network.Rule
     fields: dict[str, Any] = {}
     where: list[network.Where] = []
     for s in settings:
-        if s.filter not in FILTERS or not for_network(s.filter, network_key):
+        if not for_network(CATALOGUE_KEY.get(s.filter, s.filter), network_key):
             return f"{s.filter!r} is not one of the filters this network has."
         match s.filter:
             case "state":
@@ -52,9 +84,9 @@ def rules_of(settings: list[FilterArg], network_key: str | None) -> network.Rule
                 else:
                     fields["first_shown_from"] = None if s.low is None else int(s.low)
                     fields["first_shown_to"] = None if s.high is None else int(s.high)
-            case "pipeline":
+            case "line":
                 if s.value != "none":
-                    return 'pipeline takes "none": the sections in no pipeline.'
+                    return 'line takes "none": the sections in no line.'
                 fields["in_pipeline"] = False
             case "lacking":
                 lackable = network.lackable(network_key)
@@ -93,24 +125,30 @@ def rules_of(settings: list[FilterArg], network_key: str | None) -> network.Rule
     return network.Rules(**fields, where=tuple(where))
 
 
-@tool(response_format="content_and_artifact")
+@tool(
+    response_format="content_and_artifact",
+    extras={
+        "input_examples": [
+            {
+                "settings": [
+                    {"filter": "state", "value": "Oklahoma"},
+                    {"filter": "lacking", "value": "owner"},
+                ]
+            },
+            {"settings": [{"filter": "first_shown", "low": 1930, "high": 1940}]},
+        ]
+    },
+)
 def set_filters(
-    runtime: ToolRuntime[QuestionContext, Any], settings: list[FilterArg]
+    runtime: ToolRuntime[QuestionContext, Any],
+    settings: Annotated[list[FilterArg], Field(description="Every filter to set, each once.")],
 ) -> tuple[str, Json]:
-    """Set Studio's own filters, when the person tells the screen to show only some
-    sections and every part of what they ask is one of these filters. Nothing is read:
-    Studio sets the filters and counts what shows. `settings`, each one filter: `state`
-    (value: a US state's full name, "Oklahoma"); `first_shown` (low and high: years of
-    the map that first shows them, either alone; the same year in both for one map);
-    `pipeline` (value "none": the sections in no pipeline); `lacking` (value: a fact no
-    source gives, one the message lists for this network); `proposal_waiting` (no value: a
-    value proposed and not decided); `size` (value: the network's size fact with its unit,
-    "20 in");
-    `proposed_end` (no value: an end proposed and not decided); `length` (low and high:
-    km as drawn, either alone); `company` (value: an owner's whole name as the person
-    gives it, "Sample Gas Co."). Anything else, or part of a name ("the gas companies"),
-    or near a town, is find_sections with then "filter". The filters set are the whole
-    answer: call it once."""
+    """Set Studio's own filters on the screen. Nothing is read: Studio sets them and counts what
+    shows. The change is the whole answer: call it once and write nothing after.
+    Use when: the person tells the screen to show only some sections, and every part of what
+    they ask is one of these filters.
+    Not for: part of a name ("the gas companies"), sections near a town, or selecting; those
+    are find_sections with `then`."""
     rules = rules_of(settings, runtime.context.network)
     if isinstance(rules, str):
         return rules, {}

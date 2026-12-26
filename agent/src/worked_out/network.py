@@ -588,9 +588,6 @@ class Pipeline:
         )
 
 
-PIPELINE_LACKABLE = ("name", "owner", "operator")
-
-
 def pipelines_matching(
     pipelines: list[Pipeline], lacking: str | None, proposed_only: bool | None
 ) -> list[Pipeline]:

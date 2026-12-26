@@ -1237,7 +1237,7 @@ def test_a_then_that_is_not_one_is_sent_back_to_the_model(world):
     answer, _, _ = ask(world, model, "select the ones in Oklahoma")
 
     assert answer.statements[0].view.select == "replace"
-    assert "then is one of filter, select, add, narrow, drop" in model.sent[1]
+    assert "then: Input should be 'filter', 'select', 'add', 'narrow'" in model.sent[1]
 
 
 def test_a_change_to_the_data_is_code_s_before_the_model_is_asked(world):
@@ -1263,14 +1263,15 @@ def test_every_change_to_the_view_names_the_network_it_was_asked_on(world):
 
 
 def test_the_model_is_told_to_say_then_and_that_a_question_has_none():
+    from evals.replay import _schema
     from src.prompts.system import SYSTEM
     from src.tools.network import find_sections
 
     assert "call find_sections once with `then`" in SYSTEM
     assert "never say it cannot" in SYSTEM
-    described = find_sections.description.lower()
-    for word in ('"filter"', '"select"', '"add"', '"narrow"', '"drop"', "questions: no `then`"):
-        assert word in described, word
+    then = str(_schema(find_sections.tool_call_schema)["properties"]["then"])
+    for word in ("filter", "select", "add", "narrow", "drop", "Leave out for a question"):
+        assert word in then, word
 
 
 @pytest.mark.parametrize(

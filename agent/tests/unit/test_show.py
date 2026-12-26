@@ -364,10 +364,6 @@ def test_on_electric_voltage_groups_and_no_gas_word_is_offered(electric):
         ),
         ({"set_handle": "network", "show_as": ["bars"], "group_by": "owner", "top": 0}, "top is 1"),
         (
-            {"set_handle": "network", "show_as": ["bars"], "group_by": "owner", "sort": "age"},
-            "sort is",
-        ),
-        (
             {"set_handle": "network", "show_as": ["bars", "table", "donut"], "group_by": "owner"},
             "one or two",
         ),
@@ -454,10 +450,27 @@ def test_a_title_that_says_what_was_not_read_is_replaced_by_code_s(world):
     assert widget.title == "Sections by owner"
 
 
-def test_show_s_description_names_every_kind_and_what_it_needs():
-    described = " ".join(next(t for t in TOOLS if t.name == "show").description.split())
-    for word in ("bars", "donut", "area", "table", "facts", "timeline", "known:", "D1", "network"):
-        assert word in described, word
+@pytest.mark.parametrize(
+    "draw", [{"group_by": "line"}, {"show_as": ["table"], "columns": ["line"]}]
+)
+def test_a_set_is_drawn_by_the_line_its_sections_are_in(world, draw):
+    asked = {"set_handle": "network", "show_as": ["bars"], **draw}
+    named = {k: ["pipeline"] if k == "columns" else "pipeline" for k in draw if k != "show_as"}
+
+    _, by_line, _, _ = shown(world, **asked)
+    _, by_key, _, _ = shown(world, **{**asked, **named})
+
+    assert by_line == by_key
+
+
+def test_an_order_or_a_kind_it_does_not_have_goes_back_to_the_model(world):
+    bad = {"set_handle": "network", "show_as": ["pie"], "sort": "age"}
+    model = recording([("show", bad)], {"statements": []})
+
+    ask(world, model, "chart the owners")
+
+    assert "Input should be 'bars'" in model.sent[1]
+    assert "Input should be 'size' or 'name'" in model.sent[1]
 
 
 def test_a_found_set_drawn_again_is_drawn_once_as_the_model_designed_it(world):

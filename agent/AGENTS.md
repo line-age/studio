@@ -341,6 +341,22 @@ frontend-image, agent-check, agent-image, dependency-review.
 - A branch that will grow over days opens its pull request early, as a draft, so
   CI runs on it all along.
 
+## How a tool is described
+
+Every tool the model has is written to one standard, and
+`tests/unit/test_tool_descriptions.py` holds all of them to it:
+
+- What it does and what comes back, then "Use when:", then "Not for:" with the tool to use
+  instead.
+- Every argument has its own description; a fixed choice is a `Literal`, so the model sees
+  the choices and a wrong one goes back to it with them.
+- A tool whose arguments depend on each other carries examples (`extras`,
+  `input_examples`), and each example is run by the tests.
+- No network's own word (pipeline, diameter, voltage): a section, a line, and the facts the
+  message lists. What this network calls a line is in the message (`network_words.py`).
+- How to answer is the system prompt's, not a tool's.
+- A line the tool sends back says what to do next.
+
 ## Layers
 
 From the top: `agent`; then `flows`, `tools`, `middleware` and `cite`, which import

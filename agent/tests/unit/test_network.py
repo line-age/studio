@@ -176,14 +176,12 @@ def test_pipelines_are_counted_named_and_a_wrong_count_is_caught():
     assert text.endswith(": 1 of the 2 in the network. It is the pipeline Example trunk line.")
     wrong = text.replace("1 of the 2", "2 of the 2")
     assert _worked_out_problems("statement", wrong, _refs(artifact), world)[0] != []
-    assert pipelines(world, lacking="diameter")[1] == {}
 
 
 def test_a_size_that_is_not_a_number_is_sent_back():
     world = load_world("small")
     big = [WhereArg(attribute="diameter", comparison="is", value="big")]
     assert find(world, where=big) == ("Give a number and a unit, like 12 in.", {})
-    assert find(world, end="gone")[1] == {}
 
 
 def test_a_wrong_count_by_diameter_end_or_length_is_caught():

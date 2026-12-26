@@ -2,6 +2,7 @@
 artifact, exactly what store returned: the artifact is what the grounding ledger is built
 from. What a question owns reaches them as the loop's context (`QuestionContext`)."""
 
+from inspect import cleandoc
 from typing import Protocol
 
 from src.answer.widgets import ToolKey
@@ -19,23 +20,16 @@ class _Described(Protocol):
     description: str
 
 
-def _as_the_model_saw_them[T: _Described](tools: list[T]) -> list[T]:
-    """Each description with its lines indented eight spaces, as the model read them when
-    the tools were closures on Python 3.12, the same on every Python: 3.13 and later strip
-    a docstring's indentation, 3.12 keeps it, so the docstring's own margin goes first.
-    Kept until a change to the descriptions gets its own eval run (agent/AGENTS.md: eval
-    first); the recordings' keys rest on this text."""
+def _the_same_on_every_python[T: _Described](tools: list[T]) -> list[T]:
+    """Python 3.13 and later strip a docstring's indentation, 3.12 keeps it; the recordings'
+    keys rest on this text."""
     for t in tools:
-        first, *rest = t.description.split("\n")
-        margin = min((len(line) - len(line.lstrip()) for line in rest if line.strip()), default=0)
-        t.description = "\n".join(
-            [first, *(" " * 8 + line[margin:] if line.strip() else "" for line in rest)]
-        )
+        t.description = cleandoc(t.description)
     return tools
 
 
 # In the order the model is shown them.
-TOOLS = _as_the_model_saw_them(
+TOOLS = _the_same_on_every_python(
     [
         read_feature,
         read_context,

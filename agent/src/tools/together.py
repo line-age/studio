@@ -1,10 +1,11 @@
 """Sections taken together: several attached, or a pipeline's own."""
 
 import json
-from typing import Any
+from typing import Annotated, Any
 
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
+from pydantic import Field
 
 from src.answer.render import feature_name
 from src.clients.store_client import StoreError, objects_in
@@ -16,19 +17,19 @@ from src.worked_out import context, together
 
 @tool(response_format="content_and_artifact")
 def sections_together(
-    section_ids: list[str], runtime: ToolRuntime[QuestionContext, Any]
+    section_ids: Annotated[
+        list[str], Field(description='The ids of two or more sections, e.g. ["s01", "s02"].')
+    ],
+    runtime: ToolRuntime[QuestionContext, Any],
 ) -> tuple[str, Json]:
-    """Two or more sections taken together, worked out by code: for name, owner,
-    operator and the size whether they are the same, differ or are not known; which
-    map first shows each and which is shown earlier; how long each is drawn and which
-    is longer; which are in a pipeline and whether it is the same one; for two,
-    whether they are drawn touching or how far apart; the states they lie in. More
-    than two are summarised with counts and the exceptions by name. Use it to
-    compare, for "in common", "differ", "older", "longer", "same pipeline", "which of
-    these", and for what is known about many sections. Each sentence says what it is
-    `about` and is labelled `says`: same (they share it), differs (they do not, or only
-    some have it), nothing_known, or all_of_them (a total or a list). Say what answers
-    the question in your own words, with these values as given."""
+    """Two or more sections compared by code: which facts are the same, differ or are not
+    known; which is shown first and which is longer; whether they are in one line; for two,
+    whether they are drawn touching or how far apart. More than two are counted, with the
+    exceptions named. Each sentence says what it is `about` and `says`: same, differs,
+    nothing_known or all_of_them.
+    Use when: the person compares sections ("in common", "differ", "longer", "which of
+    these") or asks what is known about several.
+    Not for: a line's own sections (line_sections); sections by a rule (find_sections)."""
     store, handles = runtime.context.store, runtime.context.handles
     ids = list(dict.fromkeys(section_ids))
     if len(ids) < 2:
@@ -86,16 +87,17 @@ def _pipelines_known(question: QuestionContext) -> str:
 
 
 @tool(response_format="content_and_artifact")
-def line_sections(line_id: str, runtime: ToolRuntime[QuestionContext, Any]) -> tuple[str, Json]:
-    """A pipeline's sections, worked out by code: how many it has and which, and,
-    taking them together, what they share and where they differ (owner, operator,
-    size, first map, the states they lie in), how long they are drawn in all,
-    and which of them lack a fact. Use it for any question about a pipeline as a
-    whole: which sections are in it, how long it is, where it runs, when it first
-    appears on a map, what its sections have in common, which of them have no
-    known size, what is missing. Each sentence says what it is `about` and is labelled
-    `says` (same, differs, nothing_known, all_of_them). Say what answers the question
-    in your own words, with these values as given."""
+def line_sections(
+    line_id: Annotated[str, Field(description='The id of the line, e.g. "l01".')],
+    runtime: ToolRuntime[QuestionContext, Any],
+) -> tuple[str, Json]:
+    """A line as a whole: how many sections it has and which, what they share and where they
+    differ, its length as drawn, the states it lies in, the first map that shows it, and
+    which sections lack a fact. Each sentence says what it is `about` and `says`: same,
+    differs, nothing_known or all_of_them.
+    Use when: the person asks about a line as a whole: its sections, length, where it runs.
+    Not for: the line's own name, owner or operator (read_feature); finding a line
+    (find_lines)."""
     store, handles = runtime.context.store, runtime.context.handles
     try:
         line = store.feature(line_id)

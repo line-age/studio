@@ -3,13 +3,10 @@ one call that reads nothing and is the whole answer, made by Studio as a click w
 
 import pytest
 
-from evals.replay import _schema
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
-from src.tools import BY_NAME
 from tests.support import bound_tools, scripted, studio_message
 
-SCREEN = ("set_style", "set_table", "move_map")
 NO_STORE = object()
 
 
@@ -156,15 +153,3 @@ def test_every_network_colours_by_its_own_facts(world):
     assert "diameter" in refused(
         "set_style", {"action": "colour_by", "fact": "diameter"}, "electric"
     )
-
-
-@pytest.mark.parametrize("name", SCREEN)
-def test_each_tool_is_written_to_the_standard(name):
-    tool = BY_NAME[name]
-    schema = _schema(tool.tool_call_schema)
-    assert all(p.get("description") for p in schema["properties"].values())
-    assert "Use when" in tool.description and "Not for" in tool.description
-    for given in tool.extras["input_examples"]:
-        assert call(name, given).artifact
-    said = (tool.description + str(schema["properties"])).lower()
-    assert not {"pipeline", "diameter", "voltage"} & set(said.replace(".", " ").split())
