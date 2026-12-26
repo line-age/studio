@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, fn } from "storybook/test"
 
+import { DoneAction } from "@/components/done-line"
 import { Button } from "@/components/ui/button"
 
 import { WaitingLine } from "./waiting-line"
@@ -18,6 +19,7 @@ type Story = StoryObj<typeof meta>
 
 const notNow = fn()
 const search = fn()
+const show = fn()
 
 /** Before a paid search: Not now spends nothing, Search runs it. */
 export const BeforeASearch: Story = {
@@ -41,14 +43,18 @@ export const BeforeASearch: Story = {
   },
 }
 
-/** At the foot of the thread: the card above holds the buttons, so none here. */
-export const AtTheFoot: Story = {
-  name: "At the foot of the thread",
-  args: { children: undefined },
-  play: async ({ canvas }) => {
+/** Above the message box: how many cards wait in the thread, and Show next goes to each. */
+export const AboveTheMessageBox: Story = {
+  name: "Above the message box",
+  args: {
+    words: "2 waiting for you",
+    children: <DoneAction onClick={show}>Show next</DoneAction>,
+  },
+  play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole("status")).toHaveTextContent(
-      "Waiting for you"
+      "2 waiting for you"
     )
-    await expect(canvas.queryByRole("button")).toBeNull()
+    await userEvent.click(canvas.getByRole("button", { name: "Show next" }))
+    await expect(show).toHaveBeenCalledOnce()
   },
 }
