@@ -77,7 +77,7 @@ def _with_merged(ids: set[str], read: Read) -> set[str]:
     }
 
 
-def _holders(feature_id: str, read: Read) -> set[str]:
+def holders(feature_id: str, read: Read) -> set[str]:
     own = _with_merged({feature_id}, read)
     joined: set[str] = set()
     for link in read.links.values():
@@ -203,7 +203,7 @@ def _of_none(
             c["attribute_key"]
             for fid in asked
             for c in values[value]
-            if c["feature_id"] in _holders(fid, read)
+            if c["feature_id"] in holders(fid, read)
         }
         if facts - held:
             yield from (_Pair(fid, value, facts) for fid in asked[:1])
@@ -224,8 +224,8 @@ def misplaced(text: str, read: Read) -> list[str]:
     for pair in _pairs(text, read, values):
         if pair.feature_id not in read.features:
             continue
-        holders = _holders(pair.feature_id, read)
-        held = {c["attribute_key"] for c in values[pair.value] if c["feature_id"] in holders}
+        whose = holders(pair.feature_id, read)
+        held = {c["attribute_key"] for c in values[pair.value] if c["feature_id"] in whose}
         if not held:
             if not _said_together(pair, read):
                 name = feature_name(read.features[pair.feature_id])
