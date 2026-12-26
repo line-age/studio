@@ -27,7 +27,7 @@ class AgentState(MessagesState, total=False):
     steps: list[Json]
     # What cite found in this thread (plan D4), kept until "Clear chat": `runs` (each
     # search, in order), `findings` (by handle, F1...), `pending` (a search waiting for
-    # towns). Never cleared by a new question.
+    # towns), `networks` (of each section searched for). Never cleared by a new question.
     cite: Json
     # The search the current question started, while it runs. Cleared by each question.
     cite_job: Json | None

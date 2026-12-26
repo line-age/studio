@@ -25,6 +25,7 @@ class Turn:
     steering: str | None
     carried: bool
     cite_state: Json
+    searches: Json
     steps: Steps
     context: QuestionContext
     messages: list[BaseMessage] = field(default_factory=lambda: list[BaseMessage]())

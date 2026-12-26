@@ -39,7 +39,7 @@ def check_draft(turn: Turn, ran: Ran) -> Checked | list[str]:
 
 def _read_for(turn: Turn) -> Read:
     read = reads_from(turn.artifacts)
-    read.findings = object_in(turn.cite_state, "findings")
+    read.findings = object_in(turn.searches, "findings")
     read.asked_about = turn.attached
     read.words = turn.question.words
     read.earlier = [q.words for q in turn.earlier]

@@ -236,7 +236,12 @@ def way(deps: Deps, state: AgentState) -> Json:
     places = towns_along(route_lines(section))
     if not places:
         return say(
-            ask_for_places(cite_state, cite_flow.AskForPlaces(section["id"], attributes), refs)
+            ask_for_places(
+                cite_state,
+                cite_flow.AskForPlaces(section["id"], attributes),
+                refs,
+                section.get("network"),
+            )
         )
     ask = cite_input.CiteAsk(section["id"], attributes, places, from_line=True)
     return say(offer_search(deps, cite_state, ask, refs, feature_name(section), []))

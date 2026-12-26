@@ -41,15 +41,19 @@ def prepare(
         if message.additional_kwargs.get("again")
         else earlier_questions(state["messages"], message)
     )
-    steps = Steps(get_stream_writer())
-    steps.start("Reading the data", phase="thinking")
-    steering, reader = _steered(deps, question, cite_state)
+    searches = cite_flow.on_network(cite_state, question.network)
+    steering = (
+        cite_flow.latest_section(searches) if deps.cite is not None and not question.about else None
+    )
     # A follow-up: nothing attached and no search to steer, so the things of the
     # last question are read again and the question is asked of them (B32).
     carried = [] if question.about or steering else carried_from(state["messages"], message)
     if carried:
         question = question.model_copy(update={"about": carried})
-    reader = reader or Prefetched(deps.store, to_read(question))
+
+    steps = Steps(get_stream_writer())
+    steps.start("Reading the data", phase="thinking")
+    reader = Prefetched(deps.store, to_read(question, steering))
     turn = Turn(
         deps=deps,
         state=state,
@@ -60,11 +64,12 @@ def prepare(
         steering=steering,
         carried=bool(carried),
         cite_state=cite_state,
+        searches=searches,
         steps=steps,
         context=QuestionContext(reader, network=question.network, steps=steps),
     )
     try:
-        first_reads = _read_attached(question, turn.context, config, reader.pipelines, steering)
+        first_reads = _read_attached(turn, reader.pipelines)
     except StoreError as error:
         return turn.end(failure(STORE_FAILURES.get(error.kind, "store_unreachable")))
     turn.tools += [c["name"] for m in first_reads[:1] for c in m.tool_calls]
@@ -78,24 +83,6 @@ def prepare(
         )
     turn.messages = [HumanMessage(_first_message(turn)), *first_reads]
     return turn
-
-
-def _steered(
-    deps: Deps, question: Question, cite_state: Json
-) -> tuple[str | None, Prefetched | None]:
-    """The section of the latest search, read, when a message with nothing attached is about
-    it: never one on another network than the question's."""
-    section = cite_flow.latest_section(cite_state)
-    if deps.cite is None or question.about or section is None:
-        return None, None
-    reader = Prefetched(deps.store, [section])
-    try:
-        network = reader.feature(section).get("network")
-    except StoreError:
-        network = None  # said when the section is read for the answer
-    if network not in (None, question.network):
-        return None, None
-    return section, reader
 
 
 def _first_message(turn: Turn) -> str:
@@ -112,24 +99,18 @@ def _first_message(turn: Turn) -> str:
     return (
         prompt.asked(turn.question, shown, carried=turn.carried)
         + view_flow.note_for(turn.question)
-        + (cite_flow.so_far(turn.cite_state, names) if turn.deps.cite is not None else "")
+        + (cite_flow.so_far(turn.searches, names) if turn.deps.cite is not None else "")
         + prompt.history(turn.state["messages"], turn.message)
         + prompt.asked_earlier(turn.earlier)
     )
 
 
-def _read_attached(
-    question: Question,
-    context: QuestionContext,
-    config: RunnableConfig,
-    pipelines: list[str] | None = None,
-    steering: str | None = None,
-) -> list[Any]:
+def _read_attached(turn: Turn, pipelines: list[str]) -> list[Any]:
     """Read everything attached before the model starts, as if the model had asked: one
     model turn fewer. Then the pipelines those sections are in, and the first sections'
     context. Raises StoreError."""
-    first = to_read(question, steering)
-    ids = first + [p for p in pipelines or [] if p not in first]
+    question, first = turn.question, turn.attached
+    ids = first + [p for p in pipelines if p not in first]
     if not ids:
         return []
     sections = list(
@@ -173,7 +154,7 @@ def _read_attached(
         for n, i in enumerate(question.about)
         if i.kind == "pipeline" and i.id
     ]
-    results = [run_tool(BY_NAME[call["name"]], call, context, config) for call in calls]
+    results = [run_tool(BY_NAME[call["name"]], call, turn.context, turn.config) for call in calls]
     return [AIMessage(content="", tool_calls=calls), *results]
 
 
