@@ -157,7 +157,7 @@ describe("on electricity", () => {
   it("says which line a section is in, in Details", async () => {
     await open()
     act(() => useStudio.getState().selectSection("e-0001"))
-    const row = details().getByText("Part of").parentElement!
+    const row = details().getByText("Line").parentElement!
     expect(within(row).getByRole("button", { name: "Northgate" })).toBeVisible()
     expect(gasWords()).toEqual([])
   })

@@ -58,10 +58,13 @@ beforeEach(() => {
 })
 
 describe("a section's links in Details", () => {
-  it("says which pipeline the section is part of, under Links", async () => {
-    await open("s-0146")
-    expect(links().getByText("Part of")).toBeVisible()
-    expect(links().getByRole("button", { name: "Tolland" })).toBeVisible()
+  it("has no Links group on a section with no link, and keeps Pipeline under Attributes", async () => {
+    await open("s-0143")
+    expect(details().queryByRole("region", { name: "Links" })).toBeNull()
+    const attributes = within(
+      details().getByRole("region", { name: "Attributes" })
+    )
+    expect(attributes.getByText("Pipeline")).toBeVisible()
   })
 
   it("lists a proposed end by the map that first leaves the line out", async () => {
@@ -119,7 +122,7 @@ describe("a section's links in Details", () => {
     expect(
       await screen.findByText("Rejected the proposed end of Tolland to Pell.")
     ).toBeVisible()
-    expect(links().queryByText("Line gone by 1937")).toBeNull()
+    expect(details().queryByRole("region", { name: "Links" })).toBeNull()
   })
 
   it("says why when a decision is not saved, and the buttons work again", async () => {

@@ -35,7 +35,8 @@ export function TableFooter({
   return (
     <tfoot className="sticky bottom-0 z-10 bg-background">
       <tr aria-rowindex={rowIndex}>
-        {/* The row number's column has no summary. */}
+        {/* The row number's column and Zoom to have no summary. */}
+        <td className="h-6.25 border-t border-r border-b border-t-border border-r-border-subtle border-b-border" />
         <td className="h-6.25 border-t border-r border-b border-t-border border-r-border-subtle border-b-border" />
         {sums.map((sum) => (
           <td

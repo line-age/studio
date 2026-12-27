@@ -258,60 +258,54 @@ export function SectionDetails({ section }: { section: Section }) {
         }
       />
       <GroupHead title="Attributes">
+        <PipelineFactRow
+          value={
+            pipeline ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setClicked({ kind: "pipeline", id: pipeline.id })
+                }
+                className="min-w-0 rounded-sm text-left type-label break-words text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {pipelineLabel(pipeline)}
+              </button>
+            ) : proposedIn[0] ? (
+              <span className="type-label text-state-proposed">
+                Proposed for {pipelineLabel(proposedIn[0])}
+              </span>
+            ) : (
+              <span className="type-label text-muted-foreground">
+                In no {w.line}
+              </span>
+            )
+          }
+          current={section.pipelineId}
+          count={1}
+          name={name}
+          onPick={(target) => {
+            const to =
+              target.kind === "pipeline"
+                ? network.pipelines.find((p) => p.id === target.pipelineId)
+                : undefined
+            void place(
+              [section.id],
+              target,
+              target.kind === "none"
+                ? `${name} is in no ${w.line} now.`
+                : target.kind === "new"
+                  ? `Made a ${w.line} of ${name}.`
+                  : `Moved ${name} to ${to ? pipelineLabel(to) : w.line}.`
+            )
+          }}
+        />
         {facts.map(row)}
         <AttributeRow
           label="Traced by"
           value={section.tracedBy?.name ?? null}
         />
       </GroupHead>
-      <SectionLinks
-        section={section}
-        detail={detail}
-        partOf={
-          <PipelineFactRow
-            value={
-              pipeline ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setClicked({ kind: "pipeline", id: pipeline.id })
-                  }
-                  className="min-w-0 rounded-sm text-left type-label break-words text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {pipelineLabel(pipeline)}
-                </button>
-              ) : proposedIn[0] ? (
-                <span className="type-label text-state-proposed">
-                  Proposed for {pipelineLabel(proposedIn[0])}
-                </span>
-              ) : (
-                <span className="type-label text-muted-foreground">
-                  In no {w.line}
-                </span>
-              )
-            }
-            current={section.pipelineId}
-            count={1}
-            name={name}
-            label="Part of"
-            onPick={(target) => {
-              const to =
-                target.kind === "pipeline"
-                  ? network.pipelines.find((p) => p.id === target.pipelineId)
-                  : undefined
-              void place(
-                [section.id],
-                target,
-                target.kind === "none"
-                  ? `${name} is in no ${w.line} now.`
-                  : target.kind === "new"
-                    ? `Made a ${w.line} of ${name}.`
-                    : `Moved ${name} to ${to ? pipelineLabel(to) : w.line}.`
-              )
-            }}
-          />
-        }
-      />
+      <SectionLinks section={section} detail={detail} />
       <GroupHead title="Worked out">
         <AttributeRow
           label="Length"

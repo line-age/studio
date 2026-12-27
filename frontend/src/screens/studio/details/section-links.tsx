@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 
 import { AttributeRow } from "@/components/attribute-row"
 import { Unfold } from "@/components/unfold"
@@ -27,22 +27,20 @@ function noteOf(end: ProposedEnd, year: number | null): string {
 }
 
 /**
- * A section's links in Details (Figma board H, `513:6581`): the line it is
- * part of, which `partOf` draws, then one row per link to another section
- * or to a line traced as gone, each with the other's name and whether a
- * person confirmed it. A proposed link to a line traced as gone opens in
- * place; one that would end the section is decided there.
+ * A section's links in Details (Figma board H, `513:6581`): one row per
+ * link to another section or to a line traced as gone, each with the
+ * other's name and whether a person confirmed it. A proposed link to a line
+ * traced as gone opens in place; one that would end the section is decided
+ * there. A section with no link has no such group; which pipeline it is in
+ * stays the Pipeline row under Attributes.
  */
 export function SectionLinks({
   section,
   detail,
-  partOf,
 }: {
   section: Section
   /** The section's detail: its links, and its proposed ends with their maps. */
   detail: SectionDetail | null | undefined
-  /** The row that says which line the section is part of. */
-  partOf: ReactNode
 }) {
   const { network } = useStudioData()
   const selectSection = useStudio((s) => s.selectSection)
@@ -51,9 +49,9 @@ export function SectionLinks({
   const name = sectionLabel(section)
   const ends = detail?.proposedEnds ?? section.proposedEnds
   const links = detail?.links ?? section.links ?? []
+  if (ends.length === 0 && links.length === 0) return null
   return (
     <GroupHead title="Links">
-      {partOf}
       {ends.map((end) => {
         const label = factLabel(END_RELATION[end.kind])
         const year = goneYear(end.citations)

@@ -153,9 +153,9 @@ describe("reviewing", () => {
     expect(window.location.search).toContain("c=u")
     act(() => useStudio.getState().select(["s-4"]))
     expect(heading()).toHaveTextContent("Unnamed section")
-    // In no pipeline, one proposed: the Part of row says so; no owner of
+    // In no pipeline, one proposed: the Pipeline row says so; no owner of
     // its own and no pipeline to read one from, so Owner is Unknown.
-    const pipeline = details().getByText("Part of").parentElement!
+    const pipeline = details().getByText("Pipeline").parentElement!
     expect(pipeline).toHaveTextContent("P-003")
     expect(pipeline).toHaveTextContent(/proposed/i)
     expect(

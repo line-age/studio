@@ -19,7 +19,6 @@ export function PipelineFactRow({
   count,
   name,
   onPick,
-  label,
 }: {
   /** What the field says: the pipeline as a link, a proposal, or none. */
   value: ReactNode
@@ -30,14 +29,12 @@ export function PipelineFactRow({
   /** The section's name, or "3 sections", for the picker's spoken name. */
   name: string
   onPick: (target: Target) => void
-  /** The row's label where it is not the network's word for a line: "Part of". */
-  label?: string
 }) {
   const w = useWords()
   return (
     <div className="flex min-h-control-xs items-start gap-1.5">
       <span className="flex min-h-control-xs w-18 shrink-0 items-center type-label text-foreground">
-        {label ?? w.Line}
+        {w.Line}
       </span>
       <div className="flex min-h-control-xs min-w-0 flex-1 items-center gap-1.5 rounded-md border border-transparent bg-input px-2 py-0.75 transition-colors duration-100 hover:border-border">
         <span className="flex min-w-0 items-center">{value}</span>
