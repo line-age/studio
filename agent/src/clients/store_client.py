@@ -13,6 +13,8 @@ around them:
 """
 
 import datetime as dt
+import ipaddress
+import os
 import re
 import uuid
 from collections.abc import Mapping
@@ -227,15 +229,49 @@ def _section(row: Json) -> Json:
     }
 
 
+_CLUSTER_SERVICE = re.compile(
+    r"[a-z0-9]([-a-z0-9]*[a-z0-9])?\.[a-z0-9]([-a-z0-9]*[a-z0-9])?\.svc(\.cluster\.local)?\.?"
+)
+
+
+def _on_this_machine(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _is_a_number(host: str) -> bool:
+    try:
+        int(host, 0)
+    except ValueError:
+        return False
+    return True
+
+
+def _on_the_same_network(host: str) -> bool:
+    return bool(host) and "." not in host and ":" not in host and not _is_a_number(host)
+
+
+def _a_service_of_this_cluster(host: str) -> bool:
+    return "KUBERNETES_SERVICE_HOST" in os.environ and bool(_CLUSTER_SERVICE.fullmatch(host))
+
+
 def check_store_url(url: str) -> str:
-    """The token travels in a header, so it goes in the clear only to this machine or to
-    a service on the same Compose network (a host name with no dot)."""
+    """The token travels in a header, so it goes in the clear only to this machine, to a
+    service on the same Compose network (a host name with no dot) or, when it runs in a
+    cluster, to a Service of that cluster named with its namespace (store.lineage.svc)."""
     parsed = httpx.URL(url)
     host = parsed.host or ""
-    local = host in ("localhost", "127.0.0.1", "::1") or (host and "." not in host)
-    if parsed.scheme == "https" or (parsed.scheme == "http" and local):
+    near = _on_this_machine(host) or _on_the_same_network(host) or _a_service_of_this_cluster(host)
+    if parsed.scheme == "https" or (parsed.scheme == "http" and near):
         return url
-    raise StoreError("bad_request", "STORE_URL must be https, or http to this machine")
+    raise StoreError(
+        "bad_request",
+        "STORE_URL must be https, or http to this machine or to a Service of its own cluster",
+    )
 
 
 def _only_get(request: httpx.Request) -> None:
