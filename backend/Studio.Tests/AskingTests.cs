@@ -104,6 +104,31 @@ public sealed class AskingTests : ChatTest
     }
 
     [Test]
+    public async Task A_name_given_while_a_question_is_being_refused_is_kept()
+    {
+        var chat = await NewChat();
+        Agent.RefusesTheQuestion = true;
+        Agent.BeforeTaking = () => Browser.Send(HttpMethod.Patch, $"/chats/{chat.Id}", content: JsonContent.Create(new { title = "Alder main" }));
+
+        await Send(chat, Question(Guid.NewGuid(), "Who owns this?"));
+
+        await Assert.That(await TitleOf(chat)).IsEqualTo("Alder main");
+    }
+
+    [Test]
+    public async Task A_new_name_given_while_a_later_question_is_being_refused_is_kept()
+    {
+        var chat = await NewChat();
+        await Ask(chat);
+        Agent.RefusesTheQuestion = true;
+        Agent.BeforeTaking = () => Browser.Send(HttpMethod.Patch, $"/chats/{chat.Id}", content: JsonContent.Create(new { title = "Alder main" }));
+
+        await Send(chat, Question(Guid.NewGuid(), "And its diameter?"));
+
+        await Assert.That(await TitleOf(chat)).IsEqualTo("Alder main");
+    }
+
+    [Test]
     public async Task A_question_whose_start_was_not_confirmed_keeps_its_chat_listed()
     {
         var chat = await NewChat();

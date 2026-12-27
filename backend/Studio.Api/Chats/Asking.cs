@@ -14,9 +14,10 @@ public sealed class Asking(ChatsDb db, ChatLibrary chats, AgentClient agent, Tim
         if (QuestionIn(command) is not { } question) return Result.Err(ChatRefusal.NotAQuestion);
 
         var askedAt = time.GetUtcNow();
-        await Mark(before.Id, Messages.TitleFrom(question), askedAt);
+        var title = Messages.TitleFrom(question);
+        await Mark(before.Id, title, askedAt);
         var started = await agent.Start(thread, command.GetRawText(), life.ApplicationStopping);
-        if (WasNotTaken(started)) await Unmark(before, askedAt);
+        if (WasNotTaken(started)) await Unmark(before, title, askedAt);
 
         if (await IsGone(before.Id))
         {
@@ -34,9 +35,9 @@ public sealed class Asking(ChatsDb db, ChatLibrary chats, AgentClient agent, Tim
             .SetProperty(chat => chat.Title, chat => chat.Title ?? title)
             .SetProperty(chat => chat.LastAskedAt, askedAt));
 
-    Task Unmark(Chat before, DateTimeOffset askedAt) =>
+    Task Unmark(Chat before, string? title, DateTimeOffset askedAt) =>
         db.Chats.Where(chat => chat.Id == before.Id && chat.LastAskedAt == askedAt).ExecuteUpdateAsync(set => set
-            .SetProperty(chat => chat.Title, before.Title)
+            .SetProperty(chat => chat.Title, chat => before.Title == null && chat.Title == title ? null : chat.Title)
             .SetProperty(chat => chat.LastAskedAt, before.LastAskedAt));
 
     async Task<bool> IsGone(long id) =>
