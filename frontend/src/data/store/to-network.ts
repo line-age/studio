@@ -10,6 +10,7 @@ import {
 import { buildDateOf, factRow, FROM_PIPELINE_KEYS, numberOf } from "../facts"
 import { shortId } from "../short-id"
 import { shownBy, statusWords, yearOf } from "../evidence"
+import { tracedWords } from "../traced-words"
 import {
   citationRoles,
   parseNetwork,
@@ -226,8 +227,8 @@ interface Stated {
   text: string | null
   num: number | null
   unit: string | null
-  /** A route claim with a line. Its value is the line, not words. */
-  traced: boolean
+  /** A route claim's line in words; its value is the line itself. */
+  line: string | null
   valid: string | null
   createdAt: string | null
   /** The earliest date of a map sheet cited as showing the line. */
@@ -240,13 +241,26 @@ interface Stated {
 const earliest = (dates: readonly string[]): string | null =>
   dates.length === 0 ? null : dates.reduce((a, b) => (b < a ? b : a))
 
-const statedFromRow = (key: string, c: StoreAccepted): Stated => ({
+/** A route claim's line in words, or null when it holds none Studio can draw. */
+function lineWords(c: StoreClaim): string | null {
+  if (c.attribute_key !== "route" || !c.value_geom) return null
+  return lineShape.safeParse(c.value_geom).success
+    ? tracedWords(lineGeometry(c.value_geom, c.id ?? ""))
+    : null
+}
+
+/** `line`: the section's line in words, which the list gives apart from its claims. */
+const statedFromRow = (
+  key: string,
+  c: StoreAccepted,
+  line: string | null = null
+): Stated => ({
   id: c.claim_id,
   key,
   text: c.value_text ?? null,
   num: c.value_num ?? null,
   unit: c.value_unit ?? null,
-  traced: key === "route",
+  line: key === "route" ? line : null,
   valid: c.valid_edtf ?? null,
   createdAt: c.created_at ?? null,
   shownAsOf: c.shown_as_of ?? null,
@@ -260,7 +274,7 @@ const statedFromClaim = (c: StoreClaim, inherited = false): Stated => ({
   text: c.value_text ?? null,
   num: c.value_num ?? null,
   unit: c.value_unit ?? null,
-  traced: c.attribute_key === "route" && Boolean(c.value_geom),
+  line: lineWords(c),
   valid: c.valid_edtf ?? null,
   createdAt: c.created_at ?? null,
   shownAsOf: earliest(
@@ -274,7 +288,7 @@ const statedFromClaim = (c: StoreClaim, inherited = false): Stated => ({
 
 /** A claim's value as words; null when it has none Studio can show. */
 function valueOf(c: Stated): string | null {
-  if (c.key === "route") return c.traced ? "Traced line" : null
+  if (c.key === "route") return c.line
   if (c.num !== null) {
     return [String(c.num), c.unit].filter(Boolean).join(" ")
   }
@@ -298,15 +312,14 @@ const wordsFor = (key: string) => (key === "status" ? statusRowWords : valueOf)
 /**
  * The accepted claims behind one claim row that have words to show: the
  * section's own first, then those from its history, each as given (newest
- * first). The route is the section's own only: a line traced as gone has a
- * route of its own, which is not this section's.
+ * first). The route is the section's own newest only: that is the line drawn,
+ * and a line traced as gone has a route of its own, which is not this section's.
  */
 function claimsOf(key: string, stated: readonly Stated[]): Stated[] {
   const words = wordsFor(key)
-  return [
-    ...stated.filter((c) => !c.inherited),
-    ...(key === "route" ? [] : stated.filter((c) => c.inherited)),
-  ].filter((c) => words(c) !== null)
+  const own = stated.filter((c) => !c.inherited && words(c) !== null)
+  if (key === "route") return own.slice(0, 1)
+  return [...own, ...stated.filter((c) => c.inherited && words(c) !== null)]
 }
 
 /**
@@ -582,6 +595,7 @@ export function toSummary(
       )
     }
     const endYear = own.end_status === "confirmed" ? yearOf(own.time_end) : null
+    const geometry = lineGeometry(route, id, own.whole_route == null)
     return {
       id,
       code: shortId(id),
@@ -590,12 +604,13 @@ export function toSummary(
       ...(membershipOf.has(id) ? { membershipId: membershipOf.get(id) } : {}),
       proposedMemberships: proposedIn.get(id) ?? [],
       editionIds: editionsOf(editions, own.shown_years, endYear),
-      geometry: lineGeometry(route, id, own.whole_route == null),
+      geometry,
       values: rowValues(
         own,
         pipelineClaimsOf.get(pipelineOf(id) ?? "") ?? null,
         w,
-        networkKey({ network })
+        networkKey({ network }),
+        tracedWords(geometry)
       ),
       proposedEnds: proposedEnds.get(id) ?? [],
       ...(own.created_at ? { addedAt: localDay(own.created_at) } : {}),
@@ -690,7 +705,8 @@ function rowValues(
   row: StoreSectionRow,
   pipeline: Pipeline["claims"] | null,
   w: NetworkWords,
-  network: string
+  network: string,
+  line: string
 ): ClaimValue[] {
   const holdsName =
     (row.accepted.name ?? []).length > 0 || (row.candidates.name ?? 0) > 0
@@ -722,7 +738,9 @@ function rowValues(
         }
       }
       if (key === null) return { attribute, value: null, proposals: 0 }
-      const stated = (row.accepted[key] ?? []).map((c) => statedFromRow(key, c))
+      const stated = (row.accepted[key] ?? []).map((c) =>
+        statedFromRow(key, c, line)
+      )
       const words = rowWords(key, stated, pipelineSaid(pipeline, attribute), w)
       return {
         attribute,
@@ -1033,16 +1051,16 @@ function entryOf(
   const accept = reviews.find((r) => r.verdict === "accept")
   const person = claim.asserted_by_kind === "person"
   const name = claim.asserted_by_name || undefined
-  const replaced = inScope.flatMap((other) =>
+  const corrected = inScope.filter((other) =>
     (other.reviews ?? []).some(
       (r) =>
         r.verdict === "correct" &&
         claim.id != null &&
         r.replaced_by_claim_id === claim.id
     )
-      ? (valueOf(statedFromClaim(other)) ?? [])
-      : []
   )
+  const replaced = corrected.flatMap((c) => valueOf(statedFromClaim(c)) ?? [])
+  const line = corrected.find((c) => lineWords(c) !== null)?.value_geom
   return {
     ...(claim.id ? { id: claim.id } : {}),
     value,
@@ -1058,6 +1076,7 @@ function entryOf(
     ...(accept?.reviewer_name ? { acceptedBy: accept.reviewer_name } : {}),
     ...(accept?.created_at ? { acceptedAt: accept.created_at } : {}),
     replaced,
+    ...(line ? { replacedLine: lineGeometry(line, claim.id ?? "") } : {}),
     ...(claim.inherited_from ? { inheritedFrom: claim.inherited_from } : {}),
     citations: claim.citations.map((x) => toCitation(x, claim.inherited_from)),
   }
