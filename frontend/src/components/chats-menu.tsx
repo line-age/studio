@@ -90,16 +90,19 @@ export function ChatsMenu({
         aria-label="Your chats"
         className="max-h-96 w-80 gap-0 overflow-y-auto p-1"
       >
-        {failed ? (
+        {failed && (
           <p role="alert" className="p-2 type-label text-muted-foreground">
             Your chats could not be read. Try again.
           </p>
-        ) : chats === null ? (
-          <div role="status" className="flex flex-col gap-2 p-2">
-            <span className="sr-only">Reading your chats</span>
-            <Skeleton className="h-3 w-48" />
-            <Skeleton className="h-3 w-56" />
-          </div>
+        )}
+        {chats === null ? (
+          !failed && (
+            <div role="status" className="flex flex-col gap-2 p-2">
+              <span className="sr-only">Reading your chats</span>
+              <Skeleton className="h-3 w-48" />
+              <Skeleton className="h-3 w-56" />
+            </div>
+          )
         ) : chats.length === 0 ? (
           <p className="p-2 type-label text-muted-foreground">
             No chats yet. One is listed here once you have asked something in
@@ -207,7 +210,10 @@ function RenameChat({
   const [words, setWords] = useState(name.slice(0, LONGEST_NAME))
   const [state, setState] = useState<"typing" | "saving" | "failed">("typing")
   const box = useRef<HTMLInputElement>(null)
-  useEffect(() => box.current?.select(), [])
+  useEffect(() => {
+    box.current?.focus()
+    box.current?.select()
+  }, [])
   return (
     <form
       className="flex flex-col gap-1 p-1"

@@ -461,7 +461,13 @@ function StoppedLine({ question }: { question: Question }) {
   )
 }
 
-export type Agent = ReturnType<typeof useAgent>
+export type Agent = ReturnType<typeof useAgent> & {
+  /**
+   * Nothing is sent now: it is answering, what the chat holds is still being
+   * read (it may be answering), or the chat is being deleted.
+   */
+  busy: boolean
+}
 
 /** One of the person's chats, as its conversation shows it in the head. */
 interface SavedChat {
@@ -469,6 +475,8 @@ interface SavedChat {
   /** The menu of chats, under the name the chat goes by. */
   menu: (firstQuestion: string | undefined) => React.ReactNode
   onNewChat: () => void
+  /** It is being deleted. */
+  ending: boolean
 }
 
 /**
@@ -485,11 +493,15 @@ function Conversation({
   /** The saved chat it is; without, the one chat of someone not signed in. */
   saved?: SavedChat
   onCleared?: () => void
-  onLeave?: () => void
+  onLeave?: (first: boolean) => void
   onCollapse?: () => void
   composer: (agent: Agent) => React.ReactNode
 }) {
-  const agent = useAgent(saved?.id)
+  const live = useAgent(saved?.id)
+  const agent: Agent = {
+    ...live,
+    busy: live.working || live.reading || (saved?.ending ?? false),
+  }
   useReportAgentActivity(
     agent.searching ? "searching" : agent.working ? "thinking" : "idle"
   )
@@ -533,7 +545,7 @@ function Conversation({
       reload()
     }
   }, [last, reload])
-  const propose = agent.working
+  const propose = agent.busy
     ? null
     : (handle: string, target?: string) =>
         void agent.ask({
@@ -571,7 +583,7 @@ function Conversation({
     search: (id) =>
       searchesIn(agent.turns, agent.working, agent.liveSteps).get(id),
     report: async (id, state, detail) => report(id, state, detail),
-    start: agent.working
+    start: agent.busy
       ? null
       : (id: string) =>
           new Promise<boolean>((resolve) => {
@@ -594,9 +606,7 @@ function Conversation({
             })
           }),
     stop: () => void agent.stop(),
-    ask: agent.working
-      ? null
-      : (question: Question) => void agent.ask(question),
+    ask: agent.busy ? null : (question: Question) => void agent.ask(question),
     draft: (words: string) => askAgent([], { words }),
     fresh: (viewId: string) =>
       arrived !== null &&
@@ -721,7 +731,7 @@ function Conversation({
             action="Clear chat"
             onAction={() => {
               setConfirmClear(false)
-              onLeave?.()
+              onLeave?.(false)
               void agent.clear().then(onCleared)
             }}
             refuse="Cancel"
@@ -747,9 +757,10 @@ interface ConversationProps {
   composer: (agent: Agent | null) => React.ReactNode
   /**
    * Another chat, or an empty one, is about to take this one's place: what is
-   * in the message box, or waits to be sent, is put aside for it.
+   * in the message box, or waits to be sent, is put aside for it. `first`: no
+   * chat was open yet.
    */
-  onLeave?: () => void
+  onLeave?: (first: boolean) => void
   /** Closes the Agent panel, from its header. */
   onCollapse?: () => void
 }
@@ -759,13 +770,21 @@ function NoConversation({
   down,
   composer,
   onCollapse,
+  ...head
 }: Omit<ConversationProps, "onLeave"> & {
   /** Why there is none; without it, it is being opened. */
   down?: string
+  /** The person's other chats, when they could be read. */
+  menu?: React.ReactNode
+  onNewChat?: () => void
 }) {
   return (
     <>
-      <AgentHeader title={down ? "New chat" : null} onCollapse={onCollapse} />
+      <AgentHeader
+        title={down ? "New chat" : null}
+        onCollapse={onCollapse}
+        {...head}
+      />
       <div className="flex min-h-0 flex-1 flex-col px-3 pt-2 pb-3">
         {down ? (
           <DoneLine sentence={down} />
@@ -807,58 +826,68 @@ function OneChat({ onLeave, ...props }: ConversationProps) {
 function SavedChats({ onLeave, ...props }: ConversationProps) {
   const chats = useChats(onLeave)
   const [unread, setUnread] = useState(false)
-  if (chats.current === null)
-    return (
-      <NoConversation
-        {...props}
-        down={
-          chats.down
-            ? "Your chats could not be opened. Reload Studio to try again."
-            : undefined
-        }
-      />
-    )
   const { current } = chats
   const start = async () => {
     if (!(await chats.start()))
       toastFailed("Couldn't start a new chat", "The Agent did not answer.")
+  }
+  const menu = (title: string) => (
+    <ChatsMenu
+      title={title}
+      chats={chats.chats}
+      current={current}
+      failed={unread}
+      onLook={() => void chats.refresh().then((read) => setUnread(!read))}
+      onOpen={(id) =>
+        void chats.open(id).then((opened) => {
+          if (!opened)
+            toastFailed(
+              "Couldn't open the chat",
+              "It may be gone, or the Agent did not answer."
+            )
+        })
+      }
+      onRename={chats.rename}
+      onDelete={chats.remove}
+      waitingIn={(id) =>
+        readChat(id).then(
+          (turns) => waitingIn(turns).length,
+          () => null
+        )
+      }
+    />
+  )
+  if (current === null) {
+    if (!chats.down) return <NoConversation {...props} />
+    if (chats.chats === null)
+      return (
+        <NoConversation
+          {...props}
+          down="Your chats could not be opened. Reload Studio to try again."
+        />
+      )
+    return (
+      <NoConversation
+        {...props}
+        menu={menu("Your chats")}
+        onNewChat={() => void start()}
+        down="The chat could not be opened. Open another from Your chats, or start a new one."
+      />
+    )
   }
   return (
     <Conversation
       key={current}
       saved={{
         id: current,
+        ending: chats.deleting === current,
         onNewChat: () => void start(),
-        menu: (firstQuestion) => (
-          <ChatsMenu
-            title={
-              chats.chats?.find((chat) => chat.id === current)?.title ??
+        menu: (firstQuestion) =>
+          menu(
+            chats.chats?.find((chat) => chat.id === current)?.title ??
               firstQuestion ??
               "New chat"
-            }
-            chats={chats.chats}
-            current={current}
-            failed={unread}
-            onLook={() => void chats.refresh().then((read) => setUnread(!read))}
-            onOpen={(id) =>
-              void chats.open(id).then((opened) => {
-                if (!opened)
-                  toastFailed(
-                    "Couldn't open the chat",
-                    "It may be gone, or the Agent did not answer."
-                  )
-              })
-            }
-            onRename={chats.rename}
-            onDelete={chats.remove}
-            waitingIn={(id) =>
-              readChat(id).then(
-                (turns) => waitingIn(turns).length,
-                () => null
-              )
-            }
-          />
-        ),
+          ),
       }}
       {...props}
     />

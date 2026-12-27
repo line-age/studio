@@ -11,6 +11,30 @@ import { useAgent } from "./use-agent"
 
 afterEach(() => vi.unstubAllGlobals())
 
+it("gives a question back when its chat was left before it could be sent", async () => {
+  const fetched = vi.fn((url: string | URL) =>
+    Promise.resolve(
+      Response.json(
+        String(url).endsWith("/history")
+          ? []
+          : { values: {}, next: [], tasks: [], metadata: null }
+      )
+    )
+  )
+  vi.stubGlobal("fetch", fetched)
+  const { result, unmount } = renderHook(() =>
+    useAgent("00000000-0000-4000-8000-000000000002")
+  )
+  const { ask } = result.current
+  unmount()
+  const onFailed = vi.fn()
+  await ask({ words: "Who owned it?", about: [], network: "gas" }, onFailed)
+  expect(onFailed).toHaveBeenCalledOnce()
+  expect(fetched.mock.calls.map(([url]) => String(url))).not.toContainEqual(
+    expect.stringContaining("/commands")
+  )
+})
+
 it("says every request to the Agent comes from Studio", async () => {
   const sent: { path: string; fromStudio: string | null }[] = []
   vi.stubGlobal(

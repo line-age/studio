@@ -35,6 +35,11 @@ const world = vi.hoisted(() => ({
   refuses: [] as string[],
   requests: [] as string[],
   working: false,
+  /** What a chat holds is still being read. */
+  reading: false,
+  /** Requests that answer only when let go. */
+  holds: new Map<string, Promise<void>>(),
+  stop: vi.fn(() => Promise.resolve()),
   ask: vi.fn<(question: Question) => Promise<void>>(() => Promise.resolve()),
 }))
 
@@ -83,9 +88,10 @@ vi.mock("@/data/agent/use-agent", async (original) => ({
     liveSteps: [],
     carried: 0,
     ask: world.ask,
-    stop: () => Promise.resolve(),
+    stop: world.stop,
     clear: () => Promise.resolve(),
     working: world.working,
+    reading: world.reading,
     error: null,
   }),
 }))
@@ -138,7 +144,20 @@ function backend(url: string, init: RequestInit = {}): Response {
   return new Response(null, { status: 204 })
 }
 
-async function open() {
+/** Holds a request's answer back until the returned function is called. */
+function hold(request: string) {
+  let letGo = () => undefined as void
+  world.holds.set(request, new Promise((resolve) => (letGo = resolve)))
+  return async () => {
+    world.holds.delete(request)
+    await act(async () => {
+      letGo()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+  }
+}
+
+async function show() {
   await act(async () => {
     render(
       <SessionContext
@@ -151,10 +170,15 @@ async function open() {
   })
   await openAgent()
   const agent = await screen.findByRole("complementary", { name: "Agent" })
-  await waitFor(() =>
-    expect(within(agent).queryByText("Opening the conversation")).toBeNull()
-  )
   return { user: userEvent.setup(), agent: within(agent) }
+}
+
+async function open() {
+  const studio = await show()
+  await waitFor(() =>
+    expect(studio.agent.queryByText("Opening the conversation")).toBeNull()
+  )
+  return studio
 }
 
 type Opened = Awaited<ReturnType<typeof open>>
@@ -178,12 +202,17 @@ beforeEach(() => {
   world.refuses = []
   world.requests = []
   world.working = false
+  world.reading = false
+  world.holds.clear()
   world.ask.mockClear()
+  world.stop.mockClear()
   vi.stubGlobal(
     "fetch",
-    vi.fn((url: string, init?: RequestInit) =>
-      Promise.resolve(backend(url, init))
-    )
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const answer = backend(url, init)
+      await world.holds.get(`${init?.method ?? "GET"} ${url}`)
+      return answer
+    })
   )
 })
 
@@ -323,6 +352,124 @@ describe("a person's chats", () => {
     world.refuses = ["GET /chats"]
     const { agent } = await open()
     expect(agent.getByText(/Your chats could not be opened/)).toBeVisible()
+  })
+
+  it("still offers the other chats when the last one cannot be opened", async () => {
+    world.refuses = ["POST /chats/sizes/open"]
+    const studio = await open()
+    expect(studio.agent.getByText(/The chat could not be opened/)).toBeVisible()
+    expect(studio.agent.getByRole("button", { name: "New chat" })).toBeVisible()
+    const menu = await openMenu(studio, "Your chats")
+    await studio.user.click(menu.getByRole("button", { name: /^Who owned/ }))
+    expect(
+      await studio.agent.findByRole("heading", {
+        name: "Who owned Alder to Birch?",
+      })
+    ).toBeInTheDocument()
+  })
+
+  it("lets the Agent go on in the chat it leaves", async () => {
+    world.working = true
+    const { user, agent } = await open()
+    await user.click(agent.getByRole("button", { name: "New chat" }))
+    await agent.findByRole("heading", { name: "New chat" })
+    expect(world.stop).not.toHaveBeenCalled()
+  })
+})
+
+describe("chats, when answers are slow", () => {
+  it("takes the cursor from nobody when the first chat opens", async () => {
+    const letGo = hold("POST /chats/sizes/open")
+    const { user, agent } = await show()
+    const elsewhere = document.createElement("input")
+    document.body.append(elsewhere)
+    await user.click(elsewhere)
+    await letGo()
+    await agent.findByRole("heading", { name: "Sizes" })
+    expect(elsewhere).toHaveFocus()
+    elsewhere.remove()
+  })
+
+  it("keeps words typed before the first chat is open", async () => {
+    const letGo = hold("POST /chats/sizes/open")
+    const { user, agent } = await show()
+    await user.type(agent.getByRole("textbox"), "Who owned")
+    await letGo()
+    await agent.findByRole("heading", { name: "Sizes" })
+    expect(agent.getByRole("textbox")).toHaveValue("Who owned")
+  })
+
+  it("holds a question until what the chat holds is read", async () => {
+    world.reading = true
+    const { user, agent } = await open()
+    await user.type(agent.getByRole("textbox"), "And the owner?{Enter}")
+    expect(world.ask).not.toHaveBeenCalled()
+    world.reading = false
+    // The stand-in tells nobody it changed: the panel is drawn again here.
+    act(() =>
+      useStudio.setState((state) => ({ agentAsked: state.agentAsked + 1 }))
+    )
+    await waitFor(() => expect(world.ask).toHaveBeenCalledOnce())
+  })
+
+  it("opens the chat asked for last, however long an earlier one takes", async () => {
+    const letGo = hold("POST /chats/owners/open")
+    const studio = await open()
+    const menu = await openMenu(studio, "Sizes")
+    await studio.user.click(menu.getByRole("button", { name: /^Who owned/ }))
+    await studio.user.click(
+      studio.agent.getByRole("button", { name: "New chat" })
+    )
+    await studio.agent.findByRole("heading", { name: "New chat" })
+    await letGo()
+    expect(
+      studio.agent.getByRole("heading", { name: "New chat" })
+    ).toBeInTheDocument()
+  })
+
+  it("leaves the chat opened while another was being deleted", async () => {
+    const letGo = hold("DELETE /chats/sizes")
+    const studio = await open()
+    const menu = await openMenu(studio, "Sizes")
+    await studio.user.click(menu.getByRole("button", { name: "Delete Sizes" }))
+    await studio.user.click(menu.getByRole("button", { name: "Delete" }))
+    await studio.user.click(menu.getByRole("button", { name: /^Who owned/ }))
+    const heading = { name: "Who owned Alder to Birch?" }
+    await studio.agent.findByRole("heading", heading)
+    await letGo()
+    expect(studio.agent.getByRole("heading", heading)).toBeInTheDocument()
+    expect(world.requests).not.toContain("POST /chats")
+  })
+
+  it("never sends a waiting message into a chat being deleted", async () => {
+    world.working = true
+    const letGo = hold("DELETE /chats/sizes")
+    const studio = await open()
+    await studio.user.type(
+      studio.agent.getByRole("textbox"),
+      "And the owner?{Enter}"
+    )
+    const menu = await openMenu(studio, "Sizes")
+    await studio.user.click(menu.getByRole("button", { name: "Delete Sizes" }))
+    await studio.user.click(menu.getByRole("button", { name: "Delete" }))
+    world.working = false
+    await letGo()
+    await studio.agent.findByRole("heading", { name: "New chat" })
+    expect(studio.agent.getByRole("textbox")).toHaveValue("And the owner?")
+    expect(world.ask).not.toHaveBeenCalled()
+  })
+
+  it("does not list a deleted chat again when an older list arrives late", async () => {
+    const studio = await open()
+    const letGo = hold("GET /chats")
+    const menu = await openMenu(studio, "Sizes")
+    await studio.user.click(
+      menu.getByRole("button", { name: /^Delete Who owned/ })
+    )
+    await studio.user.click(menu.getByRole("button", { name: "Delete" }))
+    await waitFor(() => expect(menu.queryByText(/Who owned Alder/)).toBeNull())
+    await letGo()
+    expect(menu.queryByText(/Who owned Alder/)).toBeNull()
   })
 })
 

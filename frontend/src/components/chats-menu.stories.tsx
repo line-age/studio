@@ -84,8 +84,9 @@ export const Renaming: Story = {
     )
     const box = menu().getByRole("textbox", { name: "Name of the chat" })
     await expect(box).toHaveValue("Diameters in the north")
-    await userEvent.clear(box)
-    await userEvent.type(box, "North, by size{Enter}")
+    // The name is selected and the cursor is in it: typing replaces it.
+    await expect(box).toHaveFocus()
+    await userEvent.keyboard("North, by size{Enter}")
     await expect(args.onRename).toHaveBeenCalledWith("c-2", "North, by size")
     await waitFor(() => expect(menu().queryByRole("textbox")).toBeNull())
   },
@@ -173,5 +174,19 @@ export const Empty: Story = {
 /** While the chats are read. */
 export const Reading: Story = { args: { chats: null } }
 
-/** The chats could not be read. */
-export const NotRead: Story = { name: "Not read", args: { failed: true } }
+/** The chats could not be read, not even once. */
+export const NotRead: Story = {
+  name: "Not read",
+  args: { failed: true, chats: null },
+}
+
+/** They could not be read again: the ones read before stay. */
+export const NotReadAgain: Story = {
+  name: "Not read again",
+  args: { failed: true },
+  play: async (context) => {
+    await meta.play(context)
+    await expect(menu().getByRole("alert")).toBeVisible()
+    await expect(menu().getByRole("button", { current: true })).toBeVisible()
+  },
+}

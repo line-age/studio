@@ -408,7 +408,7 @@ export function AgentPanel() {
       )}
       {agent && waiting && (
         <SendWhenFree
-          working={agent.working}
+          working={agent.busy}
           onFree={() => {
             setWaiting(null)
             sendNow(agent, waiting)
@@ -447,7 +447,7 @@ export function AgentPanel() {
           }
           const next: Waiting = { message, tags, written: writtenNow(s), view }
           if (agent) {
-            if (agent.working) {
+            if (agent.busy) {
               // One message waits at a time; a second stays in the box.
               if (waiting) {
                 setHeld("working")
@@ -515,9 +515,11 @@ export function AgentPanel() {
             composer={(agent) => composer(agent)}
             // What is typed, and a message waiting to be sent, go to the next
             // chat's box: never sent into it, never lost.
-            onLeave={() => {
+            onLeave={(first) => {
               const s = useStudio.getState()
               const typed = typedRef.current
+              // The first chat to open takes the cursor from nobody.
+              if (first && !waiting && !typed.message) return
               const before =
                 waiting && typed.message.trim()
                   ? `${waiting.message}

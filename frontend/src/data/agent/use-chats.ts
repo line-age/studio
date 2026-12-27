@@ -22,12 +22,15 @@ async function worked(doing: Promise<unknown>): Promise<boolean> {
 /**
  * The person's chats and the one that is open: at first the one last open, or
  * a new one. `onLeave` runs just before another chat takes the open one's
- * place. Every change says whether it worked; when not, nothing changed.
+ * place, told whether it is the first to open. Every change says whether it worked; when not, nothing changed.
  */
-export function useChats(onLeave?: () => void) {
+export function useChats(onLeave?: (first: boolean) => void) {
   const [chats, setChats] = useState<readonly Chat[] | null>(null)
   const [current, setCurrent] = useState<string | null>(null)
   const [down, setDown] = useState(false)
+  const [deleting, setDeleting] = useState<string | null>(null)
+  // The open chat as it is now, for what comes back after a wait.
+  const showing = useRef<string | null>(null)
   const leave = useRef(onLeave)
   useEffect(() => {
     leave.current = onLeave
@@ -35,23 +38,28 @@ export function useChats(onLeave?: () => void) {
   // The last chat asked for wins, however long an earlier one takes to open.
   const wanted = useRef(0)
 
+  // So does the last list asked for; a change made since is newer than either.
+  const listed = useRef(0)
+
   const refresh = useCallback(async () => {
-    setChats((await listChats()).chats)
+    const mine = ++listed.current
+    const list = await listChats()
+    if (mine === listed.current) setChats(list.chats)
+    return list
   }, [])
 
   const show = useCallback(async (ready: () => Promise<string>) => {
     const mine = ++wanted.current
     const id = await ready()
     if (mine !== wanted.current) return
-    leave.current?.()
+    leave.current?.(showing.current === null)
+    showing.current = id
     setCurrent(id)
   }, [])
 
   useEffect(() => {
     const first = async () => {
-      const list = await listChats()
-      setChats(list.chats)
-      const last = list.lastOpen
+      const { lastOpen: last } = await refresh()
       if (last === null) return makeChat()
       await openChat(last)
       return last
@@ -61,7 +69,7 @@ export function useChats(onLeave?: () => void) {
     return () => {
       opening.current++
     }
-  }, [show])
+  }, [show, refresh])
 
   return {
     chats,
@@ -69,6 +77,8 @@ export function useChats(onLeave?: () => void) {
     current,
     /** The chats could not be read, so none is open. */
     down: down && current === null,
+    /** The chat being deleted: nothing more is sent into it. */
+    deleting,
     refresh: () => worked(refresh()),
     open: (id: string) =>
       worked(
@@ -84,14 +94,21 @@ export function useChats(onLeave?: () => void) {
       return ok
     },
     remove: async (id: string) => {
+      setDeleting(id)
       const ok = await worked(deleteChat(id))
-      if (!ok) return false
+      if (!ok) {
+        setDeleting(null)
+        return false
+      }
+      listed.current++
       setChats((list) => list?.filter((chat) => chat.id !== id) ?? null)
       // The open chat is gone: an empty one takes its place, or nothing can.
-      if (id === current && !(await worked(show(makeChat)))) {
+      if (id === showing.current && !(await worked(show(makeChat)))) {
+        showing.current = null
         setCurrent(null)
         setDown(true)
       }
+      setDeleting(null)
       return true
     },
   }

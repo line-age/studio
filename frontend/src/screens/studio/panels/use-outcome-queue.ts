@@ -37,7 +37,8 @@ const WORDS: Record<OutcomeState, string> = {
 /** Hands back `report`: what came of a card, sent as soon as it can be. */
 export function useOutcomeQueue(
   agent: {
-    working: boolean
+    /** Nothing can be sent now. */
+    busy: boolean
     ask: (question: Question, onFailed?: () => void) => unknown
   },
   network: string,
@@ -45,10 +46,10 @@ export function useOutcomeQueue(
 ): (id: string, state: OutcomeState, detail?: string) => void {
   // A change to the queue is a reason to look at it again.
   const [added, setAdded] = useState(0)
-  const { working, ask } = agent
+  const { busy, ask } = agent
 
   useEffect(() => {
-    if (working) return
+    if (busy) return
     const [next, ...rest] = HELD.get(chat) ?? []
     if (!next) return
     HELD.set(chat, rest)
@@ -69,7 +70,7 @@ export function useOutcomeQueue(
         HELD.set(chat, [next, ...(HELD.get(chat) ?? [])])
       }
     )
-  }, [working, ask, added, chat])
+  }, [busy, ask, added, chat])
 
   return (id, state, detail) => {
     HELD.set(chat, [

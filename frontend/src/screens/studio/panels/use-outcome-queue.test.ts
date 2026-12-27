@@ -15,7 +15,7 @@ type Ask = (question: Question, onFailed?: () => void) => unknown
 
 function setup(working: boolean, ask: Ask) {
   return renderHook(
-    ({ working, ask }) => useOutcomeQueue({ working, ask }, "gas"),
+    ({ working, ask }) => useOutcomeQueue({ busy: working, ask }, "gas"),
     { initialProps: { working, ask } }
   )
 }
@@ -27,7 +27,7 @@ describe("useOutcomeQueue", () => {
   it("keeps what one chat holds from another, and sends it when that chat is opened again", () => {
     const ask = vi.fn()
     const inChat = (chat: string, working: boolean) =>
-      renderHook(() => useOutcomeQueue({ working, ask }, "gas", chat))
+      renderHook(() => useOutcomeQueue({ busy: working, ask }, "gas", chat))
     const first = inChat("chat-1", true)
     act(() => first.result.current("offer-1", "done"))
     first.unmount()
