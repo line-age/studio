@@ -242,8 +242,14 @@ def page_of(url: str) -> tuple[str, int] | None:
 
 
 def place_of(url: str) -> tuple[str, int] | str:
-    """What to compare two addresses by: the page they name, or else the address."""
-    return page_of(url) or url
+    """What to compare two addresses by: the page they name, the Internet Archive item
+    however its address is written, or else the address."""
+    if page := page_of(url):
+        return page
+    parts = urlsplit(url)
+    archive = parts.hostname in ("archive.org", "www.archive.org")
+    item = _IA_ITEM.match(parts.path) if archive else None
+    return f"https://archive.org/details/{item.group(1)}" if item else url
 
 
 def link_to_quote(doc: Doc, page_text: str) -> str:

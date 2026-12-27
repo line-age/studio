@@ -7,11 +7,12 @@ code owns: fetching a page's text, and checking a quote against it.
 from typing import Any
 
 from langchain.tools import ToolRuntime, tool
-from langchain_core.messages import ToolMessage
+from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
 from src.cite import confidence, prompts, verifier, where
+from src.cite.agent_limits import PAGE_READS
 from src.cite.judge import review
 from src.cite.progress import progress
 from src.cite.schemas import (
@@ -44,6 +45,9 @@ WHOLE_DOC_WORDS = 1500
 PASSAGE_WORDS = 1800
 PASSAGES = 8
 NOT_LISTED = "only the page leads can be read in this run"
+ALLOWANCE_USED = (
+    f"{PAGE_READS} pages are open, all this run may open. Quote one of those, or finish"
+)
 
 
 def _reply(runtime: Runtime, text: str, **update: Any) -> Command[Any]:
@@ -68,6 +72,8 @@ def read_page(url: str, runtime: Runtime, find: list[str] | None = None) -> Comm
     source = runtime.context.source
     if _off_limits(url, runtime):
         return _reply(runtime, f"Not read: {NOT_LISTED}")
+    if _allowance_used(url, runtime):
+        return _reply(runtime, f"Not read: {ALLOWANCE_USED}")
     try:
         doc = source.get(url)
     except NotReadable as e:
@@ -82,6 +88,20 @@ def read_page(url: str, runtime: Runtime, find: list[str] | None = None) -> Comm
         return _reply(runtime, f"Cannot be read: {e}", not_read=[missed])
     progress(f"reading {doc.label}")
     return _reply(runtime, passages(doc, find or []), pages_read=[_page_read(doc)])
+
+
+def _allowance_used(url: str, runtime: Runtime) -> bool:
+    """Whether opening this page would pass the pages a search may open. Both tools open
+    pages, and calls of one step do not see each other's: those asked before this one
+    count as opened."""
+    opened = {place_of(p.url) for p in runtime.state.get("pages_read", [])}
+    last = next((m for m in reversed(runtime.state["messages"]) if isinstance(m, AIMessage)), None)
+    for call in last.tool_calls if last else []:
+        if call["id"] == runtime.tool_call_id:
+            break
+        if asked := call["args"].get("url"):
+            opened.add(place_of(str(asked)))
+    return place_of(url) not in opened and len(opened) >= PAGE_READS
 
 
 def _page_read(doc: Doc) -> PageRead:
@@ -146,6 +166,9 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
     if repeats and (repeats[0].claim is None or len(repeats) == len(claims)):
         reasons = "; ".join(sorted({a.reason for a in repeats}))
         return _reply(runtime, f"Already rejected: {reasons}. Find another passage.")
+
+    if _allowance_used(url, runtime):
+        return _reply(runtime, f"Not checked: {ALLOWANCE_USED}")
 
     terms = state["terms"]
     # A page a quote is checked on was opened, whether or not read_page asked for it first.

@@ -93,8 +93,8 @@ own; the graph only wires them:
   `failed`, never an empty "not found".
 
 Search is the model's own web search, limited to the domains in `config/sources.toml`,
-at most 6 searches, 6 pages and 10 model calls a run (`agent_limits.py`). There is no
-ranking between sources.
+at most 6 searches, 6 pages and 10 model calls a run (`agent_limits.py`). A page opened
+only to check a quote is one of the 6. There is no ranking between sources.
 
 The run reports progress (`corpus`, `searching the web`, `reading`, `could not read`,
 `accepted`, `rejected`) on the run's custom stream, for a person watching the run.
