@@ -8,7 +8,7 @@ import { BY_COLOUR_VALUE, TOKEN_OF, type LineColour } from "../chat-colours"
  * the off colour, a proposal in the proposed purple and the selection in
  * the accent blue, so those are the tokens read here.
  */
-interface MapColors {
+export interface MapColors {
   /** A section, in a pipeline or in none: MapLine "In a pipeline". */
   line: string
   /** The rest of the network while one set is chosen: MapLine "Faint". */
