@@ -18,7 +18,8 @@ const TABLE_MIN_HEIGHT = 160
  * not in the link. With `fill`, a short window, the drawer takes the whole
  * centre and has no edge to drag.
  *
- * It slides up from the foot and back down; the map takes its new size at once.
+ * It slides up from the foot and back down; the map takes its new size at once,
+ * both ways.
  * With `fill` it is simply there. Its content goes once it is down.
  */
 export function TableDrawer({
@@ -80,7 +81,10 @@ export function TableDrawer({
         // Clipped below, where it slides, but not at the drag edge, which
         // stands half above the border. What it uncovers is the map's ground.
         !fill &&
-          "shrink-0 overflow-clip bg-map-basemap [overflow-clip-margin:4px]"
+          "shrink-0 overflow-clip bg-map-basemap [overflow-clip-margin:4px]",
+        // On its way out it lies over the map, which has its full size already.
+        !fill &&
+          "has-[>[data-ending-style]]:absolute has-[>[data-ending-style]]:inset-x-0 has-[>[data-ending-style]]:bottom-0 has-[>[data-ending-style]]:z-20 has-[>[data-ending-style]]:bg-transparent"
       )}
     >
       <CollapsibleContent

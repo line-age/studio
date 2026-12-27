@@ -22,6 +22,7 @@ import {
   type ValueOption,
 } from "./filter-facts"
 import { FilterField } from "./filter-field"
+import { LINE_ARRIVES } from "./line-arrives"
 import { ValueMenu } from "./value-menu"
 
 const badgeOf = (fact: FilterFact) =>
@@ -42,6 +43,7 @@ const numberOf = (text: string): number | null => {
  */
 export function FilterLine({
   lead,
+  arrives = false,
   row,
   fact,
   facts,
@@ -52,6 +54,8 @@ export function FilterLine({
 }: {
   /** "Where" first, then "And", or "Or" inside a group. */
   lead: string
+  /** Added while the filter is open: it comes in, where the others stand. */
+  arrives?: boolean
   row: FilterRow
   /** The row's fact. */
   fact: FilterFact
@@ -172,7 +176,7 @@ export function FilterLine({
     <div
       role="group"
       aria-label={`${fact.label} filter`}
-      className="flex h-7 animate-in items-center gap-1.5 duration-150 ease-out fade-in-0 slide-in-from-top-1"
+      className={cn("flex h-7 items-center gap-1.5", arrives && LINE_ARRIVES)}
     >
       <span className="w-11 shrink-0 type-label text-muted-foreground">
         {lead}

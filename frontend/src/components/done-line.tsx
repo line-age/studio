@@ -80,7 +80,9 @@ export function DoneLine({
           </div>
         </Unfold>
       )}
-      {children && <div className="pt-1">{children}</div>}
+      {children && (
+        <div className="flex flex-col gap-1 pt-1 empty:hidden">{children}</div>
+      )}
     </div>
   )
 }

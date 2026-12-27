@@ -73,7 +73,7 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
     <TabsPrimitive.Panel
       data-slot="tabs-content"
       className={cn(
-        "flex-1 animate-in text-sm duration-150 ease-out fade-in-0 outline-none",
+        "flex-1 animate-in text-sm duration-150 ease-out fade-in-0 outline-none data-ending-style:animate-none",
         className
       )}
       {...props}
