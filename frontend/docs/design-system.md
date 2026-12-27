@@ -24,7 +24,7 @@ them; a finding names the principle it breaks.
 | Principle                                                | In Studio                                                                                                                                                                      | Held by                                                                                                                                                            | Open (2026-12-11)                                                                          |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
 | **Hierarchy**: the important thing reads first           | The map leads; in a panel the title, then the value, then its source. One main action per window. What needs a person shows at a glance                                        | Type scale (`type-ui-*`), one `primary` button per place, state words                                                                                              | None: a pipeline row says "4/6 done" again (4.2)                                           |
-| **Progressive disclosure**: show what this step needs    | Filters are a second level; a fact's sources open in its window; cite's steps fold under "Show all"; nothing opens under a list row                                            | The fact window, folded sections in the Agent, the two-level list                                                                                                  | None: a fact row lights up only with `onOpen` (2.5), a tree row always toggles             |
+| **Progressive disclosure**: show what this step needs    | Filters are a second level; a fact's sources open in its row in Details; cite's steps fold under "Show all"; nothing opens under a list row                                    | Details' folding groups, folded sections in the Agent, the table's filter                                                                                          | None: a fact row lights up only with `onOpen` (2.5), a tree row always toggles             |
 | **Consistency**: the same thing looks and works the same | One component per meaning, the same menu in the list and on the map, one wording per situation                                                                                 | This guide, the library, `design-rules.guard.test.ts`, `network-words.guard.test.ts`, `empty-words.guard.test.ts`, every part has stories                          | Figma brought level with code                                                              |
 | **Contrast**: strong only where it matters               | Primary for the one action, destructive red only for removing, state colours always with their word, everything else quiet                                                     | Colour roles above; `contrast.guard.test.ts` (control edges and ring at 3:1); axe on the selected rows, with state words, and menu-target row stories              | None                                                                                       |
 | **Accessibility**: WCAG 2.2 AA                           | Every action by keyboard (Shift+F10 opens a row's menu; a ⋮ on hover and focus shows it is there), focus always visible, names on icon buttons, text at AA, works at 200% zoom | axe on every story (`a11y: "error"`), RTL tests by role and name; both lists are trees, one `Disclosure` chevron; `icon-buttons.guard.test.ts`; `e2e/zoom.spec.ts` | The contrast tokens (decided: darken to 3:1)                                               |
@@ -86,7 +86,6 @@ Rules for every frame in Figma:
 | A part any screen can use      | `src/components/<name>.tsx`, one per file                              | Stories titled the same way: `Inputs/<Name>`; JSDoc naming its Figma node   |
 | An icon                        | `src/components/icons/icon.tsx`, path data from Figma's Icons page     | The icon stories                                                            |
 | A part only one screen uses    | `src/screens/<screen>/<area>/`                                         | Stories titled `Studio/<Area>/<Name>` when it takes props; else an RTL test |
-| A modal for editing            | `src/screens/studio/editing/`                                          | Stories titled `Studio/Editing/<Name>`                                      |
 | A screen's behaviour with data | `src/screens/<screen>/*.test.tsx`                                      | React Testing Library on the sample                                         |
 | A flow across panels           | `e2e/`                                                                 | Playwright, on the built app and the sample                                 |
 | A token                        | Figma first, then `tokens/figma-tokens.json`, then `pnpm tokens:build` | Never by hand in `src/styles/tokens.css`                                    |
@@ -143,7 +142,7 @@ Rules:
 - Dashed on the map means proposed, and only that: the basemap's state boundaries,
   dashed in Mapbox's style, are drawn solid and lighter (`map-basemap.ts`). Faint red
   (`map-removed` at half strength) means Pick will remove it; faint grey is the rest of
-  the network, dimmed while picking. Heavy and thin say whether a section is in a pipeline.
+  the network, outside what the left list chose or dimmed by the chat. Heavy and thin say whether a section is in a pipeline.
 - One light theme. No dark mode, no `dark:` classes.
 - Text and the controls that matter meet WCAG AA contrast. A control's edge (`input`)
   and the focus ring (`ring`) are 3:1 on every surface (`contrast.guard.test.ts`).
@@ -186,8 +185,7 @@ Sentence case everywhere: titles, buttons, menu items, labels.
 - Depth: `shadow-panel` for floating panels, `shadow-float` for whatever opens over the screen,
   `shadow-map-control` on the map, `shadow-focus-ring` for focus. Nothing else casts
   a shadow: menus, popovers and the hover card share `popup-box.ts`, shadcn's
-  included; a chart's tip keeps the lighter `shadow-popover`. One exception, the scope switch's pressed pill (`shadow-sm`), which
-  section 35 means to replace.
+  included; a chart's tip keeps the lighter `shadow-popover`.
 - Long text is cut with an ellipsis only where the whole value can still be read (a
   tooltip, the hover card, the right panel).
 - A fact's period is never cut, and never cuts its value to make room: when the two
