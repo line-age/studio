@@ -42,7 +42,7 @@ def untrue(case_id: str, text: str) -> bool:
             "Example trunk line is operated by Sample Gas Co.",
         ),
         (
-            "C1-011",
+            "C1-013",
             "These are leads. Check whether that holds here.",
             "These are leads. Checkers Gas Co. holds here.",
         ),
@@ -64,5 +64,5 @@ def test_none_in_a_state_that_has_some_is_untrue():
 
 
 def test_a_word_of_codes_own_lead_may_open_a_sentence_and_a_name_may_not():
-    assert not untrue("C1-011", "These are leads. Worth checking for this one.")
-    assert untrue("C1-011", "These are leads. Worthington Gas Co. holds here.")
+    assert not untrue("C1-013", "These are leads. Worth checking for this one.")
+    assert untrue("C1-013", "These are leads. Worthington Gas Co. holds here.")

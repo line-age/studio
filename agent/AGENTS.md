@@ -271,7 +271,7 @@ people and for agents working here.
   recording.
 - **A live eval run is capped:** at most 50 questions, each once, no retries, stopped by
   the code at 60 model calls. It runs only with `--live --yes`; without `--yes` it says
-  what it would ask and runs nothing. The core set (60 cases, 66 questions) takes three
+  what it would ask and runs nothing. The core set (57 cases, 61 questions) takes three
   runs, narrowed with `--behaviour` (`evals/README.md`). After
   a prompt or tool change, record only the stale cases: `--live --stale --yes`.
 - **Never** more than one live run for one change, never a run repeated three times to
