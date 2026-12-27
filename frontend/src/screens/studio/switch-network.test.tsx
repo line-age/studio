@@ -65,6 +65,8 @@ async function open(address = "/") {
   return userEvent.setup()
 }
 
+const store = () => useStudio.getState()
+
 const select = () => screen.getByRole("button", { name: /^Network: / })
 
 async function pick(user: ReturnType<typeof userEvent.setup>, name: string) {
@@ -217,6 +219,27 @@ describe("the network in the top bar", () => {
     // Declined, the network can be switched again.
     await user.click(row.getByRole("button", { name: "Decline" }))
     expect(select()).toBeEnabled()
+  })
+
+  it("stays on its network while a geometry edit is open, and reads nothing", async () => {
+    const user = await open()
+    act(() => {
+      store().openGeometryEdit("s-1")
+      useCamera.setState({ zoom: 7, center: [1, 10] })
+    })
+    await user.click(select())
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Electricity" })
+    )
+    expect(select()).toHaveTextContent("Natural gas")
+    expect(loaded.keys).toEqual(["gas"])
+    expect(useCamera.getState()).toMatchObject({ zoom: 7, center: [1, 10] })
+    expect(store().geometryEditOf).toBe("s-1")
+    expect(store().geometryEditRefused).toBe(1)
+
+    act(() => store().closeGeometryEdit())
+    await pick(user, "Electricity")
+    expect(loaded.keys).toEqual(["gas", "electric"])
   })
 
   it("takes what was said about the network left with it: its toast and its Undo", async () => {

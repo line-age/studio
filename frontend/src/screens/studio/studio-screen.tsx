@@ -255,13 +255,14 @@ export function StudioScreen() {
       switchTo: (key, shown) => {
         const from = useStudio.getState().networkKey
         if (key === from) return
+        // An open geometry edit refuses the switch, before anything is touched.
+        // Nothing of the view comes along: not the selection, the filters or
+        // the search, not the link the screen opened on, not the map's place.
+        if (!useStudio.getState().resetForNetwork(key)) return
+        useCamera.setState({ zoom: null, center: null })
         if (dataSource() === "fixture" && shown) kept.current.set(from, shown)
         // A read of the network being left changes nothing when it answers.
         reading.current?.abort()
-        // Nothing of the view comes along: not the selection, the filters or
-        // the search, not the link the screen opened on, not the map's place.
-        useCamera.setState({ zoom: null, center: null })
-        useStudio.getState().resetForNetwork(key)
         // What was said about the network being left goes with it: a toast's
         // words are that network's, and its Undo has nothing left to undo.
         toast.dismiss()
@@ -680,8 +681,8 @@ function useTrail(): { trail: Crumb[]; home: () => void } {
           ? {
               label: line.label,
               onClick: () => {
-                setClicked({ kind: "pipeline", id: line.id })
-                requestFit(line.bounds)
+                if (setClicked({ kind: "pipeline", id: line.id }))
+                  requestFit(line.bounds)
               },
             }
           : {
@@ -708,7 +709,7 @@ function useTrail(): { trail: Crumb[]; home: () => void } {
     }
   }
   const home = () => {
-    select([])
+    if (!select([])) return
     choose(ALL_SECTIONS)
     requestFit(
       unionBounds(summaries.flatMap((s) => (s.bounds ? [s.bounds] : []))),

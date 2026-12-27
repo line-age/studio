@@ -155,7 +155,7 @@ export interface ViewSaid {
   line?: string
   note?: string
   kept?: boolean
-  /** A window was open when it arrived: it waits for a press. */
+  /** A geometry edit was open when it arrived: it waits for a press. */
   held?: boolean
   undone?: boolean
 }
@@ -255,8 +255,8 @@ export interface StudioState {
   chatView: ChatView | null
   /**
    * What this visit made of each view change, by its id: the line it said,
-   * or that it waits (`held`: a window was open) or was undone. One that is
-   * here is never made again without a press.
+   * or that it waits (`held`: a geometry edit was open) or was undone. One
+   * that is here is never made again without a press.
    */
   viewsSaid: ReadonlyMap<string, ViewSaid>
   /**
@@ -288,7 +288,24 @@ export interface StudioState {
   editing: Editing | null
   /** Which network is on screen, by store's key. */
   networkKey: string
+  /**
+   * The section whose geometry is being edited on the map; null while none
+   * is. While it is open nothing takes the person off that section: see
+   * `leavesTheEdit`.
+   */
+  geometryEditOf: string | null
+  /** Goes up each time that was refused; the map says "Save or cancel first". */
+  geometryEditRefused: number
 
+  /** Edit this section's geometry: it is selected, and Details reads it. */
+  openGeometryEdit: (sectionId: string) => void
+  closeGeometryEdit: () => void
+
+  /*
+   * An action that returns a boolean says whether it was done: false when an
+   * open geometry edit refused it. A caller that goes on to something else (a
+   * fit, a panel, a line in the chat) goes on only when it was.
+   */
   /** Choose a status; the one already chosen goes back to all. */
   setStatus: (status: SectionStatus | "all") => void
   setOnlyInView: (on: boolean) => void
@@ -305,43 +322,43 @@ export interface StudioState {
    * nothing attached for the Agent, no window open. What is the person's own
    * stays: the layers drawn, the tool, the list as a table.
    */
-  resetForNetwork: (networkKey: string) => void
+  resetForNetwork: (networkKey: string) => boolean
   /** Turn one filter off, by its key in `FILTERS`. */
   takeOff: (filterKey: string) => void
   setQuery: (query: string) => void
   setScope: (scope: Scope) => void
   /** Choose what the centre shows; the selection stays as it is. */
-  choose: (chosen: Chosen) => void
+  choose: (chosen: Chosen) => boolean
   setRows: (rows: readonly FilterRow[]) => void
   setGroup: (group: string | null) => void
   setSort: (sort: Sort | null) => void
-  setClicked: (clicked: Clicked | null) => void
+  setClicked: (clicked: Clicked | null) => boolean
   setRightTab: (tab: RightTab) => void
   /** Hide a pipeline's lines on the map, or show them again. */
   toggleHidden: (pipelineId: string) => void
   /** Bring the pipelines into the list, where the switch leaves them out. */
   showPipelines: () => void
   /** Select exactly these sections; none clears the selection. */
-  select: (sectionIds: readonly string[]) => void
+  select: (sectionIds: readonly string[]) => boolean
   /** Select a pipeline as a whole: these are its sections. */
-  selectPipeline: (pipelineId: string, sectionIds: readonly string[]) => void
+  selectPipeline: (pipelineId: string, sectionIds: readonly string[]) => boolean
   /** Add these sections to what is selected. */
-  addToSelection: (sectionIds: readonly string[]) => void
+  addToSelection: (sectionIds: readonly string[]) => boolean
   /** All of these selected: take them off. Otherwise add them. */
-  toggleSelected: (sectionIds: readonly string[]) => void
+  toggleSelected: (sectionIds: readonly string[]) => boolean
   /** Select exactly this one section and open it. */
-  selectSection: (sectionId: string) => void
+  selectSection: (sectionId: string) => boolean
   /**
    * Open a section to read it, ticked or not, without changing the selection.
    * The map marks it as the one being read.
    */
-  focusSection: (sectionId: string) => void
+  focusSection: (sectionId: string) => boolean
   /** Select a section and open its fact. `keep` leaves the selection as it is. */
   selectAttribute: (
     sectionId: string,
     attribute: string,
     keep?: boolean
-  ) => void
+  ) => boolean
   setTool: (tool: MapTool) => void
   setView: (view: Bounds) => void
   /** `follow` also moves the "in view" list to the new place. */
@@ -385,11 +402,11 @@ export interface StudioState {
     fit?: Bounds | null
     /** The person asked to go there: the list may follow the map. */
     follow?: boolean
-  }) => void
+  }) => boolean
   /** Keep what this visit made of a view change. */
   sayView: (id: string, said: ViewSaid) => void
   /** Put the view back as it was before the chat's last change. */
-  undoChatView: () => void
+  undoChatView: () => boolean
   /**
    * Attach, and ask the chat to take the cursor. With `words` a starter
    * question goes in the message box; the person can change it.
@@ -433,7 +450,7 @@ export interface StudioState {
   /** Open a change's modal, or close it (null). */
   edit: (editing: Editing | null) => void
   /** Open one fact of a section in place in Details, showing that section. */
-  openCitation: (sectionId: string, attribute: string) => void
+  openCitation: (sectionId: string, attribute: string) => boolean
   closeCitation: () => void
 }
 
@@ -682,7 +699,53 @@ function readLayers(): Record<LayerId, boolean> {
 
 let nonce = 0
 
-export const useStudio = create<StudioState>((set) => ({
+const sameIds = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
+  a.size === b.size && [...a].every((id) => b.has(id))
+
+const sameThing = (a: Clicked | Chosen | null, b: Clicked | Chosen | null) =>
+  a?.kind === b?.kind &&
+  (a && "id" in a ? a.id : undefined) === (b && "id" in b ? b.id : undefined)
+
+/**
+ * Whether a change takes the person off the section whose geometry is being
+ * edited: another selection, another section or set opened, another choice in
+ * the left list, another network. One that comes to the same (the edited
+ * section clicked again) does not. The filters and `scope` do not either:
+ * they change what is drawn and listed, never the selection, and the edit
+ * draws its own points.
+ */
+function leavesTheEdit(s: StudioState, change: Partial<StudioState>): boolean {
+  const next = { ...s, ...change }
+  return (
+    next.networkKey !== s.networkKey ||
+    !sameIds(next.selection, s.selection) ||
+    next.selectedSectionId !== s.selectedSectionId ||
+    !sameThing(next.clicked, s.clicked) ||
+    !sameThing(next.chosen, s.chosen)
+  )
+}
+
+type Change = Partial<StudioState> | ((s: StudioState) => Partial<StudioState>)
+
+/**
+ * The store's `set`, for every action: while a geometry edit is open, a
+ * change that would leave it is dropped whole and counted. Here and not in
+ * each action, so a new way to select is covered without knowing of it.
+ * Returns whether the change was made.
+ */
+const keepingTheEdit =
+  (write: (change: Change) => void) =>
+  (change: Change): boolean => {
+    let made = true
+    write((s) => {
+      const next = typeof change === "function" ? change(s) : change
+      made = s.geometryEditOf === null || !leavesTheEdit(s, next)
+      return made ? next : { geometryEditRefused: s.geometryEditRefused + 1 }
+    })
+    return made
+  }
+
+const studio = (set: (change: Change) => boolean): StudioState => ({
   status: "all",
   needsDecisionOnly: false,
   onlyInView: false,
@@ -1040,7 +1103,26 @@ export const useStudio = create<StudioState>((set) => ({
       rightTab: "details",
     }),
   closeCitation: () => set({ openFact: null }),
-}))
+  geometryEditOf: null,
+  geometryEditRefused: 0,
+  openGeometryEdit: (sectionId) =>
+    set((s) => ({
+      // Selected and opened already, both stay as they are.
+      ...(!(
+        sameIds(s.selection, new Set([sectionId])) &&
+        s.selectedSectionId === sectionId
+      ) && selected([sectionId])),
+      ...(!sameThing(s.clicked, { kind: "section", id: sectionId }) && {
+        clicked: { kind: "section", id: sectionId },
+      }),
+      geometryEditOf: sectionId,
+    })),
+  closeGeometryEdit: () => set({ geometryEditOf: null }),
+})
+
+export const useStudio = create<StudioState>((write) =>
+  studio(keepingTheEdit(write))
+)
 
 // However they change (the eye, Details, the Agent, an Undo), the hidden
 // pipelines are kept for the network they were hidden in.

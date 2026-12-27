@@ -399,7 +399,8 @@ function sumStats(sections: ListedSection[]): Stats {
   return sum
 }
 
-function lines(geometry: Geometry): Position[][] {
+/** The lines of a geometry: one, or one for each of its parts. */
+export function geometryLines(geometry: Geometry): Position[][] {
   return geometry.type === "LineString"
     ? [geometry.coordinates]
     : geometry.coordinates
@@ -410,7 +411,7 @@ export function geometryBounds(geometry: Geometry): Bounds {
   let south = Infinity
   let east = -Infinity
   let north = -Infinity
-  for (const line of lines(geometry)) {
+  for (const line of geometryLines(geometry)) {
     for (const [lon, lat] of line) {
       if (lon < west) west = lon
       if (lon > east) east = lon
@@ -849,7 +850,7 @@ export function lengthKm(section: Pick<Section, "geometry">): number {
   const known = lengths.get(section.geometry)
   if (known !== undefined) return known
   let km = 0
-  for (const part of lines(section.geometry)) km += pathKm(part)
+  for (const part of geometryLines(section.geometry)) km += pathKm(part)
   lengths.set(section.geometry, km)
   return km
 }

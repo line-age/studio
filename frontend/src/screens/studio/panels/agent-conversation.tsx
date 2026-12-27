@@ -100,10 +100,11 @@ function useOpenAgentRef(): (ref: AgentAnswerRef) => void {
   return (ref) => {
     const featureId = ref.type === "feature" ? ref.id : ref.feature_id
     if (!featureId) return
-    // What a reference names is clicked: Details shows it (redesign).
-    setRightTab("details")
     const pipeline = network.pipelines.find((p) => p.id === featureId)
     if (pipeline) {
+      // What a reference names is clicked: Details shows it (redesign).
+      if (!setClicked({ kind: "pipeline", id: pipeline.id })) return
+      setRightTab("details")
       const members = network.sections.filter(
         (s) => s.pipelineId === pipeline.id
       )
@@ -112,14 +113,14 @@ function useOpenAgentRef(): (ref: AgentAnswerRef) => void {
         pipeline.id,
         members.map((s) => s.id)
       )
-      setClicked({ kind: "pipeline", id: pipeline.id })
       bringIntoView(members)
       return
     }
     const section = network.sections.find((s) => s.id === featureId)
     if (!section) return
     const label = ref.attribute ? ATTRIBUTE_LABEL[ref.attribute] : undefined
-    setClicked({ kind: "section", id: section.id })
+    if (!setClicked({ kind: "section", id: section.id })) return
+    setRightTab("details")
     // A source's number opens its fact, with its claims and sources, in Details;
     // reading is not selecting, and the map stays where it is.
     if (ref.type === "claim" && label) {
