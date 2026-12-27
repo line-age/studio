@@ -72,7 +72,7 @@ export function ChartLegend({
                 onMouseLeave={() => onPoint?.(null)}
                 onFocus={() => onPoint?.(entry.key)}
                 onBlur={() => onPoint?.(null)}
-                className="flex items-center gap-1.5 rounded-sm type-label outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="flex items-center gap-1.5 rounded-sm type-label outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {inner}
               </button>

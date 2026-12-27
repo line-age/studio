@@ -60,7 +60,7 @@ export function ContextBlock({
         <button
           type="button"
           onClick={onPick}
-          className="flex items-center gap-1 self-start rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex items-center gap-1 self-start rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Icon name="plus" className="size-3" />
           Pick on the map

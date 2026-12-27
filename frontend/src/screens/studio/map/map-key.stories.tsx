@@ -14,7 +14,7 @@ const meta = {
   // Open, the key stands above its tile: room for it above.
   decorators: [
     (Story) => (
-      <div className="flex min-h-64 items-end">
+      <div className="flex min-h-64 items-end justify-end">
         <Story />
       </div>
     ),

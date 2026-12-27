@@ -72,6 +72,14 @@ export const LongTitle: Story = {
       </Button>
     ),
   },
+  parameters: { width: "panel-right" },
+  play: async ({ canvas }) => {
+    const title = canvas.getByRole("heading")
+    const edit = canvas.getByRole("button", { name: "Edit" })
+    await expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(
+      edit.getBoundingClientRect().left
+    )
+  },
 }
 
 /**

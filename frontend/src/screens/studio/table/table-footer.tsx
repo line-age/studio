@@ -48,7 +48,7 @@ export function TableFooter({
               <button
                 type="button"
                 onClick={sum.onShowUnknown}
-                className="rounded-sm outline-none hover:text-strong-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="block max-w-full truncate rounded-sm text-left outline-none hover:text-strong-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               >
                 {formatCount(sum.unknown)}{" "}
                 {sum.none ? (

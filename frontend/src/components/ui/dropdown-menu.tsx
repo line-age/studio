@@ -42,7 +42,7 @@ function DropdownMenuContent({
           data-slot="dropdown-menu-content"
           className={cn(
             popupBox,
-            "z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 overflow-x-hidden overflow-y-auto p-1.5 data-closed:overflow-hidden",
+            "z-50 max-h-(--available-height) w-max min-w-[max(8rem,var(--anchor-width))] overflow-x-hidden overflow-y-auto p-1.5 data-closed:overflow-hidden",
             className
           )}
           {...props}

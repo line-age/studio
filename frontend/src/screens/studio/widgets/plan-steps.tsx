@@ -36,7 +36,7 @@ export function PlanSteps({ steps }: { steps: PlanStep[] }) {
         aria-expanded={shown}
         disabled={!finished}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1.5 self-start rounded-sm type-micro outline-none focus-visible:ring-2 focus-visible:ring-ring/50 enabled:hover:text-foreground"
+        className="flex items-center gap-1.5 self-start rounded-sm type-micro outline-none focus-visible:ring-2 focus-visible:ring-ring enabled:hover:text-foreground"
       >
         <span className="type-micro-strong text-strong-foreground">Plan</span>
         <span className="text-muted-foreground">{summary}</span>

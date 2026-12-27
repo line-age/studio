@@ -47,6 +47,26 @@ export function FoundSet({
       <DoneAction onClick={a.onPress}>{a.label}</DoneAction>
     </span>
   )
+  // No line of its own: the answer above says it, so the words that act stand
+  // where the line would, and nothing is left once there is none to press.
+  if (!line && state !== "undone")
+    return shown.length > 0 ? (
+      <div data-state={state}>
+        <DoneLine
+          sentence={
+            <span className="flex flex-wrap gap-x-3 gap-y-1">
+              {shown.map((a) => (
+                <span key={a.label}>{action(a)}</span>
+              ))}
+            </span>
+          }
+        >
+          {note && (
+            <p className="pl-6 type-meta text-muted-foreground">{note}</p>
+          )}
+        </DoneLine>
+      </div>
+    ) : null
   return (
     <div data-state={state}>
       <DoneLine

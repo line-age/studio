@@ -33,7 +33,7 @@ export function GroupHead({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="mx-1 flex items-center gap-1.5 rounded-md px-2 pt-2 pb-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+        className="mx-1 flex items-center gap-1.5 rounded-md px-2 pt-2 pb-1 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
         <span className="min-w-0 flex-1 truncate type-body-strong text-strong-foreground">
           {title}

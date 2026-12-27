@@ -72,7 +72,7 @@ function NetworkSelect({ current, offered, onPick, disabled }: NetworkChoice) {
       <DropdownMenuTrigger
         disabled={disabled}
         aria-label={`Network: ${nameOf(current)}`}
-        className="flex h-7 items-center gap-1.5 rounded-md px-1.5 type-body-strong whitespace-nowrap text-topbar-foreground outline-none hover:bg-topbar-hover focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-70"
+        className="flex h-7 items-center gap-1.5 rounded-md px-1.5 type-body-strong whitespace-nowrap text-topbar-foreground outline-none hover:bg-topbar-hover focus-visible:ring-2 focus-visible:ring-ring active:bg-topbar-pressed disabled:opacity-70"
       >
         {nameOf(current)}
         <Icon name="chevron-down" className="size-3.5" />
@@ -108,10 +108,10 @@ function AgentButton({ open, onToggle, busy, waiting }: AgentToggle) {
       data-tour="agent"
       onClick={onToggle}
       className={cn(
-        "relative flex h-6 shrink-0 items-center gap-1.5 rounded-lg border pr-3 pl-1.75 type-body-strong text-topbar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+        "relative flex h-6 shrink-0 items-center gap-1.5 rounded-lg border pr-3 pl-1.75 type-body-strong text-topbar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
         open
           ? "border-primary bg-dark-raised"
-          : "border-transparent hover:bg-topbar-hover"
+          : "border-transparent hover:bg-topbar-hover active:bg-topbar-pressed"
       )}
     >
       <AgentIcon

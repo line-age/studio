@@ -23,7 +23,8 @@ type Story = StoryObj<typeof meta>
 /** How wide and high the pressed area is, its overhang included. */
 const target = (button: HTMLElement) => {
   const over = getComputedStyle(button, "::after")
-  return [parseFloat(over.width), parseFloat(over.height)]
+  // Whole pixels: Storybook draws at the interface's 110%, a hair under 24.
+  return [over.width, over.height].map((side) => Math.round(parseFloat(side)))
 }
 
 /** Inside a chip or a field: 16 drawn, 24 pressed. */

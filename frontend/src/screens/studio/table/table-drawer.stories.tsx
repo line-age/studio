@@ -115,7 +115,10 @@ export const ClosesFromItsOwnHeight: Story = {
     const drawer = canvas.getByRole("region", { name: "Table" })
     const height = () =>
       drawer.parentElement?.getBoundingClientRect().height ?? 0
-    await waitFor(() => expect(height()).toBe(300))
+    // Its own 300, at whatever size the interface is drawn.
+    const scale = () => drawer.currentCSSZoom
+    await waitFor(() => expect(height()).toBeCloseTo(300 * scale()))
+    const own = height()
     const map = canvas.getByTestId("map")
     const start = drawer.getBoundingClientRect().top
     const short = map.getBoundingClientRect().height
@@ -135,7 +138,7 @@ export const ClosesFromItsOwnHeight: Story = {
       () => expect(canvas.queryByRole("region", { name: "Table" })).toBeNull(),
       { timeout: 5000 }
     )
-    await expect(Math.max(...seen)).toBe(300)
+    await expect(Math.max(...seen)).toBeCloseTo(own)
     await expect(Math.max(...tops)).toBeGreaterThan(start)
     await expect(Math.max(...above)).toBeGreaterThan(short + 200)
   },

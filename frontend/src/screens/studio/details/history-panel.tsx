@@ -155,7 +155,7 @@ export function HistoryPanel({
     return (
       <button
         type="button"
-        className="rounded-sm text-left text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="rounded-sm text-left text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         onClick={() => {
           setClicked({ kind: "section", id: to.id })
           setTab("details")
@@ -225,7 +225,7 @@ export function HistoryPanel({
         {grouped.length > days && (
           <button
             type="button"
-            className="mt-1 rounded-sm type-micro text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="mt-1 rounded-sm type-micro text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => setDays((n) => n + DAYS)}
           >
             Show older changes

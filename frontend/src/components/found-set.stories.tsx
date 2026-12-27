@@ -62,7 +62,7 @@ export const SomeHidden: Story = {
   },
 }
 
-/** Asked, not told: no line of its own, only the button under the answer. */
+/** Asked, not told: no line of its own, only the word that acts, under the answer. */
 export const Offered: Story = {
   args: {
     line: undefined,

@@ -219,7 +219,7 @@ export function SelectionBar({
                 render={
                   <span
                     tabIndex={0}
-                    className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                    className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 }
               >

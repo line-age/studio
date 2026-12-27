@@ -315,7 +315,7 @@ export function SearchCard({
               <button
                 type="button"
                 onClick={() => setShowAll(true)}
-                className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Show all {allSteps} steps
               </button>

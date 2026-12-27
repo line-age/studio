@@ -24,7 +24,7 @@ export function RemoveButton({
       type="button"
       aria-label={label}
       className={cn(
-        "relative flex shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none after:absolute hover:bg-hover hover:text-strong-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+        "relative flex shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none after:absolute hover:bg-hover hover:text-strong-foreground focus-visible:ring-2 focus-visible:ring-ring active:bg-secondary-hover",
         size === "sm" ? "size-4 after:-inset-1" : "size-5 after:-inset-0.5",
         className
       )}

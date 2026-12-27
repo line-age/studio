@@ -76,7 +76,7 @@ export function MapKey({
               type="button"
               aria-label="Fold the map key"
               onClick={() => toggle(false)}
-              className="-my-0.5 -mr-1 flex size-4 items-center justify-center rounded-sm hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="-my-0.5 -mr-1 flex size-4 items-center justify-center rounded-sm hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <Icon name="chevron-down" className="size-3" />
             </button>

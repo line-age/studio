@@ -33,7 +33,7 @@ export function CitationLine({
           href={href}
           target="_blank"
           rel="noreferrer"
-          className="min-w-0 rounded-sm type-meta break-words text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="min-w-0 rounded-sm type-meta break-words text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           {source}
         </a>
