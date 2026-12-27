@@ -991,12 +991,22 @@ const SECTION_RELATIONS: Record<
   split_into: { from: "cut_into", to: "cut_from" },
 }
 
-function goneYearOf(feature: StoreFeature, goneId: string): number | null {
-  const years = feature.inherited_claims
-    .filter((c) => c.inherited_from === goneId)
+function goneOf(
+  feature: StoreFeature,
+  otherId: string
+): { year: number | null } | null {
+  const ended = feature.inherited_claims.filter(
+    (c) =>
+      c.inherited_from === otherId &&
+      c.attribute_key === "status" &&
+      c.status === "accepted" &&
+      c.value_text === "decommissioned"
+  )
+  if (ended.length === 0) return null
+  const years = ended
     .flatMap((c) => c.citations.filter((x) => x.role === "map_omits"))
     .flatMap((x) => sheetYear(x) ?? [])
-  return years.length > 0 ? Math.min(...years) : null
+  return { year: years.length > 0 ? Math.min(...years) : null }
 }
 
 /**
@@ -1020,7 +1030,9 @@ function sectionLinksOf(
       return [{ id: link.id, relation, otherSectionId: other, status }]
     if (status !== "confirmed" || END_RELATIONS[link.relation] === undefined)
       return []
-    const goneYear = goneYearOf(feature, other)
+    const gone = goneOf(feature, other)
+    if (!gone) return []
+    const goneYear = gone.year
     return [
       {
         id: link.id,

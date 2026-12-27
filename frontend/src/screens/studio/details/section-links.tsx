@@ -20,6 +20,8 @@ const SAYS = {
 } as const
 
 function noteOf(end: ProposedEnd, year: number | null): string {
+  if (end.citations.length === 0)
+    return "The maps behind this proposal could not be read, so it is not decided here."
   if (end.kind === "cut")
     return "Confirming would cut this section in two. It cannot be decided here yet: the cut cannot be made at the proposed place."
   const at = year === null ? "" : ` at the ${year} map`
@@ -31,7 +33,9 @@ function noteOf(end: ProposedEnd, year: number | null): string {
  * link to another section or to a line traced as gone, each with the
  * other's name and whether a person confirmed it. A proposed link to a line
  * traced as gone opens in place; one that would end the section is decided
- * there. A section with no link has no such group; which pipeline it is in
+ * there, once its maps are read: until the section's detail is, a proposed
+ * row does not open, and one whose maps could not be read has no buttons.
+ * A section with no link has no such group; which pipeline it is in
  * stays the Pipeline row under Attributes.
  */
 export function SectionLinks({
@@ -65,7 +69,7 @@ export function SectionLinks({
               meta={shown ? "Hide" : "proposed"}
               tone={shown ? "action" : "proposed"}
               open={shown}
-              onOpen={() => setOpen(shown ? null : end.id)}
+              onOpen={detail ? () => setOpen(shown ? null : end.id) : undefined}
             />
             <Unfold open={shown}>
               <div className="pt-1">
@@ -77,7 +81,7 @@ export function SectionLinks({
                   proposer={end.proposer}
                   note={noteOf(end, year)}
                 >
-                  {end.kind === "end" && (
+                  {end.kind === "end" && end.citations.length > 0 && (
                     <EndDecide
                       sectionId={section.id}
                       endId={end.id}

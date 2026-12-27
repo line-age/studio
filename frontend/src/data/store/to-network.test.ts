@@ -821,16 +821,62 @@ describe("a section's links to other sections", () => {
     ])
   })
 
-  it("reads one whose map is not known without a year", () => {
-    expect(linksOf(ID_A, [link("l9", ID_X, ID_A, "overlaps")])).toEqual([
+  it("reads one whose map has no date without a year", () => {
+    const gone = storeRemovals()[0]
+    const feature = {
+      ...storeFeatures().find((f) => f.id === ID_A)!,
+      links: [link("l9", gone.id, ID_A, "overlaps")],
+      inherited_claims: gone.claims.map((c) => ({
+        ...c,
+        inherited_from: gone.id,
+        citations: c.citations.map((x) => ({ ...x, as_of_edtf: null })),
+      })),
+    }
+    expect(
+      toDetail(
+        feature,
+        { proposedEnds: [] },
+        { isSection: (x) => sections.has(x) }
+      ).links
+    ).toEqual([
       {
         id: "l9",
         relation: "overlaps",
-        otherSectionId: ID_X,
+        otherSectionId: gone.id,
         status: "confirmed",
         gone: true,
       },
     ])
+  })
+
+  it("leaves out a confirmed link to a feature that is not listed and lends no end", () => {
+    expect(linksOf(ID_A, [link("l10", ID_X, ID_A, "same_as")])).toEqual([])
+  })
+
+  it("takes the year only from an accepted end, not from a proposed or rejected one", () => {
+    const gone = storeRemovals()[0]
+    const ended = gone.claims.find((c) => c.attribute_key === "status")!
+    const early = {
+      ...ended,
+      id: "early",
+      status: "rejected",
+      citations: ended.citations.map((x) => ({ ...x, as_of_edtf: "1901" })),
+    }
+    const feature = {
+      ...storeFeatures().find((f) => f.id === ID_A)!,
+      links: [link("l11", gone.id, ID_A, "same_as")],
+      inherited_claims: [ended, early].map((c) => ({
+        ...c,
+        inherited_from: gone.id,
+      })),
+    }
+    expect(
+      toDetail(
+        feature,
+        { proposedEnds: [] },
+        { isSection: (x) => sections.has(x) }
+      ).links?.[0]?.goneYear
+    ).toBe(Number(gone.dates?.time_end?.slice(0, 4)))
   })
 })
 

@@ -11,10 +11,14 @@ import { StudioScreen } from "../studio-screen"
 import { useCamera, useStudio } from "../studio-store"
 
 const write = vi.hoisted(() => ({ fails: false }))
+const sampleAs = vi.hoisted(() => ({
+  change: (network: unknown) => network,
+}))
 
 vi.mock("@/data/load-network", async (original) => ({
   ...(await original<typeof import("@/data/load-network")>()),
-  loadNetwork: () => Promise.resolve(parseNetwork(sample) as Network),
+  loadNetwork: () =>
+    Promise.resolve(sampleAs.change(parseNetwork(sample)) as Network),
   dataSource: () => "fixture",
 }))
 vi.mock("@/data/changes", async (original) => {
@@ -50,6 +54,7 @@ const card = (label: string) =>
 
 beforeEach(() => {
   write.fails = false
+  sampleAs.change = (network) => network
   localStorage.clear()
   window.history.replaceState(null, "", "/")
   useStudio.setState(useStudio.getInitialState(), true)
@@ -149,6 +154,35 @@ describe("a section's links in Details", () => {
     expect(cut.getByText("Covers part of this section")).toBeVisible()
     expect(cut.getByText(/It cannot be decided here yet/)).toBeVisible()
     expect(cut.queryByRole("button")).toBeNull()
+  })
+
+  it("has no buttons on a proposed end whose maps could not be read", async () => {
+    sampleAs.change = (network) => {
+      const held = network as Network
+      return {
+        ...held,
+        sections: held.sections.map((s) =>
+          s.id === "s-0146"
+            ? {
+                ...s,
+                proposedEnds: s.proposedEnds.map((e) => ({
+                  ...e,
+                  citations: [],
+                })),
+              }
+            : s
+        ),
+      }
+    }
+    const user = await open("s-0146")
+    await user.click(
+      links().getByRole("button", {
+        name: /^Same as: Line traced as gone proposed/,
+      })
+    )
+    const end = card("Same as")
+    expect(end.getByText(/could not be read/)).toBeVisible()
+    expect(end.queryByRole("button")).toBeNull()
   })
 
   it("closes an opened link on a second press", async () => {
