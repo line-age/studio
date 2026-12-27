@@ -1,10 +1,10 @@
 """The search, run in this process: cite's graph (`src/cite`) in a worker thread.
 
 Every search started here reads our journals only: web search is off, whatever context it
-is given (the owner, 2026-12-26). Nothing Studio sends can turn it on.
+is given. Nothing Studio sends can turn it on.
 
 The graph follows it through `cite_service.py`: lines as they come, then the result. A stop reaches the engine through its stop event, which it
-checks before each model call. The models and the web source are made once, on the
+checks before each model call. The models and the sources are made once, on the
 first search, never at import: the service starts with no key.
 
 The engine is never traced, whatever AGENT_TRACING says: as a service of its own it

@@ -606,7 +606,7 @@ def _journals_line(step: CiteSearchStep, attributes: list[str], *, found: bool) 
 
 
 def _passages(n: int) -> str:
-    return f"{n} passage{'' if n == 1 else 's'}"
+    return f"{n:,} passage{'' if n == 1 else 's'}"
 
 
 def _pages(n: int) -> str:

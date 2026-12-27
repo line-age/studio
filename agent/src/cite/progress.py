@@ -8,7 +8,7 @@ from langgraph.config import get_stream_writer
 
 from src.json_types import Json
 
-# The first two lines of every search, as a person reads them on the search card.
+# The line that opens a search, and the one after it when the web is searched too.
 # The web search runs inside a model call and its own lines come only when that call
 # returns, so the second line says the web search has begun: without it the corpus line
 # would read as the step still going on.
@@ -17,7 +17,7 @@ WEB = "Searching the web, our sources only"
 
 
 def corpus_line(why_not: str, listed: int = 0) -> str:
-    return CORPUS.format(why_not or f"searched, {listed} pages listed")
+    return CORPUS.format(why_not or f"searched, {listed} page{'' if listed == 1 else 's'} listed")
 
 
 def progress(text: str) -> None:

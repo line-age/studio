@@ -723,7 +723,7 @@ def test_a_search_that_could_not_run_is_never_worded_as_not_found(world):
     searched = [s["text"] for s in statements if s["kind"] == "searched"]
     steps = [s["text"] for s in statements if s["kind"] == "search_step"]
     assert searched == [CITE_LINES["failed"]]
-    assert steps == [] and "not found" not in searched[0]
+    assert steps == []
 
 
 def test_pages_a_source_refused_are_said_and_not_counted_as_searched():

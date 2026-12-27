@@ -7,7 +7,7 @@ import {
   type JournalsSearched,
   type SearchOffer,
 } from "@/data/agent/answer"
-import { sectionLabel } from "@/data/derive"
+import { plural, sectionLabel } from "@/data/derive"
 import { valueWords } from "@/data/evidence"
 
 import { useStudioData } from "../studio-data"
@@ -107,16 +107,14 @@ function didLines(statements: readonly AgentStatement[]): string[] {
     .flatMap((step) => [step.text, ...(step.queries ?? [])])
 }
 
-/** "1 passage", "3 passages". */
-const passages = (n: number) => (n === 1 ? "1 passage" : `${n} passages`)
+const passages = (n: number) => plural(n, "passage")
 
 /** "463 passages · 10 pages listed · 5 opened", as far as they are known. */
 function countsWords(journals: JournalsSearched | undefined): string {
   if (!journals) return ""
-  const listed = journals.listed === 1 ? "1 page" : `${journals.listed} pages`
   return [
     passages(journals.passages),
-    `${listed} listed`,
+    `${plural(journals.listed, "page")} listed`,
     journals.opened == null ? null : `${journals.opened} opened`,
   ]
     .filter(Boolean)
@@ -229,7 +227,7 @@ export function AgentSearchCard({
             ? `${passages(found)} found, below.`
             : (journals?.text ?? "Nothing found for these years and towns.")
         }
-        note="What was searched is above, so nothing found can be trusted."
+        note="What was searched is above."
         onSearchAgain={() => cards.draft(`${title} again`)}
         ways={
           found > 0

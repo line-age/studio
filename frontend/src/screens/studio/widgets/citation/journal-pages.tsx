@@ -8,8 +8,7 @@ import {
 } from "@/components/ui/collapsible"
 import type { JournalPage } from "@/data/agent/answer"
 
-const LINK =
-  "rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+import { LINK } from "./card-frame"
 
 type Snippet = JournalPage["snippets"][number]
 

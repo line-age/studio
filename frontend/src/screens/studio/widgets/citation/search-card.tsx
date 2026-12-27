@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import type { JournalPage } from "@/data/agent/answer"
 
-import { CardFrame, CardHeading } from "./card-frame"
+import { CardFrame, CardHeading, LINK } from "./card-frame"
 import { JournalPages } from "./journal-pages"
 
 /** Where a search looks: our journals, and nowhere else. */
@@ -280,7 +280,7 @@ export function SearchCard({
               <button
                 type="button"
                 onClick={() => setShowAll(true)}
-                className="self-start rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                className={`self-start ${LINK}`}
               >
                 Show all {allSteps} steps
               </button>

@@ -6,9 +6,7 @@ once it is done and found again by its id, and when a second search is refused w
 one runs.
 """
 
-import tempfile
 import time
-from pathlib import Path
 
 import pytest
 
@@ -32,7 +30,7 @@ SECTION = {
 }
 
 
-def _fake():
+def _fake(_cache):
     return FakeCite("owner_found", polls=2)
 
 
@@ -44,9 +42,8 @@ class _Slow(ScriptedModel):
         return super()._generate(*args, **kwargs)
 
 
-def _local():
+def _local(cache):
     model = _Slow(messages=iter(scripted("Done.").messages))
-    cache = Path(tempfile.mkdtemp())
     return LocalCite(lambda: corpus_context(model, Corpus(answer(*HITS, total=12)), cache))
 
 
@@ -54,8 +51,8 @@ SERVICES = {"fake": _fake, "local": _local}
 
 
 @pytest.fixture(params=sorted(SERVICES))
-def service(request):
-    return SERVICES[request.param]()
+def service(request, tmp_path):
+    return SERVICES[request.param](tmp_path)
 
 
 def follow(run, seconds: float = 20.0) -> list[str]:
@@ -147,7 +144,7 @@ def test_a_run_finishes_once_and_frees_the_service_once():
 
 
 def test_a_second_search_is_refused_while_the_fake_is_busy():
-    service = _fake()
+    service = _fake(None)
     service.busy = True
     with pytest.raises(CiteBusy):
         service.start(SECTION)

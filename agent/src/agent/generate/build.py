@@ -156,10 +156,14 @@ def build_reply(turn: Turn, checked: Checked) -> Json:
 
 def _not_connected(statements: list[Statement]) -> list[Statement]:
     """Each request to search becomes one line: there are no journals to search."""
-    requests = [st for st in statements if st.kind == "citation_request"]
+    first = next(st for st in statements if st.kind == "citation_request")
     line = Statement(
         kind="citation_request",
         text=cite_flow.CITE_LINES["not_connected"],
-        refs=requests[0].refs,
+        refs=first.refs,
     )
-    return [line if st is requests[0] else st for st in statements if st not in requests[1:]]
+    return [
+        line if st is first else st
+        for st in statements
+        if st is first or st.kind != "citation_request"
+    ]

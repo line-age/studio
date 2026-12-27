@@ -76,10 +76,12 @@ class Run:
 
     def matched(self) -> Json | None:
         """What our journals matched, as counts; None until they have answered."""
-        return self._matched
+        with self._lock:
+            return self._matched
 
     def set_matched(self, counts: Json) -> None:
-        self._matched = counts
+        with self._lock:
+            self._matched = counts
 
     def done(self) -> bool:
         return self._done.is_set()
