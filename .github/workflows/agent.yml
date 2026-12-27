@@ -35,6 +35,8 @@ jobs:
 
   image:
     name: agent-image
+    # An image is published, and so can be deployed, only from a commit whose check passed.
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

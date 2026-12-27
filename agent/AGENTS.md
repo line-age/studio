@@ -500,6 +500,8 @@ The service has no sign-in, and a browser can reach `127.0.0.1`. So:
   path.
 - On a host, bind the port to `127.0.0.1` only (`-p 127.0.0.1:47190:8000`). In Compose,
   prefer not publishing it at all.
+- In a cluster, no Ingress: a Service inside the cluster that only Studio's backend may
+  call, which the `studio-agent` chart in `line-age/deploy` holds with a NetworkPolicy.
 - The service does not check who posted a message or what kind it is: whoever reaches it
   is trusted. Who may reach it is open work.
 

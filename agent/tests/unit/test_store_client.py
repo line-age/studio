@@ -318,9 +318,51 @@ def test_attribute_keys_are_stores_registry():
 
 
 @pytest.mark.parametrize(
-    "url", ["http://store.example.org", "http://10.0.0.5:47110", "ftp://localhost", "store"]
+    "url",
+    [
+        "http://store.example.org",
+        "http://10.0.0.5:47110",
+        "ftp://localhost",
+        "store",
+        "http://[2001:db8::1]:47110",
+        "http://134744072",
+        "http://0x08080808",
+        "http://store.lineage.svc",
+    ],
 )
-def test_the_token_is_not_sent_in_the_clear_to_another_machine(url):
+def test_the_token_is_not_sent_in_the_clear_to_another_machine(url, monkeypatch):
+    monkeypatch.delenv("KUBERNETES_SERVICE_HOST", raising=False)
+    with pytest.raises(StoreError, match="STORE_URL"):
+        StoreClient(url)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://store.lineage.svc",
+        "http://store.lineage.svc:8080",
+        "http://store.lineage.svc.cluster.local",
+        "http://store.lineage.svc.cluster.local.",
+    ],
+)
+def test_in_a_cluster_a_service_of_it_is_accepted(url, monkeypatch):
+    monkeypatch.setenv("KUBERNETES_SERVICE_HOST", "10.96.0.1")
+    StoreClient(url).close()
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://evil.svc",
+        "http://.svc",
+        "http://1.2.3.4.svc",
+        "http://store.lineage.svc.example.org",
+        "http://a.store.lineage.svc",
+        "http://store.example.org",
+    ],
+)
+def test_in_a_cluster_only_a_service_named_with_its_namespace_is_accepted(url, monkeypatch):
+    monkeypatch.setenv("KUBERNETES_SERVICE_HOST", "10.96.0.1")
     with pytest.raises(StoreError, match="STORE_URL"):
         StoreClient(url)
 
@@ -330,6 +372,7 @@ def test_the_token_is_not_sent_in_the_clear_to_another_machine(url):
     [
         "http://localhost:47110",
         "http://127.0.0.1:47110",
+        "http://[::1]:47110",
         "http://api:8000",
         "https://store.example.org",
     ],

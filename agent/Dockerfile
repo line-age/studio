@@ -1,6 +1,7 @@
-# The Agent service for a local stack. `langgraph dev` is a development server with no
-# sign-in: fine beside a local store, not for a hosted deployment. Publish its port on
-# the host as 127.0.0.1 only, or not at all and reach it through Studio's proxy.
+# The Agent service, for a local stack or one copy in a cluster. `langgraph dev` is a
+# development server with no sign-in: fine where only Studio's backend can reach it, not
+# for an address of its own. Publish its port on the host as 127.0.0.1 only, or not at all
+# and reach it through Studio's proxy.
 # Pinned by digest. To move: `docker buildx imagetools inspect <image>:<tag>`.
 FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
 
@@ -31,4 +32,5 @@ ENV AGENT_FLAGS_LOG=/app/.langgraph_api/flags.jsonl
 RUN mkdir -p /app/.langgraph_api
 
 EXPOSE 8000
-CMD ["uv", "run", "--frozen", "--no-dev", "python", "serve.py", "--host", "0.0.0.0", "--port", "8000", "--no-reload"]
+ENV PATH="/app/.venv/bin:$PATH"
+CMD ["python", "serve.py", "--host", "0.0.0.0", "--port", "8000", "--no-reload"]
