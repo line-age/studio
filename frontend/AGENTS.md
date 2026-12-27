@@ -139,7 +139,7 @@ frontend-image, agent-check, agent-image, dependency-review.
 | `pnpm test:e2e`                     | The user flows in Chromium, on the built app and the sample        |
 | `pnpm storybook`                    | The stories, to look at beside Figma; MCP for agents (port 6006)   |
 | `pnpm build-storybook`              | Storybook as a static site in `storybook-static/`                  |
-| `pnpm fixtures:sample`              | Rebuild the invented sample `public/fixtures/sample.json`          |
+| `pnpm fixtures:sample`              | Rebuild the invented sample: `public/fixtures/`, its map scan too  |
 | `pnpm fixtures:large [n]`           | Write n invented sections (10,000) to `public/fixtures/large/`     |
 | `pnpm measure:table <url>`          | Time the table on a built Studio (`GPU=1` draws with the card)     |
 | `pnpm tokens:build`                 | Regenerate `src/styles/tokens.css` from `tokens/figma-tokens.json` |
@@ -261,7 +261,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   token on the way. Locally (`VITE_AUTH=local`) the dev server and nginx send `STORE_TOKEN`, which
   `frontend/scripts/local-token.sh` makes for "Local developer", who reads and decides. Only that
   build's image gets the nginx config that adds it (`nginx.local.conf.template`); any other
-  image serves the files alone and leaves `/store` and `/agent` to the gate. No token,
+  image serves the files alone and leaves `/store`, `/agent` and `/scans` to the gate. No token,
   and no name starting with `VITE_` that holds one, ever goes in the code or the bundle.
 - There is no Settings: nothing a person sets may change what others see
   (`top-bar.tsx`). A section is drawn solid, or dotted while a fact it needs is Unknown.

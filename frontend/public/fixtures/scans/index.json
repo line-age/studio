@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scans": [
+    {
+      "identifier": "invented-scan-1937.tif",
+      "tiles": "/fixtures/scans/sample-1937/{z}/{x}/{y}.png",
+      "bounds": [-98.7, 35.6, -95.6, 37.05],
+      "minzoom": 5,
+      "maxzoom": 10
+    }
+  ]
+}
