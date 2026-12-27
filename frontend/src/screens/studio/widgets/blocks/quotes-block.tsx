@@ -1,4 +1,4 @@
-import { Icon } from "@/components/icons/icon"
+import { RemoveButton } from "@/components/remove-button"
 import type { BlockOf } from "@/data/agent/widget-spec"
 
 import { Quote } from "./quote"
@@ -28,14 +28,10 @@ export function QuotesBlock({
               <span className="flex items-center gap-1 rounded-sm bg-primary-subtle px-1.5 py-0.5 type-label-strong text-strong-foreground">
                 “{term}”
                 {onRemoveTerm ? (
-                  <button
-                    type="button"
-                    aria-label={`Remove “${term}”`}
+                  <RemoveButton
+                    label={`Remove “${term}”`}
                     onClick={() => onRemoveTerm(term)}
-                    className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-                  >
-                    <Icon name="close" className="size-3" />
-                  </button>
+                  />
                 ) : null}
               </span>
             </li>

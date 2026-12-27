@@ -210,7 +210,7 @@ function Meta({
               if (!chosen) onChoose?.(option)
             }}
             className={cn(
-              "relative rounded-sm px-2 py-0.5 transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+              "relative rounded-sm px-2 py-0.5 transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring",
               chosen
                 ? "type-label-strong text-strong-foreground"
                 : "type-label text-muted-foreground hover:text-foreground"

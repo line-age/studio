@@ -13,7 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip"
  * map". The provider is in the preview decorator, as in the app.
  */
 const meta = {
-  title: "UI/Tooltip",
+  title: "Menus and pop-ups/Tooltip",
   component: Tooltip,
   parameters: { width: "fit" },
 } satisfies Meta<typeof Tooltip>

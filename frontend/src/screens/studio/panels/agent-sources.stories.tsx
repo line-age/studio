@@ -72,7 +72,7 @@ const TWO_FACTS = answer(
 )
 
 const meta = {
-  title: "Studio/Agent/Sources",
+  title: "Studio/Agent/Chat/Sources",
   component: AgentSources,
   args: {
     statements: [TWO_FACTS],

@@ -57,8 +57,8 @@ The workspace `AGENTS.md` two levels up says how, in three sections; they hold h
 - **A new component comes with its tests, in the same change.** One with states a
   person can see (anything in `src/components/`, and a panel part that takes props:
   a control, a row, a chip) gets `*.stories.tsx` beside it: one Storybook entry per
-  component, titled by where it lives (`Parts/…`, `Studio/List/…`,
-  `Studio/Filters/…`); one story per state, named for the state; a play function on
+  component, titled by its group (`Buttons/…`, `Studio/List/…`;
+  docs/design-system.md, "In code"); one story per state, named for the state; a play function on
   a state reached by acting; a JSDoc line on the component, on each prop and on each
   story saying why it exists. A story renders the component with its own props (a
   controlled one through `controlled()` in `src/test/controlled.tsx`), so its docs

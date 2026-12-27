@@ -61,6 +61,16 @@ function titleOf(f: AgentFinding): string {
   return `Built: ${f.date_words}`
 }
 
+/**
+ * A title, then a sentence about it: one full stop between them, also after a
+ * name that ends in its own ("Alder Gas Co."), and the sentence capitalised.
+ */
+function then(title: string, sentence?: string | null): string {
+  if (!sentence) return title
+  const stop = title.endsWith(".") ? "" : "."
+  return `${title}${stop} ${sentence.charAt(0).toLocaleUpperCase()}${sentence.slice(1)}`
+}
+
 /*
  * What cite found in a source, as one waiting row (redesign Figma, Agent
  * actions board 2: WaitingRow, saving, then a done line "Proposed"; its
@@ -102,7 +112,7 @@ export function AgentFindingCard({
       href={finding.url}
       target="_blank"
       rel="noreferrer"
-      className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
     >
       Open page<span className="sr-only"> (opens in a new tab)</span>
     </a>
@@ -157,7 +167,7 @@ export function AgentFindingCard({
   if (dismissed)
     return (
       <DoneLine
-        sentence={`Declined · ${title}. Nothing was written.`}
+        sentence={`Declined · ${then(title, "Nothing was written.")}`}
         details={quoted}
       />
     )
@@ -174,11 +184,11 @@ export function AgentFindingCard({
   const closedLine = finding.in_store
     ? `${IN_STORE_WORDS[finding.in_store]} · ${title}`
     : outcome?.state === "refused"
-      ? `Not proposed · ${title}. ${outcome.text}`
+      ? `Not proposed · ${then(title, outcome.text)}`
       : !finding.proposable
         ? finding.lead
-          ? `Lead, not saved · ${title}. ${finding.not_proposable ?? ""}`.trim()
-          : `Not offered to propose · ${title}. ${finding.not_proposable ?? ""}`.trim()
+          ? `Lead, not saved · ${then(title, finding.not_proposable)}`
+          : `Not offered to propose · ${then(title, finding.not_proposable)}`
         : null
   if (closedLine !== null)
     return (

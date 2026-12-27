@@ -11,6 +11,9 @@ const ICON_NAMES = [
   "close",
   "check",
   "chevron-right",
+  "chevron-left",
+  "chevron-up",
+  "stop",
   "history",
   "chevron-down",
   "calendar",
@@ -77,7 +80,7 @@ void everyIconListed
 
 /** Our own icon set, as on Figma's Icons page (`14:2`): 18 grid, 1.5 stroke. */
 const meta = {
-  title: "Parts/Icon",
+  title: "Foundations/Icon",
   component: Icon,
   args: { name: "section" },
   parameters: { width: "chat" },

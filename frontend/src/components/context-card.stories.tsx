@@ -26,7 +26,7 @@ const ROWS: ContextRow[] = [
 ]
 
 const meta = {
-  title: "Agent/ContextCard",
+  title: "Studio/Agent/Chat/ContextCard",
   component: ContextCard,
   parameters: { width: "chat" },
   args: { rows: ROWS, onRemove: fn(), onClear: fn(), onPick: fn() },

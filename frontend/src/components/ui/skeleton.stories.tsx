@@ -7,7 +7,7 @@ import { Skeleton } from "./skeleton"
  * are being read: the value shows, the sources pulse.
  */
 const meta = {
-  title: "UI/Skeleton",
+  title: "Feedback/Skeleton",
   component: Skeleton,
   args: { className: "h-4 w-40" },
 } satisfies Meta<typeof Skeleton>

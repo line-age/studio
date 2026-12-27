@@ -75,6 +75,8 @@ export function AreaBlock({
       0
     )
   const shown = pointed === null ? null : points[pointed]
+  // One edition alone has no line to draw: its points show without pointing.
+  const marked = pointed ?? (points.length === 1 ? 0 : null)
   // What a point is: an edition unless the tool says ("year").
   const pointWord = block.point ?? "edition"
   if (points.length === 0) {
@@ -138,7 +140,7 @@ export function AreaBlock({
           ) : null}
         </svg>
         {/* The points on each band's edge at the edition pointed at. */}
-        {pointed !== null
+        {marked !== null
           ? bands.map(({ s, top }) => (
               <span
                 key={s.key}
@@ -148,8 +150,8 @@ export function AreaBlock({
                   SERIES_BG[s.colour]
                 )}
                 style={{
-                  left: `${xs[pointed] * 100}%`,
-                  top: `${(y(top[pointed]) / H) * 100}%`,
+                  left: `${xs[marked] * 100}%`,
+                  top: `${(y(top[marked]) / H) * 100}%`,
                 }}
               />
             ))
@@ -168,7 +170,7 @@ export function AreaBlock({
               onClick={() => onPick?.(p.at)}
               onFocus={() => point(i)}
               onBlur={() => point(null)}
-              className="absolute inset-y-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="absolute inset-y-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               style={{ left: `${from * 100}%`, width: `${(to - from) * 100}%` }}
             />
           )

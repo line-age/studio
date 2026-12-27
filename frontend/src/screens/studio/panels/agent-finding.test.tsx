@@ -271,7 +271,8 @@ describe("a lead", () => {
       it.getByText(
         (text) =>
           text.startsWith("Lead, not saved · ") &&
-          text.endsWith(lead.finding!.not_proposable!)
+          // Its own sentence, so it starts with a capital.
+          text.endsWith(lead.finding!.not_proposable!.slice(1))
       )
     ).toBeVisible()
     expect(it.getByRole("link", { name: /Open page/ })).toHaveAttribute(

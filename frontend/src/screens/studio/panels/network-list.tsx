@@ -13,9 +13,10 @@ import { Icon, type IconName } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { ListGroup } from "@/components/list-group"
 import { PipelineRow } from "@/components/pipeline-row"
-
+import { SearchBox } from "@/components/search-box"
 import { SetRow } from "@/components/set-row"
 import { StatusWord } from "@/components/status-word"
+import { Unfold } from "@/components/unfold"
 import {
   ContextMenu,
   ContextMenuContent,
@@ -30,7 +31,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
 import { isPlaced, type PipelineSummary } from "@/data/derive"
 
 import { usePipelineStyles } from "../map/pipeline-style"
@@ -169,12 +169,11 @@ export function NetworkList() {
         </IconButton>
       </div>
       {searching && (
-        <div className="shrink-0 px-1.5 pb-1.5">
-          <Input
+        <div className="shrink-0 animate-in px-1.5 pb-1.5 duration-150 ease-out fade-in-0 slide-in-from-top-1">
+          <SearchBox
             ref={searchRef}
-            type="search"
             aria-label={`Search ${w.lines}`}
-            placeholder={`Name or code`}
+            placeholder="Name or code"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
@@ -218,19 +217,21 @@ export function NetworkList() {
           onToggle={() => setOpen(!open)}
           controls={groupId}
         />
-        <ul id={groupId} hidden={!open} className="flex flex-col gap-px">
-          {rows.map((row) => (
-            <li key={row.id}>
-              <PipelineListRow
-                row={row}
-                current={chosen.kind === "pipeline" && chosen.id === row.id}
-                hidden={hidden.has(row.id)}
-                active={tabStop === row.id}
-                roving={roving(row.id)}
-              />
-            </li>
-          ))}
-        </ul>
+        <Unfold open={open}>
+          <ul id={groupId} className="flex flex-col gap-px">
+            {rows.map((row) => (
+              <li key={row.id}>
+                <PipelineListRow
+                  row={row}
+                  current={chosen.kind === "pipeline" && chosen.id === row.id}
+                  hidden={hidden.has(row.id)}
+                  active={tabStop === row.id}
+                  roving={roving(row.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        </Unfold>
         {open && rows.length === 0 && (
           <p className="px-1.75 py-1 type-meta text-muted-foreground">
             {query.trim()

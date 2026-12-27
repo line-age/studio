@@ -4,7 +4,7 @@ import { QuotedWords } from "./quoted-words"
 
 /** A source's own words (Figma QuotedWords, `15:1478`). Invented words. */
 const meta = {
-  title: "Agent/QuotedWords",
+  title: "Studio/Agent/Chat/QuotedWords",
   component: QuotedWords,
   parameters: { width: "chat" },
 } satisfies Meta<typeof QuotedWords>

@@ -1,8 +1,10 @@
 import { useState, type ReactElement } from "react"
 
 import { Icon } from "@/components/icons/icon"
+import { EmptyState } from "@/components/empty-state"
+import { PickItem } from "@/components/pick-item"
+import { SearchBox } from "@/components/search-box"
 import { toastFailed } from "@/components/toast"
-import { Input } from "@/components/ui/input"
 import {
   Popover,
   PopoverContent,
@@ -17,6 +19,7 @@ import {
   WriteError,
   type Target,
 } from "@/data/store/write"
+import { onPickKeys } from "@/lib/pick-keys"
 
 import { toastSaved } from "../use-save-change"
 import { useStudioData } from "../studio-data"
@@ -90,8 +93,6 @@ export function PipelinePick({
     setOpen(false)
     setText("")
   }
-  const item =
-    "flex h-6.5 w-full items-center gap-2 rounded-md px-1.5 text-left type-label text-strong-foreground outline-none hover:bg-hover focus-visible:bg-hover"
   return (
     <Popover
       open={open}
@@ -103,10 +104,11 @@ export function PipelinePick({
       <PopoverTrigger render={trigger} />
       <PopoverContent
         aria-label={label}
+        onKeyDown={onPickKeys}
         align="start"
-        className="w-60 gap-1 rounded-xl p-1.5 shadow-float"
+        className="w-60 gap-1 p-1.5"
       >
-        <Input
+        <SearchBox
           aria-label={label}
           placeholder={
             count > 1
@@ -122,54 +124,47 @@ export function PipelinePick({
         >
           {count > 1 && (
             <li>
-              <button
-                type="button"
-                className={item}
+              <PickItem
+                lead={<Icon name="plus" />}
                 onClick={pick(
                   typed ? { kind: "new", name: typed } : { kind: "new" }
                 )}
               >
-                <Icon name="plus" className="size-4" />
-                <span className="min-w-0 flex-1 truncate">
-                  {typed
-                    ? `New ${w.line} “${typed}” from these ${count}`
-                    : `New ${w.line} from these ${count}`}
-                </span>
-              </button>
+                {typed
+                  ? `New ${w.line} “${typed}” from these ${count}`
+                  : `New ${w.line} from these ${count}`}
+              </PickItem>
             </li>
           )}
           {typed === "" && (
             <li className="border-b border-border-subtle pb-1">
-              <button
-                type="button"
-                className={item}
+              <PickItem
+                chosen={current === null && count === 1}
                 onClick={pick({ kind: "none" })}
               >
-                <span className="min-w-0 flex-1 truncate">
-                  Not in a {w.line}
-                </span>
-                {current === null && count === 1 && (
-                  <Icon name="check" className="size-4 text-primary" />
-                )}
-              </button>
+                Not in a {w.line}
+              </PickItem>
             </li>
           )}
           {found.map((p) => (
             <li key={p.id}>
-              <button
-                type="button"
-                className={item}
+              <PickItem
+                chosen={p.id === current}
                 onClick={pick({ kind: "pipeline", pipelineId: p.id })}
               >
-                <span className="min-w-0 flex-1 truncate">
-                  {pipelineLabel(p)}
-                </span>
-                {p.id === current && (
-                  <Icon name="check" className="size-4 text-primary" />
-                )}
-              </button>
+                {pipelineLabel(p)}
+              </PickItem>
             </li>
           ))}
+          {found.length === 0 && count === 1 && typed !== "" && (
+            <li>
+              <EmptyState
+                kind="no-matches"
+                query={typed}
+                className="px-1.75 py-1 type-label"
+              />
+            </li>
+          )}
         </ul>
       </PopoverContent>
     </Popover>

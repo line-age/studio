@@ -44,10 +44,27 @@ const preview: Preview = {
     // Every story is also checked for accessibility (axe): a problem fails
     // the test, in `pnpm test`, in CI and in the MCP `test-run`.
     a11y: { test: "error" },
-    // The sidebar in the order of the Figma file: the theme, shadcn's
-    // controls, our parts, then each screen's own parts.
+    // The sidebar: shared parts by what they do, then each screen's own parts
+    // by where they sit (docs/design-system.md, "In code"). The groups are
+    // held by src/test/story-groups.guard.test.ts.
     options: {
-      storySort: { order: ["Foundations", "UI", "Parts", "Sign in", "Studio"] },
+      storySort: {
+        method: "alphabetical",
+        order: [
+          "Foundations",
+          ["Theme", "Icon"],
+          "Buttons",
+          ["All buttons", "Button", "IconButton"],
+          "Inputs",
+          "Menus and pop-ups",
+          "Labels",
+          "Feedback",
+          "Layout",
+          "Sign in",
+          "Studio",
+          ["Top bar", "List", "Map", "Table", "Details", "Agent", "Help"],
+        ],
+      },
     },
   },
 }

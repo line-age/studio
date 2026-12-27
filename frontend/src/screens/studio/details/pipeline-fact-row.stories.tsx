@@ -105,7 +105,7 @@ export const SeveralNew: Story = {
       })
     )
     await userEvent.type(
-      await screen.findByRole("textbox", { name: "Pipeline of 3 sections" }),
+      await screen.findByRole("searchbox", { name: "Pipeline of 3 sections" }),
       "East spur"
     )
     await userEvent.click(

@@ -82,8 +82,8 @@ Rules for every frame in Figma:
 
 | What                           | Where                                                                  | With                                                                        |
 | ------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| A shadcn control               | `src/components/ui/<name>.tsx`, added by the CLI                       | `<name>.stories.tsx`, titled `UI/<Name>`                                    |
-| A part any screen can use      | `src/components/<name>.tsx`, one per file                              | Stories titled `Parts/<Name>`; JSDoc naming its Figma node                  |
+| A shadcn control               | `src/components/ui/<name>.tsx`, added by the CLI                       | `<name>.stories.tsx`, titled by what it does: `Buttons/<Name>`              |
+| A part any screen can use      | `src/components/<name>.tsx`, one per file                              | Stories titled the same way: `Inputs/<Name>`; JSDoc naming its Figma node   |
 | An icon                        | `src/components/icons/icon.tsx`, path data from Figma's Icons page     | The icon stories                                                            |
 | A part only one screen uses    | `src/screens/<screen>/<area>/`                                         | Stories titled `Studio/<Area>/<Name>` when it takes props; else an RTL test |
 | A screen's behaviour with data | `src/screens/<screen>/*.test.tsx`                                      | React Testing Library on the sample                                         |
@@ -91,9 +91,13 @@ Rules for every frame in Figma:
 | A token                        | Figma first, then `tokens/figma-tokens.json`, then `pnpm tokens:build` | Never by hand in `src/styles/tokens.css`                                    |
 | Invented data                  | `public/fixtures/` (the app), `src/test/` (tests)                      | Never store's data                                                          |
 
-The Storybook sidebar has the same groups as Figma's library: Foundations, UI, Parts,
-Sign in, Studio. A Figma component's name is its React component's name; its variant
-properties are the component's props.
+The Storybook sidebar has two kinds of group. A shared part is grouped by what it does:
+Foundations, Buttons, Inputs, Menus and pop-ups, Labels, Feedback, Layout. A part one
+screen owns is grouped by where it sits: Sign in, or Studio and then Top bar, List, Map,
+Table, Details, Agent, Help. One component is one entry, and its kinds and states are the
+stories under it; "All buttons" shows every kind of button side by side. A part no screen
+uses is deleted with its stories, unless the redesign file draws it. A Figma component's
+name is its React component's name; its variant properties are the component's props.
 
 ### In the docs
 
@@ -178,10 +182,10 @@ Sentence case everywhere: titles, buttons, menu items, labels.
 - Radius follows shadcn base-nova for each control. Our parts use the same scale:
   `rounded-sm` (4) and `rounded-md` (6) for small marks and controls, `rounded-lg` (8)
   and `rounded-xl` (12) for cards and popups, `rounded-full` for pills and dots.
-- Depth: `shadow-panel` for floating panels, `shadow-popover` for menus and popups,
+- Depth: `shadow-panel` for floating panels, `shadow-float` for whatever opens over the screen,
   `shadow-map-control` on the map, `shadow-focus-ring` for focus. Nothing else casts
-  a shadow: menus, popovers and the hover card use `shadow-popover`, shadcn's
-  included.
+  a shadow: menus, popovers and the hover card share `popup-box.ts`, shadcn's
+  included; a chart's tip keeps the lighter `shadow-popover`.
 - Long text is cut with an ellipsis only where the whole value can still be read (a
   tooltip, the hover card, the right panel).
 - A fact's period is never cut, and never cuts its value to make room: when the two
@@ -205,8 +209,33 @@ Every control a person types in or picks from is one box, defined once in
   the colour picker (`control-sm`).
 - A fact's row and the field it turns into are the same size, with the value in the
   same place, so nothing moves when Edit is pressed.
+- A box for finding something is `SearchBox`: the magnifier, the words and, where it
+  can be put away, a ×. The list, the table, every picker and the map use the same one.
 - A date leads with the calendar icon; a select ends with a chevron. A number has no
   stepper arrows.
+
+### Keyboard focus
+
+One ring: `focus-visible:ring-2 focus-visible:ring-ring`, always at full strength (at half
+it is 2:1 on white, and WCAG asks for 3:1). On a blue control it stands 2 px off
+(`ring-offset-2`), or it would only look larger. Where the edge would cut it, as in a table
+cell or a fold, it is drawn inside (`ring-inset`). A field shows focus by its blue edge
+instead.
+
+### Pop-ups and pickers
+
+- Every surface that opens over the screen (menu, select, picker, popover, hover card) is
+  one box, `components/ui/popup-box.ts`: white, `rounded-xl`, `shadow-float`, a
+  `border-subtle` edge. No part writes its own; it sets a width and its padding.
+- A picker is a `SearchBox` over a list of `PickItem`, the size of a menu's item. Down goes
+  from the box into the list, Up goes back, Home and End jump, typing goes on in the box,
+  and Enter in the box picks when one choice is left (`lib/pick-keys.ts`). A search that
+  finds nothing says so (`EmptyState`).
+
+### Taking something off
+
+One ×, `RemoveButton`: 16 inside a chip or a field, 20 at the end of a row, always pressed
+on 24 x 24 (WCAG 2.2, target size). Its name says what it takes off.
 
 ### Toasts
 
@@ -216,11 +245,20 @@ one action is a small outlined button. When to show one is in `components/toast.
 
 ### Motion
 
-- Hover and pressed: a colour fade of 100 ms.
+- Hover and pressed: a colour fade of 100 ms, ease out. It is the default of every button
+  and link and of every `transition-*` class (`src/index.css`); a part writes a duration
+  only when it differs. Name what changes (`transition-colors`), never `transition-all`.
+- A button has three fills a person can tell apart: at rest, pointed at, pressed. On a
+  white ground that is `hover`, then `secondary-hover`; on a filled one `secondary-hover`,
+  then `secondary-pressed`; one that is on goes to `selected-hover` when pointed at
+  (`button-states.guard.test.ts` compares the colours, since two tokens can hold one).
 - Only what a press acts on reacts to the pointer: a row that opens nothing does not
   light up (`AttributeRow` takes `onOpen`, never `onClick`; a tree row always toggles).
 - Something arriving (a card, a line in the chat, a popup): 150 to 200 ms, ease out,
-  moving at most 8 px.
+  moving at most 8 px. A pop-up grows out of what opened it and leaves in 100 ms; what
+  opens beside a map tile grows out of the tile and a bar over the map comes down from its
+  edge (`MAP_ARRIVE`, `MAP_BAR_ARRIVE`). Going from one tooltip to the next, the next is
+  simply there. A tab's content only fades in, and a new filter row comes down 4 px.
 - The section hover card shows after 150 ms, and so does a chart's tip in an Agent
   widget (a 100 ms fade).
 - An Agent widget (Figma `114:1422`): it arrives once (the frame rises 6 px, rows 30
@@ -230,7 +268,10 @@ one action is a small outlined button. When to show one is in `components/toast.
   (150 ms, `widgets/use-switch-glide.ts`). Drawn again with the same data, nothing
   moves.
 - Something shown or hidden in place (a group in Details, a fact's claims) grows and
-  shrinks to its height over 200 ms (`Unfold`), its chevron turning; a row that turns into
+  shrinks to its height over 200 ms (`Unfold`), its chevron turning
+  with it (`Chevron`, never two icons swapped); the table drawer slides in and out in the
+  same 200 ms by a transform, so drawing its rows does not stall it and the map is laid
+  out once; a row that turns into
   a field glides to its new height in 150 ms and Save and Cancel fade in.
 - Durations are 100, 150 or 200 ms and nothing else. Three exceptions: the LoadBar
   (fills over 700 ms, fades out over 300 ms), the Agent's sparkle while it works
@@ -244,7 +285,8 @@ one action is a small outlined button. When to show one is in `components/toast.
   It twinkles while the Agent works, comes into view once in the empty chat, is still while
   it waits for a person, and moves once when its button is pointed at. Under reduced motion
   both stay still.
-- Under reduced motion every movement becomes a plain fade (`motion-reduce:`).
+- Under reduced motion every movement becomes a plain fade (`motion-reduce:`; whatever
+  uses `animate-in` or `animate-out` gets it from `src/index.css`).
 - In Figma prototypes a plain dissolve; Smart Animate only for the LoadBar.
 
 ### Switches
@@ -255,7 +297,8 @@ The words first, the switch after them at the right edge, one to a row
 ### Icons
 
 Our own set only (Figma Icons page; `icon.tsx`). Nothing of Mapbox's or any other
-product's icons, fonts or artwork. An icon-only button always has a spoken name
+product's icons, fonts or artwork. A control the shadcn CLI adds comes with lucide icons:
+swap them for ours (the design-rules guard fails the import). An icon-only button always has a spoken name
 (`aria-label`, or sr-only words); the icon-buttons guard checks every `size="icon…"`.
 
 ### Words

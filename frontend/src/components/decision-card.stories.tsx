@@ -25,7 +25,7 @@ import {
  * sample data is invented.
  */
 const meta = {
-  title: "Parts/DecisionCard",
+  title: "Studio/Agent/Cards/DecisionCard",
   component: DecisionCard,
   decorators: [
     (Story) => (

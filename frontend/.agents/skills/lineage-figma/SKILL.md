@@ -90,6 +90,10 @@ Do not build from them.
 
 ## Components: Figma name to code
 
+Drawn in this file but no longer in code (removed 2026-12-27, the redesign has no use
+for them): TopbarButton, Breadcrumb, MapControl, ToolPalette, Bubble, Marker, ListHeader,
+TreeItem, StatusBar, ListGroupHeader, GroupLabel, LineKey, LayerRow, PanelFooter.
+
 Standard controls follow shadcn **base-nova** (Base UI). Add them with the shadcn CLI,
 then theme through tokens. The Figma name tells you the shadcn component.
 

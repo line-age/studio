@@ -122,7 +122,7 @@ export function BarsBlock({
             <button
               type="button"
               {...handlers(bar, i)}
-              className="flex w-full items-center gap-2 rounded-sm py-0.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="flex w-full items-center gap-2 rounded-sm py-0.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="flex w-20 shrink-0 type-label text-foreground @md/widget:w-32">
                 {name(
@@ -185,7 +185,7 @@ export function BarsBlock({
               <button
                 type="button"
                 {...handlers(bar, i)}
-                className="flex h-full w-full flex-col items-center justify-end gap-0.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="flex h-full w-full flex-col items-center justify-end gap-0.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="sr-only">{bar.label} </span>
                 <span className="type-micro text-foreground tabular-nums">

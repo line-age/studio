@@ -20,7 +20,7 @@ import {
  * section, `472:17496` for several). Items carry no dots.
  */
 const meta = {
-  title: "UI/ContextMenu",
+  title: "Menus and pop-ups/ContextMenu",
   component: ContextMenu,
   args: { onOpenChange: fn() },
   parameters: { width: "panel-right" },

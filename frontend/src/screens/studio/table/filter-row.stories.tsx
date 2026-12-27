@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn } from "storybook/test"
+import { expect, fn, waitFor } from "storybook/test"
 
 import type { FilterRow } from "@/data/derive"
 import { controlled } from "@/test/controlled"
@@ -88,7 +88,9 @@ export const NotAppliedYet: Story = {
   name: "Not applied yet",
   args: { row: row({}) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Not applied yet")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("Not applied yet")).toBeVisible()
+    )
   },
 }
 
@@ -104,7 +106,9 @@ export const Numbers: Story = {
       canvas.getByRole("spinbutton", { name: "Diameter to" }),
       "4"
     )
-    await expect(canvas.getByText("From is after To")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("From is after To")).toBeVisible()
+    )
     // Each number says its unit, the same word the cells end with.
     await expect(canvas.getAllByText("in")).toHaveLength(2)
   },
@@ -147,6 +151,8 @@ export const FromTheAgent: Story = {
   name: "From the Agent",
   args: { row: row({ values: ["Harlow Gas Co."], from: "agent" }) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("from the Agent")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("from the Agent")).toBeVisible()
+    )
   },
 }

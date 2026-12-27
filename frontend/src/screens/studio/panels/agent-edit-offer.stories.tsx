@@ -35,7 +35,7 @@ const offer = (
 })
 
 const meta = {
-  title: "Studio/Agent/EditOffer",
+  title: "Studio/Agent/Cards/EditOffer",
   component: AgentStatementView,
   decorators: [
     (Story) => (

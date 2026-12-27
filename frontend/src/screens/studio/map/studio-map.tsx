@@ -27,7 +27,7 @@ import { holdsAddKey, mapClick } from "./click-selection"
 import { keepInView } from "./keep-in-view"
 import { linesInLoop, type Point } from "./lasso"
 import { MapAttribution } from "./map-attribution"
-import { MAP_GAP, MAP_SURFACE } from "./map-control"
+import { MAP_ARRIVE, MAP_GAP, MAP_SURFACE } from "./map-control"
 import { solidStateBoundaries } from "./map-basemap"
 import { readMapColors } from "./map-colors"
 import { MapKey } from "./map-key"
@@ -948,7 +948,8 @@ export function StudioMap({ token }: { token: string }) {
               aria-label="Measurement"
               className={cn(
                 MAP_SURFACE,
-                "absolute top-0 right-full mr-1.5 flex w-max flex-col px-2.5 py-1.5"
+                MAP_ARRIVE,
+                "absolute top-0 right-full mr-1.5 flex w-max origin-top-right flex-col px-2.5 py-1.5"
               )}
             >
               <span className="type-label-strong text-strong-foreground">

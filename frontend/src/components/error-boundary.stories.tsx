@@ -5,7 +5,7 @@ import { ErrorBoundary } from "./error-boundary"
 
 /** Catches an error below it and shows its fallback instead. Not drawn. */
 const meta = {
-  title: "Parts/ErrorBoundary",
+  title: "Feedback/ErrorBoundary",
   component: ErrorBoundary,
   args: {
     fallback: (error: Error) => (

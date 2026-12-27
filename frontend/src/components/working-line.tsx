@@ -41,12 +41,12 @@ export function WorkingLine({
           type="button"
           aria-label={stopLabel}
           onClick={onStop}
-          className="shrink-0 rounded-sm type-micro text-off-foreground outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="shrink-0 rounded-sm type-micro text-muted-foreground outline-none hover:text-strong-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           esc to cancel
         </button>
       ) : (
-        <span className="shrink-0 type-micro text-off-foreground">
+        <span className="shrink-0 type-micro text-muted-foreground">
           esc to cancel
         </span>
       )}

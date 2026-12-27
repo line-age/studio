@@ -12,7 +12,7 @@ import { toastDone, toastFailed, toastKept, toastPlain } from "./toast"
  * time. Each story shows its toast when the button is pressed.
  */
 const meta = {
-  title: "Controls/Toast",
+  title: "Feedback/Toast",
   parameters: { width: "fit" },
   beforeEach: () => {
     toast.dismiss()

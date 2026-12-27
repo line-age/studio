@@ -1,12 +1,14 @@
 import { useState, type ReactElement } from "react"
 
 import { Icon } from "@/components/icons/icon"
-import { Input } from "@/components/ui/input"
+import { PickItem } from "@/components/pick-item"
+import { SearchBox } from "@/components/search-box"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { onPickKeys } from "@/lib/pick-keys"
 
 /**
  * Choose a value, or type a new one to add it (Figma ChooseOrAdd,
@@ -52,8 +54,6 @@ export function ChooseOrAdd({
     setOpen(false)
     setText("")
   }
-  const item =
-    "flex h-6.5 w-full items-center gap-2 rounded-md px-1.5 text-left type-label text-strong-foreground outline-none hover:bg-hover focus-visible:bg-hover"
   return (
     <Popover
       open={open}
@@ -65,10 +65,11 @@ export function ChooseOrAdd({
       <PopoverTrigger render={trigger} />
       <PopoverContent
         aria-label={label}
+        onKeyDown={onPickKeys}
         align="start"
-        className="w-60 gap-1 rounded-xl p-1.5 shadow-float"
+        className="w-60 gap-1 p-1.5"
       >
-        <Input
+        <SearchBox
           aria-label={label}
           placeholder="Type a new name to add it"
           value={text}
@@ -80,35 +81,27 @@ export function ChooseOrAdd({
         >
           {found.map((c) => (
             <li key={c.id}>
-              <button
-                type="button"
-                className={item}
+              <PickItem
+                chosen={c.id === chosen}
                 onClick={done(() => onChoose(c.id))}
               >
-                <span className="min-w-0 flex-1 truncate">{c.label}</span>
-                {c.id === chosen && (
-                  <Icon name="check" className="size-4 text-primary" />
-                )}
-              </button>
+                {c.label}
+              </PickItem>
             </li>
           ))}
           {typed !== "" && !exact && (
             <li>
-              <button
-                type="button"
-                className={item}
+              <PickItem
+                lead={<Icon name="plus" />}
                 onClick={done(() => onAdd(typed))}
               >
-                <Icon name="plus" className="size-4" />
                 Add “{typed}”
-              </button>
+              </PickItem>
             </li>
           )}
           {typed === "" && chosen !== null && (
             <li className="border-t border-border-subtle pt-1">
-              <button type="button" className={item} onClick={done(onNone)}>
-                {none}
-              </button>
+              <PickItem onClick={done(onNone)}>{none}</PickItem>
             </li>
           )}
         </ul>

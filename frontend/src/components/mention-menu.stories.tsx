@@ -4,7 +4,7 @@ import { expect, fn } from "storybook/test"
 import { MentionMenu } from "./mention-menu"
 
 const meta = {
-  title: "Agent/MentionMenu",
+  title: "Studio/Agent/Chat/MentionMenu",
   component: MentionMenu,
   decorators: [
     (Story) => (

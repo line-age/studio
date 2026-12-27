@@ -4,7 +4,7 @@ import { Icon, type IconName } from "@/components/icons/icon"
 
 /** A button or a link inside a card that reads as words. */
 export const LINK =
-  "rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+  "rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 
 /**
  * The frame both citation cards share (Figma `132:433`): a head with the

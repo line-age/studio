@@ -182,7 +182,7 @@ function Track({
       onPointerMove={(event) => {
         if (event.currentTarget.hasPointerCapture(event.pointerId)) at(event)
       }}
-      className={`relative w-full cursor-pointer touch-none outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${className}`}
+      className={`relative w-full cursor-pointer touch-none outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}
       style={{ background }}
     >
       <span

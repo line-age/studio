@@ -26,6 +26,9 @@
 }
 
 @theme inline {
+  /* Hover, pressed and chosen fade in 100 ms, whatever the class leaves out. */
+  --default-transition-duration: 100ms;
+  --default-transition-timing-function: var(--ease-out);
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -60,6 +63,11 @@
   .ui-zoomed {
     zoom: var(--ui-scale);
   }
+  /* Whatever is pressed fades between its states; a class may say more. */
+  button,
+  a {
+    @apply transition-colors;
+  }
   body {
     @apply bg-background type-ui-sm text-foreground antialiased;
   }
@@ -80,6 +88,22 @@
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+/*
+ * Under reduced motion whatever arrives or leaves (tw-animate's animate-in and
+ * animate-out: pop-ups, dialogs, bars, lines in the chat) only fades: no slide,
+ * no growing.
+ */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-exit-scale: 1 !important;
   }
 }
 

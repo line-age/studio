@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn } from "storybook/test"
+import { expect, fn, waitFor } from "storybook/test"
 
 import { JOURNAL_SOURCE, LEAD, WEB_SOURCE } from "@/test/citation-examples"
 
@@ -33,15 +33,21 @@ type Story = StoryObj<typeof meta>
 export const FromTheWeb: Story = {
   name: "From the web",
   play: async ({ canvas, userEvent, args }) => {
-    await expect(canvas.getByText("Saves 2, cited to this page")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("Saves 2, cited to this page")).toBeVisible()
+    )
     await userEvent.click(canvas.getByRole("checkbox", { name: "Diameter" }))
-    await expect(
-      canvas.getByText("Saves 2, cited to this page; Adds 1 source")
-    ).toBeVisible()
+    await waitFor(() =>
+      expect(
+        canvas.getByText("Saves 2, cited to this page; Adds 1 source")
+      ).toBeVisible()
+    )
     await userEvent.click(
       canvas.getByRole("button", { name: "Checks · 4 of 5 passed" })
     )
-    await expect(canvas.getByText("A second source agrees")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("A second source agrees")).toBeVisible()
+    )
     await userEvent.click(canvas.getByRole("button", { name: "Accept 3" }))
     await expect(args.onAccept).toHaveBeenCalledOnce()
   },
@@ -52,7 +58,7 @@ export const FromOurJournals: Story = {
   name: "From our journals",
   args: { ...JOURNAL_SOURCE, checks: undefined },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Adds 1 source")).toBeVisible()
+    await waitFor(() => expect(canvas.getByText("Adds 1 source")).toBeVisible())
     await expect(canvas.getByRole("button", { name: "Accept" })).toBeEnabled()
   },
 }
@@ -72,7 +78,7 @@ export const Lead: Story = {
   name: "Lead (Search from this not decided)",
   args: { state: "lead", ...LEAD, checks: undefined, onSearchFrom: fn() },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("0.41")).toBeVisible()
+    await waitFor(() => expect(canvas.getByText("0.41")).toBeVisible())
     await expect(canvas.queryByRole("button", { name: /Accept/ })).toBeNull()
     await expect(canvas.queryByRole("checkbox")).toBeNull()
   },
@@ -82,10 +88,12 @@ export const Lead: Story = {
 export const Accepted: Story = {
   args: { state: "accepted", acceptedAt: "today 14:20" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Cited")).toBeVisible()
-    await expect(
-      canvas.getByText("Diameter was not ticked: nothing was added to it.")
-    ).toBeVisible()
+    await waitFor(() => expect(canvas.getByText("Cited")).toBeVisible())
+    await waitFor(() =>
+      expect(
+        canvas.getByText("Diameter was not ticked: nothing was added to it.")
+      ).toBeVisible()
+    )
   },
 }
 
@@ -105,11 +113,15 @@ export const OutOfDate: Story = {
     storeNow: { attribute: "Diameter", value: "20 in" },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Diameter now: 20 in")).toBeVisible()
-    await expect(
-      canvas.getByText(
-        "Someone set the diameter since this was found. Compare before accepting."
-      )
-    ).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("Diameter now: 20 in")).toBeVisible()
+    )
+    await waitFor(() =>
+      expect(
+        canvas.getByText(
+          "Someone set the diameter since this was found. Compare before accepting."
+        )
+      ).toBeVisible()
+    )
   },
 }

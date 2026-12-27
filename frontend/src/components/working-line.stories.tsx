@@ -9,7 +9,7 @@ import { WorkingLine } from "./working-line"
  * white, under AA: a token question for the owner.
  */
 const meta = {
-  title: "Agent/WorkingLine",
+  title: "Studio/Agent/Chat/WorkingLine",
   component: WorkingLine,
   parameters: { width: "chat", a11y: { test: "todo" } },
   args: { words: "Reading the section and its pipeline" },

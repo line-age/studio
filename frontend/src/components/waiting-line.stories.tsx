@@ -8,7 +8,7 @@ import { WaitingLine } from "./waiting-line"
 
 /** The Agent stopped before a step that spends or writes; the next move is the person's. */
 const meta = {
-  title: "Agent/WaitingLine",
+  title: "Studio/Agent/Chat/WaitingLine",
   component: WaitingLine,
   parameters: { width: "chat" },
   args: { children: null },
