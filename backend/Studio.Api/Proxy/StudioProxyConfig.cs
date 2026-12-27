@@ -48,7 +48,9 @@ public sealed class StudioProxyConfig(IOptions<UpstreamsConfig> upstreams) : IPr
 
         if (config.Scans is { } scans)
         {
-            routes.Add(Route("scans", "/scans", "the map scans' server", withToken: false));
+            var route = Route("scans", "/scans", "the map scans' server", withToken: false);
+            // The scans are only ever read.
+            routes.Add(route with { Match = route.Match with { Methods = ["GET", "HEAD"] } });
             clusters.Add(Cluster("scans", scans));
         }
 
