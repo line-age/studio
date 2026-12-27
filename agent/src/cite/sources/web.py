@@ -248,7 +248,10 @@ def _plain(url: str) -> str:
 
 def place_of(url: str) -> tuple[str, int] | str:
     """What to compare two addresses by: the page they name, the Internet Archive item
-    however its address is written, or else the plain address."""
+    however its address is written, or else the plain address. One no source can fetch,
+    without http, is only itself: refusing it says nothing of the page."""
+    if urlsplit(url).scheme not in ("http", "https"):
+        return url
     if page := page_of(url):
         return page
     archive = host_of(url) == "archive.org"
