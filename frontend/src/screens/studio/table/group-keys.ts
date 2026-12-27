@@ -3,7 +3,7 @@ import type { ListedSection } from "@/data/derive"
 import type { NetworkWords } from "@/data/network-words"
 
 import {
-  columnsFor,
+  factsFor,
   groupOfColumn,
   type ColumnContext,
   type Group,
@@ -44,7 +44,7 @@ const PROPOSED_PIPELINE: GroupKey = {
 /** Every key this network's words offer, in the table's order. */
 function groupKeys(w: NetworkWords): GroupKey[] {
   return [
-    ...columnsFor(w).flatMap((c): GroupKey[] =>
+    ...factsFor(w).flatMap((c): GroupKey[] =>
       c.filter
         ? [
             {

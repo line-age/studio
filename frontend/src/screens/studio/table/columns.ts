@@ -346,7 +346,11 @@ function statedColumn(key: string, w: NetworkWords): TableColumn {
   }
 }
 
-export const columnsFor = (w: NetworkWords): TableColumn[] =>
+/**
+ * Every fact of a section the table knows, in its order: what a filter row
+ * and the Group menu offer.
+ */
+export const factsFor = (w: NetworkWords): TableColumn[] =>
   COLUMNS.flatMap((column) =>
     column === STATED
       ? statedFacts(w.key)
@@ -354,6 +358,11 @@ export const columnsFor = (w: NetworkWords): TableColumn[] =>
           .map((key) => statedColumn(key, w))
       : [column]
   )
+
+/** The columns the table shows. */
+export function columnsFor(w: NetworkWords): TableColumn[] {
+  return factsFor(w)
+}
 
 /**
  * One column's footer over the sections shown, in words; null for none.
