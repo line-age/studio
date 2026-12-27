@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect } from "storybook/test"
+import { expect, waitFor } from "storybook/test"
 
 import { TableDrawer } from "./table-drawer"
 
@@ -23,6 +23,7 @@ const meta = {
     localStorage.removeItem("studio.table-height")
   },
   args: {
+    open: true,
     max: 400,
     children: <p className="p-3 type-label">Sections</p>,
   },
@@ -76,5 +77,31 @@ export const Filling: Story = {
   args: { fill: true },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("separator")).toBeNull()
+  },
+}
+
+/** Closed: nothing of it is there, for a screen reader too. */
+export const Closed: Story = {
+  args: { open: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("region", { name: "Table" })).toBeNull()
+  },
+}
+
+/** Rows scrolled out of sight do not count: it closes from its own height. */
+export const ClosesFromItsOwnHeight: Story = {
+  name: "Closes from its own height",
+  args: {
+    children: (
+      <div className="min-h-0 flex-1 overflow-auto">
+        <div className="h-250 p-3 type-label">Many sections</div>
+      </div>
+    ),
+  },
+  play: async ({ canvas }) => {
+    const drawer = canvas.getByRole("region", { name: "Table" })
+    await waitFor(() =>
+      expect(drawer.parentElement?.getBoundingClientRect().height).toBe(300)
+    )
   },
 }

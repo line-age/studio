@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 
 import type { LegendRow } from "../chat-colours"
 import { useWords } from "../words-context"
-import { MAP_SURFACE } from "./map-control"
+import { MAP_ARRIVE, MAP_SURFACE } from "./map-control"
 import { LegendBlock } from "../widgets/blocks/legend-block"
 import { MapLine } from "./map-line"
 import { MapTile } from "./map-tile"
@@ -65,6 +65,8 @@ export function MapKey({
           aria-label="Map key"
           className={cn(
             MAP_SURFACE,
+            MAP_ARRIVE,
+            "origin-top-right",
             "absolute top-full right-0 mt-1.5 flex w-max flex-col items-start gap-1.25 px-2.5 py-2"
           )}
         >

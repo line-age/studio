@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from "react"
+import { useState, type CSSProperties, type ReactNode } from "react"
 
 import { ResizeHandle } from "@/components/resize-handle"
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { cn } from "@/lib/utils"
 
 import { keep, keptNumber } from "./kept"
@@ -16,13 +17,19 @@ const TABLE_MIN_HEIGHT = 160
  * most that leaves the map its least. The height is kept in this browser,
  * not in the link. With `fill`, a short window, the drawer takes the whole
  * centre and has no edge to drag.
+ *
+ * It rises from the foot and goes back down as the side panels slide, the map
+ * giving way; with `fill` it is simply there. Its content goes once it is down.
  */
 export function TableDrawer({
+  open,
   max,
   fill = false,
   className,
   children,
 }: {
+  /** The table is asked for. */
+  open: boolean
   /** The tallest it may be: what the centre has beyond the map's least. */
   max: number
   /** Take the whole centre: the window has no room for map and table. */
@@ -38,7 +45,7 @@ export function TableDrawer({
     setKept(next)
     keep(HEIGHT_KEY, next)
   }
-  return (
+  const drawer = (
     <section
       aria-label="Table"
       data-tour="table"
@@ -64,6 +71,27 @@ export function TableDrawer({
       )}
       {children}
     </section>
+  )
+  return (
+    <Collapsible
+      open={open}
+      className={fill && open ? "flex min-h-0 flex-1 flex-col" : "shrink-0"}
+    >
+      <CollapsibleContent
+        // Its own height, not the measured one: that counts the rows scrolled
+        // out of sight, and the drawer would jump taller before it closes.
+        style={{ "--drawer-height": `${height}px` } as CSSProperties}
+        className={
+          fill
+            ? "flex min-h-0 flex-1 flex-col"
+            : // Clipped only past the drag edge, which stands half above the border.
+              // While that edge is held the height follows it at once.
+              "h-(--drawer-height) overflow-clip transition-[height] duration-200 [overflow-clip-margin:4px] has-[[role=separator]:is(:active,:focus)]:transition-none data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
+        }
+      >
+        {drawer}
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 

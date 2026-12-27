@@ -629,8 +629,8 @@ function Frame({
           >
             {children}
           </main>
-          {tableOpen && tableSlot && (
-            <TableDrawer max={tableMax} fill={short}>
+          {tableSlot && (
+            <TableDrawer open={tableOpen} max={tableMax} fill={short}>
               {tableSlot}
             </TableDrawer>
           )}

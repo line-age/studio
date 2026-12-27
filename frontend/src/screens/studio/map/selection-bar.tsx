@@ -23,7 +23,12 @@ import { HELP_STEPS } from "../help/steps"
 import { useStudioData } from "../studio-data"
 import { agentBarShown, useStudio, type StudioState } from "../studio-store"
 import { boundsOf } from "../view-change"
-import { MAP_GAP, MAP_SURFACE, releaseAfterPointer } from "./map-control"
+import {
+  MAP_BAR_ARRIVE,
+  MAP_GAP,
+  MAP_SURFACE,
+  releaseAfterPointer,
+} from "./map-control"
 
 /**
  * The SelectionBar while anything is selected, one section or several,
@@ -161,6 +166,7 @@ export function SelectionBar({
         className={cn(
           MAP_SURFACE,
           MAP_GAP,
+          MAP_BAR_ARRIVE,
           "pointer-events-auto flex max-w-full min-w-0 items-center p-1 whitespace-nowrap"
         )}
       >

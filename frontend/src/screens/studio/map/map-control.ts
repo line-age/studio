@@ -18,6 +18,15 @@ export const MAP_SURFACE = "rounded-lg border bg-background shadow-map-control"
  */
 export const MAP_BUTTON = "size-7.5! rounded-lg [&_svg]:size-4.5!"
 
+/**
+ * How something that opens on the map arrives: out of the tile that opened it
+ * (add the origin: `origin-top-right`), or down from the top edge (a bar).
+ */
+export const MAP_ARRIVE =
+  "animate-in duration-150 ease-out fade-in-0 zoom-in-95"
+export const MAP_BAR_ARRIVE =
+  "animate-in duration-150 ease-out fade-in-0 slide-in-from-top-2"
+
 /** The gap between separate controls, and between the tiles and what opens beside them. */
 export const MAP_GAP = "gap-1.5"
 
