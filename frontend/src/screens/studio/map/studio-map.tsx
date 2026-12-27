@@ -170,7 +170,7 @@ export function StudioMap({ token }: { token: string }) {
   }, [])
 
   const colouring = useChatColouring()
-  const lines = useSectionLines(colors, colouring)
+  const { lines, selected: selectedLines } = useSectionLines(colors, colouring)
 
   const initialBounds = useMemo(
     () =>
@@ -370,9 +370,9 @@ export function StudioMap({ token }: { token: string }) {
           {/* In the order they are drawn, the first under the rest. */}
           <SectionLines
             lines={lines}
+            selected={selectedLines}
             litIds={litIds}
             colors={colors}
-            colouring={colouring}
           />
           {measure.line && (
             <MeasureLine
