@@ -9,7 +9,7 @@ public static class Messages
     public static string ReplyId(Guid turn) => $"answer-{turn}";
 
     public static bool IsQuestion(JsonElement message) =>
-        message.ValueKind == JsonValueKind.Object && Text(message, "type") == "human" && Guid.TryParse(Text(message, "id"), out _);
+        message.ValueKind == JsonValueKind.Object && Text(message, "type") == "human" && Guid.TryParseExact(Text(message, "id"), "D", out _);
 
     public static bool StartsFresh(JsonElement message) =>
         Text(Part(Part(Part(message, "additional_kwargs"), "question"), "action"), "kind") == "fresh_start";
@@ -195,8 +195,18 @@ public static class Messages
     static int? Number(JsonElement from, string name) =>
         Part(from, name) is { ValueKind: JsonValueKind.Number } number && number.TryGetInt32(out var value) ? value : null;
 
-    static string? Text(JsonElement from, string name) =>
-        Part(from, name) is { ValueKind: JsonValueKind.String } text ? text.GetString()!.Replace("\0", "") : null;
+    static string? Text(JsonElement from, string name)
+    {
+        if (Part(from, name) is not { ValueKind: JsonValueKind.String } text) return null;
+        try
+        {
+            return text.GetString()!.Replace("\0", "");
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
 
     static void Put(JsonObject into, string name, string? value)
     {

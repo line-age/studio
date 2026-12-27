@@ -8,7 +8,7 @@ using Studio.Api.Services;
 
 namespace Studio.Api.Chats;
 
-public sealed class Asking(ChatsDb db, AgentClient agent, AuthenticatedUser user, TimeProvider time, IHostApplicationLifetime life)
+public sealed class Asking(ChatsDb db, AgentClient agent, ThreadRestorer threads, AuthenticatedUser user, TimeProvider time, IHostApplicationLifetime life)
 {
     public async Task<Result<StartAnswer, ChatRefusal>> Ask(Guid chat, JsonElement command, CancellationToken cancellationToken)
     {
@@ -23,7 +23,7 @@ public sealed class Asking(ChatsDb db, AgentClient agent, AuthenticatedUser user
         var started = await agent.Start(chat, command.GetRawText(), life.ApplicationStopping);
         return started.IsOk
             ? await Started(chat, turn, started.Match(answer => answer, _ => throw new InvalidOperationException()))
-            : await NotStarted(turn, started.Match(_ => throw new InvalidOperationException(), failure => failure));
+            : await NotStarted(chat, turn, started.Match(_ => throw new InvalidOperationException(), failure => failure));
     }
 
     async Task<Result<Done, ChatRefusal>> Record(Guid chat, JsonElement message, CancellationToken cancellationToken)
@@ -31,6 +31,7 @@ public sealed class Asking(ChatsDb db, AgentClient agent, AuthenticatedUser user
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var held = await db.Chats.FromSql($"select * from chat where id = {chat} for update").AsNoTracking().ToListAsync(cancellationToken);
         if (held.Count == 0) return Result.Err(ChatRefusal.NotFound);
+        if (!(await threads.MakeWhole(chat, cancellationToken)).IsOk) return Result.Err(ChatRefusal.AgentDown);
 
         var last = await db.Turns.Where(turn => turn.ChatId == chat).MaxAsync(turn => (int?)turn.Position, cancellationToken);
         db.Turns.Add(Messages.Read(message, chat, (last ?? -1) + 1, time.GetUtcNow(), new Answer { State = AnswerState.Running }));
@@ -55,7 +56,7 @@ public sealed class Asking(ChatsDb db, AgentClient agent, AuthenticatedUser user
     {
         if (answer.RunId is not { } run)
         {
-            if (answer.Status >= StatusCodes.Status500InternalServerError) return Result.Err(ChatRefusal.AgentDown);
+            if (answer.Status >= StatusCodes.Status500InternalServerError) return await Unconfirmed(chat);
 
             await Forget(turn);
             return Result.Ok(answer);
@@ -65,16 +66,23 @@ public sealed class Asking(ChatsDb db, AgentClient agent, AuthenticatedUser user
             .SetProperty(a => a.RunId, run)
             .SetProperty(a => a.State, AnswerState.Running)
             .SetProperty(a => a.FinishedAt, (DateTimeOffset?)null));
-        if (kept > 0 || await db.Chats.AnyAsync(c => c.Id == chat)) return Result.Ok(answer);
+        return kept > 0 || await db.Chats.AnyAsync(c => c.Id == chat) ? Result.Ok(answer) : await Unconfirmed(chat);
+    }
+
+    async Task<Result<StartAnswer, ChatRefusal>> NotStarted(Guid chat, Guid turn, AgentFailure failure)
+    {
+        if (failure.Kind != AgentFailureKind.NeverReached) return await Unconfirmed(chat);
+
+        await Forget(turn);
+        return Result.Err(ChatRefusal.AgentDown);
+    }
+
+    async Task<Result<StartAnswer, ChatRefusal>> Unconfirmed(Guid chat)
+    {
+        if (await db.Chats.AnyAsync(c => c.Id == chat)) return Result.Err(ChatRefusal.AgentDown);
 
         await agent.DeleteThread(chat, life.ApplicationStopping);
         return Result.Err(ChatRefusal.NotFound);
-    }
-
-    async Task<Result<StartAnswer, ChatRefusal>> NotStarted(Guid turn, AgentFailure failure)
-    {
-        if (failure.Kind == AgentFailureKind.NeverReached) await Forget(turn);
-        return Result.Err(ChatRefusal.AgentDown);
     }
 
     Task Forget(Guid turn) => db.Turns.Where(t => t.Id == turn).ExecuteDeleteAsync();

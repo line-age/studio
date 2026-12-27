@@ -28,6 +28,7 @@ public sealed class FakeAgent
     public bool LosesTheAnswerToStart { get; set; }
     public bool RefusesTheQuestion { get; set; }
     public bool TakesNothingBack { get; set; }
+    public Func<Task> BeforeTaking { get; set; } = () => Task.CompletedTask;
 
     public bool Has(Guid chat) => _threads.ContainsKey(chat.ToString());
 
@@ -36,6 +37,13 @@ public sealed class FakeAgent
     public JsonObject? CiteOf(Guid chat) => _threads[chat.ToString()].Cite;
 
     public void Forget() => _threads.Clear();
+
+    public void ForgetAllButTheLast(Guid chat)
+    {
+        var thread = _threads[chat.ToString()];
+        thread.Messages = [thread.Messages[^1]!.DeepClone()];
+        thread.Cite = null;
+    }
 
     public void Hold(Guid chat, params JsonNode[] messages) => _threads[chat.ToString()] = new Thread { Messages = [.. messages] };
 
@@ -70,7 +78,12 @@ public sealed class FakeAgent
             app.MapGet("/threads/{id}", (string id) => agent!.Read(id));
             app.MapDelete("/threads/{id}", (string id) =>
                 agent!._threads.TryRemove(id, out _) ? Results.NoContent() : Results.NotFound());
-            app.MapPost("/threads/{id}/commands", (string id, JsonObject body) => agent!.Take(id, body));
+            app.MapPost("/threads/{id}/commands", async (string id, JsonObject body) =>
+            {
+                await agent!.BeforeTaking();
+                return agent.Take(id, body);
+            });
+            app.MapPost("/threads/{id}/state", () => Results.Json(new { }));
             app.MapGet("/threads/{id}/runs", (string id) => Results.Json(agent!._threads[id].Runs.Select(run => Shown(run.Key, run.Value))));
             app.MapGet("/threads/{id}/runs/{run}", (string id, string run) =>
                 agent!._threads.TryGetValue(id, out var thread) && thread.Runs.TryGetValue(run, out var found)

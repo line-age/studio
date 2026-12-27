@@ -79,6 +79,7 @@ public sealed class ChatsTests : ChatTest
     [Arguments("   ")]
     [Arguments(null)]
     [Arguments("121")]
+    [Arguments("a\0b")]
     public async Task A_name_that_says_nothing_or_is_too_long_is_refused(string? title)
     {
         var chat = await NewChat();

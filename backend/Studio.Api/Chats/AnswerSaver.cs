@@ -6,7 +6,7 @@ using Studio.Api.Services;
 
 namespace Studio.Api.Chats;
 
-public sealed class AnswerSaver(ChatsDb db, AgentClient agent, TimeProvider time, ILogger<AnswerSaver> log)
+public sealed class AnswerSaver(ChatsDb db, AgentClient agent, ThreadRestorer threads, TimeProvider time, ILogger<AnswerSaver> log)
 {
     public static readonly TimeSpan LongestStart = TimeSpan.FromSeconds(30);
 
@@ -41,6 +41,8 @@ public sealed class AnswerSaver(ChatsDb db, AgentClient agent, TimeProvider time
         if (!read.IsOk) return;
 
         var thread = read.Match(found => found, _ => null);
+        if (status != RunStatus.Succeeded && thread is { Busy: false } && !(await agent.Rest(answer.Chat, cancellationToken)).IsOk) return;
+
         await Save(answer, status, thread, cancellationToken);
     }
 
@@ -74,12 +76,13 @@ public sealed class AnswerSaver(ChatsDb db, AgentClient agent, TimeProvider time
         };
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlAsync($"select 1 from chat where id = {answer.Chat} for update", cancellationToken);
         var saved = await db.Answers.Where(a => a.TurnId == answer.Turn && a.State == AnswerState.Running)
             .ExecuteUpdateAsync(set => set
                 .SetProperty(a => a.State, state)
                 .SetProperty(a => a.Reply, reply)
                 .SetProperty(a => a.FinishedAt, time.GetUtcNow()), cancellationToken);
-        if (saved > 0 && thread?.Cite is { } cite)
+        if (saved > 0 && thread?.Cite is { } cite && await threads.HoldsEveryAnswer(thread, answer.Chat, cancellationToken))
             await db.Database.ExecuteSqlAsync(
                 $"insert into agent_state (chat_id, cite) values ({answer.Chat}, {cite}::json) on conflict (chat_id) do update set cite = excluded.cite",
                 cancellationToken);

@@ -107,6 +107,7 @@ public sealed class AskingTests : ChatTest
     [Test]
     [Arguments("""{"method":"input.respond","params":{}}""")]
     [Arguments("""{"method":"run.start","params":{"input":{"messages":[]}}}""")]
+    [Arguments("""{"method":"run.start","params":{"input":{"messages":[{"type":"human","id":"6f1d1b1e00004000a000000000000001","additional_kwargs":{"question":{"words":"Who?","about":[]}}}]}}}""")]
     [Arguments("""{"method":"run.start","params":{"input":{"messages":[{"type":"ai","id":"6f1d1b1e-0000-4000-a000-000000000001"}]}}}""")]
     [Arguments("""{"method":"run.start","params":{"input":{"messages":[{"type":"human","id":"6f1d1b1e-0000-4000-a000-000000000001","additional_kwargs":{"question":{"words":"","action":{"kind":"fresh_start"}}}}]}}}""")]
     [Arguments("""{"method":"run.start","params":{"input":{"messages":[{"type":"human","id":"6f1d1b1e-0000-4000-a000-000000000001","additional_kwargs":{"question":{"words":"","action":{"kind":"erase"}}}}]}}}""")]
@@ -119,6 +120,45 @@ public sealed class AskingTests : ChatTest
 
         await Assert.That(sent.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(Agent.Server.To($"/threads/{chat}/commands")).IsEmpty();
+    }
+
+    [Test]
+    public async Task Broken_text_in_a_question_is_never_a_crash()
+    {
+        var chat = await NewChat();
+        var command = Command(Question(Guid.NewGuid(), "WORDS")).ToJsonString().Replace("WORDS", "\\ud800");
+
+        var sent = await Browser.Send(HttpMethod.Post, $"/agent/threads/{chat}/commands",
+            content: new StringContent(command, System.Text.Encoding.UTF8, "application/json"));
+
+        await Assert.That((int)sent.StatusCode).IsLessThan(500);
+    }
+
+    [Test]
+    public async Task An_answer_that_failed_leaves_the_chat_free_for_the_next_question()
+    {
+        var chat = await NewChat();
+        var turn = await Ask(chat);
+
+        Agent.End(turn, "error");
+        await Becomes(turn, "failed");
+
+        await Assert.That(Agent.Server.To($"/threads/{chat}/state").Count()).IsEqualTo(1);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task A_chat_deleted_while_its_question_starts_leaves_nothing_with_the_Agent(bool answerIsLost)
+    {
+        var chat = await NewChat();
+        Agent.LosesTheAnswerToStart = answerIsLost;
+        Agent.BeforeTaking = () => Browser.Send(HttpMethod.Delete, $"/chats/{chat}");
+
+        var asked = await Send(chat, Question(Guid.NewGuid(), "Who owns this?"));
+
+        await Assert.That(asked.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That(Agent.Has(chat)).IsFalse();
     }
 }
 
@@ -158,6 +198,24 @@ public sealed class LostStartTests : ChatTest
         await Pass(TimeSpan.FromSeconds(20));
 
         await Assert.That(await StateOf(turn)).IsEqualTo("failed");
+    }
+
+    [Test]
+    public async Task An_answer_that_ended_but_is_not_saved_yet_is_never_thrown_away_by_opening_the_chat()
+    {
+        await Browser.SignIn();
+        var chat = await NewChat();
+        var first = await Ask(chat);
+        Agent.Finish(first);
+        await Pass(TimeSpan.FromSeconds(8));
+        var second = await Ask(chat, "And before that?");
+        Agent.ForgetAllButTheLast(chat);
+        Agent.Finish(second);
+
+        await Browser.Send(HttpMethod.Post, $"/chats/{chat}/open");
+        await Pass(TimeSpan.FromSeconds(8));
+
+        await Assert.That(await StateOf(second)).IsEqualTo("done");
     }
 
     async Task Pass(TimeSpan time)

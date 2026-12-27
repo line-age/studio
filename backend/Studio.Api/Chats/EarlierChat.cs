@@ -19,11 +19,17 @@ public sealed class EarlierChat(ChatsDb db, AgentClient agent, TimeProvider time
         var thread = read.Match(found => found, _ => null);
         if (thread is { Busy: true }) return;
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlAsync($"select 1 from person where id = {person.Id} for update", cancellationToken);
+        await db.Entry(person).ReloadAsync(cancellationToken);
+        if (person.EarlierChatSettledAt is not null) return;
+
         if (thread is not null && thread.Messages.Any(Messages.IsQuestion) && !await db.Chats.AnyAsync(c => c.Id == id, cancellationToken))
             db.Chats.Add(ChatFrom(thread, id, person));
 
         person.EarlierChatSettledAt = time.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     static Chat ChatFrom(AgentThread thread, Guid id, Person person) => new()

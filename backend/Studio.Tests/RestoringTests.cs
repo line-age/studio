@@ -167,5 +167,49 @@ public sealed class RestoringTests : ChatTest
         await Assert.That(EarlierChat.ThreadIdFor("Example-Reviewer")).IsEqualTo(Guid.Parse("63c00501-fe33-4dce-a90f-5a7b0a490920"));
     }
 
+    [Test]
+    public async Task Lists_read_together_the_first_time_bring_the_earlier_chat_in_once()
+    {
+        var turn = Guid.NewGuid();
+        Agent.Hold(Earlier, Question(turn, "Who owned it?"), FakeAgent.Reply(turn, "Unknown."));
+
+        var lists = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => List()));
+
+        await Assert.That(lists.All(list => list["chats"]!.AsArray().Count == 1)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_question_in_a_chat_the_Agent_lost_is_asked_with_the_whole_chat_behind_it()
+    {
+        var chat = await NewChat();
+        var first = await Ask(chat);
+        Agent.Finish(first, cite: Paid());
+        await Becomes(first, "done");
+        Agent.Forget();
+
+        await Ask(chat, "And before that?");
+
+        await Assert.That(Agent.MessagesOf(chat).Count).IsEqualTo(3);
+        await Assert.That(JsonNode.DeepEquals(Agent.CiteOf(chat), Paid())).IsTrue();
+    }
+
+    [Test]
+    public async Task What_a_paid_search_found_is_not_replaced_by_a_thread_that_lost_it()
+    {
+        var chat = await NewChat();
+        var first = await Ask(chat);
+        Agent.Finish(first, cite: Paid());
+        await Becomes(first, "done");
+        var second = await Ask(chat, "And before that?");
+        Agent.ForgetAllButTheLast(chat);
+
+        Agent.Finish(second, cite: new JsonObject { ["findings"] = new JsonObject() });
+        await Becomes(second, "done");
+
+        await Assert.That(await TestDatabase.Ask<string>(Database, "select cite::text from agent_state")).Contains("f1");
+    }
+
+    static JsonObject Paid() => new() { ["findings"] = new JsonObject { ["f1"] = "Example Pipe Line Co." } };
+
     Task<HttpResponseMessage> Open(Guid chat) => Browser.Send(HttpMethod.Post, $"/chats/{chat}/open");
 }

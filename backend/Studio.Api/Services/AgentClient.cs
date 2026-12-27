@@ -92,6 +92,15 @@ public sealed class AgentClient(HttpClient http)
         }, cancellationToken);
     }
 
+    public async Task<Result<Done, AgentFailure>> Rest(Guid thread, CancellationToken cancellationToken)
+    {
+        var state = new JsonObject { ["values"] = new JsonObject { ["cite_job"] = null }, ["as_node"] = RestingNode };
+        var sent = await Send(HttpMethod.Post, $"threads/{thread}/state", state.ToJsonString(), cancellationToken);
+        return sent.Match<Result<Done, AgentFailure>>(
+            answer => (int)answer.Status < 500 ? Result.Ok() : Result.Err(Unexpected(answer.Status)),
+            failure => Result.Err(failure));
+    }
+
     public Task<Result<Done, AgentFailure>> Cancel(Guid thread, Guid run, CancellationToken cancellationToken) =>
         SendAway(HttpMethod.Post, $"threads/{thread}/runs/{run}/cancel?wait=true", cancellationToken);
 

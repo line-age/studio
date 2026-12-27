@@ -13,7 +13,7 @@ public sealed record NewChat(Guid Id);
 
 public sealed record SavedMessages(JsonArray Messages);
 
-public sealed record ChatTitle([Required, StringLength(Chat.LongestTitle)] string Title);
+public sealed record ChatTitle([Required, StringLength(Chat.LongestTitle), RegularExpression("^[^\0]*$")] string Title);
 
 [ApiController]
 [Route("chats")]
