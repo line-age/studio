@@ -65,6 +65,7 @@ export default defineConfig(({ command, mode }) => {
       include: [
         "@base-ui/react",
         ...[
+          "alert-dialog",
           "button",
           "checkbox",
           "collapsible",

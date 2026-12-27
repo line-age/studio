@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react"
+import { AlertDialog } from "@base-ui/react/alert-dialog"
 
 import { EmptyState } from "@/components/empty-state"
 import { IconButton } from "@/components/icon-button"
@@ -11,6 +12,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
+import { DialogContent, DialogHeader } from "@/components/ui/dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,7 +20,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
-import { WaitingRow } from "@/components/waiting-row"
 import { chatName, type Chat, type ChatRef } from "@/data/agent/chats"
 
 import { openFromKeyboard } from "../add-to-agent"
@@ -67,13 +68,15 @@ interface ChatActions {
  * The person's chats, in place of the conversation (the owner, 2026-12-27):
  * under the day each was last asked, the newest first. A press opens one;
  * its menu, behind the dots or a right click as in the left list, holds Rename
- * and Delete. Both happen in the row itself: a name is
- * typed in its place, and deleting asks there first.
+ * and Delete. A name is typed in the row's place; deleting cannot be undone, so
+ * it asks in a small window first.
  */
 export function ChatsList({
   chats,
   failed = false,
   onLook,
+  onDelete,
+  waitingIn,
   ...actions
 }: ChatActions & {
   /** The chats, last asked first; null while they are read. */
@@ -83,6 +86,8 @@ export function ChatsList({
   /** Asks for the chats again: as the list comes up, and while one works. */
   onLook: () => void
 }) {
+  const [asking, setAsking] = useState<Chat | null>(null)
+  const list = useRef<HTMLElement>(null)
   const look = useEffectEvent(onLook)
   const working = chats?.some((chat) => chat.working) ?? false
   useEffect(() => look(), [])
@@ -93,8 +98,10 @@ export function ChatsList({
   }, [working])
   return (
     <section
+      ref={list}
+      tabIndex={-1}
       aria-label="Your chats"
-      className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.25 pb-3"
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.25 pb-3 outline-none"
     >
       {failed && (
         <p
@@ -127,13 +134,35 @@ export function ChatsList({
             </div>
             <ul aria-label={on} className="flex flex-col gap-px">
               {asked.map((chat) => (
-                <li key={chat.id}>
-                  <ChatRow chat={chat} {...actions} />
+                <li key={chat.id} data-chat={chat.id}>
+                  <ChatRow
+                    chat={chat}
+                    onAskDelete={() => setAsking(chat)}
+                    {...actions}
+                  />
                 </li>
               ))}
             </ul>
           </div>
         ))
+      )}
+      {asking && (
+        <DeleteChat
+          key={asking.id}
+          name={chatName(asking)}
+          working={
+            chats?.find((chat) => chat.id === asking.id)?.working ?? false
+          }
+          waitingIn={() => waitingIn(asking)}
+          onDelete={() => onDelete(asking.id)}
+          // Back to the chat's row; to the list when the chat is gone.
+          returnTo={() =>
+            list.current?.querySelector<HTMLElement>(
+              `[data-chat="${asking.id}"] button`
+            ) ?? list.current
+          }
+          onClosed={() => setAsking(null)}
+        />
       )}
     </section>
   )
@@ -143,33 +172,29 @@ function ChatRow({
   chat,
   onOpen,
   onRename,
-  onDelete,
-  waitingIn,
-}: ChatActions & { chat: Chat }) {
-  const [doing, setDoing] = useState<"rename" | "delete" | null>(null)
+  onAskDelete,
+}: Pick<ChatActions, "onOpen" | "onRename"> & {
+  chat: Chat
+  onAskDelete: () => void
+}) {
+  const [renaming, setRenaming] = useState(false)
   const name = chatName(chat)
   return (
-    <RowGlide view={doing ?? "read"}>
-      {doing === "rename" ? (
+    <RowGlide view={renaming ? "rename" : "read"}>
+      {renaming ? (
         <RenameChat
           name={name}
           onSave={(to) => onRename(chat.id, to)}
-          onEnd={() => setDoing(null)}
-        />
-      ) : doing === "delete" ? (
-        <DeleteChat
-          name={name}
-          working={chat.working}
-          waitingIn={() => waitingIn(chat)}
-          onDelete={() => onDelete(chat.id)}
-          onCancel={() => setDoing(null)}
+          onEnd={() => setRenaming(false)}
         />
       ) : (
         <ReadRow
           name={name}
           working={chat.working}
           onOpen={() => onOpen(chat.id)}
-          onDo={setDoing}
+          onDo={(what) =>
+            what === "rename" ? setRenaming(true) : onAskDelete()
+          }
         />
       )}
     </RowGlide>
@@ -334,21 +359,30 @@ function RenameChat({
   )
 }
 
+/**
+ * Asks before a chat is deleted for good (the owner, 2026-12-27). Cancel has the
+ * focus, and a press outside does nothing. It stays until the chat is gone, or
+ * says that it is not.
+ */
 function DeleteChat({
   name,
   working,
   waitingIn,
   onDelete,
-  onCancel,
+  returnTo,
+  onClosed,
 }: {
   name: string
   working: boolean
   waitingIn: () => Promise<number | null>
   onDelete: () => Promise<boolean>
-  onCancel: () => void
+  returnTo: () => HTMLElement | null
+  onClosed: () => void
 }) {
+  const [open, setOpen] = useState(true)
   const [waiting, setWaiting] = useState<number | null>(null)
-  const [state, setState] = useState<"waiting" | "saving" | "failed">("waiting")
+  const [state, setState] = useState<"asking" | "deleting" | "failed">("asking")
+  const cancel = useRef<HTMLButtonElement>(null)
   const ask = useRef(waitingIn)
   useEffect(() => {
     let here = true
@@ -357,30 +391,73 @@ function DeleteChat({
       here = false
     }
   }, [])
-  const detail = [
-    "This cannot be undone. What was proposed or saved from it stays.",
-    working && "It is still working on an answer, which stops.",
-    waiting === 1 && "1 card in it still waits for you.",
-    waiting && waiting > 1 && `${waiting} cards in it still wait for you.`,
-  ]
-    .filter(Boolean)
-    .join(" ")
+  const deleting = state === "deleting"
   return (
-    <div className="py-0.5">
-      <WaitingRow
-        title={`Delete “${name}”?`}
-        detail={detail}
-        state={state}
-        action="Delete"
-        saving="Deleting"
-        onAction={() => {
-          setState("saving")
-          void onDelete().then((ok) => ok || setState("failed"))
-        }}
-        reason="Couldn't delete the chat. Nothing was changed."
-        refuse="Cancel"
-        onRefuse={onCancel}
-      />
-    </div>
+    <AlertDialog.Root
+      open={open}
+      onOpenChange={(to) => !deleting && setOpen(to)}
+      onOpenChangeComplete={(to) => to || onClosed()}
+    >
+      <DialogContent
+        showCloseButton={false}
+        initialFocus={cancel}
+        finalFocus={returnTo}
+        className="sm:max-w-85"
+      >
+        <DialogHeader className="gap-1.5">
+          <AlertDialog.Title className="type-title wrap-anywhere">
+            Delete “{name}”?
+          </AlertDialog.Title>
+          <AlertDialog.Description className="type-label text-muted-foreground">
+            This can't be undone. Anything you saved or proposed from it stays.
+          </AlertDialog.Description>
+          {working && (
+            <p className="type-label">
+              It is still working on an answer, which will stop.
+            </p>
+          )}
+          {!!waiting && (
+            <p className="type-label">
+              {waiting === 1
+                ? "1 card in it still waits for you."
+                : `${waiting} cards in it still wait for you.`}
+            </p>
+          )}
+          {state === "failed" && (
+            <p role="alert" className="type-label text-destructive">
+              Couldn't delete the chat. Nothing was changed.
+            </p>
+          )}
+        </DialogHeader>
+        <div className="flex justify-end gap-2">
+          <Button
+            ref={cancel}
+            size="sm"
+            variant="outline"
+            disabled={deleting}
+            onClick={() => setOpen(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            size="sm"
+            variant="destructive"
+            disabled={deleting}
+            onClick={() => {
+              setState("deleting")
+              void onDelete().then((ok) =>
+                ok ? setOpen(false) : setState("failed")
+              )
+            }}
+          >
+            {deleting
+              ? "Deleting"
+              : state === "failed"
+                ? "Try again"
+                : "Delete"}
+          </Button>
+        </div>
+      </DialogContent>
+    </AlertDialog.Root>
   )
 }

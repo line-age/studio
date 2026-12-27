@@ -119,40 +119,93 @@ export const RenamingFailed: Story = {
   },
 }
 
+/** The small window that asks before a chat is deleted. */
+const asked = async () =>
+  within(
+    await screen.findByRole("alertdialog", {
+      name: "Delete “Diameters in the north”?",
+    })
+  )
+
 /** Deleting asks first: what is lost, what stops and what still waits. */
 export const Deleting: Story = {
-  play: async (context) => {
+  play: async ({ args }) => {
     await press("Delete")
-    const row = within(
-      context.canvas.getByRole("article", {
-        name: "Delete “Diameters in the north”?",
-      })
+    const window = await asked()
+    await waitFor(() =>
+      expect(
+        window.getByText("2 cards in it still wait for you.")
+      ).toBeVisible()
     )
-    await expect(
-      await row.findByText(/still working.*2 cards in it still wait for you/)
-    ).toBeVisible()
-    await expect(context.args.onDelete).not.toHaveBeenCalled()
-    await userEvent.click(row.getByRole("button", { name: "Delete" }))
-    await expect(context.args.onDelete).toHaveBeenCalledWith(2)
+    await expect(window.getByText(/still working on an answer/)).toBeVisible()
+    // Enter pressed by accident deletes nothing.
+    await waitFor(() =>
+      expect(window.getByRole("button", { name: "Cancel" })).toHaveFocus()
+    )
+    await expect(args.onDelete).not.toHaveBeenCalled()
   },
 }
 
-/** A chat that could not be deleted is still there, with why. */
+/** Pressing Delete deletes that chat, and the window goes. */
+export const Deleted: Story = {
+  play: async ({ args }) => {
+    await press("Delete")
+    await userEvent.click(
+      (await asked()).getByRole("button", { name: "Delete" })
+    )
+    await expect(args.onDelete).toHaveBeenCalledWith(2)
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull())
+  },
+}
+
+/** Esc or Cancel keeps the chat, and goes back to its row. */
+export const DeletingLeft: Story = {
+  name: "Deleting, left",
+  play: async ({ args, canvas }) => {
+    await press("Delete")
+    await asked()
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull())
+    await expect(args.onDelete).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("button", { name: /^Diameters in the north/ })
+      ).toHaveFocus()
+    )
+  },
+}
+
+/** While it is deleted the window stays: neither button nor Esc does anything. */
+export const DeletingNow: Story = {
+  name: "Deleting, under way",
+  args: { onDelete: fn(() => new Promise<boolean>(() => undefined)) },
+  play: async () => {
+    await press("Delete")
+    const window = await asked()
+    await userEvent.click(window.getByRole("button", { name: "Delete" }))
+    await expect(
+      window.getByRole("button", { name: "Deleting" })
+    ).toBeDisabled()
+    await expect(window.getByRole("button", { name: "Cancel" })).toBeDisabled()
+    await userEvent.keyboard("{Escape}")
+    await expect(screen.getByRole("alertdialog")).toBeVisible()
+  },
+}
+
+/** A chat that could not be deleted is still there; the window says so. */
 export const DeletingFailed: Story = {
   name: "Deleting, not done",
   args: { onDelete: fn(() => Promise.resolve(false)) },
-  play: async (context) => {
+  play: async () => {
     await press("Delete")
-    await userEvent.click(
-      context.canvas.getByRole("button", { name: "Delete" })
-    )
-    await expect(await context.canvas.findByRole("alert")).toHaveTextContent(
+    const window = await asked()
+    await userEvent.click(window.getByRole("button", { name: "Delete" }))
+    await expect(await window.findByRole("alert")).toHaveTextContent(
       "Couldn't delete the chat. Nothing was changed."
     )
-    await userEvent.click(
-      context.canvas.getByRole("button", { name: "Cancel" })
-    )
-    await expect(context.canvas.queryByRole("article")).toBeNull()
+    await expect(
+      window.getByRole("button", { name: "Try again" })
+    ).toBeEnabled()
   },
 }
 

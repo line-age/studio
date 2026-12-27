@@ -252,7 +252,8 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   `backend/README.md` says how the list is kept; what was said is in the chat's thread). Chats in the header goes
   back to the list of them, which fills the panel (`panels/chats-list.tsx`; the owner,
   2026-12-27: no pop-up menu): under the day each was last asked, a press opens one, and
-  its menu (the dots or a right click, as on a pipeline in the left list) holds Rename and Delete, which asks first and says what still waits in it. The
+  its menu (the dots or a right click, as on a pipeline in the left list) holds Rename,
+  in the row, and Delete, which asks in a small modal and says what still waits in it. The
   open chat stays mounted under the list. Studio opens on the last one open; New chat keeps the one it
   leaves, and there is no Clear chat. An answer goes on while another chat is open, and
   the list says "Working on an answer". A chat is named by its first question until
