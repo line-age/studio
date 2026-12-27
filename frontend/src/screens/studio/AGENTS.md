@@ -23,12 +23,14 @@ same pull request; do not add a second line that overrules it.
 - Changes happen in place (a table cell, a Details row) or, across several sections, in a
   waiting row in the Agent. There are no modals for a change, and no right-click menu on
   the map or on a section (the owner, 2026-12-13).
-- Every way to hand something to the Agent reads "Ask", with the sparkle. The Agent's
+- Handing a thing to the Agent reads "Ask", with the sparkle; on a fact's row in Details
+  the sparkle is "Find a source" (`details/find-source.ts`). The Agent's
   icon is the twin sparkle (`components/agent-icon.tsx`), twinkling while it works; the
   app mark is the app's alone (top bar, signing in, the browser tab).
 - A section no source names goes by its code everywhere, with "Unknown name" under it in
-  Details. A pipeline no source names reads "Unknown name", the orange word, with its code
-  beside it; never the code in the name's place.
+  Details. A pipeline no source names reads "Unknown name", the orange word, with its
+  code beside it, in Details' heading; the table, its groups and filters, and a list to
+  move to give its code (`pipelineLabel`).
 - In no pipeline is said as "In no pipeline", in the cell, the footer, the group and the
   filter, never as Unknown. A section is placed once a person confirmed it part of a
   pipeline (`isPlaced`); one only proposed for a pipeline is unplaced.
@@ -36,8 +38,9 @@ same pull request; do not add a second line that overrules it.
 ## The left list
 
 - It chooses a set and nothing else (`panels/network-list.tsx`): All sections, Unplaced,
-  then one row per pipeline under a heading that folds. A click sets what the map and the
-  table show (`chosen` in the store, `c` in the link) and never changes the selection. No
+  then one row per pipeline under a heading that folds. A click sets what the table lists and the
+  map draws in full, the rest faint (`chosen` in the store, `c` in the link); it never
+  changes the selection. No
   row opens (the owner, 2026-12-12); there is no "Waiting for review" set.
 - Its search finds pipelines by name or code. A row's actions show on pointing and on
   focus: Zoom to, Hide on map, and a menu of Zoom to, History and Ask, which a right click
@@ -47,12 +50,13 @@ same pull request; do not add a second line that overrules it.
   `pipelines` the filters about a section on its own (`aboutSection` in `filters.ts`) are
   kept, ask nothing and show no chip.
 - In `studio-data.tsx`, `scoped` is what the list's choice and the scope leave, for the
-  table and the filters; `shows` says it of one section, for the map; `everySection` is the
-  whole network.
+  table and the filters; `shows` says it of one section, for the map; `everySection` is
+  the whole network.
 - A section the choice or the filters hide stays selected and counted
-  (`useSelectionGroups`). Something that opens a section from elsewhere (a reference in an
-  answer, a link with `sel`) calls `useRevealSection`; something that leads to a pipeline
-  calls `showPipelines`.
+  (`useSelectionGroups`). Something that opens a section from elsewhere (a reference in
+  an answer) calls `useRevealSection`, which sets `scope` back to all and leaves the
+  filters: a section they hide opens with no line on the map; something
+  that leads to a pipeline calls `showPipelines`.
 - A pipeline's colour is a circle (in its line colour when none is set). Its colour, label
   and hidden state are kept in this browser per network (`studio.map-style`,
   `studio.map-hidden`).
@@ -63,61 +67,68 @@ same pull request; do not add a second line that overrules it.
   2026-12-14). It is one pill with no noun, so it reads the same for any network: the
   selection's menu (the select icon and a chevron: Show on map; "Show n hidden" and Select
   only what shows while some are on a hidden line; Clear selection), "n selected", a thin
-  rule, and a blue "Ask" with the sparkle; nothing else. Esc puts the bar away; a click on
-  empty map clears the selection.
+  rule, and a blue "Ask" with the sparkle.
 - The rule the chat selected by is not on the bar: it is the count's tooltip and is read
   out with it.
 - The bar is centred between the map's left inset and the column of tiles (12 from the
   left; 12, a 30 tile and 12 from the right), never under a tile. It has the ToolBar's
-  surface, padding, gap and height, its menu the ToolBar's tool and chevron, Ask 30 high; a
-  menu closed with the mouse leaves no ring.
+  surface, padding, gap and height, its menu the ToolBar's tool and chevron, Ask 30 high.
 
 ## Details and History
 
+- Details follows `clicked` in the store, not `selection`. `select` and `selectSection`
+  set both; `toggleSelected`, `selectPipeline`, `addToSelection` and `focusSection` do
+  not set it. A new way to select says which it means.
 - The trail names what Details reads (`details/reading.ts`, shared by both): a section
-  under its pipeline, or under Unplaced; a selection as Details says where it is. The
-  network's name goes back to All sections.
+  under its pipeline, or under Unplaced; a selection by where it is
+  (Unplaced when none is in one). The network's name goes back to All sections.
 - Both tabs head the thing with its kind's icon on a tinted tile, its name, and one quiet
-  line: the kind, then a code ("Section · S-0143"), a selection's place or a set's count
+  line: a section's kind and code ("Section · S-0143"), a pipeline's kind (its code only
+  while it has no name), a selection's place and length, or a set's counts and length
   (the owner, 2026-12-26; `384:3378`; `details/reading-head.tsx`). A pipeline's count and
   length head its sections' group ("All 7 sections", "199 mi").
-- Details is ruled groups that fold (the owner, 2026-12-26; `371:3310`): Attributes, then
-  Worked out for a section, Style and All n sections for a pipeline; a folded one can say a
-  figure. Rows are 24 high, 28 apart, as in the left list (`429:5176`).
-- Every value is a box. A darker one edits in its row on a press, with Save and Cancel
-  under it, and its source word opens the claims. A lighter one is read from somewhere
-  else: a press opens its claims and nothing explains why it does not edit (a section's
-  Name, Owner and Operator alone link to its pipeline). What edits is what store takes
-  (`writableOnStore`), on the sample too.
+- Details is ruled groups that fold (the owner, 2026-12-26; `371:3310`): Attributes,
+  then Worked out for a section, Style and All n sections for a pipeline; a folded one
+  can say a figure. Rows are 24 high, 28 apart, as in the left list (`429:5176`).
+- A section's or a pipeline's value is a box. A darker one edits in its row on a press,
+  with Save and Cancel under it, and its source word opens the claims. A lighter one is
+  read from somewhere else: a press opens its claims and nothing explains why it does
+  not edit (a section's Name, Owner and Operator alone link to its pipeline). Traced by,
+  Length and State have no claims and open nothing. What edits is what store takes
+  (`writableOnStore`): in Details on the sample too, in the table on store's data only.
 - A fact opened in Details shows every claim, each with its sources as quote cards: the
   source's words, then the source and where in it (the owner, 2026-12-26; `387:3378`;
   `details/quote-card.tsx`). Nothing folds inside it; past two sources, "Show n more
   sources". A lone claim does not repeat the value its row says. "Not on" always shows.
-- An Unknown value with nothing proposed shows the sparkle at rest; on other closed rows it
-  takes the end word's place while the row is pointed at, and "Hide" stays while an open
-  row is pointed at.
+- An Unknown value with nothing proposed shows the sparkle at rest; on other closed rows
+  it shows while the row is pointed at, in the end word's place where the row does not
+  edit and beside the word where it does, and "Hide" stays while an open row is pointed
+  at.
 - A proposed claim is decided in Details: opened, it shows its source and who found it,
   then Accept and Reject (`details/proposal-decide.tsx`, through `decide-claim` and
   `panels/use-decision.ts`). Accept adds it beside the other values, never in their place;
   the warning mark says when two cannot both hold. No Undo.
 - Several sections together (a pipeline's, a set's, a selection's) say each attribute as
   one line: the most common value, "+4" for the others and "11 Unknown"; a press lists
-  every value with its count (`details/shared-row.tsx`, `details/value-list.tsx`; the
-  owner, 2026-12-26; `429:5360`). In a selection a fact that edits keeps its box, and "3
-  values" at its end lists them. First seen of a set is its range of years. How many they
-  are and how long stand in the heading. There is no "Unknown" group and no "Mixed".
+  the values with their counts, eight and then "Show n more values"
+  (`details/shared-row.tsx`, `details/value-list.tsx`; the owner, 2026-12-26;
+  `429:5360`). In a selection a fact that edits keeps its box, and "3 values" at its end
+  lists them. First seen of a set is its range of years. How many they are and how long
+  stand in the heading. There is no "Unknown" group and no "Mixed".
 - Which pipeline a section is in is changed in Details' Pipeline row, and several sections
   in Details' set view.
-- Style holds a pipeline's colour (seven offered, `PALETTE`, or any other from the +, which
-  warns when it is close to a colour that means something, `map/reserved-colours.ts`), Show
-  line and Show name. The chat's six colours by a fact are its own (`chat-colours.ts`).
+- Style holds a pipeline's colour (seven offered, `PALETTE`, or any other from the +,
+  which warns when it is close to a colour that means something,
+  `map/reserved-colours.ts`), Show line and Show name. The chat's six colours by a fact
+  are its own (`chat-colours.ts`).
 - History is what is known (the owner, 2026-12-18; plan `2026-12-18-001`, `224:1508`):
-  accepted claims and confirmed links only, never a proposed or rejected one. A claim a
-  tool found and a person accepted is one line on the day of the accept, at its time when
-  store keeps one ("Reviewer One accepted Owner on ..."), with "Found by the Agent, 3 Dec
-  2026" under it (`src/data/history.ts`). The Agent's "Who changed one fact" follows the
-  same rule. `foundWords` says cite as "the Agent": nothing a person reads names cite or
-  store.
+  accepted claims, confirmed links, when a section was traced and what was changed on
+  this visit; never a proposed or rejected claim. On store's data a set or a selection
+  has none yet, and says so. A claim a tool found and a person accepted is one line on
+  the day of the accept, at its time when store keeps one ("Reviewer One accepted Owner
+  on ..."), with "Found by the Agent, 3 Dec 2026" under it (`src/data/history.ts`). The
+  Agent's "Who changed one fact" follows the same rule. `foundWords` says cite as "the
+  Agent": nothing a person reads names cite or store.
 
 ## Editing
 
@@ -129,20 +140,20 @@ same pull request; do not add a second line that overrules it.
   "Entered by hand", never as a source.
 - An edit of one section's fact with exactly one accepted value of its own replaces it:
   store's correction, the old claim kept and tied to the new one, with no Undo
-  (`claimToReplace` in `panels/section-edits.ts`). Several sections, two values, Build date
-  or a value read from the pipeline add, with Undo.
-- An agent's claim is never changed by an edit; it stays a candidate until a review accepts
-  or rejects it.
+  (`claimToReplace` in `panels/section-edits.ts`). Several sections, two values, Build
+  date or a value read from the pipeline add, with Undo.
+- An agent's claim is never changed by an edit; it stays a candidate until a review
+  accepts or rejects it.
 
 ## The table
 
 - The table and Details show every attribute the network on screen has (the owner,
   2026-12-24). Both read the list from the rules file (`sectionAttributes`,
-  `lineAttributes`, `statedFacts` and `lineFacts` in `src/data/fact-catalogue.ts`; what is
-  read from store and what a person can type use it too), so an attribute added there shows
-  in both with no screen change; never list attributes in a screen. An enum with no allowed
-  words yet (commodity) shows once it has some. Status, Build date and Geometry show and do
-  not edit (`notTypedWords`). Not in Figma yet.
+  `lineAttributes`, `statedFacts` and `lineFacts` in `src/data/fact-catalogue.ts`; what
+  is read from store and what a person can type use it too), so an attribute added there
+  shows in both with no screen change; never list attributes in a screen. An enum with
+  no allowed words yet (commodity) shows once it has some. Status, Build date and
+  Geometry show and do not edit (`notTypedWords`). Not in Figma yet.
 - It brings the section clicked last into view, unfolding its group.
 - Only the rows in view are drawn, 12 either side (`table/table-body.tsx`,
   `@tanstack/react-virtual`); empty rows stand in for the rest. What it lists is
@@ -157,37 +168,39 @@ same pull request; do not add a second line that overrules it.
 - Below 512 the table bar's Filter and Group are icons; below 448 its title goes too, and
   its count gives way to an open search. Not in Figma yet.
 - "Waiting for review" (`needsDecisionOnly`) keeps sections with a claim of their own
-  waiting (`claimWaiting`); a proposed link alone does not pass. While it is on the table is
-  one row per claim waiting (`table/waiting-table.tsx`, chosen by
-  `table/studio-table.tsx`): Section, Fact, Now, Proposed, Source, Found by, oldest first; a
-  click opens Details at that fact; nothing is decided in the table.
+  waiting (`claimWaiting`); a proposed link alone does not pass. While it is on the
+  table is one row per claim waiting (`table/waiting-table.tsx`, chosen by
+  `table/studio-table.tsx`): Section, Fact, Now, Proposed, Source, Found by, oldest
+  first; a click opens Details at that fact; nothing is decided in the table.
 
 ## Filters
 
 - They live in the table's filter (`table/filter-builder.tsx`): the left list's choice
-  first, then one row per fact asked about. Every fact is offered, whatever the sections in
-  view hold (the owner, 2026-12-14). There is no "Any of these" for a person; a group the
-  Agent sends (`any_group`) still shows. A number with units filters in the attribute's
-  base unit.
+  first, then one row per fact asked about. Every fact is offered, whatever the sections
+  in view hold (the owner, 2026-12-14). There is no "Any of these" for a person; a group
+  the Agent sends (`any_group`) still shows. A number with units filters in the
+  attribute's base unit.
 - The map bar shows "Filter · n" while filters are on, and it opens the table with its
-  filter open (`filtersOpen` in the store); the left list's choice is not repeated there as
-  a chip.
+  filter open (`filtersOpen` in the store); n also counts the left list's choice,
+  `scope` and the search (`useFilterCount`), and the choice is not repeated there as a
+  chip.
 - The facts a row can ask about come from the table's columns (`table/filter-facts.ts`): a
   new one is a column with a `filter`.
-- The filters set whole, by the Agent or a link, are one entry each in `filters.ts` (when
-  it is on, what turns it off, its chip, what it asks of a section). Adding a filter there:
-  its fields and setter in the store, its words in `url-state.ts`, its key in `FILTER_KEYS`
-  and its entry in `FILTERS`; `filters.guard.test.ts` fails until both agree.
+- The filters set whole, by the Agent or a link, are one entry each in `filters.ts`
+  (when it is on, what turns it off, its chip, what it asks of a section). Adding a
+  filter there: its fields and setter in the store, its words in `url-state.ts`, its key
+  in `FILTER_KEYS` and its entry in `FILTERS`; `filters.guard.test.ts` fails until both
+  agree.
 - A tracer is filtered by store's id of the person, never the name. The name is shown on
   the screen and goes nowhere else.
 
 ## The link
 
-- The view is in the address (`url-state.ts`): what the list chose, the filters and their
-  rows, the search, the table's group, order and whether it is open, the map position, and
-  one section or pipeline. Not layout or the map key's eyes. What an older link carried and
-  the screen no longer has is read past, never an error. Add a field there when adding a
-  filter.
+- The view is in the address (`url-state.ts`): what the list chose, the filters and
+  their rows, the search, the table's group, order and whether it is open, the map
+  position, and one section or pipeline. Not layout, and not `scope`: a link opens on
+  all. What an older link carried and the screen no longer has is read past, never an
+  error. Add a field there when adding a filter.
 - No test or screenshot uses a real name in a URL; a person is named in a URL by store's
   id, never by name.
 
@@ -195,14 +208,16 @@ same pull request; do not add a second line that overrules it.
 
 - The "Context for this chat" card above the message box says it (`434:5664`; the owner,
   2026-12-26), and stands whenever anything goes along: the selection, what was attached
-  by hand, the filters, and, while nothing is attached, where the map is ("Around Tulsa" up
-  to 160 km across, the state's name further out, `use-map-view.ts`, Mapbox reverse
-  geocoding; "This part of the map" without a token), sent as the view's `map_view` beside
-  the question. What is taken off comes back for the next question. The card's rules are in
-  `docs/agent-chat.md`.
+  by hand, the filters, and, while nothing is attached, where the map is ("Around Tulsa"
+  up to 160 km across, the state's name further out, `use-map-view.ts`, Mapbox reverse
+  geocoding; "This part of the map" without a token), sent as the view's `map_view`
+  beside the question. The map view or a filter taken off comes back for the next
+  question; a selection taken off or sent does not, until it changes. The card's rules
+  are in `docs/agent-chat.md`.
 - Picking (`agentPicking`): a click on a section puts it on the question or takes it off
   and selects nothing; the pick bar stands where the selection bar does
-  (`map/pick-for-agent-bar.tsx`); Done or Esc ends it. No editions (the owner, 2026-12-18).
+  (`map/pick-for-agent-bar.tsx`); Done or Esc ends it. No editions (the owner,
+  2026-12-18).
 - Only a pipeline itself is handed over whole (`sectionIds: "all"`); any other group goes
   as its section ids.
 
@@ -210,18 +225,19 @@ same pull request; do not add a second line that overrules it.
 
 The map's own rules (clicks, halo, key, what is drawn) are in `map/AGENTS.md`.
 
-- They share one size system (`map/map-control.ts`): 30 square buttons, 18 icons, radius 8,
-  a border and the map control shadow, 6 apart; 12 from the sides. The credits run along
-  the foot (Mapbox logo, scale, attribution); the ToolBar sits 12 above the foot, with
-  Select, Lasso and Comment only (no Undo, Redo or Bookmark while nothing stands behind
-  them). A map control pressed with the mouse gives its focus back, so a key after it draws
-  no ring; the focus ring everywhere is 2 px, keyboard only.
+- They share one size system (`map/map-control.ts`): 30 square buttons, 18 icons, radius
+  8, a border and the map control shadow, 6 apart; 12 from the sides. The credits run
+  along the foot (Mapbox logo, scale, attribution); the ToolBar sits 12 above the foot,
+  with Select, Lasso and Comment only (no Undo, Redo or Bookmark while nothing stands
+  behind them). A map control pressed with the mouse gives its focus back, so a key
+  after it draws no ring; the focus ring is 2 px, keyboard only (3 on
+  some table buttons).
 - The column of tiles at the top right (the owner, 2026-12-13): Search a place (a box to
   its left; Mapbox Geocoding v6 forward, five places near the map's centre; a pick moves
-  the map quietly), Measure (clicks add points, the distance runs in the person's unit, a
-  double click or Enter ends it, Esc cancels, a second press drops it; its readout stands to
-  its left) and the Map key last (how lines are drawn, no pipeline colours; open, it stands
-  under the tile; this browser remembers it open, `studio.map-key-open`). What a tile opens
-  never moves the column.
+  the map quietly), Measure (clicks add points, the distance runs in the person's unit,
+  a double click or Enter ends it, Esc cancels, a second press drops it; its readout
+  stands to its left) and the Map key last (how lines are drawn, no pipeline colours;
+  open, it stands under the tile; this browser remembers it open,
+  `studio.map-key-open`). What a tile opens never moves the column.
 - On a map narrower than 768 the scale bar stands above Mapbox's logo, and below 576 the
   toolbar stands above the credits. Not in Figma yet.

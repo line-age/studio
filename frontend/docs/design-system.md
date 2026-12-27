@@ -138,7 +138,7 @@ Rules:
 - Dashed on the map means proposed, and only that: the basemap's state boundaries,
   dashed in Mapbox's style, are drawn solid and lighter (`map-basemap.ts`). Faint red
   (`map-removed` at half strength) means Pick will remove it; faint grey is the rest of
-  the network, dimmed while picking. Heavy and thin say whether a section is in a pipeline.
+  the network, outside what the left list chose or dimmed by the chat. Heavy and thin say whether a section is in a pipeline.
 - One light theme. No dark mode, no `dark:` classes.
 - Text and the controls that matter meet WCAG AA contrast. A control's edge (`input`)
   and the focus ring (`ring`) are 3:1 on every surface (`contrast.guard.test.ts`).
