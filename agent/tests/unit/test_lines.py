@@ -98,14 +98,12 @@ def test_the_same_owner_of_two_sections_is_cited_from_the_one_that_is_named(worl
         assert marked(said) == f"- <{name}>: owner *Invented Natural Gas Corp.*[{source}]"
 
 
-def test_a_bullet_under_a_lead_line_that_names_a_thing_needs_its_date(world):
+def test_a_bullet_under_a_lead_line_that_names_another_thing_is_not_clear(world):
     read = reading(world, "s15", "s20", attached=["s20"])
-    lead = "The nearest is section fcf4207a. What is recorded:\n- Owner: Invented Natural Gas Corp."
-    said, unclear = drawn(read, lead)
-    assert marked(said).endswith("*Invented Natural Gas Corp.*")
+    lead = "The nearest is section fcf4207a. What is recorded:"
+    said, unclear = drawn(read, f"{lead}\n- Owner: Invented Natural Gas Corp., 1932")
+    assert marked(said).endswith("*Invented Natural Gas Corp.*, 1932")
     assert unclear == 1
-    said, _ = drawn(read, f"{lead}, 1932")
-    assert marked(said).endswith(f"*Invented Natural Gas Corp.*, 1932[{GAZETTE_32}, p. 52]")
 
 
 NEAR = f"{GAZETTE_32}, p. 52"
@@ -170,6 +168,64 @@ OWN, PIPELINE = f"{GAZETTE_32}, p. 41", f"{GAZETTE_32}, p. 40"
         (["s02"], ["s02"], "Of these sections, 20 in Oklahoma were found.", []),
         (["s02"], ["s02"], 'There is no pipeline called "line" here.', []),
         (["s02"], ["s02"], "In March 1932 its owner was Example Pipe Line Co.", [OWN]),
+        (
+            ["s20", "s03", "s04", "s05"],
+            ["s20"],
+            "- Owner: Sample Gas Co., 1938, also proposed for section 7228cfbd",
+            [],
+        ),
+        (
+            ["s20", "s03", "s04", "s05"],
+            ["s20"],
+            "Sample Gas Co. owns it, and is proposed as the owner of section 7228cfbd.",
+            [],
+        ),
+        (
+            ["s20", "s03", "s04", "s05"],
+            ["s20"],
+            "- Owner: Sample Gas Co., 1938, but rejected for section fbfca50c",
+            [],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15"],
+            "- Owner: Invented Natural Gas Corp., the same as section a7302236 in 1938",
+            [],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15", "s20"],
+            "Section fcf4207a, drawn touching section a7302236 on the 1938 map, is owned by Invented Natural Gas Corp.",
+            [],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15", "s20"],
+            "Invented Natural Gas Corp. owns section fcf4207a and section a7302236 has sources that disagree.",
+            [],
+        ),
+        (["s15", "s20"], ["s15"], "The nearest section is owned by Invented Natural Gas Corp.", []),
+        (
+            ["s15", "s20"],
+            ["s15"],
+            "Yes, one section drawn touching it has the owner Invented Natural Gas Corp., 1938.",
+            [],
+        ),
+        (["s15", "s20"], ["s15"], "Its owner is Invented Natural Gas Corp., 1938.", []),
+        (["s15", "s20"], ["s15"], "Its owner is Invented Natural Gas Corp., 1932.", [NEAR]),
+        (
+            ["s15", "s20"],
+            ["s15"],
+            "Section a7302236 touches a section owned by Invented Natural Gas Corp.",
+            [],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15", "s20"],
+            "- Section fcf4207a: near section a7302236, whose owner is Invented Natural Gas Corp.",
+            [],
+        ),
+        (["s02"], ["s02"], "There are 20 in total.", []),
         (
             ["s15", "s20"],
             ["s15"],
@@ -362,12 +418,16 @@ def test_where_it_is_not_clear_which_source_backs_a_value_there_is_no_number(wor
     assert unclear == 1
 
 
-def test_a_date_settles_which_source_backs_a_value(world):
-    said, unclear = drawn(
-        reading(world, "s15", "s20", attached=[]), "An owner is Invented Natural Gas Corp., 1932."
-    )
-    assert marked(said).endswith(f"[{GAZETTE_32}, p. 52]")
-    assert unclear == 0
+def test_a_date_chooses_only_between_one_things_own_sources(world):
+    read = reading(world, "s02")
+    another_claim(read, "owner", valid_edtf="1938", start_earliest=None, start_latest=None)
+    for text, cited in (
+        ("Its owner is Example Pipe Line Co., 1938.", "[Other Weekly, p. 9]"),
+        ("Its owner is Example Pipe Line Co., March 1932.", f"[{OWN}]"),
+        ("Its owner is Example Pipe Line Co.", f"[{OWN}][Other Weekly, p. 9]"),
+        ("Its owner is Example Pipe Line Co., 1950.", "1950."),
+    ):
+        assert marked(drawn(read, text)[0]).endswith(cited)
 
 
 def test_values_that_disagree_each_have_their_source(world):

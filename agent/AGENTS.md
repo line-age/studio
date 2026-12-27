@@ -41,9 +41,12 @@ Behaviours are added one at a time, each with its eval first.
   something else, is asked back: sections, or whole ones?
 - **Code says which source backs what.** `src/answer/lines.py` cuts a checked answer into
   lines and pieces: values, things, Unknown, proposed, and after which piece a source's
-  number stands. The model writes no marks. A value is tied to its claim by the fact, the
-  thing and the year said with it; where several claims with different sources still fit,
-  there is no number, never a guess. A name that only names a thing cites nothing. Studio
+  number stands. The model writes no marks. The rule, in order: everything read with that
+  value has one source, so it is that one; or the sentence ties the value to one thing in
+  plain words ("X: owner V", "V for X", "the owner of X is V", or nothing but what is
+  attached is spoken of), and that thing's own claims agree, its state and the date beside
+  the value choosing among them; or there is no number. Never widen it by guessing from
+  position: three rounds of review broke every version that did. A name that only names a thing cites nothing. Studio
   numbers the sources; `text` is the same words, for copying and the chat's history.
 - **Code draws the widgets.** A drawing the model designs (`show`: a set's D handle or
   the whole network, as bars, donut, area, table, facts or timeline;
