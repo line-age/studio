@@ -1,4 +1,11 @@
-import { use, useEffect, useRef, useState } from "react"
+import {
+  use,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 
 import { AgentHeader } from "@/components/agent-header"
 import { ChatsMenu } from "@/components/chats-menu"
@@ -797,10 +804,23 @@ function NoConversation({
   )
 }
 
+/**
+ * Keeps what was typed while there was no conversation to type into: the box
+ * is drawn anew as one arrives (`ready`), so its words are handed on before
+ * the new box says it is empty.
+ */
+function useKeepTyped(onLeave: ConversationProps["onLeave"], ready: boolean) {
+  const keep = useEffectEvent(() => onLeave?.(true))
+  useLayoutEffect(() => {
+    if (ready) keep()
+  }, [ready])
+}
+
 /** The one chat of someone not signed in, kept by the Agent alone. */
 function OneChat({ onLeave, ...props }: ConversationProps) {
   const [epoch, setEpoch] = useState(0)
   const thread = useSharedThread(epoch)
+  useKeepTyped(onLeave, thread === "ready")
   if (thread !== "ready")
     return (
       <NoConversation
@@ -896,6 +916,7 @@ function SavedChats({ onLeave, ...props }: ConversationProps) {
 
 /** A signed-in person's chats; the one shared chat when nobody is. */
 export function AgentConversation(props: ConversationProps) {
+  useKeepTyped(props.onLeave, true)
   return useSession()?.kind === "signed-in" ? (
     <SavedChats {...props} />
   ) : (

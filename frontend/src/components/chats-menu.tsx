@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 
+import { emptyWords } from "@/components/empty-words"
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -105,8 +106,8 @@ export function ChatsMenu({
           )
         ) : chats.length === 0 ? (
           <p className="p-2 type-label text-muted-foreground">
-            No chats yet. One is listed here once you have asked something in
-            it.
+            {emptyWords.nothingYet("chats")} One is listed here once you have
+            asked something in it.
           </p>
         ) : (
           <ul className="flex flex-col">
