@@ -1,7 +1,7 @@
 import { Icon } from "@/components/icons/icon"
 
 /**
- * One source of a claim in Details (Figma `387:3378`, design 1): its own
+ * One source of a claim in Details (design 1): its own
  * words first, then the source and where in it. What a source does shows
  * where the words do not say it: "Shown on", "Not on".
  */

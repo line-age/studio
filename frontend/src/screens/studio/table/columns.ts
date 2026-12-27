@@ -20,7 +20,7 @@ import type { StatesLookup } from "@/data/us-states"
 import type { FilterFactType } from "./filter-facts"
 
 /*
- * The table's columns (Figma Table, `6:686`): one per fact a section has,
+ * The table's columns (Figma Table): one per fact a section has,
  * in the order the Figma table lists them. This is the one catalogue of a
  * section's facts in the table: the filter's fact menu and the Group menu
  * are made from it, so a new fact shows in all three at once. A column says what its cell
@@ -40,7 +40,7 @@ export interface ColumnContext {
 }
 
 /**
- * What a column's footer says (Figma TableFooter, `6:410`), each a figure a
+ * What a column's footer says (Figma TableFooter), each a figure a
  * person acts on: how many sections (once, under Section), how many are
  * Unknown (a click filters to them), the range of years, the length in all.
  * Figma's "Unique values" is left out: it gave the same number under every

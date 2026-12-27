@@ -31,7 +31,7 @@ const writeOpen = (open: boolean) => {
 
 /**
  * The map key at the bottom left of the map, above the scale bar (Figma
- * MapKey, `14:1473`): how lines are drawn. It does not list the pipelines'
+ * MapKey): how lines are drawn. It does not list the pipelines'
  * colours: the left list's squares say them (the owner, 2026-12-13). Colour
  * only changes the hue: dash and weight keep their meaning. It starts folded to a "Map key" tile, an icon like the
  * other tiles (the owner, 2026-12-13; Figma draws it open only); open, the

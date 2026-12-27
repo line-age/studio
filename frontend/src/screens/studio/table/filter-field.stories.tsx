@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { FilterField } from "./filter-field"
 
-/** One part of a filter row that opens a menu (Figma FilterField, `13:723`). */
+/** One part of a filter row that opens a menu (Figma FilterField). */
 const meta = {
   title: "Studio/Table/FilterField",
   component: FilterField,

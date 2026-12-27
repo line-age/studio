@@ -18,7 +18,7 @@ import { AgentCards } from "./agent-cards"
 
 /*
  * A search of our journals, offered before it runs: the citation search card
- * of the redesign (Figma `132:433`). What it finds follows it in the thread.
+ * of the redesign. What it finds follows it in the thread.
  */
 
 /** What a search's card says it read: "1931 and 1932". */
@@ -57,8 +57,8 @@ function factOf(offer: SearchOffer, title: string): string {
 }
 
 /**
- * What cite is given, each with where it came from (Figma `132:437`,
- * Given): code chose them all, the notes say how.
+ * What cite is given, each with where it came from (Given): code chose them
+ * all, the notes say how.
  */
 function givenOf(offer: SearchOffer, carries: string | null): Given[] {
   return [
@@ -123,7 +123,7 @@ function countsWords(journals: JournalsSearched | undefined): string {
 
 /**
  * A search of our journals for one fact of one section, as one card from the
- * request to the end (Figma `132:437`, `132:774`; plan 003, C5). Nothing runs
+ * request to the end (plan 003, C5). Nothing runs
  * until Search, a paid run; Not now and Change towns spend nothing. While it
  * runs the card shows cite's latest lines and Stop; once it ends it says what
  * was searched, so "nothing" can be trusted, and each way on puts a new

@@ -27,7 +27,7 @@ function historyOf(
 }
 
 /**
- * The right panel (Figma DetailsPanel `8:702` and HistoryPanel `8:769`):
+ * The right panel (Figma DetailsPanel and HistoryPanel):
  * two tabs, Details and History, both about the thing clicked last. No
  * trail.
  */

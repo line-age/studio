@@ -88,13 +88,13 @@ function LengthUnitChoice() {
 }
 
 /**
- * Who is using Studio, at the end of the top bar before Help (Figma TopBar
- * `4:97`, Avatar `4:73`), their units and the way out. Signed in: the
- * person's picture or initials; the menu names them and their GitHub login,
- * and offers the unit lengths are said in and Sign out. Locally: Local
- * developer, with the units and nothing to sign out of. On the sample: an
- * invented person, a line saying it is the sample and there is no sign-in,
- * and the units. With no session above, nothing.
+ * Who is using Studio, at the end of the top bar before Help (Figma TopBar,
+ * Avatar), their units and the way out. Signed in: the person's picture or
+ * initials; the menu names them and their GitHub login, and offers the unit
+ * lengths are said in and Sign out. Locally: Local developer, with the units
+ * and nothing to sign out of. On the sample: an invented person, a line saying
+ * it is the sample and there is no sign-in, and the units. With no session
+ * above, nothing.
  */
 export function AccountMenu({
   onSignOut = () => void signOutOrSay(),

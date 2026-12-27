@@ -8,7 +8,7 @@ import { controlled } from "@/test/controlled"
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group"
 
 /**
- * shadcn's Toggle Group, base-nova (Figma `ToolPalette`, `81:518`). One tool
+ * shadcn's Toggle Group, base-nova (Figma `ToolPalette`). One tool
  * in hand at a time.
  */
 const meta = {

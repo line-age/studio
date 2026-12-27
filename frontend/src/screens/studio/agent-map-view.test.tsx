@@ -11,7 +11,7 @@ import { useCamera, useStudio } from "./studio-store"
 
 /*
  * Where the map is, as a chip on the question (plan 2026-12-14-003, C12;
- * Figma `122:291`, "In the composer"): it goes with the next question unless
+ * Figma, "In the composer"): it goes with the next question unless
  * taken off, and comes back for the one after. No Mapbox token here, so no
  * place is named: "This part of the map".
  */

@@ -3,10 +3,9 @@ import type { ReactNode } from "react"
 import { Icon, type IconName } from "@/components/icons/icon"
 
 /**
- * The thing clicked last, at the top of Details and History (Figma
- * `384:3378`, design 1): its kind's icon on a tile, its name, then one
- * quiet line, the kind and what tells it apart ("Section · S-0143").
- * `actions` are its icon buttons at the right.
+ * The thing clicked last, at the top of Details and History (design 1): its
+ * kind's icon on a tile, its name, then one quiet line, the kind and what tells
+ * it apart ("Section · S-0143"). `actions` are its icon buttons at the right.
  */
 export function PanelName({
   type,

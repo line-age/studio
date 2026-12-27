@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 
 import { FilterCard } from "./filter-card"
 
-/** The filter opened from the table's bar (Figma FilterCard, `13:1340`). */
+/** The filter opened from the table's bar (Figma FilterCard). */
 const meta = {
   title: "Studio/Table/FilterCard",
   component: FilterCard,

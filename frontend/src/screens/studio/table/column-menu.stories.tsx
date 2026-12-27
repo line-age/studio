@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 
 import { ColumnMenu } from "./column-menu"
 
-/** A column's menu (Figma ColumnMenu, `6:493`): two sorts and Hide. */
+/** A column's menu (Figma ColumnMenu): two sorts and Hide. */
 const meta = {
   title: "Studio/Table/ColumnMenu",
   component: ColumnMenu,

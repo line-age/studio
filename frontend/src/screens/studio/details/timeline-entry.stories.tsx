@@ -4,7 +4,7 @@ import { expect } from "storybook/test"
 import { CitationLine } from "./citation-line"
 import { TimelineEntry } from "./timeline-entry"
 
-/** One change in History (Figma TimelineEntry, `8:584`). */
+/** One change in History (Figma TimelineEntry). */
 const meta = {
   title: "Studio/Details/TimelineEntry",
   component: TimelineEntry,

@@ -15,7 +15,7 @@ import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 
 /*
- * An answer about several sections (Figma section 13, frame B): its statements
+ * An answer about several sections: its statements
  * grouped under each section, the store reads folded above, the sections it
  * did not go into listed after, each opening on its own. Invented data.
  */

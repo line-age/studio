@@ -10,7 +10,7 @@ import {
 } from "./columns"
 
 /*
- * What the table can group sections by (Figma GroupMenu, `13:1460`): every
+ * What the table can group sections by (Figma GroupMenu): every
  * fact a column shows, from the same catalogue as the columns and the
  * filter, then Proposed pipeline, which no column shows. A section with no
  * value is in the Unknown group, always last. "Touches a pipeline" is in

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { Kbd, KbdGroup } from "./kbd"
 
-/** shadcn's Kbd, base-nova (Figma `Kbd`, `58:3`). A key to press. */
+/** shadcn's Kbd, base-nova (Figma `Kbd`). A key to press. */
 const meta = {
   title: "Labels/Kbd",
   component: Kbd,

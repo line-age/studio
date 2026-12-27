@@ -1,8 +1,8 @@
 /**
- * One citation of a change in History, on one line (Figma CitationLine,
- * `8:500`): its number, what it does for the claim ("Shown on", "States",
- * "Not on"), the source, which opens its page where it has one, and where
- * in it. In Details a source is a `QuoteCard`.
+ * One citation of a change in History, on one line (Figma CitationLine): its
+ * number, what it does for the claim ("Shown on", "States", "Not on"), the
+ * source, which opens its page where it has one, and where in it. In Details a
+ * source is a `QuoteCard`.
  */
 export function CitationLine({
   number,

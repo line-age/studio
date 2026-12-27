@@ -46,7 +46,7 @@ const row = (more: Partial<FilterRow>): FilterRow => ({
   ...more,
 })
 
-/** One condition of the filter (Figma FilterRow, `13:810`). */
+/** One condition of the filter (Figma FilterRow). */
 const meta = {
   title: "Studio/Table/FilterRow",
   component: FilterLine,

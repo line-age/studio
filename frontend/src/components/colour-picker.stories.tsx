@@ -6,9 +6,9 @@ import { controlled } from "@/test/controlled"
 
 import { ColourPicker } from "./colour-picker"
 
-/** A pipeline's own colour, beside the swatches (Figma `374:3416`). */
+/** A pipeline's own colour, beside the swatches. */
 const meta = {
-  title: "Inputs/ColourPicker",
+  title: "Forms/ColourPicker",
   component: ColourPicker,
   args: { value: "#2f7d6b", onChange: fn() },
   decorators: [

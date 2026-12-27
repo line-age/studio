@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { FilterGroup } from "./filter-group"
 
-/** Rows of which any one is enough (Figma FilterGroup, `20:1928`). */
+/** Rows of which any one is enough (Figma FilterGroup). */
 const meta = {
   title: "Studio/Table/FilterGroup",
   component: FilterGroup,

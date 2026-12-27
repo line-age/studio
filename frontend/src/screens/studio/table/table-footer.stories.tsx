@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { TableFooter } from "./table-footer"
 
-/** The table's footer (Figma TableFooter, `6:410`): one figure a column. */
+/** The table's footer (Figma TableFooter): one figure a column. */
 const meta = {
   title: "Studio/Table/TableFooter",
   component: TableFooter,

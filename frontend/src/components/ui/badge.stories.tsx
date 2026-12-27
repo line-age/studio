@@ -4,8 +4,8 @@ import { expect } from "storybook/test"
 import { Badge } from "./badge"
 
 /**
- * shadcn's Badge, base-nova, with Lineage's state colours (Figma `Badge`,
- * `58:228`). A state colour always carries its word inside.
+ * shadcn's Badge, base-nova, with Lineage's state colours (Figma `Badge`). A
+ * state colour always carries its word inside.
  */
 const meta = {
   title: "Labels/Badge",

@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { LoadBar } from "./load-bar"
 
-/** The thin bar across the top while the network loads (Figma `LoadBar`, `93:453`). */
+/** The thin bar across the top while the network loads (Figma `LoadBar`). */
 const meta = {
   title: "Feedback/LoadBar",
   component: LoadBar,

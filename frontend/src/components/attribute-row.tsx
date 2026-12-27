@@ -12,7 +12,7 @@ import { WarningMark } from "@/components/warning-mark"
 import { cn } from "@/lib/utils"
 
 /**
- * One fact in Details (Figma AttributeRow, `8:459`): the label, a box with
+ * One fact in Details (Figma AttributeRow): the label, a box with
  * the value, and a quiet word at its end. With `onEdit` the box is the darker
  * one and a press edits the value; without, it is the lighter one: the value
  * is read from somewhere else (the owner, 2026-12-26). The value is the fact as it

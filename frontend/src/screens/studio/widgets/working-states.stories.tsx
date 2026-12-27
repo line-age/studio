@@ -16,7 +16,7 @@ const STEPS: PlanStep[] = [
 ]
 
 /**
- * One question start to end (Figma `127:667`): the plan shows once, each
+ * One question start to end: the plan shows once, each
  * step ticks off and leaves its line, and the working line is always last.
  * Invented data.
  */

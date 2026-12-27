@@ -1,5 +1,5 @@
 /**
- * The bottom right of the map (Figma Attribution, `14:1550`): the basemap's
+ * The bottom right of the map (Figma Attribution): the basemap's
  * credit, each a link to its terms, as Mapbox and OpenStreetMap ask. No
  * wordmark (the owner, 2026-12-13); the Mapbox logo stays at the bottom left.
  */

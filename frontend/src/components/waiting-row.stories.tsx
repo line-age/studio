@@ -5,8 +5,8 @@ import { QuotedWords } from "./quoted-words"
 import { WaitingRow } from "./waiting-row"
 
 /**
- * Anything that saves or costs waits here (Figma WaitingRow, `8:892`; saving
- * `15:1485`; out of date `15:1494`). All words are invented.
+ * Anything that saves or costs waits here (Figma WaitingRow; saving; out of
+ * date). All words are invented.
  */
 const meta = {
   title: "Studio/Agent/Cards/WaitingRow",

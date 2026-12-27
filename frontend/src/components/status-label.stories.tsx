@@ -4,8 +4,8 @@ import { expect } from "storybook/test"
 import { StatusLabel } from "./status-label"
 
 /**
- * The one mark for Unknown, and its cited twin (Figma `StatusLabel`,
- * `61:51`). The word is always there; colour never stands alone.
+ * The one mark for Unknown, and its cited twin (Figma `StatusLabel`). The word
+ * is always there; colour never stands alone.
  */
 const meta = {
   title: "Labels/StatusLabel",

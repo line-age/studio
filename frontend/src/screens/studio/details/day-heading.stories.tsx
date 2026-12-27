@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { DayHeading } from "./day-heading"
 
-/** The day over a group of changes in History (Figma DayHeading, `8:587`). */
+/** The day over a group of changes in History (Figma DayHeading). */
 const meta = {
   title: "Studio/Details/DayHeading",
   component: DayHeading,

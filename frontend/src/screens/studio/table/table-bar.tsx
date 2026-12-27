@@ -4,11 +4,11 @@ import { Chip } from "@/components/chip"
 import { formatCount } from "@/data/derive"
 
 /**
- * The table's bar (Figma TableBar, `6:305`): "Sections", how many show of
+ * The table's bar (Figma TableBar): "Sections", how many show of
  * how many there are, the left list's choice as a chip, then the actions
  * on the right in Figma's order: Filter, Group, Search, Columns, Close.
  * While "Waiting for review" is on it reads "Claims waiting" and their
- * count, with that filter as its chip (Figma `224:1508`, frame E).
+ * count, with that filter as its chip.
  */
 export function TableBar({
   title = "Sections",

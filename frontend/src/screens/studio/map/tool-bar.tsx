@@ -46,7 +46,7 @@ function NotYet({ icon, label }: { icon: IconName; label: string }) {
 }
 
 /**
- * The bar that floats at the foot of the map (Figma ToolBar, `6:236`): the
+ * The bar that floats at the foot of the map (Figma ToolBar): the
  * tool in hand with the chevron to change it (Select, Lasso), then comment;
  * tools in the map's one size system (`map-control.ts`). Bookmark, Undo and
  * Redo are left out while nothing stands behind them (the owner,

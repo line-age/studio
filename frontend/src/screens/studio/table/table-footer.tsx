@@ -17,7 +17,7 @@ export type ColumnSum =
     }
 
 /**
- * The table's footer (Figma TableFooter, `6:410`): one figure per column a
+ * The table's footer (Figma TableFooter): one figure per column a
  * person can act on. How many sections, once under Section; under a fact,
  * how many are Unknown, which a click narrows the table to; under First and
  * Last seen the range of years; under Length the length in all. Nothing

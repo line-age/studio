@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { Pin } from "./pin"
 
-/** A numbered note pin (Figma `Pin`, `81:369`). Notes are off the screen for now. */
+/** A numbered note pin (Figma `Pin`). Notes are off the screen for now. */
 const meta = {
   title: "Studio/Agent/Cards/Pin",
   component: Pin,

@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { ProposalLink } from "./proposal-link"
 
-/** A link between a proposal and the Agent (Figma `ProposalLink`, `81:408`). */
+/** A link between a proposal and the Agent (Figma `ProposalLink`). */
 const meta = {
   title: "Studio/Agent/Cards/ProposalLink",
   component: ProposalLink,

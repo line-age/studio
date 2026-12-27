@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { YourMessage } from "./your-message"
 
-/** What the person sent (Figma YourMessage, `8:790`). Invented words. */
+/** What the person sent (Figma YourMessage). Invented words. */
 const meta = {
   title: "Studio/Agent/Chat/YourMessage",
   component: YourMessage,

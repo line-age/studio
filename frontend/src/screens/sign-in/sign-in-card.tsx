@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * The form every sign-in state is drawn in (Figma "Signing in", `24:2744`):
+ * The form every sign-in state is drawn in (Figma "Signing in"):
  * a heading (the app's mark and name on the page), perhaps one line under it,
  * then what the state says and its one
  * button. On the sign-in page it sits on the white half; over the open

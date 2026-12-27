@@ -11,7 +11,7 @@ const HEIGHT_KEY = "studio.table-height"
 const TABLE_MIN_HEIGHT = 160
 
 /**
- * The table's drawer under the map (Figma Layout, `10:729`): 300 high at
+ * The table's drawer under the map (Figma Layout): 300 high at
  * first, and the person drags its top edge (or uses the arrow keys on it)
  * to make it taller or shorter, between `TABLE_MIN_HEIGHT` and `max`, the
  * most that leaves the map its least. The height is kept in this browser,

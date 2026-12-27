@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 
 import { FactMenu } from "./fact-menu"
 
-/** The facts a row can ask about (Figma FactMenu, `13:1199`). */
+/** The facts a row can ask about (Figma FactMenu). */
 const meta = {
   title: "Studio/Table/FactMenu",
   component: FactMenu,

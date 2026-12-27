@@ -8,7 +8,7 @@ const AMOUNT_HEAD =
 const n = (v: number) => v.toLocaleString("en-GB")
 
 /**
- * What a widget's table says about its columns (Figma `119:22`): each
+ * What a widget's table says about its columns: each
  * column's type badge, "123" when every value it holds is a number (with or
  * without its unit), and the summary line under it, as the screen's Table
  * says it: under the key column how many groups, under any column how many

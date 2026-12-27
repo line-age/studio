@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 import { MAP_BUTTON, MAP_SURFACE, releaseAfterPointer } from "./map-control"
 
 /**
- * In, the level, out (Figma ZoomControl, `6:214`), at the right of the map:
+ * In, the level, out (Figma ZoomControl), at the right of the map:
  * one surface, its buttons the size of every map tile (`map-control.ts`) and
  * the level between them in the same width. There is no gear under it and
  * no north: the map never turns.

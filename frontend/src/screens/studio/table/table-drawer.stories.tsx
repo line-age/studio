@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { TableDrawer } from "./table-drawer"
 
 /**
- * The table's drawer under the map (Figma Layout, `10:729`): its top edge
+ * The table's drawer under the map (Figma Layout): its top edge
  * drags, or takes the arrow keys, between a least height and `max`.
  */
 const meta = {

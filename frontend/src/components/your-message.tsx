@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 /**
- * What the person sent (Figma YourMessage, `8:790`): hugs its text, on the
+ * What the person sent (Figma YourMessage): hugs its text, on the
  * right, in the accent colour. The Agent's answer is plain text, no bubble.
  */
 export function YourMessage({ children }: { children: ReactNode }) {

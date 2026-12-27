@@ -5,7 +5,7 @@ import { Icon } from "@/components/icons/icon"
 
 import { IconButton } from "./icon-button"
 
-/** An icon-only button named by a tooltip (Figma IconButton, `3:74`). */
+/** An icon-only button named by a tooltip (Figma IconButton). */
 const meta = {
   title: "Buttons/IconButton",
   component: IconButton,

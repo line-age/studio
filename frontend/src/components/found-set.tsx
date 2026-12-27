@@ -11,7 +11,7 @@ export interface FoundSetAction {
 
 /**
  * What the Agent did to the view, or offers to do, drawn as a done line
- * (redesign Figma DoneLine, `8:861`; Agent actions boards 6 to 9): the
+ * (redesign Figma DoneLine): the
  * branch, one grey sentence, the first action as the word on the right.
  * Any further action (Show them, Filter to these) sits under the line, as
  * quiet words. Undone ends "Undone." and has nothing to press.

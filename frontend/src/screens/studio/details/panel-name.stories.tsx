@@ -7,7 +7,7 @@ import { StatusWord } from "@/components/status-word"
 
 import { PanelName } from "./panel-name"
 
-/** The thing clicked last, atop Details and History (Figma `384:3378`). */
+/** The thing clicked last, atop Details and History. */
 const meta = {
   title: "Studio/Details/PanelName",
   component: PanelName,

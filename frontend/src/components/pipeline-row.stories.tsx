@@ -21,7 +21,7 @@ const actions = (
   </>
 )
 
-/** One pipeline in the left list (Figma PipelineRow, `4:172`). */
+/** One pipeline in the left list (Figma PipelineRow). */
 const meta = {
   title: "Studio/List/PipelineRow",
   component: PipelineRow,

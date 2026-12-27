@@ -11,7 +11,7 @@ import { AgentInbox } from "./agent-inbox"
 
 /*
  * The inbox draws each proposal as the chat's card, and a cut as a line to
- * look at (Figma section 36, board C). Invented test network: a proposed
+ * look at. Invented test network: a proposed
  * pipeline, a proposed end and a candidate claim.
  */
 

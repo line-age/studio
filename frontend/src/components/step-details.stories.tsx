@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { StepDetails } from "./step-details"
 
-/** What a done line opens to (Figma StepDetails, `15:1474`). Invented words. */
+/** What a done line opens to (Figma StepDetails). Invented words. */
 const meta = {
   title: "Studio/Agent/Chat/StepDetails",
   component: StepDetails,

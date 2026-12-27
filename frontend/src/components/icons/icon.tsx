@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 
 const paths = {
   menu: ["M3 5H15M3 9H15M3 13H15"],
-  // Figma icon/more (14:191): three dots, one above the other.
+  // Figma icon/more: three dots, one above the other.
   more: [
     "M9.75 4.5C9.75 4.91 9.414 5.25 9 5.25C8.586 5.25 8.25 4.91 8.25 4.5C8.25 4.09 8.586 3.75 9 3.75C9.414 3.75 9.75 4.09 9.75 4.5Z",
     "M9.75 9C9.75 9.41 9.414 9.75 9 9.75C8.586 9.75 8.25 9.41 8.25 9C8.25 8.59 8.586 8.25 9 8.25C9.414 8.25 9.75 8.59 9.75 9Z",
@@ -42,8 +42,8 @@ const paths = {
     "M11.5 11.5L15 15",
   ],
   filter: ["M3 4H15L10.5 9.5V14L7.5 12.5V9.5L3 4Z"],
-  // Undo and redo as the redesign's ToolBar draws them (Components `3:3`,
-  // ToolBar `6:236`), scaled from Figma's 16 grid.
+  // Undo and redo as the redesign's ToolBar draws them (Components page,
+  // ToolBar), scaled from Figma's 16 grid.
   undo: [
     "M5.99 9.75L3 6.75L5.99 3.74",
     "M3 6.75H10.87C11.86 6.75 12.82 7.14 13.52 7.85C14.22 8.55 14.62 9.5 14.62 10.49C14.62 11.49 14.22 12.45 13.52 13.15C12.82 13.85 11.86 14.25 10.87 14.25H5.99",
@@ -76,7 +76,7 @@ const paths = {
     "M14.5 3.5H3.5C2.94772 3.5 2.5 3.94772 2.5 4.5V13.5C2.5 14.0523 2.94772 14.5 3.5 14.5H14.5C15.0523 14.5 15.5 14.0523 15.5 13.5V4.5C15.5 3.94772 15.0523 3.5 14.5 3.5Z",
     "M2.5 7.5H15.5M2.5 11H15.5M7 3.5V14.5",
   ],
-  // Figma's Zoom to on a pipeline row (4:132): four corners round a dot.
+  // Figma's Zoom to on a pipeline row: four corners round a dot.
   focus: [
     "M2.25 5.25V3.75C2.25 2.92 2.92 2.25 3.75 2.25H5.25",
     "M12.75 2.25H14.25C15.08 2.25 15.75 2.92 15.75 3.75V5.25",
@@ -84,9 +84,9 @@ const paths = {
     "M5.25 15.75H3.75C2.92 15.75 2.25 15.08 2.25 14.25V12.75",
     "M11.25 9C11.25 10.24 10.24 11.25 9 11.25C7.76 11.25 6.75 10.24 6.75 9C6.75 7.76 7.76 6.75 9 6.75C10.24 6.75 11.25 7.76 11.25 9Z",
   ],
-  // Figma's pencil in a History entry and the PanelName (8:584): an edit.
+  // Figma's pencil in a History entry and the PanelName: an edit.
   pencil: ["M3 15L3.744 12L12 3.744L14.244 6L6 14.244Z"],
-  // Figma's table toggle on the map bar (6:144): a drawer of rows.
+  // Figma's table toggle on the map bar: a drawer of rows.
   rows: [
     "M13.5 3H4.5C3.67 3 3 3.67 3 4.5V13.5C3 14.33 3.67 15 4.5 15H13.5C14.33 15 15 14.33 15 13.5V4.5C15 3.67 14.33 3 13.5 3Z",
     "M3 7.5H15M3 11.25H15",
@@ -95,7 +95,7 @@ const paths = {
     "M7.60 3.40C8.46 7.23 10.37 9.14 14.20 10.00C10.37 10.86 8.46 12.77 7.60 16.60C6.74 12.77 4.83 10.86 1.00 10.00C4.83 9.14 6.74 7.23 7.60 3.40Z",
     "M14.20 1.10C14.58 2.78 15.42 3.62 17.10 4.00C15.42 4.38 14.58 5.22 14.20 6.90C13.82 5.22 12.98 4.38 11.30 4.00C12.98 3.62 13.82 2.78 14.20 1.10Z",
   ],
-  // The redesign ToolBar's pointer (`6:216`), scaled from its 20 grid.
+  // The redesign ToolBar's pointer, scaled from its 20 grid.
   "tool-select": ["M3.38 3.38L7.88 14.99L9.82 9.82L14.99 7.88L3.38 3.38Z"],
   "tool-lasso": [
     "M9 11.5C12.3137 11.5 15 9.70914 15 7.5C15 5.29086 12.3137 3.5 9 3.5C5.68629 3.5 3 5.29086 3 7.5C3 9.70914 5.68629 11.5 9 11.5Z",
@@ -108,7 +108,7 @@ const paths = {
   ],
   "tool-draw": ["M10.5 5L13 7.5M3 15L4 11.5L12.5 3L15 5.5L6.5 14L3 15Z"],
   "tool-split": ["M2.5 9H7M11 9H15.5M9 3.5V5.5M9 8V10M9 12.5V14.5"],
-  // The map's tools in the redesign file (Components `3:3`, ToolBar,
+  // The map's tools in the redesign file (Components page, ToolBar,
   // MapTile, SectionCard), drawn on a 16 grid there and scaled to 18 here.
   bookmark: [
     "M4.87 2.62H13.12C13.32 2.62 13.51 2.7 13.65 2.84C13.79 2.98 13.87 3.17 13.87 3.38V15.37L8.99 12.38L4.12 15.37V3.38C4.12 3.17 4.19 2.98 4.34 2.84C4.48 2.7 4.67 2.62 4.87 2.62Z",
@@ -172,13 +172,13 @@ const paths = {
     "M14.5 3.5H3.5C2.94772 3.5 2.5 3.94772 2.5 4.5V13.5C2.5 14.0523 2.94772 14.5 3.5 14.5H14.5C15.0523 14.5 15.5 14.0523 15.5 13.5V4.5C15.5 3.94772 15.0523 3.5 14.5 3.5Z",
     "M11 3.5V14.5",
   ],
-  // A door frame and an arrow leaving it (Figma icon/sign-out, 463:17227).
-  // Figma's Columns button in the table bar (6:260): a box of columns.
+  // A door frame and an arrow leaving it (Figma icon/sign-out).
+  // Figma's Columns button in the table bar: a box of columns.
   columns: [
     "M4.5 3H13.5C14.33 3 15 3.67 15 4.5V13.5C15 14.33 14.33 15 13.5 15H4.5C3.67 15 3 14.33 3 13.5V4.5C3 3.67 3.67 3 4.5 3Z",
     "M7.5 3V15M11.25 3V15",
   ],
-  // Figma's Sort A to Z and Sort Z to A (ColumnMenu, 6:493).
+  // Figma's Sort A to Z and Sort Z to A (ColumnMenu).
   "sort-asc": [
     "M2.25 12L5.25 15L8.25 12",
     "M5.25 15V3",
@@ -189,7 +189,7 @@ const paths = {
     "M5.25 3V15",
     "M10.5 3H15.75M10.5 6.75H14.25M10.5 10.5H12.75",
   ],
-  // The Agent's done lines (redesign Components `3:3`, DoneLine, Composer,
+  // The Agent's done lines (redesign Components page, DoneLine, Composer,
   // AgentHeader; 2026-12-13), scaled from Figma's 16 grid.
   branch: [
     "M6 3.75C6 4.57 5.32 5.24 4.5 5.24C3.67 5.24 2.99 4.57 2.99 3.75C2.99 2.91 3.67 2.25 4.5 2.25C5.32 2.25 6 2.91 6 3.75Z",
@@ -207,8 +207,7 @@ const paths = {
     "M7.5 3H5C4.17 3 3.5 3.67 3.5 4.5V13.5C3.5 14.33 4.17 15 5 15H7.5",
     "M11.5 5.5L15 9L11.5 12.5M15 9H7.5",
   ],
-  // The Agent's tool icons, from the redesign file's Icons page (`105:3` to
-  // `105:52`), drawn on a 16 grid and scaled to this 18 grid.
+  // The Agent's tool icons, from the redesign file's Icons page, drawn on a 16 grid and scaled to this 18 grid.
   chart: ["M2.81 15.19H15.19M5.06 12.38V8.44M9 12.38V3.94M12.94 12.38V6.75"],
   pin: [
     "M9 15.97C9 15.97 3.83 11.36 3.83 7.76C3.83 6.39 4.37 5.07 5.34 4.1C6.31 3.13 7.63 2.59 9 2.59C10.37 2.59 11.69 3.13 12.66 4.1C13.63 5.07 14.17 6.39 14.17 7.76C14.17 11.36 9 15.97 9 15.97ZM9 6.07C8.52 6.07 8.06 6.26 7.73 6.6C7.39 6.94 7.2 7.4 7.2 7.87C7.2 8.35 7.39 8.81 7.73 9.15C8.06 9.49 8.52 9.67 9 9.67C9.48 9.67 9.94 9.49 10.27 9.15C10.61 8.81 10.8 8.35 10.8 7.87C10.8 7.4 10.61 6.94 10.27 6.6C9.94 6.26 9.48 6.07 9 6.07Z",

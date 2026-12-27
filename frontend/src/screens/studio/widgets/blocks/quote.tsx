@@ -1,5 +1,5 @@
 /**
- * A source's words with its page (Figma `115:1700`, the Quote helper): on a
+ * A source's words with its page (the Quote helper): on a
  * thin rule, the source, date and page above, the part that matched in bold.
  * Used by the journals widget and, with no caption, the source card.
  */

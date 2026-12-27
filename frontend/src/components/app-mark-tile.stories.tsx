@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { AppMarkTile } from "./app-mark-tile"
 
-/** The app mark on its blue tile (Figma `AppMarkTile`, `4:54`). */
+/** The app mark on its blue tile (Figma `AppMarkTile`). */
 const meta = {
   title: "Foundations/AppMarkTile",
   component: AppMarkTile,

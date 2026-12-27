@@ -7,7 +7,8 @@ import { inStudio, type CardStoryArgs } from "@/test/studio-story"
 import { AgentSearchCard } from "./agent-search-card"
 
 /**
- * A search of our journals, offered before it runs (Figma `132:433`), on the invented test network. Only Search spends; the card follows it.
+ * A search of our journals, offered before it runs, on the invented test
+ * network. Only Search spends; the card follows it.
  */
 type Args = React.ComponentProps<typeof AgentSearchCard> & CardStoryArgs
 

@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { ShowMore } from "./show-more"
 
-/** The last row of a long group (Figma ShowMore, `13:1449`). */
+/** The last row of a long group (Figma ShowMore). */
 const meta = {
   title: "Studio/Table/ShowMore",
   component: ShowMore,

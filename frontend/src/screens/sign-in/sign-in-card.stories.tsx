@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { SignInCard } from "./sign-in-card"
 import { SignInMessage } from "./sign-in-message"
 
-/** The form every sign-in state is drawn in (Figma "Signing in", `24:2744`). */
+/** The form every sign-in state is drawn in (Figma "Signing in"). */
 const meta = {
   title: "Sign in/SignInCard",
   component: SignInCard,

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { Note } from "./note"
 
-/** A numbered note from the Agent (Figma `Note`, `81:373`). Off the screen for now. */
+/** A numbered note from the Agent (Figma `Note`). Off the screen for now. */
 const meta = {
   title: "Studio/Agent/Cards/Note",
   component: Note,

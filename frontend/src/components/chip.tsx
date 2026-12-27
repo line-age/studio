@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * The left list's choice in the table bar, with a way to take it off
- * (Figma Chip, `3:182`), which puts the list back on All sections.
+ * (Figma Chip), which puts the list back on All sections.
  */
 export function Chip({
   children,

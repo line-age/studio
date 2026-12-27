@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { Attachment } from "./attachment"
 
-/** What a question is about, attached to the message (Figma `Attachment`, `81:359`). */
+/** What a question is about, attached to the message (Figma `Attachment`). */
 const meta = {
   title: "Studio/Agent/Chat/Attachment",
   component: Attachment,

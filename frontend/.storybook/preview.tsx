@@ -55,7 +55,7 @@ const preview: Preview = {
           ["Theme", "Icon"],
           "Buttons",
           ["All buttons", "Button", "IconButton"],
-          "Inputs",
+          "Forms",
           "Menus and pop-ups",
           "Labels",
           "Feedback",

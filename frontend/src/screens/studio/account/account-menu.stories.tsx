@@ -17,7 +17,7 @@ const as = (session: Session) => [
   ),
 ]
 
-/** Who is using Studio, at the end of the top bar (Figma Avatar, `4:73`). */
+/** Who is using Studio, at the end of the top bar (Figma Avatar). */
 const meta = {
   title: "Studio/Top bar/AccountMenu",
   component: AccountMenu,

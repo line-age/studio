@@ -4,13 +4,12 @@ import { Icon, type IconName } from "@/components/icons/icon"
 import { cn } from "@/lib/utils"
 
 /*
- * One card for everything in the chat that waits on a press (Figma section
- * 28, board A `532:23604`, states board B `532:23763`): a dot and a title that
+ * One card for everything in the chat that waits on a press: a dot and a title that
  * says the change in plain words, one line saying whose it is and what the
  * press does, a grey block with exactly what will be written, then the
  * buttons. Once pressed, an outcome line says what came of it, with its word.
  * Used for a change asked for in words, a search before it runs, what cite
- * found, and what a tool proposed (section 29).
+ * found, and what a tool proposed.
  *
  * Compound: `DecisionCard` holds `DecisionCardHead`, `DecisionCardRows` (of
  * `DecisionCardRow`), `DecisionCardDoubt`, `DecisionCardProgress`,
@@ -79,7 +78,7 @@ export function DecisionCardHead({
   aside?: ReactNode
   /**
    * Drawn in the dot's place, in its colour: the Agent's mark while it
-   * searches (logo canvas, board I). Decoration; the title says what goes on.
+   * searches (logo canvas). Decoration; the title says what goes on.
    */
   mark?: ReactNode
 }) {
@@ -129,7 +128,7 @@ export function DecisionCardRow({
   label: string
   /** Sections and pipelines: mono, in the link colour (Figma). */
   code?: boolean
-  /** Where the value came from, in grey under it (Figma section 32, board C). */
+  /** Where the value came from, in grey under it. */
   note?: ReactNode
   children: ReactNode
 }) {
@@ -150,7 +149,7 @@ export function DecisionCardRow({
 
 /**
  * A part of the card under its own small heading: "What cite was given",
- * "What cite is doing" (Figma section 32, board C).
+ * "What cite is doing".
  */
 export function DecisionCardPart({
   title,
@@ -199,7 +198,7 @@ export function DecisionCardProgress({
         {steps.map((step, i) => {
           const running = i === steps.length - 1
           return (
-            // Figma section 32, board D: a new line rises in (200 ms, ease
+            // A new line rises in (200 ms, ease
             // out, 4 px; a plain fade for reduced motion); the one going on
             // breathes.
             <li

@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { Hint } from "./hint"
 
-/** A quiet line that explains scope or keys (Figma `Hint`, `80:401`). */
+/** A quiet line that explains scope or keys (Figma `Hint`). */
 const meta = {
   title: "Labels/Hint",
   component: Hint,

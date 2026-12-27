@@ -7,7 +7,7 @@ import { QuotedWords } from "./quoted-words"
 import { StepDetails } from "./step-details"
 
 /**
- * What the Agent did (Figma DoneLine, `8:861`, its seven kinds). All words
+ * What the Agent did (Figma DoneLine, its seven kinds). All words
  * are invented.
  */
 const meta = {
@@ -131,7 +131,7 @@ export const WithLegend: Story = {
   },
 }
 
-/** Each tool's done line carries the tool's icon (Figma `127:368`). */
+/** Each tool's done line carries the tool's icon. */
 export const ToolIcons: Story = {
   name: "Tool icons",
   args: { sentence: "" },

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { formatCount } from "@/data/derive"
 
 /**
- * The filter, opened from the table's bar (Figma FilterCard, `13:1340`):
+ * The filter, opened from the table's bar (Figma FilterCard):
  * "Filter" and how many sections pass, Reset, the rows, then the ways to
  * add one. With no row it says what a filter does.
  */

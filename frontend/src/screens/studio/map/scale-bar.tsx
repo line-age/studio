@@ -50,7 +50,7 @@ function stepOf(metres: number, unit: LengthUnit) {
 const STEP_PX = 40
 
 /**
- * The scale bar at the bottom left of the map (Figma ScaleBar, `14:1488`):
+ * The scale bar at the bottom left of the map (Figma ScaleBar):
  * two steps, dark then white, with 0 under the start and the whole
  * distance ending at the bar's end. Figma also labels the middle; at a
  * round step that label ran into the last one (the owner, 2026-12-13), so

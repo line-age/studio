@@ -10,12 +10,12 @@ import { readSource, sourceFiles } from "./source-files"
  */
 
 const GROUPS =
-  /^(?:Foundations|Buttons|Inputs|Menus and pop-ups|Labels|Feedback|Layout|Sign in|Studio\/(?:Top bar|List|Map|Table|Details|Agent\/(?:Chat|Cards|Citation|Widgets)|Help))\/[^/]+(?:\/[^/]+)?$/
+  /^(?:Foundations|Buttons|Forms|Menus and pop-ups|Labels|Feedback|Layout|Sign in|Studio\/(?:Top bar|List|Map|Table|Details|Agent\/(?:Chat|Cards|Citation|Widgets)|Help))\/[^/]+(?:\/[^/]+)?$/
 
 /** Drawn in the redesign file, and waiting for the screen that uses them. */
 const WAITING: Record<string, string> = {
-  "components/date-field.tsx": "Figma DateField, `21:2458`",
-  "components/legend.tsx": "Figma Legend, `8:881`",
+  "components/date-field.tsx": "Figma DateField",
+  "components/legend.tsx": "Figma Legend",
   "components/ui/kbd.tsx": "Figma Kbd, on the Components page",
   "components/ui/radio-group.tsx": "Figma Radio, on the Components page",
 }

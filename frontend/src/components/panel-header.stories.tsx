@@ -6,7 +6,7 @@ import { PanelHeader } from "./panel-header"
 import { Button } from "./ui/button"
 
 /**
- * Head of a side panel (Figma `PanelHeader`, `61:111`): optional icon,
+ * Head of a side panel (Figma `PanelHeader`): optional icon,
  * title, a quiet count, then what the panel needs on the right.
  */
 const meta = {

@@ -6,10 +6,10 @@ import type { AgentStep } from "@/data/agent/answer"
 import { AgentSteps } from "./agent-steps"
 
 /**
- * What the Agent did for an answer (Figma section 13, the chain of thought):
+ * What the Agent did for an answer (the chain of thought):
  * open while it works, folded once done. A search's own lines (up to 40, the
  * Agent's CITE_STEPS) are on the search card; here they are one line that
- * points there (Figma section 32, board A). Invented data.
+ * points there. Invented data.
  */
 
 const reads: AgentStep[] = [
@@ -131,7 +131,7 @@ export const ToolDone: Story = {
   },
 }
 
-/** Two tools asked for at once: the plan, then "Planning 2 steps" (Figma `127:667`). */
+/** Two tools asked for at once: the plan, then "Planning 2 steps". */
 export const Planning: Story = {
   // Token question for Figma: "esc to cancel" is text/off, under AA.
   parameters: { a11y: { test: "todo" } },
@@ -205,7 +205,7 @@ export const ToolFailed: Story = {
   },
 }
 
-/** The answer came: the plan stays above it, folded as "2 steps, done" (Figma `127:667`). */
+/** The answer came: the plan stays above it, folded as "2 steps, done". */
 export const PlanDone: Story = {
   name: "Plan, done",
   args: {

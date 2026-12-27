@@ -2,7 +2,7 @@ import { Chevron } from "@/components/chevron"
 import { Checkbox } from "@/components/ui/checkbox"
 
 /**
- * One group's head in a grouped table (Figma GroupRow, `13:1423`): a
+ * One group's head in a grouped table (Figma GroupRow): a
  * chevron that folds it, a box that selects every section in it ("some"
  * while part of it is selected), its name and how many sections and km.
  */

@@ -8,7 +8,7 @@ import { controlled } from "@/test/controlled"
 import { Toggle } from "./toggle"
 
 /**
- * shadcn's Toggle, base-nova (Figma `ToolButton`, `81:514`). Pressed is a
+ * shadcn's Toggle, base-nova (Figma `ToolButton`). Pressed is a
  * light blue tint, a deliberate departure from shadcn's grey.
  */
 const meta = {

@@ -8,7 +8,7 @@ import { SearchField } from "./search-field"
 import { TableBar } from "./table-bar"
 import { CloseTable } from "./table-frame"
 
-/** The table's bar (Figma TableBar, `6:305`): count, choice, actions. */
+/** The table's bar (Figma TableBar): count, choice, actions. */
 const meta = {
   title: "Studio/Table/TableBar",
   component: TableBar,

@@ -4,7 +4,7 @@ import { expect, fn } from "storybook/test"
 import { SignInScreen } from "./sign-in-screen"
 
 /**
- * The sign-in page (Figma "Signing in", `24:2744`), one story per drawn
+ * The sign-in page (Figma "Signing in"), one story per drawn
  * state. Each state has one button.
  */
 const meta = {
@@ -24,7 +24,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Signed out (`24:2654`). */
+/** Signed out. */
 export const SignedOut: Story = {
   name: "Signed out",
   play: async ({ canvas }) => {
@@ -32,7 +32,7 @@ export const SignedOut: Story = {
   },
 }
 
-/** Signing in (`24:2679`): reached by pressing Continue with GitHub. */
+/** Signing in: reached by pressing Continue with GitHub. */
 export const SigningIn: Story = {
   name: "Signing in",
   play: async ({ canvas, userEvent, args }) => {
@@ -45,7 +45,7 @@ export const SigningIn: Story = {
   },
 }
 
-/** Not in a team (`24:2702`): the grey block and Use another account. */
+/** Not in a team: the grey block and Use another account. */
 export const NotInATeam: Story = {
   name: "Not in a team",
   args: { session: { kind: "not-in-team", login: "ada-example" } },
@@ -56,7 +56,7 @@ export const NotInATeam: Story = {
   },
 }
 
-/** GitHub did not answer (`24:2725`). */
+/** GitHub did not answer. */
 export const GitHubDidNotAnswer: Story = {
   name: "GitHub did not answer",
   args: { session: { kind: "signed-out", failure: "github" } },

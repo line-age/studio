@@ -86,11 +86,11 @@ same pull request; do not add a second line that overrules it.
 - Both tabs head the thing with its kind's icon on a tinted tile, its name, and one quiet
   line: a section's kind and code ("Section · S-0143"), a pipeline's kind (its code only
   while it has no name), a selection's place and length, or a set's counts and length
-  (the owner, 2026-12-26; `384:3378`; `details/reading-head.tsx`). A pipeline's count and
+  (the owner, 2026-12-26; `details/reading-head.tsx`). A pipeline's count and
   length head its sections' group ("All 7 sections", "199 mi").
-- Details is ruled groups that fold (the owner, 2026-12-26; `371:3310`): Attributes,
+- Details is ruled groups that fold (the owner, 2026-12-26): Attributes,
   then Worked out for a section, Style and All n sections for a pipeline; a folded one
-  can say a figure. Rows are 24 high, 28 apart (`429:5176`); the left list's rows are 28 high.
+  can say a figure. Rows are 24 high, 28 apart; the left list's rows are 28 high.
 - A section's or a pipeline's value is a box. A darker one edits in its row on a press,
   with Save and Cancel under it, and its source word opens the claims. A lighter one is
   read from somewhere else: a press opens its claims, and only a section's Name, Owner
@@ -100,7 +100,7 @@ same pull request; do not add a second line that overrules it.
   table on store's data only. A pipeline's fact edits when its value is typed words or a
   quantity (`notTypedWords`).
 - A fact opened in Details shows every claim, each with its sources as quote cards: the
-  source's words, then the source and where in it (the owner, 2026-12-26; `387:3378`;
+  source's words, then the source and where in it (the owner, 2026-12-26;
   `details/quote-card.tsx`). Nothing folds inside it; past two sources, "Show n more
   sources". A lone claim does not repeat the value its row says. "Not on" always shows.
 - An Unknown value with nothing proposed shows the sparkle at rest; on other closed rows
@@ -114,8 +114,7 @@ same pull request; do not add a second line that overrules it.
 - Several sections together (a pipeline's, a set's, a selection's) say each attribute as
   one line: the most common value, "+4" for the others and "11 Unknown"; a press lists
   the values with their counts, eight and then "Show n more values"
-  (`details/shared-row.tsx`, `details/value-list.tsx`; the owner, 2026-12-26;
-  `429:5360`). In a selection a fact that edits keeps its box, and "3 values" at its end
+  (`details/shared-row.tsx`, `details/value-list.tsx`; the owner, 2026-12-26). In a selection a fact that edits keeps its box, and "3 values" at its end
   lists them. First seen of a set is its range of years. How many they are and how long
   stand in the heading. There is no "Unknown" group and no "Mixed".
 - Which pipeline a section is in is changed in Details' Pipeline row, and several sections
@@ -126,7 +125,7 @@ same pull request; do not add a second line that overrules it.
   colour or the selection blue, and each is at least 3:1 on the map (the owner,
   2026-12-26; `map/pipeline-style.ts`). The chat's six colours by a fact
   are its own (`chat-colours.ts`).
-- History is what is known (the owner, 2026-12-18; plan `2026-12-18-001`, `224:1508`):
+- History is what is known (the owner, 2026-12-18; plan `2026-12-18-001`):
   accepted claims, confirmed links, when a section was traced and what was changed on
   this visit; never a proposed or rejected claim. On store's data a set or a selection
   has none yet, and says so. A claim a tool found and a person accepted is one line on
@@ -217,7 +216,7 @@ same pull request; do not add a second line that overrules it.
 
 ## What goes with a question
 
-- The "Context for this chat" card above the message box says it (`434:5664`; the owner,
+- The "Context for this chat" card above the message box says it (the owner,
   2026-12-26), and stands whenever anything goes along: the selection, what was attached
   by hand, the filters, and, while nothing is attached, where the map is ("Around Tulsa"
   up to 160 km across, the state's name further out, `use-map-view.ts`, Mapbox reverse

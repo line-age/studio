@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 
 /**
- * The Agent panel's head (Figma AgentHeader, `8:787`): Chats, the chat's
+ * The Agent panel's head (Figma AgentHeader): Chats, the chat's
  * title, a new chat and collapse. The chat list is not built yet, so Chats
  * names where it will be and does not open anything.
  */

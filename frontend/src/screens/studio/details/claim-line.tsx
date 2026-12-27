@@ -1,7 +1,7 @@
 import { StatusWord } from "@/components/status-word"
 
 /**
- * What heads a claim's sources (Figma `387:3378`): its value where the row
+ * What heads a claim's sources: its value where the row
  * above does not say it already, its state word in its colour, and the
  * period it holds for.
  */

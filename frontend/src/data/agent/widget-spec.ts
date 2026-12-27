@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 /*
- * What a tool sends for a widget (Figma "One shell, nine blocks", `115:1700`).
+ * What a tool sends for a widget (Figma "One shell, nine blocks").
  * The Agent fills this; Studio draws it. It never carries layout, colours or
  * markup, so a widget cannot look wrong whatever the model writes. The Agent's
  * own schema mirrors it (agent/src/answer/widgets.py), and sends null for a
@@ -41,7 +41,7 @@ export type SeriesColour = z.infer<typeof seriesColour>
 
 /**
  * A line's colour on the map: a series colour, a set's state colour, or one
- * of the map's six line colours a group by a fact takes (Figma `121:105`).
+ * of the map's six line colours a group by a fact takes.
  */
 export const lineColour = z.enum([
   ...seriesColour.options,
@@ -88,7 +88,7 @@ const factsBlock = z.object({
       note: z.string().nullish(),
     })
   ),
-  /** How many of the facts are cited, only proposed, and Unknown (Figma `122:140`). */
+  /** How many of the facts are cited, only proposed, and Unknown. */
   summary: z
     .object({
       cited: z.number().int().nonnegative(),
@@ -257,7 +257,7 @@ const donutBlock = z.object({
         state: z.enum(["cited", "proposed", "unknown", "other"]),
       })
     )
-    /** One to four parts that add up; more is a bar chart (Figma `118:241`). */
+    /** One to four parts that add up; more is a bar chart. */
     .min(1)
     .max(4),
 })

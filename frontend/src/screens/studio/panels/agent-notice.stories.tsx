@@ -5,8 +5,7 @@ import { AgentCards } from "./agent-cards"
 import { AgentNotice } from "./agent-notice"
 
 /**
- * A fixed line, written by code (Figma section 28 board C 5; section 29
- * board C): what happened, what it means, at most one next step.
+ * A fixed line, written by code: what happened, what it means, at most one next step.
  */
 const cards = {
   outcome: () => undefined,

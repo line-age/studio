@@ -3,7 +3,7 @@ import { expect, waitFor } from "storybook/test"
 
 import { MapKey } from "./map-key"
 
-/** The map key at the bottom left of the map (Figma MapKey, `14:1473`). */
+/** The map key at the bottom left of the map (Figma MapKey). */
 const meta = {
   title: "Studio/Map/MapKey",
   component: MapKey,

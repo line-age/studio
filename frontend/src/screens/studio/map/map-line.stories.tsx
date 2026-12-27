@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { MapLine } from "./map-line"
 
-/** How a section is drawn on the map (Figma MapLine, `14:1385`). */
+/** How a section is drawn on the map (Figma MapLine). */
 const meta = {
   title: "Studio/Map/MapLine",
   component: MapLine,

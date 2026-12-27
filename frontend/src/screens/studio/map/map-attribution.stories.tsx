@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { MapAttribution } from "./map-attribution"
 
-/** The bottom right of the map (Figma Attribution, `14:1550`). */
+/** The bottom right of the map (Figma Attribution). */
 const meta = {
   title: "Studio/Map/Attribution",
   component: MapAttribution,

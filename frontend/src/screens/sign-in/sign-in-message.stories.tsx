@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { SignInMessage } from "./sign-in-message"
 
-/** A refusal on the sign-in form, in a grey block (Figma "notice", `24:2615`). */
+/** A refusal on the sign-in form, in a grey block (Figma "notice"). */
 const meta = {
   title: "Sign in/SignInMessage",
   component: SignInMessage,

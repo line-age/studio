@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { PersonAvatar } from "./person-avatar"
 
-/** Who is using Studio, as a circle (Figma `Avatar`, `4:73`). */
+/** Who is using Studio, as a circle (Figma `Avatar`). */
 const meta = {
   title: "Studio/Top bar/PersonAvatar",
   component: PersonAvatar,

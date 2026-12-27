@@ -36,7 +36,7 @@ const numberOf = (text: string): number | null => {
 }
 
 /**
- * One condition of the filter (Figma FilterRow, `13:810`): its lead
+ * One condition of the filter (Figma FilterRow): its lead
  * (Where, And, Or), the fact, the comparison and the values, then why it
  * does not apply yet and who made it, and a cross. A row applies once it is
  * whole; until then it asks nothing of a section.

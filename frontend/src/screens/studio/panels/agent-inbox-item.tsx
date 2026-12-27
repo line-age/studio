@@ -23,8 +23,8 @@ import { useDecision } from "./use-decision"
 
 /*
  * One thing waiting in the Agent's inbox, and the buttons that decide it: the
- * chat's card (Figma section 28), so a proposal reads the same wherever it is
- * decided (section 36, board C `663:30129`). The list, its count and its paging are in agent-inbox.tsx.
+ * chat's card, so a proposal reads the same wherever it is
+ * decided. The list, its count and its paging are in agent-inbox.tsx.
  */
 
 export type Item =
@@ -51,9 +51,8 @@ const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`
 
 /**
- * One proposal: a Card when it can be decided here (Figma section 36, board C
- * `663:30129`), a Line when it can only be looked at (a cut, which nothing
- * decides yet).
+ * One proposal: a Card when it can be decided here, a Line when it can only be
+ * looked at (a cut, which nothing decides yet).
  */
 export function InboxItem({ item }: { item: Item }): ReactElement {
   switch (item.kind) {

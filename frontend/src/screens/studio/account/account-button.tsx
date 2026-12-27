@@ -6,7 +6,7 @@ import { PersonAvatar } from "./person-avatar"
 
 /**
  * Who is using Studio, at the right end of the dark top bar: the Avatar
- * alone (Figma TopBar `4:97`, Avatar `4:73`). It opens the account menu;
+ * alone (Figma TopBar, Avatar). It opens the account menu;
  * the open state is the trigger's own `data-popup-open`.
  */
 export function AccountButton({

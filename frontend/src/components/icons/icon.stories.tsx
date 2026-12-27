@@ -78,7 +78,7 @@ type Unlisted = Exclude<IconName, (typeof ICON_NAMES)[number]>
 const everyIconListed: [Unlisted] extends [never] ? true : false = true
 void everyIconListed
 
-/** Our own icon set, as on Figma's Icons page (`14:2`): 18 grid, 1.5 stroke. */
+/** Our own icon set, as on Figma's Icons page: 18 grid, 1.5 stroke. */
 const meta = {
   title: "Foundations/Icon",
   component: Icon,

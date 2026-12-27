@@ -11,7 +11,7 @@ import {
 } from "./agent-finding"
 
 /**
- * What cite found, as one card (Figma section 29, board B), on the invented
+ * What cite found, as one card, on the invented
  * test network. Propose makes a candidate claim; a person decides it.
  */
 const finding: AgentFinding = {

@@ -44,7 +44,7 @@ const GROUPS: MentionGroup<unknown>[] = [
 ]
 
 /**
- * The Agent's message box (Figma Composer `8:919`). All words are invented.
+ * The Agent's message box (Figma Composer). All words are invented.
  */
 const meta = {
   title: "Studio/Agent/Chat/Composer",

@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { StatusWord } from "./status-word"
 
-/** A state's word in its colour (Figma StatusWord, `3:165`). */
+/** A state's word in its colour (Figma StatusWord). */
 const meta = {
   title: "Labels/StatusWord",
   component: StatusWord,

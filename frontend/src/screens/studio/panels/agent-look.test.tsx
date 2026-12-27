@@ -10,7 +10,7 @@ import { AgentCards, type AgentCardsValue } from "./agent-cards"
 import { AgentStatementView } from "./agent-statement"
 
 /*
- * Looking from the chat (R54, R55; Figma section 33): the view said back, why
+ * Looking from the chat (R54, R55): the view said back, why
  * a section is not on the screen, and a thing opened to read. On the
  * invented test network: Alder to Birch (S-0001, s-1) is in North line
  * (P-001, p-1) with a cited Diameter; Unnamed section (S-0004, s-4) is in no

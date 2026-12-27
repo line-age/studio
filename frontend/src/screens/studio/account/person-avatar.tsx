@@ -11,7 +11,7 @@ export function initials(name: string): string {
 }
 
 /**
- * Who is using Studio, as a circle (Figma Avatar, `4:73`): the person's
+ * Who is using Studio, as a circle (Figma Avatar): the person's
  * GitHub picture when there is one and it loads, otherwise their initials.
  * Local developer and the sample's invented person show initials only.
  */

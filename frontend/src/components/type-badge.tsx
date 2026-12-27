@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 
 /**
- * A fact's type in a table head (Figma TypeBadge, `3:168`): "A" for text,
+ * A fact's type in a table head (Figma TypeBadge): "A" for text,
  * "123" for a number or a year. Decoration beside the head's words, so it is
  * hidden from a screen reader.
  */

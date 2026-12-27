@@ -8,7 +8,7 @@ import { inStudio, type CardStoryArgs } from "@/test/studio-story"
 import { AgentInbox } from "./agent-inbox"
 
 /**
- * What tools proposed, above the chat (Figma section 36, board C): each
+ * What tools proposed, above the chat: each
  * proposal on the chat's card, a cut as a line to look at, and a line for
  * more than twenty. On the invented test network: a proposed pipeline, a
  * proposed end and a candidate claim.

@@ -11,7 +11,7 @@ import { groupNamed } from "./view-change"
  * How the chat colours the map (KTD9, R18), worked out here and nowhere else,
  * so the map, the map key and the chat's widget never disagree. Colour only:
  * weight and dash keep their meaning. By a fact, the map's six line colours
- * (Figma `121:105`, the map key's); a set, the colour the person asked for
+ * (the map key's); a set, the colour the person asked for
  * (the owner, 2026-12-14), never the selection's blue (chart-1).
  */
 
@@ -56,9 +56,9 @@ export const colourCss = (colour: LineColour) =>
   isBy(colour) ? BY_COLOUR_VALUE[colour] : `var(${TOKEN_OF[colour]})`
 
 /**
- * The colours a set can be picked in: the map's six line colours (Figma
- * `121:185`). A colour the person named by word (red) is drawn as asked and
- * offered beside them; none is the selection's blue.
+ * The colours a set can be picked in: the map's six line colours. A colour the
+ * person named by word (red) is drawn as asked and offered beside them; none is
+ * the selection's blue.
  */
 export const SET_COLOURS: readonly LineColour[] = BY_COLOURS
 

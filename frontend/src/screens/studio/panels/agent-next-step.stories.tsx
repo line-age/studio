@@ -8,9 +8,9 @@ import { WaysTaken } from "./agent-cards"
 import { AgentStatementView } from "./agent-statement"
 
 /**
- * What can be done next under a line of an answer (Figma section 34, board
- * A): stock buttons, not a card. Search and Add ask the Agent for the card
- * that acts; Show and Set are Studio's own. On the invented test network.
+ * What can be done next under a line of an answer: stock buttons, not a card.
+ * Search and Add ask the Agent for the card that acts; Show and Set are
+ * Studio's own. On the invented test network.
  */
 type Args = React.ComponentProps<typeof AgentStatementView> &
   CardStoryArgs & { taken?: string[] }
