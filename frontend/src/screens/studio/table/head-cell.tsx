@@ -17,12 +17,12 @@ export const COLUMN_MIN = 64
 export const COLUMN_MAX = 480
 
 /**
- * A column's head (Figma HeadCell, `6:320`): its type badge, its name and a
+ * A column's head: its type badge, its name and a
  * chevron that opens the column's menu. The name column is tinted (Key=yes);
  * a sorted column shows its sort arrow in blue in the chevron's place. Its
  * right edge drags (or takes the arrow keys) to make the column wider or
  * narrower; a name cut short shows whole on pointing or focus. Without
- * `onSort` it only shows (a widget's table, Figma `119:22`): no chevron, no
+ * `onSort` it only shows (a widget's table): no chevron, no
  * menu, nothing to press.
  */
 export function HeadCell({

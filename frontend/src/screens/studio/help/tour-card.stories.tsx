@@ -13,7 +13,7 @@ const step = (index: number) => ({
 const LAST = HELP_STEPS.length - 1
 
 /**
- * One step of the Help tour (Figma `TourCard`, `201:601`): what the
+ * One step of the Help tour: what the
  * highlighted area is and how to move on. The first step has no Back; the
  * last ends with Done and has no Skip. Placed at the top left here; on the
  * screen it sits beside the area it explains.

@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { AgentIcon } from "@/components/agent-icon"
 
 /**
- * The Agent waiting for a person (Figma `127:248`, "Waiting for you"): the
+ * The Agent waiting for a person ("Waiting for you"): the
  * next step spends money or writes to store, so nothing runs. The sparkle
  * is still, and there is no Esc: nothing is running to cancel.
  * The buttons are the card's own, Not now then the act. Above the message box

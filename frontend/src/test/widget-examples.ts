@@ -1,7 +1,7 @@
 import type { WidgetSpec } from "@/data/agent/widget-spec"
 
 /*
- * Widgets as the redesign file draws them (`121:101`, `118:3`), for stories
+ * Widgets as the redesign file draws them, for stories
  * and tests. Every name, place and number is invented.
  */
 

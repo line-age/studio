@@ -3,8 +3,7 @@ import type { MouseEvent } from "react"
 /*
  * One size system for every control floating on the map: the tiles at the
  * left, the map key, the zoom control and the tool bar (the owner,
- * 2026-12-13). Every button is 30 square (Figma's tool, tile and zoom
- * buttons all are, screen `10:798`) with an 18 icon (the zoom control's,
+ * 2026-12-13). Every button is 30 square with an 18 icon (the zoom control's,
  * the one standalone control on that screen); every surface has radius 8, a
  * border and the map control shadow. Separate controls stand 6 apart.
  */

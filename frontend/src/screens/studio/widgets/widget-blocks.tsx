@@ -41,8 +41,8 @@ type BlockHandlers = {
 }
 
 /**
- * A widget's blocks, top to bottom, each drawn by its kind (Figma
- * `115:1700`). A tool names the blocks; it never draws them.
+ * A widget's blocks, top to bottom, each drawn by its kind. A tool names the
+ * blocks; it never draws them.
  */
 export function WidgetBlocks({
   blocks,

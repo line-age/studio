@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { AgentHeader } from "./agent-header"
 
-/** The Agent panel's head (Figma AgentHeader, `8:787`). Invented words. */
+/** The Agent panel's head. Invented words. */
 const meta = {
   title: "Studio/Agent/Chat/AgentHeader",
   component: AgentHeader,

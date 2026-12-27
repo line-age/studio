@@ -6,7 +6,7 @@ import re
 
 from src.clients.value_rules import fact_words, words_pattern
 
-# Words that ask who changed a fact, or its history (Figma `128:429`, "Data activity").
+# Words that ask who changed a fact, or its history.
 _CHANGED = re.compile(
     r"\bwho\s+(?:has\s+|had\s+|first\s+)?"
     r"(?:set|changed|added|entered|edited|updated|accepted|approved|proposed|rejected|found|put)\b"

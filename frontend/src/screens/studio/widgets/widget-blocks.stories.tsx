@@ -6,7 +6,7 @@ import { WidgetBlocks } from "./widget-blocks"
 import { OWNED_BY, SECTION_FACTS } from "@/test/widget-examples"
 
 /**
- * A widget's blocks drawn from what a tool names (Figma `115:1700`). Two
+ * A widget's blocks drawn from what a tool names. Two
  * blocks in one widget: data nobody designed for still draws. Invented.
  */
 const meta = {

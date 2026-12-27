@@ -38,7 +38,7 @@ import { SectionsSummary } from "./set-summary"
 const NAME = "Name"
 
 /**
- * A pipeline's Details (Figma DetailsPanel for a pipeline; R14): its name,
+ * A pipeline's Details (R14): its name,
  * then every attribute a pipeline has, a press on a value editing it and
  * its source word opening its claims; then Style: its colour, and whether
  * its line and name are drawn; then its sections together, worked out from them.

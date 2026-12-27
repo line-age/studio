@@ -353,7 +353,7 @@ function Turn({
       ),
   }
   const action = turn.question.action?.kind
-  // A next step pressed (Figma section 34): the card it brought follows the line,
+  // A next step pressed: the card it brought follows the line,
   // with no message of the person's above it.
   if (action === "way") {
     if (!turn.answer) return null
@@ -441,8 +441,8 @@ function Turn({
 }
 
 /**
- * A question the Agent stopped on before it answered (Figma `127:801`,
- * Stopped): nothing was written, and Go on asks it again.
+ * A question the Agent stopped on before it answered (Stopped): nothing was
+ * written, and Go on asks it again.
  */
 function StoppedLine({ question }: { question: Question }) {
   const cards = use(AgentCards)

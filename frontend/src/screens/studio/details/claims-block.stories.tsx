@@ -31,7 +31,7 @@ const proposed: ClaimEntry = {
   citations: [citation(9)],
 }
 
-/** A fact opened in place under its row (Figma `387:3378`). */
+/** A fact opened in place under its row. */
 const meta = {
   title: "Studio/Details/ClaimsBlock",
   component: ClaimsBlock,
@@ -94,7 +94,7 @@ export const NotOnAMap: Story = {
 }
 
 /**
- * A proposed claim opened (Figma `224:1508`, frame A): its source, who found
+ * A proposed claim opened: its source, who found
  * it and when, then what decides it, given its place among the proposed.
  */
 export const ProposalOpen: Story = {

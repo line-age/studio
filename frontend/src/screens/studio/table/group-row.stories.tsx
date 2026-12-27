@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { GroupRow } from "./group-row"
 
-/** One group's head in a grouped table (Figma GroupRow, `13:1423`). */
+/** One group's head in a grouped table. */
 const meta = {
   title: "Studio/Table/GroupRow",
   component: GroupRow,

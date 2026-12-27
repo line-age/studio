@@ -10,11 +10,11 @@ import {
 } from "./columns"
 
 /*
- * What the table can group sections by (Figma GroupMenu, `13:1460`): every
+ * What the table can group sections by: every
  * fact a column shows, from the same catalogue as the columns and the
  * filter, then Proposed pipeline, which no column shows. A section with no
- * value is in the Unknown group, always last. "Touches a pipeline" is in
- * Figma but not here: nothing in Studio works out which lines touch yet.
+ * value is in the Unknown group, always last. "Touches a pipeline" is
+ * not offered: nothing in Studio works out which lines touch yet.
  */
 
 interface GroupKey {

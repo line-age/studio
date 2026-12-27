@@ -36,7 +36,7 @@ interface Written<T> {
 }
 
 /**
- * The message box of the Agent panel (Figma Composer, `8:919`, in the soft
+ * The message box of the Agent panel (in the soft
  * filled look it had before the redesign, the owner 2026-12-13): the message,
  * then send; what goes along is the card's above it. No
  * example typeahead and no promise line (the owner, 2026-12-13).

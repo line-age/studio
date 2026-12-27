@@ -72,7 +72,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   claim, for Details and History only (`ClaimEntry`; the owner, 2026-11-29); the proposer
   of a link is kept only when it is a tool. Keep it pure and test it with invented
   answers (`src/test/store-payloads.ts`, `src/test/fact-payloads.ts`).
-- A section's facts (studio#21, Figma section 30, `563:24267`; plan
+- A section's facts (studio#21; plan
   `2026-11-29-001`). One row per fact, as today; its value is what holds now: the
   latest accepted claim (in force latest, then written last), or every owner together
   (store's cardinality, from the rules file). A warning icon after the value
@@ -99,13 +99,13 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 - A line traced as gone (a removal in store) is never a section: it is in no list and
   no count. A proposed `same_as` link to one is a proposed end, shown as a proposal on
   Last seen; a proposed `overlaps` link is a proposed cut, shown on Geometry
-  (`section.proposedEnds`, Figma `211:8081` and `211:8327`). Each says what is proposed,
+  (`section.proposedEnds`). Each says what is proposed,
   by which tool and the score, and counts toward "Proposals waiting". While that
   claim is open the map draws the line traced as gone, dashed. A proposed end would be
   decided in the Agent's inbox, which is switched off, so for now neither a proposed end
   nor a proposed cut has a button anywhere (store would take a confirm of a cut with its
   default cut). Last seen stays Unknown until a person confirms the link in store; then it is
-  cited to both maps (Figma `213:8036`).
+  cited to both maps.
 - Status (Not started, In progress, Sufficient, Done) is computed in
   `src/data/status.ts` from the claims and the rule, never stored. The rule is the
   network's own, not a setting (`requiredFor`: its size fact and when it was built), and

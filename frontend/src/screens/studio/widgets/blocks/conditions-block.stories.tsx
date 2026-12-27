@@ -47,7 +47,7 @@ export const ReadOnlyNothingPasses: Story = {
 
 /**
  * Sections whose value is Unknown are left out, and the band says how many;
- * the switch keeps them in (Figma `121:246`, the second widget).
+ * the switch keeps them in (the second widget).
  */
 export const UnknownLeftOut: Story = {
   name: "Unknown, left out",

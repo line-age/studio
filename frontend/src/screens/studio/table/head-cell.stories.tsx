@@ -3,7 +3,7 @@ import { expect, fn, screen, waitFor } from "storybook/test"
 
 import { HeadCell } from "./head-cell"
 
-/** A column's head (Figma HeadCell, `6:320`). */
+/** A column's head. */
 const meta = {
   title: "Studio/Table/HeadCell",
   component: HeadCell,
@@ -81,7 +81,7 @@ export const Resized: Story = {
   },
 }
 
-/** Only shown, as in a widget's table (Figma `119:22`): no chevron and nothing to press. */
+/** Only shown, as in a widget's table: no chevron and nothing to press. */
 export const ShownOnly: Story = {
   name: "Shown only",
   args: {

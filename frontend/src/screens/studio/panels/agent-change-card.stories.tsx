@@ -6,9 +6,9 @@ import { inStudio, type CardStoryArgs } from "@/test/studio-story"
 import { AgentChangeCard } from "./agent-change-card"
 
 /**
- * A change asked for in words, as the chat shows it (Figma section 28, board
- * A uses 1 and 2, board B states), on the invented test network: North line
- * holds Alder to Birch and Birch to Cedar; Unnamed section is in no pipeline.
+ * A change asked for in words, as the chat shows it, on the invented test
+ * network: North line holds Alder to Birch and Birch to Cedar; Unnamed section
+ * is in no pipeline.
  */
 type Args = React.ComponentProps<typeof AgentChangeCard> & CardStoryArgs
 
@@ -16,7 +16,7 @@ const meta = {
   title: "Studio/Agent/Cards/ChangeCard",
   component: AgentChangeCard,
   decorators: [inStudio()],
-  // The grey block's colours: a token question for Figma (see DecisionCard).
+  // The grey block's colours: a token question (see DecisionCard).
   parameters: { a11y: { test: "todo" } },
   args: {
     title: "Add Unnamed section to North line",

@@ -1514,7 +1514,7 @@
     },
     "NextStep": {
       "additionalProperties": false,
-      "description": "What can be done next about a line of an answer, as a button under it (Figma\nsection 34). A press spends and writes nothing. search and add: the Agent answers\nwith the search card or the change card, whose own button acts. show: Studio selects\nthe section and moves the map to it. set: Studio opens its edit window on the\nattribute, where a person sets it by hand with a source.",
+      "description": "What can be done next about a line of an answer, as a button under it.\nA press spends and writes nothing. search and add: the Agent answers\nwith the search card or the change card, whose own button acts. show: Studio selects\nthe section and moves the map to it. set: Studio opens its edit window on the\nattribute, where a person sets it by hand with a source.",
       "properties": {
         "id": {
           "title": "Id",

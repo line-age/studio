@@ -12,7 +12,7 @@ import { SignInCard } from "./sign-in-card"
 import { SignInMessage } from "./sign-in-message"
 
 /**
- * The sign-in page (Figma "Signing in", `24:2744`; sketch `304:2085`): one
+ * The sign-in page: one
  * card in the middle of Studio's map, on which an invented network grows by
  * the year. What a person sees before Studio shows any of store's data. Four
  * states, each with one button: signed out, signing in once the button is

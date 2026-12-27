@@ -1,5 +1,5 @@
 /**
- * What a done line opens to (Figma StepDetails, `15:1474`): a label in small
+ * What a done line opens to: a label in small
  * capitals, then the value. For a search: what was looked for, the years,
  * the towns, where, what was found. For "Read": the things read.
  */

@@ -20,8 +20,8 @@ import type { StatesLookup } from "@/data/us-states"
 import type { FilterFactType } from "./filter-facts"
 
 /*
- * The table's columns (Figma Table, `6:686`): one per fact a section has,
- * in the order the Figma table lists them. This is the one catalogue of a
+ * The table's columns: one per fact a section has,
+ * in the order they show. This is the one catalogue of a
  * section's facts in the table: the filter's fact menu and the Group menu
  * are made from it, so a new fact shows in all three at once. A column says what its cell
  * shows, how it sorts, what its footer sums up, and whether a person may
@@ -40,10 +40,10 @@ export interface ColumnContext {
 }
 
 /**
- * What a column's footer says (Figma TableFooter, `6:410`), each a figure a
+ * What a column's footer says, each a figure a
  * person acts on: how many sections (once, under Section), how many are
  * Unknown (a click filters to them), the range of years, the length in all.
- * Figma's "Unique values" is left out: it gave the same number under every
+ * How many different values there are is left out: it gave the same number under every
  * name and code and told nobody what to do next (the owner, 2026-12-13).
  */
 type Footer = "count" | "none" | "unknown" | "sum-length" | "years"
@@ -56,7 +56,7 @@ export interface TableColumn {
   /** The head's badge: text, or a number or year. */
   type: "text" | "number"
   /**
-   * Width in pixels at first: Figma's, or wider where the head's name would
+   * Width in pixels at first, or wider where the head's name would
    * not fit in it. A person may drag it wider or narrower.
    */
   width: number

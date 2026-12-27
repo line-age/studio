@@ -4,8 +4,7 @@ import { formatCount } from "@/data/derive"
 import { cn } from "@/lib/utils"
 
 /**
- * One of the left list's sets: All sections or Unplaced, with its count
- * (Figma SetRow, `4:117`). A click sets what the map and the table show;
+ * One of the left list's sets: All sections or Unplaced, with its count. A click sets what the map and the table show;
  * the one in force is marked as current.
  */
 export function SetRow({

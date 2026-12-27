@@ -3,7 +3,7 @@ import { BY_COLOUR_VALUE, TOKEN_OF, type LineColour } from "../chat-colours"
 /*
  * The map draws on a canvas, which cannot read CSS variables by itself. This
  * reads the tokens once so the map style never holds a raw colour. The
- * redesign file has no map variables of its own yet (MapLine, `14:1385`):
+ * redesign file has no map variables of its own yet (MapLine):
  * a section is drawn in the body text colour, the rest of the network in
  * the off colour, a proposal in the proposed purple and the selection in
  * the accent blue, so those are the tokens read here.
@@ -17,7 +17,7 @@ interface MapColors {
   proposed: string
   /** Selected, and the pale halo of a line pointed at. */
   selected: string
-  /** The white edge round a line's name (Figma LineLabel). */
+  /** The white edge round a line's name. */
   halo: string
   /** The chat's colours (KTD9): the chart colours, a set's colours, Unknown's and a grey. */
   series: Record<LineColour, string>

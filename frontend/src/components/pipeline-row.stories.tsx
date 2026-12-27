@@ -21,7 +21,7 @@ const actions = (
   </>
 )
 
-/** One pipeline in the left list (Figma PipelineRow, `4:172`). */
+/** One pipeline in the left list. */
 const meta = {
   title: "Studio/List/PipelineRow",
   component: PipelineRow,
@@ -77,7 +77,7 @@ export const UnknownName: Story = {
 /** Hidden on the map: a crossed eye and a grey name; it stays in the list. */
 export const Hidden: Story = {
   args: { name: "Orrin field gathering", count: 7, hidden: true },
-  // Token question for Figma: the redesign's text/off is under 3:1 on white.
+  // Token question: the redesign's text/off is under 3:1 on white.
   parameters: { a11y: { test: "todo" } },
   play: async ({ canvas }) => {
     await expect(

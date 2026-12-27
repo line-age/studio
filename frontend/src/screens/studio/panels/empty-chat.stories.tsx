@@ -4,7 +4,7 @@ import { expect } from "storybook/test"
 import { EmptyChat } from "./empty-chat"
 
 /**
- * The Agent chat before anything is asked (Figma section 28, board C 1):
+ * The Agent chat before anything is asked:
  * what to ask, and that a change waits for approval.
  */
 const meta = {

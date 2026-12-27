@@ -4,7 +4,7 @@ import { expect, waitFor } from "storybook/test"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs"
 
 /**
- * shadcn's Tabs, base-nova, in the redesign's look (Figma Tabs, `3:149`):
+ * shadcn's Tabs, base-nova, in the redesign's look:
  * two views of one thing, never two things. The right panel starts with
  * Details and History.
  */

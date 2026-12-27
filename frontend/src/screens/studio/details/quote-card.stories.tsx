@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { QuoteCard } from "./quote-card"
 
-/** One source of a claim, in a fact opened in Details (Figma `387:3378`). */
+/** One source of a claim, in a fact opened in Details. */
 const meta = {
   title: "Studio/Details/QuoteCard",
   component: QuoteCard,
