@@ -20,7 +20,7 @@ public sealed class EarlierChat(ChatsDb db, AgentClient agent)
         var at = read.Match(found => found!.UpdatedAt, _ => throw new InvalidOperationException());
         var title = questions.Select(Messages.TitleFrom).FirstOrDefault(words => words is not null);
         await db.Database.ExecuteSqlAsync(
-            $"insert into chats (id, user_id, title, created_at, opened_at, last_asked_at) values ({id}, {user.Id}, {title}, {at}, {at}, {at}) on conflict (id) do nothing",
+            $"insert into chats (id, user_id, title, created_at, last_opened_at, last_asked_at) values ({id}, {user.Id}, {title}, {at}, {at}, {at}) on conflict (id) do nothing",
             cancellationToken);
     }
 

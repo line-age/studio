@@ -73,7 +73,7 @@ keeps its chats.
 | | `user_id` | Whose it is. |
 | | `title` | The start of its first question until it is renamed; empty before that. |
 | | `created_at` | When it was made. |
-| | `opened_at` | When it was last opened: Studio starts on the latest. |
+| | `last_opened_at` | When it was last opened: Studio starts on the latest. |
 | | `last_asked_at` | When it was last asked something; empty for a new chat, which is not listed. |
 
 An answer goes on in the Agent whether or not anyone is looking. A person with no chats

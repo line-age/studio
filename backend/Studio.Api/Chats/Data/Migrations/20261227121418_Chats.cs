@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Studio.Api.Chats.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261227120837_Chats : Migration
+public partial class _20261227121418_Chats : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -32,7 +32,7 @@ public partial class _20261227120837_Chats : Migration
                 user_id = table.Column<Guid>(type: "uuid", nullable: false),
                 title = table.Column<string>(type: "text", nullable: true),
                 created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                opened_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                last_opened_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 last_asked_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
             },
             constraints: table =>
@@ -48,9 +48,9 @@ public partial class _20261227120837_Chats : Migration
             });
 
         migrationBuilder.CreateIndex(
-            name: "ix_chats_user_id_opened_at",
+            name: "ix_chats_user_id_last_opened_at",
             table: "chats",
-            columns: new[] { "user_id", "opened_at" },
+            columns: new[] { "user_id", "last_opened_at" },
             descending: new[] { false, true });
 
         migrationBuilder.CreateIndex(

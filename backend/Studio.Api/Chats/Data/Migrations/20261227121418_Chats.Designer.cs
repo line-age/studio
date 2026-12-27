@@ -12,8 +12,8 @@ using Studio.Api.Chats.Data;
 namespace Studio.Api.Chats.Data.Migrations;
 
 [DbContext(typeof(ChatsDb))]
-[Migration("20261227120837_Chats")]
-partial class _20261227120837_Chats
+[Migration("20261227121418_Chats")]
+partial class _20261227121418_Chats
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -39,9 +39,9 @@ partial class _20261227120837_Chats
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_asked_at");
 
-                b.Property<DateTimeOffset>("OpenedAt")
+                b.Property<DateTimeOffset>("LastOpenedAt")
                     .HasColumnType("timestamp with time zone")
-                    .HasColumnName("opened_at");
+                    .HasColumnName("last_opened_at");
 
                 b.Property<string>("Title")
                     .HasColumnType("text")
@@ -54,9 +54,9 @@ partial class _20261227120837_Chats
                 b.HasKey("Id")
                     .HasName("pk_chats");
 
-                b.HasIndex("UserId", "OpenedAt")
+                b.HasIndex("UserId", "LastOpenedAt")
                     .IsDescending(false, true)
-                    .HasDatabaseName("ix_chats_user_id_opened_at");
+                    .HasDatabaseName("ix_chats_user_id_last_opened_at");
 
                 b.ToTable("chats", t =>
                     {

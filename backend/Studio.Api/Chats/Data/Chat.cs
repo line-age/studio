@@ -8,7 +8,7 @@ public sealed class Chat
     public required Guid UserId { get; init; }
     public string? Title { get; set; }
     public required DateTimeOffset CreatedAt { get; init; }
-    public required DateTimeOffset OpenedAt { get; set; }
+    public required DateTimeOffset LastOpenedAt { get; set; }
     public DateTimeOffset? LastAskedAt { get; set; }
 
     public User? User { get; init; }

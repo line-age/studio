@@ -22,7 +22,7 @@ public sealed class ChatLibrary(ChatsDb db, AgentClient agent, EarlierChat earli
         var working = await Working(asked, cancellationToken);
         return new ChatList(
             [.. asked.Select(chat => new ChatLine(chat.Id, chat.Title, chat.LastAskedAt!.Value, working.Contains(chat.Id)))],
-            mine.MaxBy(chat => chat.OpenedAt)?.Id);
+            mine.MaxBy(chat => chat.LastOpenedAt)?.Id);
     }
 
     public async Task<Result<Guid, ChatRefusal>> New(CancellationToken cancellationToken)
@@ -35,11 +35,11 @@ public sealed class ChatLibrary(ChatsDb db, AgentClient agent, EarlierChat earli
         var chat = await db.Chats.FirstOrDefaultAsync(c => c.UserId == user.Id && c.LastAskedAt == null, cancellationToken);
         if (chat is null)
         {
-            chat = new Chat { Id = Guid.NewGuid(), UserId = user.Id, CreatedAt = now, OpenedAt = now };
+            chat = new Chat { Id = Guid.NewGuid(), UserId = user.Id, CreatedAt = now, LastOpenedAt = now };
             db.Chats.Add(chat);
         }
 
-        chat.OpenedAt = now;
+        chat.LastOpenedAt = now;
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
@@ -52,7 +52,7 @@ public sealed class ChatLibrary(ChatsDb db, AgentClient agent, EarlierChat earli
         if (!await Owns(id, cancellationToken)) return Result.Err(ChatRefusal.NotFound);
         if (!(await MakeReady(id, cancellationToken)).IsOk) return Result.Err(ChatRefusal.AgentDown);
 
-        var opened = await Mine(id).ExecuteUpdateAsync(set => set.SetProperty(chat => chat.OpenedAt, time.GetUtcNow()), cancellationToken);
+        var opened = await Mine(id).ExecuteUpdateAsync(set => set.SetProperty(chat => chat.LastOpenedAt, time.GetUtcNow()), cancellationToken);
         return opened == 0 ? Result.Err(ChatRefusal.NotFound) : Result.Ok();
     }
 
