@@ -18,8 +18,9 @@ same pull request; do not add a second line that overrules it.
   ids below are in it unless a line says otherwise. Not designed means not built, read
   against that file.
 - Studio opens with the left list alone; the Agent, the table and the right panel start
-  closed (the owner, 2026-12-20). The right panel opens on the first click (the owner,
-  2026-12-13).
+  closed (the owner, 2026-12-20). Only a click on a section or a pipeline opens the right
+  panel: ticking boxes, a lasso or the chat change the selection and leave the panel as
+  it is (the owner, 2026-12-13; `studio-screen.tsx`).
 - Changes happen in place (a table cell, a Details row) or, across several sections, in a
   waiting row in the Agent. There are no modals for a change, and no right-click menu on
   the map or on a section (the owner, 2026-12-13).
@@ -67,7 +68,8 @@ same pull request; do not add a second line that overrules it.
   2026-12-14). It is one pill with no noun, so it reads the same for any network: the
   selection's menu (the select icon and a chevron: Show on map; "Show n hidden" and Select
   only what shows while some are on a hidden line; Clear selection), "n selected", a thin
-  rule, and a blue "Ask" with the sparkle.
+  rule, and a blue "Ask" with the sparkle; nothing else. Clear selection is in the menu
+  and is not a button on the bar (the owner, 2026-12-13).
 - The rule the chat selected by is not on the bar: it is the count's tooltip and is read
   out with it.
 - The bar is centred between the map's left inset and the column of tiles (12 from the
@@ -121,7 +123,9 @@ same pull request; do not add a second line that overrules it.
   in Details' set view.
 - Style holds a pipeline's colour (seven offered, `PALETTE`, or any other from the +,
   which warns when it is close to a colour that means something,
-  `map/reserved-colours.ts`), Show line and Show name. The chat's six colours by a fact
+  `map/reserved-colours.ts`), Show line and Show name. None of the seven is a state
+  colour or the selection blue, and each is at least 3:1 on the map (the owner,
+  2026-12-26; `map/pipeline-style.ts`). The chat's six colours by a fact
   are its own (`chat-colours.ts`).
 - History is what is known (the owner, 2026-12-18; plan `2026-12-18-001`, `224:1508`):
   accepted claims, confirmed links, when a section was traced and what was changed on
@@ -156,7 +160,9 @@ same pull request; do not add a second line that overrules it.
   is read from store and what a person can type use it too), so an attribute added there
   shows in both with no screen change; never list attributes in a screen. An enum with
   no allowed words yet (commodity) shows once it has some. Status, Build date and
-  Geometry show and do not edit (`notTypedWords`). Not in Figma yet.
+  Geometry show and do not edit (`notTypedWords`). Not in Figma yet. Build date has no
+  claim of its own: where a year is typed for it, it is saved as status "operational"
+  from that year (`src/data/store/write-edits.ts`).
 - It brings the section clicked last into view, unfolding its group.
 - Only the rows in view are drawn, 12 either side (`table/table-body.tsx`,
   `@tanstack/react-virtual`); empty rows stand in for the rest. What it lists is
@@ -164,6 +170,9 @@ same pull request; do not add a second line that overrules it.
   footer, filter, search, sort and group work over every section; a row with focus stays
   drawn. The browser's own Find does not reach a row that is not drawn; the table's Search
   does.
+- A column's footer is a figure a person acts on: how many sections, how many are Unknown
+  (a click filters to them), the range of years, the length in all. No "Unique values"
+  (the owner, 2026-12-13; `table/columns.ts`). The footer follows the last row.
 - Tests see rows because `src/test/setup.ts` gives the scroller
   (`data-slot="table-scroller"`) a height. Time the table with `pnpm measure:table` on a
   production build, `GPU=1`: headless Chromium without the card draws the map in software

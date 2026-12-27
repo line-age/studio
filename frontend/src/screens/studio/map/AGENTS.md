@@ -49,3 +49,5 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
 - Esc does one thing at a time, in a fixed order (`onKeyDown` in `map/studio-map.tsx`):
   the loop, picking for the Agent, the place search, a measurement, the selection bar, the
   Lasso. A new thing that Esc closes joins that order.
+- The map's credit has no wordmark, and the scale bar labels its two ends only (the
+  owner, 2026-12-13; `map/map-attribution.tsx`, `map/scale-bar.tsx`).

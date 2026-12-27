@@ -77,8 +77,8 @@ The workspace `AGENTS.md` two levels up says how, in three sections; they hold h
   functions and axe, and by looking at it in Storybook.
   - **User flows** (`e2e/`, Playwright, `pnpm test:e2e`): the built app on the
     sample, no store and no map token. Only flows a person cannot do without
-    (open Studio, the switch and its link, a filter and its chip, a selection
-    across a switch); everything else is a story or an RTL test. A flow that
+    (open Studio, the list's choice and its link, a filter and its chip, a cell's
+    edit shown in Details); everything else is a story or an RTL test. A flow that
     lands gets one here when it crosses panels.
 
 ### Storybook for agents (MCP)
@@ -115,6 +115,9 @@ branch up to date with `main` (the ruleset on `main`; nobody bypasses it). The
 checks: frontend-check, frontend-storybook, frontend-e2e,
 frontend-image, agent-check, agent-image, dependency-review.
 
+- Two guards read the code and these guides: every `eslint-disable` says why on its line
+  (`src/test/escape-hatches.guard.test.ts`), and a guide states its rules plainly, with no
+  shouted capitals (`src/test/guides.guard.test.ts`).
 - When a change is done, run `pnpm check`. Fix what it names and run it again; after
   three tries that still fail, stop and say what fails and why.
 - A branch that will grow over days opens its pull request early, as a draft, so
