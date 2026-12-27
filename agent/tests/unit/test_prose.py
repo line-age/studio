@@ -721,3 +721,58 @@ def test_a_value_typed_by_hand_has_no_source_and_may_be_said_so(world):
             citation["source_title"] = BY_HAND
     assert held_but_said_unknown("No source gives its owner.", read) == []
     assert held_but_said_unknown("Its owner is not known.", read) == ["owner"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Two facts are recorded:\n- Owner: Example Pipe Line Co.\n- Diameter: 20 in",
+        "It has two facts recorded, its owner and its diameter.",
+        "- Owner: Example Pipe Line Co., 1932-03",
+        "Location: Oklahoma.",
+        "Check the source: it names Example Pipe Line Co.",
+    ],
+)
+def test_a_count_of_what_it_lists_a_date_as_recorded_and_a_plain_label_pass(world, text):
+    _, problems = said(world, text, "s02")
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [
+        ("Four facts are recorded:\n- Owner: Example Pipe Line Co.\n- Diameter: 20 in", "'four'"),
+        ("Seven facts are recorded, its owner and its diameter.", "'seven'"),
+        ("It has seven owners.\n- Owner: Example Pipe Line Co.", "'seven'"),
+        ("- Owner: Example Pipe Line Co., 1932-04", "the number 04"),
+        ("Check Standard for its owner.", "'Standard'"),
+    ],
+)
+def test_a_wrong_count_date_or_name_is_still_blocked(world, text, why):
+    _, problems = said(world, text, "s02")
+    assert any(why in p for p in problems), problems
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "No source gives a pressure, so I can't colour the map by it.",
+        "I can't colour the map by pressure.",
+    ],
+)
+def test_no_colour_by_a_fact_the_network_does_not_have_may_be_said(world, text):
+    _, problems = said(world, text, "s02", words="colour the map by pressure")
+    assert not any("never say it cannot" in p for p in problems), problems
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I can't colour the map by owner.",
+        "No source gives a diameter, so I can't colour the map by it.",
+        "I can't colour the map by temperature.",
+    ],
+)
+def test_no_colour_by_a_fact_it_has_or_nobody_asked_for_is_still_refused(world, text):
+    _, problems = said(world, text, "s02", words="colour the map by owner, diameter or pressure")
+    assert any("never say it cannot" in p for p in problems), problems

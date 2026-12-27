@@ -152,3 +152,4 @@ def _flags_log(value: str) -> Path | None:
 
 # The key a tool sets in its artifact when the call repeats one already made.
 REPEAT = "repeat"
+ANSWER_NEXT = "answer_next"

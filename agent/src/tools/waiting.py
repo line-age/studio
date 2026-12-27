@@ -9,11 +9,12 @@ from langchain_core.tools import tool
 from pydantic import Field
 
 from src.answer.render import feature_name
+from src.answer.schemas import WorkedOut
 from src.clients.store_client import objects_in
 from src.json_types import Json
 from src.tools.handles import Handles
 from src.tools.question import QuestionContext
-from src.worked_out import context, facts, network
+from src.worked_out import context, counts, facts, network
 
 # The most sections read for one answer, and the most rows shown; the rest are counted.
 SECTIONS = 40
@@ -87,7 +88,8 @@ def waiting_claims(
     ] = None,
 ) -> tuple[str, Json]:
     """The claims waiting for review, one row each, oldest first: the section, the fact, what
-    holds now, the value proposed, its source, who found it, and the claim's handle (C1).
+    holds now, the value proposed, its source, who found it, and the claim's handle (C1). A
+    table of them is drawn under the answer.
     Use when: the person asks what waits for review or what is proposed, claim by claim.
     Not for: how many sections have a proposal (find_sections with `proposal_waiting`);
     accepting or rejecting one, which only a person does, in Details."""
@@ -112,4 +114,32 @@ def waiting_claims(
         **({"more_claims_not_listed": len(rows) - ROWS} if len(rows) > ROWS else {}),
         **({"sections_not_read": len(ids) - SECTIONS} if len(ids) > SECTIONS else {}),
     }
-    return json.dumps(view, ensure_ascii=False), {"features": features}
+    artifact: Json = {"features": features}
+    if rows:
+        by_section: dict[str, list[str]] = {}
+        for feature in features:
+            name = feature_name(feature)
+            if any(r["section"] == name for r in rows):
+                by_section.setdefault(name, []).append(feature["id"])
+        table = counts.proposals_table(
+            [{**r, "claim_id": question.handles.resolve(r["claim"])} for r in rows],
+            by_section,
+            len(rows),
+            f"the first {SECTIONS} of {len(ids):,} sections" if len(ids) > SECTIONS else None,
+        )
+        fact = WorkedOut(
+            handle=question.handles.worked(),
+            what="count",
+            text=f"{len(rows)} proposed value{'' if len(rows) == 1 else 's'} on "
+            f"{len(by_section)} section{'' if len(by_section) == 1 else 's'}, not decided yet."
+            + (
+                f" Only the first {SECTIONS} of {len(ids)} sections were read, so there are more."
+                if len(ids) > SECTIONS
+                else ""
+            ),
+        )
+        view["worked_out"] = [{"handle": fact.handle, "text": fact.text}]
+        view["display"] = "A table of these appears automatically under the answer."
+        artifact["worked_out"] = [fact.model_dump()]
+        artifact["widgets"] = {fact.handle: table.model_dump(mode="json")}
+    return json.dumps(view, ensure_ascii=False), artifact

@@ -8,6 +8,7 @@ from src.json_types import Json
 from src.worked_out import facts
 from src.worked_out import widget_build as draw
 from src.worked_out.network import Found, claims_of
+from src.worked_out.widget_build import UNKNOWN
 
 # How many sections a table of gaps lists; the rest are counted.
 GAP_ROWS = 10
@@ -50,6 +51,36 @@ def gaps_table(found: list[Found], rule: str, cut: bool) -> WidgetSpec:
 # How many sections a table of a found set lists; the rest are counted, and Show all
 # opens them in Studio's table (Figma `122:140`, as its TableBlock shows at most eight).
 FOUND_ROWS = 8
+
+
+def proposals_table(
+    rows: list[Json], sections: dict[str, list[str]], total: int, part: str | None = None
+) -> WidgetSpec:
+    every = list(dict.fromkeys(i for ids in sections.values() for i in ids))
+    return draw.widget(
+        id=draw.widget_id("proposals", [r["claim_id"] for r in rows], total),
+        tool="store",
+        title="Waiting for review",
+        meta=draw.count_meta(f"{total:,} proposed value{'' if total == 1 else 's'}"),
+        blocks=[
+            draw.table(
+                ["Section", "Fact", "Now", "Proposed"],
+                [
+                    [
+                        r["section"],
+                        r["fact"].replace("_", " ").capitalize(),
+                        None if r["now"] == UNKNOWN else r["now"],
+                        r["proposed"],
+                    ]
+                    for r in rows[:FOUND_ROWS]
+                ],
+                total,
+            )
+        ],
+        source=f"From store · {part or 'oldest first'}",
+        actions=[WidgetAction(id="select", label=f"Select {len(every):,}")],
+        sets={"select": every, **sections},
+    )
 
 
 def _shown(section: Found, key: str, lines: dict[str, dict[str, list[Json]]]) -> str | None:

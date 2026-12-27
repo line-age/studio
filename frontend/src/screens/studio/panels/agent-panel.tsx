@@ -3,7 +3,7 @@ import { Suspense, lazy, use, useEffect, useRef, useState } from "react"
 import { AgentHeader } from "@/components/agent-header"
 import { SkeletonThread } from "@/components/skeleton-thread"
 import { Attachment } from "@/components/attachment"
-import { Composer } from "@/components/composer"
+import { TaggedWords } from "@/components/tagged-words"
 import { DoneLine } from "@/components/done-line"
 import { Icon } from "@/components/icons/icon"
 import { Note } from "@/components/note"
@@ -24,11 +24,15 @@ import {
   refWords,
   type AgentRef,
   type Looking,
+  type Mentioned,
 } from "@/data/question"
 import type { ThreadItem } from "@/data/schema"
 
+import type { DetailLookup } from "@/data/detail"
 import { ensureDetails, useDetailLookup } from "@/data/detail-store"
 import { dataSource } from "@/data/load-network"
+
+import { asSent, type Tag } from "@/lib/tagged-text"
 
 import { useSelectionAttachments } from "../add-to-agent"
 import { RegionsContext } from "../left-panel-context"
@@ -38,14 +42,19 @@ import { StudioWaitingRows } from "./studio-waiting-rows"
 import { AgentInbox } from "./agent-inbox"
 import { INBOX_SHOWN } from "./inbox-shown"
 import { AGENT_PLACEHOLDER } from "./agent-placeholder"
-import { AttachPicker } from "./attach-picker"
+import { ChatComposer } from "./chat-composer"
 import { AgentContextCard } from "./agent-context-card"
-import { PendingReferences, SentReferences } from "./agent-references"
+import { SentReferences } from "./agent-references"
 import { SendWhenFree } from "./send-when-free"
 import { useRevealSection, useStudioData } from "../studio-data"
 import { lookingOf } from "../looking"
 import { mapViewNow } from "../use-map-view"
-import { useStudio, type SentQuestion } from "../studio-store"
+import {
+  attachedToQuestion,
+  useStudio,
+  type QuestionBeingWritten,
+  type SentQuestion,
+} from "../studio-store"
 
 /*
  * The conversation with the Agent service, on store's data only, with the
@@ -58,12 +67,30 @@ const AgentConversation = lazy(() =>
 
 /** A message sent while the Agent answers, with what was attached to it. */
 interface Waiting {
-  words: string
-  attachments: ReturnType<typeof useStudio.getState>["agentAttachments"]
-  refs: AgentRef[]
+  message: string
+  tags: readonly Tag<Mentioned>[]
+  written: QuestionBeingWritten
   /** What the screen showed, and where the map was, when Send was pressed. */
   view: Looking
 }
+
+const writtenNow = ({
+  agentAttachments,
+  agentSelection,
+  agentRefs,
+  agentDraft,
+  agentDraftTags,
+  mapViewOff,
+  filtersLeftOut,
+}: QuestionBeingWritten): QuestionBeingWritten => ({
+  agentAttachments,
+  agentSelection,
+  agentRefs,
+  agentDraft,
+  agentDraftTags,
+  mapViewOff,
+  filtersLeftOut,
+})
 
 /*
  * The Agent panel: the conversation the fixture holds, then the questions
@@ -133,7 +160,12 @@ function Sent({ sent }: { sent: SentQuestion }) {
     <>
       <div className="flex flex-col items-end gap-1.5">
         <SentReferences items={sent.attachments} refs={sent.refs} />
-        <YourMessage>{sent.question.words}</YourMessage>
+        <YourMessage>
+          <TaggedWords
+            words={sent.question.words}
+            tags={sent.question.tags ?? []}
+          />
+        </YourMessage>
       </div>
       <DoneLine sentence="The Agent cannot answer yet. The question stays here; it was not sent anywhere." />
       {sent.question.about.length > 0 && (
@@ -246,6 +278,7 @@ export function AgentPanel() {
   const { network } = useStudioData()
   const asked = useStudio((s) => s.agentAsked)
   const draft = useStudio((s) => s.agentDraft)
+  const draftTags = useStudio((s) => s.agentDraftTags)
   const sent = useStudio((s) => s.sentQuestions)
   // Keep the newest question and its line in view, as the conversation on
   // store's data does.
@@ -257,9 +290,8 @@ export function AgentPanel() {
   const send = useStudio((s) => s.sendQuestion)
   const messageRef = useRef<HTMLTextAreaElement>(null)
   // While the Agent is open, what is selected is what the next question is
-  // about (the owner, 2026-11-22): it is attached as it is selected, and again
-  // after a question is sent, so a follow-up is about the same thing. Nothing
-  // selected leaves the attachments as they are (the picker still adds). A
+  // about (the owner, 2026-11-22): it goes along as it is selected, beside what
+  // was attached by hand, and goes when nothing is selected. A
   // claim or a source handed over is more exact than the selection: then the
   // selection is not added to it.
   const selection = useStudio((s) => s.selection)
@@ -268,15 +300,28 @@ export function AgentPanel() {
   const exact = useStudio((s) => s.agentRefs.length > 0)
   const mirrored = useRef<ReadonlySet<string> | null>(null)
   useEffect(() => {
-    if (selection.size === 0 || exact) return
+    if (selection.size === 0) {
+      mirrored.current = null
+      attachSelection([])
+      return
+    }
+    if (exact) {
+      if (mirrored.current === null) mirrored.current = selection
+      else if (mirrored.current !== selection) attachSelection([])
+      return
+    }
     // Only a change of selection attaches. Once sent, or taken off by the
     // person, the same selection is not put back: a follow-up is about the
     // last question's things anyway, and a removed attachment stays removed.
     if (mirrored.current === selection) return
+    const first = mirrored.current === null
     mirrored.current = selection
     // A selection the chat made is not attached (it may be the whole
     // network): "these" reads it from what the question says of the screen.
-    if (useStudio.getState().chatView?.selection === selection) return
+    if (useStudio.getState().chatView?.selection === selection) {
+      if (!first) attachSelection([])
+      return
+    }
     attachSelection(selected)
     // `selected` is derived from `selection`; listing it would loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -290,15 +335,35 @@ export function AgentPanel() {
   // A message sent while the Agent answers waits here, with what was attached,
   // and goes as soon as the Agent is free (plan 2026-11-24-001, B). One at a time.
   const [waiting, setWaiting] = useState<Waiting | null>(null)
-  const sendNow = (
-    agent: Agent,
-    { words, attachments, refs, view }: Waiting
+  const putBack = (
+    { message, tags, written }: Waiting,
+    into = useStudio.getState().networkKey
   ) => {
+    const s = useStudio.getState()
+    if (into === s.networkKey)
+      s.putBack({ ...written, agentDraft: message, agentDraftTags: tags })
+  }
+  const questionOf = (
+    { message, tags, written }: Waiting,
+    details?: DetailLookup
+  ) => {
+    const sent = asSent(message, tags)
+    return buildQuestion({
+      words: sent.words,
+      tagged: sent.tags,
+      sections: attachedToQuestion(written),
+      refs: written.agentRefs,
+      network,
+      details,
+    })
+  }
+  const sendNow = (agent: Agent, waiting: Waiting) => {
+    const on = useStudio.getState().networkKey
     // A claim, a source or a proposal goes by its id: the sections they are on
     // are read first, if they are not yet.
     const sectionIds = [
       ...new Set(
-        refs.flatMap((ref) =>
+        waiting.written.agentRefs.flatMap((ref) =>
           ref.kind === "claim"
             ? ref.owner === "section"
               ? [ref.ownerId]
@@ -308,30 +373,29 @@ export function AgentPanel() {
       ),
     ]
     void ensureDetails(sectionIds).then((details) => {
-      const question = {
-        ...buildQuestion({
-          words,
-          sections: attachments,
-          refs,
-          network,
-          details,
-        }),
-        view,
-      }
+      const question = { ...questionOf(waiting, details), view: waiting.view }
       // If it never gets an answer, the words and what was attached come back
       // to the box.
       void agent.ask(question, () => {
         // Never over words the person has typed since.
         if (messageRef.current?.value.trim()) return
-        useStudio.getState().askAgent(attachments, { refs, words })
+        putBack(waiting, on)
       })
     })
   }
-  // The attach picker is open above the message.
-  const [picking, setPicking] = useState(false)
+  const [tagged, setTagged] = useState(false)
 
   const composer = (agent: Agent | null) => (
-    <div className="flex shrink-0 flex-col gap-2 px-3 pb-3">
+    <div
+      className="flex shrink-0 flex-col gap-2 px-3 pb-3"
+      onKeyDown={(event) => {
+        const { agentPicking, setAgentPicking } = useStudio.getState()
+        if (event.key !== "Escape" || !agentPicking) return
+        event.preventDefault()
+        event.stopPropagation()
+        setAgentPicking(false)
+      }}
+    >
       {waiting && agent?.working && (
         <DoneLine sentence="The Agent is still answering. Your message is sent when it finishes." />
       )}
@@ -350,36 +414,31 @@ export function AgentPanel() {
       {held === "down" && fromStore && !agent && (
         <DoneLine sentence="The Agent is not running. Your message waits here." />
       )}
-      <AgentContextCard />
-      <Composer
+      <AgentContextCard tagged={tagged} />
+      <ChatComposer
         placeholder={AGENT_PLACEHOLDER}
-        attachments={<PendingReferences />}
-        onAttach={() => setPicking(true)}
-        picker={
-          picking && (
-            <AttachPicker
-              onClose={() => {
-                setPicking(false)
-                messageRef.current?.focus()
-              }}
-            />
-          )
+        lastAnswer={
+          agent?.turns.findLast((turn) => turn.answer)?.answer?.statements
         }
+        onTagged={setTagged}
         inputRef={messageRef}
         onStop={agent?.working ? () => void agent.stop() : undefined}
-        draft={draft === null ? undefined : { text: draft, nonce: asked }}
-        onSend={(words) => {
+        draft={
+          draft === null
+            ? undefined
+            : { text: draft, tags: draftTags, nonce: asked }
+        }
+        onSend={(message, tags) => {
           const s = useStudio.getState()
-          const attachments = s.agentAttachments
-          const refs = s.agentRefs
           // What the screen shows, in counts and words: so "these" has a
-          // meaning; and where the map is, unless its chip was taken off: so
+          // meaning; and where the map is, unless it was taken off the card: so
           // "here" has one. Read on Send, also for a message that waits.
-          const map_view = mapViewNow()
+          const map_view = mapViewNow(tags.length > 0)
           const view: Looking = {
-            ...lookingOf(s, network),
+            ...lookingOf(s, network, s.filtersLeftOut),
             ...(map_view ? { map_view } : {}),
           }
+          const next: Waiting = { message, tags, written: writtenNow(s), view }
           if (agent) {
             if (agent.working) {
               // One message waits at a time; a second stays in the box.
@@ -387,28 +446,26 @@ export function AgentPanel() {
                 setHeld("working")
                 return false
               }
-              setWaiting({ words, attachments, refs, view })
+              setWaiting(next)
               s.clearAgentDraft()
               return
             }
             setHeld(null)
-            sendNow(agent, { words, attachments, refs, view })
+            sendNow(agent, next)
             s.clearAgentDraft()
             return
           }
-          const question = buildQuestion({
-            words,
-            sections: attachments,
-            refs,
-            network,
-          })
           // On store's data only the service answers: while it is down or
           // starting nothing would show the question, so it is not taken.
           if (fromStore) {
             setHeld("down")
             return false
           }
-          send({ question, attachments, refs })
+          send({
+            question: questionOf(next),
+            attachments: attachedToQuestion(s),
+            refs: s.agentRefs,
+          })
         }}
       />
     </div>
@@ -453,9 +510,8 @@ export function AgentPanel() {
             // chat being cleared.
             onClear={() => {
               if (!waiting) return
-              const { attachments, refs, words } = waiting
               setWaiting(null)
-              useStudio.getState().askAgent(attachments, { refs, words })
+              putBack(waiting)
             }}
           />
         </Suspense>

@@ -100,18 +100,17 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 >   `panels/use-decision.ts`). Accept adds it beside the other values, never in their
 >   place; the warning mark says when two cannot both hold. No Undo. A typed value is
 >   accepted at once, as before.
-> - What goes with a question (plan `2026-12-14-003`, C12; Figma `122:291`): what is
->   attached, or, while nothing is (the owner, 2026-12-26), where the map is as a pill
->   ("Around Tulsa" up to 160 km across, the state's name further out, `use-map-view.ts`,
->   Mapbox reverse geocoding; "This part of the map" without a token), sent as the
->   view's `map_view`, beside the question so an older Agent answers as before, unless
->   taken off; it comes back for the next question. While a
->   section is attached, or sections are being picked, the "Context for this chat" card
->   stands above the message box (`panels/agent-context-card.tsx`): each thing with its
->   ×, Pick on the map and Clear. Picking (`agentPicking`): a click on a section puts it
->   on the question or takes it off and selects nothing; the pick bar stands where the
->   selection bar does (`map/pick-for-agent-bar.tsx`); Done or Esc ends it. No editions
->   (the owner, 2026-12-18).
+> - What goes with a question is the "Context for this chat" card above the message box
+>   (redesign file, `434:5664`; the owner, 2026-12-26), which stands whenever anything goes
+>   along: the selection, what was attached by hand, the filters, and, while nothing is
+>   attached (the owner, 2026-12-26), where the map is ("Around Tulsa" up to 160 km
+>   across, the state's name further out, `use-map-view.ts`, Mapbox reverse geocoding;
+>   "This part of the map" without a token), sent as the view's `map_view`, beside the
+>   question so an older Agent answers as before. What is taken off comes back for the
+>   next question. Picking (`agentPicking`): a click on a section puts it on the question
+>   or takes it off and selects nothing; the pick bar stands where the selection bar does
+>   (`map/pick-for-agent-bar.tsx`); Done or Esc ends it. No editions (the owner,
+>   2026-12-18). The rules are in `docs/agent-chat.md`.
 > - "Waiting for review" (the filter once called Proposals waiting, `needsDecisionOnly`)
 >   keeps sections with a claim of their own waiting (`claimWaiting`); a proposed link
 >   alone does not pass. While it is on the table is one row per claim waiting
@@ -344,8 +343,8 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   is Unknown with nothing proposed opens it too: "No source yet." and "Ask the Agent
   about this" (the question "What could we look for here?"); every row that reacts
   to the pointer opens something. The Pipeline
-  row opens the same pop-up with which pipeline and why. A source pill in an Agent's
-  answer opens it too.
+  row opens the same pop-up with which pipeline and why. A source's number in an
+  Agent's answer opens it too.
 - The counts in Filters are what the switch shows after the other filters; they never
   follow the map.
   Only the list follows it (`listFollowsMap`), and only once the person turns it on: Studio

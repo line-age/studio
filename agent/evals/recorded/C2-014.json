@@ -1,0 +1,12 @@
+{
+ "key": "a5138bded3c2727b",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"- Same: both first shown on the 1932 map; no source gives the operator of either\\n- Different: diameter, 20 in for Sampletown lateral, but 16 in and 20 in for section 9349612f (its sources disagree)\\n- Different: Sampletown lateral is in Oklahoma and is not in a pipeline; section 9349612f is in Arkansas and is part of Example trunk line\\n- Different: length as drawn, about 76 km for Sampletown lateral and about 75 km for section 9349612f\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 22042,
+   "tokens_out": 349,
+   "tokens_cached": 16223
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "key": "e9f0e0200f60c9cd",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives a pressure for it. This network records only name, owner, operator and diameter for a section. The diameter is 20 in, from March 1932.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 18067,
+   "tokens_out": 79,
+   "tokens_cached": 16223
+  }
+ ]
+}

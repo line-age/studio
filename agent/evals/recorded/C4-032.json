@@ -1,0 +1,32 @@
+{
+ "key": "435471c56eb6b63a",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "bars"
+      ],
+      "group_by": "state",
+      "title": "Sections by state"
+     },
+     "id": "toolu_016Dg81a2hG9DPFTAg8inLHD"
+    }
+   ],
+   "tokens_in": 16451,
+   "tokens_out": 123,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Colorado has the most, with 7 sections. Oklahoma follows with 6 sections.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 16685,
+   "tokens_out": 113,
+   "tokens_cached": 16447
+  }
+ ]
+}

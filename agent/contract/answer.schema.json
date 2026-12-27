@@ -1407,6 +1407,28 @@
       "title": "LegendItem",
       "type": "object"
     },
+    "Line": {
+      "additionalProperties": false,
+      "properties": {
+        "item": {
+          "default": false,
+          "title": "Item",
+          "type": "boolean"
+        },
+        "pieces": {
+          "items": {
+            "$ref": "#/$defs/Piece"
+          },
+          "title": "Pieces",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pieces"
+      ],
+      "title": "Line",
+      "type": "object"
+    },
     "Look": {
       "additionalProperties": false,
       "description": "Something to look at, never to change: what the screen shows said back, why a\nsection is not on it, or a thing opened (a section, a fact's sources, a pipeline,\nthe Filters panel). Never a window that edits. The thing is the attached one, by\nid, or the person's own words for it, which Studio finds by code or by name.",
@@ -1591,6 +1613,52 @@
         "words"
       ],
       "title": "Passage",
+      "type": "object"
+    },
+    "Piece": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "kind": {
+          "default": "words",
+          "enum": [
+            "words",
+            "value",
+            "thing",
+            "unknown",
+            "proposed"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
+        },
+        "sources": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Piece",
       "type": "object"
     },
     "PipelineOffer": {
@@ -2255,6 +2323,13 @@
             "$ref": "#/$defs/Ref"
           },
           "title": "Refs",
+          "type": "array"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/Line"
+          },
+          "title": "Lines",
           "type": "array"
         },
         "attribute": {

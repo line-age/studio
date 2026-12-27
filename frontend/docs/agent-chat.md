@@ -7,15 +7,28 @@ wins over the rules below. The service's own rules are in `agent/AGENTS.md`.
 Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a bare
 `panels/`, `map/`, `table/` or `widgets/` is under `src/screens/studio/`.
 
-- "@" or "#" at the start of a word opens a picker of pipelines and sections; a pick
-  attaches it. There is no attach button (the owner, 2026-12-26).
-- What a question is about is a white pill with an icon for its kind (redesign file,
-  `414:4590`; `components/reference-pill.tsx`), never green, which says cited. The map
-  view goes along by itself, so it has no fill. Only the cross is pressed. Past two rows
-  the rest are counted, and "+6 more" opens them in place (`components/pill-stack.tsx`).
-  A sent message keeps its pills, without the cross (`panels/agent-references.tsx`): it
-  names what was sent, never regrouped by today's pipelines; over 20 sections are one
-  count. "Whole pipeline" is said only when the pipeline itself is attached.
+- "@" or "#" at the start of a word offers what is here now (the selection, the last
+  answer's sections, what Details shows), then pipelines and sections by name or code, from
+  the network the browser holds: no request, no model (`panels/use-mentions.ts`,
+  `components/mention-menu.tsx`). A pick stays in the words as a tag, "@Harlow trunk"
+  (redesign file, `434:5812`). The box stays a plain textarea, so typing in any script,
+  pasting and screen readers work as they do everywhere; the tag's pill is drawn behind its
+  words (`components/composer.tsx`, `lib/tagged-text.ts`). An edit inside a tag makes it
+  plain words; Backspace takes it off whole. The Agent is sent the name without its mark,
+  and the thing first in `about`; where the tags stand goes beside the question, only for
+  Studio to draw them again (`data/question-tags.ts`).
+- What goes with a question is said by the card above the box and nowhere else
+  (`panels/agent-context-card.tsx`, `components/context-card.tsx`): a line each for the
+  selection, what was attached by hand, a claim handed over, the map view while nothing is
+  attached, and each filter and the table's search. Selecting changes the Selection line
+  alone. A filter's cross keeps it from the next question; the filter stays on. How
+  many sections are selected, what the left list chose, the grouping and the hidden
+  pipelines still go as background, in words and counts, whatever the card says (`looking.ts`):
+  "colour the selection red" needs them. Whether the card should say them too is the owner's.
+- A sent message keeps its tags in its words and its other things as white pills above it
+  (redesign file, `414:4590`; `components/reference-pill.tsx`), never green, which says
+  cited. Past two rows the rest are counted, and "+6 more" opens them in place
+  (`components/pill-stack.tsx`, `panels/agent-references.tsx`).
 - The Agent's inbox (`panels/agent-inbox.tsx`, items in `panels/agent-inbox-item.tsx`),
   switched off (`INBOX_SHOWN` in `panels/inbox-shown.ts`; tests that decide a proposal
   turn it on). When shown, above the chat: "n proposals waiting", folded until opened, then each proposal on the
@@ -242,12 +255,18 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   section 13 (`260:10851`) has it, each kind of thing in its own look
   (`panels/agent-steps.tsx`, `agent-statement.tsx`, `agent-sources.tsx`): what the
   Agent read is a chain of thought above it (open while it works, from the graph's
-  `steps` state; folded after, "Read 4 things in store"); what a statement rests on is a
-  neutral source pill that opens the claim, its state said in the sentence; a section
-  the sentence names is a link in the text; a worked-out fact or a lead carries a grey
-  prefix ("Inferred", with what it means on hover; "Lead, not in store") and is never
-  shown as a claim; "Used n
-  sources" ends it. What cite found is a finding card (`panels/agent-finding.tsx`, Figma
+  `steps` state; folded after, "Read 4 things in store"); a section
+  or pipeline the sentence names is a white pill at the height of the text
+  (`components/inline-reference.tsx`; pointed at, its lines light on the map; pressed, it
+  is selected, and the map moves only when it is out of view); a value from the data is
+  strong, Unknown and proposed have their colours; what a line rests on is a small number
+  right after it, never a pill, and the sources are listed under the answer (all up to
+  four; from five, three and "2 more sources"). A number and its line in the list light
+  together and open the source's quote card; a press opens the claim. The Agent's code
+  says what is what and which source backs what (`lines`, `src/data/agent/answer-lines.ts`
+  cuts an older answer's text itself); a value with no clear source has no number (redesign
+  file, `442:5674`). A worked-out fact or a lead carries a grey prefix ("Inferred", with
+  what it means on hover; "Lead, not in store") and is never shown as a claim. What cite found is a finding card (`panels/agent-finding.tsx`, Figma
   section 29 board B, without the page image: cite reads text only), on the DecisionCard
   like every card: the value as the title, the page's words, the source, How sure (cite's
   confidence from 0 to 1 and how many of its checks passed, then Passed and Missing), Goes

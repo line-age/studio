@@ -1,0 +1,12 @@
+{
+ "key": "565f33f9243e5404",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Two accepted operators overlap in 1938, so the sources disagree on the period:\\n- Example Pipe Line Co., 1932 to 1940, Example Gazette, vol. 32 no. 3, p. 44: \\\"Operated by the Example Pipe Line Co..\\\"\\n- Sample Gas Co., from 1938, Example Gazette, vol. 38 no. 11, p. 120: \\\"Sample Gas Co. took over operation of the line.\\\"\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 18125,
+   "tokens_out": 186,
+   "tokens_cached": 16223
+  }
+ ]
+}

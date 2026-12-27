@@ -1,0 +1,59 @@
+{
+ "key": "ab6a50640ab2aca9",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "bars"
+      ],
+      "group_by": "owner",
+      "title": "Sections by owner"
+     },
+     "id": "toolu_013r8uYpBrkMrNKzBJeH9PGZ"
+    }
+   ],
+   "tokens_in": 16451,
+   "tokens_out": 125,
+   "tokens_cached": 16447
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Of 20 sections, 11 have no known owner. Example Pipe Line Co. owns the most of the rest, with 5 sections.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 16705,
+   "tokens_out": 96,
+   "tokens_cached": 16703
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "table"
+      ],
+      "group_by": "owner",
+      "title": "Sections by owner"
+     },
+     "id": "toolu_01B5KfryxJvLMEP7mz9RbXVG"
+    }
+   ],
+   "tokens_in": 16617,
+   "tokens_out": 124,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Of 20 sections, 11 have no known owner. Example Pipe Line Co. owns the most of the rest, with 5 sections.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
+   "tool_calls": [],
+   "tokens_in": 16870,
+   "tokens_out": 96,
+   "tokens_cached": 16613
+  }
+ ]
+}

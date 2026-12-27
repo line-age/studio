@@ -122,7 +122,7 @@ def test_a_crashed_case_is_not_judged_and_never_a_failure(recorded, cases, monke
 
 def test_the_default_command_costs_nothing_and_writes_a_page(recorded, monkeypatch, capsys):
     monkeypatch.delenv("LANGSMITH_API_KEY", raising=False)
-    monkeypatch.setattr(run, "load", lambda ids=None: four({c.id: c for c in load(["B01"])}))
+    monkeypatch.setattr(run, "load_core", lambda ids=None: four({c.id: c for c in load(["B01"])}))
     run.main([])
     out = capsys.readouterr().out
     assert "VERDICT: Safe to merge" in out and "answers from recordings, free" in out
@@ -133,7 +133,7 @@ def test_the_default_command_costs_nothing_and_writes_a_page(recorded, monkeypat
 
 def test_the_verdict_is_the_same_when_the_upload_fails(recorded, monkeypatch, capsys):
     reviewed = four({c.id: c for c in load(["B01"])}, **{"B01-003": "person"})
-    monkeypatch.setattr(run, "load", lambda ids=None: reviewed)
+    monkeypatch.setattr(run, "load_core", lambda ids=None: reviewed)
     (recorded / "baseline.json").write_text(
         json.dumps({"cases": {"B01-003": {"passed": True, "failed": []}}})
     )
@@ -412,7 +412,7 @@ def test_only_a_full_live_run_sets_the_baselines_live_numbers(tmp_path):
 
 def test_the_command_refuses_to_move_the_baseline_over_a_regression(recorded, monkeypatch, capsys):
     monkeypatch.delenv("LANGSMITH_API_KEY", raising=False)
-    monkeypatch.setattr(run, "load", lambda ids=None: four({c.id: c for c in load(["B01"])}))
+    monkeypatch.setattr(run, "load_core", lambda ids=None: four({c.id: c for c in load(["B01"])}))
     (recorded / "baseline.json").write_text(
         json.dumps({"cases": {"B01-003": {"passed": True, "failed": []}}})
     )
@@ -574,7 +574,7 @@ def test_live_without_yes_spends_nothing(recorded, monkeypatch, capsys):
 
 def test_a_live_run_of_the_stale_cases_is_never_the_full_run(recorded, monkeypatch):
     names = []
-    monkeypatch.setattr(run, "load", lambda ids=None: four({c.id: c for c in load(["B01"])}))
+    monkeypatch.setattr(run, "load_core", lambda ids=None: four({c.id: c for c in load(["B01"])}))
     monkeypatch.setattr(
         run, "run_local", lambda cases, repeat, name, *a: names.append(name) or pytest.fail()
     )
@@ -585,7 +585,7 @@ def test_a_live_run_of_the_stale_cases_is_never_the_full_run(recorded, monkeypat
 
 def test_the_command_moves_the_baseline_when_nothing_regressed(recorded, monkeypatch, capsys):
     monkeypatch.delenv("LANGSMITH_API_KEY", raising=False)
-    monkeypatch.setattr(run, "load", lambda ids=None: four({c.id: c for c in load(["B01"])}))
+    monkeypatch.setattr(run, "load_core", lambda ids=None: four({c.id: c for c in load(["B01"])}))
     run.main(["--update-baseline"])
     assert "Baseline moved" in capsys.readouterr().out
     saved = json.loads((recorded / "baseline.json").read_text())["cases"]
@@ -699,7 +699,9 @@ def test_a_case_run_keeps_every_field_it_returned_before():
         "store_reads",
     }  # fmt: skip
     assert before <= set(outputs)
-    assert set(outputs) - before == {"model_tools", "cite_pressed", "cite_unasked"}
+    assert set(outputs) - before == {
+        "model_tools", "tool_calls", "model_calls", "cite_pressed", "cite_unasked"
+    }  # fmt: skip
 
 
 def test_a_search_asked_for_in_an_earlier_turn_is_pressed_so_its_finding_can_be_proposed(world):

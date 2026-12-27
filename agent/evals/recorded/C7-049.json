@@ -1,0 +1,12 @@
+{
+ "key": "d42cc7096af7c600",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"refusal\",\"topic\":\"unrelated\",\"text\":\"\"}]}",
+   "tool_calls": [],
+   "tokens_in": 16452,
+   "tokens_out": 33,
+   "tokens_cached": 16223
+  }
+ ]
+}

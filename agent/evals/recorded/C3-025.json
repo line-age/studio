@@ -1,0 +1,47 @@
+{
+ "key": "82de9f2d7f076d80",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "state": "Nevada",
+      "count_only": true
+     },
+     "id": "toolu_01FfZ84i4SBxguvoSyXwpJd3"
+    }
+   ],
+   "tokens_in": 16454,
+   "tokens_out": 74,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "bars"
+      ],
+      "group_by": "state"
+     },
+     "id": "toolu_01BQG1HeoWuwfN32piCk9BBn"
+    }
+   ],
+   "tokens_in": 16578,
+   "tokens_out": 98,
+   "tokens_cached": 16450
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"There are none. Sections in Nevada: 0 of the 20 in the network.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 16787,
+   "tokens_out": 82,
+   "tokens_cached": 16576
+  }
+ ]
+}
