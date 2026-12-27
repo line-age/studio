@@ -17,7 +17,7 @@ from src.agent.generate.prompt import TIMELINE, asked
 from src.answer.length import too_long
 from src.answer.schemas import Question
 from src.config import ANSWER_NEXT, REPEAT
-from src.middleware.limits import NO_TOOLS, answer_after_words, read_once
+from src.middleware.limits import MADE, NO_TOOLS, answer_after_words, read_once
 from src.tools.context import WHOLE
 from tests.support import bound_tools, scripted
 
@@ -46,7 +46,8 @@ def tools(world: dict = WORLD) -> dict:
         ("find_nearby", {"section_id": CODES["s14"]}, True),
         ("find_nearby", {"section_id": CODES["s14"], "after": "read"}, False),
         ("find_lines", {}, True),
-        ("find_lines", {"after": "draw"}, False),
+        ("find_lines", {"after": "draw"}, True),
+        ("find_lines", {"after": "read"}, False),
     ],
 )
 def test_a_lookup_answered_in_words_says_the_answer_is_next(tool, args, stops):
@@ -253,3 +254,27 @@ def test_a_lookup_with_another_rule_is_made():
 def test_the_model_is_told_when_code_draws_the_timeline(words, about, told):
     question = Question.model_validate({"words": words, "about": about, "network": "gas"})
     assert (TIMELINE in asked(question, None, False)) == told
+
+
+@pytest.mark.parametrize(
+    ("args", "artifact", "told"),
+    [
+        ({"also_asked": True}, {"set_filters": {"rule": "in Oklahoma"}}, True),
+        ({"also_asked": True}, {"screen": {"kind": "clear"}}, True),
+        ({}, {"set_filters": {"rule": "in Oklahoma"}}, False),
+        ({"also_asked": True}, {}, False),
+    ],
+)
+def test_a_change_made_beside_a_question_says_it_is_made(args, artifact, told):
+    request = ToolCallRequest(
+        tool_call=ToolCall(name="set_filters", args=args, id="1"),
+        tool=None,
+        state={"messages": []},
+        runtime=cast("Any", None),
+    )
+    done = read_once.wrap_tool_call(
+        request, lambda _: ToolMessage("Set.", tool_call_id="1", artifact=artifact)
+    )
+    assert isinstance(done, ToolMessage)
+    assert done.content == (f"Set. {MADE}" if told else "Set.")
+    assert done.artifact == artifact
