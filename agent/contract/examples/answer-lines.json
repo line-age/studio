@@ -88,7 +88,9 @@
               "text": "Example Pipe Line Co.",
               "kind": "value",
               "ref": null,
-              "sources": []
+              "sources": [
+                0
+              ]
             },
             {
               "text": " for ",
@@ -100,9 +102,7 @@
               "text": "Sampletown lateral",
               "kind": "thing",
               "ref": 2,
-              "sources": [
-                0
-              ]
+              "sources": []
             }
           ]
         },

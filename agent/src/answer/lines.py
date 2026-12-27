@@ -47,10 +47,25 @@ _DOES = re.compile(
     r"\s+(?:also\s+|both\s+)?(?:(owns|owned)|(operates|operated|runs|ran))\b", re.IGNORECASE
 )
 _DONE_BY = re.compile(r"(?:(owned)|(operated|run)) by (?:the )?$", re.IGNORECASE)
+_IS_ITS = re.compile(r"\s+(?:is|was)\b[^.;,]{0,40}?\b(owner|operator)\b", re.IGNORECASE)
 _PROPOSED = re.compile(r"\bpropos", re.IGNORECASE)
 _REJECTED = re.compile(r"\breject", re.IGNORECASE)
-_ONE = re.compile(r"\b(?:it|its|this)\b", re.IGNORECASE)
 _LOOSE = re.compile(r"[,;:]|\b(?:and|but|while|whereas|or|it|its|this)\b", re.IGNORECASE)
+_OPENS_A_CLAUSE = re.compile(
+    r"(?:^(?:(?:yes|no), )?|[,;] (?:(?:and|but|while|whereas) )?)(?:the )?(?:\w+ of (?:the )?)?$",
+    re.IGNORECASE,
+)
+_LISTED = re.compile(r"(?:, (?:and )?| and )$")
+_THE_PIPELINE = re.compile(r"\b(?:pipe)?lines?\b", re.IGNORECASE)
+_DATE = (
+    r"(?:,? \(?(?:as of |in |by |from |since |for |dated )?"
+    r"(?:(?:January|February|March|April|May|June|July|August|September|October|November"
+    r"|December) )?(?:1[789]|20)\d{2}(?:-\d{2})?(?: to \d{4})?\)?(?!\w| (?:\w+ )?map\b))"
+)
+_AND_ITS_DATE = re.compile(rf"{_DATE}?")
+_NOT_DECIDED = r"(?:,(?: proposed,)? not decided yet)"
+_ASIDE = re.compile(rf"{_DATE}|{_NOT_DECIDED}")
+_SAYS_MORE = re.compile(r"[\d,;:()\"“]|\b(?:and|but|or|while|which|same)\b", re.IGNORECASE)
 _FOR = re.compile(r"[\s,]*(?:and[\s,]*)*(?:\(?(?:in |by |since )?\d{4}\)?,?)?\s*for (?:both )?")
 _STATE_WORDS = re.compile(r"\b(?:(?P<unknown>unknown)|(?P<proposed>proposed))\b", re.IGNORECASE)
 _QUOTED_WORDS = 4
@@ -168,9 +183,6 @@ class _Refs:
                 by_source.setdefault(source, claim["id"])
         return [self.at("claim", claim_id) for claim_id in by_source.values()]
 
-    def named(self, sources: list[int]) -> frozenset[str | None]:
-        return frozenset(self.refs[n].source for n in sources)
-
 
 def _source(claim: Json) -> str | None:
     source = source_of(claim)
@@ -250,16 +262,29 @@ def _numbers(said: _Said, known: _Known, refs: _Refs) -> _Numbers:
         spans = [s for s in said.spans if s.start in sentence and s.kind in ("map", "value")]
         backed = [(span, _backing(said, sentence, span, known)) for span in spans]
         unclear += sum(claims is None for _, claims in backed)
-        numbers = [(span.end, refs.sources(claims or [])) for span, claims in backed]
+        numbers = [
+            (_number_at(said, sentence, span), refs.sources(claims or []))
+            for span, claims in backed
+        ]
         numbers += [
             (end, refs.sources(claims)) for end, claims in _quotes(said, sentence, known.read)
         ]
-        one = len({refs.named(sources) for _, sources in numbers}) == 1
-        if one and numbers[0][1] and not any(span.kind == "map" for span in spans):
-            together = dict.fromkeys(n for _, sources in numbers for n in sources)
-            numbers = [(sentence.stop, list(together))]
         after |= {end: sources for end, sources in numbers if sources}
     return _Numbers(after, unclear)
+
+
+def _number_at(said: _Said, sentence: range, span: _Span) -> int:
+    if span.kind == "map":
+        return span.end
+    rest = _ASIDE.sub("", said.text[span.end : sentence.stop])
+    others = any(
+        s.start in sentence and s.start >= span.end and s.kind in ("thing", "value", "map")
+        for s in said.spans
+    )
+    if not others and not _SAYS_MORE.search(rest):
+        return sentence.stop
+    date = _AND_ITS_DATE.match(said.text, span.end, sentence.stop)
+    return date.end() if date else span.end
 
 
 def _quotes(said: _Said, sentence: range, read: Read) -> list[tuple[int, list[Json]]]:
@@ -284,17 +309,17 @@ def _backing(said: _Said, sentence: range, span: _Span, known: _Known) -> list[J
         return _first_map(said, sentence, span, known)
     claims = _of_the_state_said(said, sentence, known.values[span.name])
     claims = _of_the_fact_said(said, sentence, span, claims, known)
-    subjects = _subjects(said, sentence, span)
-    asked = _with_asked(said, sentence, subjects, known)
-    if asked.ids:
-        held = [claim for fid in asked.ids for claim in _held_by(fid, claims, known)]
+    subjects = _subjects(said, sentence, span, known)
+    if subjects.ids:
+        whole = _THE_PIPELINE.search(said.text, sentence.start, sentence.stop) is not None
+        held = [c for fid in subjects.ids for c in _held_by(fid, claims, known, whole=whole)]
         claims = list({claim["id"]: claim for claim in held}.values())
         if not claims:
             return None
     claims = _of_the_year_said(said, sentence, span, claims)
     of = {(holder(claim["feature_id"], known.read), claim["attribute_key"]) for claim in claims}
     facts = {fact for _, fact in of}
-    clear = len(of) == 1 or (asked.sure and bool(asked.ids) and len(facts) == 1)
+    clear = len(of) == 1 or (subjects.sure and len(facts) == 1)
     return claims if clear or len({_source(claim) for claim in claims}) == 1 else None
 
 
@@ -307,7 +332,7 @@ def _first_map(said: _Said, sentence: range, span: _Span, known: _Known) -> list
         for claim_id in item["rests_on"]
         if claim_id in read.claims
     ]
-    subjects = _with_asked(said, sentence, _subjects(said, sentence, span), known)
+    subjects = _subjects(said, sentence, span, known)
     held = [
         [c for c in shown if holder(c["feature_id"], read) == holder(fid, read)]
         for fid in subjects.ids
@@ -320,9 +345,12 @@ def _keep(claims: list[Json], wanted: Callable[[Json], bool]) -> list[Json]:
 
 
 def _of_the_state_said(said: _Said, sentence: range, claims: list[Json]) -> list[Json]:
-    if _REJECTED.search(said.text, sentence.start, sentence.stop):
-        return _keep(claims, lambda claim: claim["status"] == "rejected")
+    rejected = _REJECTED.search(said.text, sentence.start, sentence.stop) is not None
     proposed = _PROPOSED.search(said.text, sentence.start, sentence.stop) is not None
+    if rejected and proposed:
+        return _keep(claims, lambda claim: claim["status"] != "accepted")
+    if rejected:
+        return _keep(claims, lambda claim: claim["status"] == "rejected")
     claims = [claim for claim in claims if claim["status"] != "rejected"]
     return _keep(claims, lambda claim: (claim["status"] == "candidate") == proposed)
 
@@ -334,6 +362,9 @@ def _of_the_fact_said(
     if beside:
         fact = "owner" if beside.group(1) else "operator"
         return [claim for claim in claims if claim["attribute_key"] == fact]
+    called = _IS_ITS.match(said.text, span.end, sentence.stop)
+    if called:
+        return [claim for claim in claims if claim["attribute_key"] == called.group(1).lower()]
     label = range(sentence.stop) if said.item else sentence
     facts = [
         (match.start(), known.fact_words.get(match.group().lower(), ""))
@@ -352,36 +383,31 @@ def _of_the_fact_said(
     return claims
 
 
-def _subjects(said: _Said, sentence: range, span: _Span) -> _Subjects:
+def _subjects(said: _Said, sentence: range, span: _Span, known: _Known) -> _Subjects:
     things = [other for other in said.spans if other.kind == "thing"]
     here = [thing for thing in things if thing.start in sentence]
-    after = [thing for thing in here if thing.start >= span.end]
-    tied = _tied(said, span, after)
+    tied = _tied(said, span, [thing for thing in here if thing.start >= span.end])
+    if things and things[0].start == 0 and said.text.startswith(":", things[0].end):
+        tied = tied or [things[0].name]
+    before = [thing for thing in here if thing.end <= span.start]
+    if not tied and before and _opens(said, sentence, before, span):
+        tied = [before[-1].name]
     if tied:
         return _Subjects(tied, sure=True)
-    if things and things[0].start == 0 and said.text.startswith(":", things[0].end):
-        return _Subjects([things[0].name], sure=True)
-    before = [thing for thing in here if thing.end <= span.start]
-    if before and not _LOOSE.search(said.text, before[-1].end, span.start):
-        return _Subjects([before[-1].name], sure=True)
-    if here:
-        alone = len(here) == 1 and bool(before)
-        one = _ONE.search(said.text, sentence.start, sentence.stop) is not None
-        return _Subjects([thing.name for thing in here], sure=alone and not one)
-    earlier = [thing.name for thing in things if thing.start < sentence.start][-1:]
-    return _Subjects(earlier or said.lead, sure=False)
-
-
-def _with_asked(said: _Said, sentence: range, subjects: _Subjects, known: _Known) -> _Subjects:
-    if subjects.sure:
-        return subjects
-    if not subjects.ids:
-        return _Subjects(known.asked, sure=True)
-    named_here = any(s.kind == "thing" and s.start in sentence for s in said.spans)
-    one = _ONE.search(said.text, sentence.start, sentence.stop) and len(known.asked) == 1
-    joins = one or (said.item and not named_here)
+    named = [thing.name for thing in things if thing.start < sentence.stop] + said.lead
     return _Subjects(
-        list(dict.fromkeys([*subjects.ids, *(known.asked if joins else [])])), sure=False
+        list(dict.fromkeys([*named, *known.asked])), sure=not named and bool(known.asked)
+    )
+
+
+def _opens(said: _Said, sentence: range, before: list[_Span], span: _Span) -> bool:
+    last = before[-1]
+    lead_in = said.text[sentence.start : last.start]
+    listed = len(before) > 1 and _LISTED.fullmatch(said.text[before[-2].end : last.start])
+    return (
+        _OPENS_A_CLAUSE.search(lead_in) is not None
+        and not listed
+        and not _LOOSE.search(said.text, last.end, span.start)
     )
 
 
@@ -404,10 +430,12 @@ def _tied(said: _Said, span: _Span, after: list[_Span]) -> list[str]:
     return named
 
 
-def _held_by(feature_id: str, claims: list[Json], known: _Known) -> list[Json]:
+def _held_by(feature_id: str, claims: list[Json], known: _Known, *, whole: bool) -> list[Json]:
     whose = holder(feature_id, known.read)
     own = [c for c in claims if holder(c["feature_id"], known.read) == whose]
-    return own or [c for c in claims if c["feature_id"] in known.holders(feature_id)]
+    if own and not whole:
+        return own
+    return [c for c in claims if c in own or c["feature_id"] in known.holders(feature_id)]
 
 
 def _of_the_year_said(said: _Said, sentence: range, span: _Span, claims: list[Json]) -> list[Json]:

@@ -170,6 +170,80 @@ OWN, PIPELINE = f"{GAZETTE_32}, p. 41", f"{GAZETTE_32}, p. 40"
         (["s02"], ["s02"], "Of these sections, 20 in Oklahoma were found.", []),
         (["s02"], ["s02"], 'There is no pipeline called "line" here.', []),
         (["s02"], ["s02"], "In March 1932 its owner was Example Pipe Line Co.", [OWN]),
+        (
+            ["s15", "s20"],
+            ["s15"],
+            "- Owner: Invented Natural Gas Corp., the same as section a7302236",
+            [],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15"],
+            "Yes, both this section and section a7302236 are owned by Invented Natural Gas Corp.",
+            [],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15"],
+            "The nearest is section a7302236, and the owner is Invented Natural Gas Corp.",
+            [],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15"],
+            "The section nearest to section a7302236 is owned by Invented Natural Gas Corp.",
+            [],
+        ),
+        (
+            ["s02", "l01"],
+            ["s02"],
+            "- Owner: Example Pipe Line Co., also the owner of Example trunk line",
+            [],
+        ),
+        (["s02", "s07"], ["s02"], "- Diameter: 20 in, the same as section 9349612f", []),
+        (
+            ["s15", "s20"],
+            ["s15", "s20"],
+            "Section fcf4207a and section a7302236 are both owned by Invented Natural Gas Corp.",
+            [],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15", "s20"],
+            "The owner of section fcf4207a and section a7302236 is Invented Natural Gas Corp.",
+            [],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15", "s20"],
+            "The owner of section fcf4207a near section a7302236 is Invented Natural Gas Corp.",
+            [],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15", "s20"],
+            "Section fcf4207a is first shown earlier than section a7302236. Its owner is Invented Natural Gas Corp.",
+            [],
+        ),
+        (
+            ["s02", "l01"],
+            ["s02"],
+            "Sampletown lateral is not part of Example trunk line. The owner is Example Pipe Line Co.",
+            [],
+        ),
+        (
+            ["s03", "s04", "s05", "s20"],
+            ["s03"],
+            "Sample Gas Co. is proposed as the owner of section 7228cfbd and was rejected for section fbfca50c.",
+            [],
+        ),
+        (["s15", "s20"], [], "The owner of section fcf4207a is Invented Natural Gas Corp.", [NEAR]),
+        (
+            ["s15", "s20"],
+            ["s20"],
+            "Section fcf4207a is owned by Invented Natural Gas Corp.",
+            [NEAR],
+        ),
     ],
 )
 def test_a_value_is_cited_only_from_what_it_is_said_of(world, codes, attached, text, cited):
@@ -185,6 +259,43 @@ def test_a_source_never_moves_past_a_value_it_does_not_back(world):
         "The diameter of Sampletown lateral is 20 in and one more owner is Invented Natural Gas Corp.",
     )
     assert f"*20 in*[{OWN}] and" in marked(said)
+
+
+@pytest.mark.parametrize(
+    ("codes", "text", "marks"),
+    [
+        (
+            ["s02"],
+            "It is owned by Example Pipe Line Co. and is shown on the 1932 map.",
+            f"It is owned by *Example Pipe Line Co.*[{OWN}] and is shown on the 1932 map.",
+        ),
+        (
+            ["s02"],
+            "Example Pipe Line Co. owns it, and it is about 76 km long as drawn.",
+            f"*Example Pipe Line Co.*[{OWN}] owns it, and it is about 76 km long as drawn.",
+        ),
+        (
+            ["s07", "l01"],
+            "Example Pipe Line Co. owns the pipeline and the diameter is 16 inches.",
+            f"*Example Pipe Line Co.*[{PIPELINE}] owns the pipeline and the diameter is 16 inches.",
+        ),
+        (
+            ["s02"],
+            "- Owner: Example Pipe Line Co., March 1932, for this section and no other",
+            f"- Owner: *Example Pipe Line Co.*, March 1932[{OWN}], for this section and no other",
+        ),
+    ],
+)
+def test_a_number_never_stands_after_something_else_that_is_said(world, codes, text, marks):
+    said, _ = drawn(reading(world, *codes, attached=codes[:1]), text)
+    assert marked(said) == marks
+
+
+def test_the_owner_and_the_operator_are_told_apart(world):
+    read = reading(world, "s05")
+    another_claim(read, "operator", attribute_key="owner", value_text="Example Pipe Line Co.")
+    said, _ = drawn(read, "The operator is unclear, and Example Pipe Line Co. is the owner.")
+    assert "[Other Weekly, p. 9]" in marked(said)
 
 
 def test_a_map_keeps_its_own_source_beside_a_value(world):
