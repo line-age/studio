@@ -14,10 +14,12 @@ public sealed class EarlierChat(ChatsDb db, AgentClient agent)
 
         var thread = ThreadIdFor(signedIn.Login);
         var read = await agent.Thread(thread, cancellationToken);
-        var questions = read.Match(found => found?.Messages ?? [], _ => []).Where(Messages.IsQuestion).ToList();
+        if (read.Match(found => found, _ => null) is not { } kept) return;
+
+        var questions = kept.Messages.Where(Messages.IsQuestion).ToList();
         if (questions.Count == 0) return;
 
-        var at = read.Match(found => found!.UpdatedAt, _ => throw new InvalidOperationException());
+        var at = kept.UpdatedAt;
         var title = questions.Select(Messages.TitleFrom).FirstOrDefault(words => words is not null);
         await db.Database.ExecuteSqlAsync(
             $"insert into chats (user_id, thread_id, title, created_at, last_opened_at, last_asked_at) values ({user.Id}, {thread}, {title}, {at}, {at}, {at}) on conflict (thread_id) do nothing",

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Studio.Api.Auth;
 using Studio.Api.Chats.Data;
 using Studio.Api.Common;
@@ -42,13 +43,18 @@ public sealed class ChatLibrary(ChatsDb db, AgentClient agent, EarlierChat earli
         }
 
         var made = await agent.NewThread(cancellationToken);
-        if (!made.IsOk) return Result.Err(ChatRefusal.AgentDown);
+        return await made.Match(
+            thread => Keep(user, thread, transaction),
+            _ => Task.FromResult<Result<OpenedChat, ChatRefusal>>(Result.Err(ChatRefusal.AgentDown)));
+    }
 
+    async Task<Result<OpenedChat, ChatRefusal>> Keep(User user, Guid thread, IDbContextTransaction transaction)
+    {
         var now = time.GetUtcNow();
         var chat = new Chat
         {
             UserId = user.Id,
-            ThreadId = made.Match(thread => thread, _ => throw new InvalidOperationException()),
+            ThreadId = thread,
             CreatedAt = now,
             LastOpenedAt = now,
         };
@@ -113,9 +119,14 @@ public sealed class ChatLibrary(ChatsDb db, AgentClient agent, EarlierChat earli
     async Task<Result<Done, AgentFailure>> StopAndDelete(Guid thread, CancellationToken cancellationToken)
     {
         var going = await agent.Going(thread, cancellationToken);
-        if (!going.IsOk) return Result.Err(going.Match(_ => throw new InvalidOperationException(), failure => failure));
+        return await going.Match(
+            runs => CancelAndDelete(thread, runs, cancellationToken),
+            failure => Task.FromResult<Result<Done, AgentFailure>>(Result.Err(failure)));
+    }
 
-        foreach (var run in going.Match(runs => runs, _ => []))
+    async Task<Result<Done, AgentFailure>> CancelAndDelete(Guid thread, IReadOnlyList<Guid> runs, CancellationToken cancellationToken)
+    {
+        foreach (var run in runs)
         {
             var cancelled = await agent.Cancel(thread, run, cancellationToken);
             if (!cancelled.IsOk) return cancelled;

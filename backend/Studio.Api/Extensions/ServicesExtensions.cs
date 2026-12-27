@@ -46,6 +46,7 @@ public static class ServicesExtensions
         services.AddScoped<ChatLibrary>();
         services.AddScoped<EarlierChat>();
         services.AddScoped<Asking>();
+        services.AddSingleton<ChatAnswers>();
 
         services.AddHttpLogging(options =>
         {
