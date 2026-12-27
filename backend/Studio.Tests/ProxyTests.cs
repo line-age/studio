@@ -150,6 +150,19 @@ public sealed class ProxyTests : StudioTest
     }
 
     [Test]
+    [Arguments("PUT")]
+    [Arguments("DELETE")]
+    public async Task Map_scans_are_only_read(string method)
+    {
+        await Browser.SignIn();
+
+        var write = await Browser.Send(new HttpMethod(method), "/scans/index.json");
+
+        await Assert.That(write.IsSuccessStatusCode).IsFalse();
+        await Assert.That(Scans.Requests).IsEmpty();
+    }
+
+    [Test]
     public async Task Pages_are_served_to_anyone_and_never_get_the_session_cookie()
     {
         await Browser.SignIn();
