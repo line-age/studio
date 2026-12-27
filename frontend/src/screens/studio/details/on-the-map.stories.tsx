@@ -93,7 +93,7 @@ export const YourOwn: Story = {
     const note = await screen.findByText(
       "Close to the blue of a selected line. You can still use it."
     )
-    // It fades in, so its first frame cannot be seen yet.
+    // The pop-up fades in, so nothing in its first frame can be seen yet.
     await waitFor(() => expect(note).toBeVisible())
     await expect(
       canvas.getByRole("button", { name: "Your own colour: #2f6be0" })
