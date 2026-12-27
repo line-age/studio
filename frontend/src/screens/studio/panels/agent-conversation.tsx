@@ -8,7 +8,6 @@ import {
 } from "react"
 
 import { AgentHeader } from "@/components/agent-header"
-import { ChatsList } from "@/components/chats-list"
 import { DoneAction, DoneLine } from "@/components/done-line"
 import { SkeletonThread } from "@/components/skeleton-thread"
 import { toastFailed } from "@/components/toast"
@@ -51,6 +50,7 @@ import { useRevealSection, useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { AgentSources } from "./agent-sources"
 import { AskedReferences } from "./agent-references"
+import { ChatsList } from "./chats-list"
 import {
   PipelineOfSection,
   ProposeOutcomes,

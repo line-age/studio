@@ -401,7 +401,7 @@ describe("a person's chats", () => {
     await press(studio, "Delete", "Sizes")
     await studio.user.click(list.getByRole("button", { name: "Delete" }))
     expect(await list.findByRole("alert")).toHaveTextContent(
-      "The chat could not be deleted."
+      "Couldn't delete the chat."
     )
     expect(world.chats).toHaveLength(2)
   })

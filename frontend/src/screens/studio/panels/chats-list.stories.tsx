@@ -36,8 +36,9 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Rename or Delete, from a chat's "...". */
+/** Rename or Delete, from a chat's menu; its dots show once the row has focus. */
 async function press(what: string) {
+  screen.getByRole("button", { name: /^Diameters in the north/ }).focus()
   await userEvent.click(
     screen.getByRole("button", { name: "More for Diameters in the north" })
   )
@@ -50,10 +51,25 @@ export const Listed: Story = {
     await expect(args.onLook).toHaveBeenCalled()
     await userEvent.click(
       canvas.getByRole("button", {
-        name: /^Diameters in the north.*Working on an answer/,
+        name: /^Diameters in the north.*working on an answer/,
       })
     )
     await expect(args.onOpen).toHaveBeenCalledWith(2)
+  },
+}
+
+/** A right click opens the same menu, as in the left list. */
+export const RightClick: Story = {
+  name: "Right click",
+  play: async ({ canvas }) => {
+    await userEvent.pointer({
+      keys: "[MouseRight]",
+      target: canvas.getByRole("button", { name: /^Who owned/ }),
+    })
+    const menu = within(await screen.findByRole("menu"))
+    await expect(
+      menu.getAllByRole("menuitem").map((item) => item.textContent)
+    ).toEqual(["Rename", "Delete"])
   },
 }
 
@@ -98,7 +114,7 @@ export const RenamingFailed: Story = {
     await press("Rename")
     await userEvent.type(context.canvas.getByRole("textbox"), " now{Enter}")
     await expect(await context.canvas.findByRole("alert")).toHaveTextContent(
-      "The name could not be saved. Try again."
+      "Couldn't save. Nothing was changed. Try again."
     )
   },
 }
@@ -131,7 +147,7 @@ export const DeletingFailed: Story = {
       context.canvas.getByRole("button", { name: "Delete" })
     )
     await expect(await context.canvas.findByRole("alert")).toHaveTextContent(
-      "The chat could not be deleted. Nothing was changed."
+      "Couldn't delete the chat. Nothing was changed."
     )
     await userEvent.click(
       context.canvas.getByRole("button", { name: "Cancel" })

@@ -1,3 +1,4 @@
+import { IconButton } from "@/components/icon-button"
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -32,13 +33,14 @@ export function AgentHeader({
       ) : (
         <>
           {onChats ? (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={onChats}
-              className="-mx-1 shrink-0 rounded-md px-1 py-0.5 type-body text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+              className="-mx-2"
             >
-              Chats
-            </button>
+              <span className="type-body">Chats</span>
+            </Button>
           ) : (
             <span className="shrink-0 type-body text-foreground">Chats</span>
           )}
@@ -58,24 +60,14 @@ export function AgentHeader({
         </>
       )}
       {onNewChat && (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="New chat"
-          onClick={onNewChat}
-        >
+        <IconButton label="New chat" onClick={onNewChat}>
           <Icon name="plus" />
-        </Button>
+        </IconButton>
       )}
       {onCollapse && (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Close the Agent"
-          onClick={onCollapse}
-        >
+        <IconButton label="Close the Agent" onClick={onCollapse}>
           <Icon name="collapse-left" />
-        </Button>
+        </IconButton>
       )}
     </div>
   )
