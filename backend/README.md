@@ -59,7 +59,7 @@ that person sees them, known by their GitHub id, so a changed login keeps its ch
 | `GET /chats` | The chats with a question in them, last asked first, and the one last open. |
 | `POST /chats` | A new chat, or the empty one the person already has. |
 | `GET /chats/<id>` | The saved messages. |
-| `POST /chats/<id>/open` | Makes it the last open, and gives the chat back to the Agent if the Agent lost it. |
+| `POST /chats/<id>/open` | Makes it the last open, and gives the chat back to the Agent if the Agent lost it. So does asking a question. |
 | `PATCH /chats/<id>` | Renames it: `{"title": "..."}`, up to 120 characters. |
 | `DELETE /chats/<id>` | Stops its answer and deletes it here and in the Agent. Traces and database backups follow their own retention. |
 
@@ -73,7 +73,7 @@ that person sees them, known by their GitHub id, so a changed login keeps its ch
 | `turn_tag_item` | Which of the question's attached things a tag names. |
 | `press` | The card button a question stands for, if it is one. |
 | `answer` | How the question ended (`running`, `done`, `stopped`, `failed`) and the Agent's reply, whole. |
-| `agent_state` | What the Agent keeps about the chat's searches, given back with it. |
+| `agent_state` | What the Agent keeps about the chat's searches, given back with it. Never replaced by a thread that lost earlier answers. |
 
 An answer is saved when its run ends, whether or not anyone is looking. The first time a
 person lists their chats, the one chat Studio kept for their login before this is brought

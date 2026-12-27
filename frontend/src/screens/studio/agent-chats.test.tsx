@@ -315,6 +315,20 @@ describe("a person's chats", () => {
     expect(world.chats.map((chat) => chat.id)).toEqual(["owners", "new"])
   })
 
+  it("offers the other chats when none could take a deleted one's place", async () => {
+    const studio = await open()
+    world.refuses = ["POST /chats"]
+    const menu = await openMenu(studio, "Sizes")
+    await studio.user.click(menu.getByRole("button", { name: "Delete Sizes" }))
+    await studio.user.click(menu.getByRole("button", { name: "Delete" }))
+    expect(
+      await studio.agent.findByText(/The chat could not be opened/)
+    ).toBeInTheDocument()
+    expect(
+      studio.agent.getByRole("button", { name: "Your chats" })
+    ).toBeInTheDocument()
+  })
+
   it("keeps a chat that could not be deleted", async () => {
     world.refuses = ["DELETE /chats/sizes"]
     const studio = await open()
