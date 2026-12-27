@@ -46,7 +46,7 @@ PASSAGE_WORDS = 1800
 PASSAGES = 8
 NOT_LISTED = "only the page leads can be read in this run"
 ALLOWANCE_USED = (
-    f"{PAGE_READS} pages are open, all this run may open. Quote one of those, or finish"
+    f"it would pass the {PAGE_READS} pages this run may open. Quote a page already open, or finish"
 )
 
 
