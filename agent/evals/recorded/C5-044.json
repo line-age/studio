@@ -1,0 +1,33 @@
+{
+ "key": "ea0f4999591a9d58",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "state",
+        "value": "Oklahoma"
+       }
+      ],
+      "also_asked": true
+     },
+     "id": "toolu_01SrqxKqnxiUdNDYxu8VsqYU"
+    }
+   ],
+   "tokens_in": 16458,
+   "tokens_out": 93,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I can't sort the table yet. The table now shows only sections in Oklahoma.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16574,
+   "tokens_out": 55,
+   "tokens_cached": 16454
+  }
+ ]
+}

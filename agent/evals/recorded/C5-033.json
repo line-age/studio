@@ -1,0 +1,25 @@
+{
+ "key": "63afc073258c576c",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "lacking",
+        "value": "owner"
+       }
+      ]
+     },
+     "id": "toolu_01NNjMLddGE7HqqimHp7yqUR"
+    }
+   ],
+   "tokens_in": 16457,
+   "tokens_out": 67,
+   "tokens_cached": 16223
+  }
+ ]
+}

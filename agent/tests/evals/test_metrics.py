@@ -151,10 +151,10 @@ def test_an_edit_passes_with_no_model_call_and_fails_with_one():
     assert called["comment"] == "a rule answers this, and the model called read_feature"
 
 
-def test_a_required_tool_only_code_read_fails_model_tools_and_passes_tools_ok():
+def test_a_required_tool_only_code_read_fails_model_tools_and_tools_ok():
     case = expecting("store", must={"tools": ["read_feature"]})
     outputs = ran(answer=faithful(WORLD, "s02", GOOD["s02"]), tools=["read_feature"])
-    assert check(case, WORLD, outputs)["tools_ok"]["score"]
+    assert not check(case, WORLD, outputs)["tools_ok"]["score"]
     assert model_tools(case, outputs)["comment"] == "the model never called read_feature"
     assert model_tools(case, {**outputs, "model_tools": ["read_feature"]})["score"]
 

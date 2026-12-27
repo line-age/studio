@@ -8,9 +8,13 @@ from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from src.agent.flags import flag
 from src.agent.generate.check import Checked
 from src.agent.generate.drawn import (
+    asks_whole,
     fact_histories,
+    listed_in,
+    not_drawn_already,
     section_cards,
     titled,
+    whole_set,
     widget_of_the_set,
     widgets_named,
 )
@@ -27,6 +31,7 @@ from src.clients.store_client import object_in, objects_in
 from src.flows import next_steps, view_flow
 from src.json_types import Json
 from src.middleware.limits import also_asked
+from src.tools.show import table_of
 
 CHANGES = ("set_style", "set_table", "move_map", "set_filters")
 NOT_ALL_MADE = Statement(kind="refusal", text=FIXED_LINES["not_all_made"])
@@ -131,10 +136,21 @@ def build_reply(turn: Turn, checked: Checked) -> Json:
     # What can be done next, as buttons; nothing spends until one is pressed.
     rendered, ways = next_steps.add_ways(rendered, read)
     unclear = add_lines(rendered, read)
-    drawn = titled(widgets_named(checked.draft, artifacts), artifacts, read)
-    cards, card_ways = section_cards(checked.draft, question.network, turn.artifacts)
-    ways = {**ways, **card_ways}
     histories = fact_histories(question.words, question.network, turn.artifacts)
+    drawn = not_drawn_already(
+        titled(widgets_named(checked.draft, artifacts), artifacts, read), histories
+    )
+    whole = whole_set(turn.artifacts) if asks_whole(checked.draft) and not drawn else None
+    table = table_of(turn.context, *whole) if whole else None
+    cards, card_ways = section_cards(
+        checked.draft,
+        question.network,
+        turn.artifacts,
+        turn.attached,
+        table,
+        frozenset(listed_in(drawn)),
+    )
+    ways = {**ways, **card_ways}
     rendered.statements += cards + histories + drawn
     # A widget with its own Select takes the set: no second button for it.
     selects = any(w.widget and w.widget.sets for w in drawn)

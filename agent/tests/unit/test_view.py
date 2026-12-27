@@ -208,9 +208,9 @@ def test_nothing_found_by_two_rules_gives_each_rule_alone(world):
 
 
 def test_a_question_keeps_its_answer_and_gains_the_set_as_a_button(world):
-    model = scripted([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
+    model = scripted([("find_sections", {"state": "Oklahoma", "count_only": True})], WORKED_OUT)
 
-    answer, _, _ = ask(world, model, "Which sections are in Oklahoma?")
+    answer, _, _ = ask(world, model, "How many sections are in Oklahoma?")
 
     assert [s.kind for s in answer.statements] == ["worked_out", "view_change"]
     assert answer.statements[0].text.startswith("Sections in Oklahoma: 6 of the 20")
@@ -1232,13 +1232,13 @@ def test_a_greeting_and_the_place_on_the_screen_do_not_stop_a_filter(world):
     assert len(model.sent) == 1
 
 
-def test_no_then_is_a_question_its_answer_stands_and_the_set_is_a_button(world):
+def test_no_then_is_a_question_its_answer_stands_and_the_set_is_a_table(world):
     model = recording([("find_sections", {"state": "Oklahoma"})], WORKED_OUT)
 
     answer, _, _ = ask(world, model, "can you show only the ones in Oklahoma")
 
-    assert [s.kind for s in answer.statements] == ["worked_out", "view_change"]
-    assert answer.statements[1].view.told is False
+    assert [s.kind for s in answer.statements] == ["worked_out", "widget"]
+    assert answer.statements[1].widget.sets["select"] == in_oklahoma(world)
     assert len(model.sent) == 2
 
 

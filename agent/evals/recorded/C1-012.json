@@ -1,0 +1,12 @@
+{
+ "key": "29a39d1a99260a1a",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Invented Natural Gas Corp. is recorded as the owner, for 1938. The source is Example Gazette, vol. 38 no. 11, p. 130.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 17857,
+   "tokens_out": 82,
+   "tokens_cached": 16223
+  }
+ ]
+}

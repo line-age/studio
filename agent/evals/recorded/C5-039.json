@@ -1,0 +1,22 @@
+{
+ "key": "ef6caaee6145480c",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "move_map",
+     "args": {
+      "action": "zoom",
+      "to": "place",
+      "place": "Colorado"
+     },
+     "id": "toolu_01BVSrNSMfrqHbJktMd6TDx4"
+    }
+   ],
+   "tokens_in": 16454,
+   "tokens_out": 94,
+   "tokens_cached": 16223
+  }
+ ]
+}

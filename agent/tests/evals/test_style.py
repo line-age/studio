@@ -45,6 +45,18 @@ def test_beside_a_drawing_one_or_two_sentences_and_no_list():
     assert _found("One. Two. Three.", "widget") and _found("Known:\n- Owner: Example", "widget")
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Example Pipe Line Co. owns it, as of 1932. No operator is known.",
+        "It rests on Example Gazette, vol. 32 no. 3, p. 41, which is accepted.",
+        'The source says: "It is built. It is long. It runs." That is all.',
+    ],
+)
+def test_a_company_a_page_and_a_quotation_do_not_end_a_sentence(text):
+    assert _found(text, "widget") == []
+
+
 def test_only_the_models_own_words_are_read():
     assert style.problems({"statements": [{"kind": "failure", "text": "Sure, let me know"}]}) == []
 

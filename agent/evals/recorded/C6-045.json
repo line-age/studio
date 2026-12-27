@@ -1,0 +1,19 @@
+{
+ "key": "eec1ade73f8eea59",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns it, as of March 1932, according to Example Gazette, vol. 32 no. 3, p. 41.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 18064,
+   "tokens_out": 80,
+   "tokens_cached": 18060
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Its diameter is 20 in, as of March 1932, according to Example Gazette, vol. 32 no. 3, p. 41: \\\"The line is of 20-in. pipe throughout.\\\"\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 18305,
+   "tokens_out": 96,
+   "tokens_cached": 16223
+  }
+ ]
+}

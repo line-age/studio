@@ -42,6 +42,7 @@ def of(
         "call_seconds": outputs.get("call_seconds"),
         "metrics": found,
         "model_tools": outputs.get("model_tools", []),
+        "model_calls": outputs.get("model_calls", 0),
         "cite_pressed": outputs.get("cite_pressed", 0),
         "cite_unasked": outputs.get("cite_unasked", 0),
     }
