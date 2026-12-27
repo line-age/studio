@@ -791,6 +791,47 @@ describe("a section's links to other sections", () => {
     ]
     expect(linksOf(ID_A, links)).toEqual([])
   })
+
+  it("reads a confirmed link to a line traced as gone, with the year of the map that leaves it out", () => {
+    const gone = storeRemovals()[0]
+    const feature = {
+      ...storeFeatures().find((f) => f.id === ID_A)!,
+      links: [link("l8", gone.id, ID_A, "same_as")],
+      inherited_claims: gone.claims.map((c) => ({
+        ...c,
+        inherited_from: gone.id,
+      })),
+    }
+    const year = Number(gone.dates?.time_end?.slice(0, 4))
+    expect(
+      toDetail(
+        feature,
+        { proposedEnds: [] },
+        { isSection: (x) => sections.has(x) }
+      ).links
+    ).toEqual([
+      {
+        id: "l8",
+        relation: "same_as",
+        otherSectionId: gone.id,
+        status: "confirmed",
+        gone: true,
+        goneYear: year,
+      },
+    ])
+  })
+
+  it("reads one whose map is not known without a year", () => {
+    expect(linksOf(ID_A, [link("l9", ID_X, ID_A, "overlaps")])).toEqual([
+      {
+        id: "l9",
+        relation: "overlaps",
+        otherSectionId: ID_X,
+        status: "confirmed",
+        gone: true,
+      },
+    ])
+  })
 })
 
 describe("a quantity's number", () => {

@@ -7,6 +7,8 @@ import {
   findEmbeddedDate,
   formatAsOf,
   formatValid,
+  goneWords,
+  goneYear,
   proposedEndsFor,
   roleWords,
   shortDay,
@@ -177,5 +179,28 @@ describe("citedCount", () => {
     expect(
       citedCount([{ source: "Studio edit" }, { source: "A" }, { source: "B" }])
     ).toBe(2)
+  })
+})
+
+describe("a line traced as gone", () => {
+  it("takes its year from the earliest map that leaves it out", () => {
+    expect(
+      goneYear([
+        { role: "map_shows", asOf: "1931" },
+        { role: "map_omits", asOf: "1955-06-30" },
+        { role: "map_omits", asOf: "1937" },
+      ])
+    ).toBe(1937)
+  })
+
+  it("has no year when no map leaves it out, or the map has no date", () => {
+    expect(goneYear([{ role: "map_shows", asOf: "1931" }])).toBeNull()
+    expect(goneYear([{ role: "map_omits" }])).toBeNull()
+  })
+
+  it("is called by that year, or plainly without one", () => {
+    expect(goneWords(1955)).toBe("Line gone by 1955")
+    expect(goneWords(null)).toBe("Line traced as gone")
+    expect(goneWords(undefined)).toBe("Line traced as gone")
   })
 })

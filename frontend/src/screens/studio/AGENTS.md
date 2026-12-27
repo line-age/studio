@@ -90,7 +90,7 @@ same pull request; do not add a second line that overrules it.
   (the owner, 2026-12-26; `384:3378`; `details/reading-head.tsx`). A pipeline's count and
   length head its sections' group ("All 7 sections", "199 mi").
 - Details is ruled groups that fold (the owner, 2026-12-26; `371:3310`): Attributes,
-  then Worked out for a section, Style and All n sections for a pipeline; a folded one
+  then Links and Worked out for a section, Style and All n sections for a pipeline; a folded one
   can say a figure. Rows are 24 high, 28 apart (`429:5176`); the left list's rows are 28 high.
 - A section's or a pipeline's value is a box. A darker one edits in its row on a press,
   with Save and Cancel under it, and its source word opens the claims. A lighter one is
@@ -119,8 +119,15 @@ same pull request; do not add a second line that overrules it.
   `429:5360`). In a selection a fact that edits keeps its box, and "3 values" at its end
   lists them. First seen of a set is its range of years. How many they are and how long
   stand in the heading. There is no "Unknown" group and no "Mixed".
-- Which pipeline a section is in is changed in Details' Pipeline row, and several sections
-  in Details' set view.
+- A section's Links group (the owner, 2026-12-27; board H, `513:6581`;
+  `details/section-links.tsx`) says what it is tied to, one row each: Part of, the
+  pipeline it is in, changed there (several sections in Details' set view, whose row
+  keeps the network's word); then a link to another section, which goes to it; then a
+  line traced as gone, called by the map that first leaves it out ("Line gone by 1955").
+  Each says "confirmed" or "proposed". A proposed end opens to its two maps, who
+  proposed it and its score, with Confirm and Reject (`details/end-decide.tsx`,
+  `decide-end`); confirmed, it stays as a row and has no way back. A proposed cut opens
+  with its reason and no buttons: store cannot cut where the proposal says.
 - Style holds a pipeline's colour (seven offered, `PALETTE`, or any other from the +,
   which warns when it is close to a colour that means something,
   `map/reserved-colours.ts`), Show line and Show name. None of the seven is a state

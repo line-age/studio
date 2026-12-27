@@ -991,9 +991,18 @@ const SECTION_RELATIONS: Record<
   split_into: { from: "cut_into", to: "cut_from" },
 }
 
+function goneYearOf(feature: StoreFeature, goneId: string): number | null {
+  const years = feature.inherited_claims
+    .filter((c) => c.inherited_from === goneId)
+    .flatMap((c) => c.citations.filter((x) => x.role === "map_omits"))
+    .flatMap((x) => sheetYear(x) ?? [])
+  return years.length > 0 ? Math.min(...years) : null
+}
+
 /**
- * A section's links to other sections, confirmed or proposed, read only.
- * A link to a line traced as gone is not here: it is a proposed end or cut.
+ * A section's links to other sections, confirmed or proposed, read only,
+ * and the lines traced as gone a person confirmed end it. A proposed link
+ * to a line traced as gone is not here: it is a proposed end or cut.
  */
 function sectionLinksOf(
   feature: StoreFeature,
@@ -1005,13 +1014,21 @@ function sectionLinksOf(
     if (!words || (status !== "confirmed" && status !== "proposed")) return []
     const from = link.from_feature_id === feature.id
     const other = from ? link.to_feature_id : link.from_feature_id
-    if (other === feature.id || !isSection(other)) return []
+    if (other === feature.id) return []
+    const relation = from ? words.from : words.to
+    if (isSection(other))
+      return [{ id: link.id, relation, otherSectionId: other, status }]
+    if (status !== "confirmed" || END_RELATIONS[link.relation] === undefined)
+      return []
+    const goneYear = goneYearOf(feature, other)
     return [
       {
         id: link.id,
-        relation: from ? words.from : words.to,
+        relation,
         otherSectionId: other,
         status,
+        gone: true,
+        ...(goneYear === null ? {} : { goneYear }),
       },
     ]
   })

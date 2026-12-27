@@ -1,0 +1,118 @@
+import { useState, type ReactNode } from "react"
+
+import { AttributeRow } from "@/components/attribute-row"
+import { Unfold } from "@/components/unfold"
+import { sectionLabel } from "@/data/derive"
+import { goneWords, goneYear } from "@/data/evidence"
+import { factLabel } from "@/data/fact-catalogue"
+import type { ProposedEnd, Section, SectionDetail } from "@/data/schema"
+
+import { useRevealSection, useStudioData } from "../studio-data"
+import { useStudio } from "../studio-store"
+import { EndDecide } from "./end-decide"
+import { GroupHead } from "./group-head"
+import { ProposedEndCard } from "./proposed-end-card"
+
+const END_RELATION = { end: "same_as", cut: "overlaps" } as const
+const SAYS = {
+  end: "Ends this section",
+  cut: "Covers part of this section",
+} as const
+
+function noteOf(end: ProposedEnd, year: number | null): string {
+  if (end.kind === "cut")
+    return "Confirming would cut this section in two. It cannot be decided here yet: the cut cannot be made at the proposed place."
+  const at = year === null ? "" : ` at the ${year} map`
+  return `Confirming ends this section${at} and keeps both lines' sources. Rejecting leaves it with no end.`
+}
+
+/**
+ * A section's links in Details (Figma board H, `513:6581`): the line it is
+ * part of, which `partOf` draws, then one row per link to another section
+ * or to a line traced as gone, each with the other's name and whether a
+ * person confirmed it. A proposed link to a line traced as gone opens in
+ * place; one that would end the section is decided there.
+ */
+export function SectionLinks({
+  section,
+  detail,
+  partOf,
+}: {
+  section: Section
+  /** The section's detail: its links, and its proposed ends with their maps. */
+  detail: SectionDetail | null | undefined
+  /** The row that says which line the section is part of. */
+  partOf: ReactNode
+}) {
+  const { network } = useStudioData()
+  const selectSection = useStudio((s) => s.selectSection)
+  const reveal = useRevealSection()
+  const [open, setOpen] = useState<string | null>(null)
+  const name = sectionLabel(section)
+  const ends = detail?.proposedEnds ?? section.proposedEnds
+  const links = detail?.links ?? section.links ?? []
+  return (
+    <GroupHead title="Links">
+      {partOf}
+      {ends.map((end) => {
+        const label = factLabel(END_RELATION[end.kind])
+        const year = goneYear(end.citations)
+        const gone = goneWords(year)
+        const shown = open === end.id
+        return (
+          <div key={end.id}>
+            <AttributeRow
+              label={label}
+              value={gone}
+              meta={shown ? "Hide" : "proposed"}
+              tone={shown ? "action" : "proposed"}
+              open={shown}
+              onOpen={() => setOpen(shown ? null : end.id)}
+            />
+            <Unfold open={shown}>
+              <div className="pt-1">
+                <ProposedEndCard
+                  label={label}
+                  says={SAYS[end.kind]}
+                  score={end.score}
+                  citations={end.citations}
+                  proposer={end.proposer}
+                  note={noteOf(end, year)}
+                >
+                  {end.kind === "end" && (
+                    <EndDecide
+                      sectionId={section.id}
+                      endId={end.id}
+                      section={name}
+                      gone={gone}
+                    />
+                  )}
+                </ProposedEndCard>
+              </div>
+            </Unfold>
+          </div>
+        )
+      })}
+      {links.map((link) => {
+        const other = network.sections.find((s) => s.id === link.otherSectionId)
+        return (
+          <AttributeRow
+            key={link.id}
+            label={factLabel(link.relation)}
+            value={other ? sectionLabel(other) : goneWords(link.goneYear)}
+            meta={link.status}
+            tone={link.status === "proposed" ? "proposed" : "muted"}
+            onLink={
+              other
+                ? () => {
+                    reveal(other.id)
+                    selectSection(other.id)
+                  }
+                : undefined
+            }
+          />
+        )
+      })}
+    </GroupHead>
+  )
+}
