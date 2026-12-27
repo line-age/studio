@@ -63,8 +63,8 @@ function stateOf(entry: ClaimEntry): "cited" | "proposed" | "by hand" {
  * as cards with their own words: nothing more to press. Two sources show,
  * then "Show n more sources". A lone claim whose value the row already says
  * does not repeat it. A proposed claim says who found it and when, then
- * what `decide` gives it (Accept and Reject). `children` close the block:
- * why the fact does not edit here.
+ * what `decide` gives it (Accept and Reject). `children` close the
+ * block: Try again, or a link to where the fact is set.
  */
 export function ClaimsBlock({
   label,

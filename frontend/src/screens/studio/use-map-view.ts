@@ -53,7 +53,7 @@ export function useNameMapView() {
           named.set(key, place)
           useMapViewPlace.setState({ place })
         })
-        // Not named (offline, refused): the chip says "This part of the map".
+        // Not named (offline, refused): the pill says "This part of the map".
         .catch(() => undefined)
     }, 400)
     return () => {
@@ -68,7 +68,7 @@ const carriesNothing = (
 ) => s.agentAttachments.length === 0 && s.agentRefs.length === 0
 
 /**
- * The map view's chip words, or none while it is off, no map is drawn, or
+ * The map view's pill words, or none while it is off, no map is drawn, or
  * something is attached: "here" is then where that is, not the screen.
  */
 export function useMapViewChip(): { value: string; note: string } | null {

@@ -47,14 +47,14 @@ export function OnTheMap({
       : null
   return (
     <GroupHead title="Style">
-      <div className="flex min-h-control-sm items-center gap-1.5">
+      <div className="flex min-h-control-xs items-center gap-1.5">
         <span
           id={`${id}-colour`}
           className="w-18 shrink-0 type-label text-foreground"
         >
           Colour
         </span>
-        <div className="-mx-0.75 flex flex-1 items-center justify-between">
+        <div className="-mx-1 flex flex-1 items-center justify-between">
           <div
             role="radiogroup"
             aria-labelledby={`${id}-colour`}
@@ -84,8 +84,8 @@ export function OnTheMap({
               {own ? (
                 <Dot color={own} checked />
               ) : (
-                <span className="flex size-4.5 items-center justify-center rounded-full border border-muted-foreground text-foreground">
-                  <Icon name="plus" className="size-3" />
+                <span className="flex size-4 items-center justify-center rounded-full border border-muted-foreground text-foreground">
+                  <Icon name="plus" className="size-2.5" />
                 </span>
               )}
             </PopoverTrigger>
@@ -103,13 +103,13 @@ export function OnTheMap({
           </Popover>
         </div>
       </div>
-      <label className="flex min-h-control-sm items-center gap-2 type-label text-foreground">
+      <label className="flex min-h-control-xs items-center gap-2 type-label text-foreground">
         <span className="min-w-0 flex-1">Show line</span>
-        <Switch checked={shown} onCheckedChange={onShownChange} />
+        <Switch size="sm" checked={shown} onCheckedChange={onShownChange} />
       </label>
-      <label className="flex min-h-control-sm items-center gap-2 type-label text-foreground">
+      <label className="flex min-h-control-xs items-center gap-2 type-label text-foreground">
         <span className="min-w-0 flex-1">Show name</span>
-        <Switch checked={label} onCheckedChange={onLabelChange} />
+        <Switch size="sm" checked={label} onCheckedChange={onLabelChange} />
       </label>
     </GroupHead>
   )
@@ -120,14 +120,14 @@ function Dot({ color, checked }: { color?: string; checked: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        "flex size-4.5 items-center justify-center rounded-full text-background",
+        "flex size-4 items-center justify-center rounded-full text-background",
         !color && "bg-foreground",
         checked &&
           "ring-[1.5px] ring-strong-foreground ring-offset-[1.5px] ring-offset-background"
       )}
       style={color ? { backgroundColor: color } : undefined}
     >
-      {checked && <Icon name="check" className="size-3" />}
+      {checked && <Icon name="check" className="size-2.5" />}
     </span>
   )
 }

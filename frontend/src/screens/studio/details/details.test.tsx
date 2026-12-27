@@ -37,6 +37,14 @@ const details = () => screen.getByRole("tabpanel", { name: "Details" })
 const list = () => within(screen.getByRole("navigation", { name: "Network" }))
 const heading = () => within(details()).getByRole("heading", { level: 2 })
 
+const DIFFERING = ["s-0140", "s-0145", "s-0146"]
+
+/** Selects sections whose diameters differ. */
+async function selectDiffering() {
+  await screen.findByRole("navigation", { name: "Network" })
+  act(() => useStudio.getState().select(DIFFERING))
+}
+
 beforeEach(() => {
   localStorage.clear()
   window.history.replaceState(null, "", "/")
@@ -86,14 +94,16 @@ describe("what Details reads", () => {
     await renderScreen()
     await user.click(list().getByRole("button", { name: /All sections/ }))
     expect(heading()).toHaveTextContent("All sections")
-    expect(within(details()).getByText("Set · 38 sections")).toBeVisible()
+    expect(
+      within(details()).getByText(
+        /^38 sections · 7 pipelines · [\d.,]+ (mi|km)$/
+      )
+    ).toBeVisible()
     const summary = (label: string) =>
-      within(within(details()).getByRole("region", { name: "Summary" }))
+      within(within(details()).getByRole("region", { name: "Attributes" }))
         .getByText(label)
         .closest("div")
-    expect(summary("Diameter")).toHaveTextContent(
-      /\d+ in, .* and \d more \d+ of 38 Unknown$/
-    )
+    expect(summary("Diameter")).toHaveTextContent(/\d+ in \+\d \d+ Unknown/)
     expect(summary("First seen")).toHaveTextContent("1931 to 1937")
     await user.click(list().getByRole("button", { name: /Unplaced/ }))
     expect(heading()).toHaveTextContent("Unplaced")
@@ -108,9 +118,44 @@ describe("what Details reads", () => {
     await user.click(screen.getByRole("button", { name: "Details" }))
     expect(heading()).toHaveTextContent("3 sections")
     expect(
-      within(details()).getAllByText(/Calder Valley, 2 sections in none$/)
-    ).toHaveLength(2)
-    expect(within(details()).getByText(/^Selection · In /)).toBeVisible()
+      within(details()).getByText(
+        /^Selection · In Calder Valley, 2 sections in none · [\d.,]+ (mi|km)$/
+      )
+    ).toBeVisible()
+  })
+
+  it("lists every value a selection has, on a fact that edits and one that does not", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    await selectDiffering()
+    await user.click(screen.getByRole("button", { name: "Details" }))
+    const panel = within(details())
+    await user.click(
+      panel.getByRole("button", { name: /^Diameter, \d values$/ })
+    )
+    const values = within(
+      panel.getByRole("list", { name: "Values of Diameter" })
+    )
+    expect(values.getAllByRole("listitem").length).toBeGreaterThan(1)
+    expect(panel.queryByRole("spinbutton")).toBeNull()
+    await user.click(panel.getByRole("button", { name: /^First seen/ }))
+    expect(
+      panel.getByRole("list", { name: "Values of First seen" })
+    ).toBeVisible()
+  })
+
+  it("drops an edit when the selection changes, so it never saves on more", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    await selectDiffering()
+    await user.click(screen.getByRole("button", { name: "Details" }))
+    const panel = within(details())
+    await user.click(panel.getByRole("button", { name: /^Diameter:/ }))
+    expect(panel.getByRole("spinbutton")).toBeVisible()
+    act(() =>
+      useStudio.getState().select([...useStudio.getState().selection, "s-0900"])
+    )
+    expect(panel.queryByRole("spinbutton")).toBeNull()
   })
 
   it("says in History too what kind of thing it is about", async () => {
