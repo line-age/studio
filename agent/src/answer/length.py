@@ -28,5 +28,7 @@ def long_lines(text: str) -> list[int]:
     return [n for line in listed if (n := len(line.split())) > LINE_WORDS]
 
 
-def too_long(text: str) -> bool:
-    return len(text.split()) > WORDS or bool(long_lines(text))
+def too_long(text: str) -> list[str]:
+    """How a text is over its length, in words for the one who wrote it."""
+    found = [f"{n} words, over {WORDS}"] if (n := len(text.split())) > WORDS else []
+    return found + [f"a line of {n} words, over {LINE_WORDS}" for n in long_lines(text)]

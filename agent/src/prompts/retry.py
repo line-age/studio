@@ -17,7 +17,8 @@ Leave out what the drawing shows.\
 """
 
 SHORTER = """\
-Your answer is right, and it is too long. Write it again, with no call: under sixty words. In \
-a list keep the two or three lines that matter most, each under fifteen words; a source by \
-its name, never its quotation. Keep that sources disagree or that a value is only proposed.\
+Your answer is right, and it is too long: {found}. Write it again, with no call: under sixty \
+words. In a list keep the two or three lines that matter most, each under fifteen words: cut \
+a line to what it says and where, and drop the rest; a source by its name and page, never \
+its quotation. Keep that sources disagree or that a value is only proposed.\
 """

@@ -35,7 +35,7 @@ After = Annotated[
         description="What follows this call. answer: you write the answer next, and no call "
         "can follow. draw: the person's own words ask for a chart or a table of this result "
         '("chart", "as a table", "list them with"). read: the person asks about one thing '
-        'this result names ("tell me about the nearest"), and you read it next.'
+        'this result names ("tell me about the nearest"): you read it next, and then answer.'
     ),
 ]
 
@@ -104,6 +104,8 @@ class QuestionContext:
     drawn: dict[str, tuple[str, str]] = field(default_factory=dict)
     # The attached things are read: a read from here on is the model's own.
     by_model: bool = False
+    # A lookup said the model reads one thing it names next (`after` read).
+    reads_next: bool = False
 
     def keep(self, data: DataSet) -> str:
         """Keep a set for `show` and give it its handle; the tool call running now

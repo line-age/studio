@@ -208,6 +208,7 @@ def find_sections(
         "worked_out": [{"handle": fact.handle, "text": fact.text}],
     }
     stops = count_only and after == "answer"
+    runtime.context.reads_next = runtime.context.reads_next or after == "read"
     if not stops:
         # What `show` draws this set by; a number asked for alone is not drawn.
         view["data"] = runtime.context.keep(kept)
@@ -320,6 +321,7 @@ def find_lines(
         "worked_out": [{"handle": fact.handle, "text": fact.text}],
         "data": runtime.context.keep(kept),
     }
+    runtime.context.reads_next = runtime.context.reads_next or after == "read"
     likely = [
         network.pipelines_fact(pipelines, lacking, proposed_only, cut, handles.worked, name)
         for name in like_it[:LIKE_IT]

@@ -74,7 +74,7 @@ def read_context(
     view = {**json.loads(content), "data": question.keep(kept)}
     if question.by_model:
         view["next"] = WHOLE
-    return json.dumps(view, ensure_ascii=False), artifact
+    return json.dumps(view, ensure_ascii=False), {**artifact, ANSWER_NEXT: question.reads_next}
 
 
 def _context_of(store: StoreReads, handles: Handles, section_id: str) -> tuple[str, Json]:
@@ -254,6 +254,7 @@ def find_nearby(
     if feature.get("kind") != "section":
         return "Nearby sections are found for a section only.", {}
     question.nearby_read.add(section_id)
+    question.reads_next = question.reads_next or after == "read"
     near = context.find_nearby(store, feature)
     read = context.read_many(store, [sid for sid, _ in near.found])
     found = [

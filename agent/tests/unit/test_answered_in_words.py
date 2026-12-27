@@ -143,6 +143,32 @@ def test_a_section_the_model_reads_is_told_of_its_card_and_an_attached_one_is_no
     assert "next" not in json.loads(first) and json.loads(second)["next"] == WHOLE
 
 
+def test_the_section_a_lookup_said_it_reads_next_is_followed_by_the_answer():
+    made = tools()
+    made["read_context"].context.by_model = True
+    _, before = made["read_context"].func(section_id=CODES["s02"])
+    made["find_nearby"].func(section_id=CODES["s14"], after="read")
+    _, after = made["read_context"].func(section_id=CODES["s15"])
+    assert not before[ANSWER_NEXT] and after[ANSWER_NEXT]
+
+
+def test_a_long_answer_is_told_how_it_is_long():
+    seen: list = []
+    model = scripted(say(WORDY), say(SHORT))
+    made = type(model)._generate
+
+    def generate(self, messages, *args, **kwargs):
+        seen.append(messages)
+        return made(self, messages, *args, **kwargs)
+
+    type(model)._generate = generate
+    try:
+        run_case(CASES["C2-014"], model=model)
+    finally:
+        type(model)._generate = made
+    assert "a line of 20 words, over 18" in seen[1][-1].content
+
+
 def test_a_lead_says_the_fact_it_is_about():
     said, _ = tools()["read_context"].func(section_id=CODES["s14"])
     about = [lead.get("about") for lead in json.loads(said)["leads"]]
@@ -160,7 +186,7 @@ def test_a_lead_says_the_fact_it_is_about():
     ],
 )
 def test_an_answer_is_too_long_past_eighty_words_or_eighteen_in_a_line(text, long):
-    assert too_long(text.strip()) is long
+    assert bool(too_long(text.strip())) is long
 
 
 def answered(case_id: str, *steps):

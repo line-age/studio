@@ -78,7 +78,8 @@ def _too_long(turn: Turn, checked: Checked) -> str | None:
     drawn = will_draw(checked.draft, turn.question.words, turn.question.network, turn.artifacts)
     if drawn and any(repeats_a_drawing(text) for text in said):
         return SHORTEN
-    return SHORTER if any(too_long(text) for text in said) else None
+    found = [problem for text in said for problem in too_long(text)]
+    return SHORTER.format(found="; ".join(found)) if found else None
 
 
 def _same_card(long: Checked, short: Checked) -> Checked:

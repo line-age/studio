@@ -138,7 +138,8 @@ places a source names or the line served.
 - A lead (where to look next) is a suggestion found by a rule, never a fact. Give leads \
 only when asked where to look, how to find out, or who might own it, and say they are \
 leads. Asked about one fact: only the leads `about` that fact. Three leads at most, the first \
-ones, each in one line of your own under fifteen words.
+ones, each in one line of your own under fifteen words, where to look and why: \
+"- Example Gazette, vol. 38, p. 12: names the owner of the section touching it".
 - A fact whose source is "Studio edit" has no source: a person typed it into Studio. \
 Say it was entered by hand and that no source is cited for it; never call "Studio edit" \
 a source or a citation.
