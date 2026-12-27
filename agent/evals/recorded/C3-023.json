@@ -1,5 +1,5 @@
 {
- "key": "26944c5dbe0d5296",
+ "key": "d7aca6d6e88d91b1",
  "calls": [
   {
    "content": "",
@@ -7,14 +7,15 @@
     {
      "name": "find_sections",
      "args": {
-      "state": "Colorado"
+      "state": "Colorado",
+      "count_only": true
      },
-     "id": "toolu_01Ur29Xnt8bRj9FaTKCofsQJ"
+     "id": "toolu_01B247NKkPHthWJpTwxhJW22"
     }
    ],
-   "tokens_in": 15792,
-   "tokens_out": 51,
-   "tokens_cached": 15558
+   "tokens_in": 16457,
+   "tokens_out": 74,
+   "tokens_cached": 0
   },
   {
    "content": "",
@@ -22,42 +23,24 @@
     {
      "name": "show",
      "args": {
-      "set_handle": "D1",
+      "set_handle": "network",
       "show_as": [
        "table"
       ]
      },
-     "id": "toolu_01Pqks1UzsUZVU1boEXZp5Ha"
+     "id": "toolu_01BC1CwZvnb7qY5VQKV31sxk"
     }
    ],
-   "tokens_in": 15959,
-   "tokens_out": 75,
-   "tokens_cached": 15788
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "table"
-      ]
-     },
-     "id": "toolu_01BgujLKG1RD9Wtgg3Jzrmqi"
-    }
-   ],
-   "tokens_in": 16101,
-   "tokens_out": 75,
-   "tokens_cached": 15957
+   "tokens_in": 16640,
+   "tokens_out": 74,
+   "tokens_cached": 16453
   },
   {
    "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"You would see 7 of the 20 sections in the network: section 1754eb75, section 1f0c3ef9, section 66522f8a, section 698a2811, section 7707ea05, section a7302236 and section fcf4207a.\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 16201,
-   "tokens_out": 103,
-   "tokens_cached": 16099
+   "tokens_in": 16784,
+   "tokens_out": 119,
+   "tokens_cached": 16638
   }
  ]
 }

@@ -1,5 +1,5 @@
 {
- "key": "b52b6aeb73bba0d7",
+ "key": "44acf07d5a5b8fd2",
  "calls": [
   {
    "content": "",
@@ -7,57 +7,22 @@
     {
      "name": "find_sections",
      "args": {
-      "state": "Oklahoma"
+      "state": "Oklahoma",
+      "count_only": true
      },
-     "id": "toolu_01PVXFaYwX1HCjtgpDSZdzBC"
+     "id": "toolu_01M5REyucfJ1LrWqwcXgx13b"
     }
    ],
-   "tokens_in": 15790,
-   "tokens_out": 53,
-   "tokens_cached": 15558
+   "tokens_in": 16455,
+   "tokens_out": 76,
+   "tokens_cached": 16223
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "table"
-      ]
-     },
-     "id": "toolu_01HF49KgP96f1ScdcCdSpUj7"
-    }
-   ],
-   "tokens_in": 15953,
-   "tokens_out": 75,
-   "tokens_cached": 15786
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "table"
-      ]
-     },
-     "id": "toolu_01L5yXmqxH5UESbZcTurqsZn"
-    }
-   ],
-   "tokens_in": 16097,
-   "tokens_out": 75,
-   "tokens_cached": 15951
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"6 of the 20 sections in the network are in Oklahoma.\",\"refs\":[{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"There are 6 sections in Oklahoma, out of 20 in the network.\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 16197,
-   "tokens_out": 73,
-   "tokens_cached": 16095
+   "tokens_in": 16634,
+   "tokens_out": 53,
+   "tokens_cached": 16451
   },
   {
    "content": "",
@@ -65,57 +30,22 @@
     {
      "name": "find_sections",
      "args": {
-      "state": "Colorado"
+      "state": "Colorado",
+      "count_only": true
      },
-     "id": "toolu_01GvKL39RHwbo18eUCkgR9hf"
+     "id": "toolu_01DBKeYwnHdG29TpdS5sCZox"
     }
    ],
-   "tokens_in": 15944,
-   "tokens_out": 51,
-   "tokens_cached": 15558
+   "tokens_in": 16621,
+   "tokens_out": 74,
+   "tokens_cached": 16223
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "table"
-      ]
-     },
-     "id": "toolu_018bgwCg3ULbxQJ9wki9VNKp"
-    }
-   ],
-   "tokens_in": 16111,
-   "tokens_out": 75,
-   "tokens_cached": 15940
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "table"
-      ]
-     },
-     "id": "toolu_015dK3a97UofCujfTzp42zxN"
-    }
-   ],
-   "tokens_in": 16253,
-   "tokens_out": 75,
-   "tokens_cached": 16109
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"7 of the 20 sections in the network are in Colorado.\",\"refs\":[]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"There are 7 sections in Colorado, out of 20 in the network.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 16353,
-   "tokens_out": 48,
-   "tokens_cached": 16251
+   "tokens_in": 16804,
+   "tokens_out": 55,
+   "tokens_cached": 16617
   }
  ]
 }

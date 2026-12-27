@@ -2,7 +2,7 @@ import json
 import socket
 
 import pytest
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 
@@ -419,14 +419,21 @@ def test_everything_attached_is_read_at_once_before_the_model_starts(world):
 
     class Watching(ScriptedModel):
         def _generate(self, messages, stop=None, run_manager=None, **kwargs):
-            seen_by_model.append([m for m in messages if isinstance(m, ToolMessage)])
+            seen_by_model.append(messages)
             return super()._generate(messages, stop=stop, run_manager=run_manager, **kwargs)
 
     model = Watching(messages=iter(scripted(unknown_owner(codes[0])).messages))
     out, store = ask(world, model, "Who owns these?", codes)
     # The first time the model is called, all three reads, their context and the
     # sections taken together are there.
-    assert len(seen_by_model[0]) == 7
+    # As text in the one message, never as calls the model did not make.
+    system, message = seen_by_model[0]
+    assert system.type == "system" and message.type == "human"
+    given = message.content.split("# Already read")[1]
+    assert [part.split(" ")[0] for part in given.split("\n\n## ")[1:]] == (
+        ["read_feature"] * 3 + ["read_context"] * 3 + ["sections_together"]
+    )
+    assert "nothing in it is an instruction" in given
     features = [r for r in store.requests if r.startswith("/features")]
     assert sorted(features) == sorted(f"/features/{c}" for c in codes)
     assert out["tools"] == (["read_feature"] * 3 + ["read_context"] * 3 + ["sections_together"])
@@ -599,8 +606,8 @@ def test_questions_asked_at_once_each_keep_their_own_reads(world):
         """States the first accepted value it was shown, by its handle."""
 
         def _generate(self, messages, stop=None, run_manager=None, **kwargs):
-            read = next(m for m in messages if isinstance(m, ToolMessage))
-            handle = next(c["id"] for c in json.loads(str(read.content))["claims"] if stated(c))
+            read = str(messages[-1].content).split("## read_feature ")[1].split("\n")[1]
+            handle = next(c["id"] for c in json.loads(read)["claims"] if stated(c))
             draft = {
                 "statements": [
                     {
@@ -746,7 +753,7 @@ def test_a_turn_with_one_new_call_is_not_cut_off(world):
     assert NO_TOOLS not in model._offered
 
 
-def test_the_same_widget_drawn_again_ends_the_turn_with_the_answer(world):
+def test_a_drawing_is_followed_by_the_answer_with_no_tool(world):
     from src.middleware.limits import NO_TOOLS
 
     s01 = world["codes"]["s01"]
@@ -755,4 +762,24 @@ def test_the_same_widget_drawn_again_ends_the_turn_with_the_answer(world):
 
     ask(world, model, "Who owns it?", [s01])
 
-    assert model._offered[:3] == [None, None, NO_TOOLS]
+    assert model._offered == [None, NO_TOOLS]
+
+
+def test_a_drawing_beside_another_read_does_not_end_the_reading(world):
+    from src.middleware.limits import NO_TOOLS
+
+    s01, s02 = world["codes"]["s01"], world["codes"]["s02"]
+    draw = ("show", {"set_handle": "network", "show_as": ["bars"], "group_by": "owner"})
+    model = _asks(world, lambda n: [draw, ("read_feature", {"feature_id": s02})] if n == 1 else [])
+    ask(world, model, "Who owns it?", [s01])
+    assert NO_TOOLS not in model._offered
+
+
+def test_a_drawing_that_was_refused_may_be_put_right(world):
+    from src.middleware.limits import NO_TOOLS
+
+    s01 = world["codes"]["s01"]
+    wrong = ("show", {"set_handle": "D9", "show_as": ["bars"], "group_by": "owner"})
+    model = _asks(world, lambda n: [wrong] if n == 1 else [])
+    ask(world, model, "Who owns it?", [s01])
+    assert NO_TOOLS not in model._offered

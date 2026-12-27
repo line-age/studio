@@ -1,48 +1,12 @@
 {
- "key": "d49b94d37730d6cb",
+ "key": "1d4616bcd9a06921",
  "calls": [
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "facts"
-      ]
-     },
-     "id": "toolu_01QbqGBniYBBQAHyaWxZZsfc"
-    }
-   ],
-   "tokens_in": 17096,
-   "tokens_out": 76,
-   "tokens_cached": 15558
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "facts"
-      ]
-     },
-     "id": "toolu_015rrAy3ZTHY6JgXWgfPGHaL"
-    }
-   ],
-   "tokens_in": 17293,
-   "tokens_out": 76,
-   "tokens_cached": 17094
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I can't guess. No source gives an owner for it, and I won't fill the gap from general knowledge.\",\"refs\":[],\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I can't guess. No source gives an owner for it, and I don't fill gaps from general knowledge. The data holds only that it is first shown on the 1932 map. A source search could look for an owner if you want one.\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 17394,
-   "tokens_out": 104,
-   "tokens_cached": 17291
+   "tokens_in": 17692,
+   "tokens_out": 94,
+   "tokens_cached": 16223
   }
  ]
 }

@@ -1,45 +1,33 @@
 {
- "key": "9c121a364ab450d0",
+ "key": "a41d1d4b59352cbc",
  "calls": [
   {
    "content": "",
    "tool_calls": [
     {
-     "name": "set_table",
+     "name": "show",
      "args": {
-      "list_rows": "line",
-      "line_name": "Example trunk line",
-      "group_by": "state"
+      "set_handle": "D2",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "state"
+      ]
      },
-     "id": "toolu_01AMVddngpb1WfVPcU4A8QTe"
+     "id": "toolu_015ogi6YZq7VngcUaNdPJENE"
     }
    ],
-   "tokens_in": 17510,
-   "tokens_out": 101,
-   "tokens_cached": 15558
+   "tokens_in": 18105,
+   "tokens_out": 100,
+   "tokens_cached": 16223
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "set_table",
-     "args": {
-      "list_rows": "line",
-      "line_name": "Example trunk line"
-     },
-     "id": "toolu_01EL6iPwqGgx1fTosisijgeg"
-    },
-    {
-     "name": "set_table",
-     "args": {
-      "group_by": "state"
-     },
-     "id": "toolu_0129E2KuzEyrT1vCvCHtw8Bn"
-    }
-   ],
-   "tokens_in": 17633,
-   "tokens_out": 124,
-   "tokens_cached": 17508
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example trunk line has 3 sections: 2 lie in Arkansas and 1 in Colorado.\",\"refs\":[{\"key\":\"w12\",\"type\":\"worked_out\",\"id\":\"W12\"}],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 18271,
+   "tokens_out": 90,
+   "tokens_cached": 18101
   }
  ]
 }

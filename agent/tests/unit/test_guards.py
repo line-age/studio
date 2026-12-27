@@ -168,6 +168,25 @@ def test_an_answer_cut_off_by_the_output_limit_is_said_and_not_tried_again(world
     assert model.calls == 1
 
 
+class EmptyThenAnswers(ScriptedModel):
+    calls: int = 0
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        self.calls += 1
+        if self.calls > 1:
+            return super()._generate(messages, stop=stop, run_manager=run_manager, **kwargs)
+        message = AIMessage(content="", response_metadata={"stop_reason": "max_tokens"})
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+
+def test_a_reply_that_used_its_whole_limit_and_said_nothing_is_tried_once_more(world):
+    s01 = world["codes"]["s01"]
+    model = EmptyThenAnswers(messages=iter(scripted(unknown_owner(s01)).messages))
+    out, _ = ask_about(world, model, [s01], words="Who owns this section?")
+    assert [s["kind"] for s in out["answer"]["statements"]] == ["unknown"]
+    assert model.calls == 2
+
+
 # A cap on what is read
 
 
@@ -234,9 +253,8 @@ def test_a_claim_shown_without_its_citations_is_still_stated_with_its_source(wor
         def _generate(self, messages, stop=None, run_manager=None, **kwargs):
             handle = next(
                 c["id"]
-                for m in messages
-                if m.type == "tool" and m.name == "read_feature"
-                for v in [json.loads(str(m.content))]
+                for part in str(messages[-1].content).split("## read_feature ")[1:]
+                for v in [json.loads(part.split("\n")[1])]
                 if v["id"] == fid
                 for c in v["claims"]
                 if c.get("value_text") == claim["value_text"]

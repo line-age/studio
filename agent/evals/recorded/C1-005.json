@@ -1,45 +1,12 @@
 {
- "key": "99d4a4fb30f7b1dd",
+ "key": "928ad360de186f38",
  "calls": [
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "facts"
-      ]
-     },
-     "id": "toolu_01Hc2tFBkePBQTLs6T3Rw67v"
-    }
-   ],
-   "tokens_in": 19089,
-   "tokens_out": 76,
-   "tokens_cached": 15558
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "read_feature",
-     "args": {
-      "feature_id": "2f6569d5-600a-5d47-8972-531f356f2520"
-     },
-     "id": "toolu_01M2LAqhg9TwFC2ZCJjhAQAH"
-    }
-   ],
-   "tokens_in": 19296,
-   "tokens_out": 73,
-   "tokens_cached": 19087
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives an owner for the section itself. The pipeline it belongs to, Example trunk line, has Example Pipe Line Co. as its owner for 1932 (Example Gazette, vol. 32 no. 3, p. 40). That is the pipeline's fact, and it is worth checking that it holds for this section.\",\"refs\":[]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives an owner for the section itself. Its pipeline, Example trunk line, has the owner Example Pipe Line Co., 1932. That owner is the pipeline's, not the section's, and it is worth checking whether it holds for this section.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 19411,
-   "tokens_out": 178,
-   "tokens_cached": 19294
+   "tokens_in": 19629,
+   "tokens_out": 111,
+   "tokens_cached": 16223
   }
  ]
 }

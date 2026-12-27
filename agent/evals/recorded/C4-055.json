@@ -1,5 +1,5 @@
 {
- "key": "b3d11e64731242b8",
+ "key": "cff6869c50192316",
  "calls": [
   {
    "content": "",
@@ -13,38 +13,26 @@
       ],
       "group_by": "owner"
      },
-     "id": "toolu_01HdA2zpECBnr83DCqt68txc"
+     "id": "toolu_01Xs3MUEMDK8TTmWnnHVyZTj"
     }
    ],
-   "tokens_in": 17471,
-   "tokens_out": 176,
-   "tokens_cached": 15558
+   "tokens_in": 18067,
+   "tokens_out": 227,
+   "tokens_cached": 16223
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "timeline"
-      ],
-      "group_by": "owner"
-     },
-     "id": "toolu_014fqNPJHcfLA4nAeGAhm8jN"
-    }
-   ],
-   "tokens_in": 17718,
-   "tokens_out": 101,
-   "tokens_cached": 17469
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"A person set the owner, Example Pipe Line Co., for March 1932. It is accepted, and it is cited to Example Gazette, vol. 32 no. 3, p. 41. The timeline below shows the change.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W10\"}]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"A person set the owner, Example Pipe Line Co., for 1932-03. It is accepted and cites Example Gazette, vol. 32 no. 3, p. 41. The timeline below shows the change.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 17844,
-   "tokens_out": 121,
-   "tokens_cached": 17716
+   "tokens_in": 18365,
+   "tokens_out": 99,
+   "tokens_cached": 18063
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"A person set the owner, Example Pipe Line Co., and it is accepted with a source cited.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 18560,
+   "tokens_out": 63,
+   "tokens_cached": 18363
   }
  ]
 }

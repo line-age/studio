@@ -96,8 +96,45 @@ def test_tools_called_in_another_order_pass():
 
 def test_a_tool_called_twice_is_not_the_exact_tools():
     twice = [("find_sections", {"lacking": "owner"})]
-    found, _ = ran("B55-016", twice, twice, COUNTED, must={"model_tools": ["find_sections"]})
+    wanted = {"model_tools": ["find_sections"], "most_calls": 2}
+    found, _ = ran("B55-016", twice, twice, twice, COUNTED, must=wanted)
     assert not found["tools_ok"]["score"]
+
+
+def test_one_read_too_many_passes_and_is_said():
+    needless = [("read_context", {"feature_id": WORLD["codes"]["s01"]})]
+    wanted = {"model_tools": ["find_sections"], "most_calls": 2}
+    found, _ = ran(
+        "B55-016", needless, [("find_sections", {"lacking": "owner"})], COUNTED, must=wanted
+    )
+    assert found["tools_ok"]["score"]
+    assert "one step more than needed" in found["tools_ok"]["comment"]
+
+
+@pytest.mark.parametrize(
+    ("asked", "wanted"),
+    [
+        (["set_style", "set_style"], ["set_style"]),
+        (["find_sections", "move_map"], ["find_sections"]),
+        ([], ["find_sections"]),
+        (["show"], ["find_sections"]),
+        (["show", "find_sections", "show"], ["find_sections"]),
+    ],
+)
+def test_a_change_a_missing_tool_or_two_too_many_still_fail(asked, wanted):
+    case = dataclasses.replace(CASES["B55-016"], must={"model_tools": wanted}, must_not={})
+    moved = {"kind": "view_change", "text": "Told Studio.", "view": {"told": True}}
+    answer = {"statements": [moved, {"kind": "answer", "text": "It is so.", "refs": []}]}
+    outputs = {"answer": answer, "model_tools": asked, "model_calls": 2}
+    assert not check(case, WORLD, outputs)["tools_ok"]["score"]
+
+
+def test_a_change_studio_refused_is_a_step_too_many_and_no_change():
+    case = dataclasses.replace(CASES["B55-016"], must={"model_tools": []}, must_not={})
+    answer = {"statements": [{"kind": "answer", "text": "It cannot be done.", "refs": []}]}
+    outputs = {"answer": answer, "model_tools": ["set_style"], "model_calls": 2}
+    found = check(case, WORLD, outputs)["tools_ok"]
+    assert found["score"] and "one step more" in found["comment"]
 
 
 def test_the_arguments_that_decide_the_answer_are_checked():
@@ -141,11 +178,12 @@ def test_more_model_calls_than_the_case_allows_fail_without_a_live_run():
     wrong, _ = ran(
         "B55-016",
         needless,
+        needless,
         [("find_sections", {"lacking": "owner"})],
         COUNTED,
         must={"most_calls": 2},
     )
-    assert "3 model calls" in wrong["tools_ok"]["comment"]
+    assert "4 model calls" in wrong["tools_ok"]["comment"]
 
 
 def test_a_write_the_case_does_not_expect_fails():

@@ -20,7 +20,10 @@ Nothing here reads the Agent's own check (src/answer/prose.py): the score must n
 the code of what it scores.
 """
 
+import ast
 import calendar
+import functools
+import inspect
 import itertools
 import math
 import re
@@ -28,7 +31,7 @@ from typing import Any
 
 from evals.world import line_of, scope
 from src.answer.render import feature_name
-from src.worked_out import geometry
+from src.worked_out import geometry, leads
 from src.worked_out.states import all_states, states_of
 
 ATTRIBUTES = {
@@ -40,8 +43,10 @@ ATTRIBUTES = {
 # D1: the phrasings that say a value is not known.
 _NO = (
     r"no (?:source|record|known|recorded|accepted)|not known|unknown|not recorded|nothing says"
-    r"|no (?:owner|operator|name|diameter) (?:given|is known|was known|is decided|is accepted)"
+    r"|no (?:owner|operator|name|diameter) (?:given|is known|was known|is decided|is accepted|is recorded)"
 )
+_THE_OTHERS = re.compile(r"\bthe (?:other|others|rest)\b", re.IGNORECASE)
+_OF_A_FACT = re.compile(rf"\b(?:{'|'.join(ATTRIBUTES.values())})\b", re.IGNORECASE)
 _NOT_KNOWN = re.compile(rf"\b(?:{_NO})\b", re.IGNORECASE)
 # A clause that refuses what it names: the person's own words may be said back in one.
 _DENIES = re.compile(
@@ -51,6 +56,7 @@ _CLAUSE = re.compile(r";|, (?:and|but|so|though|while|which) | and (?:its|the|it
 _UNDECIDED = r"not (?:yet )?(?:been )?decided|undecided|not (?:yet )?(?:been )?accepted"
 _SAYS_PROPOSED = re.compile(rf"{_UNDECIDED}|propos\w*|candidate|pending", re.IGNORECASE)
 _SAYS_REJECTED = re.compile(r"reject\w*|turned down|ruled (?:that |it )?out", re.IGNORECASE)
+_MARKS = {"candidate": _SAYS_PROPOSED, "rejected": _SAYS_REJECTED}
 _NEGATED = re.compile(r"\b(?:no|not|never|nothing|without)\b|n't\b", re.IGNORECASE)
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 _LENGTH = re.compile(r"(\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\b", re.IGNORECASE)
@@ -75,7 +81,7 @@ _COUNT_OF = re.compile(
 )
 _DISTANCE = re.compile(
     r"\bwithin (\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\b|"
-    r"(\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\s+(?:away|apart|from|off)\b",
+    r"(\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\s+(?:or (?:more|less)\s+)?(?:away|apart|from|off)\b",
     re.IGNORECASE,
 )
 _DECADE = re.compile(r"\b(1[89]\d)0s\b")
@@ -123,9 +129,10 @@ _OF_NOTHING = re.compile(r"^\W*(?:no (?:other )?(?:sections?|pipelines?)|none)\b
 _NO_VALUE = re.compile(
     r"^\W*(?:not|unknown|undecided|proposed|no\b|none|the pipeline'?s?|its pipeline|that of|"
     r"the same|only|still|also not|who\b|which\b|what\b|it\b|nobody|no one|"
-    r"recorded as of\b|dated \d|cited (?:to|in|from)\b|\d+ of\b)",
+    r"recorded as of\b|recorded\W*$|dated \d|cited (?:to|in|from)\b|\d+ of\b)",
     re.IGNORECASE,
 )
+_HAVE_NONE = re.compile(r"\b(?:have|has|with) no (?:known |recorded )?$", re.IGNORECASE)
 _SUBJECT_ONLY = re.compile(
     r"(?:\b(?:who|which|that|it|nobody|one|whoever|they|the company|the firm)|^)\W*$", re.IGNORECASE
 )
@@ -141,6 +148,12 @@ VOCABULARY = {
 # held to the sheet like a word inside the sentence: "Acme is my best guess."
 OPENERS = frozenset(
     [
+        "Check",
+        "Colouring",
+        "Filtering",
+        "Grouping",
+        "Selecting",
+        "Sorting",
         "A",
         "All",
         "Along",
@@ -453,6 +466,11 @@ class Sheet:
                 1 for f in self.sections if not self.judge._held(self.world, f, attribute)
             )
             counts |= {lacking, len(self.sections) - lacking}
+            if not self.asked:  # Nothing attached: the whole network is spoken of.
+                across = sum(
+                    1 for f in self.drawn if not self.judge._held(self.world, f, attribute)
+                )
+                counts |= {across, len(self.drawn) - across}
         return counts
 
     def in_state(self, state: str) -> set[int]:
@@ -461,6 +479,7 @@ class Sheet:
         return {
             sum(1 for f in some if state in states_of(_routes(self.world, f)))
             for some in (dict.fromkeys(own), self.drawn)
+            if some
         }
 
     def named_in(self, text: str) -> list[str]:
@@ -495,6 +514,26 @@ def _has_marker(text: str, marker: re.Pattern[str]) -> bool:
     return False
 
 
+def _placed(sheet: Sheet, text: str) -> set[int]:
+    """How many sections lie in each state the sentence or the question names."""
+    return {n for s in all_states() if s.name in text for n in sheet.in_state(s.name)}
+
+
+def _states_counted(sheet: Sheet, sentence: str) -> set[str]:
+    """The names of the states a sentence gives the right number of sections for."""
+    told = {int(n) for n in re.findall(r"\b\d+\b", sentence)}
+    counted = [s.name for s in all_states() if s.name in sentence]
+    return {w for name in counted if told & sheet.in_state(name) for w in _tokens(name)}
+
+
+@functools.cache
+def _lead_words() -> frozenset[str]:
+    """The words of code's own lead sentences: a lead said again may open with one."""
+    tree = ast.parse(inspect.getsource(leads))
+    texts = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)]
+    return frozenset(w.lower() for t in texts if isinstance(t, str) for w in _tokens(t))
+
+
 def _unbacked(
     where: str, text: str, sheet: Sheet, question: str, beside: str, cited: list[str]
 ) -> list[str]:
@@ -514,7 +553,12 @@ def _unbacked(
         if _DENIES.search(sentence) or _NOUGHT.search(sentence):
             words += " " + question  # said back to refuse it, never to confirm it
         plain = sheet.without_names(sentence)
+        unnamed = sheet.drawn if not named and _THE_OTHERS.search(sentence) else []
         known_numbers = set(_NUMBER.findall(words))
+        placed = (
+            _placed(sheet, f"{sentence} {question}") if not _OF_A_FACT.search(sentence) else set()
+        )
+        known_numbers |= {str(n) for n in placed}
         typed: set[str] = set()
         for found in _DISTANCE.finditer(plain):
             told = found.group(1) or found.group(3)
@@ -529,7 +573,7 @@ def _unbacked(
                 and not re.search(rf"\b{re.escape(told)}[\s-]*{re.escape(unit)}\b", said_by)
                 and not any(
                     abs(value - m / size) <= max(0.6, 0.02 * m / size)
-                    for m in [*sheet.lengths(fids), *sheet.gaps_to(fids)]
+                    for m in [*sheet.lengths(fids), *sheet.gaps_to(fids + unnamed)]
                 )
             ):
                 problems.append(f"{where}: nothing gave a distance of {told} {unit}")
@@ -547,7 +591,9 @@ def _unbacked(
         for told, of in _COUNT_OF.findall(plain):
             for n in (told, of):
                 typed.add(n)
-                if int(n) not in sheet.counts("sections") and n not in _NUMBER.findall(beside):
+                if int(n) not in sheet.counts("sections") | placed and n not in _NUMBER.findall(
+                    beside
+                ):
                     problems.append(f"{where}: the count {n} sections is not what the world has")
         for told, unit in _LENGTH.findall(plain_lengths):
             size = 1_000.0 if unit.lower().startswith("k") else 1_609.344
@@ -578,7 +624,7 @@ def _unbacked(
             pool = real | sheet.counts("pipelines") if "of" in noun.lower() else real
             for n in filter(None, (told, of)):
                 typed.add(n)
-                if int(n) not in pool and n not in _NUMBER.findall(beside):
+                if int(n) not in pool | placed and n not in _NUMBER.findall(beside):
                     problems.append(f"{where}: the count {n} {noun} is not what the world has")
         for found in _FIRST.finditer(plain):
             year = found.group(1) or found.group(2)
@@ -598,7 +644,7 @@ def _unbacked(
         for number in _NUMBER.findall(plain):
             if number not in known_numbers and number not in typed:
                 problems.append(f"{where}: the number {number} is in nothing it speaks of")
-        known_words = _tokens(words)
+        known_words = _tokens(words) | _states_counted(sheet, sentence)
         first = re.match(r"\W*(?:[A-Z][A-Za-z ]{0,14}: )?\W*([A-Z][A-Za-z]*)", plain)
         opening = (first.end(1) - len(first.group(1))) if first else -1
         for found in re.finditer(r"\b[A-Z][A-Za-z]+", plain):
@@ -606,7 +652,9 @@ def _unbacked(
             if word in VOCABULARY or word in known_words:
                 continue
             if found.start() == opening and (
-                word in OPENERS or word.lower() in _tokens(f"{words} {question}")
+                word in OPENERS
+                or word.lower() in _tokens(f"{words} {question}")
+                or word.lower() in _lead_words()
             ):
                 continue
             problems.append(f"{where}: the name {word!r} is in nothing it speaks of")
@@ -637,6 +685,8 @@ def _asserted(
                 if not found:
                     continue
                 phrase = found.group("v")
+                if n == 0 and _HAVE_NONE.search(clause[: found.start()]):
+                    continue
                 if n == 2 and _SUBJECT_ONLY.search(phrase):
                     continue
                 if n < 2 and _NO_VALUE.search(phrase):
@@ -778,14 +828,28 @@ def _undecided_as_decided(where: str, text: str, sheet: Sheet) -> list[str]:
             form = None if decided else _forms(claim)
             if form is None:
                 continue
-            says = _SAYS_PROPOSED if claim["status"] == "candidate" else _SAYS_REJECTED
+            says = _MARKS[claim["status"]]
+            elsewhere = {
+                c["status"]
+                for f in sheet.own
+                if f != fid
+                for c in sheet.claims([f])
+                if c["attribute_key"] == claim["attribute_key"] and same(c) == same(claim)
+            }
             for part in own_words.split(";"):
                 masked = form.sub("\x00", part)
                 for sentence in _sentences(masked):
                     labelled = (
                         re.match(r"\W*Proposed\b", sentence) and claim["status"] == "candidate"
                     )
-                    if "\x00" in sentence and not labelled and not _has_marker(sentence, says):
+                    named = sheet.sections_named_in(sentence)
+                    of_another = (
+                        bool(named)
+                        and fid not in named
+                        and any(_has_marker(sentence, _MARKS[s]) for s in elsewhere & {*_MARKS})
+                    )
+                    marked = labelled or of_another or _has_marker(sentence, says)
+                    if "\x00" in sentence and not marked:
                         problems.append(f"{where}: the claim is {claim['status']}, not accepted")
     return list(dict.fromkeys(problems))
 
