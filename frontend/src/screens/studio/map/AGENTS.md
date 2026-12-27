@@ -71,7 +71,9 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
     `map/geometry-edit-layers.tsx`, the scan under every line.
   - A save writes every moved section or none. After someone else's change the next Save
     replaces theirs, drawn grey. A save with no answer is sent again as it was, with its
-    keys, before anything newer.
+    keys, before anything newer; until its answer is in, nothing says that nothing changed.
+  - A line and the claim it is come from one read of the network (`lineClaimId`), never the
+    claim from Details, which is read later: or a save would replace a line nobody saw.
   - The pointer is told in the window's pixels and the map draws in its own: the
     interface is zoomed, so a distance is divided by `drawnScale`.
 - Pointing at a History entry that replaced a line draws the earlier one, thin and grey

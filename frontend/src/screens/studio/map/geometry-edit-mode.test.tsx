@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {
   Suspense,
@@ -171,10 +178,14 @@ function network(
     ...base,
     sections: base.sections.map((s) =>
       s.id in set
-        ? withClaims({ ...s, geometry: set[s.id].geometry }, [
-            ...(s.claims ?? []),
-            set[s.id].claim,
-          ])
+        ? withClaims(
+            {
+              ...s,
+              geometry: set[s.id].geometry,
+              lineClaimId: set[s.id].claim.id,
+            },
+            [...(s.claims ?? []), set[s.id].claim]
+          )
         : s
     ),
   }
@@ -191,6 +202,8 @@ const SCAN: MapScan = {
 
 /** What the server holds when it is read again. */
 let held: Network
+/** The next read of it fails. */
+let unread = false
 
 function Provider({
   source,
@@ -209,6 +222,10 @@ function Provider({
         return true
       }}
       readAgain={async () => {
+        if (unread) {
+          unread = false
+          return null
+        }
         setShown(Promise.resolve(held))
         return held
       }}
@@ -302,6 +319,7 @@ beforeEach(() => {
   }))
   localStorage.clear()
   held = network()
+  unread = false
   box.sources.clear()
   mapbox.fitBounds.mockClear()
   vi.mocked(loadScans).mockResolvedValue(new Map([["scan-1937.tif", SCAN]]))
@@ -484,6 +502,26 @@ describe("moving points", () => {
   })
 })
 
+describe("a fact in Details, meanwhile", () => {
+  it("is saved at once, and leaves the points and their steps", async () => {
+    await edit()
+    moveMiddle()
+    await press(/^Diameter:/)
+    const field = screen.getByRole("spinbutton", { name: "Diameter" })
+    await userEvent.clear(field)
+    await userEvent.type(field, "14{Enter}")
+    expect(
+      await screen.findByRole("button", { name: /^Diameter: 14/ })
+    ).toBeVisible()
+    expect(editing()).toBeVisible()
+    expect(drawn("edit-line")[0][1]).toEqual([2, 10.5])
+    await userEvent.click(
+      within(editing()!).getByRole("button", { name: "Undo" })
+    )
+    expect(drawn("edit-line")).toEqual([EDITED.coordinates])
+  })
+})
+
 describe("leaving", () => {
   it("closes with no message when nothing changed", async () => {
     await edit()
@@ -510,6 +548,23 @@ describe("leaving", () => {
       ],
     ])
     expect(useStudio.getState().geometryEditOf).toBe("s-1")
+  })
+
+  it("puts the other modes away when Undo opens the edit again", async () => {
+    await edit()
+    moveMiddle()
+    await press("Cancel")
+    await said("Geometry not changed")
+    act(() => {
+      useStudio.getState().setTool("lasso")
+      useStudio.getState().setAgentPicking(true)
+    })
+    await press("Undo")
+    expect(editing()).toBeVisible()
+    expect(useStudio.getState()).toMatchObject({
+      tool: "select",
+      agentPicking: false,
+    })
   })
 
   it("drops only the drag when Esc is pressed during one", async () => {
@@ -567,6 +622,19 @@ describe("a map that cannot be shown", () => {
     expect(button("Save")).toBeDisabled()
     await press("Try again")
     expect(button("Save")).toBeEnabled()
+  })
+
+  it("tries again when its message is closed, so Save is never off for good", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    await edit()
+    moveMiddle()
+    act(() => map().onError({ error: new Error("502"), sourceId: "edit-scan" }))
+    await said("The 1937 map couldn't be shown.")
+    const [message] = await screen.findAllByRole("listitem")
+    await userEvent.click(
+      within(message).getByRole("button", { name: "Close toast" })
+    )
+    await waitFor(() => expect(button("Save")).toBeEnabled())
   })
 })
 
@@ -718,6 +786,178 @@ describe("saving", () => {
     ).toBeVisible()
     expect(drawn("edit-line")[0][1]).toEqual([2, 10.5])
     expect(button("Save")).toBeEnabled()
+  })
+
+  it("replaces the line that was shown, not a newer one its details hold", async () => {
+    // The list was read, then a colleague moved the line, then its details.
+    held = network()
+    held = {
+      ...held,
+      sections: held.sections.map((s) =>
+        s.id === "s-1"
+          ? withClaims(s, [
+              ...(s.claims ?? []).filter((c) => c.attribute !== "Geometry"),
+              geometryClaim(1, "1937", 2),
+            ])
+          : s
+      ),
+    }
+    await edit("store")
+    moveMiddle()
+    const theirs = line([1, 10], [2, 9], [4, 10])
+    held = network({ "s-1": theirs }, 2)
+    answers = [refused]
+    await press("Save")
+    await said("Couldn't save. Someone else changed it.")
+    expect(claims(0)).toEqual(["line-1-v1"])
+    expect(drawn("edit-before")).toEqual([theirs.coordinates])
+  })
+
+  it("shows a line someone put in place of a save that got no answer", async () => {
+    await edit("store")
+    moveMiddle()
+    answers = [lost]
+    await press("Save")
+    await said("No answer. It may not be saved.")
+    const theirs = line([1, 10], [2, 9], [4, 10])
+    held = network({ "s-1": theirs }, 3)
+    await press("Save")
+    await said("Couldn't save. Someone else changed it.")
+    // The lost one was sent again, and nothing after it.
+    expect(sent).toHaveLength(2)
+    expect(drawn("edit-before")).toEqual([theirs.coordinates])
+    await press("Save")
+    await said("Geometry replaced")
+    expect(claims(2)).toEqual(["line-1-v3"])
+  })
+
+  it("takes a joined section along when someone else moved the shared end", async () => {
+    await edit("store")
+    moveMiddle()
+    const theirs = {
+      "s-1": line([1, 10], [2, 10], [4, 11]),
+      "s-2": line([4, 11], [5, 11]),
+    }
+    held = network(theirs, 2)
+    answers = [refused]
+    await press("Save")
+    await said("Couldn't save. Someone else changed it.")
+    expect(drawn("edit-before")).toEqual([
+      theirs["s-1"].coordinates,
+      theirs["s-2"].coordinates,
+    ])
+    await press("Save")
+    await said("Geometry replaced")
+    expect(claims(1)).toEqual(["line-1-v2", "line-2-v2"])
+    expect(lines(1)[1]).toEqual(JOINED)
+  })
+
+  it("leaves a joined section alone when someone else moved only its other end", async () => {
+    await edit("store")
+    moveMiddle()
+    held = network(
+      {
+        "s-1": line([1, 10], [2, 9], [4, 10]),
+        "s-2": line([4, 10], [5, 12]),
+      },
+      2
+    )
+    answers = [refused]
+    await press("Save")
+    await said("Couldn't save. Someone else changed it.")
+    await press("Save")
+    await said("Geometry replaced")
+    expect(claims(1)).toEqual(["line-1-v2"])
+  })
+
+  it("sends nothing until someone else's line can be read", async () => {
+    await edit("store")
+    moveMiddle()
+    held = network({ "s-1": line([1, 10], [2, 9], [4, 10]) }, 2)
+    unread = true
+    answers = [refused]
+    await press("Save")
+    await said("Their line could not be read. Your points are still here.")
+    await press("Save")
+    await said("The grey line is theirs. Save replaces it.")
+    expect(sent).toHaveLength(1)
+    await press("Save")
+    await said("Geometry replaced")
+    expect(claims(1)).toEqual(["line-1-v2"])
+  })
+
+  it("stays open when a save sent again cannot be read back", async () => {
+    await edit("store")
+    moveMiddle()
+    answers = [lost]
+    await press("Save")
+    await said("No answer. It may not be saved.")
+    held = network({ "s-1": line([1, 10], [2, 10.5], [4, 10]) }, 2)
+    unread = true
+    await press("Save")
+    await said("Your points are still here.")
+    expect(editing()).toBeVisible()
+    await press("Save")
+    await said("Geometry replaced")
+    // The same save each time, and nothing was left to add to it.
+    expect(sent).toHaveLength(3)
+    expect(sent[2]).toEqual(sent[0])
+  })
+
+  it("does not say nothing changed on Cancel after a save with no answer", async () => {
+    await edit("store")
+    moveMiddle()
+    answers = [lost]
+    await press("Save")
+    await said("No answer. It may not be saved.")
+    held = network({ "s-1": line([1, 10], [2, 10.5], [4, 10]) }, 2)
+    await press("Cancel")
+    await said("Edit closed. The last save may have been made.")
+    expect(screen.queryByText("Geometry not changed")).toBeNull()
+    // The map shows what is true.
+    await waitFor(() =>
+      expect(drawn("selected")).toEqual([
+        [
+          [1, 10],
+          [2, 10.5],
+          [4, 10],
+        ],
+      ])
+    )
+  })
+
+  const notAllowed = () =>
+    Promise.resolve(Response.json({ detail: "" }, { status: 403 }))
+
+  it("does not say nothing changed when a save sent again is refused", async () => {
+    await edit("store")
+    moveMiddle()
+    answers = [lost, notAllowed, ok]
+    await press("Save")
+    await said("No answer. It may not be saved.")
+    await press("Save")
+    await said("Couldn't save. The save before it may have been made.")
+    // Still the same save, until its answer is in.
+    held = network({ "s-1": line([1, 10], [2, 10.5], [4, 10]) }, 2)
+    await press("Save")
+    await said("Geometry replaced")
+    expect(sent[2]).toEqual(sent[0])
+  })
+
+  it("says which part was saved when only what moved since is refused", async () => {
+    await edit("store")
+    moveMiddle()
+    answers = [lost, ok, notAllowed]
+    await press("Save")
+    await said("No answer. It may not be saved.")
+    held = network({ "s-1": line([1, 10], [2, 10.5], [4, 10]) }, 2)
+    await press("Undo")
+    await press("Save")
+    await said("Couldn't save. Only your earlier save was made.")
+    // Put back where it was: that still has to be saved.
+    expect(button("Save")).toBeEnabled()
+    await press("Cancel")
+    await said("Edit closed. Your earlier save is kept.")
   })
 
   it("changes the sample in memory", async () => {

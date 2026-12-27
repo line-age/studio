@@ -6,6 +6,7 @@ import type { MapScan } from "@/data/scans"
 
 import {
   changedSections,
+  comeApart,
   movedSections,
   sameLine,
   type GeometryEdit,
@@ -38,10 +39,15 @@ export interface GeometrySession {
   mapFailed: boolean
   /** Goes up with each try to show the map. */
   mapTry: number
-  /** The claim each section's line is, for a save to replace. */
+  /** The claim each line in `saved` is, for a save to replace. */
   claimIds: ReadonlyMap<string, string>
   /** The lines as they are saved now: what the grey line shows. */
   saved: ReadonlyMap<string, Geometry>
+  /**
+   * The sections a save from this edit wrote, or may have: put right by the
+   * next one, moved back or not.
+   */
+  written: ReadonlySet<string>
   saving: boolean
   /** A save that got no answer: it may have been made. */
   unanswered: {
@@ -70,16 +76,17 @@ export const useGeometrySession = create<GeometrySessionState>(() => ({
 export const shownEdit = (s: GeometrySession) => s.dragged ?? s.edit
 
 /**
- * The sections a save would write: moved in this edit, and not saved as they
- * are now.
+ * The sections a save would write: moved in this edit or written by it, and
+ * not saved as they are now.
  */
 export function sectionsToSave(
-  { saved, unanswered }: GeometrySession,
+  { sectionId, saved, written }: GeometrySession,
   edit: GeometryEdit
 ): MovedSection[] {
-  const moved = new Set(changedSections(edit).map((m) => m.id))
-  // One the lost save may have written is put right, moved back or not.
-  unanswered?.change.moved.forEach((m) => moved.add(m.sectionId))
+  const moved = new Set([...written, ...changedSections(edit).map((m) => m.id)])
+  // Where someone else moved a shared point, what is joined there goes with it.
+  if (moved.has(sectionId))
+    comeApart(edit, saved).forEach((id) => moved.add(id))
   return movedSections(edit).filter(({ id, geometry }) => {
     const now = saved.get(id)
     return moved.has(id) && !(now && sameLine(now, geometry))

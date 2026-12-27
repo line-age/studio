@@ -596,6 +596,7 @@ export function toSummary(
     }
     const endYear = own.end_status === "confirmed" ? yearOf(own.time_end) : null
     const geometry = lineGeometry(route, id, own.whole_route == null)
+    const lineClaim = own.accepted.route?.find((c) => !c.inherited_from)
     return {
       id,
       code: shortId(id),
@@ -605,6 +606,7 @@ export function toSummary(
       proposedMemberships: proposedIn.get(id) ?? [],
       editionIds: editionsOf(editions, own.shown_years, endYear),
       geometry,
+      ...(lineClaim ? { lineClaimId: lineClaim.claim_id } : {}),
       values: rowValues(
         own,
         pipelineClaimsOf.get(pipelineOf(id) ?? "") ?? null,

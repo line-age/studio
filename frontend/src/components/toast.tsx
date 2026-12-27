@@ -29,12 +29,15 @@ export function toastKept(message: string, detail: string) {
 export function toastFailed(
   title: string,
   reason?: string,
-  retry?: () => void
+  retry?: () => void,
+  /** Closed with neither: for what cannot go on without a retry. */
+  closed?: () => void
 ) {
   return toast.error(title, {
     description: reason,
     duration: Infinity,
     action: retry ? { label: "Try again", onClick: retry } : undefined,
+    onDismiss: closed,
   })
 }
 

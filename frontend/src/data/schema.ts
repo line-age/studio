@@ -291,6 +291,11 @@ const section = z.object({
   editionIds: z.array(z.string().min(1)).min(1),
   geometry,
   /**
+   * Store's id of the claim `geometry` is, from the same read: what a moved
+   * line replaces. The sample has none.
+   */
+  lineClaimId: z.string().min(1).optional(),
+  /**
    * One row per attribute: its value and the proposals waiting. Computed from
    * `claims` when the data has them (the sample); given by store's list.
    */

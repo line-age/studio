@@ -232,6 +232,8 @@ describe("toNetwork", () => {
         [1, 10],
       ],
     })
+    // The claim it is, from the same read: what a moved line replaces.
+    expect(section(ID_A).lineClaimId).toMatch(/^route-1931/)
   })
 
   it("shows the year as First seen and leaves Build date Unknown", () => {

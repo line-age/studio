@@ -81,6 +81,15 @@ const pointAt = (edit: GeometryEdit, { part, index }: PointRef) =>
 
 const keyOf = (at: Position) => at.join()
 
+/**
+ * To the nine decimals store answers with (a tenth of a millimetre), so a
+ * line read back is the line that was sent.
+ */
+const kept = ([lng, lat]: Position): Position => [
+  Number(lng.toFixed(9)),
+  Number(lat.toFixed(9)),
+]
+
 /** The sections with a point exactly where this line has one. */
 export function joinedTo<T extends { geometry: Geometry }>(
   line: Geometry,
@@ -172,6 +181,26 @@ export const changedSections = (edit: GeometryEdit): MovedSection[] =>
     ({ geometry }, i) => !sameLine(edit.moving[i].geometry, geometry)
   )
 
+/**
+ * The sections that would no longer meet the edited line if it were saved
+ * and they were left as `saved` has them: someone else moved a shared point.
+ */
+export function comeApart(
+  edit: GeometryEdit,
+  saved: ReadonlyMap<string, Geometry>
+): string[] {
+  const own = new Set(editedLines(edit).flat())
+  return edit.moving.slice(1).flatMap(({ id }, i) => {
+    const line = saved.get(id)
+    if (!line) return []
+    const there = new Set(geometryLines(line).flat().map(keyOf))
+    const parts = edit.now.sections[i + 1]
+      .flat()
+      .some((n) => own.has(n) && !there.has(keyOf(edit.now.places[n])))
+    return parts ? [id] : []
+  })
+}
+
 /** The sections joined at a point: those that move with it, those that stay. */
 export function joinedAt(
   edit: GeometryEdit,
@@ -212,8 +241,9 @@ export function movePoint(
   to: Position
 ): GeometryEdit {
   const n = pointAt(edit, point)
-  if (samePlace(edit.now.places[n], to)) return edit
-  return step(edit, { ...edit.now, places: edit.now.places.with(n, to) })
+  const place = kept(to)
+  if (samePlace(edit.now.places[n], place)) return edit
+  return step(edit, { ...edit.now, places: edit.now.places.with(n, place) })
 }
 
 /** Adds a point between `after` and the point that follows it. */
@@ -225,7 +255,7 @@ export function addPoint(
   const { places } = edit.now
   const line = editedLines(edit)[after.part]
   return step(edit, {
-    places: [...places, at],
+    places: [...places, kept(at)],
     sections: withLine(
       edit,
       after.part,
@@ -409,6 +439,8 @@ export function snapEnd(
       .flatMap((l) => [l[0], l[l.length - 1]])
       .filter((at) => near(at, at)),
     ...moving
+      // A line of two points would have both in one place.
+      .filter((l) => l.length > 2 || !l.includes(n))
       .flatMap((l) => [l[0], l[l.length - 1]])
       .filter((m) => m !== n)
       .map(put),

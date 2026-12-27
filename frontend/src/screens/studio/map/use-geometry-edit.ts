@@ -6,9 +6,9 @@ import { toast } from "sonner"
 import { toastDone, toastFailed, toastKept } from "@/components/toast"
 import type { Change } from "@/data/changes"
 import { geometryBounds, plural } from "@/data/derive"
-import { ensureDetails, rereadDetails } from "@/data/detail-store"
+import { ensureDetails } from "@/data/detail-store"
 import { loadScans } from "@/data/scans"
-import type { Network, Position } from "@/data/schema"
+import type { Geometry, Network, Position } from "@/data/schema"
 import {
   actionKey,
   NOT_SAVED,
@@ -31,6 +31,7 @@ import {
   placeOnLine,
   redo,
   removePoint,
+  sameLine,
   samePoint,
   snapEnd,
   undo,
@@ -60,6 +61,9 @@ const DETAILS_WAIT = 10_000
 
 const REFUSED = "Save or cancel first"
 const NOT_READ = "Could not read the sections joined to it."
+const BEHIND = "Couldn't save. Someone else changed it."
+
+type MoveLines = Extract<Change, { kind: "move-lines" }>
 
 const WHY_KEPT: Record<KeptBecause, string> = {
   "section-joined": "Another section joins here, so this point stays",
@@ -109,12 +113,29 @@ const close = () => {
   useStudio.getState().closeGeometryEdit()
 }
 
-const claimIdsOf = (lines: ReadonlyMap<string, TracedLine>) =>
-  new Map(
-    [...lines].flatMap(([id, line]): [string, string][] =>
-      line.claimId ? [[id, line.claimId]] : []
-    )
-  )
+type Saved = Pick<GeometrySession, "claimIds" | "saved">
+
+/**
+ * The lines that move, as `network` has them, each with the claim it is: both
+ * from one read, or a save would replace a claim nobody was shown. Null when
+ * one is missing.
+ */
+function savedIn(
+  network: Network,
+  edit: GeometryEdit,
+  source: "fixture" | "store"
+): Saved | null {
+  const sections = new Map(network.sections.map((s) => [s.id, s]))
+  const claimIds = new Map<string, string>()
+  const saved = new Map<string, Geometry>()
+  for (const { id } of edit.moving) {
+    const section = sections.get(id)
+    if (!section || (source === "store" && !section.lineClaimId)) return null
+    if (section.lineClaimId) claimIds.set(id, section.lineClaimId)
+    saved.set(id, section.geometry)
+  }
+  return { claimIds, saved }
+}
 
 /**
  * How large the map is drawn against its own pixels: the interface can be
@@ -156,6 +177,7 @@ export function useGeometryEdit(
     /** `drawnScale`, which cannot change during a drag. */
     scale: number
     said: string
+    pointerId?: number
   } | null>(null)
   const nudged = useRef<{
     base: GeometryEdit
@@ -167,32 +189,41 @@ export function useGeometryEdit(
 
   // ---- Opening and closing ----
 
-  /**
-   * The current claim of each section's line; null when one could not be
-   * read. `fresh`: a network just read, whose details are read again too.
-   */
-  const readLines = async (ids: readonly string[], fresh?: Network) => {
-    const lookup = await (fresh
-      ? rereadDetails(ids, DETAILS_WAIT)
-      : ensureDetails(ids, DETAILS_WAIT, true))
-    const { network, source } = latest.current
-    const sections = new Map((fresh ?? network).sections.map((s) => [s.id, s]))
+  /** The maps each section's line cites; null when one could not be read. */
+  const readLines = async (ids: readonly string[]) => {
+    const lookup = await ensureDetails(ids, DETAILS_WAIT, true)
+    const { sectionById } = latest.current
     const lines = new Map<string, TracedLine>()
     for (const id of ids) {
-      const section = sections.get(id)
+      const section = sectionById.get(id)
       const detail = section && lookup(section)
       if (!detail) return null
       const line = tracedLine(detail.claims)
-      if (line && (line.claimId || source === "fixture")) lines.set(id, line)
+      if (line) lines.set(id, line)
     }
     return lines
   }
 
+  /** Shows a session, with whatever else is open on the map put away. */
+  const show = (session: GeometrySession) => {
+    toast.dismiss()
+    onStart()
+    setState({ session, note: null })
+    const studio = useStudio.getState()
+    studio.openGeometryEdit(session.sectionId)
+    studio.setTool("select")
+    studio.setAgentPicking(false)
+  }
+
   const start = async (sectionId: string, fromKeyboard = false) => {
-    const { sectionById, network } = latest.current
+    const { sectionById, network, source } = latest.current
     const section = sectionById.get(sectionId)
     if (!section || open() || starting.current) return
     starting.current = true
+    const notRead = () =>
+      toastFailed("Couldn't start editing.", NOT_READ, () => {
+        void latest.current.reload().then(() => start(sectionId, fromKeyboard))
+      })
     try {
       const others = network.sections.filter((s) => s.id !== sectionId)
       const joined = joinedTo(section.geometry, others)
@@ -201,9 +232,7 @@ export function useGeometryEdit(
         readLines([sectionId, ...joined.map((s) => s.id)]),
       ])
       if (!lines) {
-        toastFailed("Couldn't start editing.", NOT_READ, () => {
-          void start(sectionId, fromKeyboard)
-        })
+        notRead()
         return
       }
       const map = mapOf(lines.get(sectionId), scans)
@@ -229,36 +258,32 @@ export function useGeometryEdit(
           scan: scanOf(s.id),
         }))
       )
-      toast.dismiss()
-      onStart()
-      setState({
-        session: {
-          sectionId,
-          edit,
-          dragged: null,
-          map,
-          mapFailed: false,
-          mapTry: 0,
-          claimIds: claimIdsOf(lines),
-          saved: new Map(edit.moving.map((s) => [s.id, s.geometry])),
-          saving: false,
-          unanswered: null,
-          behind: false,
-        },
-        note: null,
+      const saved = savedIn(network, edit, source)
+      if (!saved) {
+        notRead()
+        return
+      }
+      show({
+        sectionId,
+        edit,
+        dragged: null,
+        map,
+        mapFailed: false,
+        mapTry: 0,
+        ...saved,
+        written: new Set(),
+        saving: false,
+        unanswered: null,
+        behind: false,
       })
-      const studio = useStudio.getState()
-      studio.openGeometryEdit(sectionId)
-      studio.setTool("select")
-      studio.setAgentPicking(false)
-      studio.requestFit(geometryBounds(section.geometry))
+      useStudio.getState().requestFit(geometryBounds(section.geometry))
       if (fromKeyboard) focusOn({ part: 0, index: 0 })
     } finally {
       starting.current = false
     }
   }
 
-  /** Leaves the edit with nothing written; false when none is open. */
+  /** Leaves the edit and writes nothing more; false when none is open. */
   const cancel = () => {
     const left = open()
     if (!left) return false
@@ -268,11 +293,18 @@ export function useGeometryEdit(
     close()
     // The save that got no answer may have been made: show what is true.
     if (left.unanswered) void latest.current.reload()
-    if (sectionsToSave(left, left.edit).length > 0)
-      toastDone("Geometry not changed", () => {
-        if (open()) return
-        setState({ session: { ...left, dragged: null } })
-        useStudio.getState().openGeometryEdit(left.sectionId)
+    const words = left.unanswered
+      ? "Edit closed. The last save may have been made."
+      : left.written.size > 0
+        ? "Edit closed. Your earlier save is kept."
+        : sectionsToSave(left, left.edit).length > 0
+          ? "Geometry not changed"
+          : null
+    if (words)
+      toastDone(words, () => {
+        if (open() || !mapRef.current) return
+        // The map is tried again: its failure went with the edit.
+        show({ ...left, dragged: null, mapFailed: false })
       })
     return true
   }
@@ -307,7 +339,7 @@ export function useGeometryEdit(
   const press = (
     handle: Handle,
     at: Position,
-    pointer: { clientX: number; clientY: number }
+    pointer: { clientX: number; clientY: number; pointerId?: number }
   ) => {
     const s = open()
     const map = mapRef.current
@@ -320,13 +352,14 @@ export function useGeometryEdit(
       dot: [dot.x, dot.y],
       scale: drawnScale(map),
       said: "",
+      pointerId: pointer.pointerId,
     }
   }
 
   const follow = useEffectEvent((event: PointerEvent) => {
     const held = drag.current
     const map = mapRef.current
-    if (!held || !map) return
+    if (!held || !map || event.pointerId !== held.pointerId) return
     const dx = (event.clientX - held.from[0]) / held.scale
     const dy = (event.clientY - held.from[1]) / held.scale
     if (!open()?.dragged) {
@@ -340,8 +373,10 @@ export function useGeometryEdit(
     patch({ dragged: withDotAt(held, [to.lng, to.lat], map) })
   })
 
-  const release = useEffectEvent(() => {
+  const release = useEffectEvent((event: PointerEvent) => {
     const held = drag.current
+    // Another finger lifted: this one still holds the dot.
+    if (held && event.pointerId !== held.pointerId) return
     drag.current = null
     const dragged = open()?.dragged
     if (!held || !dragged) return
@@ -432,35 +467,70 @@ export function useGeometryEdit(
    * Someone else's lines are saved in place of the ones this edit began
    * from: theirs become the grey lines, and what the next save replaces.
    */
-  const readTheirs = async (session: GeometrySession) => {
-    const title = "Couldn't save. Someone else changed it."
-    const ids = session.edit.moving.map((s) => s.id)
-    patch({ unanswered: null, behind: true })
-    const network = await latest.current.readAgain()
-    const lines = network && (await readLines(ids, network))
-    if (!lines) {
-      failed(title, "Their line could not be read. Your points are still here.")
-      return
-    }
-    const now = new Map(network.sections.map((s) => [s.id, s.geometry]))
+  const showTheirs = (theirs: Saved) => {
     patch({
+      ...theirs,
       behind: false,
-      claimIds: claimIdsOf(lines),
-      saved: new Map(
-        session.edit.moving.map((s) => [s.id, now.get(s.id) ?? s.geometry])
-      ),
+      unanswered: null,
+      written: new Set(),
     })
+    const s = open()
     // No Try again: replacing theirs is what Save says it does.
-    toastFailed(title, "The grey line is theirs. Save replaces it.")
+    toastFailed(
+      BEHIND,
+      s && sectionsToSave(s, s.edit).length > 0
+        ? "The grey line is theirs. Save replaces it."
+        : "Their line is the same as yours."
+    )
+  }
+  const readTheirs = async (edit: GeometryEdit) => {
+    patch({ unanswered: null, written: new Set(), behind: true })
+    const network = await latest.current.readAgain()
+    const theirs = network && savedIn(network, edit, latest.current.source)
+    if (theirs) showTheirs(theirs)
+    else
+      failed(
+        BEHIND,
+        "Their line could not be read. Your points are still here."
+      )
   }
 
   /** Sends a change, kept as unanswered until its answer is in. */
-  const send = async (
-    change: Extract<Change, { kind: "move-lines" }>,
-    key: string
-  ) => {
+  const send = async (change: MoveLines, key: string) => {
     patch({ unanswered: { change, key } })
     await latest.current.change(change, key)
+  }
+
+  /**
+   * Sends the save that got no answer again as it was: if it was made the
+   * first time, nothing is made twice. True when the edit can go on from it.
+   */
+  const sendAgain = async (
+    s: GeometrySession,
+    { change, key }: NonNullable<GeometrySession["unanswered"]>
+  ) => {
+    await send(change, key)
+    const network = await latest.current.readAgain()
+    const now = network && savedIn(network, s.edit, latest.current.source)
+    if (!now) {
+      failed(NOT_READ, "Your points are still here.")
+      return false
+    }
+    const expected = new Map([
+      ...s.saved,
+      ...change.moved.map((m) => [m.sectionId, m.geometry] as const),
+    ])
+    // It was made, and someone has replaced it since.
+    const replaced = [...now.saved].some(([id, line]) => {
+      const ours = expected.get(id)
+      return ours && !sameLine(ours, line)
+    })
+    if (replaced) {
+      showTheirs(now)
+      return false
+    }
+    patch({ ...now, unanswered: null })
+    return true
   }
 
   const save = async () => {
@@ -468,30 +538,17 @@ export function useGeometryEdit(
     if (!s || s.saving || s.dragged || s.mapFailed) return
     toast.dismiss()
     patch({ saving: true })
+    /** Whether what is being sent is the save that got no answer. */
+    let again = false
     try {
       if (s.behind) {
-        await readTheirs(s)
+        await readTheirs(s.edit)
         return
       }
       if (s.unanswered) {
-        // Sent again as it was: if it was made the first time, nothing is
-        // made twice. What was moved since goes after it.
-        const { change, key } = s.unanswered
-        await send(change, key)
-        const network = await latest.current.readAgain()
-        const ids = s.edit.moving.map((m) => m.id)
-        const lines = network && (await readLines(ids, network))
-        if (!lines) {
-          failed(NOT_READ, "Your points are still here.")
-          return
-        }
-        patch({
-          claimIds: claimIdsOf(lines),
-          saved: new Map([
-            ...s.saved,
-            ...change.moved.map((m) => [m.sectionId, m.geometry] as const),
-          ]),
-        })
+        again = true
+        if (!(await sendAgain(s, s.unanswered))) return
+        again = false
       }
       const current = open()
       if (!current) return
@@ -511,19 +568,31 @@ export function useGeometryEdit(
       toastKept("Geometry replaced", "The earlier value is kept in History.")
     } catch (error) {
       const kind = error instanceof WriteError ? error.kind : null
+      const why = `${kind ? `${reasonWords(kind, words)} ` : ""}Your points are still here.`
+      const now = open()
       if (kind === "decided") {
-        await readTheirs(s)
+        await readTheirs(s.edit)
       } else if (kind === "unreachable") {
         // Nothing says whether it was made, so nothing is claimed.
+        patch({
+          written: new Set([
+            ...(now?.written ?? []),
+            ...(now?.unanswered?.change.moved.map((m) => m.sectionId) ?? []),
+          ]),
+        })
         failed(
           "No answer. It may not be saved.",
           "Your points are still here. Save again to be sure."
         )
+      } else if (again) {
+        failed("Couldn't save. The save before it may have been made.", why)
       } else {
         patch({ unanswered: null })
         failed(
-          NOT_SAVED,
-          `${kind ? `${reasonWords(kind, words)} ` : ""}Your points are still here.`
+          now?.written.size
+            ? "Couldn't save. Only your earlier save was made."
+            : NOT_SAVED,
+          why
         )
       }
     } finally {
@@ -538,13 +607,16 @@ export function useGeometryEdit(
     const s = open()
     if (!s || s.mapFailed) return
     patch({ mapFailed: true })
+    const again = () => {
+      const now = open()
+      if (now) patch({ mapFailed: false, mapTry: now.mapTry + 1 })
+    }
     toastFailed(
       `The ${s.map.year ? `${s.map.year} ` : ""}map couldn't be shown.`,
       "The shape can be saved once it is.",
-      () => {
-        const now = open()
-        if (now) patch({ mapFailed: false, mapTry: now.mapTry + 1 })
-      }
+      again,
+      // Closed: tried again too, or Save would stay off with no way on.
+      again
     )
   }
 
@@ -567,7 +639,7 @@ export function useGeometryEdit(
     const key = (event: KeyboardEvent) => onKeyDown(event)
     const leave = (event: BeforeUnloadEvent) => onBeforeUnload(event)
     const move = (event: PointerEvent) => follow(event)
-    const up = () => release()
+    const up = (event: PointerEvent) => release(event)
     const lost = () => void dropDrag()
     window.addEventListener("keydown", key)
     window.addEventListener("beforeunload", leave)

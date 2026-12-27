@@ -10,9 +10,8 @@ import type { TracedMap } from "./geometry-edit-session"
 
 type Scans = ReadonlyMap<string, MapScan>
 
-/** A section's own traced line: the claim, and the scans it cites. */
+/** A section's own traced line: the scans it cites. */
 export interface TracedLine {
-  claimId?: string
   /** The earliest first. */
   scans: Omit<TracedMap, "tiles">[]
 }
@@ -24,7 +23,6 @@ export function tracedLine(claims: readonly Claim[]): TracedLine | null {
     .filter((c) => c.identifier && !c.inheritedFrom)
     .toSorted((a, b) => (a.asOf ?? "").localeCompare(b.asOf ?? ""))
   return {
-    claimId: claim.id,
     scans: cited.map((c) => ({
       identifier: c.identifier ?? "",
       year: /^\d{4}/.exec(c.asOf ?? "")?.[0] ?? null,

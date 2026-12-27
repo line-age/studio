@@ -79,7 +79,7 @@ describe("moving a point", () => {
     expect(written(edit)).toEqual({
       main: [
         [0, 0],
-        [1.123456789012345, 0.1],
+        [1.123456789, 0.1],
         [2, 0],
         [3, 0],
       ],
@@ -540,6 +540,23 @@ describe("snapping a dragged end", () => {
     expect(lat).toBeCloseTo(1, 12)
     expect(snapEnd(edit, at(3), [5.1, 1], 0.2)).toEqual([5, 1])
   })
+})
+
+it("does not snap a shared end to the other end of a two-point section", () => {
+  const edit = open(main, [
+    line("stub", [
+      [3, 0],
+      [3.1, 0],
+    ]),
+  ])
+  expect(snapEnd(edit, at(3), [3.09, 0], 0.2)).toEqual([3.09, 0])
+})
+
+it("keeps the nine decimals a line is read back with", () => {
+  const edit = open(main)
+  const moved = movePoint(edit, at(1), [1.0123456789123, 0.9876543219876])
+  expect(moved.now.places[1]).toEqual([1.012345679, 0.987654322])
+  expect(movePoint(moved, at(1), [1.0123456789, 0.98765432199])).toBe(moved)
 })
 
 describe("replacing a stretch by a path", () => {
