@@ -1,0 +1,1378 @@
+{
+  "source": {
+    "figmaFileKey": "JKCKbCn6zXgauIJMBfSC4I",
+    "readAt": "2026-12-27",
+    "note": "Read from the redesign file by an agent, for pnpm figma:report only. Do not edit by hand and do not draw from it: read Figma live (lineage-figma skill, \"Read the library into the repository\")."
+  },
+  "components": [
+    {
+      "name": "AgentButton",
+      "id": "4:65",
+      "page": "Components",
+      "kinds": {
+        "Open": ["yes", "no"]
+      },
+      "width": 80,
+      "height": 24
+    },
+    {
+      "name": "AgentHeader",
+      "id": "8:787",
+      "page": "Components",
+      "kinds": {},
+      "width": 359,
+      "height": 36
+    },
+    {
+      "name": "AgentPanel",
+      "id": "8:1000",
+      "page": "Components",
+      "kinds": {},
+      "width": 360,
+      "height": 447
+    },
+    {
+      "name": "AppMarkTile",
+      "id": "4:54",
+      "page": "Components",
+      "kinds": {},
+      "width": 22,
+      "height": 22
+    },
+    {
+      "name": "AttributeRow",
+      "id": "8:459",
+      "page": "Components",
+      "kinds": {
+        "Kind": [
+          "value",
+          "link",
+          "unknown",
+          "proposed",
+          "open",
+          "action",
+          "hover",
+          "editing",
+          "read-only",
+          "read-only unknown"
+        ]
+      },
+      "width": 296,
+      "height": 28
+    },
+    {
+      "name": "Attribution",
+      "id": "14:1550",
+      "page": "Components",
+      "kinds": {},
+      "width": 213,
+      "height": 18
+    },
+    {
+      "name": "Avatar",
+      "id": "4:73",
+      "page": "Components",
+      "kinds": {},
+      "width": 22,
+      "height": 22
+    },
+    {
+      "name": "BarRow",
+      "id": "43:760",
+      "page": "Screens",
+      "kinds": {},
+      "width": 312,
+      "height": 20
+    },
+    {
+      "name": "Button",
+      "id": "3:53",
+      "page": "Components",
+      "kinds": {
+        "Kind": ["outline", "ghost", "ghost-on", "primary"]
+      },
+      "width": 77,
+      "height": 24
+    },
+    {
+      "name": "Calendar",
+      "id": "21:2568",
+      "page": "Components",
+      "kinds": {},
+      "width": 232,
+      "height": 246
+    },
+    {
+      "name": "CardField",
+      "id": "6:170",
+      "page": "Components",
+      "kinds": {
+        "Kind": ["value", "link", "unknown"]
+      },
+      "width": 124,
+      "height": 31
+    },
+    {
+      "name": "Cell",
+      "id": "6:336",
+      "page": "Components",
+      "kinds": {
+        "Kind": ["text", "name", "unknown", "index", "editing", "proposed"]
+      },
+      "width": 150,
+      "height": 30
+    },
+    {
+      "name": "Checkbox",
+      "id": "21:2412",
+      "page": "Components",
+      "kinds": {
+        "State": ["off", "on", "some"]
+      },
+      "width": 14,
+      "height": 14
+    },
+    {
+      "name": "Chip",
+      "id": "3:182",
+      "page": "Components",
+      "kinds": {
+        "Kind": ["context", "selection", "filter"]
+      },
+      "width": 96,
+      "height": 22
+    },
+    {
+      "name": "ChoiceButton",
+      "id": "370:8107",
+      "page": "Components",
+      "kinds": {
+        "State": ["selected", "default"]
+      },
+      "width": 48,
+      "height": 28
+    },
+    {
+      "name": "ChoiceCard",
+      "id": "370:8099",
+      "page": "Components",
+      "kinds": {
+        "State": ["selected", "default"]
+      },
+      "width": 330,
+      "height": 58
+    },
+    {
+      "name": "ChooseOrAdd",
+      "id": "6:450",
+      "page": "Components",
+      "kinds": {},
+      "width": 216,
+      "height": 146
+    },
+    {
+      "name": "CitationLine",
+      "id": "8:500",
+      "page": "Components",
+      "kinds": {
+        "Open": ["no", "yes"]
+      },
+      "width": 261,
+      "height": 16
+    },
+    {
+      "name": "ClaimLine",
+      "id": "8:478",
+      "page": "Components",
+      "kinds": {
+        "State": ["cited open", "proposed folded"]
+      },
+      "width": 279,
+      "height": 16
+    },
+    {
+      "name": "ClaimsBlock",
+      "id": "8:549",
+      "page": "Components",
+      "kinds": {},
+      "width": 295,
+      "height": 167
+    },
+    {
+      "name": "ColourPicker",
+      "id": "376:2518",
+      "page": "Components",
+      "kinds": {},
+      "width": 238,
+      "height": 240
+    },
+    {
+      "name": "ColourSwatches",
+      "id": "376:2504",
+      "page": "Components",
+      "kinds": {},
+      "width": 216,
+      "height": 24
+    },
+    {
+      "name": "ColumnBar",
+      "id": "43:765",
+      "page": "Screens",
+      "kinds": {},
+      "width": 24,
+      "height": 96
+    },
+    {
+      "name": "ColumnMenu",
+      "id": "6:493",
+      "page": "Components",
+      "kinds": {},
+      "width": 220,
+      "height": 96
+    },
+    {
+      "name": "ComparisonMenu",
+      "id": "13:1021",
+      "page": "Components",
+      "kinds": {},
+      "width": 210,
+      "height": 383
+    },
+    {
+      "name": "Composer",
+      "id": "8:919",
+      "page": "Components",
+      "kinds": {},
+      "width": 331,
+      "height": 136
+    },
+    {
+      "name": "DateField",
+      "id": "21:2458",
+      "page": "Components",
+      "kinds": {
+        "State": ["empty", "day", "year only", "in a cell"]
+      },
+      "width": 162,
+      "height": 28
+    },
+    {
+      "name": "DateField / open in a cell",
+      "id": "21:2683",
+      "page": "Components",
+      "kinds": {},
+      "width": 232,
+      "height": 274
+    },
+    {
+      "name": "DayHeading",
+      "id": "8:587",
+      "page": "Components",
+      "kinds": {},
+      "width": 31,
+      "height": 32
+    },
+    {
+      "name": "DetailsPanel",
+      "id": "8:702",
+      "page": "Components",
+      "kinds": {},
+      "width": 320,
+      "height": 530
+    },
+    {
+      "name": "DoneLine",
+      "id": "8:861",
+      "page": "Components",
+      "kinds": {
+        "Kind": [
+          "opens",
+          "search finished",
+          "undo",
+          "select",
+          "proposed",
+          "saved",
+          "cannot or stopped"
+        ]
+      },
+      "width": 331,
+      "height": 16
+    },
+    {
+      "name": "FactMenu",
+      "id": "20:1881",
+      "page": "Components",
+      "kinds": {},
+      "width": 210,
+      "height": 339
+    },
+    {
+      "name": "FilterCard",
+      "id": "13:912",
+      "page": "Components",
+      "kinds": {},
+      "width": 604,
+      "height": 216
+    },
+    {
+      "name": "FilterCard / a group and rows from the Agent",
+      "id": "20:2084",
+      "page": "Components",
+      "kinds": {},
+      "width": 604,
+      "height": 316
+    },
+    {
+      "name": "FilterCard / empty",
+      "id": "20:1954",
+      "page": "Components",
+      "kinds": {},
+      "width": 604,
+      "height": 104
+    },
+    {
+      "name": "FilterField",
+      "id": "13:723",
+      "page": "Components",
+      "kinds": {
+        "Kind": ["field", "comparison"]
+      },
+      "width": 86,
+      "height": 24
+    },
+    {
+      "name": "FilterGroup",
+      "id": "20:1928",
+      "page": "Components",
+      "kinds": {},
+      "width": 580,
+      "height": 128
+    },
+    {
+      "name": "FilterRow",
+      "id": "13:810",
+      "page": "Components",
+      "kinds": {
+        "Kind": [
+          "from the left list",
+          "text",
+          "number or year",
+          "state of a fact",
+          "not finished",
+          "from the Agent",
+          "or inside a group",
+          "not valid"
+        ]
+      },
+      "width": 580,
+      "height": 28
+    },
+    {
+      "name": "GroupHead",
+      "id": "8:415",
+      "page": "Components",
+      "kinds": {},
+      "width": 319,
+      "height": 32
+    },
+    {
+      "name": "GroupLabel",
+      "id": "4:123",
+      "page": "Components",
+      "kinds": {},
+      "width": 249,
+      "height": 28
+    },
+    {
+      "name": "GroupMenu",
+      "id": "6:561",
+      "page": "Components",
+      "kinds": {},
+      "width": 240,
+      "height": 225
+    },
+    {
+      "name": "GroupRow",
+      "id": "6:394",
+      "page": "Components",
+      "kinds": {
+        "Open": ["yes", "no", "selected"]
+      },
+      "width": 700,
+      "height": 28
+    },
+    {
+      "name": "HeadCell",
+      "id": "6:320",
+      "page": "Components",
+      "kinds": {
+        "Key": ["no", "yes", "sorted"]
+      },
+      "width": 150,
+      "height": 32
+    },
+    {
+      "name": "HistoryPanel",
+      "id": "8:769",
+      "page": "Components",
+      "kinds": {},
+      "width": 320,
+      "height": 430
+    },
+    {
+      "name": "IconButton",
+      "id": "3:74",
+      "page": "Components",
+      "kinds": {
+        "State": ["default", "hover", "on", "tile", "pressed", "focus"]
+      },
+      "width": 24,
+      "height": 24
+    },
+    {
+      "name": "Input",
+      "id": "21:2386",
+      "page": "Components",
+      "kinds": {
+        "State": ["empty", "filled", "focus", "not valid", "off", "hover"]
+      },
+      "width": 200,
+      "height": 28
+    },
+    {
+      "name": "Kbd",
+      "id": "21:2428",
+      "page": "Components",
+      "kinds": {},
+      "width": 30,
+      "height": 17
+    },
+    {
+      "name": "Legend",
+      "id": "8:881",
+      "page": "Components",
+      "kinds": {},
+      "width": 337,
+      "height": 16
+    },
+    {
+      "name": "LineLabel",
+      "id": "14:1479",
+      "page": "Components",
+      "kinds": {},
+      "width": 140,
+      "height": 17
+    },
+    {
+      "name": "ListHeader",
+      "id": "4:104",
+      "page": "Components",
+      "kinds": {},
+      "width": 263,
+      "height": 36
+    },
+    {
+      "name": "LoadBar",
+      "id": "21:2436",
+      "page": "Components",
+      "kinds": {},
+      "width": 200,
+      "height": 2
+    },
+    {
+      "name": "Map",
+      "id": "14:1679",
+      "page": "Components",
+      "kinds": {},
+      "width": 784,
+      "height": 520
+    },
+    {
+      "name": "MapBar",
+      "id": "6:157",
+      "page": "Components",
+      "kinds": {},
+      "width": 784,
+      "height": 36
+    },
+    {
+      "name": "MapKey",
+      "id": "14:1473",
+      "page": "Components",
+      "kinds": {
+        "Colour": ["none", "by pipeline", "by a fact"]
+      },
+      "width": 168,
+      "height": 107
+    },
+    {
+      "name": "MapLine",
+      "id": "14:1385",
+      "page": "Components",
+      "kinds": {
+        "Kind": [
+          "in a pipeline",
+          "in no pipeline",
+          "Unknown stretch",
+          "proposed",
+          "selected",
+          "pointed at",
+          "faint"
+        ]
+      },
+      "width": 330,
+      "height": 16
+    },
+    {
+      "name": "MapTile",
+      "id": "14:1505",
+      "page": "Components",
+      "kinds": {
+        "Tool": ["search a place", "measure", "reopen the card"]
+      },
+      "width": 30,
+      "height": 30
+    },
+    {
+      "name": "Menu",
+      "id": "3:133",
+      "page": "Components",
+      "kinds": {},
+      "width": 222,
+      "height": 96
+    },
+    {
+      "name": "MenuItem",
+      "id": "3:95",
+      "page": "Components",
+      "kinds": {
+        "State": ["default", "hover"]
+      },
+      "width": 208,
+      "height": 26
+    },
+    {
+      "name": "NetworkList",
+      "id": "4:235",
+      "page": "Components",
+      "kinds": {},
+      "width": 264,
+      "height": 273
+    },
+    {
+      "name": "NetworkSelect",
+      "id": "4:70",
+      "page": "Components",
+      "kinds": {},
+      "width": 92,
+      "height": 18
+    },
+    {
+      "name": "PanelName",
+      "id": "8:410",
+      "page": "Components",
+      "kinds": {},
+      "width": 319,
+      "height": 44
+    },
+    {
+      "name": "PipelineRow",
+      "id": "4:172",
+      "page": "Components",
+      "kinds": {
+        "State": ["default", "hover", "selected", "hidden", "unknown-name"]
+      },
+      "width": 249,
+      "height": 28
+    },
+    {
+      "name": "PlaceLabel",
+      "id": "14:1476",
+      "page": "Components",
+      "kinds": {},
+      "width": 58,
+      "height": 16
+    },
+    {
+      "name": "PlaceRow",
+      "id": "43:751",
+      "page": "Screens",
+      "kinds": {},
+      "width": 320,
+      "height": 28
+    },
+    {
+      "name": "QuotedWords",
+      "id": "15:1478",
+      "page": "Components",
+      "kinds": {},
+      "width": 331,
+      "height": 47
+    },
+    {
+      "name": "Radio",
+      "id": "21:2418",
+      "page": "Components",
+      "kinds": {
+        "State": ["off", "on"]
+      },
+      "width": 14,
+      "height": 14
+    },
+    {
+      "name": "RefInline",
+      "id": "434:5195",
+      "page": "Screens",
+      "kinds": {
+        "State": ["Rest", "Pointed at", "Keyboard"]
+      },
+      "width": 112,
+      "height": 20
+    },
+    {
+      "name": "RefPill",
+      "id": "414:4636",
+      "page": "Screens",
+      "kinds": {
+        "State": ["Rest", "Cross pointed at", "Keyboard", "Map view", "Sent"]
+      },
+      "width": 142,
+      "height": 24
+    },
+    {
+      "name": "RemoveButton",
+      "id": "463:2730",
+      "page": "Components",
+      "kinds": {
+        "Size": ["16", "20"],
+        "State": ["default", "hover"]
+      },
+      "width": 16,
+      "height": 16
+    },
+    {
+      "name": "ScaleBar",
+      "id": "14:1488",
+      "page": "Components",
+      "kinds": {},
+      "width": 112,
+      "height": 19
+    },
+    {
+      "name": "SearchField",
+      "id": "13:1029",
+      "page": "Components",
+      "kinds": {},
+      "width": 200,
+      "height": 24
+    },
+    {
+      "name": "SectionCard",
+      "id": "6:204",
+      "page": "Components",
+      "kinds": {},
+      "width": 232,
+      "height": 344
+    },
+    {
+      "name": "SectionPeek",
+      "id": "14:1546",
+      "page": "Components",
+      "kinds": {},
+      "width": 224,
+      "height": 158
+    },
+    {
+      "name": "Select",
+      "id": "21:2402",
+      "page": "Components",
+      "kinds": {
+        "State": ["empty", "filled", "open", "hover"]
+      },
+      "width": 160,
+      "height": 28
+    },
+    {
+      "name": "SelectionBar",
+      "id": "14:1519",
+      "page": "Components",
+      "kinds": {},
+      "width": 476,
+      "height": 34
+    },
+    {
+      "name": "SetRow",
+      "id": "4:117",
+      "page": "Components",
+      "kinds": {
+        "State": ["default", "hover", "selected"]
+      },
+      "width": 249,
+      "height": 28
+    },
+    {
+      "name": "ShowMore",
+      "id": "6:397",
+      "page": "Components",
+      "kinds": {},
+      "width": 700,
+      "height": 28
+    },
+    {
+      "name": "Skeleton",
+      "id": "21:2433",
+      "page": "Components",
+      "kinds": {},
+      "width": 200,
+      "height": 42
+    },
+    {
+      "name": "StatusWord",
+      "id": "3:165",
+      "page": "Components",
+      "kinds": {
+        "Kind": ["unknown", "cited", "proposed"]
+      },
+      "width": 54,
+      "height": 16
+    },
+    {
+      "name": "StepDetails",
+      "id": "15:1474",
+      "page": "Components",
+      "kinds": {},
+      "width": 331,
+      "height": 86
+    },
+    {
+      "name": "StyleRow",
+      "id": "319:2305",
+      "page": "Screens",
+      "kinds": {},
+      "width": 319,
+      "height": 24
+    },
+    {
+      "name": "Switch",
+      "id": "21:2425",
+      "page": "Components",
+      "kinds": {
+        "State": ["off", "on"]
+      },
+      "width": 32,
+      "height": 18
+    },
+    {
+      "name": "Tab",
+      "id": "3:143",
+      "page": "Components",
+      "kinds": {
+        "Active": ["yes", "no"]
+      },
+      "width": 180,
+      "height": 32
+    },
+    {
+      "name": "Table",
+      "id": "6:686",
+      "page": "Components",
+      "kinds": {},
+      "width": 702,
+      "height": 211
+    },
+    {
+      "name": "Table / filter open",
+      "id": "13:1462",
+      "page": "Components",
+      "kinds": {},
+      "width": 702,
+      "height": 301
+    },
+    {
+      "name": "Table / grouped",
+      "id": "13:1223",
+      "page": "Components",
+      "kinds": {},
+      "width": 702,
+      "height": 321
+    },
+    {
+      "name": "Table / nothing matches",
+      "id": "13:1506",
+      "page": "Components",
+      "kinds": {},
+      "width": 702,
+      "height": 200
+    },
+    {
+      "name": "TableBar",
+      "id": "6:305",
+      "page": "Components",
+      "kinds": {
+        "State": [
+          "filtered by the left list",
+          "grouped",
+          "filters on",
+          "searching"
+        ]
+      },
+      "width": 700,
+      "height": 32
+    },
+    {
+      "name": "TableFooter",
+      "id": "6:410",
+      "page": "Components",
+      "kinds": {},
+      "width": 758,
+      "height": 25
+    },
+    {
+      "name": "TableRow",
+      "id": "6:379",
+      "page": "Components",
+      "kinds": {
+        "State": ["default", "hover", "selected"]
+      },
+      "width": 758,
+      "height": 30
+    },
+    {
+      "name": "Tabs",
+      "id": "3:149",
+      "page": "Components",
+      "kinds": {},
+      "width": 319,
+      "height": 33
+    },
+    {
+      "name": "TimelineEntry",
+      "id": "8:584",
+      "page": "Components",
+      "kinds": {
+        "Kind": ["person set", "agent proposed", "sections changed last"]
+      },
+      "width": 287,
+      "height": 63
+    },
+    {
+      "name": "Toast",
+      "id": "21:2368",
+      "page": "Components",
+      "kinds": {
+        "Kind": ["done", "done and kept", "failed", "plain"]
+      },
+      "width": 400,
+      "height": 46
+    },
+    {
+      "name": "ToolBar",
+      "id": "6:236",
+      "page": "Components",
+      "kinds": {},
+      "width": 204,
+      "height": 50
+    },
+    {
+      "name": "Tooltip",
+      "id": "3:136",
+      "page": "Components",
+      "kinds": {},
+      "width": 94,
+      "height": 23
+    },
+    {
+      "name": "TopBar",
+      "id": "4:97",
+      "page": "Components",
+      "kinds": {},
+      "width": 1728,
+      "height": 40
+    },
+    {
+      "name": "TypeBadge",
+      "id": "3:168",
+      "page": "Components",
+      "kinds": {},
+      "width": 13,
+      "height": 12
+    },
+    {
+      "name": "ValueMenu",
+      "id": "20:1827",
+      "page": "Components",
+      "kinds": {},
+      "width": 240,
+      "height": 177
+    },
+    {
+      "name": "WaitingRow",
+      "id": "8:892",
+      "page": "Components",
+      "kinds": {},
+      "width": 331,
+      "height": 67
+    },
+    {
+      "name": "WaitingRow / out of date",
+      "id": "15:1494",
+      "page": "Components",
+      "kinds": {},
+      "width": 331,
+      "height": 67
+    },
+    {
+      "name": "WaitingRow / saving",
+      "id": "15:1485",
+      "page": "Components",
+      "kinds": {},
+      "width": 331,
+      "height": 67
+    },
+    {
+      "name": "WarningMark",
+      "id": "21:2439",
+      "page": "Components",
+      "kinds": {},
+      "width": 14,
+      "height": 14
+    },
+    {
+      "name": "WorkingLine",
+      "id": "8:902",
+      "page": "Components",
+      "kinds": {},
+      "width": 331,
+      "height": 20
+    },
+    {
+      "name": "YourMessage",
+      "id": "8:790",
+      "page": "Components",
+      "kinds": {},
+      "width": 268,
+      "height": 30
+    },
+    {
+      "name": "ZoomControl",
+      "id": "6:214",
+      "page": "Components",
+      "kinds": {},
+      "width": 37,
+      "height": 82
+    }
+  ],
+  "variables": [
+    {
+      "collection": "Color",
+      "name": "text/strong",
+      "css": null,
+      "value": "#1b2835"
+    },
+    {
+      "collection": "Color",
+      "name": "text/body",
+      "css": null,
+      "value": "#39495a"
+    },
+    {
+      "collection": "Color",
+      "name": "text/muted",
+      "css": null,
+      "value": "#57687a"
+    },
+    {
+      "collection": "Color",
+      "name": "text/off",
+      "css": null,
+      "value": "#b8c6d4"
+    },
+    {
+      "collection": "Color",
+      "name": "text/on-accent",
+      "css": null,
+      "value": "#ffffff"
+    },
+    {
+      "collection": "Color",
+      "name": "surface/default",
+      "css": null,
+      "value": "#ffffff"
+    },
+    {
+      "collection": "Color",
+      "name": "surface/input",
+      "css": null,
+      "value": "#e9f1f9"
+    },
+    {
+      "collection": "Color",
+      "name": "surface/band",
+      "css": null,
+      "value": "#f2f7fd"
+    },
+    {
+      "collection": "Color",
+      "name": "surface/hover",
+      "css": null,
+      "value": "#e9f1f9"
+    },
+    {
+      "collection": "Color",
+      "name": "surface/map",
+      "css": null,
+      "value": "#ebeff4"
+    },
+    {
+      "collection": "Color",
+      "name": "border/default",
+      "css": null,
+      "value": "#cfdbe7"
+    },
+    {
+      "collection": "Color",
+      "name": "border/subtle",
+      "css": null,
+      "value": "#e3eaf3"
+    },
+    {
+      "collection": "Color",
+      "name": "accent/default",
+      "css": null,
+      "value": "#2463df"
+    },
+    {
+      "collection": "Color",
+      "name": "accent/subtle",
+      "css": null,
+      "value": "#e7f1ff"
+    },
+    {
+      "collection": "Color",
+      "name": "dark/default",
+      "css": null,
+      "value": "#06131e"
+    },
+    {
+      "collection": "Color",
+      "name": "dark/raised",
+      "css": null,
+      "value": "#1d2d3c"
+    },
+    {
+      "collection": "Color",
+      "name": "destructive/default",
+      "css": null,
+      "value": "#b60d18"
+    },
+    {
+      "collection": "Color",
+      "name": "state/unknown",
+      "css": null,
+      "value": "#c2570c"
+    },
+    {
+      "collection": "Color",
+      "name": "state/cited",
+      "css": null,
+      "value": "#1a7f4b"
+    },
+    {
+      "collection": "Color",
+      "name": "state/cited-subtle",
+      "css": null,
+      "value": "#e6f6ec"
+    },
+    {
+      "collection": "Color",
+      "name": "state/proposed",
+      "css": null,
+      "value": "#7c3aed"
+    },
+    {
+      "collection": "Color",
+      "name": "agent/working",
+      "css": null,
+      "value": "#7721da"
+    },
+    {
+      "collection": "Color",
+      "name": "agent/working-subtle",
+      "css": null,
+      "value": "#f6f1f4"
+    },
+    {
+      "collection": "Color",
+      "name": "brand/highlight",
+      "css": null,
+      "value": "#f9ce39"
+    },
+    {
+      "collection": "Color",
+      "name": "chart/1",
+      "css": "var(--chart-1)",
+      "value": "#2463df"
+    },
+    {
+      "collection": "Color",
+      "name": "chart/2",
+      "css": "var(--chart-2)",
+      "value": "#093da1"
+    },
+    {
+      "collection": "Color",
+      "name": "chart/3",
+      "css": "var(--chart-3)",
+      "value": "#57687a"
+    },
+    {
+      "collection": "Color",
+      "name": "chart/4",
+      "css": "var(--chart-4)",
+      "value": "#6b8fd9"
+    },
+    {
+      "collection": "Color",
+      "name": "chart/5",
+      "css": "var(--chart-5)",
+      "value": "#1d2d3c"
+    },
+    {
+      "collection": "Color",
+      "name": "presence/1",
+      "css": null,
+      "value": "#c93a86"
+    },
+    {
+      "collection": "Color",
+      "name": "presence/2",
+      "css": null,
+      "value": "#0e7c7b"
+    },
+    {
+      "collection": "Color",
+      "name": "state/unknown-foreground",
+      "css": "var(--state-unknown-foreground)",
+      "value": "#b14f0b"
+    },
+    {
+      "collection": "Color",
+      "name": "surface/pressed",
+      "css": null,
+      "value": "#dee5ee"
+    },
+    {
+      "collection": "Scale",
+      "name": "radius/xs",
+      "css": null,
+      "value": 3.5
+    },
+    {
+      "collection": "Scale",
+      "name": "radius/sm",
+      "css": null,
+      "value": 6
+    },
+    {
+      "collection": "Scale",
+      "name": "radius/md",
+      "css": null,
+      "value": 7
+    },
+    {
+      "collection": "Scale",
+      "name": "radius/lg",
+      "css": null,
+      "value": 10.5
+    },
+    {
+      "collection": "Scale",
+      "name": "radius/pill",
+      "css": null,
+      "value": 14
+    },
+    {
+      "collection": "Scale",
+      "name": "space/1",
+      "css": null,
+      "value": 3
+    },
+    {
+      "collection": "Scale",
+      "name": "space/2",
+      "css": null,
+      "value": 6
+    },
+    {
+      "collection": "Scale",
+      "name": "space/3",
+      "css": null,
+      "value": 8
+    },
+    {
+      "collection": "Scale",
+      "name": "space/4",
+      "css": null,
+      "value": 12
+    },
+    {
+      "collection": "Scale",
+      "name": "size/control-sm",
+      "css": null,
+      "value": 20
+    },
+    {
+      "collection": "Scale",
+      "name": "size/control",
+      "css": null,
+      "value": 24
+    },
+    {
+      "collection": "Scale",
+      "name": "size/row",
+      "css": null,
+      "value": 28
+    },
+    {
+      "collection": "Scale",
+      "name": "size/table-row",
+      "css": null,
+      "value": 30
+    },
+    {
+      "collection": "Scale",
+      "name": "size/table-head",
+      "css": null,
+      "value": 32
+    },
+    {
+      "collection": "Scale",
+      "name": "size/bar",
+      "css": null,
+      "value": 36
+    },
+    {
+      "collection": "Scale",
+      "name": "size/top-bar",
+      "css": null,
+      "value": 40
+    },
+    {
+      "collection": "Scale",
+      "name": "layout/agent",
+      "css": null,
+      "value": 420
+    },
+    {
+      "collection": "Scale",
+      "name": "layout/list",
+      "css": null,
+      "value": 264
+    },
+    {
+      "collection": "Scale",
+      "name": "layout/right",
+      "css": null,
+      "value": 320
+    },
+    {
+      "collection": "Scale",
+      "name": "layout/table",
+      "css": null,
+      "value": 300
+    },
+    {
+      "collection": "Scale",
+      "name": "layout/card",
+      "css": null,
+      "value": 232
+    },
+    {
+      "collection": "Scale",
+      "name": "layout/screen-w",
+      "css": null,
+      "value": 1728
+    },
+    {
+      "collection": "Scale",
+      "name": "layout/screen-h",
+      "css": null,
+      "value": 1000
+    }
+  ],
+  "textStyles": [
+    {
+      "name": "text/heading",
+      "font": "Inter Semi Bold",
+      "size": 15,
+      "line": 20
+    },
+    {
+      "name": "text/title",
+      "font": "Inter Medium",
+      "size": 14,
+      "line": 18
+    },
+    {
+      "name": "text/body-strong",
+      "font": "Inter Medium",
+      "size": 13,
+      "line": 18
+    },
+    {
+      "name": "text/body",
+      "font": "Inter Regular",
+      "size": 13,
+      "line": 18
+    },
+    {
+      "name": "text/label-strong",
+      "font": "Inter Medium",
+      "size": 12,
+      "line": 16
+    },
+    {
+      "name": "text/label",
+      "font": "Inter Regular",
+      "size": 12,
+      "line": 16
+    },
+    {
+      "name": "text/meta",
+      "font": "Inter Regular",
+      "size": 11,
+      "line": 14
+    },
+    {
+      "name": "text/micro-strong",
+      "font": "Inter Medium",
+      "size": 10.5,
+      "line": 13
+    },
+    {
+      "name": "text/micro",
+      "font": "Inter Regular",
+      "size": 10.5,
+      "line": 13
+    },
+    {
+      "name": "text/badge",
+      "font": "Inter Semi Bold",
+      "size": 8.5,
+      "line": 10
+    },
+    {
+      "name": "text/display",
+      "font": "Inter Semi Bold",
+      "size": 24,
+      "line": 30
+    },
+    {
+      "name": "text/hero",
+      "font": "Inter Semi Bold",
+      "size": 32,
+      "line": 38
+    }
+  ],
+  "effectStyles": ["shadow/float"]
+}

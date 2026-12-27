@@ -5,7 +5,7 @@ part of Studio: **where does this go** (in Figma, in code, in the docs) and **ho
 does it look and read** (colour, type, space, motion, words). Other files link here;
 they do not repeat it.
 
-- Figma file facts (the one file, how to sketch in it, tokens, names) are in the
+- Figma file facts (the one file, how to sketch in it, the pairing list, tokens, names) are in the
   `lineage-figma` skill (`.agents/skills/lineage-figma/SKILL.md`).
 - How to test and write code is in `AGENTS.md` in this directory.
 - Product words (section, segment, pipeline, claim) are in `controlplane/glossary.md`.
@@ -81,19 +81,19 @@ Rules for every frame in Figma:
 
 ### In code (`studio/frontend`)
 
-| What                           | Where                                                                  | With                                                                        |
-| ------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| A shadcn control               | `src/components/ui/<name>.tsx`, added by the CLI                       | `<name>.stories.tsx`, titled by what it does: `Buttons/<Name>`              |
-| A part any screen can use      | `src/components/<name>.tsx`, one per file                              | Stories titled the same way: `Inputs/<Name>`; JSDoc naming its Figma part   |
-| An icon                        | `src/components/icons/icon.tsx`, path data from Figma's Icons page     | The icon stories                                                            |
-| A part only one screen uses    | `src/screens/<screen>/<area>/`                                         | Stories titled `Studio/<Area>/<Name>` when it takes props; else an RTL test |
-| A screen's behaviour with data | `src/screens/<screen>/*.test.tsx`                                      | React Testing Library on the sample                                         |
-| A flow across panels           | `e2e/`                                                                 | Playwright, on the built app and the sample                                 |
-| A new token                    | Figma first, then `tokens/figma-tokens.json`, then `pnpm tokens:build` | Never by hand in `src/styles/tokens.css`                                    |
-| Invented data                  | `public/fixtures/` (the app), `src/test/` (tests)                      | Never store's data                                                          |
+| What                           | Where                                                                  | With                                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| A shadcn control               | `src/components/ui/<name>.tsx`, added by the CLI                       | `<name>.stories.tsx`, titled by what it does: `Buttons/<Name>`                                           |
+| A part any screen can use      | `src/components/<name>.tsx`, one per file                              | Stories titled the same way: `Forms/<Name>`; JSDoc naming its Figma part; an entry in `figma/parts.json` |
+| An icon                        | `src/components/icons/icon.tsx`, path data from Figma's Icons page     | The icon stories                                                                                         |
+| A part only one screen uses    | `src/screens/<screen>/<area>/`                                         | Stories titled `Studio/<Area>/<Name>` when it takes props; else an RTL test                              |
+| A screen's behaviour with data | `src/screens/<screen>/*.test.tsx`                                      | React Testing Library on the sample                                                                      |
+| A flow across panels           | `e2e/`                                                                 | Playwright, on the built app and the sample                                                              |
+| A new token                    | Figma first, then `tokens/figma-tokens.json`, then `pnpm tokens:build` | Never by hand in `src/styles/tokens.css`                                                                 |
+| Invented data                  | `public/fixtures/` (the app), `src/test/` (tests)                      | Never store's data                                                                                       |
 
 The Storybook sidebar has two kinds of group. A shared part is grouped by what it does:
-Foundations, Buttons, Inputs, Menus and pop-ups, Labels, Feedback, Layout. A part one
+Foundations, Buttons, Forms, Menus and pop-ups, Labels, Feedback, Layout. A part one
 screen owns is grouped by where it sits: Sign in, or Studio and then Top bar, List, Map,
 Table, Details, Agent, Help. One component is one entry, and its kinds and states are the
 stories under it; "All buttons" shows every kind of button side by side. A part no screen
@@ -261,7 +261,7 @@ one action is a small outlined button. When to show one is in `components/toast.
   simply there. A tab's content only fades in, and a new filter row comes down 4 px.
 - The section hover card shows after 150 ms, and so does a chart's tip in an Agent
   widget (a 100 ms fade).
-- An Agent widget (Figma `114:1422`): it arrives once (the frame rises 6 px, rows 30
+- An Agent widget: it arrives once (the frame rises 6 px, rows 30
   ms apart, six at most, bars grow 200 ms, the foot last); pointing at a bar or a
   donut part steps the others back (100 ms) and the part grows about 3 px; Chart |
   Table slides its thumb, fades the new view in and glides the frame to its height
@@ -281,7 +281,7 @@ one action is a small outlined button. When to show one is in `components/toast.
 - The app mark (`AppMark`; logo canvas, boards A, H and I) is the app's own drawing: the
   top bar, signing in and the browser tab. It moves only while the network is read or a
   person signs in.
-- The Agent's icon is the twin sparkle (`AgentIcon`; Figma `365:3363`, motion `368:3373`).
+- The Agent's icon is the twin sparkle (`AgentIcon`).
   It twinkles while the Agent works, comes into view once in the empty chat, is still while
   it waits for a person, and moves once when its button is pointed at. Under reduced motion
   both stay still.

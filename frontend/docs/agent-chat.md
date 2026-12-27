@@ -11,8 +11,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 - "@" or "#" at the start of a word offers what is here now (the selection, the last
   answer's sections, what Details shows), then pipelines and sections by name or code, from
   the network the browser holds: no request, no model (`panels/use-mentions.ts`,
-  `components/mention-menu.tsx`). A pick stays in the words as a tag, "@Harlow trunk"
-  (redesign file, `434:5812`). The box stays a plain textarea, so typing in any script,
+  `components/mention-menu.tsx`). A pick stays in the words as a tag, "@Harlow trunk". The box stays a plain textarea, so typing in any script,
   pasting and screen readers work as they do everywhere; the tag's pill is drawn behind its
   words (`components/composer.tsx`, `lib/tagged-text.ts`). The box has no example
   typeahead and no promise line, and keeps its soft filled look (the owner, 2026-12-13). An edit inside a tag makes it
@@ -28,7 +27,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   pipelines still go as background, in words and counts, whatever the card says (`looking.ts`):
   "colour the selection red" needs them. Whether the card should say them too is the owner's.
 - A sent message keeps its tags in its words and its other things as white pills above it
-  (redesign file, `414:4590`; `components/reference-pill.tsx`), never green, which says
+  (`components/reference-pill.tsx`), never green, which says
   cited. Past two rows the rest are counted, and "+6 more" opens them in place
   (`components/pill-stack.tsx`, `panels/agent-references.tsx`).
 - The Agent's inbox (`panels/agent-inbox.tsx`, items in `panels/agent-inbox-item.tsx`),
@@ -85,8 +84,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   once. Outcomes go through `panels/use-outcome-queue.ts`: held while the Agent works,
   sent one at a time, kept when refused. A search (`search_offer`) is
   `panels/agent-search-card.tsx`: only Search spends; Not now and Change towns (words in
-  the box) do not. The card is the one place to watch a search (Figma
-  redesign file, `132:433`), and it looks in our journals only. Before: what it is given
+  the box) do not. The card is the one place to watch a search, and it looks in our journals only. Before: what it is given
   (years, towns, pipeline, each with where it came from) and that it is paid. While it
   runs: how many passages matched and pages were listed, then cite's latest lines. Once
   it ends (`widgets/citation/journal-pages.tsx`): passages, pages listed, pages opened,
@@ -138,7 +136,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   found (`filtersRefused` in `view-change.ts`): where they differ, nothing is set, the
   line says so and the found set is offered to select. The person's own filters stay;
   a filter paused on Pipelines moves the switch to All. What was set is the filter
-  widget while it stands (`panels/agent-filter-widget.tsx`, Figma `121:246`): its
+  widget while it stands (`panels/agent-filter-widget.tsx`): its
   conditions as sentences (`chat-conditions.ts`, read from the screen's own filters,
   never a copy), each removed with its ×; "+ Add a condition" and "Open in Filters"
   open the filter (`filtersOpen`); "n of total" in the head, a share bar and "n
@@ -155,8 +153,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   owner" or "colour the Alder pipeline red" sets `chatColour` in the store, for this
   person only, through `chatView` (Undo puts it back). It is kept in this browser per network
   (`studio.chat-colour`) and comes back after a reload; its Undo does not. Every rule is in
-  `chat-colours.ts`: up to six groups get the map's six line colours (Figma
-  `121:105`; `PALETTE` in `map/pipeline-style.ts`, not tokens yet); past six, the
+  `chat-colours.ts`: up to six groups get the map's six line colours (`PALETTE` in `map/pipeline-style.ts`, not tokens yet); past six, the
   five largest and the rest as one "n more owners" row in the sixth; Unknown keeps
   its own colour, last, its line dotted. A set is drawn in the
   colour asked for (the owner, 2026-12-14): red, green, orange, purple and yellow are
@@ -171,7 +168,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   attached sections or the selection. Off the map, a pipeline's circle in the left list
   takes the chat colour where one colour holds for all its sections
   (`pipelineColours`); sections have no colour mark anywhere off the map. Once made,
-  the colouring is a live widget in the chat (C11b, Figma `121:105`): Colour by
+  the colouring is a live widget in the chat (C11b): Colour by
   (`widgets/colour-by-widget.tsx`: a tab per fact, Owner, the size fact and First
   seen, each re-colouring at once with no model; the legend; "Label each line with
   its diameter", which puts the size along each line; Undo and Reset, the plain map)
@@ -182,7 +179,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   to the map before the answer; once the view moves on it is its line again. The
   legend (`LegendBlock`, each colour a line as the map draws it) shows in the widget
   and in the map key.
-  Reading store from the chat (plan 003, C10a; Figma `122:140`): asked about a section
+  Reading store from the chat (plan 003, C10a): asked about a section
   as a whole, the Agent sends its card (`widgets/blocks/facts-block.tsx`: each fact with
   its sources at the row's end, Unknown as its word, the Cited, Proposed and Unknown
   count); asked for sections by a fact's value, a table (Section, Diameter, Length).
@@ -190,7 +187,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   selects, Show all selects them all and opens the table, each through the chat's line
   with Undo (Undo leaves the table open); Search for a fact asks for the search card the
   Agent offered (`offer`), as a next step does, and spends nothing.
-  Who changed one fact (Figma `128:429`, widget 1): a timeline
+  Who changed one fact: a timeline
   (`widgets/blocks/timeline-block.tsx`), newest first, each change said in the
   reader's own day and time from its `at` ("Today 14:20", `dayAndTime` in
   `data/history.ts`), then what holds now; Show in History opens the section's
@@ -216,7 +213,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   (`mostBars`); the donut's legend stands beside it; facts get a wider label column
   and the legend two columns. Each chart block has a Narrow and a Wide story
   (`test/widget-width.tsx`) whose play checks the drawn width.
-  The working line (plan 003, C4; Figma `127:244`): while the Agent works the
+  The working line (plan 003, C4): while the Agent works the
   thread ends with one line in the Agent's purple, "esc to cancel" after it:
   Thinking ("Still thinking" from 8 s), Planning n steps, a tool's words and
   icon (`widgets/tool-words.ts`, the one place a tool is worded), Reading the
@@ -268,8 +265,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   four; from five, three and "2 more sources"). A number and its line in the list light
   together and open the source's quote card; a press opens the claim. The Agent's code
   says what is what and which source backs what (`lines`, `src/data/agent/answer-lines.ts`
-  cuts an older answer's text itself); a value with no clear source has no number (redesign
-  file, `442:5674`). A worked-out fact or a lead carries a grey prefix ("Inferred", with
+  cuts an older answer's text itself); a value with no clear source has no number. A worked-out fact or a lead carries a grey prefix ("Inferred", with
   what it means on hover; "Lead, not in store") and is never shown as a claim. What cite found is a finding card (`panels/agent-finding.tsx`,
   without a page image: cite reads text only), on the DecisionCard
   like every card: the value as the title, the page's words, the source, How sure (cite's

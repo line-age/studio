@@ -53,6 +53,9 @@ The workspace `AGENTS.md` two levels up says how, in three sections; they hold h
   states (`*.stories.tsx` beside it; `storybook/test`'s `expect`, `fn`, `screen` for
   a popup; every step awaited and setup in `beforeEach`, both checked by lint). Nothing
   checked twice.
+- **A new component comes with its entry in `figma/parts.json`**, which pairs it with its
+  Figma part or says why it has none (`figma-parts.guard.test.ts`; the `lineage-figma`
+  skill). Never write a Figma node id anywhere else.
 - **A new component comes with its tests, in the same change.** One with states a
   person can see (anything in `src/components/`, and a panel part that takes props:
   a control, a row, a chip) gets `*.stories.tsx` beside it: one Storybook entry per
@@ -129,6 +132,7 @@ frontend-image, agent-check, agent-image, dependency-review.
 | `pnpm dev`                          | Dev server                                                         |
 | `pnpm build`                        | Type-check and production build                                    |
 | `pnpm check`                        | Everything below, in order. Run before calling work done           |
+| `pnpm figma:report`                 | Where Figma is behind the app, by part. Never fails                |
 | `pnpm tokens:check`                 | `tokens.css` matches the Figma export                              |
 | `pnpm typecheck`                    | `tsc -b`                                                           |
 | `pnpm lint`                         | ESLint                                                             |

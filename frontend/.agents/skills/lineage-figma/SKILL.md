@@ -25,8 +25,9 @@ Read with a `use_figma` script. It always answers from the live file. Other read
 can be answered from a copy saved earlier: a reply that says it is a cached result may be
 weeks old, so read the same thing again with `use_figma`.
 
-Find a part by its name on the page that holds it. Ids go stale and are not written in
-guides or comments.
+Find a part in `figma/parts.json`: it pairs every part of the app with its Figma name and
+node id, or says why it has none. It is the one place for ids; guides, comments and
+stories name a Figma part by its name only.
 
 A part's drawn size and its variables are what count. A size written in a component's
 description may be out of date.
@@ -39,8 +40,10 @@ a size from the token or the CSS; a size measured on the screen is divided by 1.
 1. **List the parts it needs** and look each one up in Storybook, which shows the app as
    it is. Start it with `pnpm storybook`; its agent tools (`AGENTS.md`, "Storybook for
    agents") work only while it runs.
-2. **Find each part's twin** by the same name in the library: the Components page.
-   Compare the two. If the twin is behind the app, correct the twin first.
+2. **Find each part's twin** in `figma/parts.json`, and run `pnpm figma:report`. If the
+   report lists a twin as changed or never matched, compare it with its story and correct
+   the twin first. A part marked `missing` has no twin yet: draw it in the library from
+   its story first, and give its entry the new name and id.
 3. **Start from the app as it is**: run it on the sample (`pnpm dev`) and lay the screen
    out from library parts to match. Do not copy an old sketch; many show parts that have
    since changed.
@@ -62,13 +65,91 @@ search of the design system. Nothing from them is used.
 A pull request never waits for Figma. Once a change a person can see has merged, the same
 piece of work goes on until Figma has it:
 
-1. Bring the library part level with what shipped: kinds, states, contents, variables.
+1. Run `pnpm figma:report`: it lists the parts whose code changed since Figma was last
+   matched to them.
+2. Bring each library part level with what shipped: kinds, states, contents, variables.
    Its description says when to use the part, never how large it is.
-2. Bring level any drawing of a whole screen that shows it.
-3. Set the sketch's card to built, with the pull request and the date.
+3. Bring level any drawing of a whole screen that shows it.
+4. Read the library into the repository again (below), then
+   `pnpm figma:matched components/chip.tsx` for each part that is level now. Only after
+   looking at both; a change nobody can see is marked too.
+5. Set the sketch's card to built, with the pull request and the date.
 
 A sketch the owner turns down gets the reason and the date. Its new parts never enter the
 library.
+
+## The pairing list
+
+`figma/parts.json` has one entry for each file that draws a part, with a story or not.
+`figma-parts.guard.test.ts` fails when one is missing. An entry holds one of:
+
+- `figma`: the Figma names and node ids. A file that draws several parts lists them all.
+  `shared` is set when another entry already holds the same Figma part.
+- `none`: why the part needs none of its own (it loads, holds data, or fills another part).
+- `missing`: it should have one and does not yet.
+
+`matched` is written by `pnpm figma:matched`, never by hand. `pnpm figma:report` needs no
+network, and what it lists never fails a check.
+
+### Reading the library into the repository
+
+`figma/library.json` is the last reading of the library, for the report only. To refresh
+it, run these with `use_figma`, one page to a call, and write the answers into the file in
+its own shape, with `readAt` set to the day. Leave out parts named `Sketch/`.
+
+```js
+// The parts on one page: Components, then any page that defines more.
+const page = figma.root.children.find((p) => p.name === "Components")
+await figma.setCurrentPageAsync(page)
+return page
+  .findAllWithCriteria({ types: ["COMPONENT", "COMPONENT_SET"] })
+  .filter((n) => n.parent.type !== "COMPONENT_SET")
+  .map((n) => {
+    const set = n.type === "COMPONENT_SET"
+    const drawn = set ? n.defaultVariant : n
+    const kinds = {}
+    for (const [key, d] of Object.entries(set ? n.componentPropertyDefinitions : {}))
+      if (d.type === "VARIANT") kinds[key] = d.variantOptions
+    const [width, height] = [drawn.width, drawn.height].map(Math.round)
+    return { name: n.name, id: n.id, page: page.name, kinds, width, height }
+  })
+```
+
+```js
+// Every variable, with its value in the first mode, and the styles.
+const hex = ({ r, g, b, a = 1 }) =>
+  "#" +
+  [r, g, b, ...(a < 1 ? [a] : [])]
+    .map((x) => Math.round(x * 255).toString(16).padStart(2, "0"))
+    .join("")
+const { variables: v } = figma
+const valueOf = async (variable) => {
+  const set = await v.getVariableCollectionByIdAsync(variable.variableCollectionId)
+  const value = variable.valuesByMode[set.modes[0].modeId]
+  if (value?.type !== "VARIABLE_ALIAS") return value
+  return valueOf(await v.getVariableByIdAsync(value.id))
+}
+const variables = []
+for (const set of await v.getLocalVariableCollectionsAsync())
+  for (const id of set.variableIds) {
+    const one = await v.getVariableByIdAsync(id)
+    const value = await valueOf(one)
+    variables.push({
+      collection: set.name,
+      name: one.name,
+      css: one.codeSyntax.WEB ?? null,
+      value: one.resolvedType === "COLOR" ? hex(value) : value,
+    })
+  }
+const textStyles = (await figma.getLocalTextStylesAsync()).map((s) => ({
+  name: s.name,
+  font: `${s.fontName.family} ${s.fontName.style}`,
+  size: s.fontSize,
+  line: s.lineHeight.value ?? null,
+}))
+const effectStyles = (await figma.getLocalEffectStylesAsync()).map((s) => s.name)
+return { variables, textStyles, effectStyles }
+```
 
 ## Tokens
 
@@ -79,7 +160,7 @@ library.
 - In Figma: the variable collections `Color` and `Scale`, the text styles `text/*` and
   the effect style `shadow/float`. The variables have names of their own (`text/muted`,
   `surface/band`, `accent/default`); the CSS keeps its names where the meaning matches.
-- Muted text is `#5a6e83`, so it reads at 4.5:1 on white, the band, a field's fill and the
+- Muted text (`--muted-foreground`) reads at 4.5:1 on white, the band, a field's fill and the
   blue tint (the owner, 2026-12-13). The word Unknown (`#c2570c`) is 4.5:1 on white only
   and is never text on the band. `contrast.guard.test.ts` checks both.
 - Fields are filled: `--input` is the fill, not an edge. The focus ring (`--ring`) is what
@@ -113,7 +194,7 @@ library.
 The React component keeps the Figma name (`PipelineRow`); the file is kebab-case
 (`pipeline-row.tsx`). A Figma variant property is a prop of the same name in camelCase. A
 Figma `State` variant (hover, pressed, focus) is CSS state, not a prop; `selected` and
-`disabled` are props. A few parts have another name in code: GroupLabel is `list-group`.
+`disabled` are props. Where a part has another name in code, `figma/parts.json` says so.
 
 Standard controls follow shadcn **base-nova** (Base UI): add them with the shadcn CLI,
 then theme them through tokens. Each Figma component's description holds its usage note.
@@ -131,7 +212,8 @@ These are intended. Do not "fix" them back to shadcn defaults.
 
 ## Not level yet (2026-12-27)
 
-The library is being matched to the app. Until that is done, trust the app for:
+The library is being matched to the app; `pnpm figma:report` says how far it is. Until
+that is done, trust the app for:
 
 - MapBar has no Filter button, and SelectionBar is not in its short form.
 - AgentPanel is drawn 360 wide; the app's is 420.

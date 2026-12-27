@@ -1,0 +1,937 @@
+{
+  "about": "Every part of the app and its Figma part. Read by src/test/figma-parts.guard.test.ts and pnpm figma:report; how to keep it is in the lineage-figma skill. figma: names and node ids in the design file. shared: another entry holds the same Figma part. none: needs no part of its own, and why. missing: should have one. matched: written by pnpm figma:matched, never by hand.",
+  "parts": {
+    "components/agent-header.tsx": {
+      "figma": {
+        "AgentHeader": "8:787"
+      },
+      "matched": null
+    },
+    "components/agent-icon.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/app-mark-tile.tsx": {
+      "figma": {
+        "AppMarkTile": "4:54"
+      },
+      "matched": null
+    },
+    "components/app-mark.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/attachment.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/attribute-row.tsx": {
+      "figma": {
+        "AttributeRow": "8:459"
+      },
+      "matched": null
+    },
+    "components/chevron.tsx": {
+      "none": "Drawn inside the parts that open"
+    },
+    "components/chip.tsx": {
+      "figma": {
+        "Chip": "3:182"
+      },
+      "matched": null
+    },
+    "components/colour-picker.tsx": {
+      "figma": {
+        "ColourPicker": "376:2518"
+      },
+      "matched": null
+    },
+    "components/colour-swatch.tsx": {
+      "figma": {
+        "ColourSwatches": "376:2504"
+      },
+      "matched": null
+    },
+    "components/composer.tsx": {
+      "figma": {
+        "Composer": "8:919"
+      },
+      "matched": null
+    },
+    "components/context-card.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/date-field.tsx": {
+      "figma": {
+        "DateField": "21:2458",
+        "DateField / open in a cell": "21:2683"
+      },
+      "matched": null
+    },
+    "components/decision-card.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/done-line.tsx": {
+      "figma": {
+        "DoneLine": "8:861"
+      },
+      "matched": null
+    },
+    "components/empty-state.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/error-boundary.tsx": {
+      "none": "Draws nothing of its own"
+    },
+    "components/found-set.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/hint.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/icon-button.tsx": {
+      "figma": {
+        "IconButton": "3:74"
+      },
+      "matched": null
+    },
+    "components/icons/icon.tsx": {
+      "none": "One entry per icon, on the Icons page"
+    },
+    "components/inline-reference.tsx": {
+      "figma": {
+        "RefInline": "434:5195"
+      },
+      "matched": null
+    },
+    "components/legend.tsx": {
+      "figma": {
+        "Legend": "8:881"
+      },
+      "matched": null
+    },
+    "components/list-group.tsx": {
+      "figma": {
+        "GroupLabel": "4:123"
+      },
+      "matched": null
+    },
+    "components/load-bar.tsx": {
+      "figma": {
+        "LoadBar": "21:2436"
+      },
+      "matched": null
+    },
+    "components/mention-menu.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/note.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/panel-header.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/pick-item.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/pill-stack.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/pin.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/pipeline-row.tsx": {
+      "figma": {
+        "PipelineRow": "4:172"
+      },
+      "matched": null
+    },
+    "components/proposal-link.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/quoted-words.tsx": {
+      "figma": {
+        "QuotedWords": "15:1478"
+      },
+      "matched": null
+    },
+    "components/reference-pill.tsx": {
+      "figma": {
+        "RefPill": "414:4636"
+      },
+      "matched": null
+    },
+    "components/remove-button.tsx": {
+      "figma": {
+        "RemoveButton": "463:2730"
+      },
+      "matched": null
+    },
+    "components/resize-handle.tsx": {
+      "none": "An edge to drag; nothing to see at rest"
+    },
+    "components/search-box.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/set-row.tsx": {
+      "figma": {
+        "SetRow": "4:117"
+      },
+      "matched": null
+    },
+    "components/skeleton-list.tsx": {
+      "none": "Built from Skeleton"
+    },
+    "components/skeleton-thread.tsx": {
+      "none": "Built from Skeleton"
+    },
+    "components/status-label.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/status-word.tsx": {
+      "figma": {
+        "StatusWord": "3:165"
+      },
+      "matched": null
+    },
+    "components/step-details.tsx": {
+      "figma": {
+        "StepDetails": "15:1474"
+      },
+      "matched": null
+    },
+    "components/tagged-words.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/toast.tsx": {
+      "figma": {
+        "Toast": "21:2368"
+      },
+      "matched": null
+    },
+    "components/type-badge.tsx": {
+      "figma": {
+        "TypeBadge": "3:168"
+      },
+      "matched": null
+    },
+    "components/ui/badge.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/ui/button.tsx": {
+      "figma": {
+        "Button": "3:53"
+      },
+      "matched": null
+    },
+    "components/ui/calendar.tsx": {
+      "figma": {
+        "Calendar": "21:2568"
+      },
+      "matched": null
+    },
+    "components/ui/checkbox.tsx": {
+      "figma": {
+        "Checkbox": "21:2412"
+      },
+      "matched": null
+    },
+    "components/ui/collapsible.tsx": {
+      "none": "Behaviour only; GroupHead and the like draw it"
+    },
+    "components/ui/context-menu.tsx": {
+      "figma": {
+        "Menu": "3:133"
+      },
+      "shared": true,
+      "matched": null
+    },
+    "components/ui/dialog.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/ui/dropdown-menu.tsx": {
+      "figma": {
+        "Menu": "3:133",
+        "MenuItem": "3:95"
+      },
+      "matched": null
+    },
+    "components/ui/hover-card.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/ui/input.tsx": {
+      "figma": {
+        "Input": "21:2386"
+      },
+      "matched": null
+    },
+    "components/ui/kbd.tsx": {
+      "figma": {
+        "Kbd": "21:2428"
+      },
+      "matched": null
+    },
+    "components/ui/popover.tsx": {
+      "none": "The box of the menus and cards that open in it"
+    },
+    "components/ui/radio-group.tsx": {
+      "figma": {
+        "Radio": "21:2418"
+      },
+      "matched": null
+    },
+    "components/ui/select.tsx": {
+      "figma": {
+        "Select": "21:2402"
+      },
+      "matched": null
+    },
+    "components/ui/separator.tsx": {
+      "none": "A line, drawn with a stroke"
+    },
+    "components/ui/skeleton.tsx": {
+      "figma": {
+        "Skeleton": "21:2433"
+      },
+      "matched": null
+    },
+    "components/ui/sonner.tsx": {
+      "none": "Places Toast on the screen"
+    },
+    "components/ui/switch.tsx": {
+      "figma": {
+        "Switch": "21:2425"
+      },
+      "matched": null
+    },
+    "components/ui/tabs.tsx": {
+      "figma": {
+        "Tabs": "3:149",
+        "Tab": "3:143"
+      },
+      "matched": null
+    },
+    "components/ui/toggle-group.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/ui/toggle.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/ui/tooltip.tsx": {
+      "figma": {
+        "Tooltip": "3:136"
+      },
+      "matched": null
+    },
+    "components/unfold.tsx": {
+      "none": "A movement, not a part"
+    },
+    "components/waiting-line.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "components/waiting-row.tsx": {
+      "figma": {
+        "WaitingRow": "8:892",
+        "WaitingRow / out of date": "15:1494",
+        "WaitingRow / saving": "15:1485"
+      },
+      "matched": null
+    },
+    "components/warning-mark.tsx": {
+      "figma": {
+        "WarningMark": "21:2439"
+      },
+      "matched": null
+    },
+    "components/working-line.tsx": {
+      "figma": {
+        "WorkingLine": "8:902"
+      },
+      "matched": null
+    },
+    "components/your-message.tsx": {
+      "figma": {
+        "YourMessage": "8:790"
+      },
+      "matched": null
+    },
+    "screens/sign-in/developed-by.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/sign-in/github-mark.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/sign-in/person-cursor.tsx": {
+      "none": "The picture behind the sign-in card"
+    },
+    "screens/sign-in/session-gate.tsx": {
+      "none": "Decides what shows; draws nothing"
+    },
+    "screens/sign-in/sign-in-again.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/sign-in/sign-in-backdrop.tsx": {
+      "none": "The picture behind the sign-in card"
+    },
+    "screens/sign-in/sign-in-card.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/sign-in/sign-in-map.tsx": {
+      "none": "The picture behind the sign-in card"
+    },
+    "screens/sign-in/sign-in-message.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/sign-in/sign-in-screen.tsx": {
+      "none": "The whole screen: see the Screens page"
+    },
+    "screens/sign-in/tight-line-logo.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/account/account-button.tsx": {
+      "none": "Avatar as a button"
+    },
+    "screens/studio/account/account-menu.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/account/person-avatar.tsx": {
+      "figma": {
+        "Avatar": "4:73"
+      },
+      "matched": null
+    },
+    "screens/studio/add-to-agent.tsx": {
+      "none": "Draws nothing of its own"
+    },
+    "screens/studio/details/citation-line.tsx": {
+      "figma": {
+        "CitationLine": "8:500"
+      },
+      "matched": null
+    },
+    "screens/studio/details/claim-line.tsx": {
+      "figma": {
+        "ClaimLine": "8:478"
+      },
+      "matched": null
+    },
+    "screens/studio/details/claims-block.tsx": {
+      "figma": {
+        "ClaimsBlock": "8:549"
+      },
+      "matched": null
+    },
+    "screens/studio/details/day-heading.tsx": {
+      "figma": {
+        "DayHeading": "8:587"
+      },
+      "matched": null
+    },
+    "screens/studio/details/details-loading.tsx": {
+      "none": "Built from Skeleton"
+    },
+    "screens/studio/details/details-panel.tsx": {
+      "figma": {
+        "DetailsPanel": "8:702"
+      },
+      "matched": null
+    },
+    "screens/studio/details/fact-edit.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/details/group-head.tsx": {
+      "figma": {
+        "GroupHead": "8:415"
+      },
+      "matched": null
+    },
+    "screens/studio/details/history-panel.tsx": {
+      "figma": {
+        "HistoryPanel": "8:769"
+      },
+      "matched": null
+    },
+    "screens/studio/details/on-the-map.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/details/panel-name.tsx": {
+      "figma": {
+        "PanelName": "8:410"
+      },
+      "matched": null
+    },
+    "screens/studio/details/pipeline-details.tsx": {
+      "none": "The Details panel filled for a pipeline"
+    },
+    "screens/studio/details/pipeline-fact-row.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/details/pipeline-on-the-map.tsx": {
+      "none": "Fills OnTheMap with a pipeline"
+    },
+    "screens/studio/details/pipeline-pick.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/details/proposal-decide.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/details/quote-card.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/details/reading-head.tsx": {
+      "none": "Fills PanelName"
+    },
+    "screens/studio/details/row-glide.tsx": {
+      "none": "A movement, not a part"
+    },
+    "screens/studio/details/section-details.tsx": {
+      "none": "The Details panel filled for a section"
+    },
+    "screens/studio/details/set-summary.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/details/shared-row.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/details/timeline-entry.tsx": {
+      "figma": {
+        "TimelineEntry": "8:584"
+      },
+      "matched": null
+    },
+    "screens/studio/details/value-list.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/help/help-dialog.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/help/tour-card.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/help/tour.tsx": {
+      "none": "Places TourCard on the screen"
+    },
+    "screens/studio/left-panel-context.tsx": {
+      "none": "Holds state; draws nothing"
+    },
+    "screens/studio/map/map-area.tsx": {
+      "none": "Loads the map; draws nothing"
+    },
+    "screens/studio/map/map-attribution.tsx": {
+      "figma": {
+        "Attribution": "14:1550"
+      },
+      "matched": null
+    },
+    "screens/studio/map/map-bar.tsx": {
+      "figma": {
+        "MapBar": "6:157"
+      },
+      "matched": null
+    },
+    "screens/studio/map/map-key.tsx": {
+      "figma": {
+        "MapKey": "14:1473"
+      },
+      "matched": null
+    },
+    "screens/studio/map/map-line.tsx": {
+      "figma": {
+        "MapLine": "14:1385"
+      },
+      "matched": null
+    },
+    "screens/studio/map/map-tile.tsx": {
+      "figma": {
+        "MapTile": "14:1505"
+      },
+      "matched": null
+    },
+    "screens/studio/map/pick-for-agent-bar.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/map/place-search.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/map/scale-bar.tsx": {
+      "figma": {
+        "ScaleBar": "14:1488"
+      },
+      "matched": null
+    },
+    "screens/studio/map/selection-bar.tsx": {
+      "figma": {
+        "SelectionBar": "14:1519"
+      },
+      "matched": null
+    },
+    "screens/studio/map/studio-map.tsx": {
+      "figma": {
+        "Map": "14:1679",
+        "LineLabel": "14:1479",
+        "PlaceLabel": "14:1476"
+      },
+      "matched": null
+    },
+    "screens/studio/map/tool-bar.tsx": {
+      "figma": {
+        "ToolBar": "6:236"
+      },
+      "matched": null
+    },
+    "screens/studio/map/zoom-control.tsx": {
+      "figma": {
+        "ZoomControl": "6:214"
+      },
+      "matched": null
+    },
+    "screens/studio/panels/agent-change-card.tsx": {
+      "none": "Fills WaitingRow"
+    },
+    "screens/studio/panels/agent-colour.tsx": {
+      "none": "Fills the colour widgets"
+    },
+    "screens/studio/panels/agent-context-card.tsx": {
+      "none": "Fills ContextCard"
+    },
+    "screens/studio/panels/agent-conversation.tsx": {
+      "none": "The thread inside AgentPanel"
+    },
+    "screens/studio/panels/agent-edit-offer.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/panels/agent-filter-set.tsx": {
+      "none": "Fills the filter widget"
+    },
+    "screens/studio/panels/agent-filter-widget.tsx": {
+      "none": "Fills Widget"
+    },
+    "screens/studio/panels/agent-finding.tsx": {
+      "none": "Fills the citation cards"
+    },
+    "screens/studio/panels/agent-found-set.tsx": {
+      "none": "Fills DoneLine"
+    },
+    "screens/studio/panels/agent-inbox-item.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/panels/agent-inbox.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/panels/agent-loading.tsx": {
+      "none": "Built from Skeleton"
+    },
+    "screens/studio/panels/agent-look.tsx": {
+      "none": "Fills DoneLine"
+    },
+    "screens/studio/panels/agent-next-step.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/panels/agent-notice.tsx": {
+      "none": "Fills DoneLine"
+    },
+    "screens/studio/panels/agent-panel.tsx": {
+      "figma": {
+        "AgentPanel": "8:1000"
+      },
+      "matched": null
+    },
+    "screens/studio/panels/agent-references.tsx": {
+      "none": "A row of ReferencePill"
+    },
+    "screens/studio/panels/agent-search-card.tsx": {
+      "none": "Fills SearchCard"
+    },
+    "screens/studio/panels/agent-sources.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/panels/agent-statement.tsx": {
+      "none": "Lines of an answer, built from other parts"
+    },
+    "screens/studio/panels/agent-steps.tsx": {
+      "none": "Fills WorkingLine, DoneLine and StepDetails"
+    },
+    "screens/studio/panels/agent-view-set.tsx": {
+      "none": "Fills DoneLine"
+    },
+    "screens/studio/panels/agent-widget.tsx": {
+      "none": "Fills Widget"
+    },
+    "screens/studio/panels/chat-composer.tsx": {
+      "none": "Fills Composer"
+    },
+    "screens/studio/panels/empty-chat.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/panels/list-loading.tsx": {
+      "none": "Built from Skeleton"
+    },
+    "screens/studio/panels/network-list.tsx": {
+      "figma": {
+        "NetworkList": "4:235",
+        "ListHeader": "4:104"
+      },
+      "matched": null
+    },
+    "screens/studio/panels/send-when-free.tsx": {
+      "none": "Draws nothing"
+    },
+    "screens/studio/panels/studio-waiting-rows.tsx": {
+      "none": "A list of WaitingRow"
+    },
+    "screens/studio/panels/waits.tsx": {
+      "none": "Draws nothing of its own"
+    },
+    "screens/studio/side-panel.tsx": {
+      "none": "A place on the screen: see the Layout page"
+    },
+    "screens/studio/studio-data.tsx": {
+      "none": "Holds data; draws nothing"
+    },
+    "screens/studio/studio-screen.tsx": {
+      "none": "The whole screen: see the Screens page"
+    },
+    "screens/studio/table/cell-edit.tsx": {
+      "none": "The editing state of Cell"
+    },
+    "screens/studio/table/cell.tsx": {
+      "figma": {
+        "Cell": "6:336"
+      },
+      "matched": null
+    },
+    "screens/studio/table/choose-or-add.tsx": {
+      "figma": {
+        "ChooseOrAdd": "6:450"
+      },
+      "matched": null
+    },
+    "screens/studio/table/column-menu.tsx": {
+      "figma": {
+        "ColumnMenu": "6:493"
+      },
+      "matched": null
+    },
+    "screens/studio/table/columns-menu.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/table/comparison-menu.tsx": {
+      "figma": {
+        "ComparisonMenu": "13:1021"
+      },
+      "matched": null
+    },
+    "screens/studio/table/fact-menu.tsx": {
+      "figma": {
+        "FactMenu": "20:1881"
+      },
+      "matched": null
+    },
+    "screens/studio/table/filter-builder.tsx": {
+      "none": "Fills FilterCard"
+    },
+    "screens/studio/table/filter-button.tsx": {
+      "none": "IconButton with a count, inside TableBar"
+    },
+    "screens/studio/table/filter-card.tsx": {
+      "figma": {
+        "FilterCard": "13:912",
+        "FilterCard / a group and rows from the Agent": "20:2084",
+        "FilterCard / empty": "20:1954"
+      },
+      "matched": null
+    },
+    "screens/studio/table/filter-field.tsx": {
+      "figma": {
+        "FilterField": "13:723"
+      },
+      "matched": null
+    },
+    "screens/studio/table/filter-group.tsx": {
+      "figma": {
+        "FilterGroup": "20:1928"
+      },
+      "matched": null
+    },
+    "screens/studio/table/filter-row.tsx": {
+      "figma": {
+        "FilterRow": "13:810"
+      },
+      "matched": null
+    },
+    "screens/studio/table/group-menu.tsx": {
+      "figma": {
+        "GroupMenu": "6:561"
+      },
+      "matched": null
+    },
+    "screens/studio/table/group-row.tsx": {
+      "figma": {
+        "GroupRow": "6:394"
+      },
+      "matched": null
+    },
+    "screens/studio/table/head-cell.tsx": {
+      "figma": {
+        "HeadCell": "6:320"
+      },
+      "matched": null
+    },
+    "screens/studio/table/lazy-section-table.tsx": {
+      "none": "Loads the table; draws nothing"
+    },
+    "screens/studio/table/search-field.tsx": {
+      "figma": {
+        "SearchField": "13:1029"
+      },
+      "matched": null
+    },
+    "screens/studio/table/section-row.tsx": {
+      "figma": {
+        "TableRow": "6:379"
+      },
+      "matched": null
+    },
+    "screens/studio/table/section-table.tsx": {
+      "figma": {
+        "Table": "6:686",
+        "Table / filter open": "13:1462",
+        "Table / grouped": "13:1223",
+        "Table / nothing matches": "13:1506"
+      },
+      "matched": null
+    },
+    "screens/studio/table/set-filter-line.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/table/show-more.tsx": {
+      "figma": {
+        "ShowMore": "6:397"
+      },
+      "matched": null
+    },
+    "screens/studio/table/studio-table.tsx": {
+      "none": "Chooses which table shows"
+    },
+    "screens/studio/table/table-bar.tsx": {
+      "figma": {
+        "TableBar": "6:305"
+      },
+      "matched": null
+    },
+    "screens/studio/table/table-body.tsx": {
+      "none": "The rows of Table"
+    },
+    "screens/studio/table/table-drawer.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/table/table-footer.tsx": {
+      "figma": {
+        "TableFooter": "6:410"
+      },
+      "matched": null
+    },
+    "screens/studio/table/table-frame.tsx": {
+      "none": "The frame of Table"
+    },
+    "screens/studio/table/table-loading.tsx": {
+      "none": "Built from Skeleton"
+    },
+    "screens/studio/table/value-menu.tsx": {
+      "figma": {
+        "ValueMenu": "20:1827"
+      },
+      "matched": null
+    },
+    "screens/studio/table/waiting-table.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/top-bar.tsx": {
+      "figma": {
+        "TopBar": "4:97",
+        "NetworkSelect": "4:70",
+        "AgentButton": "4:65"
+      },
+      "matched": null
+    },
+    "screens/studio/widgets/blocks/area-block.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/blocks/bars-block.tsx": {
+      "figma": {
+        "BarRow": "43:760",
+        "ColumnBar": "43:765"
+      },
+      "matched": null
+    },
+    "screens/studio/widgets/blocks/conditions-block.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/blocks/context-block.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/blocks/donut-block.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/blocks/facts-block.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/blocks/legend-block.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/blocks/quote.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/blocks/quotes-block.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/blocks/set-colour-block.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/blocks/steps-block.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/blocks/table-block.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/blocks/tick-list-block.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/blocks/timeline-block.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/chart-legend.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/chart-tooltip.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/citation/card-frame.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/citation/journal-pages.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/citation/search-card.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/citation/source-card.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/colour-by-widget.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/colour-set-widget.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/plan-steps.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/step-end.tsx": {
+      "missing": "Not in the library yet"
+    },
+    "screens/studio/widgets/widget-blocks.tsx": {
+      "none": "Places the blocks of Widget"
+    },
+    "screens/studio/widgets/widget.tsx": {
+      "missing": "Not in the library yet"
+    }
+  }
+}
