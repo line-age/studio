@@ -25,7 +25,7 @@ function SnippetWords({ snippet }: { snippet: Snippet }) {
       {snippet.spans.map(([from, to], i) => (
         <span key={from}>
           {words(snippet.spans[i - 1]?.[1] ?? 0, from)}
-          <strong className="font-semibold text-strong-foreground">
+          <strong className="type-micro-strong text-strong-foreground">
             {words(from, to)}
           </strong>
         </span>
