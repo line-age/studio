@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import type { AgentFinding, AgentStatement } from "@/data/agent/answer"
+import type {
+  AgentFinding,
+  AgentStatement,
+  JournalsSearched,
+} from "@/data/agent/answer"
 import type { AgentTurn } from "@/data/agent/use-agent"
 import type { QuestionAction } from "@/data/question"
 
@@ -95,6 +99,49 @@ describe("searchesIn", () => {
     expect(runs.get("s1")).toEqual({ state: "stopped" })
   })
 
+  const counted = (journals: Partial<JournalsSearched>): AgentStatement => ({
+    kind: "search_step",
+    text: "Searching our journals",
+    refs: [],
+    journals: { passages: 463, listed: 10, pages: [], ...journals },
+  })
+  const matched = { passages: 463, listed: 10, pages: [] }
+
+  it("carries what our journals matched while it runs", () => {
+    const searching = turn({ kind: "search", offer: "s1" }, [
+      started,
+      counted({}),
+    ])
+    expect(searchesIn([searching], true, []).get("s1")).toEqual({
+      state: "searching",
+      steps: [],
+      journals: matched,
+    })
+  })
+
+  it("was stopped when only its running counts came back, and keeps them", () => {
+    const stopped = turn({ kind: "search", offer: "s1" }, [
+      started,
+      counted({}),
+    ])
+    expect(searchesIn([stopped], false, []).get("s1")).toEqual({
+      state: "stopped",
+      journals: matched,
+    })
+  })
+
+  it("failed when it ended with a line that names no fact, said on the card only", () => {
+    const failed = turn({ kind: "search", offer: "s1" }, [
+      started,
+      { kind: "searched", text: "Could not be reached.", refs: [] },
+    ])
+    expect(searchesIn([failed], false, []).get("s1")).toEqual({
+      state: "failed",
+      text: "Could not be reached.",
+    })
+    expect(shownOfSearch(failed)).toEqual([])
+  })
+
   it("was refused when it never started, in the Agent's words", () => {
     const refusal: AgentStatement = {
       kind: "refusal",
@@ -141,6 +188,7 @@ describe("a press is drawn on its card", () => {
       kind: "searched",
       text: "Searched, not found: the owner of Alder to Birch.",
       refs: [],
+      attribute: "owner",
     }
     const step: AgentStatement = {
       kind: "search_step",
@@ -200,7 +248,6 @@ describe("waiting for a press", () => {
       from_line: false,
       ready: true,
       ruled_out: [],
-      web_searches: 0,
       pages: 0,
     },
   }

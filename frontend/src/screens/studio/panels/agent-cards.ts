@@ -1,6 +1,10 @@
 import { createContext } from "react"
 
-import type { AgentStatement, AgentStep } from "@/data/agent/answer"
+import type {
+  AgentStatement,
+  AgentStep,
+  JournalsSearched,
+} from "@/data/agent/answer"
 import type { AgentTurn } from "@/data/agent/use-agent"
 import type { OutcomeState, Question } from "@/data/question"
 
@@ -19,11 +23,19 @@ export interface CardOutcome {
   detail?: string
 }
 
-/** A search a person started, as its turn shows it. */
+/**
+ * A search a person started, as its turn shows it. `journals` is what our
+ * journals matched, once they answered.
+ */
 export type SearchRun =
-  | { state: "searching"; steps: readonly string[] }
+  | {
+      state: "searching"
+      steps: readonly string[]
+      journals?: JournalsSearched
+    }
   | { state: "done"; statements: readonly AgentStatement[] }
-  | { state: "stopped" }
+  | { state: "stopped"; journals?: JournalsSearched }
+  | { state: "failed"; text: string }
   | { state: "refused"; text: string }
 
 /** Every recorded outcome by card id (an offer's id, or a finding's handle). */
@@ -49,10 +61,20 @@ function searchStatements(turn: AgentTurn): AgentStatement[] {
   )
 }
 
+/** The counts a search sends while it runs: its report takes their place. */
+const isRunning = (s: AgentStatement) =>
+  s.journals != null && s.journals.opened == null
+
+/**
+ * The line of a search that could not finish. A fact searched for and not
+ * found names its fact; this one has none.
+ */
+const isFailure = (s: AgentStatement) => s.kind === "searched" && !s.attribute
+
 /**
  * Every search a person started, by offer id. The last turn, while the
- * Agent works, is searching; a search turn whose answer has nothing from
- * cite after it was stopped.
+ * Agent works, is searching; a search turn whose answer has no report from
+ * cite was stopped.
  */
 export function searchesIn(
   turns: readonly AgentTurn[],
@@ -69,17 +91,24 @@ export function searchesIn(
       (s) => s.kind === "citation_request" && s.request
     )
     const after = searchStatements(turn)
+    const report = after.filter((s) => !isRunning(s))
+    const matched = after.find((s) => s.journals)?.journals
+    const journals = matched ? { journals: matched } : {}
+    const failure = report.find(isFailure)
     if (last && working) {
       out.set(action.offer, {
         state: "searching",
         steps: liveSteps.filter((s) => s.by === "cite").map((s) => s.text),
+        ...journals,
       })
     } else if (!started && statements.length > 0) {
       out.set(action.offer, { state: "refused", text: statements[0].text })
-    } else if (after.length === 0) {
-      out.set(action.offer, { state: "stopped" })
+    } else if (report.length === 0) {
+      out.set(action.offer, { state: "stopped", ...journals })
+    } else if (failure) {
+      out.set(action.offer, { state: "failed", text: failure.text })
     } else {
-      out.set(action.offer, { state: "done", statements: after })
+      out.set(action.offer, { state: "done", statements: report })
     }
   })
   return out
@@ -116,9 +145,11 @@ export function shownOfSearch(turn: AgentTurn): AgentStatement[] {
   const started = (turn.answer?.statements ?? []).some(
     (s) => s.kind === "citation_request" && s.request
   )
-  // A search's steps are on its card (Figma section 32): not repeated below.
+  // A search's steps, and why it failed, are on its card: not repeated below.
   return started
-    ? searchStatements(turn).filter((s) => s.kind !== "search_step")
+    ? searchStatements(turn).filter(
+        (s) => s.kind !== "search_step" && !isFailure(s)
+      )
     : []
 }
 

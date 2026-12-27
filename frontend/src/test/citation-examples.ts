@@ -1,3 +1,4 @@
+import type { JournalPage } from "@/data/agent/answer"
 import type { SourceRow } from "@/screens/studio/widgets/citation/accept-words"
 import type {
   Given,
@@ -27,46 +28,58 @@ export const GIVEN: Given[] = [
   },
 ]
 
-export const BEFORE: SearchPlace[] = [
-  {
-    name: "Our journals",
-    cost: "Free",
-    note: "3 journals, 1920 to 1961, searched by the towns' names",
-  },
-  {
-    name: "The web",
-    cost: "Paid",
-    note: "12 listed sources, text only. About 3 minutes, at most 40 steps",
-  },
-]
+export const BEFORE: SearchPlace = {
+  cost: "Paid",
+  note: "Reads up to 6 of the pages that name it or its towns.",
+}
 
-export const RUNNING: SearchPlace[] = [
+/** Pages a search listed: a printed page or none, one snippet or more. */
+export const PAGES: JournalPage[] = [
   {
-    name: "Our journals",
-    count: "81 passages",
-    note: "Read the 6 best. None names an owner; 2 kept as leads",
-  },
-  {
-    name: "The web",
-    count: "source 3 of 12",
-    note: "1 source so far",
-    lines: [
-      "Searched 3 listed sources for Pell Creek",
-      "Read a state commission report, 1949",
-      "Read a company history, p. 88",
-      "Checking a passage that names Harlow Gas Company",
+    title: "Example Gas Journal 1948-06-12: Vol 46 Iss 24",
+    page: "41",
+    url: "https://example.org/details/example-gas-journal-24/page/n43",
+    snippets: [
+      {
+        text: "the Harlow line from Pell Creek to Orrin will be laid this summer",
+        spans: [
+          [4, 10],
+          [21, 31],
+          [35, 40],
+        ],
+      },
+      { text: "pipe is strung west of Orrin", spans: [[23, 28]] },
+      { text: "a camp near Pell Creek", spans: [[12, 22]] },
     ],
+    opened: true,
+  },
+  {
+    title: "Example Pipe Line News 1949-03-03: Vol 21 Iss 5",
+    page: null,
+    url: "https://example.org/details/example-pipe-line-news-5/page/n9",
+    snippets: [
+      { text: "crews have moved on to Pell Creek", spans: [[23, 33]] },
+    ],
+    opened: false,
   },
 ]
 
-export const DONE: SearchPlace[] = [
-  {
-    name: "Our journals",
-    count: "81 passages",
-    note: "6 read. No owner named; 2 leads",
-  },
-  { name: "The web", count: "12 sources · 3 min 10 s", note: "Done" },
-]
+export const RUNNING: SearchPlace = {
+  state: "running",
+  note: "81 passages · 2 pages listed",
+  lines: [
+    "Our corpus of the journals: searched, 2 pages listed",
+    "Reading Example Gas Journal, p. 41",
+    "Reading Example Pipe Line News",
+    "Checking a passage that names Harlow Gas Company",
+  ],
+}
+
+export const DONE: SearchPlace = {
+  state: "done",
+  note: "81 passages · 2 pages listed · 1 opened",
+  pages: PAGES,
+}
 
 const WEB_ROWS: SourceRow[] = [
   {
