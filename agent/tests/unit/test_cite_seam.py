@@ -6,7 +6,9 @@ once it is done and found again by its id, and when a second search is refused w
 one runs.
 """
 
+import tempfile
 import time
+from pathlib import Path
 
 import pytest
 
@@ -14,7 +16,7 @@ from evals.world import FakeCite
 from src.cite.local import LocalCite
 from src.clients.cite_service import IDLE_SECONDS, MAX_SECONDS, CiteBusy
 from src.clients.cite_service import Run as _Run
-from tests.cite import support as cite_support
+from tests.cite.corpus_support import HITS, Corpus, answer, corpus_context
 from tests.cite.support import ScriptedModel, scripted
 
 SECTION = {
@@ -43,7 +45,9 @@ class _Slow(ScriptedModel):
 
 
 def _local():
-    return LocalCite(lambda: cite_support.context(_Slow(messages=iter(scripted("Done.").messages))))
+    model = _Slow(messages=iter(scripted("Done.").messages))
+    cache = Path(tempfile.mkdtemp())
+    return LocalCite(lambda: corpus_context(model, Corpus(answer(*HITS, total=12)), cache))
 
 
 SERVICES = {"fake": _fake, "local": _local}
@@ -79,13 +83,16 @@ def test_an_id_the_service_never_gave_finds_nothing(service):
 def test_lines_arrive_in_order_and_each_is_given_once(service):
     run = service.start(SECTION)
     lines = follow(run)
-    # Corpus first, then the web begun, before any line of the web's own.
-    assert lines[:2] == [
-        "Our corpus of the journals: not available yet",
-        "Searching the web, our sources only",
-    ]
+    assert lines[0] == "Our corpus of the journals: searched, 2 pages listed"
+    assert not any("web" in line for line in lines)
     assert all(isinstance(line, str) and line for line in lines)
     assert run.take_lines() == []
+
+
+def test_what_our_journals_matched_is_known_once_they_answered(service):
+    run = service.start(SECTION)
+    follow(run)
+    assert run.matched() == {"passages": 12, "listed": 2}
 
 
 def test_a_search_that_is_done_has_a_result_for_the_section_asked(service):

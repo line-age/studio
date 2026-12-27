@@ -123,7 +123,7 @@ def test_ask_and_find_shows_the_finding_in_codes_words(world):
 
     answer = Answer.model_validate(out["answer"])
     assert answer.checked and kinds(out)[:2] == ["citation_request", "finding"]
-    assert answer.statements[0].text.startswith("Searching our sources on the web for the owner of")
+    assert answer.statements[0].text.startswith("Searching our journals for the owner of")
     finding = answer.statements[1]
     assert finding.text.startswith(f"{finding_words.FOUND}: Example Pipe Line Co. as the owner")
     assert finding.finding.handle == "F1" and finding.finding.places_given == [
@@ -228,8 +228,7 @@ def test_steering_years_and_a_turned_down_value_reach_cite(world):
     chat = Chat(world, request(s01, **steer))
     chat.ask("Owner? Through Sampleton, 1928 to 1935, and it is not Other Gas Co.", [s01])
     [sent] = chat.cite.inputs
-    # Cut to the two years nearest the first printing (1932), as cite would cut it.
-    assert sent["search_window"] == {"from": 1931, "to": 1932}
+    assert sent["search_window"] == {"from": 1928, "to": 1935}  # as given, never cut
     assert {"attribute": "Ownership", "value": "Other Gas Co."} in sent["ruled_out"]
 
 
@@ -249,14 +248,13 @@ def test_searched_not_found_names_what_was_read_and_leaves_out_an_outage(world):
     [not_found] = [s["text"] for s in statements if s["kind"] == "searched"]
     assert not_found.startswith("Searched, not found: the owner of")
     assert not_found.endswith("Not found here does not mean it does not exist.")
-    # What was searched, step by step, for the search card: corpus first (not yet),
-    # then the web, its searches as a list, then what cite turned down.
+    # What was searched, for the search card, then what cite turned down.
     steps = [s for s in statements if s["kind"] == "search_step"]
-    assert steps[0]["text"] == "Our corpus of the journals: not searched, not available yet."
-    assert steps[1]["text"].startswith("Searched the web, our sources only: 2 searches.")
-    assert "Pages read: Example Archive (2)." in steps[1]["text"]
-    assert steps[1]["queries"][0] == "Sampleton pipe line"
-    assert steps[2]["text"].startswith("cite turned down 1 other proposed value:")
+    assert steps[0]["text"] == (
+        "1 page listed from our journals mentions its name or towns for 1926 to 1932, but "
+        "it did not give the owner."
+    )
+    assert steps[1]["text"].startswith("cite turned down 1 other proposed value:")
 
 
 def test_sources_that_disagree_are_shown_side_by_side_and_doubt_has_its_reasons(world):
@@ -395,7 +393,7 @@ def test_two_owners_found_are_not_a_disagreement_and_no_name_ends_in_two_stops()
     result = CiteResult.model_validate(raw)
     records = cite_flow.findings_of(result, "s", 1)
     statements = cite_flow.report(result, records, ["owner"], "s", "section x")
-    assert [s.kind for s in statements] == ["finding", "finding", "search_step", "search_step"]
+    assert [s.kind for s in statements] == ["finding", "finding", "search_step"]
     assert all(".. " not in s.text and not s.text.endswith("..") for s in statements)
 
 
@@ -673,7 +671,7 @@ def test_a_finding_shows_its_confidence_and_the_checks_behind_it(world):
         ("A second source says the same", False),
     ]
     assert (f["source"], f["title"]) == (
-        "Example Archive",
+        "Our journals",
         "The Example Trade Journal 1931-03-12: Vol 12 Iss 3",
     )
 
@@ -714,8 +712,7 @@ def test_every_search_says_what_was_searched_found_or_not(world):
     chat = Chat(world, request(s01, places=["Sampleton"]))
     out = chat.ask("Find the owner, through Sampleton.", [s01])
     steps = [s["text"] for s in out["answer"]["statements"] if s["kind"] == "search_step"]
-    assert steps[0] == "Our corpus of the journals: not searched, not available yet."
-    assert steps[1].startswith("Searched the web, our sources only: 2 searches")
+    assert steps == ["Searched our journals: 12 passages, 2 pages listed, 1 opened."]
 
 
 def test_a_search_that_could_not_run_is_never_worded_as_not_found(world):
@@ -726,8 +723,7 @@ def test_a_search_that_could_not_run_is_never_worded_as_not_found(world):
     searched = [s["text"] for s in statements if s["kind"] == "searched"]
     steps = [s["text"] for s in statements if s["kind"] == "search_step"]
     assert searched == [CITE_LINES["failed"]]
-    assert "The web, our sources only: not searched, the search failed." in steps
-    assert not any("not found" in text for text in searched + steps)
+    assert steps == [] and "not found" not in searched[0]
 
 
 def test_pages_a_source_refused_are_said_and_not_counted_as_searched():
@@ -738,7 +734,7 @@ def test_pages_a_source_refused_are_said_and_not_counted_as_searched():
         {"url": "https://elsewhere.example/b", "source": "", "reason": "not on the list"},
     ]
     feature = Ref(type="feature", id="s", label="section x")
-    steps = cite_flow.search_steps(CiteResult.model_validate(raw), feature)
+    steps = cite_flow.search_steps(CiteResult.model_validate(raw), feature, ["owner"], found=False)
     assert steps[-1].kind == "search_step"
     assert steps[-1].text.startswith("Could not be read: 1 page a source refused")
 
@@ -748,4 +744,4 @@ def test_the_search_card_says_the_most_a_search_may_do(world):
     chat = Chat(world, request(s01, places=["Sampleton"]))
     out = chat.ask("Find the owner, through Sampleton.", [s01], press=False)
     offer = next(s for s in out["answer"]["statements"] if s["kind"] == "search_offer")
-    assert (offer["search"]["web_searches"], offer["search"]["pages"]) == (6, 6)
+    assert offer["search"]["pages"] == 6

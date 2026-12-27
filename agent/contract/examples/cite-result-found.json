@@ -34,11 +34,13 @@
       "quote": "The Example Pipe Line Co. is laying a 10-in. line from Sampleton to Exampleville.",
       "page_text": "The Example Pipe Line Co. is laying a 10-in. line from Sampleton to Exampleville.",
       "passage": "The Example Pipe Line Co. is laying a 10-in. line from Sampleton to Exampleville.",
-      "url": "https://example.org/details/example-trade-journal-1931-03-12-3?q=%2241%22",
+      "url": "https://example.org/details/example-trade-journal-1931-03-12-3/page/n41",
       "places_matched": [
         "Sampleton",
         "Exampleville"
-      ]
+      ],
+      "printed_page": "41",
+      "in_journals": true
     }
   ],
   "claims": [
@@ -144,34 +146,68 @@
   "searched": [
     {
       "step": "corpus",
-      "ran": false,
-      "why_not": "not available yet"
+      "ran": true,
+      "years": [
+        1926,
+        1932
+      ],
+      "passages": 12,
+      "page_leads": [
+        {
+          "title": "The Example Trade Journal 1931-03-12: Vol 12 Iss 3",
+          "date": "1931-03-12",
+          "printed_page": "41",
+          "url": "https://example.org/details/example-trade-journal-1931-03-12-3/page/n41",
+          "snippets": [
+            {
+              "text": "laying a 10-in. line from Sampleton to Exampleville.",
+              "phrases": [
+                "Sampleton"
+              ],
+              "spans": [
+                [
+                  26,
+                  35
+                ]
+              ]
+            }
+          ],
+          "opened": true
+        },
+        {
+          "title": "The Example Trade Journal 1931-05-07: Vol 12 Iss 9",
+          "date": "1931-05-07",
+          "printed_page": null,
+          "url": "https://example.org/details/example-trade-journal-1931-05-07-9/page/n18",
+          "snippets": [
+            {
+              "text": "work near Sampleton is going forward",
+              "phrases": [
+                "Sampleton"
+              ],
+              "spans": [
+                [
+                  10,
+                  19
+                ]
+              ]
+            }
+          ],
+          "opened": false
+        }
+      ]
     },
     {
       "step": "web",
-      "ran": true,
-      "queries": [
-        "Sampleton Exampleville pipe line",
-        "Sampleton Exampleville gas line laid"
-      ],
-      "sources": [
-        {
-          "domain": "example.org",
-          "name": "Example Archive",
-          "results": 7,
-          "pages_read": 1,
-          "not_read": 0
-        }
-      ],
-      "pages_read": 1,
-      "years": null
+      "ran": false,
+      "why_not": "web search is off for this run"
     }
   ],
   "not_read": [],
   "limits": {
     "web_searches": {
-      "used": 2,
-      "allowed": 6
+      "used": 0,
+      "allowed": 0
     },
     "pages_read": {
       "used": 1,

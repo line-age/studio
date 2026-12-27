@@ -64,7 +64,7 @@ def build_graph(
 ):
     """The graph. Evals and tests pass a store client over a fake store, and may pass a
     scripted model, a fake cite and a proposal client; otherwise all come from the
-    settings. With SEARCH=off the Agent offers a search and none can start. Flags are
+    settings. With SEARCH=off or no CITE_CORPUS_URL no search is offered. Flags are
     written only where `flags_log` says: the served graph passes the setting, tests
     and evals keep none. With no `classifier`, no message is asked about first."""
     deps = make_deps(store, model, cite, writer, cite_poll, flags_log, classifier)

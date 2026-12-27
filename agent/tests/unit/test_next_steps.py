@@ -172,7 +172,7 @@ def test_a_section_placed_since_the_lead_moves_and_the_card_says_from_where(worl
 def ways(world, *statements):
     read = context_of(world, "s15")
     read.asked_about = [world["codes"]["s15"]]
-    answer, kept = add_ways(Answer(statements=list(statements)), read)
+    answer, kept = add_ways(Answer(statements=list(statements)), read, can_search=True)
     return [[(w.kind, w.section_id) for w in st.way] for st in answer.statements], kept
 
 
@@ -211,7 +211,7 @@ def test_a_pipeline_lead_on_a_question_about_several_things_gets_no_way(world):
     lead_ = Statement(
         kind="lead", text="x", rule="pipeline_candidate", refs=[feature(world, "l01")]
     )
-    answer, _ = add_ways(Answer(statements=[lead_]), read)
+    answer, _ = add_ways(Answer(statements=[lead_]), read, can_search=True)
     assert answer.statements[0].way == []
 
 
@@ -257,7 +257,7 @@ def told(world, text, kind: StatementKind = "answer"):
 def blocks(world, *statements):
     read = context_of(world, "s15")
     read.asked_about = [world["codes"]["s15"]]
-    answer, kept = add_ways(Answer(statements=list(statements)), read)
+    answer, kept = add_ways(Answer(statements=list(statements)), read, can_search=True)
     return [(s.kind, [w.kind for w in s.way]) for s in answer.statements], kept
 
 
@@ -316,7 +316,9 @@ def test_a_lead_told_in_words_about_several_things_gets_no_way(world):
     read = context_of(world, "s15")
     read.asked_about = [world["codes"]["s15"], world["codes"]["s16"]]
     name = feature_name(world["features"][world["codes"]["l01"]])
-    answer, _ = add_ways(Answer(statements=[told(world, f"It may be part of {name}.")]), read)
+    answer, _ = add_ways(
+        Answer(statements=[told(world, f"It may be part of {name}.")]), read, can_search=True
+    )
     assert answer.statements[0].way == []
 
 

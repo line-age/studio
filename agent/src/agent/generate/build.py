@@ -22,7 +22,7 @@ from src.answer.render import FIXED_LINES, feature_name, say_once
 from src.answer.schemas import Answer, Ref, Statement
 from src.answer.tracer import name_tracers
 from src.clients.store_client import object_in
-from src.flows import next_steps, view_flow
+from src.flows import cite_flow, next_steps, view_flow
 from src.json_types import Json
 from src.middleware.limits import also_asked
 
@@ -119,17 +119,21 @@ def build_reply(turn: Turn, checked: Checked) -> Json:
             for fid in dict.fromkeys(turn.attached)
             if fid in read.features
         ]
-    if turn.deps.cite is not None and any(
-        st.kind == "citation_request" for st in rendered.statements
-    ):
-        return with_search(turn, checked.draft, rendered, read)
+    can_search = turn.deps.cite is not None
+    if any(st.kind == "citation_request" for st in rendered.statements):
+        if can_search:
+            return with_search(turn, checked.draft, rendered, read)
+        if turn.deps.no_search == "not_connected":
+            rendered.statements = _not_connected(rendered.statements)
     rendered = say_once(rendered)
     if any(st.kind in (*FIXED, *ASKED) for st in rendered.statements):
         return turn.end(rendered)
     # What can be done next, as buttons; nothing spends until one is pressed.
-    rendered, ways = next_steps.add_ways(rendered, read)
+    rendered, ways = next_steps.add_ways(rendered, read, can_search=can_search)
     drawn = titled(widgets_named(checked.draft, artifacts), artifacts, read)
-    cards, card_ways = section_cards(checked.draft, question.network, turn.artifacts)
+    cards, card_ways = section_cards(
+        checked.draft, question.network, turn.artifacts, can_search=can_search
+    )
     ways = {**ways, **card_ways}
     histories = fact_histories(question.words, question.network, turn.artifacts)
     rendered.statements += cards + histories + drawn
@@ -148,3 +152,14 @@ def build_reply(turn: Turn, checked: Checked) -> Json:
         cite_state = turn.cite_state
         out["cite"] = {**cite_state, "ways": {**object_in(cite_state, "ways"), **ways}}
     return out
+
+
+def _not_connected(statements: list[Statement]) -> list[Statement]:
+    """Each request to search becomes one line: there are no journals to search."""
+    requests = [st for st in statements if st.kind == "citation_request"]
+    line = Statement(
+        kind="citation_request",
+        text=cite_flow.CITE_LINES["not_connected"],
+        refs=requests[0].refs,
+    )
+    return [line if st is requests[0] else st for st in statements if st not in requests[1:]]

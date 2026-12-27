@@ -84,15 +84,16 @@ CARDS = 3
 
 
 def section_cards(
-    draft: Draft, network: str | None, artifacts: list[Json]
+    draft: Draft, network: str | None, artifacts: list[Json], *, can_search: bool
 ) -> tuple[list[Statement], Json]:
     """The card of each section read for this question (Figma `122:140`), when the model
     says the person asks about it as a whole (the draft's `card`). Each
     card whose facts leave one Unknown that cite looks for offers "Search for" it, a next
-    step kept by id like any other: a press brings the search card and spends nothing."""
+    step kept by id like any other: a press brings the search card and spends nothing. None
+    does when no search can start."""
     if not any(s.kind == "answer" and s.card for s in draft.statements):
         return [], {}
-    entry = cite_network(network)
+    entry = cite_network(network) if can_search else None
     searchable = entry.facts if entry is not None else ()
     cards: dict[str, Json] = {
         section: card for a in artifacts for section, card in object_in(a, "cards").items()

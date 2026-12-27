@@ -898,6 +898,18 @@
           "title": "Title",
           "type": "string"
         },
+        "page": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
         "date": {
           "anyOf": [
             {
@@ -1209,6 +1221,121 @@
         "cited"
       ],
       "title": "Holds",
+      "type": "object"
+    },
+    "JournalPage": {
+      "additionalProperties": false,
+      "description": "A page of our journals a search listed. It mentions the name or a town: never\nevidence by itself.",
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "snippets": {
+          "items": {
+            "$ref": "#/$defs/JournalSnippet"
+          },
+          "title": "Snippets",
+          "type": "array"
+        },
+        "opened": {
+          "default": false,
+          "title": "Opened",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "title",
+        "url"
+      ],
+      "title": "JournalPage",
+      "type": "object"
+    },
+    "JournalSnippet": {
+      "additionalProperties": false,
+      "description": "A few words of a page. `spans`: where the words searched for stand in it, as\n[start, end).",
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "spans": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Spans",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "JournalSnippet",
+      "type": "object"
+    },
+    "JournalsSearched": {
+      "additionalProperties": false,
+      "description": "What a search of our journals matched, listed and opened.",
+      "properties": {
+        "passages": {
+          "title": "Passages",
+          "type": "integer"
+        },
+        "listed": {
+          "title": "Listed",
+          "type": "integer"
+        },
+        "opened": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Opened"
+        },
+        "pages": {
+          "items": {
+            "$ref": "#/$defs/JournalPage"
+          },
+          "title": "Pages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "passages",
+        "listed"
+      ],
+      "title": "JournalsSearched",
       "type": "object"
     },
     "LegendBlock": {
@@ -1823,11 +1950,6 @@
           "title": "Ruled Out",
           "type": "array"
         },
-        "web_searches": {
-          "default": 6,
-          "title": "Web Searches",
-          "type": "integer"
-        },
         "pages": {
           "default": 6,
           "title": "Pages",
@@ -2263,6 +2385,17 @@
           },
           "title": "Queries",
           "type": "array"
+        },
+        "journals": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JournalsSearched"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "way": {
           "items": {
