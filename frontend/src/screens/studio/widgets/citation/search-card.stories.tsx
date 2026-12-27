@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, fn } from "storybook/test"
 
-import { BEFORE, DONE, GIVEN, PAGES, RUNNING } from "@/test/citation-examples"
+import {
+  BEFORE,
+  DONE,
+  GIVEN,
+  PAGES,
+  QUERIES,
+  RUNNING,
+} from "@/test/citation-examples"
 
 import { SearchCard } from "./search-card"
 
@@ -115,6 +122,32 @@ export const NothingFound: Story = {
       canvas.getByRole("button", { name: "Widen the years" })
     )
     await expect(args.onWay).toHaveBeenCalledWith("Widen the years")
+  },
+}
+
+/** Nothing found on weak leads: every question asked is listed under the pages. */
+export const NothingFoundWhatWasAsked: Story = {
+  name: "Nothing found, what was asked",
+  args: {
+    state: "nothing",
+    status: "Nothing found",
+    place: {
+      ...DONE,
+      pages: PAGES.slice(1),
+      queries: QUERIES,
+      note: "136 passages · 1 page listed · 1 opened · weak leads",
+    },
+    summary:
+      "1 page listed from our journals mentions its name or towns for 1947 to 1950, but it did not give the owner. Only a town's name alone found these pages, so most will be about something else.",
+    ways: ["Widen the years", "Change towns"],
+    note: "What was searched is above.",
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Asked our journals")).toBeVisible()
+    await expect(
+      canvas.getByText("Two of its towns in one passage")
+    ).toBeVisible()
+    await expect(canvas.getByText("A town alone")).toBeVisible()
   },
 }
 

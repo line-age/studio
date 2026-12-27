@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import { agentAnswer, type AgentStatement } from "@/data/agent/answer"
-import { PAGES } from "@/test/citation-examples"
+import { PAGES, QUERIES } from "@/test/citation-examples"
 import { renderInStudio } from "@/test/in-studio"
 
 import { AgentCards, type AgentCardsValue, type SearchRun } from "./agent-cards"
@@ -371,6 +371,32 @@ describe("the pages of our journals a search listed", () => {
     expect(it.getByText(LINE)).toBeVisible()
     expect(it.getByRole("button", { name: "Show the 2 pages" })).toBeVisible()
     expect(it.getByRole("button", { name: "Widen the years" })).toBeVisible()
+  })
+
+  it("lists every question the search put to our journals, and says when the leads were weak", async () => {
+    const journals = {
+      ...step.journals!,
+      strength: "weak" as const,
+      queries: QUERIES,
+    }
+    await show(
+      offer,
+      running({ state: "done", statements: [{ ...step, journals }] })
+    )
+    const it = card(/^No source found: Owner$/)
+    expect(
+      it.getByText("81 passages · 2 pages listed · 1 opened · weak leads")
+    ).toBeVisible()
+    expect(it.getByText("Asked our journals")).toBeVisible()
+    expect(it.getByText("Two of its towns in one passage")).toBeVisible()
+    expect(
+      it.getByText("Harlow Gas Company with Pell Creek, 1947 to 1950")
+    ).toBeVisible()
+  })
+
+  it("has no list of questions for a search saved before they were kept", async () => {
+    await show(offer, running({ state: "done", statements: [step] }))
+    expect(screen.queryByText("Asked our journals")).toBeNull()
   })
 
   it("has no list when no page mentions it", async () => {

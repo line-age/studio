@@ -1,4 +1,4 @@
-import type { JournalPage } from "@/data/agent/answer"
+import type { JournalPage, JournalQuery } from "@/data/agent/answer"
 import type { SourceRow } from "@/screens/studio/widgets/citation/accept-words"
 import type {
   Given,
@@ -160,3 +160,55 @@ export const LEAD = {
   ],
   note: 'Sixteen years before the line is first drawn; "is said to be".',
 }
+
+/** What a search asked our journals: three by code, two by the Agent. */
+export const QUERIES: JournalQuery[] = [
+  {
+    by: "code",
+    step: "two_towns",
+    together: [["Pell Creek"], ["Orrin"]],
+    without: [],
+    years: [1947, 1950],
+    passages: 3,
+    pages: 2,
+  },
+  {
+    by: "code",
+    step: "town_and_line",
+    together: [
+      ["Pell Creek", "Orrin"],
+      ["pipe line", "gas line"],
+    ],
+    without: [],
+    years: [1947, 1950],
+    passages: 14,
+    pages: 8,
+  },
+  {
+    by: "code",
+    step: "town_alone",
+    together: [["Pell Creek", "Orrin"]],
+    without: [],
+    years: [1947, 1950],
+    passages: 136,
+    pages: 60,
+  },
+  {
+    by: "model",
+    step: null,
+    together: [["Harlow Gas Company"], ["Pell Creek"]],
+    without: [],
+    years: [1947, 1950],
+    passages: 2,
+    pages: 1,
+  },
+  {
+    by: "model",
+    step: null,
+    together: [["Harlow Gas Company", "Harlow Gas Co."]],
+    without: ["Texas"],
+    years: [1942, 1955],
+    passages: 1,
+    pages: 1,
+  },
+]

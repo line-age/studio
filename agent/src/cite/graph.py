@@ -44,7 +44,13 @@ from langgraph.runtime import Runtime
 from langgraph.types import Command
 
 from src.cite import prompts, stop, websearch
-from src.cite.agent_limits import MODEL_CALLS, PAGE_READS, TOOL_CALLS, WEB_SEARCHES
+from src.cite.agent_limits import (
+    JOURNAL_QUERIES,
+    MODEL_CALLS,
+    PAGE_READS,
+    TOOL_CALLS,
+    WEB_SEARCHES,
+)
 from src.cite.confidence import years_that_fit
 from src.cite.output import build_result
 from src.cite.progress import WEB, corpus_line, journals_matched, progress
@@ -81,7 +87,7 @@ def prepare(state: SectionState, runtime: Runtime[CiteContext]) -> Json:
     asked = ask_corpus(ctx.corpus, terms)
     progress(corpus_line(asked.why_not, len(asked.page_leads)))
     if asked.passages is not None:
-        journals_matched(asked.passages, len(asked.page_leads))
+        journals_matched(asked.passages, len(asked.page_leads), asked.strength, asked.empty)
     if ctx.web_search:
         progress(WEB)
     elif not asked.ran:
@@ -137,7 +143,14 @@ def ask_corpus(corpus: CorpusSource | None, terms: SearchTerms) -> SearchStep:
             errors=[str(e)],
         )
     return SearchStep(
-        step="corpus", ran=True, years=years, page_leads=found.leads, passages=found.passages
+        step="corpus",
+        ran=True,
+        years=years,
+        page_leads=found.leads,
+        passages=found.passages,
+        asked=found.asked,
+        strength=found.strength,
+        empty=found.empty,
     )
 
 
@@ -262,6 +275,9 @@ _MIDDLEWARE: list[AgentMiddleware[Any, Any, Any]] = [
     ModelCallLimitMiddleware(run_limit=MODEL_CALLS, exit_behavior="end"),
     ToolCallLimitMiddleware(run_limit=TOOL_CALLS, exit_behavior="end"),
     ToolCallLimitMiddleware(tool_name="read_page", run_limit=PAGE_READS, exit_behavior="continue"),
+    ToolCallLimitMiddleware(
+        tool_name="search_journals", run_limit=JOURNAL_QUERIES, exit_behavior="continue"
+    ),
     keep_outages,
     ToolRetryMiddleware(
         tools=["read_page", "propose_claim"],

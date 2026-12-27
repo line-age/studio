@@ -117,10 +117,42 @@ const journalPage = z.object({
 })
 export type JournalPage = z.infer<typeof journalPage>
 
+/**
+ * One question put to our journals in a search: a passage holds one phrase of
+ * every group of `together` and none of `without`. Code asks first, strictest
+ * first (`step` says which); then the Agent's search asks from what it read.
+ */
+const journalQuery = z.object({
+  by: z.enum(["code", "model"]),
+  step: z
+    .enum([
+      "name",
+      "name_and_town",
+      "two_towns",
+      "town_and_line",
+      "wider_years",
+      "town_alone",
+    ])
+    .nullable()
+    .optional(),
+  together: z.array(z.array(z.string())),
+  without: z.array(z.string()).default([]),
+  years: z.tuple([z.number(), z.number()]),
+  passages: z.number(),
+  pages: z.number(),
+})
+export type JournalQuery = z.infer<typeof journalQuery>
+
 /** What a search of our journals matched, listed and opened. */
 const journalsSearched = z.object({
   passages: z.number(),
   listed: z.number(),
+  /** "weak": only a town alone found the pages listed. */
+  strength: z.enum(["strong", "weak"]).nullable().optional(),
+  /** Nothing listed: nothing held for the years, or nothing on the towns. */
+  empty: z.enum(["years", "towns"]).nullable().optional(),
+  /** Every question asked, in order; none while the search runs. */
+  queries: z.array(journalQuery).optional(),
   /** None while the search runs. */
   opened: z.number().nullable().optional(),
   pages: z.array(journalPage).default([]),

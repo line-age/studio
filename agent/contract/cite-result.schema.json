@@ -282,6 +282,87 @@
       "title": "CiteClaimIn",
       "type": "object"
     },
+    "CiteJournalQuery": {
+      "description": "One question put to our journals in a search: by code, strictest first, or by\nthe search's model.",
+      "properties": {
+        "by": {
+          "enum": [
+            "code",
+            "model"
+          ],
+          "title": "By",
+          "type": "string"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "enum": [
+                "name",
+                "name_and_town",
+                "two_towns",
+                "town_and_line",
+                "wider_years",
+                "town_alone"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Step"
+        },
+        "together": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Together",
+          "type": "array"
+        },
+        "without": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Without",
+          "type": "array"
+        },
+        "years": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Years",
+          "type": "array"
+        },
+        "passages": {
+          "title": "Passages",
+          "type": "integer"
+        },
+        "pages": {
+          "title": "Pages",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "by",
+        "together",
+        "years",
+        "passages",
+        "pages"
+      ],
+      "title": "CiteJournalQuery",
+      "type": "object"
+    },
     "CiteLimits": {
       "properties": {
         "web_searches": {
@@ -436,6 +517,45 @@
           ],
           "default": null,
           "title": "Passages"
+        },
+        "asked": {
+          "items": {
+            "$ref": "#/$defs/CiteJournalQuery"
+          },
+          "title": "Asked",
+          "type": "array"
+        },
+        "strength": {
+          "anyOf": [
+            {
+              "enum": [
+                "strong",
+                "weak"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Strength"
+        },
+        "empty": {
+          "anyOf": [
+            {
+              "enum": [
+                "years",
+                "towns"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Empty"
         }
       },
       "required": [

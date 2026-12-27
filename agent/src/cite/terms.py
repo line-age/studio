@@ -78,9 +78,15 @@ def search_terms(section: Section, vocab: Vocab) -> SearchTerms:
         places={p: variants(p, vocab.place_rules) for p in section.places},
         states={code: vocab.states[code] for code in section.states},
         names=name_variants(section.name, vocab) if section.name else [],
+        line_words=line_words(section.line_type, vocab),
         window=window,
         flags=[] if section.places else ["low_confidence_no_places"],
     )
+
+
+def line_words(line_type: str | None, vocab: Vocab) -> list[str]:
+    own = vocab.line_types[line_type]["words"] if line_type in vocab.line_types else []
+    return list(dict.fromkeys([*vocab.line_words, *(w for w in own if "line" in w.split())]))
 
 
 def variants(text: str, rules: dict[str, list[str]]) -> list[str]:

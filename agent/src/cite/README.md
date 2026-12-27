@@ -219,10 +219,25 @@ paragraph each stands in. There are no page images and no word positions.
 ## Corpus
 
 `CITE_CORPUS_URL` is the address of corpus; empty, nothing is asked and the step says so.
-Code asks it, never the model (`sources/corpus.py`, `POST /api/v1/search`): any form of
+Code asks it first (`sources/corpus.py`, `POST /api/v1/search`): any form of
 the section's name, then the name and any of its places in one passage; with no places
-only the first; with no name, or a name no passage holds, the places alone. The years are the search window or, without
-one, the five years up to the map. Passages are merged by page, the pages with name and
+only the first. With no name, or a name no passage holds, the places are asked strictest
+first: two of them in one passage; one with a word for a line (`line_words` in
+`vocab.toml`, and the line type's own); when neither finds a passage, the same five
+years wider either side; and one alone. Pages from the strict steps are `strength`
+"strong"; when only a place alone found pages they are "weak", and the model is told so.
+Nothing found at all: `empty` says whether the journals hold nothing for the years
+("years": no passage with a word for a line in them) or nothing on the places ("towns").
+The years are the search window or, without one, the five years up to the map.
+
+Then the model asks it itself, with `search_journals` (`tools.py`): groups of phrases
+that must stand in one passage, phrases to leave out, and years. Code checks each call
+before it is sent: every word of every phrase is in what the model was given (places,
+names, words for a line, the states of the section's towns) or in a lead or a page it
+read in this run; the years lie within the window, or up to five either side; at most 8
+calls a run (`agent_limits.py`). Pages it finds join the page leads and may be opened.
+Every question, code's and the model's, is kept in the step's `asked`, with what it
+matched. Passages are merged by page, the pages with name and
 place first, and at most 10 become `page_leads`: title, date, printed page, the words
 around each mention, and a link to that page. The model may open 6 pages a run, so it
 chooses among them. With web search off, code lets it read those pages and no other.
@@ -246,8 +261,8 @@ is on by default. With it off, a run whose corpus step did not run is `failed` w
 reason, and one with no match ends without calling the model. Every search Studio starts
 runs with it off (`LocalCite`), and with no `CITE_CORPUS_URL` the Agent offers none.
 
-The step also says how many passages the broadest of the two searches matched
-(`passages`, corpus's own count, never a sum) and which page leads the model opened. Each
+The step also says how many passages the searches its pages came from matched
+(`passages`, corpus's own count for the largest of them, never a sum) and which page leads the model opened. Each
 snippet keeps the phrases it holds and where they stand; one with the name and a place
 comes first on its page. Once corpus has answered, the passages and pages listed go out as
 one `journals` event, for a person watching.

@@ -213,7 +213,10 @@ def test_what_matched_shows_while_it_runs_and_gives_way_to_the_report(world):
             stream_mode="values",
         )
     ]
-    assert [{"passages": 12, "listed": 2, "opened": None, "pages": []}] in seen
+    running = next(journals for journals in seen if journals)
+    assert [(j["passages"], j["listed"], j["opened"], j["pages"]) for j in running] == [
+        (12, 2, None, [])
+    ]
     # The running counts give way to the final ones: never both.
     assert max(map(len, seen)) == 1
     [done] = seen[-1]
@@ -227,7 +230,15 @@ def test_a_search_with_no_page_listed_ends_with_empty_counts(world):
     _, missing, step = out["answer"]["statements"]
     assert missing["text"].startswith("Searched, not found: the owner of")
     assert step["text"].startswith("No page in our journals mentions its name or towns")
-    assert step["journals"] == {"passages": 0, "listed": 0, "opened": 0, "pages": []}
+    assert step["journals"] == {
+        "passages": 0,
+        "listed": 0,
+        "strength": None,
+        "empty": None,
+        "queries": [],
+        "opened": 0,
+        "pages": [],
+    }
 
 
 @pytest.mark.parametrize(

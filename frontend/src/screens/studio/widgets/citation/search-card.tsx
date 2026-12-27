@@ -4,10 +4,11 @@ import { Icon } from "@/components/icons/icon"
 import { StatusWord } from "@/components/status-word"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import type { JournalPage } from "@/data/agent/answer"
+import type { JournalPage, JournalQuery } from "@/data/agent/answer"
 
 import { CardFrame, CardHeading, LINK } from "./card-frame"
 import { JournalPages } from "./journal-pages"
+import { JournalQueries } from "./journal-queries"
 
 /** Where a search looks: our journals, and nowhere else. */
 export type SearchPlace = {
@@ -19,6 +20,8 @@ export type SearchPlace = {
   lines?: string[]
   /** Once it ended: the pages it listed, best first. */
   pages?: readonly JournalPage[]
+  /** Once it ended: every question it put to our journals, in order. */
+  queries?: readonly JournalQuery[]
   /** While and after: how far it got, as the mark before its name. */
   state?: "done" | "running"
 }
@@ -289,6 +292,7 @@ export function SearchCard({
               </button>
             ) : null}
             {place.pages ? <JournalPages pages={place.pages} /> : null}
+            {place.queries ? <JournalQueries queries={place.queries} /> : null}
           </div>
         </div>
       )}

@@ -145,11 +145,16 @@ def searched(state: SectionState, searches: list[WebSearch], ctx: CiteContext) -
     corpus = state.get("corpus") or SearchStep(step="corpus", ran=False, why_not="not asked")
     read = state.get("pages_read", [])
     opened = {place_of(p.url) for p in read}
-    leads = [p.model_copy(update={"opened": place_of(p.url) in opened}) for p in corpus.page_leads]
+    found = [*corpus.page_leads, *state.get("leads_found", [])]
+    leads = [p.model_copy(update={"opened": place_of(p.url) in opened}) for p in found]
     listed = {place_of(p.url) for p in leads}
     pages_read = [p for p in read if place_of(p.url) not in listed]
     corpus = corpus.model_copy(
-        update={"pages_read": len(read) - len(pages_read), "page_leads": leads}
+        update={
+            "pages_read": len(read) - len(pages_read),
+            "page_leads": leads,
+            "asked": [*corpus.asked, *state.get("journal_queries", [])],
+        }
     )
     not_read = missed(state)
     ran = [s for s in searches if not s.error]
@@ -189,6 +194,9 @@ def limits(state: SectionState, searches: list[WebSearch]) -> Limits:
         web_searches=Used(used=len(searches), allowed=agent_limits.WEB_SEARCHES),
         pages_read=Used(used=len(state.get("pages_read", [])), allowed=agent_limits.PAGE_READS),
         model_calls=Used(used=calls, allowed=agent_limits.MODEL_CALLS),
+        journal_queries=Used(
+            used=len(state.get("journal_queries", [])), allowed=agent_limits.JOURNAL_QUERIES
+        ),
     )
 
 

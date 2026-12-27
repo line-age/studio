@@ -783,11 +783,32 @@ class JournalPage(_Strict):
     opened: bool = False
 
 
+JournalStep = Literal[
+    "name", "name_and_town", "two_towns", "town_and_line", "wider_years", "town_alone"
+]
+
+
+class JournalQuery(_Strict):
+    """One question put to our journals in a search. `together`: a passage holds one
+    phrase of every group; `without`: and none of these."""
+
+    by: Literal["code", "model"]
+    step: JournalStep | None = None
+    together: list[list[str]]
+    without: list[str] = Field(default_factory=list)
+    years: tuple[int, int]
+    passages: int
+    pages: int
+
+
 class JournalsSearched(_Strict):
     """What a search of our journals matched, listed and opened."""
 
     passages: int
     listed: int
+    strength: Literal["strong", "weak"] | None = None
+    empty: Literal["years", "towns"] | None = None
+    queries: list[JournalQuery] = Field(default_factory=list)
     # None while the search runs.
     opened: int | None = None
     # Best first; none while the search runs.

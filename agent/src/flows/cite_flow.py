@@ -32,6 +32,7 @@ from src.answer.schemas import (
     FindingCheck,
     FindingFlag,
     JournalPage,
+    JournalQuery,
     JournalSnippet,
     JournalsSearched,
     Ref,
@@ -119,6 +120,10 @@ CITE_LINES = {
         "Our journals could not be reached. Nothing was searched and nothing was changed."
     ),
     "journals_no_page": "No page in our journals mentions its name or towns for {years}.",
+    "journals_no_years": "Our journals hold nothing for {years}, so nothing was searched.",
+    "journals_weak": (
+        "Only a town's name alone found these pages, so most will be about something else."
+    ),
     "journals_no_fact": (
         "{pages} listed from our journals {mention} its name or towns for {years}, but "
         "{none} the {what}."
@@ -571,6 +576,9 @@ def search_steps(
             journals=JournalsSearched(
                 passages=step.passages or 0,
                 listed=len(step.page_leads),
+                strength=step.strength,
+                empty=step.empty,
+                queries=[JournalQuery.model_validate(q.model_dump()) for q in step.asked],
                 opened=sum(p.opened for p in step.page_leads),
                 pages=[
                     JournalPage(
@@ -599,9 +607,12 @@ def search_steps(
 def matched_step(counts: Json, feature: Ref) -> Statement:
     """What our journals matched, while the search still runs."""
     journals = JournalsSearched.model_validate(counts)
+    weak = f" {CITE_LINES['journals_weak']}" if journals.strength == "weak" else ""
     return Statement(
         kind="search_step",
-        text=f"Our journals: {_passages(journals.passages)}, {_pages(journals.listed)} listed.",
+        text=(
+            f"Our journals: {_passages(journals.passages)}, {_pages(journals.listed)} listed.{weak}"
+        ),
         refs=[feature],
         journals=journals,
     )
@@ -612,7 +623,15 @@ def _journals_line(step: CiteSearchStep, attributes: list[str], *, found: bool) 
     "nothing found" never says there is no evidence."""
     listed, years = len(step.page_leads), _years(step.years)
     if not listed:
-        return CITE_LINES["journals_no_page"].format(years=years)
+        line = "journals_no_years" if step.empty == "years" else "journals_no_page"
+        return CITE_LINES[line].format(years=years)
+    return _listed_line(step, attributes, found=found) + (
+        f" {CITE_LINES['journals_weak']}" if step.strength == "weak" else ""
+    )
+
+
+def _listed_line(step: CiteSearchStep, attributes: list[str], *, found: bool) -> str:
+    listed, years = len(step.page_leads), _years(step.years)
     opened = sum(p.opened for p in step.page_leads)
     one = listed == 1
     if not found and not opened:

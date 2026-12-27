@@ -102,6 +102,7 @@ ignore-bodies-if-inherits-from = [
     "BaseModel",
     "TypedDict",
     "MessagesState",
+    "AgentState",
     "HTMLParser",
     "BaseChatModel",
     "GenericFakeChatModel",

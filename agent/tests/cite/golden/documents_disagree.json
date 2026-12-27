@@ -159,8 +159,12 @@
  "cutoff": 0.6,
  "failure": null,
  "limits": {
+  "journal_queries": {
+   "allowed": 8,
+   "used": 0
+  },
   "model_calls": {
-   "allowed": 10,
+   "allowed": 16,
    "used": 3
   },
   "pages_read": {
@@ -196,6 +200,8 @@
  "schema_version": "0.4",
  "searched": [
   {
+   "asked": [],
+   "empty": null,
    "errors": [],
    "page_leads": [],
    "pages_read": 0,
@@ -204,10 +210,13 @@
    "ran": false,
    "sources": [],
    "step": "corpus",
+   "strength": null,
    "why_not": "not available yet",
    "years": null
   },
   {
+   "asked": [],
+   "empty": null,
    "errors": [],
    "page_leads": [],
    "pages_read": 2,
@@ -273,6 +282,7 @@
     }
    ],
    "step": "web",
+   "strength": null,
    "why_not": "",
    "years": null
   }
@@ -311,6 +321,18 @@
  "terms": {
   "flags": [],
   "line_type": "crude oil",
+  "line_words": [
+   "pipe line",
+   "pipeline",
+   "gas line",
+   "inch line",
+   "trunk line",
+   "main line",
+   "transmission line",
+   "oil line",
+   "oil pipe line",
+   "oil trunk line"
+  ],
   "map_year": 1941,
   "names": [
    "Illinois Pipe Line",

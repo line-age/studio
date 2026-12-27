@@ -69,6 +69,7 @@ class PlaceFact(BaseModel):
     name: str
     metres: float | None = None
     role: Literal["end", "passed", "given"]
+    state: str | None = None
 
 
 class Section(BaseModel):
@@ -102,6 +103,7 @@ class SearchTerms(BaseModel):
     places: dict[str, list[str]]  # input place -> itself plus rule variants
     states: dict[str, list[str]]  # state code -> period forms ("Illinois", "Ill.")
     names: list[str]  # line/company name variants: hints only
+    line_words: list[str] = []
     # The years the person asked for; None: none given.
     window: tuple[int, int] | None = None
     flags: list[str] = []
@@ -239,6 +241,22 @@ class PageLead(BaseModel):
     opened: bool = False  # the model read this page in the run
 
 
+JournalStep = Literal[
+    "name", "name_and_town", "two_towns", "town_and_line", "wider_years", "town_alone"
+]
+
+
+class JournalQuery(BaseModel):
+    id: str
+    by: Literal["code", "model"]
+    step: JournalStep | None = None
+    together: list[list[str]]
+    without: list[str] = []
+    years: tuple[int, int]
+    passages: int
+    pages: int
+
+
 class SearchStep(BaseModel):
     """One step of a search, run or not: what "found" and "not found" rest on."""
 
@@ -251,9 +269,12 @@ class SearchStep(BaseModel):
     years: tuple[int, int] | None = None  # the years asked for
     errors: list[str] = []
     page_leads: list[PageLead] = []  # corpus: the pages shown to the model, best first
-    # corpus: the passages its broadest search matched, on however many pages; none when
-    # it did not run.
+    # corpus: the passages matched by the searches its pages came from; none when it
+    # did not run.
     passages: int | None = None
+    asked: list[JournalQuery] = []
+    strength: Literal["strong", "weak"] | None = None
+    empty: Literal["years", "towns"] | None = None
 
 
 class Used(BaseModel):
@@ -265,6 +286,7 @@ class Limits(BaseModel):
     web_searches: Used
     pages_read: Used
     model_calls: Used
+    journal_queries: Used | None = None
 
 
 class Usage(BaseModel):
@@ -332,6 +354,12 @@ def merge_by_id[T: _HasId](left: list[T] | None, right: list[T] | None) -> list[
     return left + [item for item in right or [] if item.id not in seen]
 
 
+def merge_by_url(left: list[PageLead] | None, right: list[PageLead] | None) -> list[PageLead]:
+    left = list(left or [])
+    seen = {lead.url for lead in left}
+    return left + [lead for lead in right or [] if lead.url not in seen]
+
+
 def merge_dict(left: Json | None, right: Json | None) -> Json:
     return {**(left or {}), **(right or {})}
 
@@ -346,6 +374,8 @@ class SectionState(TypedDict, total=False):
     attempts: Annotated[list[Attempt], merge_by_id]
     unknowns: Annotated[list[Unknown], merge_by_id]
     corpus: SearchStep
+    journal_queries: Annotated[list[JournalQuery], merge_by_id]
+    leads_found: Annotated[list[PageLead], merge_by_url]
     pages_read: Annotated[list[PageRead], merge_by_id]
     not_read: Annotated[list[NotRead], merge_by_id]
     usage: Annotated[list[Usage], merge_by_id]
@@ -362,6 +392,8 @@ class CiteAgentState(AgentState):
     section: Section
     terms: SearchTerms
     corpus: SearchStep
+    journal_queries: Annotated[list[JournalQuery], merge_by_id]
+    leads_found: Annotated[list[PageLead], merge_by_url]
     attributes: Annotated[dict[str, str], merge_dict]
     citations: Annotated[list[Citation], merge_by_id]
     claims: Annotated[list[Claim], merge_by_id]
@@ -379,6 +411,7 @@ class Vocab(BaseModel):
     name_rules: dict[str, list[str]]
     date_sense: dict[str, list[str]]
     number_words: dict[str, int]
+    line_words: list[str] = []
 
 
 class Confidence(BaseModel):

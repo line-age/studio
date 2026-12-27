@@ -121,11 +121,13 @@ def test_two_searches_are_made_the_name_then_the_name_with_a_place(run):
         assert (query["from"], query["size"]) == (0, 100)
 
 
-def test_a_name_no_passage_holds_leaves_the_places_to_be_searched_alone(run):
+def test_a_name_no_passage_holds_leaves_the_places_to_be_searched_strictest_first(run):
     corpus = Corpus(answer(), answer(*HITS))
     result, _ = run(scripted("Done."), corpus)
-    assert [len(phrases(q)) for q in corpus.asked] == [1, 1]
-    assert phrases(corpus.asked[1]) == [["Velmoor"]]
+    named, with_a_line, alone = (phrases(q) for q in corpus.asked)
+    assert len(named) == 1
+    assert with_a_line[0] == ["Velmoor"] and "pipe line" in with_a_line[1]
+    assert alone == [["Velmoor"]]
     assert len(result["searched"][0]["page_leads"]) == 2
 
 
@@ -135,7 +137,10 @@ def test_with_no_places_only_the_name_is_searched_and_with_no_name_only_the_plac
     assert len(corpus.asked) == 1 and "Blue Harrow Pipe Line" in phrases(corpus.asked[0])[0]
     corpus = Corpus(answer(*HITS))
     run(scripted("Done."), corpus, section(name=None, places=["Velmoor", "Tarn Hollow"]))
-    assert [phrases(q) for q in corpus.asked] == [[["Velmoor", "Tarn Hollow"]]]
+    together, with_a_line, alone = (phrases(q) for q in corpus.asked)
+    assert together == [["Velmoor"], ["Tarn Hollow"]]
+    assert with_a_line[0] == ["Velmoor", "Tarn Hollow"] and "gas line" in with_a_line[1]
+    assert alone == [["Velmoor", "Tarn Hollow"]]
 
 
 def test_with_no_window_the_five_years_up_to_the_map_are_searched(run):
@@ -232,7 +237,7 @@ def test_the_pages_the_model_opened_are_marked(run):
     [
         (
             Corpus(answer(*HITS, total=463), answer(*HITS, total=15)),
-            [{"passages": 463, "listed": 2}],
+            [{"passages": 463, "listed": 2, "strength": "strong", "empty": None}],
         ),
         (Corpus(503), []),
         (None, []),

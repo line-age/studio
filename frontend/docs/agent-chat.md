@@ -91,7 +91,10 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   runs: how many passages matched and pages were listed, then cite's latest lines. Once
   it ends (`widgets/citation/journal-pages.tsx`): passages, pages listed, pages opened,
   and the pages folded, each with its best words (what matched in bold, at the places the
-  search gave), the rest of its words folded, and a link. A search that found nothing
+  search gave), the rest of its words folded, and a link; then every question the search
+  put to our journals, code's first and the Agent's after, each with the passages it
+  matched (`widgets/citation/journal-queries.tsx`, Figma `623:1270`), and "weak leads"
+  in the counts when only a town alone found the pages. A search that found nothing
   says whether no page mentions the section, pages do and none gave the fact, or none of
   them was opened; one that could not finish says so, never "not found". Those steps are never
   shown under the card (`shownOfSearch`), and the Agent's steps above an answer say

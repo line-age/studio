@@ -181,7 +181,9 @@ def place_facts(ask: CiteAsk, lines: list[list[geometry.Point]]) -> list[Json]:
             role = "given"
         else:
             role = "passed" if metres is not None and metres <= places.ALONG_M else "end"
-        out.append({"name": name, "metres": metres, "role": role})
+        out.append(
+            {"name": name, "metres": metres, "role": role, "state": place.state if place else None}
+        )
     return out
 
 

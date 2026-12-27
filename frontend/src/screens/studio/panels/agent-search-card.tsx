@@ -114,6 +114,7 @@ function countsWords(journals: JournalsSearched | undefined): string {
     passages(journals.passages),
     `${plural(journals.listed, "page")} listed`,
     journals.opened == null ? null : `${journals.opened} opened`,
+    journals.strength === "weak" ? "weak leads" : null,
   ]
     .filter(Boolean)
     .join(" · ")
@@ -223,6 +224,7 @@ export function AgentSearchCard({
           note: countsWords(journals?.journals ?? undefined),
           lines,
           pages: journals?.journals?.pages,
+          queries: journals?.journals?.queries,
         }}
         allSteps={lines.length > 3 ? lines.length : undefined}
         summary={
