@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { InlineReference } from "./inline-reference"
 const meta = {
-  title: "Agent/InlineReference",
+  title: "Studio/Agent/Chat/InlineReference",
   component: InlineReference,
   parameters: { width: "fit" },
   args: {

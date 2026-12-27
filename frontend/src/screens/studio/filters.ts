@@ -1,4 +1,4 @@
-import { formatDateRange } from "@/components/date-range-picker"
+import { formatDateRange } from "@/lib/date-range"
 import {
   formatCount,
   plural,

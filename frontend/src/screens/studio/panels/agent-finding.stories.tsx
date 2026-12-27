@@ -51,7 +51,7 @@ const finding: AgentFinding = {
 type Args = React.ComponentProps<typeof AgentFindingCard> & CardStoryArgs
 
 const meta = {
-  title: "Studio/Agent/FindingCard",
+  title: "Studio/Agent/Cards/FindingCard",
   component: AgentFindingCard,
   decorators: [inStudio()],
   // The grey block's colours: a token question for Figma (see DecisionCard).

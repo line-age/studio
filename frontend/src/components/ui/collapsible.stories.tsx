@@ -14,7 +14,7 @@ import {
  * sources" with it (Figma section 13, `260:10851`).
  */
 const meta = {
-  title: "UI/Collapsible",
+  title: "Layout/Collapsible",
   component: Collapsible,
   args: { onOpenChange: fn() },
   render: (args) => (

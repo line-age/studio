@@ -5,7 +5,7 @@ import { Attachment } from "./attachment"
 
 /** What a question is about, attached to the message (Figma `Attachment`, `81:359`). */
 const meta = {
-  title: "Parts/Attachment",
+  title: "Studio/Agent/Chat/Attachment",
   component: Attachment,
   args: { title: "Harlow to Brecken", meta: "Section S-0149" },
   parameters: { width: "chat" },

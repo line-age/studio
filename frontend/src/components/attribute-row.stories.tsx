@@ -7,7 +7,7 @@ import { AttributeRow } from "./attribute-row"
 
 /** One fact in Details: label, grey field, quiet word (Figma `8:459`). */
 const meta = {
-  title: "Parts/AttributeRow",
+  title: "Studio/Details/AttributeRow",
   component: AttributeRow,
   decorators: [
     (Story) => (

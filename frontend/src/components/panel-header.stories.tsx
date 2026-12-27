@@ -10,7 +10,7 @@ import { Button } from "./ui/button"
  * title, a quiet count, then what the panel needs on the right.
  */
 const meta = {
-  title: "Parts/PanelHeader",
+  title: "Layout/PanelHeader",
   component: PanelHeader,
   args: { title: "Network", meta: "2 pipelines · 42 sections" },
 } satisfies Meta<typeof PanelHeader>

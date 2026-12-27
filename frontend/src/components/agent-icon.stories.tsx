@@ -5,7 +5,7 @@ import { AgentIcon } from "./agent-icon"
 
 /** The Agent's twin sparkle (Figma `365:3363`), still and in motion. */
 const meta = {
-  title: "Parts/AgentIcon",
+  title: "Foundations/AgentIcon",
   component: AgentIcon,
   args: { className: "size-6" },
   parameters: { width: "fit" },

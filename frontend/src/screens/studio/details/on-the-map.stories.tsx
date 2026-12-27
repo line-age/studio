@@ -10,7 +10,7 @@ type Props = ComponentProps<typeof OnTheMap>
 
 /** A pipeline's Style rows in Details (issue #86, R14). */
 const meta = {
-  title: "Studio/Right/OnTheMap",
+  title: "Studio/Details/OnTheMap",
   component: OnTheMap,
   args: {
     color: null,

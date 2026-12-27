@@ -8,7 +8,7 @@ import { Checkbox } from "./checkbox"
 
 /** shadcn's Checkbox, base-nova (Figma `Checkbox`, `58:206`). */
 const meta = {
-  title: "UI/Checkbox",
+  title: "Inputs/Checkbox",
   component: Checkbox,
   args: { "aria-label": "Alder", checked: false, onCheckedChange: fn() },
   decorators: [

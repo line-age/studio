@@ -11,7 +11,7 @@ import { StepDetails } from "./step-details"
  * are invented.
  */
 const meta = {
-  title: "Agent/DoneLine",
+  title: "Studio/Agent/Chat/DoneLine",
   component: DoneLine,
   parameters: { width: "chat" },
 } satisfies Meta<typeof DoneLine>

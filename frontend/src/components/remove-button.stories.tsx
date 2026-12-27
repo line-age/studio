@@ -5,7 +5,7 @@ import { RemoveButton } from "./remove-button"
 
 /** The one × that takes a thing off. */
 const meta = {
-  title: "Parts/RemoveButton",
+  title: "Buttons/RemoveButton",
   component: RemoveButton,
   args: { label: "Remove the Owner filter", onClick: fn() },
   decorators: [

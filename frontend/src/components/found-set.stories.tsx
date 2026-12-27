@@ -8,7 +8,7 @@ import { FoundSet } from "./found-set"
  * 33, FoundSet `627:26727`): the same part for any rule.
  */
 const meta = {
-  title: "Parts/FoundSet",
+  title: "Studio/Agent/Cards/FoundSet",
   component: FoundSet,
   decorators: [
     (Story) => (

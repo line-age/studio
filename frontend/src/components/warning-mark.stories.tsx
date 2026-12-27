@@ -10,7 +10,7 @@ import { WarningMark } from "./warning-mark"
  * was flaky (plan 2026-12-06-001); the tooltip wants an RTL test.
  */
 const meta = {
-  title: "Parts/WarningMark",
+  title: "Labels/WarningMark",
   component: WarningMark,
   args: {
     why: "Sources disagree: 12 in from 1931, 16 in from 1931.",

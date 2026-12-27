@@ -11,7 +11,7 @@ import { Toaster } from "./sonner"
  * one toast when a button is pressed, as the app shows one after a save.
  */
 const meta = {
-  title: "UI/Sonner",
+  title: "Feedback/Sonner",
   component: Toaster,
   parameters: { width: "fit" },
   // A story's toasts start from none.

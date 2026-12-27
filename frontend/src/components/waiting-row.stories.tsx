@@ -9,7 +9,7 @@ import { WaitingRow } from "./waiting-row"
  * `15:1485`; out of date `15:1494`). All words are invented.
  */
 const meta = {
-  title: "Agent/WaitingRow",
+  title: "Studio/Agent/Cards/WaitingRow",
   component: WaitingRow,
   parameters: { width: "chat" },
   args: {

@@ -7,7 +7,7 @@ import { PickItem } from "./pick-item"
 
 /** One choice in a pop-up with a search box. */
 const meta = {
-  title: "Parts/PickItem",
+  title: "Menus and pop-ups/PickItem",
   component: PickItem,
   args: { children: "Harlow trunk", onClick: fn() },
 } satisfies Meta<typeof PickItem>

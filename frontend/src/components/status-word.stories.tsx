@@ -5,7 +5,7 @@ import { StatusWord } from "./status-word"
 
 /** A state's word in its colour (Figma StatusWord, `3:165`). */
 const meta = {
-  title: "Controls/StatusWord",
+  title: "Labels/StatusWord",
   component: StatusWord,
   parameters: { width: "fit" },
 } satisfies Meta<typeof StatusWord>

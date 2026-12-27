@@ -5,7 +5,7 @@ import { StepDetails } from "./step-details"
 
 /** What a done line opens to (Figma StepDetails, `15:1474`). Invented words. */
 const meta = {
-  title: "Agent/StepDetails",
+  title: "Studio/Agent/Chat/StepDetails",
   component: StepDetails,
   parameters: { width: "chat" },
 } satisfies Meta<typeof StepDetails>

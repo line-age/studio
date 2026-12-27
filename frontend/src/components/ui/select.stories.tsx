@@ -14,7 +14,7 @@ import {
 
 /** shadcn's Select, base-nova (Figma `Select`, `58:197`). */
 const meta = {
-  title: "UI/Select",
+  title: "Inputs/Select",
   component: Select,
   args: { onValueChange: fn() },
   parameters: { width: "fit" },

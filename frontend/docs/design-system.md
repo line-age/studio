@@ -82,8 +82,8 @@ Rules for every frame in Figma:
 
 | What                           | Where                                                                  | With                                                                        |
 | ------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| A shadcn control               | `src/components/ui/<name>.tsx`, added by the CLI                       | `<name>.stories.tsx`, titled `UI/<Name>`                                    |
-| A part any screen can use      | `src/components/<name>.tsx`, one per file                              | Stories titled `Parts/<Name>`; JSDoc naming its Figma node                  |
+| A shadcn control               | `src/components/ui/<name>.tsx`, added by the CLI                       | `<name>.stories.tsx`, titled by what it does: `Buttons/<Name>`              |
+| A part any screen can use      | `src/components/<name>.tsx`, one per file                              | Stories titled the same way: `Inputs/<Name>`; JSDoc naming its Figma node   |
 | An icon                        | `src/components/icons/icon.tsx`, path data from Figma's Icons page     | The icon stories                                                            |
 | A part only one screen uses    | `src/screens/<screen>/<area>/`                                         | Stories titled `Studio/<Area>/<Name>` when it takes props; else an RTL test |
 | A modal for editing            | `src/screens/studio/editing/`                                          | Stories titled `Studio/Editing/<Name>`                                      |
@@ -92,9 +92,13 @@ Rules for every frame in Figma:
 | A token                        | Figma first, then `tokens/figma-tokens.json`, then `pnpm tokens:build` | Never by hand in `src/styles/tokens.css`                                    |
 | Invented data                  | `public/fixtures/` (the app), `src/test/` (tests)                      | Never store's data                                                          |
 
-The Storybook sidebar has the same groups as Figma's library: Foundations, UI, Parts,
-Sign in, Studio. A Figma component's name is its React component's name; its variant
-properties are the component's props.
+The Storybook sidebar has two kinds of group. A shared part is grouped by what it does:
+Foundations, Buttons, Inputs, Menus and pop-ups, Labels, Feedback, Layout. A part one
+screen owns is grouped by where it sits: Sign in, or Studio and then Top bar, List, Map,
+Table, Details, Agent, Help. One component is one entry, and its kinds and states are the
+stories under it; "All buttons" shows every kind of button side by side. A part no screen
+uses is deleted with its stories, unless the redesign file draws it. A Figma component's
+name is its React component's name; its variant properties are the component's props.
 
 ### In the docs
 

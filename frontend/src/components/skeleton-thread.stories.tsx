@@ -8,7 +8,7 @@ import { SkeletonThread } from "./skeleton-thread"
  * question and an answer's lines, pulsing unless motion is reduced.
  */
 const meta = {
-  title: "Agent/SkeletonThread",
+  title: "Studio/Agent/Chat/SkeletonThread",
   component: SkeletonThread,
   decorators: [
     (Story) => (

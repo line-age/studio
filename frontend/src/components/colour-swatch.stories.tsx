@@ -5,7 +5,7 @@ import { ColourSwatch } from "./colour-swatch"
 
 /** A pipeline's colour as a small circle, beside its name. */
 const meta = {
-  title: "Parts/ColourSwatch",
+  title: "Inputs/ColourSwatch",
   component: ColourSwatch,
   args: { color: "#0d9488" },
   decorators: [

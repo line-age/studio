@@ -13,7 +13,7 @@ import { AgentChangeCard } from "./agent-change-card"
 type Args = React.ComponentProps<typeof AgentChangeCard> & CardStoryArgs
 
 const meta = {
-  title: "Studio/Agent/ChangeCard",
+  title: "Studio/Agent/Cards/ChangeCard",
   component: AgentChangeCard,
   decorators: [inStudio()],
   // The grey block's colours: a token question for Figma (see DecisionCard).

@@ -256,7 +256,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 - Not designed means not built: nothing new until Figma has it. Section 7 of the Studio
   page has the status counts, in-place filters, layers button, Settings and the table.
   The one menu is the right click (stock shadcn Context Menu, the owner's request).
-  A row's ⋮ (`MoreButton`, shown on hover and focus, always on touch) opens the same
+  A row's ⋮ (shown on hover and focus, always on touch) opens the same
   menu, so it can be found by looking (plan 008, A4).
   Every change opens a modal (Figma section 20, `469:17256`; the owner, 2026-11-22):
   nothing changes in a panel, a dock or the list itself. Menu items carry no dots. The

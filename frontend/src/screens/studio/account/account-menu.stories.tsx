@@ -19,7 +19,7 @@ const as = (session: Session) => [
 
 /** Who is using Studio, at the end of the top bar (Figma Avatar, `4:73`). */
 const meta = {
-  title: "Studio/TopBar/AccountMenu",
+  title: "Studio/Top bar/AccountMenu",
   component: AccountMenu,
   args: { onSignOut: fn() },
 } satisfies Meta<typeof AccountMenu>
