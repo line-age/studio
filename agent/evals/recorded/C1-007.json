@@ -1,12 +1,12 @@
 {
- "key": "fc3b8419c6260a0f",
+ "key": "bb9ad972a26a119f",
  "calls": [
   {
    "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"What is recorded:\\n- Owner: Example Pipe Line Co., March 1932\\n- Diameter: 20 in, March 1932\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 18072,
+   "tokens_in": 18727,
    "tokens_out": 78,
-   "tokens_cached": 16223
+   "tokens_cached": 16878
   }
  ]
 }

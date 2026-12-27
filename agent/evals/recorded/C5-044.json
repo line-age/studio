@@ -1,5 +1,5 @@
 {
- "key": "ea0f4999591a9d58",
+ "key": "7f2cc3902c30f84f",
  "calls": [
   {
    "content": "",
@@ -15,19 +15,40 @@
       ],
       "also_asked": true
      },
-     "id": "toolu_01SrqxKqnxiUdNDYxu8VsqYU"
+     "id": "toolu_0167Pj74JFaUnmNV3RG9CJB3"
     }
    ],
-   "tokens_in": 16458,
+   "tokens_in": 17113,
    "tokens_out": 93,
-   "tokens_cached": 16223
+   "tokens_cached": 16878
   },
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I can't sort the table yet. The table now shows only sections in Oklahoma.\",\"refs\":[]}]}",
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "state",
+        "value": "Oklahoma"
+       }
+      ],
+      "also_asked": true
+     },
+     "id": "toolu_019566aPW8WHAiQmPH8QNG7T"
+    }
+   ],
+   "tokens_in": 17229,
+   "tokens_out": 94,
+   "tokens_cached": 17109
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I cannot sort the table yet. The filter to Oklahoma is set.\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 16574,
-   "tokens_out": 55,
-   "tokens_cached": 16454
+   "tokens_in": 17345,
+   "tokens_out": 53,
+   "tokens_cached": 17227
   }
  ]
 }

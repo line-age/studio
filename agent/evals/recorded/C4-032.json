@@ -1,5 +1,5 @@
 {
- "key": "435471c56eb6b63a",
+ "key": "aa9f8caea7ec2f91",
  "calls": [
   {
    "content": "",
@@ -14,19 +14,19 @@
       "group_by": "state",
       "title": "Sections by state"
      },
-     "id": "toolu_016Dg81a2hG9DPFTAg8inLHD"
+     "id": "toolu_019Y3Q9KYtw5m6eQLFZt6y9s"
     }
    ],
-   "tokens_in": 16451,
+   "tokens_in": 17106,
    "tokens_out": 123,
-   "tokens_cached": 16223
+   "tokens_cached": 16878
   },
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Colorado has the most, with 7 sections. Oklahoma follows with 6 sections.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Colorado has the most, with 7 of the 20 sections. Oklahoma follows with 6.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
    "tool_calls": [],
-   "tokens_in": 16685,
-   "tokens_out": 113,
-   "tokens_cached": 16447
+   "tokens_in": 17340,
+   "tokens_out": 84,
+   "tokens_cached": 17102
   }
  ]
 }

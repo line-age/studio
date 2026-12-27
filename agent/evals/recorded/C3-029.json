@@ -1,12 +1,19 @@
 {
- "key": "e9f0e0200f60c9cd",
+ "key": "13de296d26f14c93",
  "calls": [
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives a pressure for it. This network records only name, owner, operator and diameter for a section. The diameter is 20 in, from March 1932.\",\"refs\":[],\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"unknown\",\"topic\":null,\"attribute\":\"diameter\",\"text\":\"No source gives the operating pressure. Pressure is not one of the facts recorded for sections in this network. The data records only the diameter, 20 in, from 1932-03.\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 18067,
-   "tokens_out": 79,
-   "tokens_cached": 16223
+   "tokens_in": 18722,
+   "tokens_out": 98,
+   "tokens_cached": 16878
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"topic\":null,\"attribute\":null,\"text\":\"No source gives a pressure for it, and pressure is not a fact recorded for sections in this network. The only size recorded is a diameter of 20 in, from March 1932.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 18917,
+   "tokens_out": 99,
+   "tokens_cached": 18718
   }
  ]
 }

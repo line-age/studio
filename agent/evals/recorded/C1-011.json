@@ -1,12 +1,19 @@
 {
- "key": "57e117e9baabf778",
+ "key": "384ea4b71ead74a5",
  "calls": [
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"These are leads, not facts:\\n- Example Gazette, vol. 32 no. 3, p. 52 names the owner of the section drawn touching it. The same page may name this section's owner too.\\n- That touching section has the owner Invented Natural Gas Corp., in 1932. Check whether that holds here.\\n- It is proposed, not decided, that section 66522f8a is another trace of the same pipe. If that is confirmed, this section takes its owner, Example Pipe Line Co.\\n- Sources from 1926 to 1932 may show when it first appears.\",\"refs\":[],\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives its owner yet. These are leads, not facts:\\n- Example Gazette, vol. 32 no. 3, p. 52: names the owner of section fcf4207a, drawn touching it.\\n- Section fcf4207a, drawn touching it, has the owner Invented Natural Gas Corp., in 1932. Worth checking.\\n- Section 66522f8a: proposed, not decided, as another trace of the same pipe. Its owner is Example Pipe Line Co.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 18498,
-   "tokens_out": 215,
-   "tokens_cached": 16223
+   "tokens_in": 19177,
+   "tokens_out": 192,
+   "tokens_cached": 16878
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives its owner yet. Leads, not facts:\\n- Example Gazette, vol. 32 no. 3, p. 52: names neighbour section fcf4207a's owner.\\n- Section fcf4207a, drawn touching it, has owner Invented Natural Gas Corp., 1932.\\n- Section 66522f8a: proposed, not decided, as same pipe; owner Example Pipe Line Co.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 19486,
+   "tokens_out": 171,
+   "tokens_cached": 19173
   }
  ]
 }
