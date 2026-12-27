@@ -52,19 +52,25 @@ public static class ProxyExtensions
 
     public static void MapStudioProxy(this WebApplication app)
     {
-        app.MapReverseProxy(proxy => proxy.Use(async (context, next) =>
+        app.MapReverseProxy(proxy =>
         {
-            await next();
-            if (context.GetForwarderErrorFeature() is null || context.Response.HasStarted) return;
-
-            var name = context.GetReverseProxyFeature().Route.Config.Metadata?.GetValueOrDefault(StudioProxyConfig.NameKey);
-            context.Response.StatusCode = StatusCodes.Status502BadGateway;
-            context.Response.Headers.CacheControl = "no-store";
-            await context.Response.WriteAsJsonAsync(new ErrorBody($"{name} did not answer"));
-        }));
+            proxy.Use(NameTheServiceThatFailed);
+            proxy.Use(ThreadOwnerCheck.Run);
+        });
 
         app.Map("/agent/{**rest}", () => TypedResults.NotFound(new ErrorBody("the Agent is not set up here")))
             .WithOrder(500)
             .AllowAnonymous();
+    }
+
+    static async Task NameTheServiceThatFailed(HttpContext context, RequestDelegate next)
+    {
+        await next(context);
+        if (context.GetForwarderErrorFeature() is null || context.Response.HasStarted) return;
+
+        var name = context.GetReverseProxyFeature().Route.Config.Metadata?.GetValueOrDefault(StudioProxyConfig.NameKey);
+        context.Response.StatusCode = StatusCodes.Status502BadGateway;
+        context.Response.Headers.CacheControl = "no-store";
+        await context.Response.WriteAsJsonAsync(new ErrorBody($"{name} did not answer"));
     }
 }

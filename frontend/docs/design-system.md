@@ -195,6 +195,14 @@ instead.
   and Enter in the box picks when one choice is left (`lib/pick-keys.ts`). A search that
   finds nothing says so (`EmptyState`).
 
+### Asking before a delete
+
+A small modal only confirms deleting something that can't be undone, as a chat (the owner,
+2026-12-27). Changes to data are still confirmed inline. It is 340 wide: the question names the
+thing, one line says what is lost, and more lines come only when they are true. Cancel is
+`outline` and has the focus; Delete is `destructive`. A press outside does nothing, and a delete
+that failed is said in the modal, which stays (`DeleteChat` in `panels/chats-list.tsx`).
+
 ### Taking something off
 
 One ×, `RemoveButton`: 16 inside a chip or a field, 20 at the end of a row, always pressed

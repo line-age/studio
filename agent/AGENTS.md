@@ -233,7 +233,7 @@ Behaviours are added one at a time, each with its eval first.
   and run the check. It runs by hand; `scripts/check` and CI do not run it yet.
 - **cite is the search subagent, started by code.** Its engine is `src/cite` (its own
   README: graph, verifier, confidence, sources), run in this process by `LocalCite`
-  (`src/cite/local.py`), one search at a time, behind `cite_service.py`. The
+  (`src/cite/local.py`), one search at a time (another chat's waits its turn), behind `cite_service.py`. The
   answering model never calls it and has no search or page-reading tool: only the
   person's Search starts it. It runs untraced, whatever `AGENT_TRACING` says. Code
   checks every search request (`cite_flow.check_request`): places, years and

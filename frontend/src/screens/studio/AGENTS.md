@@ -22,7 +22,8 @@ same pull request; do not add a second line that overrules it.
   it is (the owner, 2026-12-13; `studio-screen.tsx`).
 - Changes happen in place (a table cell, a Details row) or, across several sections, in a
   waiting row in the Agent. There are no modals for a change, and no right-click menu on
-  the map or on a section (the owner, 2026-12-13).
+  the map or on a section (the owner, 2026-12-13). A small modal only confirms deleting
+  something that can't be undone, as a chat (the owner, 2026-12-27).
 - Handing a thing to the Agent reads "Ask", with the sparkle; on a fact's row in Details
   the sparkle is "Find a source" (`details/find-source.ts`). The Agent's
   icon is the twin sparkle (`src/components/agent-icon.tsx`), twinkling while it works; the

@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Security.Claims;
 using AspNet.Security.OAuth.GitHub;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
@@ -75,7 +77,12 @@ public static class AuthExtensions
             if (user?.Identity is not { IsAuthenticated: true, Name: { } login })
                 throw new InvalidOperationException("AuthenticatedUser is only for actions that require a signed-in person");
 
-            return new AuthenticatedUser { Login = login, Name = user.FindFirst(StudioClaims.Name)?.Value ?? login };
+            return new AuthenticatedUser
+            {
+                GithubId = long.Parse(user.FindFirst(ClaimTypes.NameIdentifier)!.Value, CultureInfo.InvariantCulture),
+                Login = login,
+                Name = user.FindFirst(StudioClaims.Name)?.Value ?? login,
+            };
         });
     }
 

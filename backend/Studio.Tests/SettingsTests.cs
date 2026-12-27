@@ -4,7 +4,7 @@ public sealed class SettingsTests : StudioTest
 {
     async Task<string> StartWith(Action<Dictionary<string, string?>> change)
     {
-        var settings = StudioHost.Settings(GitHub, Store, Agent, Frontend);
+        var settings = StudioHost.Settings(GitHub, Store, Agent.Server, Frontend, Database);
         change(settings);
         await using var host = new StudioHost(settings);
         try
