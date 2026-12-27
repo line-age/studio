@@ -81,6 +81,8 @@ export interface TableColumn {
   fixed?: string
   /** Proposals waiting on the cell's fact. */
   proposals?: (s: ListedSection, w: NetworkWords) => number
+  /** Whether something is proposed for a fact that is not a claim: a link. */
+  proposed?: (s: ListedSection) => boolean
   /**
    * Where a column that is not an attribute is read from: the section's
    * record, a link, or the maps that show it. Absent for an attribute.
@@ -216,7 +218,7 @@ const COLUMNS: readonly (TableColumn | typeof STATED)[] = [
     width: 160,
     text: (s) => (s.addedAt ? formatDateRange(s.addedAt, s.addedAt) : null),
     sortValue: (s) => s.addedAt,
-    footer: "unknown",
+    footer: "none",
     fixed: "Created is the day the section was added to Lineage.",
   },
   {
@@ -226,6 +228,7 @@ const COLUMNS: readonly (TableColumn | typeof STATED)[] = [
     type: "text",
     width: 176,
     onAllOnly: true,
+    proposed: (s) => s.proposedMemberships.length > 0,
     origin: "link",
     text: (s, { network }) => pipelineName(s, network),
     sortValue: (s, { network }) =>
@@ -431,7 +434,8 @@ export const heldBy = (
   sections.some(
     (s) =>
       column.text(s, ctx) !== null ||
-      (column.proposals?.(s, ctx.words) ?? 0) > 0
+      (column.proposals?.(s, ctx.words) ?? 0) > 0 ||
+      column.proposed?.(s) === true
   )
 
 /**

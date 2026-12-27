@@ -330,6 +330,25 @@ describe("the table", { timeout: 30_000 }, () => {
     expect(names(table)).toEqual(unsorted)
   })
 
+  it("shows the Pipeline column while sections are only proposed for one", async () => {
+    const network = testNetwork()
+    const proposed = network.sections.map((s) => ({
+      ...s,
+      pipelineId: null,
+      proposedMemberships: [],
+    }))
+    const waiting = network.sections.flatMap((s) => s.proposedMemberships)
+    expect(waiting.length).toBeGreaterThan(0)
+    load.network = {
+      ...network,
+      sections: proposed.map((s, i) =>
+        i === 0 ? { ...s, proposedMemberships: waiting.slice(0, 1) } : s
+      ),
+    }
+    const { table } = await openTable()
+    expect(table.getByRole("columnheader", { name: /^Pipeline/ })).toBeVisible()
+  })
+
   it("says the day a section was added under Created", async () => {
     const network = testNetwork()
     load.network = {
@@ -341,6 +360,9 @@ describe("the table", { timeout: 30_000 }, () => {
     const { table } = await openTable()
     expect(table.getByRole("columnheader", { name: /^Created/ })).toBeVisible()
     expect(table.getByText("12 Nov 2026")).toBeVisible()
+    expect(
+      table.queryByRole("button", { name: /whose Created is Unknown/ })
+    ).toBeNull()
   })
 
   it("says a section is in no pipeline in the same words in the cell, the footer and the filter", async () => {

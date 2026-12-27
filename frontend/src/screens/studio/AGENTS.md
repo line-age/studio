@@ -175,7 +175,8 @@ same pull request; do not add a second line that overrules it.
   proposal for it (the owner, 2026-12-27; board L, `595:7205`; `heldBy` in
   `table/columns.ts`). The Columns menu lists those under "In this network" and the
   rest under "No section has one yet"; a tick shows any of them, until the page is
-  read again. A cell shows the latest accepted value. Created is the day the section
+  read again. A proposed end is a link, decided in Details, and does not bring Last seen
+  in. A cell shows the latest accepted value. Created is the day the section
   was added. There is no column for a section's code, or for what Studio works out
   itself: Length, State, Build date, Traced by. A filter row and the Group menu still
   ask about those four (`askedOnly`), since the Agent sets filters by them; Build date
