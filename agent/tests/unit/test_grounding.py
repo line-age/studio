@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer.grounding import fact_problems, own_words_problems, problems_of, reads_from
-from src.answer.render import render
+from src.answer.render import Read, render
 from src.answer.schemas import Draft
 from src.tools.handles import Handles
 from tests.support import bound_tools, scripted, studio_message
@@ -120,6 +120,34 @@ def test_names_and_numbers_in_the_models_own_words_are_caught(text):
     assert own_words_problems(draft)
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "No town has been named yet. Please give the name of a place or town.",
+        "Tell me the name of a town.",
+        "A pie would be one slice. Bars show it instead.",
+        "- Tell me the name of a town.",
+        "Next: Please give the name of a town.",
+    ],
+)
+def test_ordinary_openers_pass_grounding(world, text):
+    assert check(world, Read(), statement("answer", text)) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "name"),
+    [
+        ("The town is Brindlewick.", "Brindlewick"),
+        ("Brindlewick is the town.", "Brindlewick"),
+        ("Bars show the values for Bars.", "Bars"),
+    ],
+)
+def test_unread_names_fail_grounding(world, text, name):
+    assert check(world, Read(), statement("answer", text)) == [
+        f"statement 1: the name {name!r} is in nothing that was read"
+    ]
+
+
 def test_an_unknown_must_bring_the_pipelines_value_it_read(world):
     read = read_of(world, "s06", "l01")
     unknown = statement(
@@ -145,6 +173,16 @@ def ask(world, model, question, store=None):
 
     graph = build_graph(store=(store or FakeStore(world)).client(), model=model)
     return graph.invoke({"messages": [studio_message("hi", question, id="q")]})
+
+
+def test_a_retry_can_replace_an_unread_name_with_a_plain_request(world):
+    text = "Tell me the name of a town."
+    model = scripted(
+        {"statements": [statement("answer", "The town is Brindlewick.")]},
+        {"statements": [statement("answer", text)]},
+    )
+    out = ask(world, model, {"words": "Which town is the section near?"})
+    assert out["answer"]["statements"][0]["text"] == text
 
 
 def test_an_attached_id_in_capitals_is_the_same_section(world):
