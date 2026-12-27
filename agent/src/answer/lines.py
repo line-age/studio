@@ -44,9 +44,19 @@ _VERBS = {
 }
 _FACT_OF = {"own": "owner", "operate": "operator"}
 _DOES = re.compile(
-    r"\s+(?:also\s+|both\s+)?(?:(owns|owned)|(operates|operated|runs|ran))\b", re.IGNORECASE
+    r",?\s+(?:also\s+|both\s+)?(?:(owns|owned)|(operates|operated|runs|ran))\b", re.IGNORECASE
 )
 _DONE_BY = re.compile(r"(?:(owned)|(operated|run)) by (?:the )?$", re.IGNORECASE)
+_BOTH_BEFORE = re.compile(
+    r"\b(?:owner(?:,| and) (?:the )?operator|operator(?:,| and) (?:the )?owner|owned and (?:operated|run) by"
+    r"|(?:operated|run) and owned by)\b[^.;]{0,24}$",
+    re.IGNORECASE,
+)
+_BOTH_AFTER = re.compile(
+    r"\s+(?:owns and (?:runs|operates)|(?:runs|operates) and owns"
+    r"|(?:is|was) (?:its |the |both )*(?:owner and (?:the )?operator|operator and (?:the )?owner))\b",
+    re.IGNORECASE,
+)
 _IS_ITS = re.compile(r"\s+(?:is|was)\b[^.;,]{0,40}?\b(owner|operator)\b", re.IGNORECASE)
 _STATE = re.compile(r"\b(propos|reject)\w*", re.IGNORECASE)
 _STATE_AFTER = re.compile(
@@ -390,8 +400,7 @@ def _backing(said: _Said, sentence: range, span: _Span, known: _Known) -> list[J
     held = [_held_by(fid, claims, known) for fid in _subjects(said, sentence, span, known)]
     if held and all(held):
         own = [_agreeing(said, sentence, span, claims, known) for claims in held]
-        clear = all(own) and all(len({c["attribute_key"] for c in claims}) == 1 for claims in own)
-        if clear:
+        if all(own):
             return list({claim["id"]: claim for claims in own for claim in claims}.values())
         return None
     if len({_source(claim) for claim in claims}) > 1:
@@ -404,8 +413,14 @@ def _agreeing(
 ) -> list[Json]:
     states = _states_said(said, sentence, span)
     claims = [claim for claim in claims if claim["status"] in states]
-    claims = _of_the_fact_said(said, sentence, span, claims, known)
-    return _of_the_date_said(said, sentence, span, claims)
+    facts = _facts_said(said, sentence, span, known)
+    claims = [claim for claim in claims if not facts or claim["attribute_key"] in facts]
+    claims = _of_the_date_said(said, sentence, span, claims)
+    held = {claim["attribute_key"] for claim in claims}
+    if len(facts) > 1 and held != facts:
+        return []
+    several = len(held) > 1 and not facts
+    return [] if several and len({_source(claim) for claim in claims}) > 1 else claims
 
 
 def _first_map(said: _Said, sentence: range, span: _Span, known: _Known) -> list[Json] | None:
@@ -438,32 +453,32 @@ def _ends(sentence: range) -> tuple[int, int]:
     return sentence.start, sentence.stop
 
 
-def _of_the_fact_said(
-    said: _Said, sentence: range, span: _Span, claims: list[Json], known: _Known
-) -> list[Json]:
-    beside = _DOES.match(said.text, span.end) or _DONE_BY.search(said.text[: span.start])
+def _facts_said(said: _Said, sentence: range, span: _Span, known: _Known) -> set[str]:
+    before = said.text[: span.start]
+    if _BOTH_BEFORE.search(before) or _BOTH_AFTER.match(said.text, span.end):
+        return {"owner", "operator"}
+    beside = _DOES.match(said.text, span.end) or _DONE_BY.search(before)
     if beside:
-        fact = "owner" if beside.group(1) else "operator"
-        return [claim for claim in claims if claim["attribute_key"] == fact]
+        return {"owner" if beside.group(1) else "operator"}
     called = _IS_ITS.match(said.text, span.end, sentence.stop)
     if called:
-        return [claim for claim in claims if claim["attribute_key"] == called.group(1).lower()]
-    label = range(sentence.stop) if said.item else sentence
+        return {called.group(1).lower()}
+    start = 0 if said.item else sentence.start
     facts = [
-        (match.start(), known.fact_words.get(match.group().lower(), ""))
-        for match in known.fact_pattern.finditer(said.text, label.start, label.stop)
+        (match.start(), known.fact_words[word])
+        for match in known.fact_pattern.finditer(said.text, start, sentence.stop)
+        if (word := match.group().lower()) in known.fact_words
     ]
     facts += [
         (match.start(), _FACT_OF[verb])
         for verb, pattern in _VERBS.items()
-        for match in pattern.finditer(said.text, label.start, label.stop)
+        for match in pattern.finditer(said.text, start, sentence.stop)
     ]
-    before = [fact for at, fact in sorted(facts) if at < span.start]
-    after = [fact for at, fact in sorted(facts) if at >= span.end]
-    for fact in (*reversed(before), *after):
-        if kept := [claim for claim in claims if claim["attribute_key"] == fact]:
-            return kept
-    return claims
+    ahead = [fact for at, fact in sorted(facts) if at < span.start]
+    edge = _CLAUSE_EDGE.search(said.text, span.end, sentence.stop)
+    clause = edge.start() if edge else sentence.stop
+    behind = [fact for at, fact in sorted(facts) if span.end <= at < clause]
+    return set(ahead[-1:] or behind[:1])
 
 
 def _subjects(said: _Said, sentence: range, span: _Span, known: _Known) -> list[str]:

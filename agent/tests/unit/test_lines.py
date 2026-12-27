@@ -108,6 +108,7 @@ def test_a_bullet_under_a_lead_line_that_names_another_thing_is_not_clear(world)
 
 NEAR = f"{GAZETTE_32}, p. 52"
 SECOND, REJECTED = f"{GAZETTE_38}, p. 118", f"{GAZETTE_38}, p. 113"
+OPERATOR = f"{GAZETTE_32}, p. 44"
 OWN, PIPELINE = f"{GAZETTE_32}, p. 41", f"{GAZETTE_32}, p. 40"
 
 
@@ -169,6 +170,26 @@ OWN, PIPELINE = f"{GAZETTE_32}, p. 41", f"{GAZETTE_32}, p. 40"
         (["s02"], ["s02"], "Of these sections, 20 in Oklahoma were found.", []),
         (["s02"], ["s02"], 'There is no pipeline called "line" here.', []),
         (["s02"], ["s02"], "In March 1932 its owner was Example Pipe Line Co.", [OWN]),
+        (["s05", "s01"], ["s01"], "The nearest section's owner is Example Pipe Line Co.", []),
+        (
+            ["s05", "s01"],
+            ["s01"],
+            "- Owner of the nearest section: Example Pipe Line Co., 1932",
+            [],
+        ),
+        (
+            ["s05", "s01"],
+            ["s01"],
+            "The nearest section with an owner is section aa16d282, Example Pipe Line Co.",
+            [],
+        ),
+        (
+            ["s05", "s01"],
+            ["s05"],
+            "- Section aa16d282: owned and operated by Example Pipe Line Co.",
+            [],
+        ),
+        (["s05"], ["s05"], "Its operator is Example Pipe Line Co., 1932 to 1940.", [OPERATOR]),
         (
             ["s15", "s20"],
             ["s15"],
@@ -461,6 +482,23 @@ def test_a_state_said_of_something_else_backs_nothing(world, status, text):
     read = reading(world, "s02")
     another_claim(read, "owner", status=status)
     assert "[" not in marked(drawn(read, text)[0])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "- Owner and operator: Example Pipe Line Co.",
+        "- Owner, operator: Example Pipe Line Co.",
+        "It is owned and operated by Example Pipe Line Co.",
+        "Yes, Example Pipe Line Co. owns and runs it.",
+        "Example Pipe Line Co. is its owner and operator.",
+    ],
+)
+def test_two_facts_said_at_once_need_a_source_each(world, text):
+    read = reading(world, "s02")
+    assert "[" not in marked(drawn(read, text)[0])
+    another_claim(read, "owner", attribute_key="operator")
+    assert f"[{OWN}][Other Weekly, p. 9]" in marked(drawn(read, text)[0])
 
 
 def test_a_year_said_before_the_value_counts(world):
