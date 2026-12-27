@@ -98,12 +98,149 @@ def test_the_same_owner_of_two_sections_is_cited_from_the_one_that_is_named(worl
         assert marked(said) == f"- <{name}>: owner *Invented Natural Gas Corp.*[{source}]"
 
 
-def test_a_bullet_is_about_the_thing_its_lead_line_names(world):
+def test_a_bullet_under_a_lead_line_that_names_a_thing_needs_its_date(world):
+    read = reading(world, "s15", "s20", attached=["s20"])
+    lead = "The nearest is section fcf4207a. What is recorded:\n- Owner: Invented Natural Gas Corp."
+    said, unclear = drawn(read, lead)
+    assert marked(said).endswith("*Invented Natural Gas Corp.*")
+    assert unclear == 1
+    said, _ = drawn(read, f"{lead}, 1932")
+    assert marked(said).endswith(f"*Invented Natural Gas Corp.*, 1932[{GAZETTE_32}, p. 52]")
+
+
+NEAR = f"{GAZETTE_32}, p. 52"
+OWN, PIPELINE = f"{GAZETTE_32}, p. 41", f"{GAZETTE_32}, p. 40"
+
+
+@pytest.mark.parametrize(
+    ("codes", "attached", "text", "cited"),
+    [
+        (["s15", "s20"], ["s20"], "Invented Natural Gas Corp. owns section fcf4207a.", [NEAR]),
+        (
+            ["s15", "s20"],
+            ["s15", "s20"],
+            "Invented Natural Gas Corp. owns section fcf4207a.",
+            [NEAR],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15", "s20"],
+            "Section fcf4207a is near section a7302236 and is owned by Invented Natural Gas Corp.",
+            [],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15"],
+            "It is near section a7302236. Its owner is Invented Natural Gas Corp.",
+            [],
+        ),
+        (
+            ["s02", "l01"],
+            ["s02"],
+            "It is not part of Example trunk line. Its owner is Example Pipe Line Co.",
+            [],
+        ),
+        (
+            ["s02", "s05"],
+            ["s02"],
+            "Its operator is unknown, but Example Pipe Line Co. owns it.",
+            [OWN],
+        ),
+        (
+            ["s02", "s05"],
+            ["s02"],
+            "No source names its operator. Example Pipe Line Co. owns it.",
+            [OWN],
+        ),
+        (
+            ["s02", "s05"],
+            ["s02"],
+            "It was operational by 1932, and Example Pipe Line Co. owns it.",
+            [MAP.format(1932), OWN],
+        ),
+        (
+            ["s02", "s15", "s20"],
+            [],
+            (
+                "The diameter of Sampletown lateral is 20 in and one more owner is Invented Natural "
+                "Gas Corp."
+            ),
+            [OWN],
+        ),
+        (["s02"], ["s02"], "Of these sections, 20 in Oklahoma were found.", []),
+        (["s02"], ["s02"], 'There is no pipeline called "line" here.', []),
+        (["s02"], ["s02"], "In March 1932 its owner was Example Pipe Line Co.", [OWN]),
+    ],
+)
+def test_a_value_is_cited_only_from_what_it_is_said_of(world, codes, attached, text, cited):
+    said, _ = drawn(reading(world, *codes, attached=attached), text)
+    sources = [said.refs[n].source for line in said.lines for p in line.pieces for n in p.sources]
+    assert sources == cited
+    assert plain(said) == text
+
+
+def test_a_source_never_moves_past_a_value_it_does_not_back(world):
     said, _ = drawn(
-        reading(world, "s15", "s20", attached=["s20"]),
-        "The nearest is section fcf4207a. What is recorded:\n- Owner: Invented Natural Gas Corp.",
+        reading(world, "s02", "s15", "s20", attached=[]),
+        "The diameter of Sampletown lateral is 20 in and one more owner is Invented Natural Gas Corp.",
     )
-    assert marked(said).endswith(f"*Invented Natural Gas Corp.*[{GAZETTE_32}, p. 52]")
+    assert f"*20 in*[{OWN}] and" in marked(said)
+
+
+def test_a_map_keeps_its_own_source_beside_a_value(world):
+    said, _ = drawn(
+        reading(world, "s02"), "- Owner: Example Pipe Line Co., first shown on the 1932 map"
+    )
+    assert marked(said) == (
+        f"- Owner: *Example Pipe Line Co.*[{OWN}], first shown on the "
+        f"*1932 map*[{MAP.format(1932)}]"
+    )
+
+
+def another_claim(read, attribute, **more):
+    claim = next(c for c in read.claims.values() if c["attribute_key"] == attribute)
+    citation = {**claim["citations"][0], "source_title": "Other Weekly", "locator": "p. 9"}
+    copy = {**claim, "id": "another", "citations": [citation], **more}
+    read.claims["another"] = copy
+    return copy
+
+
+def test_a_rejected_claim_backs_nothing_unless_it_is_said_rejected(world):
+    read = reading(world, "s02")
+    another_claim(read, "owner", status="rejected")
+    said, _ = drawn(read, "Its owner is Example Pipe Line Co.")
+    assert marked(said).endswith(f"*Example Pipe Line Co.*[{OWN}]")
+    said, _ = drawn(read, "Example Pipe Line Co. was rejected as its owner.")
+    assert marked(said).endswith("[Other Weekly, p. 9]")
+
+
+def test_a_year_said_before_the_value_counts(world):
+    read = reading(world, "s02")
+    another_claim(read, "owner", valid_edtf="1938", start_earliest=None, start_latest=None)
+    said, _ = drawn(read, "In 1938 its owner was Example Pipe Line Co.")
+    assert marked(said).endswith("[Other Weekly, p. 9]")
+
+
+def test_a_quotation_of_a_second_source_does_not_cite_the_first(world):
+    read = reading(world, "s02")
+    owner = next(c for c in read.claims.values() if c["attribute_key"] == "owner")
+    second = {**owner["citations"][0], "source_title": "Other Weekly", "role": "confirms"}
+    owner["citations"] = [
+        *owner["citations"],
+        {**second, "quote": "Another paper said this about the owner."},
+    ]
+    said, _ = drawn(read, 'A source says: "Another paper said this about the owner."')
+    assert not any(piece.sources for line in said.lines for piece in line.pieces)
+
+
+def test_words_that_cannot_be_cut_up_lose_no_answer(world, monkeypatch):
+    read = reading(world, "s02")
+    said, _ = drawn(read, "Both \u017fection fcf4207a is here.")
+    assert plain(said) == "Both \u017fection fcf4207a is here."
+    monkeypatch.setattr("src.answer.lines._numbers", lambda *_: 1 / 0)
+    said, unclear = drawn(read, "Its diameter is 20 in.")
+    assert said.lines == []
+    assert unclear == 1
 
 
 def test_where_it_is_not_clear_which_source_backs_a_value_there_is_no_number(world):

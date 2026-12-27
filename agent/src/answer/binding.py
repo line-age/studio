@@ -1,5 +1,5 @@
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import NamedTuple
 
 from src.answer.marking import QUOTED, marked, things_named
@@ -58,11 +58,10 @@ def _bound_facts() -> frozenset[str]:
     )
 
 
-def _values(read: Read) -> dict[str, list[Json]]:
+def claims_by_value(read: Read, counts: Callable[[str], bool]) -> dict[str, list[Json]]:
     out: dict[str, list[Json]] = {}
-    facts = _bound_facts()
     for claim in read.claims.values():
-        value = _value(claim) if claim["attribute_key"] in facts else None
+        value = _value(claim) if counts(claim["attribute_key"]) else None
         if value:
             out.setdefault(value, []).append(claim)
     return out
@@ -219,7 +218,7 @@ def _said_together(pair: _Pair, read: Read) -> bool:
 
 
 def misplaced(text: str, read: Read) -> list[str]:
-    values = _values(read)
+    values = claims_by_value(read, _bound_facts().__contains__)
     found: list[str] = []
     for pair in _pairs(text, read, values):
         if pair.feature_id not in read.features:
