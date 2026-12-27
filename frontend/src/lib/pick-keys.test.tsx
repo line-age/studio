@@ -58,6 +58,17 @@ describe("the keys of a pop-up with a search box", () => {
     expect(box).toHaveValue("du")
   })
 
+  it("keeps a letter typed in the list from the map's own keys", async () => {
+    const onKey = vi.fn()
+    window.addEventListener("keydown", onKey)
+    show()
+    await userEvent.keyboard("{ArrowDown}")
+    onKey.mockClear()
+    await userEvent.keyboard("l")
+    expect(onKey).not.toHaveBeenCalled()
+    window.removeEventListener("keydown", onKey)
+  })
+
   it("picks the only choice left with Enter in the box", async () => {
     const { onPick } = show(["Harlow"])
     await userEvent.keyboard("{Enter}")

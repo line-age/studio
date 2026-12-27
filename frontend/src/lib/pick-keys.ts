@@ -39,5 +39,9 @@ export function onPickKeys(event: KeyboardEvent<HTMLElement>) {
     !event.metaKey &&
     !event.altKey
   // Not prevented: the letter lands in the box, which has the focus by then.
-  if (types && at >= 0) box?.focus()
+  // Stopped: the same letter is also a key of the map ("l" is Lasso).
+  if (types && at >= 0) {
+    event.stopPropagation()
+    box?.focus()
+  }
 }

@@ -156,7 +156,7 @@ export function PipelinePick({
               </PickItem>
             </li>
           ))}
-          {found.length === 0 && count === 1 && (
+          {found.length === 0 && count === 1 && typed !== "" && (
             <li>
               <EmptyState
                 kind="no-matches"

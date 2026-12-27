@@ -108,7 +108,7 @@ export const ChatMade: Story = {
   name: "Made by the chat",
   args: { count: 131, rule: "in Calder County" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("131 selected")).toBeVisible()
+    await waitFor(() => expect(canvas.getByText("131 selected")).toBeVisible())
     // Read out with the count, but not drawn on the bar: no wider than a pixel.
     const rule = canvas.getByText("in Calder County", { exact: false })
     await expect(rule.getBoundingClientRect().width).toBeLessThanOrEqual(1)

@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { useState } from "react"
 import { expect, waitFor } from "storybook/test"
+
+import { Button } from "@/components/ui/button"
 
 import { TableDrawer } from "./table-drawer"
 
@@ -98,10 +101,30 @@ export const ClosesFromItsOwnHeight: Story = {
       </div>
     ),
   },
-  play: async ({ canvas }) => {
-    const drawer = canvas.getByRole("region", { name: "Table" })
-    await waitFor(() =>
-      expect(drawer.parentElement?.getBoundingClientRect().height).toBe(300)
+  render: function Closing(args) {
+    const [open, setOpen] = useState(true)
+    return (
+      <>
+        <Button onClick={() => setOpen(false)}>Close</Button>
+        <TableDrawer {...args} open={open} />
+      </>
     )
+  },
+  play: async ({ canvas, userEvent }) => {
+    const drawer = canvas.getByRole("region", { name: "Table" })
+    const height = () =>
+      drawer.parentElement?.getBoundingClientRect().height ?? 0
+    await waitFor(() => expect(height()).toBe(300))
+    const seen: number[] = []
+    const watch = () => {
+      seen.push(height())
+      if (drawer.isConnected) requestAnimationFrame(watch)
+    }
+    watch()
+    await userEvent.click(canvas.getByRole("button", { name: "Close" }))
+    await waitFor(() =>
+      expect(canvas.queryByRole("region", { name: "Table" })).toBeNull()
+    )
+    await expect(Math.max(...seen)).toBe(300)
   },
 }

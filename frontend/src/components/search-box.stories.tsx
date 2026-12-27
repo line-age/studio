@@ -37,6 +37,17 @@ export const Typed: Story = {
   },
 }
 
+/** Pressed on the magnifier: the cursor goes in the box. */
+export const PressedOnTheIcon: Story = {
+  name: "Pressed on the icon",
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const icon = canvasElement.querySelector("svg")
+    if (!icon) throw new Error("No magnifier")
+    await userEvent.click(icon)
+    await expect(canvas.getByRole("searchbox")).toHaveFocus()
+  },
+}
+
 /** One that can be put away has a ×. */
 export const CanClose: Story = {
   args: { onClose: fn() },

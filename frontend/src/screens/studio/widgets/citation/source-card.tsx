@@ -277,7 +277,7 @@ export function SourceCard({
       {note ? <p className="type-micro text-muted-foreground">{note}</p> : null}
 
       {checks?.length ? (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col">
           <button
             type="button"
             aria-expanded={checksOpen}
@@ -288,7 +288,7 @@ export function SourceCard({
             <Chevron open={checksOpen} className="size-3" />
           </button>
           <Unfold open={checksOpen}>
-            <ul className="flex flex-col gap-0.5 pl-1">
+            <ul className="flex flex-col gap-0.5 pt-1 pl-1">
               {checks.map((c) => (
                 <li
                   key={c.name}

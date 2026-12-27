@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn } from "storybook/test"
+import { expect, fn, waitFor } from "storybook/test"
 
 import { DoneAction, DoneLine, DoneMark } from "./done-line"
 import { Legend } from "./legend"
@@ -47,7 +47,9 @@ export const Opens: Story = {
     await expect(line).toHaveAttribute("aria-expanded", "false")
     await userEvent.click(line)
     await expect(line).toHaveAttribute("aria-expanded", "true")
-    await expect(canvas.getByText("Harlow to Dunmere trunk")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("Harlow to Dunmere trunk")).toBeVisible()
+    )
   },
 }
 

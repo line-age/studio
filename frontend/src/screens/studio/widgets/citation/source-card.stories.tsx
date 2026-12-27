@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn } from "storybook/test"
+import { expect, fn, waitFor } from "storybook/test"
 
 import { JOURNAL_SOURCE, LEAD, WEB_SOURCE } from "@/test/citation-examples"
 
@@ -41,7 +41,9 @@ export const FromTheWeb: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: "Checks · 4 of 5 passed" })
     )
-    await expect(canvas.getByText("A second source agrees")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("A second source agrees")).toBeVisible()
+    )
     await userEvent.click(canvas.getByRole("button", { name: "Accept 3" }))
     await expect(args.onAccept).toHaveBeenCalledOnce()
   },

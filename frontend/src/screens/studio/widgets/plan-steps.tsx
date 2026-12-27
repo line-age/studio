@@ -30,7 +30,7 @@ export function PlanSteps({ steps }: { steps: PlanStep[] }) {
       ? `${steps.length} steps`
       : `${done} of ${steps.length} done`
   return (
-    <section aria-label="Plan" className="flex flex-col gap-1.5">
+    <section aria-label="Plan" className="flex flex-col">
       <button
         type="button"
         aria-expanded={shown}
@@ -45,7 +45,7 @@ export function PlanSteps({ steps }: { steps: PlanStep[] }) {
         ) : null}
       </button>
       <Unfold open={shown}>
-        <ol className="flex flex-col">
+        <ol className="flex flex-col pt-1.5">
           {steps.map((step, i) => {
             const last = i === steps.length - 1
             return (

@@ -179,10 +179,10 @@ Sentence case everywhere: titles, buttons, menu items, labels.
 - Radius follows shadcn base-nova for each control. Our parts use the same scale:
   `rounded-sm` (4) and `rounded-md` (6) for small marks and controls, `rounded-lg` (8)
   and `rounded-xl` (12) for cards and popups, `rounded-full` for pills and dots.
-- Depth: `shadow-panel` for floating panels, `shadow-popover` for menus and popups,
+- Depth: `shadow-panel` for floating panels, `shadow-float` for whatever opens over the screen,
   `shadow-map-control` on the map, `shadow-focus-ring` for focus. Nothing else casts
-  a shadow: menus, popovers and the hover card use `shadow-popover`, shadcn's
-  included. One exception, the scope switch's pressed pill (`shadow-sm`), which
+  a shadow: menus, popovers and the hover card share `popup-box.ts`, shadcn's
+  included; a chart's tip keeps the lighter `shadow-popover`. One exception, the scope switch's pressed pill (`shadow-sm`), which
   section 35 means to replace.
 - Long text is cut with an ellipsis only where the whole value can still be read (a
   tooltip, the hover card, the right panel).

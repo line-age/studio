@@ -43,7 +43,7 @@ export function DoneLine({
   const [open, setOpen] = useState(defaultOpen)
   const detailsId = useId()
   return (
-    <div className="flex w-full flex-col gap-1">
+    <div className="flex w-full flex-col">
       <div className="flex w-full items-start gap-2">
         <Icon
           name={icon}
@@ -75,10 +75,12 @@ export function DoneLine({
       </div>
       {details && (
         <Unfold open={open}>
-          <div id={detailsId}>{details}</div>
+          <div id={detailsId} className="pt-1">
+            {details}
+          </div>
         </Unfold>
       )}
-      {children}
+      {children && <div className="pt-1">{children}</div>}
     </div>
   )
 }

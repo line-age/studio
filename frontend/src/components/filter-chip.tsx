@@ -26,7 +26,11 @@ export function FilterChip({
   onRemove: () => void
 }) {
   return (
-    <Badge variant="secondary" className="max-w-full gap-0.5 pr-0.5">
+    <Badge
+      variant="secondary"
+      // Not clipped: the × is pressed on more than it draws.
+      className="max-w-full gap-0.5 overflow-visible pr-0.5"
+    >
       {hint ? (
         <Tooltip>
           <TooltipTrigger
