@@ -157,8 +157,7 @@ export function HistoryPanel({
         type="button"
         className="rounded-sm text-left text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         onClick={() => {
-          setClicked({ kind: "section", id: to.id })
-          setTab("details")
+          if (setClicked({ kind: "section", id: to.id })) setTab("details")
         }}
       >
         {nameOf(to)}

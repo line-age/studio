@@ -207,6 +207,43 @@ describe("the Agent sets the view", () => {
     )
   })
 
+  it("selects nothing while a geometry edit is open, says nothing was done, and waits for a press", async () => {
+    const { user, agent } = await open()
+    act(() => useStudio.getState().openGeometryEdit("s-3"))
+    act(() => service.set(true))
+    act(() => service.set(false, answered(true)))
+
+    const offer = await within(agent).findByRole("button", {
+      name: "Select these 2",
+    })
+    expect(selected()).toEqual(["s-3"])
+    expect(useStudio.getState().geometryEditRefused).toBe(1)
+    expect(useStudio.getState().viewsSaid.get("v-1")).toEqual({ held: true })
+    expect(service.ask).not.toHaveBeenCalled()
+
+    act(() => useStudio.getState().closeGeometryEdit())
+    expect(selected()).toEqual(["s-3"])
+    await user.click(offer)
+    expect(selected()).toEqual(["s-1", "s-2"])
+  })
+
+  it("keeps its Undo when a geometry edit opened since refuses it", async () => {
+    const { user, agent } = await open()
+    act(() => service.set(true))
+    act(() => service.set(false, answered(true)))
+    await waitFor(() => expect(selected()).toHaveLength(2))
+    service.ask.mockClear()
+    // Open on what the chat selected, so its change still stands.
+    act(() => useStudio.setState({ geometryEditOf: "s-1" }))
+    await user.click(within(agent).getByRole("button", { name: "Undo" }))
+    expect(selected()).toEqual(["s-1", "s-2"])
+    expect(service.ask).not.toHaveBeenCalled()
+
+    act(() => useStudio.getState().closeGeometryEdit())
+    await user.click(within(agent).getByRole("button", { name: "Undo" }))
+    expect(selected()).toEqual([])
+  })
+
   it("says the rule that made the selection with the next question", async () => {
     const { user, box } = await open()
     act(() => service.set(true))
@@ -374,6 +411,54 @@ describe("a change the Agent was told to make, across the screen", () => {
     ).toBeVisible()
     const details = screen.getByRole("complementary", { name: "Details" })
     expect(within(details).getAllByText("Alder to Birch")[0]).toBeVisible()
+  })
+})
+
+describe("a change that opens or chooses something, with a geometry edit open", () => {
+  it.each([
+    ["a section", { look: { what: "section", named: "S-0001" } }, "Open it"],
+    ["a pipeline", { look: { what: "pipeline", named: "P-001" } }, "Open it"],
+    [
+      "a fact's sources",
+      { look: { what: "sources", named: "S-0001", attribute: "Diameter" } },
+      "Open it",
+    ],
+    ["a choice in the left list", { choose: { kind: "unplaced" } }, "Show it"],
+  ])("does no part of %s, and offers it", async (_, view, offer) => {
+    const { agent } = await open()
+    act(() => useStudio.getState().openGeometryEdit("s-3"))
+    const { fit, chosen, clicked } = useStudio.getState()
+    act(() => service.set(true))
+    act(() => {
+      const [turn] = answered(true)
+      const [statement] = turn.answer!.statements
+      service.set(false, [
+        {
+          ...turn,
+          answer: {
+            ...turn.answer!,
+            statements: [
+              {
+                ...statement,
+                view: {
+                  ...statement.view!,
+                  select: undefined,
+                  section_ids: [],
+                  ...view,
+                },
+              },
+            ],
+          },
+        },
+      ])
+    })
+    expect(
+      await within(agent).findByRole("button", { name: offer })
+    ).toBeVisible()
+    expect(useStudio.getState()).toMatchObject({ fit, chosen, clicked })
+    expect(selected()).toEqual(["s-3"])
+    expect(useStudio.getState().geometryEditRefused).toBe(1)
+    expect(service.ask).not.toHaveBeenCalled()
   })
 })
 

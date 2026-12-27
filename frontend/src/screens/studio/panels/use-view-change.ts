@@ -35,11 +35,15 @@ export function useViewChange(change: ViewChange) {
         [words.line, words.note].filter(Boolean).join(" ")
       )
     },
-    /** Put the view back as it was before the answer. */
-    undo: (was: Said) => {
-      useStudio.getState().undoChatView()
+    /**
+     * Put the view back as it was before the answer. False when an open
+     * geometry edit refused it, and nothing was done.
+     */
+    undo: (was: Said): boolean => {
+      if (!useStudio.getState().undoChatView()) return false
       useStudio.getState().sayView(change.id, { ...was, undone: true })
       void cards.report?.(change.id, "undone", was.line)
+      return true
     },
   }
 }
@@ -58,6 +62,10 @@ export function useMadeOnArrival(
     if (!change.told || !fresh || recorded) return
     if (useStudio.getState().viewsSaid.has(change.id)) return
     make()
+    // An open geometry edit refused it: it waits for a press, and is not
+    // made by itself later.
+    if (!useStudio.getState().viewsSaid.has(change.id))
+      useStudio.getState().sayView(change.id, { held: true })
     // Only the answer arriving makes it; the screen changing later does not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [change.id, change.told, fresh])

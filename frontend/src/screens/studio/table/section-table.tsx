@@ -220,7 +220,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
         ? `${w.Line} is ${pipelineLabelOf(network, chosen.id) ?? chosen.id}`
         : null
   const clearAll = () => {
-    choose(ALL_SECTIONS)
+    if (!choose(ALL_SECTIONS)) return
     useStudio.getState().clearFilters()
     setQuery("")
     setSearching(false)

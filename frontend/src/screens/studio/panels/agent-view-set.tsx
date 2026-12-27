@@ -115,7 +115,8 @@ export function AgentViewSet({ change }: { change: ViewChange }) {
       useStudio.getState().hiddenPipelines,
       w
     )
-    if (look) useStudio.getState().applyChatView({ id: change.id, look })
+    if (look && !useStudio.getState().applyChatView({ id: change.id, look }))
+      return
     const said: Said = { line }
     done(said)
   }

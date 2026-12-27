@@ -110,6 +110,24 @@ describe("a name in an answer, pressed", () => {
     expect(useStudio.getState().pointedIds).toBeNull()
   })
 
+  it("does nothing while a geometry edit is open on another section", async () => {
+    const answer = await openChat()
+    act(() => {
+      useStudio.getState().openGeometryEdit("s-3")
+      useStudio.getState().setRightTab("history")
+      useStudio.setState({ view: [10, 10, 11, 11], fit: null })
+    })
+    for (const name of ["Alder to Birch", "North line"])
+      await userEvent.click(answer.getByRole("button", { name }))
+    expect(useStudio.getState()).toMatchObject({
+      selection: new Set(["s-3"]),
+      clicked: { kind: "section", id: "s-3" },
+      rightTab: "history",
+      fit: null,
+      geometryEditRefused: 2,
+    })
+  })
+
   it("moves the map only when the thing is out of view", async () => {
     const answer = await openChat()
     const pill = answer.getByRole("button", { name: "Alder to Birch" })
