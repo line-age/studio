@@ -76,7 +76,7 @@ lines in `Program.cs`.
 
 - PostgreSQL through EF Core, in `Chats/Data`: one class per table, described in `ChatsDb`.
   Names are snake_case and tables plural (`users`: `user` is reserved in PostgreSQL). A rule the data must keep is a constraint, not only a check in code.
-- Change a class, then `dotnet ef migrations add <Name> -o Chats/Data/Migrations` in
+- Change a class, then `dotnet ef migrations add <Name> -o Chats/Data/Migrations` (the name says what it does: `CreateUsersAndChats`) in
   `Studio.Api`. The backend applies migrations as it starts; EF's lock lets one copy do it.
 - It holds whose a chat is, its title and its times. What was said is in the Agent's thread
   that `thread_id` names: never copy messages, answers or whether a chat is working into a table.

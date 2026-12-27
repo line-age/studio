@@ -12,8 +12,8 @@ using Studio.Api.Chats.Data;
 namespace Studio.Api.Chats.Data.Migrations;
 
 [DbContext(typeof(ChatsDb))]
-[Migration("20261227130218_Chats")]
-partial class _20261227130218_Chats
+[Migration("20261227131942_CreateUsersAndChats")]
+partial class _20261227131942_CreateUsersAndChats
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

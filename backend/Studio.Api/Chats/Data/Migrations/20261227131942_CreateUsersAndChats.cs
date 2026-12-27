@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Studio.Api.Chats.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261227130218_Chats : Migration
+public partial class _20261227131942_CreateUsersAndChats : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
