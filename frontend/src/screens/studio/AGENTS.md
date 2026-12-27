@@ -14,9 +14,8 @@ same pull request; do not add a second line that overrules it.
 
 - Four regions with one job each: the Agent, a left list that chooses a set, the map with
   a table drawer under it, and a right panel with Details and History for the thing
-  clicked last. The design is the redesign's Figma file, `JKCKbCn6zXgauIJMBfSC4I`; node
-  ids below are in it unless a line says otherwise. Not designed means not built, read
-  against that file.
+  clicked last. The design file is `JKCKbCn6zXgauIJMBfSC4I`, and
+  the node ids below are in it. What is built here is the reference for how it looks.
 - Studio opens with the left list alone; the Agent, the table and the right panel start
   closed (the owner, 2026-12-20). Only a click on a section or a pipeline opens the right
   panel: ticking boxes, a lasso or the chat change the selection and leave the panel as

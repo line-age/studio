@@ -1,8 +1,8 @@
 # AGENTS.md: Lineage Studio frontend
 
 > **The redesign is in** (line-age/studio#88, merged 2026-12-13). Its Figma file,
-> `JKCKbCn6zXgauIJMBfSC4I`, is the reference for the screen. Read
-> `src/screens/studio/AGENTS.md` before any work on it.
+> `JKCKbCn6zXgauIJMBfSC4I`, is the only design file. Read
+> `src/screens/studio/AGENTS.md` before any work on the screen.
 >
 > - The palette is Lineage's own (2026-12-13): the logo's electric blue, moved off
 >   Mapbox's `#4264fb`, to `#2463df`, a slate ramp leaning to it, and radii 4, 6, 8, 12, 16. No colour or radius is taken from another product.
@@ -18,8 +18,7 @@ or, with `VITE_DATA_SOURCE=store`, on a Lineage store. More screens will follow;
 The repo `README.md` one level up shows Studio with screenshots; keep those current when
 the screen changes visibly.
 
-The workspace `AGENTS.md` two levels up holds the project-wide rules and the full Figma
-notes. This file wins for anything inside this directory.
+The workspace `AGENTS.md` two levels up holds the project-wide rules. This file wins for anything inside this directory.
 
 ## Stack
 
@@ -194,7 +193,7 @@ directory and follow it before starting the work.
 
 | Doing                                                                    | Skill                    |
 | ------------------------------------------------------------------------ | ------------------------ |
-| Building anything from the design; need a node id, token or naming rule  | `lineage-figma`          |
+| Sketching a feature; building from the design; a token or naming rule    | `lineage-figma`          |
 | Adding, updating or composing a shadcn component; chat UI; forms         | `shadcn`                 |
 | Designing a component's API; too many boolean props; compound components | `composition-patterns`   |
 | Writing or reviewing React code for performance                          | `react-best-practices`   |
@@ -232,7 +231,8 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 - Where a thing goes (Figma page or section, code folder, doc) and how it looks and
   reads (colour roles, type, space, motion, words) is `docs/design-system.md`. Read it
   before drawing, building or placing any part; keep it true in the same change.
-- Figma is the reference. Read the `lineage-figma` skill before building from it.
+- For a part that is built, the app is right and Figma is corrected; Figma leads only for
+  what is not built yet. Read the `lineage-figma` skill before sketching or building from it.
 - Tokens only. No raw colour, radius, shadow or font size in components. If a value is
   missing, it is missing in Figma: say so; do not add a one-off.
 - Use `type-ui-*` for text, not a size class plus a weight class.
@@ -278,7 +278,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   one pipeline open in Details is `selectedPipelineId`. Use `aria-label` on icon-only buttons.
 - Hide what does not work (the owner, 2026-11-13). The top bar holds the app name,
   the breadcrumb, Help and, on store's data, who is using Studio; the menu, Undo, Redo, Export and "Review changes"
-  are in Figma but hidden until the feature behind each exists. Do not wire them to
+  are hidden until the feature behind each exists. Do not wire them to
   invented behaviour. The "Scanned map" eye and the draw tools other than Select and
   Lasso are hidden the same way.
 
@@ -323,7 +323,7 @@ part (a tool that reads nested `AGENTS.md` or `CLAUDE.md` files loads it by itse
   questions stay natural gas's: the Agent is not taught another network yet. A new
   network needs an entry in that file, its facts in `attribute-rules.json` (both
   copies) and its data; no screen changes.
-- **One network is on screen** (Figma section 31). The top bar's select names it and
+- **One network is on screen**. The top bar's select names it and
   switches (`NetworkSelect` in `top-bar.tsx`; `switchTo` in `studio-screen.tsx`). The
   data provider is keyed by the network, so a switch starts clean; the store's
   `resetForNetwork` clears the view; the address carries `net` unless it is the

@@ -19,7 +19,7 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
   far enough to stay on the map (`map/keep-in-view.ts`).
 - Lines are at full width from zoom 7 and thin evenly to half at zoom 4, so a whole
   network can be read; heavy stays twice thin. Not in Figma yet.
-- The map key (`map/map-key.tsx`, Figma `239:10993`) has four rows: in a pipeline (heavy),
+- The map key (`map/map-key.tsx`) has four rows: in a pipeline (heavy),
   in no pipeline (thin), a fact is Unknown (dotted) and Proposed (purple, dashed), then
   the chat's colours while there are any. Weight says placement and colour never does; the
   widths are `LINE_WIDTH` in `map/map-line.tsx`, read by the map and its key.

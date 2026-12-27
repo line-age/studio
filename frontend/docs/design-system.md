@@ -5,14 +5,14 @@ part of Studio: **where does this go** (in Figma, in code, in the docs) and **ho
 does it look and read** (colour, type, space, motion, words). Other files link here;
 they do not repeat it.
 
-- Figma file facts (key, node ids, token export, Figma name to code) are in the
+- Figma file facts (the one file, how to sketch in it, tokens, names) are in the
   `lineage-figma` skill (`.agents/skills/lineage-figma/SKILL.md`).
 - How to test and write code is in `AGENTS.md` in this directory.
 - Product words (section, segment, pipeline, claim) are in `controlplane/glossary.md`.
 
-If this file and Figma disagree, Figma wins for how a thing looks and this file is
-corrected. If this file and a person's decision disagree, the decision wins and this
-file is corrected in the same piece of work.
+For a part that is built, the app is right: if Figma or this file disagrees with it, they
+are corrected. Figma leads only for what is not built yet. If this file and a person's
+decision disagree, the decision wins and this file is corrected in the same piece of work.
 
 ## Principles
 
@@ -29,7 +29,7 @@ them; a finding names the principle it breaks.
 | **Contrast**: strong only where it matters               | Primary for the one action, destructive red only for removing, state colours always with their word, everything else quiet                                                     | Colour roles above; `contrast.guard.test.ts` (control edges and ring at 3:1); axe on the selected rows, with state words, and menu-target row stories              | None                                                                                       |
 | **Accessibility**: WCAG 2.2 AA                           | Every action by keyboard (Shift+F10 opens a row's menu; a ⋮ on hover and focus shows it is there), focus always visible, names on icon buttons, text at AA, works at 200% zoom | axe on every story (`a11y: "error"`), RTL tests by role and name; both lists are trees, one `Disclosure` chevron; `icon-buttons.guard.test.ts`; `e2e/zoom.spec.ts` | The contrast tokens (decided: darken to 3:1)                                               |
 | **Proximity**: what belongs together stays together      | A section's facts under it; a fact's sources in its window; a field's rule under the field                                                                                     | Panel and window layouts                                                                                                                                           | A pipeline's own facts open in the left list, a section's on the right: one place for both |
-| **Alignment**: a grid, shared edges                      | 4 px spacing scale, fixed control heights and layout widths, labels in one column in a window                                                                                  | Scale tokens; stories that measure edges (EditModal: Edges, Invalid, Long Summary)                                                                                 | Figma's frames bound to the scale everywhere (phase 4 of the clean-up)                     |
+| **Alignment**: a grid, shared edges                      | 4 px spacing scale, fixed control heights and layout widths, labels in one column in a window                                                                                  | Scale tokens; stories that measure edges (EditModal: Edges, Invalid, Long Summary)                                                                                 | Figma's frames bound to the scale everywhere                                               |
 
 How each is improved: a finding goes into the plan with its principle; a fix
 comes with a failing test or a story that measures it (as the Agent title and
@@ -40,55 +40,56 @@ a check, like the colour, shadow and italic one.
 
 ### In Figma
 
-The file is being reorganised into the pages below (plan phase 4). Until the owner
-has saved a named version and the move is done, the "Today" column is what holds.
+One file, named in the skill. Its pages go from the smallest pieces to whole screens.
 
-| What                                                        | Today                                                                               | After the reorganisation                                                  |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| A component (any part used on more than one frame)          | Library page (`58:2`), in its group                                                 | Components page, in the section named as its Storybook group              |
-| A component drawn for one sketch, not yet reused            | In that sketch's section, named `Name (sketch, section n)`                          | Same; it moves to Components when it is built or used by a second section |
-| A colour, size, radius, shadow or text style                | A variable (`Color`, `Scale`) or a style (`ui/*`); swatches on Foundations (`13:2`) | Same, on Foundations                                                      |
-| An icon                                                     | Icons page (`14:2`), "In use" or "Not used yet"                                     | Foundations, Icons                                                        |
-| A sketch (an idea, a proposal, options to choose from)      | A new numbered section on the Studio page (`24:2`), after the last one              | Explorations, a numbered section                                          |
-| A screen that ships                                         | Studio page, frame `24:3` and the state panels beside it                            | Screens, one frame per state, 1728 x 1000, grouped by area                |
-| A flow (screens in order, with captions or prototype links) | A section of its own, "n. ...: the flow"                                            | Flows, built on Screens frames, never copies                              |
-| A retired component                                         | Left in place, listed in the skill as not in code                                   | Archive                                                                   |
+| What                                                    | Page                                                                  |
+| ------------------------------------------------------- | --------------------------------------------------------------------- |
+| A colour, size, radius, shadow, text style, motion time | Foundations, from a variable (`Color`, `Scale`) or a style (`text/*`) |
+| An icon                                                 | Icons                                                                 |
+| The regions of the app and their sizes                  | Layout                                                                |
+| A component the app has                                 | Components                                                            |
+| A component the app does not have yet                   | On its sketch, with the word "New"; it moves to Components once built |
+| A sketch (an idea, a proposal, options to choose from)  | A section of its own on Screens                                       |
+
+Being changed (2026-12-27): Foundations is split into Palette and Tokens, form controls
+get a page of their own, Screens will hold only the app as it is, sketches move to a
+Features page and finished ones to Archive. This table changes with the file, not before.
 
 A sketch section always has, in this order:
 
-1. **A rules card** first (top left): what the sketch decides, in short numbered
+1. **A card** first (top left): its state (open, building, built with the pull request,
+   turned down with the reason) and date, what the sketch decides, in short numbered
    rules, the owner's words quoted with their date, and what it does not decide.
 2. **Boards lettered A, B, C**: one board per question (states of one part, a flow,
    the full screen). Each board has a one-line title saying what it shows.
 3. **Captions** under each frame: the state's name and, where code is ahead or
    behind, one line saying so.
 
-Name the section `n. Title in plain words` (`35. Group by any fact`). Record it in the
-workspace `AGENTS.md` (Figma open items: number, node id, drawn, reviewed by the owner or
-not, built or not, the plan or requirements file) in the same piece of work.
+Name the section `Sketch: ` and the feature in plain words (`Sketch: group by any fact`).
+Its state lives on its card, nowhere else.
 
 Rules for every frame in Figma:
 
 - Built from library instances. Never detach an instance to change it; add the state
-  to the component instead. The only hand-drawn things are map lines and handles, and
-  those become components (MapLine, MapHandle) in the reorganisation.
+  to the component instead.
 - Every fill, stroke, text, radius and gap bound to a variable or style. No raw hex,
   no unstyled text.
 - Auto layout wherever the code uses flex or grid.
 - Invented data only: no real section, company, source, map, sheet or person.
-- A sketch may break these rules while it is a sketch. A screen may not.
+- These hold for a sketch as for a screen. A part the app does not have yet may be drawn
+  by hand on the sketch, from variables and text styles, with the word "New" beside it.
 
 ### In code (`studio/frontend`)
 
 | What                           | Where                                                                  | With                                                                        |
 | ------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | A shadcn control               | `src/components/ui/<name>.tsx`, added by the CLI                       | `<name>.stories.tsx`, titled by what it does: `Buttons/<Name>`              |
-| A part any screen can use      | `src/components/<name>.tsx`, one per file                              | Stories titled the same way: `Inputs/<Name>`; JSDoc naming its Figma node   |
+| A part any screen can use      | `src/components/<name>.tsx`, one per file                              | Stories titled the same way: `Inputs/<Name>`; JSDoc naming its Figma part   |
 | An icon                        | `src/components/icons/icon.tsx`, path data from Figma's Icons page     | The icon stories                                                            |
 | A part only one screen uses    | `src/screens/<screen>/<area>/`                                         | Stories titled `Studio/<Area>/<Name>` when it takes props; else an RTL test |
 | A screen's behaviour with data | `src/screens/<screen>/*.test.tsx`                                      | React Testing Library on the sample                                         |
 | A flow across panels           | `e2e/`                                                                 | Playwright, on the built app and the sample                                 |
-| A token                        | Figma first, then `tokens/figma-tokens.json`, then `pnpm tokens:build` | Never by hand in `src/styles/tokens.css`                                    |
+| A new token                    | Figma first, then `tokens/figma-tokens.json`, then `pnpm tokens:build` | Never by hand in `src/styles/tokens.css`                                    |
 | Invented data                  | `public/fixtures/` (the app), `src/test/` (tests)                      | Never store's data                                                          |
 
 The Storybook sidebar has two kinds of group. A shared part is grouped by what it does:
@@ -107,8 +108,7 @@ name is its React component's name; its variant properties are the component's p
 | What the Studio Agent is asked and how it did                        | workspace `research/agent-scenarios.md` (private)                       |
 | Requirements for a feature (the why, the owner's decisions)          | workspace `docs/brainstorms/YYYY-MM-DD-<topic>-requirements.md` (local) |
 | A plan (phases, steps, findings)                                     | workspace `docs/plans/YYYY-MM-DD-NNN-<type>-<topic>-plan.md` (local)    |
-| A Figma section's state (drawn, reviewed, built)                     | workspace `AGENTS.md`, Figma open items                                 |
-| Node ids and what is built from each section                         | the `lineage-figma` skill                                               |
+| A sketch's state (open, building, built, turned down)                | its card in Figma                                                       |
 
 ## How things look
 
@@ -173,8 +173,8 @@ Sentence case everywhere: titles, buttons, menu items, labels.
   12 px (`px-3`).
 - Controls are 24, 28, 32 or 36 high (`h-control-xs` to `h-control-lg`); 32 is the
   default. Icons are 16 (`size-icon`).
-- Layout widths are tokens: rail 64, left panel 300, right panel 361, top bar 42,
-  Agent chat 440 (720 widened).
+- Layout sizes are tokens: top bar 40 high, map bar 36, left list 264 wide, right panel
+  320, Agent chat 420.
 - When the window has no room for the rail, both side panels and a 400 px map (under
   1125 px, as at 200% zoom), one side panel shows at a time: the one asked for last.
   A new selection brings the Selection in front; a rail item brings its panel in front,
@@ -309,13 +309,13 @@ swap them for ours (the design-rules guard fails the import). An icon-only butto
 - A failed save reads "Couldn't save. Nothing was changed." and then why, in plain
   words.
 - An empty place says one of three sentences, from `src/components/empty-words.ts`
-  through `EmptyState` (Figma section 41, board G): no matches, "Nothing matches
+  through `EmptyState`: no matches, "Nothing matches
   “zz”." (what was typed); nothing yet, "No sections yet." and then how to add one;
   not offered, "Not editable yet." Never a blank, never a new wording.
 - A window's main button says what pressing it does: the verb alone for one thing
   ("Move", "Save", or with where: "Remove from pipeline"), the verb and how many for
   more ("Move 3 sections"). An editing window says Save, never Save changes: its
-  footer already says what changed (board H).
+  footer already says what changed.
 - Menu items carry no dots ("Edit pipeline", not "Edit pipeline...").
 - "Remove from the pipeline", never "take out".
 - The AI proposes; a person approves, confirms or rejects. Nothing the Agent offers
@@ -323,13 +323,12 @@ swap them for ours (the design-rules guard fails the import). An icon-only butto
 
 ## Keeping it consistent
 
-- A change to a part changes, in the same piece of work: its code, its stories, and
-  its Figma component (all variants). If Figma cannot be
-  written yet, the difference goes in the skill's "where the code differs" note.
-- A new state is added to the component in Figma and as a story in code, never drawn
-  on one screen only.
-- A built sketch is marked built in the workspace `AGENTS.md`; after the
-  reorganisation its screens are rebuilt on Screens from instances.
+- A change to a part changes its code and its stories in one pull request. That pull
+  request never waits for Figma. Once it has merged, the same piece of work brings the
+  Figma component level (all variants) and marks the sketch built; the steps are in the
+  skill, "After a change is merged".
+- A new state is a story in code and a variant of the component in Figma, never drawn on
+  one screen only.
 - `src/test/every-component-has-stories.test.ts` fails a part without stories.
 - `src/test/design-rules.guard.test.ts` fails a raw palette or hex colour, a stock
   shadow, or `italic`, with its file and line. A line it allows says why there.

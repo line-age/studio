@@ -208,7 +208,8 @@ them needs a key or calls a model.
 | [`agent/`](agent)       | The Agent, with Cite inside it                     | Python, LangGraph       | `scripts/check`                |
 | [`backend/`](backend)   | GitHub sign-in, and passing requests to the others | .NET 11                 | `dotnet test`, `dotnet format` |
 
-The design lives in Figma and the code follows it. `main` takes a change only through a
+New ideas are sketched in Figma; what is built is the reference for how Studio looks.
+`main` takes a change only through a
 pull request whose checks pass.
 
 ## Working here with a coding agent
