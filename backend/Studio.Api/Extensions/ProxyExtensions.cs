@@ -63,8 +63,12 @@ public static class ProxyExtensions
             await context.Response.WriteAsJsonAsync(new ErrorBody($"{name} did not answer"));
         }));
 
-        app.Map("/agent/{**rest}", () => TypedResults.NotFound(new ErrorBody("the Agent is not set up here")))
+        app.MapNotSetUp("/agent", "the Agent is not set up here");
+        app.MapNotSetUp("/scans", "map scans are not set up here");
+    }
+
+    static void MapNotSetUp(this WebApplication app, string prefix, string says) =>
+        app.Map(prefix + "/{**rest}", () => TypedResults.NotFound(new ErrorBody(says)))
             .WithOrder(500)
             .AllowAnonymous();
-    }
 }

@@ -38,6 +38,13 @@ server {
     proxy_set_header Connection "";
   }
 
+  # Map scans' tiles and their index, from the folder compose.store.yaml mounts.
+  # None there, or a tile outside a scan, is a 404, not the app shell.
+  location /scans/ {
+    add_header Cache-Control "no-cache";
+    try_files $uri =404;
+  }
+
   # Single-page app: any other path gets the shell, which must not be cached.
   location / {
     add_header Cache-Control "no-cache";

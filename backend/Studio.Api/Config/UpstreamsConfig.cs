@@ -11,4 +11,6 @@ public sealed class UpstreamsConfig : IOptionsConfig
     [Required, Url] public string Frontend { get; set; } = "";
 
     [Url] public string? Agent { get; set; }
+
+    [Url] public string? Scans { get; set; }
 }

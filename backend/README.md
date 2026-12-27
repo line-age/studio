@@ -11,6 +11,7 @@ through the backend:
 | `POST /auth/logout` | Ends the session and asks GitHub to revoke the token. |
 | `/store/*` | Passed to store with the person's token added. Store's answers, refusals included, come back unchanged. |
 | `/agent/*` | Passed to the Agent with a session only, carrying no identity: the Agent reads store with its own token. |
+| `/scans/*` | Passed to where the map scans' tiles are kept, with a session only, carrying no identity. |
 | `/healthz` | For probes. |
 | anything else | Studio's pages, from the frontend's nginx. |
 
@@ -61,6 +62,7 @@ section and the name) or from `appsettings*.json` and user secrets when run with
 | `Upstreams__Store` | yes | Where store answers, from the backend. |
 | `Upstreams__Frontend` | yes | Where the frontend's nginx answers, from the backend. |
 | `Upstreams__Agent` | no | Where the Agent answers. Unset: `/agent/*` is 404. |
+| `Upstreams__Scans` | no | Where the map scans' tiles and their `index.json` answer. Unset: `/scans/*` is 404 and Studio offers no scan. |
 | `DataProtection__Path` | yes | The key ring's folder (above). |
 | `GitHub__RevokeTimeoutSeconds` | no | How long Sign out waits for GitHub to revoke. Default 3. |
 
@@ -98,7 +100,7 @@ dotnet run --project Studio.Api
 ```
 
 `appsettings.Development.json` points it at store on 47110, the Agent on 47190 and the
-frontend's dev server on 5173. Store must run with
+frontend's dev server on 5173; it sets no address for the map scans. Store must run with
 `LINEAGE_GITHUB_TEAMS` naming the teams that may sign in.
 
 ## Develop
@@ -110,5 +112,5 @@ dotnet test
 dotnet format --verify-no-changes
 ```
 
-The tests run the backend on Kestrel against stand-ins for GitHub, store, the Agent and
-the frontend, and drive it as a browser does.
+The tests run the backend on Kestrel against stand-ins for GitHub, store, the Agent, the
+map scans and the frontend, and drive it as a browser does.

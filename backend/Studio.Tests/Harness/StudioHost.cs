@@ -39,7 +39,7 @@ public sealed class StudioHost(IReadOnlyDictionary<string, string?> settings, Ti
     }
 
     public static Dictionary<string, string?> Settings(FakeGitHub github, FakeStore store, StandIn? agent,
-        StandIn frontend) => new()
+        StandIn scans, StandIn frontend) => new()
         {
             ["Studio:PublicUrl"] = PublicUrl,
             ["GitHub:ClientId"] = FakeGitHub.ClientId,
@@ -50,6 +50,7 @@ public sealed class StudioHost(IReadOnlyDictionary<string, string?> settings, Ti
             ["Upstreams:Store"] = store.Server.Url,
             ["Upstreams:Frontend"] = frontend.Url,
             ["Upstreams:Agent"] = agent?.Url,
+            ["Upstreams:Scans"] = scans.Url,
             ["DataProtection:Path"] = Directory.CreateTempSubdirectory("studio-keys-").FullName,
         };
 }
