@@ -21,10 +21,13 @@ export const LINE_WIDTH = {
   placed: 3,
   unplaced: 1.5,
   proposed: 2,
-  selected: 5,
-  /** A selected line the chat coloured: the selection's blue as an edge round it. */
-  selectedEdge: 9,
+  /** Added to a selected line's own width: the blue band under it. */
+  selectedBand: 5,
+  /** Added to a selected line's own width: the white between it and the band. */
+  selectedGap: 3,
   halo: 11,
+  /** The line whose geometry is being edited, in the selection's blue. */
+  edited: 5,
   /** A line as it was, under the one it became. */
   before: 2,
 } as const
@@ -32,18 +35,19 @@ export const LINE_WIDTH = {
 /**
  * A short sample of a line drawn the way the map draws it, 44 by 12: for the
  * map key. Heavy and solid in a pipeline, thin in none, dotted where a fact
- * is Unknown, purple and dashed for proposed, blue and wide when selected, a
- * pale halo under a line pointed at, and pale for the rest of the network.
+ * is Unknown, purple and dashed for proposed, its own look on a blue band
+ * when selected, a pale halo under a line pointed at, and pale for the rest of the network.
  */
 export function MapLine({ kind }: { kind: MapLineKind }) {
   const width =
-    kind === "placed" || kind === "faint" || kind === "pointed"
+    kind === "placed" ||
+    kind === "faint" ||
+    kind === "pointed" ||
+    kind === "selected"
       ? LINE_WIDTH.placed
       : kind === "proposed"
         ? LINE_WIDTH.proposed
-        : kind === "selected"
-          ? LINE_WIDTH.selected
-          : LINE_WIDTH.unplaced
+        : LINE_WIDTH.unplaced
   return (
     <svg
       viewBox="0 0 44 12"
@@ -59,8 +63,22 @@ export function MapLine({ kind }: { kind: MapLineKind }) {
           className="stroke-map-selected opacity-25"
         />
       )}
+      {kind === "selected" && (
+        <>
+          <path
+            d="M5 6H39"
+            strokeWidth={LINE_WIDTH.placed + LINE_WIDTH.selectedBand}
+            className="stroke-map-selected"
+          />
+          <path
+            d="M5 6H39"
+            strokeWidth={LINE_WIDTH.placed + LINE_WIDTH.selectedGap}
+            className="stroke-background"
+          />
+        </>
+      )}
       <path
-        d="M3 6H41"
+        d={kind === "selected" ? "M5 6H39" : "M3 6H41"}
         strokeWidth={width}
         strokeDasharray={
           kind === "unknown" ? "0.5 5" : kind === "proposed" ? "6 6" : undefined
@@ -68,11 +86,7 @@ export function MapLine({ kind }: { kind: MapLineKind }) {
         className={cn(
           kind === "faint" && "stroke-off-foreground",
           kind === "proposed" && "stroke-state-proposed",
-          kind === "selected" && "stroke-map-selected",
-          kind !== "faint" &&
-            kind !== "proposed" &&
-            kind !== "selected" &&
-            "stroke-foreground"
+          kind !== "faint" && kind !== "proposed" && "stroke-foreground"
         )}
       />
     </svg>
