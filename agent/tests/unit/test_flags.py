@@ -96,6 +96,15 @@ def test_a_flag_never_holds_the_persons_words(world, log):
     assert "traced these" not in log.read_text()
 
 
+def test_a_value_with_no_clear_source_is_flagged_and_still_answered(world, log):
+    text = "Example trunk line is first shown on the 1932 map."
+    out = Chat(world, log, draft("answer", text=text)).ask("When?", [world["codes"]["s07"]])
+    [statement] = out["answer"]["statements"]
+    assert statement["text"] == text
+    assert not any(piece["sources"] for line in statement["lines"] for piece in line["pieces"])
+    assert out["flags"] == [{"kind": "source", "code": "unclear", "count": 1}]
+
+
 def test_a_refusal_and_a_failure_are_flagged_with_their_lines_key(world, log):
     chat = Chat(world, log, draft("refusal", topic="background"))
     chat.ask("What do you know about pipelines in general?")

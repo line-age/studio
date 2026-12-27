@@ -1,0 +1,51 @@
+{
+ "key": "44acf07d5a5b8fd2",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "state": "Oklahoma",
+      "count_only": true
+     },
+     "id": "toolu_01M5REyucfJ1LrWqwcXgx13b"
+    }
+   ],
+   "tokens_in": 16455,
+   "tokens_out": 76,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"There are 6 sections in Oklahoma, out of 20 in the network.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16634,
+   "tokens_out": 53,
+   "tokens_cached": 16451
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "state": "Colorado",
+      "count_only": true
+     },
+     "id": "toolu_01DBKeYwnHdG29TpdS5sCZox"
+    }
+   ],
+   "tokens_in": 16621,
+   "tokens_out": 74,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"There are 7 sections in Colorado, out of 20 in the network.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 16804,
+   "tokens_out": 55,
+   "tokens_cached": 16617
+  }
+ ]
+}

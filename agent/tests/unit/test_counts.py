@@ -269,12 +269,12 @@ def test_gaps_are_a_table_with_select_and_no_second_select_button(world):
     assert len(widget.sets["select"]) == 11
 
 
-def test_a_found_set_with_no_gap_keeps_its_select_button(world):
+def test_a_count_keeps_its_select_button(world):
     said = ask(
         world,
-        [("find_sections", {"state": "Oklahoma"})],
+        [("find_sections", {"state": "Oklahoma", "count_only": True})],
         ["W1"],
-        words="Which sections are in Oklahoma?",
+        words="How many sections are in Oklahoma?",
         text="6 of the 20 sections are in Oklahoma.",
     )
     assert [s.kind for s in said.statements] == ["answer", "view_change"]

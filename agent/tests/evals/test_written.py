@@ -464,8 +464,10 @@ def test_a_count_the_widget_beside_it_shows_is_backed():
 
 def test_a_count_no_widget_shows_is_still_caught():
     rows = [[f"section {n}", "77 km"] for n in range(5)]
-    assert any("count 6" in p for p in judged(OKLAHOMA, more=(drawn("5 sections", rows, 5),)))
-    assert any("count 6" in p for p in judged(OKLAHOMA))
+    wrong = OKLAHOMA.replace("6", "7", 1)
+    assert any("count 7" in p for p in judged(wrong, more=(drawn("5 sections", rows, 5),)))
+    assert any("count 7" in p for p in judged(wrong))
+    assert judged(OKLAHOMA) == []
 
 
 def by_owner(rows: list[list[str]]) -> dict:
@@ -704,3 +706,97 @@ def test_an_owner_a_widget_gives_for_other_sections_does_not_back_one_named_sect
     widget = bars("sections", [("Example Pipe Line Co.", 2.0), ("Sample Gas Co.", 1.0)])
     text = f"{name('s02')} is owned by Sample Gas Co."
     assert any("owner" in p for p in judged(text, "s02", more=(widget,)))
+
+
+def test_an_owner_denied_of_every_pipeline_is_not_given_but_one_after_no_is():
+    said = "No pipeline is owned by Remembered Gas"
+    assert not any("says an owner" in p for p in judged(said, question="Remembered Gas"))
+    assert any("says an owner" in p for p in judged("No, it is owned by Remembered Gas", "s02"))
+
+
+def test_none_denies_a_place_the_person_named():
+    assert judged("There are none in Nevada.", question="How many are in Nevada?") == []
+
+
+NEAREST = (
+    f"The nearest sections are:\n- {name('s15')}: drawn touching it, within 1 km\n"
+    f"- {name('s16')}: about 18 km"
+)
+FROM_THE_CORE_RUN = [
+    (("l01",), "Where: 2 sections in Arkansas, 1 in Colorado", "1 in Colorado", "2 in Colorado"),
+    (
+        ("s02", "s06", "s07"),
+        "Of the 3 sections, 2 lie in Arkansas, 1 in Oklahoma.",
+        "1 in Oklahoma",
+        "2 in Oklahoma",
+    ),
+    ((), "There are 0 sections in Nevada, out of the 20 in the network.", "the 20 in", "the 31 in"),
+    (("s14",), NEAREST, "within 1 km", "about 9 km away"),
+    (("s14",), NEAREST, "about 18 km", "about 40 km"),
+    (("s14",), NEAREST, "about 18 km", "18 km long"),
+    (("s14",), NEAREST, "about 18 km", "within 1 km"),
+    (
+        ("s02",),
+        "No source gives a pressure for it. Pressure is not one of the facts recorded here.",
+        "Pressure is not",
+        "Acme is not",
+    ),
+    (
+        (),
+        f"Waiting for a decision:\n- {name('s03')}: owner proposed as Sample Gas Co., not decided yet",
+        "Waiting for",
+        "Acme for",
+    ),
+    (
+        ("s03",),
+        "No owner is decided yet. Sample Gas Co. is proposed as owner for 1938, not decided yet.",
+        "is proposed as owner for 1938, not decided yet",
+        "is the owner",
+    ),
+    (
+        ("s01", "s03", "s04"),
+        (
+            f"These have no owner: {name('s01')}, {name('s03')} and {name('s04')}. "
+            f"Sample Gas Co. is proposed, not decided yet, for {name('s03')}. "
+            f"For {name('s04')}, Sample Gas Co. was rejected as owner."
+        ),
+        "Sample Gas Co. was rejected as owner",
+        "Sample Gas Co. is the owner",
+    ),
+    (
+        ("s01", "s03", "s04"),
+        (
+            f"Sample Gas Co. is proposed, not decided yet, for {name('s03')}. "
+            f"For {name('s04')}, Sample Gas Co. was rejected as owner."
+        ),
+        "is proposed, not decided yet, for",
+        "was rejected for",
+    ),
+    (
+        ("s05",),
+        "Two accepted operators are recorded, and they overlap:\n- Example Pipe Line Co.\n- Sample Gas Co.",
+        "are recorded, and they overlap",
+        "are recorded as Acme, and they overlap",
+    ),
+]
+
+
+@pytest.mark.parametrize(("codes", "text", "true", "untrue"), FROM_THE_CORE_RUN)
+def test_a_true_answer_of_the_core_run_is_backed_and_its_wrong_twin_is_not(
+    codes, text, true, untrue
+):
+    asked = "What pressure does it run at? How many are in Nevada?"
+    assert judged(text, *codes, question=asked) == []
+    assert true in text
+    assert judged(text.replace(true, untrue), *codes, question=asked)
+
+
+def test_an_owner_said_not_decided_is_untrue_when_one_is_accepted():
+    assert any("accepted owner" in p for p in judged("No owner is decided yet.", "s02"))
+
+
+def test_a_count_across_the_network_is_true_when_nothing_is_attached():
+    said = "Across the whole network, 18 of the 20 sections have no diameter."
+    assert judged(said) == []
+    assert judged(said.replace("18 of", "13 of"))
+    assert judged("13 sections in the network have none.", "s01")

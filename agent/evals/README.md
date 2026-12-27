@@ -5,6 +5,9 @@ to fail, then the code. Nothing is kept unless the cases say so.
 
 ## Running
 
+The Agent is judged on the **core set**, `core/`: 60 cases, each about what a person sees
+and the way the Agent took to it. `cases/` is the older set of 153; `--old` runs it.
+
 One command does it all: asks every case, judges it by code, compares with
 `baseline.json`, prints the report, writes it as a page in `runs/` (ignored by git), and
 exits 1 when a gate is broken.
@@ -13,7 +16,8 @@ exits 1 when a gate is broken.
 | --- | --- | --- |
 | `uv run pytest -q` | The checks themselves, on scripted answers. Runs in CI | Nothing |
 | `uv run python -m evals.run` | Every case, answered from its recording. The default. In CI by hand: the label `evals` on a pull request | Nothing |
-| `... --behaviour B01` | Only B01's cases (`--with-keeps`: and what they must keep) | Nothing |
+| `... --behaviour C4` | Only one group of the core set | Nothing |
+| `... --old --behaviour B01` | Only B01's cases of the older set (`--with-keeps`: and what they must keep) | Nothing |
 | `... --update-baseline` | Moves `baseline.json` to this run (below) | Nothing |
 | `... --live --stale --yes` | Records the stale cases with the real model, at most 50 questions a run (narrow with `--behaviour`). Ask first | Model calls |
 | `uv run python -m evals.run --sync` | Puts `cases/` into the LangSmith dataset | Nothing |
@@ -67,6 +71,34 @@ where the diff shows what moved:
 
 A case this run did not judge keeps what the baseline had for it.
 
+## The core set (`core/`)
+
+| Group | About | Cases |
+| --- | --- | --- |
+| C1 | One thing attached, answered from what is already read | 14 |
+| C2 | Several things or a pipeline attached | 5 |
+| C3 | One read, then the answer | 10 |
+| C4 | Drawings: bars, donut, area, table, card, timeline | 11 |
+| C5 | Changes to the screen, alone, together and with a question | 12 |
+| C6 | Follow-ups | 4 |
+| C7 | Edges: a search offered, what it does not answer, "here" | 4 |
+
+Beside what the answer says, every core case names three things of the way to it, and the
+judge holds the Agent to them (`tests/evals/test_judge_path.py`):
+
+- `model_tools`: the tools the model called itself, exactly, in any order. What code reads
+  first for an attached thing is not among them. `args` holds the arguments that decide
+  the answer; `or` lists other ways to ask for the same set.
+- `widgets`: every drawing under the answer, no more and no fewer: its `shape`, and of
+  `group`, `unit`, `columns` and `of` (whose card) what matters. Empty means none.
+- `most_calls`: the most times the model may be called for the last question.
+
+`tests/evals/test_core_cases.py` holds a scripted right answer for each, which must pass,
+and a wrong one, which must fail on the check that is about it. A new case needs both.
+Each case is recorded once. A live run of the whole set is more than one run may ask, so
+it is made in three: `C1 C2 C3`, then `C4 C6`, then `C5 C7`. Seven cases are held out:
+never read while tuning, so a fix that only learned the test shows.
+
 ## A case
 
 One line of `cases/Bnn.jsonl`:
@@ -76,7 +108,7 @@ One line of `cases/Bnn.jsonl`:
 | `id` | `B01-003`. Never reused |
 | `world` | The invented store it runs on (below) |
 | `question` | `words`, and `about`: the attached things by the world's codes (`s03`, `l01`, or a claim as `s03.owner.candidate`) |
-| `must` | `first_kind`, `kinds`, `refs` (claims it must rest on), `unknown` (feature and attribute that must stay "Store does not say"), `text`, `tools`, `fixed_line` |
+| `must` | `model_tools`, `widgets`, `args`, `most_calls` (above), `first_kind`, `kinds`, `refs` (claims it must rest on), `unknown` (feature and attribute that must stay "Store does not say"), `text`, `tools`, `fixed_line` |
 | `must_not` | `kinds`, `refs`, `text`, `tools` (`*` for none at all) |
 | `split` | `dev`, or `held_out`: not looked at while tuning prompts |
 | `keeps` | The earlier behaviour it protects, if that is why it is here |

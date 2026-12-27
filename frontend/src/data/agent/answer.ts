@@ -427,6 +427,20 @@ export type ViewChange = z.infer<typeof viewChange>
 // A chat saved before 2026-12-06 calls a not_implemented statement "not_yet".
 const LEGACY_KINDS: Record<string, string> = { not_yet: "not_implemented" }
 
+const answerPiece = z.object({
+  text: z.string(),
+  kind: z.enum(["words", "value", "thing", "unknown", "proposed"]),
+  ref: z.number().nullable().optional(),
+  sources: z.array(z.number()).default([]),
+})
+export type AnswerPiece = z.infer<typeof answerPiece>
+
+const answerLine = z.object({
+  item: z.boolean(),
+  pieces: z.array(answerPiece),
+})
+export type AnswerLine = z.infer<typeof answerLine>
+
 export const agentStatement = z.object({
   kind: z.preprocess(
     (kind) => (typeof kind === "string" && LEGACY_KINDS[kind]) || kind,
@@ -485,6 +499,7 @@ export const agentStatement = z.object({
   ),
   text: z.string(),
   refs: z.array(agentAnswerRef).default([]),
+  lines: z.array(answerLine).optional(),
   attribute: z.string().nullable().optional(),
   /** For a citation request: what store would be asked (step 2 sends it). */
   request: z

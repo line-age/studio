@@ -1,0 +1,12 @@
+{
+ "key": "92063568541ba84a",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No owner is decided yet. Sample Gas Co. is proposed as the owner for 1938, from Example Gazette, vol. 38 no. 11, p. 112, but a person has not yet decided on it.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 17912,
+   "tokens_out": 100,
+   "tokens_cached": 0
+  }
+ ]
+}
