@@ -1,4 +1,3 @@
-import { SquareIcon } from "lucide-react"
 import { useId, useState, type ReactNode, type Ref } from "react"
 
 import { Icon } from "@/components/icons/icon"
@@ -126,7 +125,7 @@ export function Composer({
               className="rounded-full"
               onClick={onStop}
             >
-              <SquareIcon className="size-3 fill-current" />
+              <Icon name="stop" />
             </Button>
           ) : (
             <Button

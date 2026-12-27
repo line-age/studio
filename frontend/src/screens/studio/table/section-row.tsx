@@ -186,7 +186,7 @@ export function SectionRow({
               <PopoverContent
                 aria-label={`${label} does not edit`}
                 align="start"
-                className="w-64 rounded-xl p-2.5 type-label shadow-float"
+                className="w-64 type-label"
               >
                 {why}
               </PopoverContent>

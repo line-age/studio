@@ -1,6 +1,7 @@
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
 import { cn } from "cn"
-import { CheckIcon, MinusIcon } from "lucide-react"
+
+import { Icon } from "@/components/icons/icon"
 
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   return (
@@ -19,9 +20,9 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
         render={(indicatorProps, state) => (
           <span {...indicatorProps}>
             {state.indeterminate ? (
-              <MinusIcon strokeWidth={3} />
+              <Icon name="minus" />
             ) : (
-              <CheckIcon strokeWidth={3} />
+              <Icon name="check" />
             )}
           </span>
         )}

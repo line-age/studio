@@ -37,10 +37,7 @@ export function GroupMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={trigger} />
-      <DropdownMenuContent
-        align="end"
-        className="w-60 rounded-xl p-1.5 shadow-float"
-      >
+      <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Group sections by</DropdownMenuLabel>
           <DropdownMenuItem onClick={() => onPick(null)}>
