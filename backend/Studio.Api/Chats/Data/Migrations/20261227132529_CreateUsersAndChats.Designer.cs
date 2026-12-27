@@ -12,8 +12,8 @@ using Studio.Api.Chats.Data;
 namespace Studio.Api.Chats.Data.Migrations;
 
 [DbContext(typeof(ChatsDb))]
-[Migration("20261227131942_CreateUsersAndChats")]
-partial class _20261227131942_CreateUsersAndChats
+[Migration("20261227132529_CreateUsersAndChats")]
+partial class _20261227132529_CreateUsersAndChats
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -65,9 +65,8 @@ partial class _20261227131942_CreateUsersAndChats
                     .IsUnique()
                     .HasDatabaseName("ix_chats_thread_id");
 
-                b.HasIndex("UserId", "LastOpenedAt")
-                    .IsDescending(false, true)
-                    .HasDatabaseName("ix_chats_user_id_last_opened_at");
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_chats_user_id");
 
                 b.ToTable("chats", t =>
                     {

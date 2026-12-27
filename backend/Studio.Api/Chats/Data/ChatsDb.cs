@@ -28,6 +28,5 @@ public sealed class ChatsDb(DbContextOptions<ChatsDb> options) : DbContext(optio
         chat.Property(c => c.Id).UseIdentityAlwaysColumn();
         chat.HasIndex(c => c.ThreadId).IsUnique();
         chat.HasOne(c => c.User).WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
-        chat.HasIndex(c => new { c.UserId, c.LastOpenedAt }).IsDescending(false, true);
     }
 }

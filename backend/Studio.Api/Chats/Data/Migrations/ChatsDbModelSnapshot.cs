@@ -16,7 +16,7 @@ partial class ChatsDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227131942_CreateUsersAndChats";
+    public override string LastMigrationId => "20261227132529_CreateUsersAndChats";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -67,9 +67,8 @@ partial class ChatsDbModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("ix_chats_thread_id");
 
-                b.HasIndex("UserId", "LastOpenedAt")
-                    .IsDescending(false, true)
-                    .HasDatabaseName("ix_chats_user_id_last_opened_at");
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_chats_user_id");
 
                 b.ToTable("chats", t =>
                     {

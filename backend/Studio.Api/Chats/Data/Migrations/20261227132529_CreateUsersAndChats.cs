@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Studio.Api.Chats.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261227131942_CreateUsersAndChats : Migration
+public partial class _20261227132529_CreateUsersAndChats : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -58,10 +58,9 @@ public partial class _20261227131942_CreateUsersAndChats : Migration
             unique: true);
 
         migrationBuilder.CreateIndex(
-            name: "ix_chats_user_id_last_opened_at",
+            name: "ix_chats_user_id",
             table: "chats",
-            columns: new[] { "user_id", "last_opened_at" },
-            descending: new[] { false, true });
+            column: "user_id");
 
         migrationBuilder.CreateIndex(
             name: "ix_users_github_id",
