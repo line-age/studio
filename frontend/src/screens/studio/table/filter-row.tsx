@@ -172,7 +172,7 @@ export function FilterLine({
     <div
       role="group"
       aria-label={`${fact.label} filter`}
-      className="flex h-7 items-center gap-1.5"
+      className="flex h-7 animate-in items-center gap-1.5 duration-150 ease-out fade-in-0 slide-in-from-top-1"
     >
       <span className="w-11 shrink-0 type-label text-muted-foreground">
         {lead}

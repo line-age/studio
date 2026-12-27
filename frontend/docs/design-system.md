@@ -244,7 +244,7 @@ one action is a small outlined button. When to show one is in `components/toast.
   moving at most 8 px. A pop-up grows out of what opened it and leaves in 100 ms; what
   opens beside a map tile grows out of the tile and a bar over the map comes down from its
   edge (`MAP_ARRIVE`, `MAP_BAR_ARRIVE`). Going from one tooltip to the next, the next is
-  simply there.
+  simply there. A tab's content only fades in, and a new filter row comes down 4 px.
 - The section hover card shows after 150 ms, and so does a chart's tip in an Agent
   widget (a 100 ms fade).
 - An Agent widget (Figma `114:1422`): it arrives once (the frame rises 6 px, rows 30
@@ -255,8 +255,9 @@ one action is a small outlined button. When to show one is in `components/toast.
   moves.
 - Something shown or hidden in place (a group in Details, a fact's claims) grows and
   shrinks to its height over 200 ms (`Unfold`), its chevron turning
-  with it (`Chevron`, never two icons swapped); the table drawer rises and goes down in the
-  same 200 ms, and follows the pointer at once while its edge is dragged; a row that turns into
+  with it (`Chevron`, never two icons swapped); the table drawer slides in and out in the
+  same 200 ms by a transform, so drawing its rows does not stall it and the map is laid
+  out once; a row that turns into
   a field glides to its new height in 150 ms and Save and Cancel fade in.
 - Durations are 100, 150 or 200 ms and nothing else. Three exceptions: the LoadBar
   (fills over 700 ms, fades out over 300 ms), the Agent's sparkle while it works

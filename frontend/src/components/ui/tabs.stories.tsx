@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect } from "storybook/test"
+import { expect, waitFor } from "storybook/test"
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs"
 
@@ -40,6 +40,8 @@ export const DetailsAndHistory: Story = {
       "true"
     )
     await userEvent.click(canvas.getByRole("tab", { name: "History" }))
-    await expect(canvas.getByText("Set by a person on 3 May")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("Set by a person on 3 May")).toBeVisible()
+    )
   },
 }

@@ -18,8 +18,8 @@ const TABLE_MIN_HEIGHT = 160
  * not in the link. With `fill`, a short window, the drawer takes the whole
  * centre and has no edge to drag.
  *
- * It rises from the foot and goes back down as the side panels slide, the map
- * giving way; with `fill` it is simply there. Its content goes once it is down.
+ * It slides up from the foot and back down; the map takes its new size at once.
+ * With `fill` it is simply there. Its content goes once it is down.
  */
 export function TableDrawer({
   open,
@@ -75,18 +75,21 @@ export function TableDrawer({
   return (
     <Collapsible
       open={open}
-      className={fill && open ? "flex min-h-0 flex-1 flex-col" : "shrink-0"}
+      className={cn(
+        fill && open && "flex min-h-0 flex-1 flex-col",
+        // Clipped below, where it slides, but not at the drag edge, which
+        // stands half above the border. What it uncovers is the map's ground.
+        !fill &&
+          "shrink-0 overflow-clip bg-map-basemap [overflow-clip-margin:4px]"
+      )}
     >
       <CollapsibleContent
-        // Its own height, not the measured one: that counts the rows scrolled
-        // out of sight, and the drawer would jump taller before it closes.
-        style={fill ? undefined : { height }}
         className={
           fill
             ? "flex min-h-0 flex-1 flex-col"
-            : // Clipped only past the drag edge, which stands half above the border.
-              // While that edge is held the height follows it at once.
-              "overflow-clip transition-[height] duration-200 [overflow-clip-margin:4px] has-[[role=separator]:is(:active,:focus)]:transition-none data-ending-style:h-0! data-starting-style:h-0! motion-reduce:transition-none"
+            : // Slid, not grown: a transform runs on while the rows are drawn,
+              // and the map takes its new size once, not on every frame.
+              "transition-transform duration-200 data-ending-style:translate-y-full data-starting-style:translate-y-full motion-reduce:transition-none"
         }
       >
         {drawer}

@@ -91,7 +91,7 @@ export const Closed: Story = {
   },
 }
 
-/** Rows scrolled out of sight do not count: it closes from its own height. */
+/** Closing, it slides down at its own height and is gone; it never grows first. */
 export const ClosesFromItsOwnHeight: Story = {
   name: "Closes from its own height",
   args: {
