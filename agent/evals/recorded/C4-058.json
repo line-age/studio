@@ -1,5 +1,5 @@
 {
- "key": "834b4869cbaa1011",
+ "key": "e7f560f4135df6e6",
  "calls": [
   {
    "content": "",
@@ -14,35 +14,14 @@
         "value": "Example Pipe Line Co."
        }
       ],
-      "count_only": true
+      "after": "draw"
      },
-     "id": "toolu_01JxHFTiL4yjgzjkMioJjQPC"
+     "id": "toolu_01ByupctgqRxJW1YdhfJLPmY"
     }
    ],
-   "tokens_in": 16467,
-   "tokens_out": 104,
-   "tokens_cached": 16463
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "find_sections",
-     "args": {
-      "where": [
-       {
-        "attribute": "owner",
-        "comparison": "is",
-        "value": "Example Pipe Line Co."
-       }
-      ]
-     },
-     "id": "toolu_01WQ3k38KVGELoLBijBVY9RX"
-    }
-   ],
-   "tokens_in": 16677,
-   "tokens_out": 130,
-   "tokens_cached": 16675
+   "tokens_in": 17122,
+   "tokens_out": 103,
+   "tokens_cached": 16878
   },
   {
    "content": "",
@@ -56,19 +35,19 @@
       ],
       "group_by": "owner"
      },
-     "id": "toolu_01U7uXak4ujatyJEJ5BUMQE2"
+     "id": "toolu_01TdmmpT52kttV9drg4r9SLK"
     }
    ],
-   "tokens_in": 16938,
+   "tokens_in": 17358,
    "tokens_out": 100,
-   "tokens_cached": 16675
+   "tokens_cached": 17118
   },
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns 5 of the 20 sections, so the pie has a single slice: all 5 belong to it.\",\"refs\":[{\"key\":\"w3\",\"type\":\"worked_out\",\"id\":\"W3\"}]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns 5 of the 20 sections in the network. The pie shows a single slice, since all five have the same owner.\",\"refs\":[{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
    "tool_calls": [],
-   "tokens_in": 17115,
-   "tokens_out": 95,
-   "tokens_cached": 16936
+   "tokens_in": 17535,
+   "tokens_out": 98,
+   "tokens_cached": 17356
   }
  ]
 }

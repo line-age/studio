@@ -1,12 +1,12 @@
 {
- "key": "928ad360de186f38",
+ "key": "b59c17b1b7f6a546",
  "calls": [
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives an owner for the section itself. Its pipeline, Example trunk line, has the owner Example Pipe Line Co., 1932. That owner is the pipeline's, not the section's, and it is worth checking whether it holds for this section.\",\"refs\":[],\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives an owner for the section itself. Its pipeline, Example trunk line, has the owner Example Pipe Line Co., 1932, from Example Gazette, vol. 32 no. 3, p. 40. That is the pipeline's owner, and it is not confirmed for this section.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 19629,
-   "tokens_out": 111,
-   "tokens_cached": 16223
+   "tokens_in": 20292,
+   "tokens_out": 126,
+   "tokens_cached": 16878
   }
  ]
 }

@@ -1,12 +1,12 @@
 {
- "key": "ddc032a0dd26ac94",
+ "key": "683594c9835a36d2",
  "calls": [
   {
-   "content": "{\"statements\":[{\"kind\":\"citation_request\",\"attribute\":\"owner\",\"text\":\"\",\"refs\":[{\"key\":\"f1\",\"type\":\"feature\",\"id\":\"0fc87cac-291d-5c57-9d84-7b1c734d02ec\"}],\"places\":[],\"years\":[],\"ruled_out\":[],\"without_places\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"citation_request\",\"topic\":null,\"attribute\":\"owner\",\"text\":\"\",\"refs\":[{\"key\":\"f1\",\"type\":\"feature\",\"id\":\"0fc87cac-291d-5c57-9d84-7b1c734d02ec\"}],\"places\":[],\"years\":[],\"ruled_out\":[],\"without_places\":false}]}",
    "tool_calls": [],
-   "tokens_in": 17687,
-   "tokens_out": 110,
-   "tokens_cached": 16223
+   "tokens_in": 18342,
+   "tokens_out": 116,
+   "tokens_cached": 16878
   }
  ]
 }

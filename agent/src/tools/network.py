@@ -334,7 +334,7 @@ def find_lines(
         "context_features": [by_id[i] for i in fact.rests_on]
         + [p.feature for p in pipelines if set(like_it) & set(p.owners())],
         "worked_out": [w.model_dump() for w in (fact, *likely)],
-        ANSWER_NEXT: after == "answer",
+        ANSWER_NEXT: after != "read",
     }
     if len(matching) >= TABLE_FROM and not count_only:
         drawn = design.draw_design(

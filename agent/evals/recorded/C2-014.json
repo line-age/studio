@@ -1,12 +1,19 @@
 {
- "key": "a5138bded3c2727b",
+ "key": "379056ca3d46956e",
  "calls": [
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"- Same: both first shown on the 1932 map; no source gives the operator of either\\n- Different: diameter, 20 in for Sampletown lateral, but 16 in and 20 in for section 9349612f (its sources disagree)\\n- Different: Sampletown lateral is in Oklahoma and is not in a pipeline; section 9349612f is in Arkansas and is part of Example trunk line\\n- Different: length as drawn, about 76 km for Sampletown lateral and about 75 km for section 9349612f\",\"refs\":[],\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"- Same: both first shown on the 1932 map; no source gives the operator of either.\\n- Different: diameter, 20 in for Sampletown lateral and two accepted values, 16 in and 20 in, for section 9349612f.\\n- Different: Sampletown lateral is in Oklahoma and is longer as drawn (about 76 km, against about 75 km); section 9349612f is in Arkansas and in Example trunk line.\\n- Owner: Example Pipe Line Co. for both, but for section 9349612f it is the pipeline's owner.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 22042,
-   "tokens_out": 349,
-   "tokens_cached": 16223
+   "tokens_in": 22714,
+   "tokens_out": 406,
+   "tokens_cached": 16878
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"- Same: both first shown on the 1932 map.\\n- Different: diameter, 20 in for Sampletown lateral; 16 in and 20 in, disagreeing, for section 9349612f.\\n- Different: Sampletown lateral lies in Oklahoma, section 9349612f in Arkansas.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 23260,
+   "tokens_out": 134,
+   "tokens_cached": 22710
   }
  ]
 }

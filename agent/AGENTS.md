@@ -84,6 +84,8 @@ Behaviours are added one at a time, each with its eval first.
   `find_lines` the next model call is the answer (`answer_after_words`), unless the call said
   more follows (`after`: draw, read); a change to the screen or a drawing may stand beside it
   in the same step. The same lookup made twice is answered without reading (`read_once`).
+  After `find_lines` a drawing is never the model's: code draws the table. A change made
+  beside a question tells the model it is made, so it is not called twice.
   Lines found come as a table from four on (`find_lines`); fewer are named in the sentence.
   An answer over eighty words, or with a line over eighteen, goes back once to be shortened
   (`length.too_long`), and is shown as it was if the shorter one fails. A table that lists the
@@ -272,7 +274,7 @@ people and for agents working here.
   recording.
 - **A live eval run is capped:** at most 50 questions, each once, no retries, stopped by
   the code at 60 model calls. It runs only with `--live --yes`; without `--yes` it says
-  what it would ask and runs nothing. The core set (60 cases, 66 questions) takes three
+  what it would ask and runs nothing. The core set (57 cases, 61 questions) takes three
   runs, narrowed with `--behaviour` (`evals/README.md`). After
   a prompt or tool change, record only the stale cases: `--live --stale --yes`.
 - **Never** more than one live run for one change, never a run repeated three times to
