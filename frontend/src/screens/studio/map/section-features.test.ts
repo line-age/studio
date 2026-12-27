@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { editionRows, NO_CRITERIA } from "@/data/derive"
 import { testNetwork } from "@/test/network"
 
-import { sectionFeatures } from "./section-features"
+import { sectionFeatures, selectedFeatures } from "./section-features"
 
 const network = testNetwork()
 const every = editionRows(network, NO_CRITERIA.rule, network.sections)
@@ -79,5 +79,42 @@ describe("what the map is given to draw", () => {
     )
     expect(drawn["s-1"].faint).toBe(false)
     expect(drawn["s-3"].faint).toBe(true)
+  })
+})
+
+describe("what the map is given to draw as selected", () => {
+  const select = (...selected: string[]) =>
+    byId(
+      selectedFeatures({
+        every: [...every, ...every],
+        selected: new Set(selected),
+        rule: NO_CRITERIA.rule,
+        look: (s) => ({ color: s.id, label: "North line", faint: true }),
+      })
+    )
+
+  it("draws only the selected sections, each once", () => {
+    const features = selectedFeatures({
+      every: [...every, ...every],
+      selected: new Set(["s-1", "s-4", "not-here"]),
+      rule: NO_CRITERIA.rule,
+      look,
+    })
+    expect(ids(features)).toEqual(["s-1", "s-4"])
+  })
+
+  it("keeps each line's weight, dots and colour", () => {
+    const drawn = select("s-1", "s-4")
+    const plain = byId(draw())
+    for (const id of ["s-1", "s-4"]) {
+      expect(drawn[id].placed).toBe(plain[id].placed)
+      expect(drawn[id].unknown).toBe(plain[id].unknown)
+      expect(drawn[id].color).toBe(id)
+    }
+    expect(drawn["s-1"].unknown).not.toBe(drawn["s-4"].unknown)
+  })
+
+  it("draws a faded line at full strength, and its label only once", () => {
+    expect(select("s-1")["s-1"]).toMatchObject({ faint: false, label: "" })
   })
 })

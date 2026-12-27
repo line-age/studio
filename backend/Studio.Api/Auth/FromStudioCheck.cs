@@ -11,6 +11,7 @@ public sealed class FromStudioCheck(IOptions<StudioConfig> studio, ILogger<FromS
         var path = context.Request.Path;
         return path.StartsWithSegments("/store")
             || path.StartsWithSegments("/agent")
+            || path.StartsWithSegments("/chats")
             || path.StartsWithSegments("/auth/logout");
     }
 

@@ -15,7 +15,7 @@ from src.agent.reply import STORE_FAILURES, replace_reply
 from src.agent.state import AgentState
 from src.answer.render import FIXED_LINES, Read
 from src.answer.schemas import Answer, Draft, Ref, RuledOut, SearchOffer, Statement, YearsBasis
-from src.clients.cite_service import CiteBusy, CiteService
+from src.clients.cite_service import LONGEST_WAIT, CiteBusy, CiteService
 from src.clients.store_client import StoreError, object_in, objects_in
 from src.config import CITE_STEPS
 from src.flows import change_flow, cite_flow, cite_input
@@ -238,6 +238,31 @@ def _job(state: AgentState) -> Json:
     return job
 
 
+def _wait_for_turn(deps: Deps, state: AgentState, job: Json, section: Json) -> Json | None:
+    """One pass of waiting while another chat's search runs: the graph then tries to start
+    again. None once it has waited too long. The pause comes after the try, so a pass
+    Studio's Stop left behind starts nothing."""
+    since = job.get("waiting_since")
+    if since is None:
+        waiting = {**job, "waiting_since": time.time(), "section": section}
+        steps = [{**item, "done": True} for item in state.get("steps") or []]
+        step = {"text": "Waiting for another search to finish", "done": False, "by": "cite"}
+        return {"cite_job": waiting, "steps": [*steps, step]}
+    if time.time() - since >= LONGEST_WAIT:
+        return None
+    time.sleep(deps.cite_poll)
+    return {}
+
+
+def search_started(state: AgentState) -> str:
+    """Where the graph goes after trying to start a search: on to follow it, round again
+    while another runs, or to the end when there is none."""
+    job = state.get("cite_job")
+    if not job:
+        return "end"
+    return "follow_cite_search" if job.get("run") else "start_cite_search"
+
+
 def start_cite_search(deps: Deps, state: AgentState) -> Json:
     job = dict(object_in(state, "cite_job"))
     ask = ask_of(job)
@@ -245,14 +270,18 @@ def start_cite_search(deps: Deps, state: AgentState) -> Json:
     def stop(line: str) -> Json:
         return replace_reply(state, _replace_request(state, line), cite_job=None)
 
-    given = _cite_input(deps, ask)
-    if isinstance(given, str):
-        return stop(given)
-    section, _, _ = given
+    section = job.pop("section", None)
+    if section is None:
+        given = _cite_input(deps, ask)
+        if isinstance(given, str):
+            return stop(given)
+        section, _, _ = given
     try:
         run = _service(deps).start(section)
     except CiteBusy:
-        return stop(cite_flow.CITE_LINES["busy"])
+        waited = _wait_for_turn(deps, state, job, section)
+        return stop(cite_flow.CITE_LINES["busy"]) if waited is None else waited
+    job.pop("waiting_since", None)
     window = section.get("search_window")
     cite_state = dict(object_in(state, "cite"))
     cite_state["runs"] = [

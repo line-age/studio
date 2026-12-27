@@ -785,3 +785,21 @@ def test_a_drawing_that_was_refused_may_be_put_right(world):
     model = _asks(world, lambda n: [wrong] if n == 1 else [])
     ask(world, model, "Who owns it?", [s01])
     assert NO_TOOLS not in model._offered
+
+
+@pytest.mark.parametrize(("given", "jobs"), [([], "10"), (["--n-jobs-per-worker", "3"], "3")])
+def test_the_server_answers_several_chats_at_once_unless_told_how_many(
+    monkeypatch, tmp_path, given, jobs
+):
+    import serve
+
+    started: list[list[str]] = []
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(serve.sys, "argv", ["serve.py", *given])
+    monkeypatch.setattr(serve.os, "execvpe", lambda _file, args, _env: started.append(args))
+
+    serve.main()
+
+    [args] = started
+    assert args.count("--n-jobs-per-worker") == 1
+    assert args[args.index("--n-jobs-per-worker") + 1] == jobs
