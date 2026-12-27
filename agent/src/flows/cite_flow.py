@@ -53,6 +53,11 @@ CHECK_WORDS = {
     "date_fits": "The date fits the years searched",
     "second_source": "A second source says the same",
 }
+# Why pages could not be read, by whether their site did not answer.
+NOT_READ = {
+    False: "a source refused or that holds no text",
+    True: "whose site did not answer; another try may open them",
+}
 CITE_LINES = {
     "ask_places": (
         "Which towns does it run between or through? I search the journals by place names. "
@@ -569,17 +574,12 @@ def search_steps(
         for step in result.searched
         if step.step == "corpus" and step.ran
     ]
-    refused = [n for n in result.not_read if n.source]
-    if refused:
-        n = len(refused)
-        out.append(
-            Statement(
-                kind="search_step",
-                text=f"Could not be read: {n} page{'' if n == 1 else 's'} a source refused or "
-                "that holds no text. They are not counted as searched.",
-                refs=[feature],
-            )
-        )
+    tried = [n for n in result.not_read if n.source]
+    for unavailable, why in NOT_READ.items():
+        if n := sum(p.unavailable == unavailable for p in tried):
+            pages = f"{n} page{'' if n == 1 else 's'}"
+            text = f"Could not be read: {pages} {why}. Not counted as searched."
+            out.append(Statement(kind="search_step", text=text, refs=[feature]))
     return out
 
 

@@ -90,8 +90,8 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   it ends (`widgets/citation/journal-pages.tsx`): passages, pages listed, pages opened,
   and the pages folded, each with its best words (what matched in bold, at the places the
   search gave), the rest of its words folded, and a link. A search that found nothing
-  says whether no page mentions the section or pages do and none gave the fact; one that
-  could not finish says so, never "not found". Those steps are never
+  says whether no page mentions the section, pages do and none gave the fact, or none of
+  them was opened; one that could not finish says so, never "not found". Those steps are never
   shown under the card (`shownOfSearch`), and the Agent's steps above an answer say
   only that the search's steps are on its card. What came of a card is sent back as the action `outcome` and read from
   the thread (`panels/agent-cards.ts`): the same for everyone and after a reload. A press

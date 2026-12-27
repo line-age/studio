@@ -108,6 +108,8 @@ class CiteNotRead(_Read):
     url: str
     source: str = ""
     reason: str
+    # The site did not answer: worth another try, unlike a page that cannot be read.
+    unavailable: bool = False
 
 
 class CiteUsed(_Read):
