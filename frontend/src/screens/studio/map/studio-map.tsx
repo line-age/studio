@@ -75,7 +75,7 @@ const DOTTED = [0.1, 2.5]
 /** The halo under a line pointed at: pale (MapLine "Pointed at"). */
 const HALO_OPACITY = 0.25
 /** A selected dotted line's colour between its dots, so it reads from afar. */
-const SELECTED_TINT = 0.35
+const SELECTED_TINT = 0.45
 const FAR_ZOOM = 4
 const FAR_SCALE = 0.5
 const FULL_WIDTH_ZOOM = 7
@@ -814,7 +814,7 @@ export function StudioMap({ token }: { token: string }) {
               layout={{ "line-cap": "round", "line-join": "round" }}
               paint={{
                 "line-color": ["get", "color"],
-                "line-width": widthWith(LINE_WIDTH.selectedGap),
+                "line-width": lineWidth,
                 "line-opacity": SELECTED_TINT,
               }}
             />
