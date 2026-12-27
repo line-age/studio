@@ -1,7 +1,6 @@
 import { use, useEffect, useRef, useState } from "react"
 
 import { AgentHeader } from "@/components/agent-header"
-import { Chip } from "@/components/chip"
 import { DoneAction, DoneLine } from "@/components/done-line"
 import { SkeletonThread } from "@/components/skeleton-thread"
 import { WaitingLine } from "@/components/waiting-line"
@@ -35,6 +34,7 @@ import { useReportAgentActivity } from "../agent-activity"
 import { useRevealSection, useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { AgentSources } from "./agent-sources"
+import { AskedReferences } from "./agent-references"
 import {
   PipelineOfSection,
   ProposeOutcomes,
@@ -294,30 +294,6 @@ function searchLeftUnfinished(statements: readonly AgentStatement[]): boolean {
   )
 }
 
-/** How many attached things are named before the rest are counted. */
-const NAMED = 5
-
-/**
- * What a question was about, by name: "Alder to Birch", or the first five and
- * "+3 more". A thing Studio cannot name (not loaded here) is counted by kind.
- */
-function asked(
-  question: Question,
-  name: (id: string) => string | null
-): string | null {
-  const count = question.about.length
-  if (count === 0) return null
-  const kinds = new Set(question.about.map((i) => i.kind))
-  const counted =
-    kinds.size === 1 ? plural(count, [...kinds][0]) : plural(count, "thing")
-  const names = question.about.map((i) =>
-    i.id && (i.kind === "section" || i.kind === "pipeline") ? name(i.id) : null
-  )
-  if (names.some((n) => n === null)) return counted
-  const shown = names.slice(0, NAMED).join(", ")
-  return count > NAMED ? `${shown} +${count - NAMED} more` : shown
-}
-
 function Turn({
   turn,
   working,
@@ -338,11 +314,6 @@ function Turn({
     const section = sectionById.get(id)
     if (section) return sectionLabel(section)
     return network.pipelines.find((p) => p.id === id)?.name ?? null
-  }
-  // The attachment names an unnamed pipeline as the list does, by its code.
-  const attachedName = (id: string) => {
-    const pipeline = network.pipelines.find((p) => p.id === id)
-    return pipeline ? pipelineLabel(pipeline) : name(id)
   }
   const action = turn.question.action?.kind
   // A next step pressed (Figma section 34): the card it brought follows the line,
@@ -385,19 +356,13 @@ function Turn({
     )
   }
   if (isPress(turn)) return null
-  const about = asked(turn.question, attachedName)
   const now = last && working && !turn.answer
   // A search goes on after its first lines are shown: its steps stay live.
   const searchingNow = last && working && turn.answer !== null
   return (
     <>
       <div className="flex flex-col items-end gap-1.5">
-        {about && (
-          <Chip kind="context">
-            <span className="sr-only">Attached: </span>
-            {about}
-          </Chip>
-        )}
+        <AskedReferences about={turn.question.about} />
         <YourMessage>{turn.question.words}</YourMessage>
       </div>
       {turn.answer ? (

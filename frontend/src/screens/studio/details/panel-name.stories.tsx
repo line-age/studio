@@ -81,9 +81,9 @@ export const Selection: Story = {
 /** A row of the left list that is no one thing. */
 export const Set: Story = {
   args: {
-    type: "Set",
+    type: undefined,
     icon: "layers",
     name: "All sections",
-    about: "38 sections",
+    about: "38 sections · 7 pipelines · 987 mi",
   },
 }

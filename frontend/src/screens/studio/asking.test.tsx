@@ -78,13 +78,15 @@ const message = () => within(agent()).getByRole("textbox")
 /** Details, reading the thing clicked last. */
 const details = () => within(screen.getByRole("tabpanel", { name: "Details" }))
 
-/** Birch to Cedar read in Details; its Unknown Operator asked about with Search. */
+/** Birch to Cedar read in Details; its Unknown Operator asked about with its sparkle. */
 async function searchOperator(user: ReturnType<typeof userEvent.setup>) {
   act(() => useStudio.getState().selectSection("s-2"))
   const row = details().getByRole("button", {
     name: /^Operator:/,
   }).parentElement!
-  await user.click(within(row).getByRole("button", { name: "Search" }))
+  await user.click(
+    within(row).getByRole("button", { name: "Find a source for Operator" })
+  )
 }
 
 async function menu(
@@ -167,8 +169,11 @@ describe("asking the Agent", () => {
 
     expect(message()).toHaveValue("Find a source for the Operator of S-0002")
     expect(message()).toHaveFocus()
-    expect(agent()).toHaveTextContent("Operator")
-    expect(agent()).toHaveTextContent("Claim · Birch to Cedar")
+    expect(
+      within(agent()).getByRole("button", {
+        name: "Remove Operator · Claim · Birch to Cedar",
+      })
+    ).toBeVisible()
     // The person can change the words before sending.
     await user.clear(message())
     await user.type(message(), "Why is the operator Unknown?")

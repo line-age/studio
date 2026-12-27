@@ -27,7 +27,7 @@ export function placeKind(bounds: Bounds): "place" | "region" | null {
 }
 
 /**
- * The map view's chip and line: "Around Tulsa" close in, the state's name
+ * The map view's pill and line: "Around Tulsa" close in, the state's name
  * further out, or with no place, the part shown.
  */
 export function mapViewWords(
@@ -47,7 +47,7 @@ export function mapViewWords(
 }
 
 /**
- * The map view as it goes with a question: none while its chip is off or the
+ * The map view as it goes with a question: none while its pill is off or the
  * map has not been drawn.
  */
 export function mapViewOf(

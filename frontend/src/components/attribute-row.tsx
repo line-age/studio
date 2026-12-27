@@ -17,8 +17,8 @@ import { cn } from "@/lib/utils"
  * one and a press edits the value; without, it is the lighter one: the value
  * is read from somewhere else (the owner, 2026-12-26). The value is the fact as it
  * holds now; null is Unknown, the orange word. The word at the end is a
- * source count, "worked out" or "from pipeline" (muted), "1 proposed"
- * (purple), or one blue action ("Search", "Hide · 2 claims"). A row with
+ * source count or "from pipeline" (muted), "1 proposed"
+ * (purple), or one blue action ("Hide"). A row with
  * claims opens in place (`onOpen`, `open`): the whole box is its button, or
  * the word alone where a press on the value edits. A number's unit (`unit`)
  * stands in a box of its own beside it.
@@ -26,14 +26,15 @@ import { cn } from "@/lib/utils"
  * there. Values are never cut: a long one wraps. With `onFind`, a sparkle
  * button, "Find a source", takes the word's place while the row is pointed
  * at or holds keyboard focus (always on a touch screen), and the key F in
- * the row does the same. Its room is kept, so the row never moves.
+ * the row does the same. On an Unknown value with no word it always shows,
+ * and on an open row it stands beside "Hide". Its room is kept, so the row
+ * never moves.
  */
 export function AttributeRow({
   label,
   value,
   meta,
   tone = "muted",
-  onMeta,
   onOpen,
   onEdit,
   unit,
@@ -51,8 +52,6 @@ export function AttributeRow({
   meta?: string
   /** How the word reads: muted, a proposal (purple) or an action (blue). */
   tone?: "muted" | "proposed" | "action"
-  /** Makes the word a button of its own: the action it names. */
-  onMeta?: () => void
   /** Opens the row in place to its claims; a second press closes it. */
   onOpen?: () => void
   /** Edits the value in place; "unit" when its unit was pressed. */
@@ -65,15 +64,16 @@ export function AttributeRow({
   onLink?: () => void
   /** Why the value needs checking, in one sentence: shows the warning icon. */
   notice?: string
-  /** For several sections together: how many have it Unknown ("2 of 4 Unknown"). */
+  /** For several sections together: how many have it Unknown ("2 Unknown"). */
   unknown?: string
   /** Asks the Agent to find a source for this fact. */
   onFind?: () => void
   className?: string
 }) {
-  const sourcesApart = Boolean(onEdit && onOpen && meta && !onMeta)
+  const sourcesApart = Boolean(onEdit && onOpen && meta)
   const press = onEdit ? () => onEdit() : onOpen
-  const inWordsPlace = Boolean(onFind && meta && !sourcesApart)
+  const inWordsPlace = Boolean(onFind && meta && !sourcesApart && !open)
+  const findRests = value === null && (open || !meta)
   const swaps =
     inWordsPlace &&
     "group-hover/row:opacity-0 group-has-[:focus-visible]/row:opacity-0 [@media(hover:none)]:opacity-0"
@@ -120,8 +120,8 @@ export function AttributeRow({
         {notice !== undefined && <WarningMark why={notice} />}
       </span>
       {/* A space, so the value and the word read apart (the row's name). */}
-      {!onMeta && !sourcesApart && word && " "}
-      {!onMeta && !sourcesApart && word}
+      {!sourcesApart && word && " "}
+      {!sourcesApart && word}
     </>
   )
   const find = (event: KeyboardEvent) => {
@@ -136,16 +136,16 @@ export function AttributeRow({
       data-open={open || undefined}
       onKeyDown={onFind ? find : undefined}
       className={cn(
-        "group/row flex min-h-control-sm items-start gap-1.5",
+        "group/row flex min-h-control-xs items-start gap-1.5",
         className
       )}
     >
-      <span className="flex min-h-control-sm w-18 shrink-0 items-center type-label text-foreground">
+      <span className="flex min-h-control-xs w-18 shrink-0 items-center type-label text-foreground">
         {label}
       </span>
       <div
         className={cn(
-          "relative flex min-h-control-sm min-w-0 flex-1 items-center gap-1.5 rounded-md border border-transparent px-2 py-1 transition-colors duration-100",
+          "relative flex min-h-control-xs min-w-0 flex-1 items-center gap-1.5 rounded-md border border-transparent px-2 py-0.75 transition-colors duration-100",
           open ? "bg-primary-subtle" : onEdit ? "bg-input" : "bg-band",
           press && !onLink && "hover:border-border"
         )}
@@ -159,33 +159,17 @@ export function AttributeRow({
               value ?? "Unknown",
               unit,
               unknown,
-              onMeta || sourcesApart ? undefined : meta,
+              sourcesApart ? undefined : meta,
             ]
               .filter(Boolean)
               .join(" ")}
             onClick={press}
-            className="-my-1 -ml-2 flex min-h-6.5 min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="-my-0.75 -ml-2 flex min-h-5.5 min-w-0 flex-1 items-center gap-1.5 rounded-md py-0.75 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             {body}
           </button>
         ) : (
           body
-        )}
-        {onMeta && (
-          <button
-            type="button"
-            tabIndex={inWordsPlace ? -1 : undefined}
-            onClick={onMeta}
-            className={cn(
-              // A flex box, so the button is as tall as its word: a block
-              // takes the row's taller line and the row grew, then shrank
-              // when hover swapped the word for the Find button.
-              "flex shrink-0 items-center rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50",
-              swaps
-            )}
-          >
-            {word}
-          </button>
         )}
         {sourcesApart && (
           <button
@@ -208,7 +192,9 @@ export function AttributeRow({
                   aria-keyshortcuts="F"
                   onClick={onFind}
                   className={cn(
-                    "pointer-events-none flex size-5 shrink-0 items-center justify-center rounded-md text-state-proposed opacity-0 outline-none group-hover/row:pointer-events-auto group-hover/row:opacity-100 group-has-[:focus-visible]/row:pointer-events-auto group-has-[:focus-visible]/row:opacity-100 hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100",
+                    "flex size-5 shrink-0 items-center justify-center rounded-md text-state-proposed outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50",
+                    !findRests &&
+                      "pointer-events-none opacity-0 group-hover/row:pointer-events-auto group-hover/row:opacity-100 group-has-[:focus-visible]/row:pointer-events-auto group-has-[:focus-visible]/row:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100",
                     inWordsPlace
                       ? "absolute top-1/2 right-1 -translate-y-1/2"
                       : "-my-0.5 -mr-1"
@@ -228,7 +214,7 @@ export function AttributeRow({
           aria-label={`Unit of ${label}: ${unit}`}
           onClick={() => onEdit("unit")}
           className={cn(
-            "flex min-h-control-sm w-14 shrink-0 items-center justify-between rounded-md border border-transparent px-2 type-label text-strong-foreground transition-colors duration-100 outline-none hover:border-border focus-visible:ring-2 focus-visible:ring-ring/50",
+            "flex min-h-control-xs w-14 shrink-0 items-center justify-between rounded-md border border-transparent px-2 type-label text-strong-foreground transition-colors duration-100 outline-none hover:border-border focus-visible:ring-2 focus-visible:ring-ring/50",
             open ? "bg-primary-subtle" : "bg-input"
           )}
         >

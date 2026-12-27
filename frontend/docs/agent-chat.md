@@ -7,8 +7,15 @@ wins over the rules below. The service's own rules are in `agent/AGENTS.md`.
 Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a bare
 `panels/`, `map/`, `table/` or `widgets/` is under `src/screens/studio/`.
 
-- The composer's attach button, and "#" at the start of a word, open a picker of
-  pipelines and sections; a pick attaches it.
+- "@" or "#" at the start of a word opens a picker of pipelines and sections; a pick
+  attaches it. There is no attach button (the owner, 2026-12-26).
+- What a question is about is a white pill with an icon for its kind (redesign file,
+  `414:4590`; `components/reference-pill.tsx`), never green, which says cited. The map
+  view goes along by itself, so it has no fill. Only the cross is pressed. Past two rows
+  the rest are counted, and "+6 more" opens them in place (`components/pill-stack.tsx`).
+  A sent message keeps its pills, without the cross (`panels/agent-references.tsx`): it
+  names what was sent, never regrouped by today's pipelines; over 20 sections are one
+  count. "Whole pipeline" is said only when the pipeline itself is attached.
 - The Agent's inbox (`panels/agent-inbox.tsx`, items in `panels/agent-inbox-item.tsx`),
   switched off (`INBOX_SHOWN` in `panels/inbox-shown.ts`; tests that decide a proposal
   turn it on). When shown, above the chat: "n proposals waiting", folded until opened, then each proposal on the

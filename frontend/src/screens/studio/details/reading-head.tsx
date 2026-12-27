@@ -4,22 +4,29 @@ import type { IconName } from "@/components/icons/icon"
 import { StatusWord } from "@/components/status-word"
 import {
   formatCount,
+  lengthKm,
   pipelineLabel,
+  plural,
   sectionLabel,
   type ListedSection,
 } from "@/data/derive"
+import { formatLength } from "@/data/length-unit"
 import type { NetworkWords } from "@/data/network-words"
 import { noLine } from "@/data/section-facts"
 import type { Pipeline } from "@/data/schema"
 
 import { useStudioData } from "../studio-data"
+import { useLengthUnit } from "../units/length-unit-store"
 import { useWords } from "../words-context"
 import { PanelName } from "./panel-name"
 import type { Reading } from "./reading"
 
 /** "1 section", "38 sections". */
-export const sectionsWords = (n: number) =>
-  n === 1 ? "1 section" : `${formatCount(n)} sections`
+export const sectionsWords = (n: number) => plural(n, "section")
+
+/** How long the sections are together. */
+export const totalKm = (sections: readonly ListedSection[]) =>
+  sections.reduce((sum, s) => sum + lengthKm(s), 0)
 
 /** Which pipelines the sections are in: "Calder Valley", "2 pipelines, 1 section in none". */
 export function placeWords(
@@ -47,11 +54,12 @@ export function ReadingHead({
   actions?: ReactNode
 }) {
   const w = useWords()
+  const unit = useLengthUnit()
   const { network } = useStudioData()
   const place = (sections: readonly Pick<ListedSection, "pipelineId">[]) =>
     placeWords(sections, network.pipelines, w)
   const head = (): {
-    type: string
+    type?: string
     icon: IconName
     name: ReactNode
     about?: ReactNode
@@ -85,21 +93,30 @@ export function ReadingHead({
           about: pipeline?.name === null ? pipeline.code : undefined,
         }
       }
-      case "set":
+      case "set": {
+        const lines = new Set(
+          reading.sections.flatMap((s) => s.pipelineId ?? [])
+        ).size
         return {
-          type: "Set",
           icon: "layers",
           name: reading.id === "all" ? "All sections" : "Unplaced",
-          about: sectionsWords(reading.sections.length),
+          about: [
+            sectionsWords(reading.sections.length),
+            ...(lines > 0 ? [plural(lines, w.line, w.lines)] : []),
+            formatLength(totalKm(reading.sections), unit),
+          ].join(" · "),
         }
+      }
       case "selection":
         return {
           type: "Selection",
           icon: "tool-select",
           name: sectionsWords(reading.sections.length),
-          about: reading.sections.some((s) => s.pipelineId !== null)
-            ? `In ${place(reading.sections)}`
-            : noLine(w),
+          about: `${
+            reading.sections.some((s) => s.pipelineId !== null)
+              ? `In ${place(reading.sections)}`
+              : noLine(w)
+          } · ${formatLength(totalKm(reading.sections), unit)}`,
         }
     }
   }

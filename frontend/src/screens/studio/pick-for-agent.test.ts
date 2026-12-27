@@ -37,6 +37,25 @@ describe("picking for the question", () => {
     expect(on()).toEqual([{ pipelineId: "p-1", sectionIds: ["s-2", "s-3"] }])
   })
 
+  it("takes a section off whichever group it was attached under", () => {
+    useStudio
+      .getState()
+      .attachToAgent([{ pipelineId: "none", sectionIds: ["s-1", "s-2"] }])
+    useStudio.getState().pickForAgent("s-1", P1)
+    expect(on()).toEqual([{ pipelineId: "none", sectionIds: ["s-2"] }])
+  })
+
+  it("does not attach a section twice under two groups", () => {
+    const { attachToAgent } = useStudio.getState()
+    attachToAgent([{ pipelineId: "none", sectionIds: ["s-1"] }])
+    attachToAgent([{ pipelineId: "e-1", sectionIds: ["s-1", "s-2"] }])
+    attachToAgent([{ pipelineId: "e-2", sectionIds: ["s-1"] }])
+    expect(on()).toEqual([
+      { pipelineId: "none", sectionIds: ["s-1"] },
+      { pipelineId: "e-1", sectionIds: ["s-2"] },
+    ])
+  })
+
   it("counts what the question carries, a whole pipeline by its size", () => {
     expect(
       sectionsOn(
