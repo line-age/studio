@@ -44,7 +44,7 @@ export const Add: Story = {
   play: async ({ canvas, args, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Harlow trunk" }))
     await userEvent.type(
-      await screen.findByRole("textbox", { name: args.label }),
+      await screen.findByRole("searchbox", { name: args.label }),
       "Ashby spur"
     )
     await userEvent.click(screen.getByRole("button", { name: /Add/ }))

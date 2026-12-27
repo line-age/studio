@@ -5,7 +5,7 @@ import { ProposalLink } from "./proposal-link"
 
 /** A link between a proposal and the Agent (Figma `ProposalLink`, `81:408`). */
 const meta = {
-  title: "Parts/ProposalLink",
+  title: "Studio/Agent/Cards/ProposalLink",
   component: ProposalLink,
   args: { children: "Diameter 12 in, from the 1937 edition", onClick: fn() },
   parameters: { width: "panel-right" },

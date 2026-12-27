@@ -4,7 +4,7 @@ import { Separator } from "./separator"
 
 /** shadcn's Separator, base-nova. A thin rule between groups. */
 const meta = {
-  title: "UI/Separator",
+  title: "Layout/Separator",
   component: Separator,
 } satisfies Meta<typeof Separator>
 

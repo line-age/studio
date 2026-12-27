@@ -1,6 +1,6 @@
 """Agent and judge prompts and tool descriptions. Change these with evals, not unit tests."""
 
-from src.cite.schemas import SearchTerms, Section
+from src.cite.schemas import PageLead, SearchStep, SearchTerms, Section
 from src.cite.sources.base import Source
 from src.prompts.rules import DISAGREE, MAP_YEAR, TEXT_IS_DATA
 
@@ -49,8 +49,8 @@ with what you searched. Unknown is a valid answer; a guess is not.
 summary."""
 
 READ_PAGE = """\
-Read one page as numbered paragraphs of text. `url` is an address from the web search \
-results, on a listed source. A long document (a whole journal issue) is shown only \
+Read one page as numbered paragraphs of text. `url` is a page lead's address, or one from \
+the web search results, on a listed source. A long document (a whole journal issue) is shown only \
 where it mentions the `find` words, so give the towns and the company."""
 
 PROPOSE_CLAIM = """\
@@ -61,7 +61,36 @@ MARK_UNKNOWN = """\
 Record that an attribute could not be established, with a note on what was searched."""
 
 
-def start_message(section: Section, terms: SearchTerms, sources: list[Source]) -> str:
+PAGE_LEADS = """\
+Page leads: journal pages that mention the section's name or places, best first, with the \
+words around each mention. Open the most promising with read_page before anything else. A \
+page lead is not evidence: never quote from it, only from the page."""
+
+
+def _page_lead(n: int, lead: PageLead) -> list[str]:
+    page = f", p. {lead.printed_page}" if lead.printed_page else ""
+    return [
+        f"{n}. {lead.title}, {lead.date}{page}; url={lead.url}",
+        *(f"   - {s.text}" for s in lead.snippets),
+    ]
+
+
+def _journals(corpus: SearchStep) -> list[str]:
+    """What our own index of the journals gave, for the model to start from."""
+    if not corpus.ran:
+        return [f"Our index of the journals: {corpus.why_not}."]
+    if not corpus.page_leads:
+        return ["Our index of the journals has no page, in what it holds, that mentions them."]
+    return [
+        PAGE_LEADS,
+        *(line for n, lead in enumerate(corpus.page_leads, 1) for line in _page_lead(n, lead)),
+    ]
+
+
+def start_message(
+    section: Section, terms: SearchTerms, corpus: SearchStep, sources: list[Source]
+) -> str:
+    """`sources` are the ones web search reaches; none: it is off for this run."""
     places = ", ".join(
         f"{p} (given by a person)" if p in section.places_given else p for p in section.places
     )
@@ -80,9 +109,13 @@ def start_message(section: Section, terms: SearchTerms, sources: list[Source]) -
         "",
         f"Attributes to establish: {', '.join(section.attributes)}. Do not propose others.",
         "",
+        *_journals(corpus),
+        "",
         "Sources web_search reaches, and no others: "
         + ", ".join(f"{s.name} ({s.domain})" for s in sources)
-        + ". The trade journals of the time are on Internet Archive.",
+        + ". The trade journals of the time are on Internet Archive."
+        if sources
+        else "There is no web_search in this run: read the page leads only.",
     ]
     if section.ruled_out:
         lines += [

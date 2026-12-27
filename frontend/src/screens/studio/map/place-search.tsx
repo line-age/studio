@@ -1,9 +1,9 @@
 import { useEffect, useId, useState, type KeyboardEvent } from "react"
 
-import { Input } from "@/components/ui/input"
+import { SearchBox } from "@/components/search-box"
 import { cn } from "@/lib/utils"
 
-import { MAP_SURFACE } from "./map-control"
+import { MAP_ARRIVE, MAP_SURFACE } from "./map-control"
 import { searchPlaces, type Near, type Place } from "./places"
 
 /** How long the typing rests before a search goes out. */
@@ -97,12 +97,15 @@ export function PlaceSearch({
     <div
       role="search"
       aria-label="Search a place"
-      className={cn(MAP_SURFACE, "flex w-64 flex-col gap-1 p-1")}
+      className={cn(
+        MAP_SURFACE,
+        MAP_ARRIVE,
+        "flex w-64 origin-top-right flex-col gap-1 p-1"
+      )}
     >
-      <Input
+      <SearchBox
         // The box opens to be typed in.
         autoFocus
-        type="search"
         role="combobox"
         aria-label="Place"
         aria-autocomplete="list"

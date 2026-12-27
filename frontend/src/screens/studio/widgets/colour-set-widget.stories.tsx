@@ -56,7 +56,7 @@ export const AskedNote: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByText(
-        "Teal is not one of the map's colours, so it is drawn in purple. The rest of the network is drawn faint, in grey."
+        "Teal is not one of the map's colours, so it is drawn in purple. The rest of the network keeps its colours."
       )
     ).toBeVisible()
   },

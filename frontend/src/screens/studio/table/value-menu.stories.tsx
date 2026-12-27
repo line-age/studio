@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn, screen } from "storybook/test"
+import { expect, fn, screen, waitFor } from "storybook/test"
 
 import { controlled } from "@/test/controlled"
 
@@ -45,6 +45,6 @@ export const Open: Story = {
       screen.getByRole("checkbox", { name: "Dunmere Fuel Co." })
     )
     await expect(args.onChange).toHaveBeenCalledWith(["Dunmere Fuel Co."])
-    await expect(screen.getByText("Unknown")).toBeVisible()
+    await waitFor(() => expect(screen.getByText("Unknown")).toBeVisible())
   },
 }

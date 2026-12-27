@@ -23,7 +23,7 @@ type Args = React.ComponentProps<typeof AgentWidget> & CardStoryArgs
  * invented test network.
  */
 const meta = {
-  title: "Studio/Agent/AgentWidget",
+  title: "Studio/Agent/Widgets/AgentWidget",
   component: AgentWidget,
   decorators: [inStudio()],
   parameters: { width: "chat" },

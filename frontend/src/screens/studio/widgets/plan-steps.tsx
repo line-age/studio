@@ -1,6 +1,8 @@
 import { useState } from "react"
 
 import { Icon } from "@/components/icons/icon"
+import { Chevron } from "@/components/chevron"
+import { Unfold } from "@/components/unfold"
 import { cn } from "@/lib/utils"
 
 /** One step of a plan: what it does, and once done what it left ("23 sections"). */
@@ -28,25 +30,22 @@ export function PlanSteps({ steps }: { steps: PlanStep[] }) {
       ? `${steps.length} steps`
       : `${done} of ${steps.length} done`
   return (
-    <section aria-label="Plan" className="flex flex-col gap-1.5">
+    <section aria-label="Plan" className="flex flex-col">
       <button
         type="button"
         aria-expanded={shown}
         disabled={!finished}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1.5 self-start rounded-sm type-micro outline-none focus-visible:ring-2 focus-visible:ring-ring/50 enabled:hover:text-foreground"
+        className="flex items-center gap-1.5 self-start rounded-sm type-micro outline-none focus-visible:ring-2 focus-visible:ring-ring enabled:hover:text-foreground"
       >
         <span className="type-micro-strong text-strong-foreground">Plan</span>
         <span className="text-muted-foreground">{summary}</span>
         {finished ? (
-          <Icon
-            name={open ? "chevron-down" : "chevron-right"}
-            className="size-3 text-muted-foreground"
-          />
+          <Chevron open={open} className="size-3 text-muted-foreground" />
         ) : null}
       </button>
-      {shown ? (
-        <ol className="flex flex-col">
+      <Unfold open={shown}>
+        <ol className="flex flex-col pt-1.5">
           {steps.map((step, i) => {
             const last = i === steps.length - 1
             return (
@@ -96,7 +95,7 @@ export function PlanSteps({ steps }: { steps: PlanStep[] }) {
             )
           })}
         </ol>
-      ) : null}
+      </Unfold>
     </section>
   )
 }

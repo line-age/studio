@@ -24,7 +24,7 @@ def test_a_good_run_scores_every_expectation(source):
 
 
 def test_not_reading_the_gold_page_scores_zero_without_failing_the_case(source):
-    result = run_scripted([("propose_claim", GOOD)], "Done.")
+    result = run_scripted([("propose_claim", GOOD)], "Done.") | {"pages_read": []}
     [c] = load_cases("sandoval_patoka")
     fb = scores(c, result, source)
     assert fb["gold_pages_read"] == 0.0 and fb["case_passed"] == 1

@@ -1,7 +1,8 @@
 """The section graph: prepare -> agent -> finish.
 
-prepare reads the section and asks corpus (a place kept; it searches nothing yet). The
-agent searches the web, limited to the listed sources, reads pages and proposes claims.
+prepare reads the section and asks corpus which journal pages mention it. The agent
+opens those pages and proposes claims; with web search on, it also searches the web,
+limited to the listed sources.
 finish settles each claim's confidence and writes what was searched.
 
 The steps are plain functions in their own modules; this file only wires them. The
@@ -30,23 +31,35 @@ from langchain.agents.middleware import (
     ToolCallLimitMiddleware,
     ToolRetryMiddleware,
     wrap_model_call,
+    wrap_tool_call,
 )
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AnyMessage, HumanMessage
+from langchain_core.messages import AnyMessage, HumanMessage, ToolMessage
 from langchain_core.outputs import ChatResult
 from langgraph.config import get_config
 from langgraph.graph import END, START, StateGraph
+from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.runtime import Runtime
+from langgraph.types import Command
 
 from src.cite import prompts, stop, websearch
 from src.cite.agent_limits import MODEL_CALLS, PAGE_READS, TOOL_CALLS, WEB_SEARCHES
+from src.cite.confidence import years_that_fit
 from src.cite.output import build_result
-from src.cite.progress import WEB, corpus_line, progress
-from src.cite.schemas import CiteAgentState, CiteContext, SearchStep, SectionState
+from src.cite.progress import WEB, corpus_line, journals_matched, progress
+from src.cite.schemas import (
+    CiteAgentState,
+    CiteContext,
+    NotRead,
+    SearchStep,
+    SearchTerms,
+    SectionState,
+    short_id,
+)
 from src.cite.settings import load_sources
-from src.cite.sources import corpus
 from src.cite.sources.base import SourceUnavailable
+from src.cite.sources.corpus import CorpusSource, CorpusUnreachable
 from src.cite.terms import InvalidSection, load_section, search_terms
 from src.cite.tools import TOOLS
 from src.clients.model_errors import kind_of
@@ -65,23 +78,67 @@ def prepare(state: SectionState, runtime: Runtime[CiteContext]) -> Json:
     except InvalidSection as e:
         return {"status": "invalid", "reason": str(e), "started": started}
     terms = search_terms(section, ctx.vocab)
-    # Corpus is asked first, every time; today it has nothing to search.
-    try:
-        corpus.search(section, terms)
-        asked = SearchStep(step="corpus", ran=True, years=terms.window)
-    except corpus.CorpusNotAvailable as e:
-        asked = SearchStep(step="corpus", ran=False, why_not=str(e))
-    progress(corpus_line(asked.why_not))
-    progress(WEB)
+    asked = ask_corpus(ctx.corpus, terms)
+    progress(corpus_line(asked.why_not, len(asked.page_leads)))
+    if asked.passages is not None:
+        journals_matched(asked.passages, len(asked.page_leads))
+    if ctx.web_search:
+        progress(WEB)
+    elif not asked.ran:
+        # Nothing can be searched: that is a failure, never "not found".
+        if ctx.corpus is None:
+            why = "our journals are not set up (CITE_CORPUS_URL)"
+        elif asked.errors:
+            why = "our journals could not be reached"
+        else:
+            why = asked.why_not
+        return {
+            "section": section,
+            "terms": terms,
+            "corpus": asked,
+            "status": "failed",
+            "reason": f"{why} and web search is off",
+            "started": started,
+        }
     return {
         "section": section,
         "terms": terms,
         "corpus": asked,
         "attributes": dict.fromkeys(section.attributes, "open"),
-        "messages": [HumanMessage(prompts.start_message(section, terms, ctx.source.sources))],
+        "messages": [
+            HumanMessage(
+                prompts.start_message(
+                    section, terms, asked, ctx.source.sources if ctx.web_search else []
+                )
+            )
+        ],
         "status": "running",
         "started": started,
     }
+
+
+def ask_corpus(corpus: CorpusSource | None, terms: SearchTerms) -> SearchStep:
+    """Corpus is asked first, every time; what came of it is part of every result."""
+    if corpus is None:
+        return SearchStep(step="corpus", ran=False, why_not="not available yet")
+    if not terms.names and not terms.places:
+        return SearchStep(
+            step="corpus", ran=False, why_not="the section has no name or place to look for"
+        )
+    years = years_that_fit(terms)
+    try:
+        found = corpus.search(terms)
+    except CorpusUnreachable as e:
+        return SearchStep(
+            step="corpus",
+            ran=False,
+            why_not=f"could not be reached: {e}",
+            years=years,
+            errors=[str(e)],
+        )
+    return SearchStep(
+        step="corpus", ran=True, years=years, page_leads=found.leads, passages=found.passages
+    )
 
 
 def finish(state: SectionState, runtime: Runtime[CiteContext]) -> Json:
@@ -107,8 +164,12 @@ def agent(state: SectionState, runtime: Runtime[CiteContext]) -> Json:
         }
 
 
-def _route(state: SectionState) -> str:
-    return "agent" if state.get("status") == "running" else "finish"
+def _route(state: SectionState, runtime: Runtime[CiteContext]) -> str:
+    if state.get("status") != "running":
+        return "finish"
+    # With no page to open and no web to search, the model has nothing to do.
+    listed = state["corpus"].page_leads if "corpus" in state else []
+    return "agent" if listed or runtime.context.web_search else "finish"
 
 
 class _ContextModel(BaseChatModel):
@@ -143,7 +204,7 @@ def context_model(
     for t in request.tools:
         search = as_object(t) if websearch.is_tool(t) else None
         if search is not None:
-            if left <= 0:
+            if left <= 0 or not request.runtime.context.web_search:
                 continue
             t = {**search, "max_uses": left}
         tools.append(t)
@@ -169,6 +230,31 @@ def context_model(
     return response
 
 
+@wrap_tool_call
+def keep_outages(
+    request: ToolCallRequest,
+    handler: Callable[[ToolCallRequest], ToolMessage | Command[Any]],
+) -> ToolMessage | Command[Any]:
+    """A page whose source still does not answer after the retries is kept as not read,
+    so an outage is never reported as "not found"."""
+    try:
+        return handler(request)
+    except SourceUnavailable as e:
+        url = str(request.tool_call["args"].get("url", ""))
+        ctx = cast(CiteContext, request.runtime.context)
+        listed = ctx.source.source_for(url)
+        progress(f"could not read {url}: {e}")
+        missed = NotRead(
+            id=f"{short_id(url)}:unavailable",  # beside a refusal of the same page
+            url=url,
+            source=listed.domain if listed else "",
+            reason=str(e),
+            unavailable=True,
+        )
+        reply = ToolMessage(f"Cannot be read now: {e}", tool_call_id=request.tool_call["id"])
+        return Command(update={"not_read": [missed], "messages": [reply]})
+
+
 # Each middleware names its own state and context, which create_agent's types cannot
 # hold in one list; the agent's own state and context are given below.
 _MIDDLEWARE: list[AgentMiddleware[Any, Any, Any]] = [
@@ -176,10 +262,11 @@ _MIDDLEWARE: list[AgentMiddleware[Any, Any, Any]] = [
     ModelCallLimitMiddleware(run_limit=MODEL_CALLS, exit_behavior="end"),
     ToolCallLimitMiddleware(run_limit=TOOL_CALLS, exit_behavior="end"),
     ToolCallLimitMiddleware(tool_name="read_page", run_limit=PAGE_READS, exit_behavior="continue"),
+    keep_outages,
     ToolRetryMiddleware(
         tools=["read_page", "propose_claim"],
         retry_on=(SourceUnavailable,),
-        on_failure="continue",
+        on_failure="error",
     ),
     ModelRetryMiddleware(max_retries=2, on_failure="error"),
     # Every call of a search sends the prompt, the tools and all pages read so far

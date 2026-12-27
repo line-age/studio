@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn } from "storybook/test"
+import { expect, fn, waitFor } from "storybook/test"
 
 import { DoneAction, DoneLine, DoneMark } from "./done-line"
 import { Legend } from "./legend"
@@ -11,7 +11,7 @@ import { StepDetails } from "./step-details"
  * are invented.
  */
 const meta = {
-  title: "Agent/DoneLine",
+  title: "Studio/Agent/Chat/DoneLine",
   component: DoneLine,
   parameters: { width: "chat" },
 } satisfies Meta<typeof DoneLine>
@@ -47,7 +47,9 @@ export const Opens: Story = {
     await expect(line).toHaveAttribute("aria-expanded", "false")
     await userEvent.click(line)
     await expect(line).toHaveAttribute("aria-expanded", "true")
-    await expect(canvas.getByText("Harlow to Dunmere trunk")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("Harlow to Dunmere trunk")).toBeVisible()
+    )
   },
 }
 
@@ -155,6 +157,8 @@ export const ToolIcons: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/Counted from the records/)).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText(/Counted from the records/)).toBeVisible()
+    )
   },
 }

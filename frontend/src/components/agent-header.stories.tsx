@@ -6,7 +6,7 @@ import { ChatsMenu } from "./chats-menu"
 
 /** The Agent panel's head (Figma AgentHeader, `8:787`). Invented words. */
 const meta = {
-  title: "Agent/AgentHeader",
+  title: "Studio/Agent/Chat/AgentHeader",
   component: AgentHeader,
   parameters: { width: "chat" },
   args: {

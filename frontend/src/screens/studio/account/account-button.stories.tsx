@@ -5,7 +5,7 @@ import { AccountButton } from "./account-button"
 
 /** Who is using Studio, at the right end of the dark top bar (Figma `Avatar`, `4:73`). */
 const meta = {
-  title: "Studio/TopBar/AccountButton",
+  title: "Studio/Top bar/AccountButton",
   component: AccountButton,
   parameters: { width: "fit" },
   args: { name: "Ada Example" },

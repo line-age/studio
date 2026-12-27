@@ -36,11 +36,12 @@ const IN_STORE_WORDS = {
 
 /**
  * Where it was found: the document, its date when the title does not already
- * carry it, then the source it is held by.
+ * carry it, the printed page when known, then the source it is held by.
  */
 function reference(f: AgentFinding): string {
   const dated = f.date && !f.title.includes(f.date) ? `, ${f.date}` : ""
-  return `${f.title}${dated} · ${f.source}`
+  const page = f.page ? `, p. ${f.page}` : ""
+  return `${f.title}${dated}${page} · ${f.source}`
 }
 
 /** "0.85, 4 of 5 checks": the number is a count of checks, never a chance. */
@@ -58,6 +59,16 @@ function titleOf(f: AgentFinding): string {
   if (f.attribute === "diameter")
     return `${ATTRIBUTE_LABEL[f.attribute]}: ${f.value}`
   return `Built: ${f.date_words}`
+}
+
+/**
+ * A title, then a sentence about it: one full stop between them, also after a
+ * name that ends in its own ("Alder Gas Co."), and the sentence capitalised.
+ */
+function then(title: string, sentence?: string | null): string {
+  if (!sentence) return title
+  const stop = title.endsWith(".") ? "" : "."
+  return `${title}${stop} ${sentence.charAt(0).toLocaleUpperCase()}${sentence.slice(1)}`
 }
 
 /*
@@ -101,7 +112,7 @@ export function AgentFindingCard({
       href={finding.url}
       target="_blank"
       rel="noreferrer"
-      className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
     >
       Open page<span className="sr-only"> (opens in a new tab)</span>
     </a>
@@ -156,7 +167,7 @@ export function AgentFindingCard({
   if (dismissed)
     return (
       <DoneLine
-        sentence={`Declined · ${title}. Nothing was written.`}
+        sentence={`Declined · ${then(title, "Nothing was written.")}`}
         details={quoted}
       />
     )
@@ -173,11 +184,11 @@ export function AgentFindingCard({
   const closedLine = finding.in_store
     ? `${IN_STORE_WORDS[finding.in_store]} · ${title}`
     : outcome?.state === "refused"
-      ? `Not proposed · ${title}. ${outcome.text}`
+      ? `Not proposed · ${then(title, outcome.text)}`
       : !finding.proposable
         ? finding.lead
-          ? `Lead, not saved · ${title}. ${finding.not_proposable ?? ""}`.trim()
-          : `Not offered to propose · ${title}. ${finding.not_proposable ?? ""}`.trim()
+          ? `Lead, not saved · ${then(title, finding.not_proposable)}`
+          : `Not offered to propose · ${then(title, finding.not_proposable)}`
         : null
   if (closedLine !== null)
     return (

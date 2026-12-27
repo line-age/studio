@@ -166,7 +166,7 @@ def search(deps: Deps, state: AgentState) -> Json:
     if job.get("ran"):
         return say(cite_flow.CITE_LINES["already_searched"])
     if deps.cite is None:
-        return say(cite_flow.CITE_LINES["search_off"])
+        return say(cite_flow.CITE_LINES[deps.no_search])
     ask = ask_of(job)
     ref = Ref(type="feature", id=job["section_id"], label=job["subject"])
     line = Statement(
@@ -237,7 +237,7 @@ def way(deps: Deps, state: AgentState) -> Json:
             )
         )
     if deps.cite is None:
-        return say(Statement(kind="refusal", text=cite_flow.CITE_LINES["search_off"]))
+        return say(Statement(kind="refusal", text=cite_flow.CITE_LINES[deps.no_search]))
     searched = cite_network(section.get("network"))
     if searched is None:
         return say(Statement(kind="refusal", text=cite_flow.CITE_LINES["network_not_searched"]))

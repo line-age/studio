@@ -380,9 +380,13 @@ export const AreaOverTime: Story = {
 export const Donut: Story = {
   render: () => <Live spec={HOW_MUCH_KNOWN} />,
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByText("cited · 71%")).toBeVisible()
+    await expect(canvas.getByTestId("donut-middle")).toHaveTextContent(
+      "cited · 71%"
+    )
     await userEvent.hover(canvas.getByRole("button", { name: /Unknown/ }))
-    await expect(canvas.getByText("unknown · 18%")).toBeVisible()
+    await expect(canvas.getByTestId("donut-middle")).toHaveTextContent(
+      "unknown · 18%"
+    )
   },
 }
 

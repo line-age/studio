@@ -5,7 +5,7 @@ to fail, then the code. Nothing is kept unless the cases say so.
 
 ## Running
 
-The Agent is judged on the **core set**, `core/`: 60 cases, each about what a person sees
+The Agent is judged on the **core set**, `core/`: 57 cases, each about what a person sees
 and the way the Agent took to it. `cases/` is the older set of 153; `--old` runs it.
 
 One command does it all: asks every case, judges it by code, compares with

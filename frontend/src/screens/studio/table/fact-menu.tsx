@@ -1,12 +1,15 @@
 import { useState, type ReactElement } from "react"
 
 import { TypeBadge } from "@/components/type-badge"
-import { Input } from "@/components/ui/input"
+import { PickItem } from "@/components/pick-item"
+import { SearchBox } from "@/components/search-box"
+import { EmptyState } from "@/components/empty-state"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { onPickKeys } from "@/lib/pick-keys"
 
 import type { FilterFact } from "./filter-facts"
 
@@ -43,11 +46,11 @@ export function FactMenu({
       <PopoverTrigger render={trigger} />
       <PopoverContent
         aria-label="Choose a fact"
+        onKeyDown={onPickKeys}
         align="start"
-        className="w-55 gap-1 rounded-xl p-1.5 shadow-float"
+        className="w-55 gap-1 p-1.5"
       >
-        <Input
-          type="search"
+        <SearchBox
           aria-label="Search facts"
           placeholder="Search facts"
           value={find}
@@ -56,29 +59,35 @@ export function FactMenu({
         <ul aria-label="Facts" className="flex flex-col">
           {found.map((fact) => (
             <li key={fact.key}>
-              <button
-                type="button"
+              <PickItem
                 onClick={() => {
                   onPick(fact)
                   setOpen(false)
                   setFind("")
                 }}
-                className="flex h-6.5 w-full items-center gap-2 rounded-md px-1.5 type-label text-strong-foreground outline-none hover:bg-hover focus-visible:bg-hover"
+                lead={
+                  <span className="flex w-6 shrink-0 justify-center">
+                    <TypeBadge
+                      type={
+                        fact.type === "number" || fact.type === "year"
+                          ? "number"
+                          : "text"
+                      }
+                    />
+                  </span>
+                }
               >
-                <TypeBadge
-                  type={
-                    fact.type === "number" || fact.type === "year"
-                      ? "number"
-                      : "text"
-                  }
-                />
                 {fact.label}
-              </button>
+              </PickItem>
             </li>
           ))}
           {found.length === 0 && (
-            <li className="px-1.5 py-1 type-label text-muted-foreground">
-              No fact has that name
+            <li>
+              <EmptyState
+                kind="no-matches"
+                query={find}
+                className="px-1.75 py-1 type-label"
+              />
             </li>
           )}
         </ul>

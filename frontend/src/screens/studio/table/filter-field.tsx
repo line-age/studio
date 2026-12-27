@@ -2,6 +2,7 @@ import type { ComponentProps } from "react"
 
 import { Icon } from "@/components/icons/icon"
 import { TypeBadge } from "@/components/type-badge"
+import { fieldBox } from "@/components/ui/field-box"
 import { cn } from "@/lib/utils"
 
 /**
@@ -25,10 +26,9 @@ export function FilterField({
     <button
       type="button"
       className={cn(
-        "inline-flex h-control-xs max-w-56 shrink-0 items-center gap-1.5 rounded-lg pr-1.5 pl-2 type-label outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        empty
-          ? "border border-border bg-background text-muted-foreground hover:bg-hover"
-          : "bg-input text-strong-foreground hover:bg-hover",
+        fieldBox,
+        "inline-flex h-control-xs max-w-56 shrink-0 items-center gap-1.5 pr-1.5 pl-2 focus-visible:ring-2 focus-visible:ring-ring",
+        empty && "border-border bg-background text-muted-foreground",
         className
       )}
       {...props}

@@ -5,7 +5,7 @@ import { Chip } from "./chip"
 
 /** A small named thing with a way to take it off (Figma Chip, `3:182`). */
 const meta = {
-  title: "Controls/Chip",
+  title: "Labels/Chip",
   component: Chip,
   parameters: { width: "fit" },
 } satisfies Meta<typeof Chip>

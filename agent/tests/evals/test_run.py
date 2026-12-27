@@ -714,5 +714,5 @@ def test_a_search_asked_for_in_an_earlier_turn_is_pressed_so_its_finding_can_be_
 def test_a_proposal_may_name_the_site_its_finding_was_read_on(world):
     case = next(c for c in load() if c.id == "B26-001")
     outputs = _scripted_run("B26-001", _search(world))
-    assert "(Example Archive)" in outputs["answer"]["statements"][0]["text"]
+    assert "(Our journals)" in outputs["answer"]["statements"][0]["text"]
     assert check(case, world, outputs)["no_ungrounded"]["score"] == 1

@@ -95,6 +95,39 @@ const leadRule = z.enum([
 ])
 
 /**
+ * A page of our journals a search listed (studio/agent/src/answer/schemas.py,
+ * JournalPage). It mentions the name or a town: never evidence by itself.
+ */
+const journalPage = z.object({
+  title: z.string(),
+  /** The page number printed on it, when known. */
+  page: z.string().nullable().optional(),
+  url: z.string(),
+  /** Its words, the best first; `spans` is where the matches stand, [from, to). */
+  snippets: z
+    .array(
+      z.object({
+        text: z.string(),
+        spans: z.array(z.tuple([z.number(), z.number()])).default([]),
+      })
+    )
+    .default([]),
+  /** The search opened and read it. */
+  opened: z.boolean().default(false),
+})
+export type JournalPage = z.infer<typeof journalPage>
+
+/** What a search of our journals matched, listed and opened. */
+const journalsSearched = z.object({
+  passages: z.number(),
+  listed: z.number(),
+  /** None while the search runs. */
+  opened: z.number().nullable().optional(),
+  pages: z.array(journalPage).default([]),
+})
+export type JournalsSearched = z.infer<typeof journalsSearched>
+
+/**
  * A passage cite found and checked for one attribute of one section: not in
  * store until the person presses Propose (studio/agent/src/answer/schemas.py, Finding).
  */
@@ -109,6 +142,8 @@ export const agentFinding = z.object({
   /** Where it was found: the source's name and the document's title. */
   source: z.string(),
   title: z.string(),
+  /** The page number printed on it, when known. */
+  page: z.string().nullable().optional(),
   /** The document's date, when the source gives one. */
   date: z.string().nullable().optional(),
   url: z.string(),
@@ -200,7 +235,7 @@ export const searchOffer = z.object({
   /** False: nothing to search by yet; Search stays off. */
   ready: z.boolean().default(true),
   /**
-   * Why these years: the person's (`asked`, before a cut), between the last
+   * Why these years: the person's (`asked`), between the last
    * map without the line and the first with it (`maps`), or no earlier map to
    * count back from (`open`). None in an offer saved before 2026-12-06.
    */
@@ -223,8 +258,7 @@ export const searchOffer = z.object({
       })
     )
     .default([]),
-  /** The most the search may do: web searches of our sources, pages read. */
-  web_searches: z.number().default(6),
+  /** The most pages the search may read. */
   pages: z.number().default(6),
   /**
    * What cite is told the line carries ("natural gas"), from its network's
@@ -550,7 +584,9 @@ export const agentStatement = z.object({
   view: viewChange.nullable().optional(),
   /** For a widget: what Studio draws (widget-spec.ts). */
   widget: widgetSpec.nullable().optional(),
-  // A web step's searches, as they were sent.
+  /** What a search of our journals matched, listed and opened. */
+  journals: journalsSearched.nullable().optional(),
+  // A web step's searches, in answers saved before 2026-12-27.
   queries: z.array(z.string()).optional(),
   /** For an unknown or a lead: what can be done next, as buttons under it. */
   way: z.array(nextStep).optional(),

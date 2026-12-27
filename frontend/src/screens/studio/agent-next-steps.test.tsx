@@ -103,7 +103,6 @@ const pressed: AgentTurn = {
           from_line: true,
           ready: true,
           ruled_out: [],
-          web_searches: 6,
           pages: 6,
           line_type: "natural gas",
         },

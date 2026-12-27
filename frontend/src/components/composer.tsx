@@ -1,4 +1,3 @@
-import { SquareIcon } from "lucide-react"
 import {
   useEffect,
   useEffectEvent,
@@ -196,7 +195,7 @@ export function Composer<T>({
         />
       )}
       <form
-        className="flex flex-col gap-3 rounded-2xl bg-muted p-3 transition-shadow duration-100 has-focus-visible:ring-2 has-focus-visible:ring-ring/30"
+        className="flex flex-col gap-3 rounded-2xl bg-muted p-3 transition-shadow duration-100 has-focus-visible:ring-2 has-focus-visible:ring-ring"
         onSubmit={(event) => {
           event.preventDefault()
           if (empty || !onSend) return
@@ -284,7 +283,7 @@ export function Composer<T>({
               className="rounded-full"
               onClick={onStop}
             >
-              <SquareIcon className="size-3 fill-current" />
+              <Icon name="stop" />
             </Button>
           ) : (
             <Button

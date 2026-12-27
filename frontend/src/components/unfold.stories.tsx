@@ -5,7 +5,7 @@ import { Unfold } from "./unfold"
 
 /** Something shown and hidden in place, as a group of rows or a fact's claims. */
 const meta = {
-  title: "Parts/Unfold",
+  title: "Layout/Unfold",
   component: Unfold,
   args: { open: true, children: <p className="type-label">Rows</p> },
 } satisfies Meta<typeof Unfold>

@@ -120,7 +120,7 @@ _ASSERTS = {
     for attribute, noun, passive, active in (
         ("owner", "owner", "owned by", "owns|owned"),
         ("operator", "operator", "operated by", "operates|operated"),
-        ("name", "name", "called|(?<!any )(?<!no )(?<!a )named", "(?!x)x"),
+        ("name", "name", "called|(?<!any )(?<!no )(?<!a )(?<!only )(?<!the )named", "(?!x)x"),
     )
 }
 # "No pipeline is owned by X", "None is ...": X is denied, not given. Not "No, X owns it".

@@ -31,6 +31,9 @@ from src.answer.schemas import (
     Finding,
     FindingCheck,
     FindingFlag,
+    JournalPage,
+    JournalSnippet,
+    JournalsSearched,
     Ref,
     Statement,
 )
@@ -49,6 +52,11 @@ CHECK_WORDS = {
     "town_near": "A town of the section is named in the passage",
     "date_fits": "The date fits the years searched",
     "second_source": "A second source says the same",
+}
+# Why pages could not be read, by whether their site did not answer.
+NOT_READ = {
+    False: "a source refused or that holds no text",
+    True: "whose site did not answer; another try may open them",
 }
 CITE_LINES = {
     "ask_places": (
@@ -96,7 +104,25 @@ CITE_LINES = {
         "The search's model is busy right now. Nothing was found and nothing was written; "
         "search again in a minute."
     ),
+    "failed_pages_unavailable": (
+        "The pages our journals listed could not be opened: the site that holds them did not "
+        "answer. Nothing was found and nothing was written; search again in a minute."
+    ),
     "search_off": "Searching is turned off on this Agent, so nothing was searched.",
+    # Drafts, for the owner's review (2026-12-27): not_connected to journals_none_opened.
+    "not_connected": "Our journals are not connected, so nothing was searched.",
+    "journals_unreachable": (
+        "Our journals could not be reached. Nothing was searched and nothing was changed."
+    ),
+    "journals_no_page": "No page in our journals mentions its name or towns for {years}.",
+    "journals_no_fact": (
+        "{pages} listed from our journals {mention} its name or towns for {years}, but "
+        "{none} the {what}."
+    ),
+    "journals_none_opened": (
+        "{pages} listed from our journals {mention} its name or towns for {years}, but "
+        "{none} opened, so the {what} was not looked for on {them}."
+    ),
     "invalid": "cite could not search this section. Nothing was written.",
     "lost": "The search was lost, so nothing came back. Ask again.",
     "propose_words": (
@@ -118,6 +144,7 @@ CITE_LINES = {
     ),
     "store_write_failed": "Store did not take the proposal, so nothing was written.",
 }
+OUR_JOURNALS = "Our journals"
 _SPACE = re.compile(r"\s+")
 # Asking about what cite cannot look for yet, and the words for what it can.
 _ASKED_ONLY = re.compile(r"\b(operat\w*|called|named)\b", re.IGNORECASE)
@@ -253,7 +280,6 @@ def check_request(
         from_line = True
     if without and "without" not in said:
         return Refused(CITE_LINES["not_given"].format(what="Searching without towns"))
-    # Cut to what one search reads by cite_input.build, which knows the first printing.
     window = (years[0], years[-1]) if years else None
     return CiteAsk(sections[0], attributes, places, window, ruled, from_line)
 
@@ -303,10 +329,7 @@ def looking_line(ask: CiteAsk, subject: str) -> str:
         )
     else:
         places = f", by {', '.join(ask.places)}" if ask.places else ", with no towns"
-    return (
-        f"Searching our sources on the web for the {what} of {subject}{places}, for "
-        f"{_years(ask.years)}. Our corpus of the journals is not available yet."
-    )
+    return f"Searching our journals for the {what} of {subject}{places}, for {_years(ask.years)}."
 
 
 def _what(attribute: str) -> str:
@@ -365,8 +388,9 @@ def findings_of(result: CiteResult, section_id: str, next_handle: int) -> list[J
             value=claim.value,
             date_words=_date_words(claim, page.date),
             quote=page.page_text,
-            source=page.source_name,
+            source=OUR_JOURNALS if page.in_journals else page.source_name,
             title=page.title,
+            page=page.printed_page,
             date=page.date.isoformat() if page.date else None,
             url=page.url,
             confidence=claim.confidence,
@@ -454,13 +478,14 @@ def report(
     """What cite found and did not, for one search, all in code's words."""
     feature = Ref(type="feature", id=section_id, label=subject)
     if result.status != "ok":
-        line = CITE_LINES["invalid"] if result.status == "invalid" else failed_line(result.failure)
-        # A search that could not run says so, with what did and did not run: it is
-        # never worded as "not found".
-        return [
-            Statement(kind="searched", text=line, refs=[feature]),
-            *search_steps(result, feature),
-        ]
+        # A search that could not run says so: it is never worded as "not found".
+        if result.status == "invalid":
+            line = CITE_LINES["invalid"]
+        elif any(s.step == "corpus" and s.errors for s in result.searched):
+            line = CITE_LINES["journals_unreachable"]
+        else:
+            line = failed_line(result.failure)
+        return [Statement(kind="searched", text=line, refs=[feature])]
     names = {section_id: subject}
     out = [finding_statement(r, None, names) for r in records]
     # Sources that disagree: kept side by side, never picked (house rule).
@@ -497,8 +522,8 @@ def report(
                 attribute=attribute,
             )
         )
-    # What was searched, step by step, whatever was found: corpus first, then the web.
-    out += search_steps(result, feature)
+    # What was searched, whatever was found.
+    out += search_steps(result, feature, ask_attributes, found=bool(records))
     # Passages cite read and turned down, in one line. An outage is not a verdict.
     turned_down = [
         a
@@ -520,58 +545,89 @@ def report(
     return out
 
 
-def search_steps(result: CiteResult, feature: Ref) -> list[Statement]:
-    """One statement a step, in code's words: whether it ran, and what it covered. The web
-    step carries its searches as a list, for Studio to show one a line."""
-    out: list[Statement] = []
-    for step in result.searched:
-        if step.step == "corpus":
-            out.append(Statement(kind="search_step", text=_corpus_line(step), refs=[feature]))
-        else:
-            out.append(
-                Statement(
-                    kind="search_step",
-                    text=_web_line(step),
-                    refs=[feature],
-                    queries=list(step.queries) if step.ran else [],
-                )
-            )
-    refused = [n for n in result.not_read if n.source]
-    if refused:
-        n = len(refused)
-        out.append(
-            Statement(
-                kind="search_step",
-                text=f"Could not be read: {n} page{'' if n == 1 else 's'} a source refused or "
-                "that holds no text. They are not counted as searched.",
-                refs=[feature],
-            )
+def search_steps(
+    result: CiteResult, feature: Ref, attributes: list[str], *, found: bool
+) -> list[Statement]:
+    """What was searched, in code's words: our journals, with the counts and the pages
+    listed for the search card, then the pages that could not be read."""
+    out = [
+        Statement(
+            kind="search_step",
+            text=_journals_line(step, attributes, found=found),
+            refs=[feature],
+            journals=JournalsSearched(
+                passages=step.passages or 0,
+                listed=len(step.page_leads),
+                opened=sum(p.opened for p in step.page_leads),
+                pages=[
+                    JournalPage(
+                        title=p.title,
+                        page=p.printed_page,
+                        url=p.url,
+                        snippets=[JournalSnippet(text=s.text, spans=s.spans) for s in p.snippets],
+                        opened=p.opened,
+                    )
+                    for p in step.page_leads
+                ],
+            ),
         )
+        for step in result.searched
+        if step.step == "corpus" and step.ran
+    ]
+    tried = [n for n in result.not_read if n.source]
+    for unavailable, why in NOT_READ.items():
+        if n := sum(p.unavailable == unavailable for p in tried):
+            pages = f"{n} page{'' if n == 1 else 's'}"
+            text = f"Could not be read: {pages} {why}. Not counted as searched."
+            out.append(Statement(kind="search_step", text=text, refs=[feature]))
     return out
 
 
-def _corpus_line(step: CiteSearchStep) -> str:
-    if step.ran:
-        return "Searched our corpus of the journals."
-    return f"Our corpus of the journals: not searched, {step.why_not or 'not available'}."
+def matched_step(counts: Json, feature: Ref) -> Statement:
+    """What our journals matched, while the search still runs."""
+    journals = JournalsSearched.model_validate(counts)
+    return Statement(
+        kind="search_step",
+        text=f"Our journals: {_passages(journals.passages)}, {_pages(journals.listed)} listed.",
+        refs=[feature],
+        journals=journals,
+    )
 
 
-def _web_line(step: CiteSearchStep) -> str:
-    if not step.ran:
-        return f"The web, our sources only: not searched, {step.why_not or 'not asked for'}."
-    n = len(step.queries)
-    read = [s for s in step.sources if s.pages_read]
-    where = ", ".join(f"{s.name} ({s.pages_read})" for s in read) or "none"
-    years = f" Years asked for: {_years(step.years)}." if step.years else ""
-    failed = (
-        f" {len(step.errors)} kind{'' if len(step.errors) == 1 else 's'} of search error."
-        if step.errors
-        else ""
-    )
-    return one_full_stop(
-        f"Searched the web, our sources only: {n} search{'' if n == 1 else 'es'}. "
-        f"Pages read: {where}.{years}{failed}"
-    )
+def _journals_line(step: CiteSearchStep, attributes: list[str], *, found: bool) -> str:
+    """How a search of our journals went. A page is listed because a phrase is on it, so
+    "nothing found" never says there is no evidence."""
+    listed, years = len(step.page_leads), _years(step.years)
+    if not listed:
+        return CITE_LINES["journals_no_page"].format(years=years)
+    opened = sum(p.opened for p in step.page_leads)
+    one = listed == 1
+    if not found and not opened:
+        return CITE_LINES["journals_none_opened"].format(
+            pages=_pages(listed),
+            mention="mentions" if one else "mention",
+            years=years,
+            none="it was not" if one else "none was",
+            what=" or the ".join(_what(a) for a in attributes),
+            them="it" if one else "them",
+        )
+    if not found:
+        return CITE_LINES["journals_no_fact"].format(
+            pages=_pages(listed),
+            mention="mentions" if one else "mention",
+            years=years,
+            none="it did not give" if one else "none gave",
+            what=" or the ".join(_what(a) for a in attributes),
+        )
+    return f"Searched our journals: {_passages(step.passages or 0)}, {_pages(listed)} listed, {opened} opened."
+
+
+def _passages(n: int) -> str:
+    return f"{n:,} passage{'' if n == 1 else 's'}"
+
+
+def _pages(n: int) -> str:
+    return f"{n} page{'' if n == 1 else 's'}"
 
 
 # What the model is told -------------------------------------------------------------------

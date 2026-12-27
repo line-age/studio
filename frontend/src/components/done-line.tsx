@@ -1,6 +1,8 @@
 import { useId, useState, type ReactNode } from "react"
 
 import { Icon, type IconName } from "@/components/icons/icon"
+import { Chevron } from "@/components/chevron"
+import { Unfold } from "@/components/unfold"
 import { cn } from "@/lib/utils"
 
 /**
@@ -41,7 +43,7 @@ export function DoneLine({
   const [open, setOpen] = useState(defaultOpen)
   const detailsId = useId()
   return (
-    <div className="flex w-full flex-col gap-1">
+    <div className="flex w-full flex-col">
       <div className="flex w-full items-start gap-2">
         <Icon
           name={icon}
@@ -55,15 +57,12 @@ export function DoneLine({
             <button
               type="button"
               aria-expanded={open}
-              aria-controls={detailsId}
+              aria-controls={open ? detailsId : undefined}
               onClick={() => setOpen((o) => !o)}
-              className="flex min-w-0 items-center gap-1 rounded-sm text-left type-label text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="flex min-w-0 items-center gap-1 rounded-sm text-left type-label text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="min-w-0 break-words">{sentence}</span>
-              <Icon
-                name={open ? "chevron-down" : "chevron-right"}
-                className="size-3 shrink-0"
-              />
+              <Chevron open={open} className="size-3" />
             </button>
             <span className="flex-1" />
           </>
@@ -74,8 +73,16 @@ export function DoneLine({
         )}
         {word && <span className="shrink-0">{word}</span>}
       </div>
-      {details && open && <div id={detailsId}>{details}</div>}
-      {children}
+      {details && (
+        <Unfold open={open}>
+          <div id={detailsId} className="pt-1">
+            {details}
+          </div>
+        </Unfold>
+      )}
+      {children && (
+        <div className="flex flex-col gap-1 pt-1 empty:hidden">{children}</div>
+      )}
     </div>
   )
 }
@@ -96,7 +103,7 @@ export function DoneAction({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
     >
       {children}
     </button>

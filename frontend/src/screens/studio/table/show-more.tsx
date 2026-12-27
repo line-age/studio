@@ -24,7 +24,7 @@ export function ShowMore({
         <button
           type="button"
           onClick={onShow}
-          className="sticky left-0 h-7 pl-[46px] type-label text-primary hover:underline focus-visible:underline focus-visible:outline-none"
+          className="sticky left-0 h-7 rounded-sm pr-2 pl-[46px] type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
           Show {formatCount(more)} more
         </button>

@@ -210,7 +210,7 @@ function KindPrefix({
           render={
             <span
               tabIndex={0}
-              className={`${grey} rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/50`}
+              className={`${grey} rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring`}
             />
           }
         >
@@ -340,7 +340,7 @@ export function AgentStatementView({
                 key={`${ref.type}:${ref.id}`}
                 type="button"
                 onClick={() => open(ref)}
-                className="flex items-center gap-1 rounded-sm type-ui-xs-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="flex items-center gap-1 rounded-sm type-ui-xs-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Icon name="line" className="size-3" />
                 {label}

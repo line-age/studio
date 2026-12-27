@@ -1,19 +1,19 @@
 {
- "key": "947717e7ab4dcb54",
+ "key": "e3aea66159aad1a8",
  "calls": [
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"All three sections are first shown on the 1932 map, and Example Pipe Line Co. is recorded as owner of all three. The diameter is the open question: section 9349612f has two accepted values, 16 in and 20 in, which disagree. Together they are about 226 km (141 miles) long as drawn.\",\"card\":true}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"All three sections are first shown on the 1932 map and together run about 226 km (141 miles) as drawn. Sampletown lateral is owned by Example Pipe Line Co. and is in no pipeline. The other two are in Example trunk line. Section 9349612f has two accepted diameters that disagree, 16 in and 20 in.\",\"refs\":[],\"card\":true}]}",
    "tool_calls": [],
-   "tokens_in": 24401,
-   "tokens_out": 124,
-   "tokens_cached": 16223
+   "tokens_in": 25081,
+   "tokens_out": 141,
+   "tokens_cached": 16878
   },
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"All three share the owner Example Pipe Line Co.; what stands out is that section 9349612f has two accepted diameters, 16 in and 20 in, which disagree.\",\"card\":true}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Section 9349612f stands out: it has two accepted diameters that disagree, 16 in and 20 in, while all three sections are first shown on the 1932 map.\",\"refs\":[],\"card\":true}]}",
    "tool_calls": [],
-   "tokens_in": 24619,
-   "tokens_out": 81,
-   "tokens_cached": 24397
+   "tokens_in": 25316,
+   "tokens_out": 85,
+   "tokens_cached": 25077
   }
  ]
 }

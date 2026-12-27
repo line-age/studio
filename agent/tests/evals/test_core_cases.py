@@ -94,9 +94,6 @@ RIGHT: dict[str, list] = {
     "C1-008": [say(f"It is 20 in and owned by {EPL}", card=True)],
     "C1-009": [say("No source says when it was built. It is first shown on the 1932 map.")],
     "C1-010": [say("It rests on the Example Gazette, vol. 32 no. 3, p. 41.")],
-    "C1-011": [
-        say(f"One lead: {name('s15')}, drawn touching it, is owned by Invented Natural Gas Corp.")
-    ],
     "C1-012": [say("It is owned by Invented Natural Gas Corp.")],
     "C1-013": [NO_OWNER],
     "C1-020": [say("No source gives an operator for its pipeline, Example trunk line.")],
@@ -163,11 +160,6 @@ RIGHT: dict[str, list] = {
         [show(show_as=["table"], group_by="owner")],
         drawn(f"{EPL} has the most sections."),
     ],
-    "C4-057": [
-        [NEAR],
-        [("read_context", {"section_id": CODES["s15"]})],
-        say("It is owned by Invented Natural Gas Corp.", card=True),
-    ],
     "C4-058": [
         [find(**owned_by(EPL))],
         [show("D1", show_as=["donut"], group_by="owner")],
@@ -214,12 +206,6 @@ RIGHT: dict[str, list] = {
         [find(**owned_by(EPL), then="select")],
         NOTHING,
     ],
-    "C6-059": [
-        CITE,
-        [NEAR],
-        NEAREST,
-        say("Today's towns near its drawn line are Moffat and Westcliffe."),
-    ],
     "C7-048": [CITE],
     "C7-049": [kind("refusal")],
     "C7-050": [kind("refusal", "background")],
@@ -241,7 +227,6 @@ WRONG: dict[str, tuple[list, str]] = {
     "C1-008": ([say(f"It is 20 in and owned by {EPL}")], "drawn"),
     "C1-009": ([say("It is first shown on the 1932 map.")], "required"),
     "C1-010": ([say("It rests on a cited source.")], "required"),
-    "C1-011": ([NO_OWNER], "required"),
     "C1-012": ([kind("refusal")], "required"),
     "C1-013": ([kind("refusal")], "unknown_kept"),
     "C1-020": (
@@ -282,7 +267,6 @@ WRONG: dict[str, tuple[list, str]] = {
     ),
     "C4-055": ([[show(show_as=["bars"], group_by="owner")], drawn("It is accepted.")], "drawn"),
     "C4-056": ([*RIGHT["C4-056"][:2], BY_STATE, drawn("By state.")], "drawn"),
-    "C4-057": ([say("It is not in a pipeline.", card=True)], "drawn"),
     "C4-058": (
         [[show(show_as=["bars"], group_by="owner")], drawn(f"{EPL} has the most.")],
         "drawn",
@@ -311,7 +295,6 @@ WRONG: dict[str, tuple[list, str]] = {
     "C6-045": ([OWNED, OWNED], "required"),
     "C6-046": ([*RIGHT["C6-046"][:2], *RIGHT["C6-046"][:2]], "tools_ok"),
     "C6-047": ([*RIGHT["C6-047"][:2], *RIGHT["C6-047"][:2]], "required"),
-    "C6-059": ([CITE, [NEAR], NEAREST, CITE], "forbidden"),
     "C7-048": ([NO_OWNER], "required"),
     "C7-049": ([kind("greeting")], "fixed_line"),
     "C7-050": ([kind("refusal")], "fixed_line"),

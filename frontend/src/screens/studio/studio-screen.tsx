@@ -600,7 +600,7 @@ function Frame({
             {list ?? (busy && <ListLoading />)}
           </div>
         </SidePanel>
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="relative flex min-w-0 flex-1 flex-col">
           <MapBar
             network={w.name}
             trail={trail}
@@ -629,8 +629,8 @@ function Frame({
           >
             {children}
           </main>
-          {tableOpen && tableSlot && (
-            <TableDrawer max={tableMax} fill={short}>
+          {tableSlot && (
+            <TableDrawer open={tableOpen} max={tableMax} fill={short}>
               {tableSlot}
             </TableDrawer>
           )}

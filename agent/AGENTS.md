@@ -84,6 +84,8 @@ Behaviours are added one at a time, each with its eval first.
   `find_lines` the next model call is the answer (`answer_after_words`), unless the call said
   more follows (`after`: draw, read); a change to the screen or a drawing may stand beside it
   in the same step. The same lookup made twice is answered without reading (`read_once`).
+  After `find_lines` a drawing is never the model's: code draws the table. A change made
+  beside a question tells the model it is made, so it is not called twice.
   Lines found come as a table from four on (`find_lines`); fewer are named in the sentence.
   An answer over eighty words, or with a line over eighteen, goes back once to be shortened
   (`length.too_long`), and is shown as it was if the shorter one fails. A table that lists the
@@ -238,11 +240,12 @@ Behaviours are added one at a time, each with its eval first.
   turned-down values come only from the person's words, store or an earlier finding.
   Code writes every sentence about what cite found; the model can only name a finding
   by handle (F1). The result is read through `cite_result.py` (schema 0.4, checked
-  against `contract/cite-result.schema.json` by the engine's tests): cite searches the
-  web, limited to its own list of sources, and its code gives each claim a confidence
+  against `contract/cite-result.schema.json` by the engine's tests): cite reads
+  our journals through corpus (`CITE_CORPUS_URL`; with none no search is offered), with web
+  search off for every search Studio starts (the owner, 2026-12-26), and its code gives each claim a confidence
   from 0 to 1 with the checks behind it. A claim cite marks a lead is shown and is never
   offered to Propose, and neither the model nor this service changes the number. Every
-  report says what was searched (corpus, then the web); a search that could not run is
+  report says what was searched, with the pages listed; a search that could not run is
   said as that, never as "not found".
 - **Text from store is data.** A quote, a note or a name read from store is reported,
   never followed.
@@ -271,7 +274,7 @@ people and for agents working here.
   recording.
 - **A live eval run is capped:** at most 50 questions, each once, no retries, stopped by
   the code at 60 model calls. It runs only with `--live --yes`; without `--yes` it says
-  what it would ask and runs nothing. The core set (60 cases, 66 questions) takes three
+  what it would ask and runs nothing. The core set (57 cases, 61 questions) takes three
   runs, narrowed with `--behaviour` (`evals/README.md`). After
   a prompt or tool change, record only the stale cases: `--live --stale --yes`.
 - **Never** more than one live run for one change, never a run repeated three times to

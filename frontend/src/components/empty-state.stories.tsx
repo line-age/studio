@@ -8,7 +8,7 @@ import { EmptyState } from "./empty-state"
  * board G).
  */
 const meta = {
-  title: "Parts/EmptyState",
+  title: "Feedback/EmptyState",
   component: EmptyState,
   parameters: { width: "panel-right" },
   args: { kind: "no-matches", query: "zz" },

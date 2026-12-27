@@ -21,8 +21,9 @@ const finding: AgentFinding = {
   value: "Alder Gas Co.",
   date_words: "by March 1932",
   quote: "The Alder Gas Co. has completed its line from Alder to Birch.",
-  source: "Invented Archive",
+  source: "Our journals",
   title: "Invented Gas Review 1932-03-01: Vol 32 Iss 3",
+  page: "41",
   date: "1932-03-01",
   url: "https://example.org/review/32/3/41",
   confidence: 0.85,
@@ -51,7 +52,7 @@ const finding: AgentFinding = {
 type Args = React.ComponentProps<typeof AgentFindingCard> & CardStoryArgs
 
 const meta = {
-  title: "Studio/Agent/FindingCard",
+  title: "Studio/Agent/Cards/FindingCard",
   component: AgentFindingCard,
   decorators: [inStudio()],
   // The grey block's colours: a token question for Figma (see DecisionCard).

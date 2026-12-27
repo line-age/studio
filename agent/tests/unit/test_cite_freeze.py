@@ -126,9 +126,7 @@ def test_the_steps_of_a_search_are_the_services_lines_in_order_and_end_closed(wo
     cited = [s for s in out["steps"] if s.get("by") == "cite"]
     assert [s["text"] for s in cited] == [
         "Searching our sources",
-        "Our corpus of the journals: not available yet",
-        "Searching the web, our sources only",
-        "searching the web: Sampleton Exampleville pipe line 1931 (4 results)",
+        "Our corpus of the journals: searched, 2 pages listed",
         "reading The Example Trade Journal 1931-03-12: Vol 12 Iss 3",
     ]
     assert all(s["done"] for s in out["steps"])
@@ -138,7 +136,7 @@ def test_each_pass_of_the_wait_touches_the_search(world):
     chat = Chat(world, request(world["codes"]["s01"], places=["Sampleton"]))
     press(chat, offer_of(chat, world))
     [run] = chat.cite.runs.values()
-    assert isinstance(run, _FakeRun) and run.touches >= 3
+    assert isinstance(run, _FakeRun) and run.touches >= 2
 
 
 def test_what_reaches_the_service_is_the_section_as_the_offer_kept_it(world):

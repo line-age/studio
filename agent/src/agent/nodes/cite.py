@@ -298,7 +298,8 @@ def start_cite_search(deps: Deps, state: AgentState) -> Json:
 def follow_cite_search(deps: Deps, state: AgentState) -> Json:
     """One pass: wait a little for news from the search, then show it. The graph
     loops here until the search ends; each pass tells cite someone is still there."""
-    run = _service(deps).get(_job(state)["run"])
+    job = _job(state)
+    run = _service(deps).get(job["run"])
     if run is None:
         return {}
     run.touch()
@@ -308,8 +309,17 @@ def follow_cite_search(deps: Deps, state: AgentState) -> Json:
         time.sleep(min(0.25, deps.cite_poll))
         run.touch()
         lines = run.take_lines()
+    out: Json = {}
+    counts = run.matched()
+    if counts is not None and not job.get("matched"):
+        # Said once, when our journals have answered; the report takes its place.
+        feature = Ref(type="feature", id=job["section_id"], label=job["subject"])
+        step = cite_flow.matched_step(counts, feature)
+        statements = Answer.model_validate(state.get("answer")).statements
+        out = replace_reply(state, [*statements, step], cite_job={**job, "matched": True})
+        out["steps"] = state.get("steps") or []
     if not lines:
-        return {}
+        return out
     steps = [{**item, "done": True} for item in state.get("steps") or []]
     # The search's own lines, newest last; the last stays open while it runs.
     cited = [item for item in steps if item.get("by") == "cite"]
@@ -317,7 +327,7 @@ def follow_cite_search(deps: Deps, state: AgentState) -> Json:
     cited += [{"text": line, "done": True, "by": "cite"} for line in lines]
     cited = cited[-CITE_STEPS:]
     cited[-1] = {**cited[-1], "done": run.done()}
-    return {"steps": [*others, *cited]}
+    return {**out, "steps": [*others, *cited]}
 
 
 def still_searching(deps: Deps, state: AgentState) -> str:
@@ -372,7 +382,12 @@ def report_cite_search(deps: Deps, state: AgentState) -> Json:
     if runs:
         runs[-1] = {**runs[-1], "outcome": outcome}
     cite_state |= {"runs": runs, "findings": findings}
-    statements = Answer.model_validate(state.get("answer")).statements
+    # The counts shown while it ran go: the report has them, or says why there are none.
+    statements = [
+        st
+        for st in Answer.model_validate(state.get("answer")).statements
+        if st.journals is None or st.journals.opened is not None
+    ]
     return replace_reply(
         state,
         [*statements, *report],

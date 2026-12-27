@@ -1,7 +1,8 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
 
 import { Icon } from "@/components/icons/icon"
+import { RemoveButton } from "@/components/remove-button"
 import { Button } from "@/components/ui/button"
 import { statusWords } from "@/data/evidence"
 import {
@@ -142,6 +143,7 @@ export function FilterBuilder() {
   const line = (r: FilterRow, lead: string) => (
     <FilterLine
       key={rows.indexOf(r)}
+      arrives={!there.has(rows.indexOf(r))}
       lead={lead}
       row={r}
       fact={factOfRow(r)}
@@ -151,6 +153,10 @@ export function FilterBuilder() {
       onChange={(next) => change(r, next)}
       onRemove={() => remove(r)}
     />
+  )
+  // The lines there when the filter opened: only one added after comes in.
+  const [there] = useState<ReadonlySet<string | number>>(
+    () => new Set([...rows.keys(), ...set.map((f) => f.key)])
   )
   const anyFilter = leftChoice || set.length > 0 || rows.length > 0
 
@@ -219,6 +225,7 @@ export function FilterBuilder() {
       {set.map((f, i) => (
         <SetFilterLine
           key={f.key}
+          arrives={!there.has(f.key)}
           lead={i === 0 && !leftChoice ? "Where" : "And"}
           label={f.label}
           hint={f.hint}
@@ -278,14 +285,11 @@ function ChosenLine({
       <span className="type-micro text-muted-foreground">
         from the left list
       </span>
-      <button
-        type="button"
-        aria-label={`Show all sections, not only ${value ?? fact}`}
+      <RemoveButton
+        label={`Show all sections, not only ${value ?? fact}`}
+        size="md"
         onClick={onRemove}
-        className="flex size-5 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-      >
-        <Icon name="close" className="size-3" />
-      </button>
+      />
     </div>
   )
 }

@@ -8,7 +8,7 @@ import { StatusLabel } from "./status-label"
  * `61:51`). The word is always there; colour never stands alone.
  */
 const meta = {
-  title: "Parts/StatusLabel",
+  title: "Labels/StatusLabel",
   component: StatusLabel,
   args: { status: "unknown" },
 } satisfies Meta<typeof StatusLabel>

@@ -1,12 +1,12 @@
 {
- "key": "565f33f9243e5404",
+ "key": "4ebd744696629476",
  "calls": [
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Two accepted operators overlap in 1938, so the sources disagree on the period:\\n- Example Pipe Line Co., 1932 to 1940, Example Gazette, vol. 32 no. 3, p. 44: \\\"Operated by the Example Pipe Line Co..\\\"\\n- Sample Gas Co., from 1938, Example Gazette, vol. 38 no. 11, p. 120: \\\"Sample Gas Co. took over operation of the line.\\\"\",\"refs\":[],\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Two accepted operators are recorded, and their years overlap in 1938–1940:\\n- Example Pipe Line Co.: 1932 to 1940, per Example Gazette, vol. 32 no. 3, p. 44\\n- Sample Gas Co.: from 1938, per Example Gazette, vol. 38 no. 11, p. 120\\nThe sources disagree, so I won't pick one.\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 18125,
-   "tokens_out": 186,
-   "tokens_cached": 16223
+   "tokens_in": 18788,
+   "tokens_out": 161,
+   "tokens_cached": 16878
   }
  ]
 }

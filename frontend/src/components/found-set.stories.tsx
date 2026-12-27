@@ -8,7 +8,7 @@ import { FoundSet } from "./found-set"
  * 33, FoundSet `627:26727`): the same part for any rule.
  */
 const meta = {
-  title: "Parts/FoundSet",
+  title: "Studio/Agent/Cards/FoundSet",
   component: FoundSet,
   decorators: [
     (Story) => (
@@ -62,7 +62,7 @@ export const SomeHidden: Story = {
   },
 }
 
-/** Asked, not told: no line of its own, only the button under the answer. */
+/** Asked, not told: no line of its own, only the word that acts, under the answer. */
 export const Offered: Story = {
   args: {
     line: undefined,

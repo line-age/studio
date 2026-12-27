@@ -16,7 +16,7 @@ import {
  * Studio uses it for Local developer's account note and the pickers.
  */
 const meta = {
-  title: "UI/Popover",
+  title: "Menus and pop-ups/Popover",
   component: Popover,
   parameters: { width: "fit" },
 } satisfies Meta<typeof Popover>

@@ -5,6 +5,7 @@
    "date": "1939-12-14",
    "document": "https://archive.org/details/sim_oil-gas-journal_1939-12-14_38_31",
    "id": "2335a0aec70a:129-156",
+   "in_journals": false,
    "page_text": "The Illinois Pipe Line Co. is laying a 10-in. line from Sandoval to Patoka, in southern Illinois, which will tie into its 12-in. line from Patoka to Vandalia.",
    "passage": "Pipe-Line Construction In Dlinois Area The Illinois Pipe Line Co. is laying a 10-in. line from Sandoval to Patoka, in southern Illinois, which will tie into its 12-in. line from Patoka to Vandalia. It will in- crease its taking capacity from the Lake Centralia- Salem district.",
    "place_found_in": "quote",
@@ -13,6 +14,7 @@
     "Patoka",
     "IL"
    ],
+   "printed_page": null,
    "quote": "The Illinois Pipe Line Co. is laying a 10-in. line from Sandoval to Patoka, in southern Illinois, which will tie into its 12-in. line from Patoka to Vandalia.",
    "source": "archive.org",
    "source_name": "Internet Archive",
@@ -191,7 +193,7 @@
   },
   "pages_read": {
    "allowed": 6,
-   "used": 0
+   "used": 1
   },
   "web_searches": {
    "allowed": 6,
@@ -204,13 +206,22 @@
   "source": "fixtures"
  },
  "not_read": [],
- "pages_read": [],
+ "pages_read": [
+  {
+   "id": "https://archive.org/details/sim_oil-gas-journal_1939-12-14_38_31",
+   "source": "archive.org",
+   "title": "The Oil and Gas Journal 1939-12-14: Vol 38 Iss 31",
+   "url": "https://archive.org/details/sim_oil-gas-journal_1939-12-14_38_31"
+  }
+ ],
  "reason": "",
  "schema_version": "0.4",
  "searched": [
   {
    "errors": [],
+   "page_leads": [],
    "pages_read": 0,
+   "passages": null,
    "queries": [],
    "ran": false,
    "sources": [],
@@ -220,15 +231,17 @@
   },
   {
    "errors": [],
-   "pages_read": 0,
+   "page_leads": [],
+   "pages_read": 1,
+   "passages": null,
    "queries": [],
-   "ran": false,
+   "ran": true,
    "sources": [
     {
      "domain": "archive.org",
      "name": "Internet Archive",
      "not_read": 0,
-     "pages_read": 0,
+     "pages_read": 1,
      "results": 0
     },
     {
@@ -282,7 +295,7 @@
     }
    ],
    "step": "web",
-   "why_not": "no search was made",
+   "why_not": "",
    "years": null
   }
  ],
@@ -346,7 +359,7 @@
   {
    "attribute": "LineType",
    "id": "LineType",
-   "note": "No verified passage; no search was made."
+   "note": "No verified passage. 0 web searches of the listed sources; 1 pages read (Internet Archive)."
   }
  ],
  "web_searches": []

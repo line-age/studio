@@ -4,7 +4,10 @@ import { SetColourBlock } from "./blocks/set-colour-block"
 import { Widget, type WidgetState } from "./widget"
 
 /** What fading does on the map, said under its switch. */
-const FADE_NOTE = "The rest of the network is drawn faint, in grey."
+const FADE_NOTE = {
+  on: "The rest of the network is drawn faint, in grey.",
+  off: "The rest of the network keeps its colours.",
+}
 
 /**
  * One set in a colour of its own, as a live control in the chat (Figma
@@ -46,6 +49,7 @@ export function ColourSetWidget({
   /** Select the set's sections. */
   onSelect?: () => void
 }) {
+  const fading = fade ? FADE_NOTE.on : FADE_NOTE.off
   const n = count.toLocaleString("en-GB")
   return (
     <Widget
@@ -69,7 +73,7 @@ export function ColourSetWidget({
           set: set.charAt(0).toLocaleUpperCase() + set.slice(1),
           colour,
           fade,
-          note: note ? `${note} ${FADE_NOTE}` : FADE_NOTE,
+          note: note ? `${note} ${fading}` : fading,
         }}
         onColour={onColour}
         onFade={onFade}

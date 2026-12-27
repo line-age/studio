@@ -61,8 +61,9 @@ export function CellEdit({
         name={label}
         className="h-full [appearance:textfield] rounded-none border-0 bg-background px-2 shadow-none focus-visible:ring-0 aria-invalid:text-destructive aria-invalid:ring-0 [&::-webkit-inner-spin-button]:appearance-none"
       />
+      {/* Over the unit, which cannot be changed while it saves. */}
       {edit.saving && (
-        <span className="absolute right-2 type-micro text-muted-foreground">
+        <span className="absolute inset-y-0 right-0 flex min-w-14 items-center justify-end bg-background pr-2 type-micro text-muted-foreground">
           Saving
         </span>
       )}

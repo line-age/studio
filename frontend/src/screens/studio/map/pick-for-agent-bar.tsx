@@ -3,7 +3,7 @@ import { formatCount } from "@/data/derive"
 import { cn } from "@/lib/utils"
 
 import { useStudio } from "../studio-store"
-import { MAP_GAP, MAP_SURFACE } from "./map-control"
+import { MAP_BAR_ARRIVE, MAP_GAP, MAP_SURFACE } from "./map-control"
 
 /**
  * While sections are picked on the map for the question (Figma `122:291`,
@@ -20,6 +20,7 @@ export function PickForAgentBar({ count }: { count: number }) {
         className={cn(
           MAP_SURFACE,
           MAP_GAP,
+          MAP_BAR_ARRIVE,
           "pointer-events-auto flex max-w-full min-w-0 items-center p-1 pl-3 whitespace-nowrap"
         )}
       >

@@ -65,7 +65,7 @@ const spies: CardStoryArgs = {
 }
 
 const meta = {
-  title: "Studio/Agent/Inbox",
+  title: "Studio/Agent/Cards/Inbox",
   component: AgentInbox,
   decorators: [inStudio(evidenceNetwork)],
   // The grey block's colours: a token question for Figma (see DecisionCard).

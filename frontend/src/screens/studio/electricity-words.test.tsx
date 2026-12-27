@@ -125,7 +125,7 @@ describe("on electricity", () => {
       await user.click(
         details().getByRole("button", { name: "Change the line of 6 sections" })
       )
-      return screen.findByRole("textbox", { name: "Line of 6 sections" })
+      return screen.findByRole("searchbox", { name: "Line of 6 sections" })
     }
     await user.type(await picker(), "Quill")
     expect(

@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from "react"
 
-import { Icon } from "@/components/icons/icon"
+import { Chevron } from "@/components/chevron"
 import { Unfold } from "@/components/unfold"
-import { cn } from "@/lib/utils"
 
 /**
  * Heads a group of rows in Details and folds it (Figma GroupHead, `8:415`):
@@ -34,7 +33,7 @@ export function GroupHead({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="mx-1 flex items-center gap-1.5 rounded-md px-2 pt-2 pb-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+        className="mx-1 flex items-center gap-1.5 rounded-md px-2 pt-2 pb-1 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
         <span className="min-w-0 flex-1 truncate type-body-strong text-strong-foreground">
           {title}
@@ -44,13 +43,7 @@ export function GroupHead({
             {figure}
           </span>
         )}
-        <Icon
-          name="chevron-down"
-          className={cn(
-            "size-3.75 text-strong-foreground transition-transform duration-200 ease-out motion-reduce:transition-none",
-            open && "rotate-180"
-          )}
-        />
+        <Chevron open={open} at="end" className="text-strong-foreground" />
       </button>
       <Unfold open={open}>
         <div className="flex flex-col gap-1 px-3 pt-0.5 pb-2">{children}</div>

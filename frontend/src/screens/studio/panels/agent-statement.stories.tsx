@@ -42,7 +42,7 @@ const statement = (
 ): AgentStatement => ({ kind, text, refs })
 
 const meta = {
-  title: "Studio/Agent/Statement",
+  title: "Studio/Agent/Chat/Statement",
   component: AgentStatementView,
   decorators: [
     (Story) => (

@@ -4,7 +4,7 @@ import { Pin } from "./pin"
 
 /** A numbered note pin (Figma `Pin`, `81:369`). Notes are off the screen for now. */
 const meta = {
-  title: "Parts/Pin",
+  title: "Studio/Agent/Cards/Pin",
   component: Pin,
   args: { number: 3 },
   parameters: { width: "fit" },

@@ -1,3 +1,4 @@
+import { RemoveButton } from "@/components/remove-button"
 import { Icon, type IconName } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
 
@@ -43,7 +44,7 @@ export function ContextCard({
         <ul
           tabIndex={rows.length > SHOWN ? 0 : undefined}
           aria-label="Sent with your next question"
-          className="flex max-h-36 flex-col gap-2 overflow-y-auto px-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex max-h-36 flex-col gap-2 overflow-y-auto px-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {rows.map((row) => (
             <li
@@ -65,14 +66,10 @@ export function ContextCard({
                   </span>
                 )}
               </span>
-              <button
-                type="button"
-                aria-label={`Take off ${row.label.toLowerCase()} ${row.value}`}
+              <RemoveButton
+                label={`Take off ${row.label.toLowerCase()} ${row.value}`}
                 onClick={() => onRemove(row.id)}
-                className="flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Icon name="close" className="size-3" />
-              </button>
+              />
             </li>
           ))}
         </ul>
