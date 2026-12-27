@@ -12,6 +12,7 @@ import { useStudio } from "../studio-store"
 import { EndDecide } from "./end-decide"
 import { GroupHead } from "./group-head"
 import { ProposedEndCard } from "./proposed-end-card"
+import { shownLinks } from "./shown-links"
 
 const END_RELATION = { end: "same_as", cut: "overlaps" } as const
 const SAYS = {
@@ -35,6 +36,7 @@ function noteOf(end: ProposedEnd, year: number | null): string {
  * traced as gone opens in place; one that would end the section is decided
  * there, once its maps are read: until the section's detail is, a proposed
  * row does not open, and one whose maps could not be read has no buttons.
+ * An end decided leaves at once, though an older detail still holds it.
  * A section with no link has no such group; which pipeline it is in
  * stays the Pipeline row under Attributes.
  */
@@ -51,8 +53,7 @@ export function SectionLinks({
   const reveal = useRevealSection()
   const [open, setOpen] = useState<string | null>(null)
   const name = sectionLabel(section)
-  const ends = detail?.proposedEnds ?? section.proposedEnds
-  const links = detail?.links ?? section.links ?? []
+  const { ends, links, read } = shownLinks(section, detail)
   if (ends.length === 0 && links.length === 0) return null
   return (
     <GroupHead title="Links">
@@ -69,7 +70,7 @@ export function SectionLinks({
               meta={shown ? "Hide" : "proposed"}
               tone={shown ? "action" : "proposed"}
               open={shown}
-              onOpen={detail ? () => setOpen(shown ? null : end.id) : undefined}
+              onOpen={read ? () => setOpen(shown ? null : end.id) : undefined}
             />
             <Unfold open={shown}>
               <div className="pt-1">
