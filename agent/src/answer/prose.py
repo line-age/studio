@@ -17,6 +17,7 @@ from src.answer.render import Read, feature_name, period_words, source_of, value
 from src.clients import value_rules
 from src.clients.store_client import objects_in
 from src.json_types import Json
+from src.prompts.system import SYSTEM
 
 # Words that open a sentence or are ordinary capitalised words: never a name to check.
 # Capitalised wherever they stand, and never a name to check.
@@ -358,6 +359,12 @@ _SCREEN = frozenset(
     + ["group", "grouping", "sort", "sorting", "zoom", "zooming"]
 )
 
+_ORDINARY_WORDS = frozenset(re.findall(r"\b[a-z]+\b", SYSTEM)) | {
+    "bars",
+    "donut",
+    "pie",
+}
+
 
 def _names_beyond(text: str, held: str, network: str | None) -> list[str]:
     lowered = held.lower()
@@ -373,9 +380,55 @@ def _names_beyond(text: str, held: str, network: str | None) -> list[str]:
             r"(^(?:- )?|[.!?:][\"”’')\]]*\s+|\n\s*(?:- )?)$", text[: found_name.start()]
         )
         ordinary = bare.lower() in labels or re.search(rf"\b{re.escape(bare.lower())}\b", lowered)
-        if not (opens and ordinary):
-            names.append(bare)
+        if opens and (ordinary or (bare[1:].islower() and bare.lower() in _ORDINARY_WORDS)):
+            continue
+        names.append(bare)
     return list(dict.fromkeys(names))
+
+
+_LINES = r"(?:pipelines?|lines?)"
+_LINE_ABSENCE = re.compile(
+    rf"(?<!\bin )\b(?:no|zero|0|without) (?:drawn |mapped |recorded |named )?{_LINES}\b"
+    r"(?! (?:name|owner|operator)\b)"
+    rf"|(?:\bnot|n['’]t) (?:\w+ ){{0,3}}?any (?:drawn |mapped |recorded |named )?{_LINES}\b"
+    rf"|(?:\bnot|n['’]t) (?:have|show|list|record|contain) {_LINES}\b"
+    rf"|\bthere (?:is not|isn['’]t) a {_LINES}\b"
+    rf"|\b{_LINES} (?:are|were|is|was) "
+    r"(?:absent|missing|not (?:drawn|shown|mapped|recorded|present))\b"
+    rf"|\b{_LINES} (?:aren|weren|isn|wasn)['’]t (?:drawn|shown|mapped|recorded|present)\b"
+    rf"|\b{_LINES} (?:do|does) not exist\b",
+    re.IGNORECASE,
+)
+_NETWORK_ABSENCE = re.compile(
+    rf"(?:the network has (?:no|zero|0) {_LINES}"
+    rf"|there are (?:no|zero|0) {_LINES} in the network)\.?",
+    re.IGNORECASE,
+)
+
+
+_NO_PIPELINES_FOR_OWNER = re.compile(r"Pipelines owned by (.+): 0 of the \d+ in the network\.")
+
+
+def _unsupported_line_absence(text: str, read: Read) -> bool:
+    counts = [item["text"] for item in read.worked.values() if item.get("what") == "network"]
+    for count in counts:
+        if match := _NO_PIPELINES_FOR_OWNER.fullmatch(count):
+            owner = re.escape(match[1])
+            text = re.sub(
+                rf"(?:^|(?<=[.!?])\s+)no {_LINES} (?:is|are) owned by {owner}"
+                r"(?=\.?(?:$|, but\b|[;!?]|\.\s))",
+                "",
+                text,
+                flags=re.IGNORECASE,
+            )
+    if not _LINE_ABSENCE.search(text):
+        return False
+    # The linked-line count supports its own network scope only. A cut count includes a warning.
+    return not (
+        _NETWORK_ABSENCE.fullmatch(text.strip())
+        and "The network has 0 pipelines, 0 of them only proposed." in counts
+        and not any(feature.get("kind") == "line" for feature in read.features.values())
+    )
 
 
 def problems(text: str, read: Read, n: int = 1) -> list[str]:
@@ -389,7 +442,13 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
             f"{where}: Studio can filter, select, colour and open; never say it cannot. "
             "Find the set with find_sections and code offers it"
         )
-    for word in dict.fromkeys(w.lower() for w in _overclaims(_without_quotations_read(text, held))):
+    own_words = _without_quotations_read(text, held)
+    if _unsupported_line_absence(own_words, read):
+        found.append(
+            f"{where}: the absence of lines goes beyond what was read; describe what was drawn "
+            "or report the lookup result in its own scope"
+        )
+    for word in dict.fromkeys(w.lower() for w in _overclaims(own_words)):
         found.append(
             f"{where}: {word!r} goes beyond what was read: lines drawn touching do not "
             'prove pipes joined, and a map year is never a build date; say "shown '

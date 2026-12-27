@@ -34,6 +34,8 @@ class CiteCitation(_Read):
     # The document's own words the quote aligned to: what is shown and what store keeps.
     page_text: str
     url: str  # opens the document, at the quote where the source can
+    printed_page: str | None = None  # the number printed on the page, when known
+    in_journals: bool = False  # a page of our journals, as corpus lists it
     places_matched: list[str] = Field(default_factory=list)
 
 
@@ -73,26 +75,31 @@ class CiteAttempt(_Read):
     reason: str
 
 
-class CiteSourceSearched(_Read):
-    domain: str
-    name: str
-    results: int = 0
-    pages_read: int = 0
-    not_read: int = 0
+class CiteSnippet(_Read):
+    text: str
+    spans: list[tuple[int, int]] = Field(default_factory=list)  # the matched words, [start, end)
+
+
+class CitePageLead(_Read):
+    """A page of our journals that mentions the section: for the model to open."""
+
+    title: str
+    printed_page: str | None = None
+    url: str
+    snippets: list[CiteSnippet] = Field(default_factory=list)  # the best first
+    opened: bool = False
 
 
 class CiteSearchStep(_Read):
-    """One step of a search, run or not. Corpus comes first and is not available yet;
-    the web step searches the listed sources only."""
+    """One step of a search, run or not. Corpus, our journals, comes first; the web step
+    searches the listed sources only, and never runs in a search Studio starts."""
 
     step: Literal["corpus", "web"]
     ran: bool
-    why_not: str = ""
-    queries: list[str] = Field(default_factory=list)
-    sources: list[CiteSourceSearched] = Field(default_factory=list)
-    pages_read: int = 0
     years: tuple[int, int] | None = None
     errors: list[str] = Field(default_factory=list)
+    page_leads: list[CitePageLead] = Field(default_factory=list)  # corpus: best first
+    passages: int | None = None  # corpus: how many matched
 
 
 class CiteNotRead(_Read):
@@ -101,6 +108,8 @@ class CiteNotRead(_Read):
     url: str
     source: str = ""
     reason: str
+    # The site did not answer: worth another try, unlike a page that cannot be read.
+    unavailable: bool = False
 
 
 class CiteUsed(_Read):
@@ -130,7 +139,7 @@ class CiteResult(_Read):
     status: Literal["ok", "invalid", "failed"]
     reason: str = ""
     # What failed, when the search failed on its model (src/clients/model_errors.py).
-    failure: Literal["no_access", "timed_out", "busy", "other"] | None = None
+    failure: Literal["no_access", "timed_out", "busy", "pages_unavailable", "other"] | None = None
     section: CiteSection | None = None
     citations: list[CiteCitation] = Field(default_factory=list)
     claims: list[CiteClaim] = Field(default_factory=list)

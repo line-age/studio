@@ -45,7 +45,9 @@
  "searched": [
   {
    "errors": [],
+   "page_leads": [],
    "pages_read": 0,
+   "passages": null,
    "queries": [],
    "ran": false,
    "sources": [],
@@ -57,7 +59,9 @@
    "errors": [
     "too_many_requests"
    ],
+   "page_leads": [],
    "pages_read": 1,
+   "passages": null,
    "queries": [
     "Sandoval Patoka pipe line"
    ],

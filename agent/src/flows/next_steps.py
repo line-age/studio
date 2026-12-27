@@ -24,13 +24,13 @@ def _subject(statement: Statement, read: Read) -> str | None:
     return sections[0] if len(sections) == 1 else None
 
 
-def _for_unknown(statement: Statement, read: Read) -> list[NextStep]:
+def _for_unknown(statement: Statement, read: Read, can_search: bool) -> list[NextStep]:
     attribute = statement.attribute
     section_id = _subject(statement, read)
     if not attribute or section_id is None:
         return []
     entry = cite_network(read.features[section_id].get("network"))
-    if entry is not None and attribute in entry.facts:
+    if can_search and entry is not None and attribute in entry.facts:
         kind, label = "search", offer_line([attribute])
     else:
         kind, label = "set", f"Set the {attribute.replace('_', ' ')}"
@@ -92,9 +92,10 @@ def _way(
     return NextStep(id=str(uuid.uuid4()), kind=kind, label=label, section_id=section_id, **more)
 
 
-def add_ways(answer: Answer, read: Read) -> tuple[Answer, dict[str, Json]]:
+def add_ways(answer: Answer, read: Read, *, can_search: bool) -> tuple[Answer, dict[str, Json]]:
     """The answer with its next steps, and what the thread keeps of the ones the Agent
-    answers (search, add), by id, so a press can only do what was offered."""
+    answers (search, add), by id, so a press can only do what was offered. With no search
+    to start, an Unknown fact is offered to be set by hand."""
     kept: dict[str, Json] = {}
     section_id = read.only_subject()
     if section_id is not None and read.features[section_id].get("kind") != "section":
@@ -102,7 +103,7 @@ def add_ways(answer: Answer, read: Read) -> tuple[Answer, dict[str, Json]]:
     statements: list[Statement] = []
     for statement in answer.statements:
         if statement.kind == "unknown":
-            statement.way = _for_unknown(statement, read)
+            statement.way = _for_unknown(statement, read, can_search)
         elif statement.kind == "lead" and statement.rule == "pipeline_candidate" and section_id:
             ids = [r.id for r in statement.refs]
             block = _lead_block(section_id, statement.text, ids, read)

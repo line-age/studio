@@ -11,11 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 MAX_QUESTION_CHARS = 4000
 
-# The most years one cite search reads (owner, 2026-11-14): about 104 weekly issues.
-CITE_WINDOW_YEARS = 2
-# The most one search may do, as cite sets it (its agent_limits.py). Said on the search
-# card before the press; what a run used comes back in cite's result.
-CITE_WEB_SEARCHES = 6
+# The most pages one search may read, as cite sets it (its agent_limits.py). Said on the
+# search card before the press.
 CITE_PAGE_READS = 6
 
 # The most tool calls one try at one question may make, and the most model calls. Past
@@ -60,9 +57,11 @@ class Settings:
     # The Agent's own read token for store (a pipeline token, starts with lgt_). Empty:
     # no token is sent, for a store that takes a request without one (development).
     store_token: str = field(default="", repr=False)
-    # Search runs cite's engine in this process. SEARCH=off: no search can start, and
-    # pressing Search says the search could not finish.
+    # Search runs cite's engine in this process. SEARCH=off: no search can start.
     search: bool = True
+    # Where our journals (corpus) answer. Empty: a search has nothing to read, so none is
+    # offered.
+    corpus_url: str = ""
     # A second store token, minted for the pipeline `cite@<version>`: the only one that
     # writes, and only a finding the person pressed Propose on (plan D7).
     cite_store_token: str = field(default="", repr=False)
@@ -132,6 +131,7 @@ def load() -> Settings:
         model=os.environ.get("AGENT_MODEL", "anthropic:claude-sonnet-5-5"),
         store_url=os.environ.get("STORE_URL", "http://localhost:47110").rstrip("/"),
         search=os.environ.get("SEARCH", "on").strip().lower() not in ("off", "0", "false", "no"),
+        corpus_url=os.environ.get("CITE_CORPUS_URL", "").strip(),
         store_token=os.environ.get("STORE_TOKEN", ""),
         cite_store_token=os.environ.get("STORE_CITE_TOKEN", ""),
         flags_log=_flags_log(os.environ.get("AGENT_FLAGS_LOG", "")),

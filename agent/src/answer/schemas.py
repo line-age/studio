@@ -11,7 +11,7 @@ from src.answer.finding_facts import FindingFact
 from src.answer.widgets import WidgetSpec
 from src.clients.screen_commands import FilterKey
 from src.clients.value_rules import RULES
-from src.config import CITE_PAGE_READS, CITE_WEB_SEARCHES
+from src.config import CITE_PAGE_READS
 
 CONTRACT_VERSION = 5
 
@@ -440,6 +440,8 @@ class Finding(_Strict):
     # Where it was found: the source's name and the document's title.
     source: str
     title: str
+    # The page number printed in the journal, when known.
+    page: str | None = None
     # The document's date, when the source gives one.
     date: str | None = None
     url: str
@@ -526,7 +528,7 @@ class YearsBasis(_Strict):
     first: int
     # maps: the last printing that does not.
     without: int | None = None
-    # asked: the person's years, [from, to], before a cut to what one search reads.
+    # asked: the person's years, [from, to].
     asked: list[int] = Field(default_factory=list)
 
 
@@ -558,8 +560,7 @@ class SearchOffer(_Strict):
     years_basis: YearsBasis | None = None
     # What cite is told is not the answer.
     ruled_out: list[RuledOut] = Field(default_factory=list)
-    # The most the search may do: web searches of our sources, and pages read.
-    web_searches: int = CITE_WEB_SEARCHES
+    # The most pages of our journals the search may read.
     pages: int = CITE_PAGE_READS
     # What cite is told the line carries ("natural gas"), from its network's entry
     # (src/flows/cite_networks.py); none in an offer saved before 2026-12-06.
@@ -761,6 +762,38 @@ class NextStep(_Strict):
     pipeline_id: str | None = None
 
 
+class JournalSnippet(_Strict):
+    """A few words of a page. `spans`: where the words searched for stand in it, as
+    [start, end)."""
+
+    text: str
+    spans: list[tuple[int, int]] = Field(default_factory=list)
+
+
+class JournalPage(_Strict):
+    """A page of our journals a search listed. It mentions the name or a town: never
+    evidence by itself."""
+
+    title: str
+    # The page number printed in the journal, when known.
+    page: str | None = None
+    url: str
+    # The best first.
+    snippets: list[JournalSnippet] = Field(default_factory=list)
+    opened: bool = False
+
+
+class JournalsSearched(_Strict):
+    """What a search of our journals matched, listed and opened."""
+
+    passages: int
+    listed: int
+    # None while the search runs.
+    opened: int | None = None
+    # Best first; none while the search runs.
+    pages: list[JournalPage] = Field(default_factory=list)
+
+
 class Piece(_Strict):
     text: str
     kind: Literal["words", "value", "thing", "unknown", "proposed"] = "words"
@@ -798,8 +831,11 @@ class Statement(_Strict):
     view: ViewChange | None = None
     # For kind widget: what Studio draws.
     widget: WidgetSpec | None = None
-    # For kind search_step on the web: the searches it ran, as they were sent.
+    # A web step's searches, in answers saved before 2026-12-27; a search reads our
+    # journals only since.
     queries: list[str] = Field(default_factory=list)
+    # For kind search_step on our journals: the counts, and the pages listed.
+    journals: JournalsSearched | None = None
     # For kinds unknown and lead: what can be done next, as buttons under the line.
     way: list[NextStep] = Field(default_factory=list)
     # Its second line, in grey, under the first: for a lead with a next step, why it is a

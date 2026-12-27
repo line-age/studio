@@ -135,6 +135,7 @@ _REFUSED = (
     "already_searched",
     "nothing_to_search_by",
     "search_off",
+    "not_connected",
 )
 _REFUSED_LINES = tuple((_template(CITE_LINES[key]), key) for key in _REFUSED)
 

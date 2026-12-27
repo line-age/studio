@@ -52,9 +52,8 @@ flowchart LR
 
     maps -->|traced by hand| backport["backport<br/>traces in as sections"]
     maps -.->|later| georef["georef<br/>scans served for review"]
-    press -->|"web search of a short list of sources, read as text"| citeagent
-    press -.->|later| corpus["corpus<br/>passages, ranked"]
-    corpus -.-> citeagent
+    press --> corpus["corpus<br/>our journals, searched by phrase"]
+    corpus -->|"the pages that name the line or its towns"| citeagent
 
     citeagent["<b>Cite agent</b><br/>searches our sources for one section"]
 
@@ -94,11 +93,11 @@ not say". Code checks each answer before it is shown.
 
 **The Cite agent** finds what store does not know yet. When you ask the Agent to look
 something up, it asks you for towns along the line and hands the section to Cite. Cite
-searches the web, limited to a short list of sources, reads pages as text and returns
+searches our own journals, opens the pages that name the line or its towns and returns
 findings: the page's own words, a link, and how sure it is from 0 to 1, with the checks
 behind that number. A result that scores too low is shown as a lead and cannot be
-proposed. Every search says what was searched; our own corpus of the journals is asked
-first and is not available yet.
+proposed. Every search says how many passages matched and lists the pages, found or not.
+With our journals not connected (`CITE_CORPUS_URL`), no search is offered.
 
 Neither writes on its own. Everything that waits on a person is a card in the chat:
 

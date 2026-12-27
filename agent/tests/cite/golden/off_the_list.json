@@ -45,6 +45,7 @@
    "id": "1cf141be82b2",
    "reason": "en.wikipedia.org is not on the list of sources",
    "source": "",
+   "unavailable": false,
    "url": "https://en.wikipedia.org/wiki/Illinois_Pipe_Line"
   }
  ],
@@ -54,7 +55,9 @@
  "searched": [
   {
    "errors": [],
+   "page_leads": [],
    "pages_read": 0,
+   "passages": null,
    "queries": [],
    "ran": false,
    "sources": [],
@@ -64,7 +67,9 @@
   },
   {
    "errors": [],
+   "page_leads": [],
    "pages_read": 0,
+   "passages": null,
    "queries": [],
    "ran": false,
    "sources": [

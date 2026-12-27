@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import { agentAnswer, type AgentStatement } from "@/data/agent/answer"
+import { PAGES } from "@/test/citation-examples"
 import { renderInStudio } from "@/test/in-studio"
 
 import { AgentCards, type AgentCardsValue, type SearchRun } from "./agent-cards"
@@ -57,13 +58,12 @@ describe("a search card", () => {
     const { user, value } = await show(offer)
     const it = card(/^Find a source: Owner$/)
     expect(it.getByText("Waits for you")).toBeVisible()
-    // Where it looks, in order, and the most it may do, before the press.
+    // Where it looks and the most it may read, before the press.
     expect(it.getByText("Our journals")).toBeVisible()
-    expect(it.getByText("Not available yet: not searched.")).toBeVisible()
-    expect(it.getByText("Paid · about 3 min")).toBeVisible()
-    expect(
-      it.getByText(/Our list of sources only: up to 6 searches and 6 pages\./)
-    ).toBeVisible()
+    expect(it.getByText("Paid")).toBeVisible()
+    expect(it.getByText(/^Reads up to 6 of the pages/)).toBeVisible()
+    expect(it.queryByText(/web/i)).toBeNull()
+    expect(it.queryByRole("switch")).toBeNull()
     expect(value.start).not.toHaveBeenCalled()
     await user.click(it.getByRole("button", { name: "Search" }))
     expect(value.start).toHaveBeenCalledWith(offer.search!.id)
@@ -111,6 +111,15 @@ describe("a search card", () => {
     expect(value.stop).toHaveBeenCalled()
   })
 
+  it("shows what our journals matched once they answered", async () => {
+    const steps = ["Reading page 14 of 23"]
+    const journals = { passages: 463, listed: 10, pages: [] }
+    await show(offer, running({ state: "searching", steps, journals }))
+    const it = card(/^Finding a source: Owner$/)
+    expect(it.getByText("463 passages · 10 pages listed")).toBeVisible()
+    expect(it.getByText("Reading page 14 of 23")).toBeVisible()
+  })
+
   it("says it is starting before cite sends a step", async () => {
     await show(offer, running({ state: "searching", steps: [] }))
     expect(
@@ -152,6 +161,19 @@ describe("a search card", () => {
       { state: "refused", text: "A search is already running." },
       /^Search failed: Owner$/,
       "Not run. A search is already running.",
+    ],
+    [
+      { state: "failed", text: "Our journals could not be reached." },
+      /^Search failed: Owner$/,
+      "Our journals could not be reached.",
+    ],
+    [
+      {
+        state: "stopped",
+        journals: { passages: 1, listed: 1, pages: [] },
+      },
+      /^Search stopped: Owner$/,
+      "1 passage · 1 page listed",
     ],
   ])("closes with what came of it: %#", async (run, title, words) => {
     await show(offer, running(run))
@@ -210,6 +232,17 @@ describe("a search card", () => {
     )
   })
 
+  it("tries again after a failure only in words in the box", async () => {
+    const value = running({ state: "failed", text: "Could not be reached." })
+    const { user } = await show(offer, value)
+    expect(screen.queryByRole("button", { name: /^Show/ })).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Try again" }))
+    expect(value.draft).toHaveBeenCalledWith(
+      "Search our sources for the owner again"
+    )
+    expect(value.start).not.toHaveBeenCalled()
+  })
+
   it("reads Not searched once the thread holds Not now", async () => {
     await show(offer, cards({ outcome: () => ({ state: "declined" }) }))
     expect(screen.getByText(/^Not searched · The owner\./)).toBeVisible()
@@ -227,7 +260,7 @@ describe("what cite is given, and why", () => {
     await show(offer)
     const it = card(/^Find a source: Owner$/)
     expect(it.getByText("Given")).toBeVisible()
-    expect(it.getByText("1931 and 1932")).toBeVisible()
+    expect(it.getByText(yearsWords(offer.search!.years))).toBeVisible()
     expect(
       it.getByText(/The 1926 map does not show the line; the 1932 map does/)
     ).toBeVisible()
@@ -288,7 +321,65 @@ describe("what cite is given, and why", () => {
   )
 })
 
-describe("what cite did, once the search is over", () => {
+describe("the pages of our journals a search listed", () => {
+  const LINE = "2 pages listed mention its name, but none gave the owner."
+  const step: AgentStatement = {
+    kind: "search_step",
+    text: LINE,
+    refs: [],
+    journals: { passages: 81, listed: 2, opened: 1, pages: PAGES },
+  }
+
+  it("counts them, and shows each with its words and a link to that page", async () => {
+    const found: AgentStatement = { kind: "finding", text: "", refs: [] }
+    const { user } = await show(
+      offer,
+      running({ state: "done", statements: [found, step] })
+    )
+    const it = card(/^Found a source: Owner$/)
+    expect(
+      it.getByText("81 passages · 2 pages listed · 1 opened")
+    ).toBeVisible()
+    expect(it.queryByRole("listitem")).toBeNull()
+    await user.click(it.getByRole("button", { name: "Show the 2 pages" }))
+    const [first, second] = it.getAllByRole("listitem")
+    expect(within(first).getByText("Opened")).toBeVisible()
+    expect(within(first).getByText("Pell Creek").tagName).toBe("STRONG")
+    const link = within(first).getByRole("link", {
+      name: /^Open Example Gas Journal .*, p\. 41/,
+    })
+    expect(link).toHaveAttribute("href", PAGES[0].url)
+    expect(link).toHaveAttribute("target", "_blank")
+    expect(within(second).queryByText("Opened")).toBeNull()
+    expect(within(second).queryByText(/p\. /)).toBeNull()
+    await user.click(within(first).getByRole("button", { name: /^2 more/ }))
+    expect(within(first).getByText(/pipe is strung west of/)).toBeVisible()
+  })
+
+  it("says in the Agent's words what was not found, with the pages and the ways on", async () => {
+    await show(offer, running({ state: "done", statements: [step] }))
+    const it = card(/^No source found: Owner$/)
+    expect(it.getByText(LINE)).toBeVisible()
+    expect(it.getByRole("button", { name: "Show the 2 pages" })).toBeVisible()
+    expect(it.getByRole("button", { name: "Widen the years" })).toBeVisible()
+  })
+
+  it("has no list when no page mentions it", async () => {
+    const none = { passages: 0, listed: 0, opened: 0, pages: [] }
+    const text = "No page in our journals mentions its name."
+    await show(
+      offer,
+      running({
+        state: "done",
+        statements: [{ ...step, text, journals: none }],
+      })
+    )
+    expect(screen.getByText(text)).toBeVisible()
+    expect(screen.queryByRole("button", { name: /^Show/ })).toBeNull()
+  })
+})
+
+describe("what cite did in a search saved when it read the web", () => {
   const steps: AgentStatement[] = [
     {
       kind: "search_step",
@@ -322,36 +413,28 @@ describe("what cite did, once the search is over", () => {
 })
 
 describe("why a search reads its years", () => {
-  it.each<[Parameters<typeof yearsNote>[0], number[], string | null]>([
-    [null, [1931, 1932], null],
+  it.each<[Parameters<typeof yearsNote>[0], string | null]>([
+    [null, null],
     [
       { kind: "maps", first: 1932, without: 1926, asked: [] },
-      [1931, 1932],
-      "The 1926 map does not show the line; the 1932 map does. These are the years just before it, when a line is most often reported.",
-    ],
-    [
-      { kind: "asked", first: 1932, without: null, asked: [1931, 1932] },
-      [1931, 1932],
-      "The years you gave.",
+      "The 1926 map does not show the line; the 1932 map does.",
     ],
     [
       { kind: "asked", first: 1932, without: null, asked: [1925, 1932] },
-      [1931, 1932],
-      "From the years you gave, those nearest the 1932 map: one search reads at most two.",
+      "The years you gave.",
     ],
     [
       { kind: "open", first: 1929, without: null, asked: [] },
-      [1928, 1929],
-      "No earlier map to count back from, so the years nearest the 1929 map.",
+      "The 1929 map shows the line, and there is no earlier map to count back from.",
     ],
-  ])("%j reads its note", (basis, years, words) => {
-    expect(yearsNote(basis, years)).toBe(words)
+  ])("%j reads its note", (basis, words) => {
+    expect(yearsNote(basis)).toBe(words)
   })
 })
 
 describe("the years a search reads", () => {
   it.each<[number[], string]>([
-    [[], "Nearest the first map that shows it"],
+    [[], "The five years up to the first map that shows it"],
     [[1931, 1931], "1931"],
     [[1931, 1932], "1931 and 1932"],
     [[1930, 1933], "1930 to 1933"],
