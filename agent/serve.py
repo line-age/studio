@@ -20,6 +20,10 @@ from dotenv import dotenv_values
 
 from src.config import ROOT, tracing_environment, tracing_wanted
 
+# `langgraph dev` runs one answer at a time unless told otherwise: a second chat would
+# wait for the first one's answer, or its cite search, to end.
+ANSWERS_AT_ONCE = 10
+
 QA_STORE = {"STORE_URL": "http://127.0.0.1:47191"}
 
 
@@ -90,6 +94,8 @@ def main() -> None:
         args = ["--config", str(write_real_config()), *args]
     if "--port" not in args:
         args = ["--port", "47190", *args]
+    if "--n-jobs-per-worker" not in args:
+        args = ["--n-jobs-per-worker", str(ANSWERS_AT_ONCE), *args]
     if "--no-browser" not in args:
         args.append("--no-browser")
     env = real_environment() if real else environment(env_file)

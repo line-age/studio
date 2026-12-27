@@ -10,8 +10,10 @@ through the backend:
 | `/auth/me` | The signed-in person's name and GitHub login, or 401. |
 | `POST /auth/logout` | Ends the session and asks GitHub to revoke the token. |
 | `/store/*` | Passed to store with the person's token added. Store's answers, refusals included, come back unchanged. |
-| `/agent/*` | Passed to the Agent with a session only, carrying no identity: the Agent reads store with its own token. |
-| `/scans/*` | Passed to where the map scans' tiles are kept, with a session only, carrying no identity. |
+| `/chats` | The person's own Agent chats: list, new, open, rename, delete (below). |
+| `POST /agent/threads/<thread>/commands` | A question, given to the Agent. The first one names the chat. |
+| `/agent/threads/<thread>/...` | The state, history and stream of the person's own chat, and stopping its answer, passed to the Agent carrying no identity: the Agent reads store with its own token. Everything else under `/agent` is 404. |
+| `/scans/*` | Passed to where the map scans' tiles are kept, for reading and with a session only, carrying no identity. |
 | `/healthz` | For probes. |
 | anything else | Studio's pages, from the frontend's nginx. |
 
@@ -31,8 +33,8 @@ on https). The person's GitHub token is inside it, encrypted with ASP.NET Core D
 Protection, so the backend keeps nothing between requests. A sign-in lasts seven days from
 the moment of signing in; use does not extend it.
 
-A request that changes something (anything but GET and HEAD) to `/store`, `/agent` or
-`/auth/logout` needs `X-Studio: 1` and an `Origin` of Studio's own address, or it is
+A request that changes something (anything but GET and HEAD) to `/store`, `/agent`,
+`/chats` or `/auth/logout` needs `X-Studio: 1` and an `Origin` of Studio's own address, or it is
 refused with 403. Studio's `studioFetch` sends both.
 
 **What Sign out cannot do at once.** Store remembers a token it has checked for
@@ -47,6 +49,39 @@ image). Every copy of the backend must read the same folder, and it must outlive
 restart, or every person is signed out. On this machine Compose keeps it in a volume. On a
 cluster it is a volume shared by the replicas; the keys are written unencrypted, so the
 folder is readable by the backend only.
+
+## The chats
+
+The backend keeps the list of a person's chats in its own PostgreSQL database: whose each
+one is, its title and when it was used. What was said in a chat is kept by the Agent, in
+the thread the chat names (`thread_id`), and nowhere else: back up the Agent's threads as well as
+this database. Only its owner sees a chat, known by their GitHub id, so a changed login
+keeps its chats.
+
+| Request | What it does |
+| --- | --- |
+| `GET /chats` | The chats with a question in them, last asked first, which of them the Agent is working on, and the one last open. |
+| `POST /chats` | A new chat, or the empty one the person already has. |
+| `POST /chats/<id>/open` | Makes it the last open and its thread ready for a question. |
+| `POST /chats/<id>/stop` | Stops its answer, whichever browser asked for it. |
+| `PATCH /chats/<id>` | Renames it: `{"title": "..."}`, up to 120 characters. |
+| `DELETE /chats/<id>` | Stops its answer and deletes its thread, then the chat. If the Agent does not answer, nothing is deleted. Traces and database backups follow their own retention. |
+
+| Table | Column | What it is |
+| --- | --- | --- |
+| `users` | `id`, `created_at` | A person who has opened their chats. |
+| | `github_id` | GitHub's number for them, one row each. |
+| `chats` | `id` | The chat, counted up. |
+| | `thread_id` | The Agent's thread, whose id the Agent makes. With tracing on, the chat's traces carry it under the same name. |
+| | `user_id` | Whose it is. |
+| | `title` | The start of its first question until it is renamed; empty before that. |
+| | `created_at` | When it was made. |
+| | `last_opened_at` | When it was last opened: Studio starts on the latest. |
+| | `last_asked_at` | When it was last asked something; empty for a new chat, which is not listed. |
+
+An answer goes on in the Agent whether or not anyone is looking. A person with no chats
+yet is given the one Studio kept for their login before this, if it is still there and
+nobody has it.
 
 ## Settings
 
@@ -63,6 +98,7 @@ section and the name) or from `appsettings*.json` and user secrets when run with
 | `Upstreams__Frontend` | yes | Where the frontend's nginx answers, from the backend. |
 | `Upstreams__Agent` | no | Where the Agent answers. Unset: `/agent/*` is 404. |
 | `Upstreams__Scans` | no | Where the map scans' tiles and their `index.json` answer. Unset: `/scans/*` is 404 and Studio offers no scan. |
+| `Database__ConnectionString` | with the Agent | The list of chats, a PostgreSQL database; tested on 19 (`Host=...;Database=...;Username=...;Password=...`). Its tables are made as the backend starts. |
 | `DataProtection__Path` | yes | The key ring's folder (above). |
 | `GitHub__RevokeTimeoutSeconds` | no | How long Sign out waits for GitHub to revoke. Default 3. |
 
@@ -93,13 +129,14 @@ docker compose -f compose.backend.yaml --env-file frontend/.env.local up --build
 Then <http://localhost:47191>. Or with `dotnet run`, in front of `pnpm dev`:
 
 ```sh
+docker compose -f compose.backend.yaml up -d database
 cd backend
 dotnet user-secrets set GitHub:ClientId <id> --project Studio.Api
 dotnet user-secrets set GitHub:ClientSecret <secret> --project Studio.Api
 dotnet run --project Studio.Api
 ```
 
-`appsettings.Development.json` points it at store on 47110, the Agent on 47190 and the
+`appsettings.Development.json` points it at the database on 47199, store on 47110, the Agent on 47190 and the
 frontend's dev server on 5173; it sets no address for the map scans. Store must run with
 `LINEAGE_GITHUB_TEAMS` naming the teams that may sign in.
 
@@ -112,5 +149,5 @@ dotnet test
 dotnet format --verify-no-changes
 ```
 
-The tests run the backend on Kestrel against stand-ins for GitHub, store, the Agent, the
+The tests need Docker, for a PostgreSQL of their own. They run the backend on Kestrel against stand-ins for GitHub, store, the Agent, the
 map scans and the frontend, and drive it as a browser does.

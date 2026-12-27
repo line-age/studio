@@ -2,8 +2,8 @@
 
 The front door of Lineage Studio. It signs a person in with GitHub, keeps the session in
 a cookie the page cannot read, and passes Studio's requests on: `/store/*` to store with
-the person's GitHub token, `/agent/*` to the Agent and `/scans/*` to the map scans' tiles
-with no token, every other path to the frontend's pages. Store alone decides who may sign in. What the backend answers and why
+the person's GitHub token, a person's own chats to the Agent and `/scans/*` to the map
+scans' tiles with no token, every other path to the frontend's pages. It keeps the list of the chats in its own database. Store alone decides who may sign in. What the backend answers and why
 is in [`README.md`](README.md); this file says how it is built and the rules for working
 on it. It wins over any file above it for anything inside `backend/`.
 
@@ -26,14 +26,15 @@ on it. It wins over any file above it for anything inside `backend/`.
 - Nullable warnings are errors, and so is a `switch` that misses a case (CS8509). A parameter of type `string` is never null: do not check
   it. Check for null only where the type says it may be (`string?`). The same goes for
   every type.
-- Studio has no database of its own: its data lives in store. Do not add one, or Identity,
-  without the owner asking.
+- What Studio knows about the network lives in store. Studio's own database holds the
+  list of Agent chats and nothing else. Do not add Identity, or another kind of data, without the
+  owner asking.
 
 ## Startup
 
 `Program.cs` reads as a list of steps, each one an extension method in `Extensions/`:
-`RegisterConfigs()`, `RegisterAuth()`, `RegisterAppServices()`, `RegisterProxy()`, then
-`ValidateSettings()`, the middleware, `MapControllers()` and `MapStudioProxy()`. A new concern gets its own `Register...` method, not
+`RegisterConfigs()`, `RegisterAuth()`, `RegisterAppServices()`, `RegisterProxy()`,
+`RegisterDatabase()`, then `ValidateSettings()`, `PrepareDatabase()`, the middleware, `MapControllers()` and `MapStudioProxy()`. A new concern gets its own `Register...` method, not
 lines in `Program.cs`.
 
 ## Controllers
@@ -66,10 +67,26 @@ lines in `Program.cs`.
   Only the sign-in actions and `/healthz` are `[AllowAnonymous]`, and the pages route,
   because the sign-in page itself must load. Do not add role, admin or UI-specific
   authorization attributes: store decides what a person may do.
-- A request that changes something (anything but GET and HEAD) to `/store`, `/agent` or
-  `/auth/logout` needs `X-Studio: 1` and Studio's own `Origin`, or it is refused with 403.
+- A request that changes something (anything but GET and HEAD) to `/store`, `/agent`,
+  `/chats` or `/auth/logout` needs `X-Studio: 1` and Studio's own `Origin`, or it is refused with 403.
 - The person's token never leaves the backend except as store's `Authorization` header,
   and never reaches a log.
+
+## The chats' database
+
+- PostgreSQL through EF Core, in `Chats/Data`: one class per table, described in `ChatsDb`.
+  Names are snake_case and tables plural (`users`: `user` is reserved in PostgreSQL). A rule the data must keep is a constraint, not only a check in code.
+- Change a class, then `dotnet ef migrations add <Name> -o Chats/Data/Migrations` (the name says what it does: `CreateUsersAndChats`) in
+  `Studio.Api`. The backend applies migrations as it starts; EF's lock lets one copy do it.
+- It holds whose a chat is, its title and its times. What was said is in the Agent's thread
+  that `thread_id` names: never copy messages, answers or whether a chat is working into a table.
+  Ask the Agent.
+- A chat is marked as asked before its question is sent, and unmarked if the Agent did not
+  take it.
+- Every read of a chat goes through its owner. Someone else's chat answers 404, the same
+  as one that does not exist.
+- Deleting holds the chat's row (`for update`) while its thread goes. A question that was
+  being sent meanwhile finds the row gone and deletes the thread again.
 
 ## Configuration
 
@@ -99,7 +116,9 @@ lines in `Program.cs`.
   `Result.Err(...)`, read with `Match` or `Switch`. A typed client turns the
   `HttpRequestException` it catches into an `Err`. Throw only for what should never happen.
 - The proxy forwards the path exactly as the browser sent it (an encoded `%2F` stays
-  encoded); YARP's own prefix removal is only the fallback.
+  encoded); YARP's own prefix removal is only the fallback. So for `/agent` the raw path is
+  what `ThreadOwnerCheck` reads: a short list of exact paths passes, the rest is 404. A path
+  that is not on the list is added there with a test, never by loosening the pattern.
 - Validate numbers and strings in request contracts with data annotations (`[Range]`,
   `[StringLength]`), not with guards such as `ArgumentOutOfRangeException.ThrowIfNegativeOrZero`
   in helpers or constructors.
@@ -114,6 +133,8 @@ lines in `Program.cs`.
   would: a cookie jar, redirects followed by hand (`Harness/Browser.cs`). Each test starts
   its own world; tests run in parallel. A service with logic no endpoint reaches gets its
   own tests through scoped DI.
+- The database in tests is a real PostgreSQL in a container (Testcontainers), so Docker must
+  run. Each test gets a database of its own.
 - One behaviour per test, named as a sentence about what the backend does.
 - Every rule above about tokens, cookies, `next`, the from-Studio check and what is passed
   on has a test, and the test fails when the rule is removed. Prove it when adding one:
