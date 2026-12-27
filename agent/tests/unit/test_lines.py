@@ -107,6 +107,7 @@ def test_a_bullet_under_a_lead_line_that_names_another_thing_is_not_clear(world)
 
 
 NEAR = f"{GAZETTE_32}, p. 52"
+SECOND, REJECTED = f"{GAZETTE_38}, p. 118", f"{GAZETTE_38}, p. 113"
 OWN, PIPELINE = f"{GAZETTE_32}, p. 41", f"{GAZETTE_32}, p. 40"
 
 
@@ -168,6 +169,71 @@ OWN, PIPELINE = f"{GAZETTE_32}, p. 41", f"{GAZETTE_32}, p. 40"
         (["s02"], ["s02"], "Of these sections, 20 in Oklahoma were found.", []),
         (["s02"], ["s02"], 'There is no pipeline called "line" here.', []),
         (["s02"], ["s02"], "In March 1932 its owner was Example Pipe Line Co.", [OWN]),
+        (
+            ["s15", "s20"],
+            ["s15"],
+            "The nearest section is drawn touching it. Its owner is Invented Natural Gas Corp.",
+            [],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15"],
+            "What is recorded of the nearest section:\n- Owner: Invented Natural Gas Corp.\n- Unknown: operator",
+            [],
+        ),
+        (["s15", "s20"], ["s15"], "The closest section is owned by Invented Natural Gas Corp.", []),
+        (
+            ["s15", "s20"],
+            ["s15"],
+            "The section to the west is owned by Invented Natural Gas Corp.",
+            [],
+        ),
+        (["s15", "s20"], ["s15"], "The later section is owned by Invented Natural Gas Corp.", []),
+        (
+            ["s15", "s20"],
+            ["s15", "s20"],
+            "The owner of the first is Invented Natural Gas Corp. and the second has Sample Gas Co. or Invented Natural Gas Corp.",
+            [SECOND],
+        ),
+        (
+            ["s15", "s18"],
+            ["s18"],
+            "The nearest section is owned by Invented Natural Gas Corp., 1938.",
+            [],
+        ),
+        (
+            ["s15", "s18"],
+            ["s18"],
+            "The nearest section is owned by Invented Natural Gas Corp., 1932.",
+            [NEAR],
+        ),
+        (["s15", "s18"], ["s18"], "Invented Natural Gas Corp. operates the nearest section.", []),
+        (["s05", "s01"], ["s01"], "Example Pipe Line Co. owns the nearest section.", []),
+        (
+            ["s15", "s18"],
+            ["s18"],
+            "Invented Natural Gas Corp. is proposed as the owner of the nearest section.",
+            [],
+        ),
+        (
+            ["s04", "s01"],
+            ["s01"],
+            "Sample Gas Co. is proposed for the nearest section, a value rejected before.",
+            [REJECTED],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15"],
+            "The neighbour of section a7302236 is owned by Invented Natural Gas Corp.",
+            [],
+        ),
+        (
+            ["s15", "s20"],
+            ["s15"],
+            "- Section fcf4207a: drawn touching a section owned by Invented Natural Gas Corp.",
+            [],
+        ),
+        (["s03", "s20"], ["s03", "s20"], "- Owner: Sample Gas Co., proposed, not decided yet", []),
         (
             ["s20", "s03", "s04", "s05"],
             ["s20"],
@@ -381,6 +447,22 @@ def test_a_rejected_claim_backs_nothing_unless_it_is_said_rejected(world):
     assert marked(said).endswith("[Other Weekly, p. 9]")
 
 
+@pytest.mark.parametrize(
+    ("status", "text"),
+    [
+        (
+            "candidate",
+            "Its owner is Example Pipe Line Co., and nothing is proposed for its operator.",
+        ),
+        ("rejected", "Example Pipe Line Co. owns it, and an operator was rejected."),
+    ],
+)
+def test_a_state_said_of_something_else_backs_nothing(world, status, text):
+    read = reading(world, "s02")
+    another_claim(read, "owner", status=status)
+    assert "[" not in marked(drawn(read, text)[0])
+
+
 def test_a_year_said_before_the_value_counts(world):
     read = reading(world, "s02")
     another_claim(read, "owner", valid_edtf="1938", start_earliest=None, start_latest=None)
@@ -426,6 +508,9 @@ def test_a_date_chooses_only_between_one_things_own_sources(world):
         ("Its owner is Example Pipe Line Co., March 1932.", f"[{OWN}]"),
         ("Its owner is Example Pipe Line Co.", f"[{OWN}][Other Weekly, p. 9]"),
         ("Its owner is Example Pipe Line Co., 1950.", "1950."),
+        ("Example Pipe Line Co. owned it in March 1932.", f"March 1932.[{OWN}]"),
+        ("Yes, in 1938 it was owned by Example Pipe Line Co.", "[Other Weekly, p. 9]"),
+        ("- Owner in 1938: Example Pipe Line Co.", "[Other Weekly, p. 9]"),
     ):
         assert marked(drawn(read, text)[0]).endswith(cited)
 

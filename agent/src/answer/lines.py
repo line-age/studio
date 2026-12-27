@@ -1,6 +1,6 @@
 import logging
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from functools import cached_property
 from itertools import pairwise
 from typing import Literal, NamedTuple
@@ -48,10 +48,14 @@ _DOES = re.compile(
 )
 _DONE_BY = re.compile(r"(?:(owned)|(operated|run)) by (?:the )?$", re.IGNORECASE)
 _IS_ITS = re.compile(r"\s+(?:is|was)\b[^.;,]{0,40}?\b(owner|operator)\b", re.IGNORECASE)
-_PROPOSED = re.compile(r"\bpropos", re.IGNORECASE)
-_REJECTED = re.compile(r"\breject", re.IGNORECASE)
+_STATE = re.compile(r"\b(propos|reject)\w*", re.IGNORECASE)
+_STATE_AFTER = re.compile(
+    r"(?:,| (?:is|was|were))(?: only| also)? (?:propos|reject)", re.IGNORECASE
+)
+_STATE_BEFORE = re.compile(r"\b(?:propos|reject)\w*\b[^,;.]{0,30}$", re.IGNORECASE)
+_STATES = {"propos": "candidate", "reject": "rejected"}
 _OPENS_A_CLAUSE = re.compile(
-    r"(?:^(?:(?:yes|no), )?|[,;] (?:(?:and|but|while|whereas) )?)(?:the )?(?:\w+ of (?:the )?)?$",
+    r"(?:^(?:(?:yes|no), )?|[,;] (?:(?:and|but|while|whereas) )?)(?:the )?(?:(\w+) of (?:the )?)?$",
     re.IGNORECASE,
 )
 _PLAIN = frozenset(
@@ -83,22 +87,51 @@ _PLAIN = frozenset(
         "accepted",
         "proposed",
         "rejected",
-        "first",
         "shown",
         "owned",
         "operated",
         "run",
         "owner",
         "operator",
+        "owns",
+        "operates",
+        "runs",
         "values",
         "value",
         "two",
         "three",
+        "it",
+        "this",
+        "section",
+        "yes",
+        "no",
+        "from",
+        "since",
+        "to",
+        "until",
+        "around",
+        "about",
+        "january",
+        "february",
+        "march",
+        "april",
+        "may",
+        "june",
+        "july",
+        "august",
+        "september",
+        "october",
+        "november",
+        "december",
     ]
 )
+_WORD = re.compile(r"[^\W\d_]+")
+_CLAUSE_EDGE = re.compile(r"[,;:()]|\b(?:and|but|while|whereas)\b", re.IGNORECASE)
 _LIST_ENDS = re.compile(r"\s*(?:[.,;:)?!]|$)|\s+and\s+$")
 _ANOTHER = re.compile(
-    r"\b(?:near\w*|other\w*|another|next|neighbou?r\w*|touch\w*|traces?|whose"
+    r"\b(?:near\w*|clos\w+|other\w*|another|next|neighbou?r\w*|touch\w*|traces?|whose|beside"
+    r"|north\w*|south\w*|east\w*|west\w*|former|latter|second|third"
+    r"|the (?!same\b)\w+ (?:sections?|lines?|pipelines?)|the first(?! (?:map|shown|to))"
     r"|(?<!all )(?:an?|one|two|three|some|any|which|each) (?:\w+ )?(?:sections?|lines?|pipelines?))\b",
     re.IGNORECASE,
 )
@@ -109,6 +142,7 @@ _DATE = (
     r"|December) )?(?:1[789]|20)\d{2}(?:-\d{2})?(?: to \d{4})?\)?(?!\w| (?:\w+ )?map\b))"
 )
 _AND_ITS_DATE = re.compile(rf"{_DATE}?")
+_MAP_YEAR = re.compile(r"\b\d{4} (?:\w+ )?(?:maps?|editions?|printings?)\b")
 _OPENING_DATE = re.compile(r"In (?:[A-Z][a-z]+ )?\d{4},? ")
 _NOT_DECIDED = r"(?:,(?: proposed,)? not decided yet)"
 _ASIDE = re.compile(rf"{_DATE}|{_NOT_DECIDED}")
@@ -130,6 +164,7 @@ class _Said(NamedTuple):
     item: bool
     spans: list[_Span]
     lead: list[str]
+    earlier: str
 
 
 class _Numbers(NamedTuple):
@@ -236,14 +271,16 @@ def _lines_of(statement: Statement, known: _Known, refs: _Refs) -> tuple[list[Li
     exact = {ref.id for ref in statement.refs if ref.type == "claim"}
     lines: list[Line] = []
     lead: list[str] = []
+    earlier = ""
     unclear = 0
     for written in statement.text.split("\n"):
         if not written.strip():
             continue
         item = written.startswith(_ITEM)
         text = written.removeprefix(_ITEM)
-        said = _Said(text, item, _spans(text, known, None if own_words else exact), lead)
+        said = _Said(text, item, _spans(text, known, None if own_words else exact), lead, earlier)
         if not item:
+            earlier = _around_the_spans(said, range(len(text)))
             lead = [span.name for span in said.spans if span.kind == "thing"]
         numbers = _numbers(said, known, refs) if own_words else _Numbers({}, 0)
         unclear += numbers.unclear
@@ -350,25 +387,25 @@ def _backing(said: _Said, sentence: range, span: _Span, known: _Known) -> list[J
     if span.kind == "map":
         return _first_map(said, sentence, span, known)
     claims = known.values[span.name]
-    subjects = _subjects(said, sentence, span, known)
-    held = [_held_by(fid, claims, known) for fid in subjects]
+    held = [_held_by(fid, claims, known) for fid in _subjects(said, sentence, span, known)]
     if held and all(held):
-        own = [_said_of_one(said, sentence, span, claims, known) for claims in held]
-        if all(own):
+        own = [_agreeing(said, sentence, span, claims, known) for claims in held]
+        clear = all(own) and all(len({c["attribute_key"] for c in claims}) == 1 for claims in own)
+        if clear:
             return list({claim["id"]: claim for claims in own for claim in claims}.values())
         return None
-    return claims if len({_source(claim) for claim in claims}) == 1 else None
+    if len({_source(claim) for claim in claims}) > 1:
+        return None
+    return _agreeing(said, sentence, span, claims, known) or None
 
 
-def _said_of_one(
+def _agreeing(
     said: _Said, sentence: range, span: _Span, claims: list[Json], known: _Known
 ) -> list[Json]:
-    claims = _of_the_state_said(said, sentence, claims)
+    states = _states_said(said, sentence, span)
+    claims = [claim for claim in claims if claim["status"] in states]
     claims = _of_the_fact_said(said, sentence, span, claims, known)
-    claims = _of_the_date_said(said, sentence, span, claims)
-    one = len({_source(claim) for claim in claims}) == 1
-    same = len({claim["attribute_key"] for claim in claims}) == 1
-    return claims if one or same else []
+    return _of_the_date_said(said, sentence, span, claims)
 
 
 def _first_map(said: _Said, sentence: range, span: _Span, known: _Known) -> list[Json] | None:
@@ -387,19 +424,18 @@ def _first_map(said: _Said, sentence: range, span: _Span, known: _Known) -> list
     return [claim for claims in held for claim in claims] if held and all(held) else None
 
 
-def _keep(claims: list[Json], wanted: Callable[[Json], bool]) -> list[Json]:
-    return [claim for claim in claims if wanted(claim)] or claims
+def _states_said(said: _Said, sentence: range, span: _Span) -> set[str]:
+    words = {match.group(1).lower() for match in _STATE.finditer(said.text, *_ends(sentence))}
+    if not words:
+        return {"accepted"}
+    beside = _STATE_AFTER.match(said.text, span.end, sentence.stop) or _STATE_BEFORE.search(
+        said.text[sentence.start : span.start]
+    )
+    return {_STATES[word] for word in words} if beside else set()
 
 
-def _of_the_state_said(said: _Said, sentence: range, claims: list[Json]) -> list[Json]:
-    rejected = _REJECTED.search(said.text, sentence.start, sentence.stop) is not None
-    proposed = _PROPOSED.search(said.text, sentence.start, sentence.stop) is not None
-    if rejected and proposed:
-        return _keep(claims, lambda claim: claim["status"] != "accepted")
-    if rejected:
-        return _keep(claims, lambda claim: claim["status"] == "rejected")
-    claims = [claim for claim in claims if claim["status"] != "rejected"]
-    return _keep(claims, lambda claim: (claim["status"] == "candidate") == proposed)
+def _ends(sentence: range) -> tuple[int, int]:
+    return sentence.start, sentence.stop
 
 
 def _of_the_fact_said(
@@ -440,14 +476,36 @@ def _subjects(said: _Said, sentence: range, span: _Span, known: _Known) -> list[
     if before and _opens(said, sentence, before[-1], span, known):
         return [before[-1].name]
     headed = things and things[0].start == 0 and said.text.startswith(":", things[0].end)
-    if headed and [thing for thing in things if thing.end <= span.start] == things[:1]:
+    if headed and _plain(said.text[things[0].end : span.start], known):
         return [things[0].name]
     named = here or said.lead or [t for t in things if t.start < sentence.start]
-    words = _around_the_spans(said, sentence)
+    words = said.earlier + " " + _around_the_spans(said, range(sentence.stop))
     of_a_line = _THE_PIPELINE.search(words) and not all(
         known.read.features[fid].get("kind") == "line" for fid in known.asked
     )
-    return [] if named or of_a_line or _ANOTHER.search(words) else known.asked
+    if (
+        named
+        or of_a_line
+        or _ANOTHER.search(words)
+        or not _plain_clause(said, sentence, span, known)
+    ):
+        return []
+    return known.asked
+
+
+def _plain(words: str, known: _Known) -> bool:
+    said = (
+        re.sub(r"['’]s\b", "", words.lower())
+        .replace("first shown", "shown")
+        .replace("first to show", "shown")
+    )
+    return all(word in _PLAIN or word in known.fact_words for word in _WORD.findall(said))
+
+
+def _plain_clause(said: _Said, sentence: range, span: _Span, known: _Known) -> bool:
+    before = _CLAUSE_EDGE.split(said.text[sentence.start : span.start])[-1]
+    after = _CLAUSE_EDGE.split(said.text[span.end : sentence.stop])[0]
+    return _plain(before, known) and _plain(after, known)
 
 
 def _around_the_spans(said: _Said, sentence: range) -> str:
@@ -460,11 +518,13 @@ def _around_the_spans(said: _Said, sentence: range) -> str:
 
 def _opens(said: _Said, sentence: range, thing: _Span, span: _Span, known: _Known) -> bool:
     between = said.text[thing.end : span.start]
-    words = re.findall(r"[^\W\d_]+", between.lower().replace("’s", "").replace("'s", ""))
+    opens = _OPENS_A_CLAUSE.search(said.text[sentence.start : thing.start])
+    fact = opens and opens.group(1)
     return (
-        _OPENS_A_CLAUSE.search(said.text[sentence.start : thing.start]) is not None
+        opens is not None
+        and (not fact or fact.lower() in known.fact_words)
         and not re.search(r"[,;:\d]", between)
-        and all(word in _PLAIN or word in known.fact_words for word in words)
+        and _plain(between, known)
     )
 
 
@@ -500,6 +560,8 @@ def _of_the_date_said(said: _Said, sentence: range, span: _Span, claims: list[Js
     beside = _AND_ITS_DATE.match(said.text, span.end)
     opening = _OPENING_DATE.match(said.text, sentence.start)
     years = {year for date in (beside, opening) if date for year in _YEAR.findall(date.group())}
+    words = QUOTED.sub(" ", said.text[sentence.start : sentence.stop])
+    years = years or set(_YEAR.findall(_MAP_YEAR.sub(" ", words)))
     dated = {claim["id"]: set(_YEAR.findall(_period(claim))) for claim in claims}
     return [c for c in claims if not years or not dated[c["id"]] or years & dated[c["id"]]]
 
