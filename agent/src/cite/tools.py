@@ -205,8 +205,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
 
     attempts = [_attempt(url, quote, c, "verifier", why) for c, why in checked.rejected]
     replies = [f"Rejected {c.attribute}={c.value}: {why}" for c, why in checked.rejected]
-    lead = lead_of(state["corpus"].page_leads, doc.url)
-    citation = _citation(doc, quote, checked, lead.printed_page if lead else None)
+    citation = _citation(doc, quote, checked, lead_of(state["corpus"].page_leads, doc.url))
     section = state["section"]
     checks = confidence.passage_checks(
         checked, doc, terms, ctx.confidence.weights, section.place_facts
@@ -357,7 +356,7 @@ def _off_limits(url: str, runtime: Runtime) -> bool:
 
 
 def _citation(
-    doc: Doc, quote: str, checked: verifier.Verification, printed: str | None
+    doc: Doc, quote: str, checked: verifier.Verification, lead: PageLead | None
 ) -> Citation:
     ids = checked.match.word_ids
     return Citation(
@@ -365,10 +364,11 @@ def _citation(
         source=doc.source,
         source_name=doc.source_name,
         document=doc.document,
-        title=doc.title,
+        title=lead.title if lead else doc.title,
         date=doc.date,
         url=link_to_quote(doc, checked.match.page_text),
-        printed_page=printed,
+        printed_page=lead.printed_page if lead else None,
+        in_journals=lead is not None,
         quote=quote,
         page_text=checked.match.page_text,
         passage=checked.context,

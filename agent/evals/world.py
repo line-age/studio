@@ -39,7 +39,7 @@ from typing import Any
 
 import httpx
 
-from src.cite.progress import WEB, corpus_line
+from src.cite.progress import corpus_line
 from src.clients.cite_service import CiteBusy
 from src.clients.store_client import StoreClient
 from src.clients.store_writer import ProposalClient
@@ -1139,9 +1139,7 @@ class FakeStore(httpx.BaseTransport):
 JOURNAL = "The Example Trade Journal"
 SOURCE = {"domain": "example.org", "name": "Example Archive"}
 LINES = [
-    corpus_line("not available yet"),
-    WEB,
-    "searching the web: Sampleton Exampleville pipe line 1931 (4 results)",
+    corpus_line("", listed=2),
     "reading The Example Trade Journal 1931-03-12: Vol 12 Iss 3",
 ]
 CUTOFF = 0.6
@@ -1157,7 +1155,7 @@ WEIGHTS = {
 def citation(
     n: int, date: str | None, page: str, text: str, places: list[str] | None = None
 ) -> dict[str, Any]:
-    """A quote on an invented journal issue; `page` only tells two quotes apart."""
+    """A quote on a page of an invented journal, `page` the number printed on it."""
     item = f"example-trade-journal-{date or 'undated'}-{n}"
     return {
         "id": f"{item}:{page}",
@@ -1169,7 +1167,9 @@ def citation(
         "quote": text,
         "page_text": text,
         "passage": text,
-        "url": f"https://example.org/details/{item}?q=%22{page}%22",
+        "url": f"https://example.org/details/{item}/page/n{page}",
+        "printed_page": page,
+        "in_journals": True,
         "places_matched": places or [],
     }
 
@@ -1211,22 +1211,41 @@ def claim(
     }
 
 
+# A page corpus lists in every search, and the model never opens.
+UNOPENED = {
+    "title": f"{JOURNAL} 1931-02-05: Vol 12 Iss 1",
+    "printed_page": None,
+    "url": "https://example.org/details/example-trade-journal-1931-02-05-1/page/n9",
+    "snippets": [{"text": "Pipe is being strung near Sampleton.", "spans": [[26, 35]]}],
+    "opened": False,
+}
+
+
+def _page_lead(c: dict[str, Any]) -> dict[str, Any]:
+    text = c["page_text"]
+    spans = [[text.index(p), text.index(p) + len(p)] for p in c["places_matched"] if p in text]
+    return {
+        "title": c["title"],
+        "printed_page": c["printed_page"],
+        "url": c["url"],
+        "snippets": [{"text": text, "spans": spans}],
+        "opened": True,
+    }
+
+
 def searched(section: dict[str, Any], citations: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The two steps of every search: corpus, not available yet, then the web."""
+    """The two steps of every search: our journals, then the web, which is off."""
     window = section.get("search_window") or {}
-    years = [window["from"], window["to"]] if window else None
-    places = " ".join(section.get("places") or [])
-    read = len({c["document"] for c in citations}) or 2
+    years = [window["from"], window["to"]] if window else [1927, 1932]
     return [
-        {"step": "corpus", "ran": False, "why_not": "not available yet"},
         {
-            "step": "web",
+            "step": "corpus",
             "ran": True,
-            "queries": [f"{places} pipe line".strip(), f"{places} gas line laid".strip()],
-            "sources": [{**SOURCE, "results": 7, "pages_read": read, "not_read": 0}],
-            "pages_read": read,
             "years": years,
+            "passages": 12,
+            "page_leads": [*map(_page_lead, citations), UNOPENED],
         },
+        {"step": "web", "ran": False, "why_not": "web search is off for this run"},
     ]
 
 
@@ -1242,8 +1261,6 @@ def result(
     found = {c["attribute"] for c in claims}
     asked = section.get("attributes") or ["YearConstructed", "Ownership", "Size", "LineType"]
     steps = searched(section, citations)
-    if status != "ok":
-        steps[1] = {"step": "web", "ran": False, "why_not": "the search failed"}
     return {
         "schema_version": "0.4",
         "status": status,
@@ -1258,8 +1275,8 @@ def result(
         "searched": steps,
         "not_read": [],
         "limits": {
-            "web_searches": {"used": 2, "allowed": 6},
-            "pages_read": {"used": steps[1].get("pages_read", 0), "allowed": 6},
+            "web_searches": {"used": 0, "allowed": 6},
+            "pages_read": {"used": len(citations), "allowed": 6},
             "model_calls": {"used": 5, "allowed": 10},
         },
         "cutoff": CUTOFF,
@@ -1315,7 +1332,9 @@ def nothing_found(section: dict[str, Any]) -> dict[str, Any]:
         "stage": "judge",
         "reason": "reviewer unavailable (TimeoutError); try again later",
     }
-    return result(section, [], [], [attempt, outage])
+    out = result(section, [], [], [attempt, outage])
+    out["searched"][0]["page_leads"] = [{**UNOPENED, "opened": True}]
+    return out
 
 
 def two_diameters(section: dict[str, Any]) -> dict[str, Any]:
@@ -1368,6 +1387,25 @@ def failed(section: dict[str, Any]) -> dict[str, Any]:
     return result(section, [], [], status="failed")
 
 
+def no_page(section: dict[str, Any]) -> dict[str, Any]:
+    """Our journals answered, and no page of them mentions the section."""
+    out = result(section, [], [])
+    out["searched"][0] |= {"passages": 0, "page_leads": []}
+    return out
+
+
+def journals_down(section: dict[str, Any]) -> dict[str, Any]:
+    out = result(section, [], [], status="failed")
+    why = "it did not answer"
+    out["searched"][0] = {
+        "step": "corpus",
+        "ran": False,
+        "why_not": f"could not be reached: {why}",
+        "errors": [why],
+    }
+    return out
+
+
 SCRIPTS: dict[str, Script] = {
     "owner_found": owner_found,
     "nothing_found": nothing_found,
@@ -1375,6 +1413,8 @@ SCRIPTS: dict[str, Script] = {
     "built_by": built_by,
     "weak_lead": weak_lead,
     "failed": failed,
+    "no_page": no_page,
+    "journals_down": journals_down,
 }
 
 
@@ -1393,6 +1433,12 @@ class _FakeRun:
     def take_lines(self) -> list[str]:
         self._polls -= 1
         return [self._lines.pop(0)] if self._lines else []
+
+    def matched(self) -> dict[str, Any] | None:
+        [step, *_] = (self._outcome or {}).get("searched") or [{}]
+        if not step.get("ran"):
+            return None
+        return {"passages": step["passages"], "listed": len(step["page_leads"])}
 
     def done(self) -> bool:
         return self.cancelled or (self._polls <= 0 and not self._lines)

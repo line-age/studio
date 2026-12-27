@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn, waitFor } from "storybook/test"
+import { expect, fn } from "storybook/test"
 
+import { PAGES } from "@/test/citation-examples"
 import { inStudio, type CardStoryArgs } from "@/test/studio-story"
 
 import { AgentSearchCard } from "./agent-search-card"
 
 /**
- * A search of our sources, offered before it runs (Figma section 29, board
- * A), on the invented test network. Only Search spends; the card follows it.
+ * A search of our journals, offered before it runs (Figma `132:433`), on the invented test network. Only Search spends; the card follows it.
  */
 type Args = React.ComponentProps<typeof AgentSearchCard> & CardStoryArgs
 
@@ -29,7 +29,6 @@ const meta = {
       ready: true,
       years_basis: { kind: "maps", first: 1932, without: 1926, asked: [] },
       ruled_out: [],
-      web_searches: 6,
       pages: 6,
       line_type: "natural gas",
     },
@@ -74,7 +73,6 @@ export const NeedsTowns: Story = {
       from_line: false,
       ready: false,
       ruled_out: [],
-      web_searches: 6,
       pages: 6,
     },
   },
@@ -104,13 +102,13 @@ export const TownsNamed: Story = {
   },
 }
 
-/** No earlier map to count back from: the years nearest the first one. */
+/** No earlier map to count back from: cite reads the five years up to the first one. */
 export const NoEarlierMap: Story = {
   name: "No earlier map",
   args: {
     offer: {
       ...meta.args.offer,
-      years: [1928, 1929],
+      years: [],
       years_basis: { kind: "open", first: 1929, without: null, asked: [] },
     },
   },
@@ -118,7 +116,6 @@ export const NoEarlierMap: Story = {
 
 const STEPS = [
   "Found 23 pages that name Alder or Birch",
-  "Searching the web: Alder Birch pipe line 1931",
   "Reading Example Gazette 1931-04-12",
   "Checking a quote on page 52",
   "Reading Example Gazette 1932-01-09",
@@ -127,61 +124,101 @@ const STEPS = [
 
 /** Searching: the card with cite's latest lines, the running one last; Stop ends it. */
 export const Searching: Story = {
-  args: { run: { state: "searching", steps: STEPS } },
+  args: {
+    run: {
+      state: "searching",
+      steps: STEPS,
+      journals: { passages: 463, listed: 10, pages: [] },
+    },
+  },
   play: async ({ canvas, userEvent, args }) => {
+    await expect(
+      canvas.getByText("463 passages · 10 pages listed")
+    ).toBeVisible()
     await expect(canvas.getByText("Reading page 14 of 23")).toBeVisible()
     await userEvent.click(canvas.getByRole("button", { name: "Stop" }))
     await expect(args.onStop).toHaveBeenCalled()
   },
 }
 
-/** Done: what was searched, and how many passages; what was found follows it. */
+const found = { kind: "finding" as const, text: "Found", refs: [] }
+
+/** Done: how much matched, and the pages listed; what was found follows it. */
 export const Done: Story = {
   args: {
     run: {
       state: "done",
       statements: [
-        { kind: "finding", text: "Found", refs: [] },
-        { kind: "finding", text: "Found", refs: [] },
+        found,
+        found,
+        {
+          kind: "search_step",
+          text: "Searched our journals: 81 passages, 2 pages listed, 1 opened.",
+          refs: [],
+          journals: { passages: 81, listed: 2, opened: 1, pages: PAGES },
+        },
       ],
     },
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText("2 passages found, below.")).toBeVisible()
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Show the 2 pages" })
+    )
+    await expect(await canvas.findByText("Opened")).toBeVisible()
   },
 }
 
-/** Done, with every step shown: each step, and the web's searches one a line. */
-export const DoneWhatWasSearched: Story = {
-  name: "Done, what was searched",
+/** Pages mention it and none gave the fact: they stay listed, with the ways on. */
+export const PagesWithoutTheFact: Story = {
+  name: "Nothing found, pages listed",
   args: {
     run: {
       state: "done",
       statements: [
         {
           kind: "search_step",
-          text: "Our corpus of the journals: not searched, not available yet.",
+          text: "2 pages listed from our journals mention its name or towns for 1931 to 1932, but none gave the owner.",
           refs: [],
+          journals: { passages: 81, listed: 2, opened: 2, pages: PAGES },
         },
-        {
-          kind: "search_step",
-          text: "Searched the web, our sources only: 2 searches. Pages read: 1.",
-          refs: [],
-          queries: ["Alder Birch pipe line 1931", "Alder gas company 1932"],
-        },
-        { kind: "finding", text: "Found", refs: [] },
       ],
     },
   },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Show all 4 steps" })
+}
+
+/** No page mentions it for those years: it does not say no evidence exists. */
+export const NoPage: Story = {
+  name: "Nothing found, no page",
+  args: {
+    run: {
+      state: "done",
+      statements: [
+        {
+          kind: "search_step",
+          text: "No page in our journals mentions its name or towns for 1931 to 1932.",
+          refs: [],
+          journals: { passages: 0, listed: 0, opened: 0, pages: [] },
+        },
+      ],
+    },
+  },
+}
+
+/** Failed: one line, and Try again puts the request back in the box. */
+export const Failed: Story = {
+  args: {
+    run: {
+      state: "failed",
+      text: "Our journals could not be reached. Nothing was searched and nothing was changed.",
+    },
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Try again" }))
+    await expect(args.onDraft).toHaveBeenCalledWith(
+      "Search our sources for the owner again"
     )
-    await waitFor(() =>
-      expect(
-        canvas.getByText(/Our corpus of the journals: not searched/)
-      ).toBeVisible()
-    )
+    await expect(args.onStart).not.toHaveBeenCalled()
   },
 }
 

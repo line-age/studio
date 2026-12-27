@@ -71,7 +71,7 @@ def _page_lead(n: int, lead: PageLead) -> list[str]:
     page = f", p. {lead.printed_page}" if lead.printed_page else ""
     return [
         f"{n}. {lead.title}, {lead.date}{page}; url={lead.url}",
-        *(f"   - {s}" for s in lead.snippets),
+        *(f"   - {s.text}" for s in lead.snippets),
     ]
 
 

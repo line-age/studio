@@ -17,6 +17,7 @@
    "date": "1939-12-14",
    "document": "https://archive.org/details/sim_oil-gas-journal_1939-12-14_38_31",
    "id": "2335a0aec70a:129-156",
+   "in_journals": false,
    "page_text": "The Illinois Pipe Line Co. is laying a 10-in. line from Sandoval to Patoka, in southern Illinois, which will tie into its 12-in. line from Patoka to Vandalia.",
    "passage": "Pipe-Line Construction In Dlinois Area The Illinois Pipe Line Co. is laying a 10-in. line from Sandoval to Patoka, in southern Illinois, which will tie into its 12-in. line from Patoka to Vandalia. It will in- crease its taking capacity from the Lake Centralia- Salem district.",
    "place_found_in": "quote",
@@ -129,6 +130,7 @@
    "errors": [],
    "page_leads": [],
    "pages_read": 0,
+   "passages": null,
    "queries": [],
    "ran": false,
    "sources": [],
@@ -140,6 +142,7 @@
    "errors": [],
    "page_leads": [],
    "pages_read": 1,
+   "passages": null,
    "queries": [],
    "ran": true,
    "sources": [

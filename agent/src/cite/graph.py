@@ -47,7 +47,7 @@ from src.cite import prompts, stop, websearch
 from src.cite.agent_limits import MODEL_CALLS, PAGE_READS, TOOL_CALLS, WEB_SEARCHES
 from src.cite.confidence import years_that_fit
 from src.cite.output import build_result
-from src.cite.progress import WEB, corpus_line, progress
+from src.cite.progress import WEB, corpus_line, journals_matched, progress
 from src.cite.schemas import (
     CiteAgentState,
     CiteContext,
@@ -80,6 +80,8 @@ def prepare(state: SectionState, runtime: Runtime[CiteContext]) -> Json:
     terms = search_terms(section, ctx.vocab)
     asked = ask_corpus(ctx.corpus, terms)
     progress(corpus_line(asked.why_not, len(asked.page_leads)))
+    if asked.passages is not None:
+        journals_matched(asked.passages, len(asked.page_leads))
     if ctx.web_search:
         progress(WEB)
     elif not asked.ran:
@@ -125,7 +127,7 @@ def ask_corpus(corpus: CorpusSource | None, terms: SearchTerms) -> SearchStep:
         )
     years = years_that_fit(terms)
     try:
-        leads = corpus.search(terms)
+        found = corpus.search(terms)
     except CorpusUnreachable as e:
         return SearchStep(
             step="corpus",
@@ -134,7 +136,9 @@ def ask_corpus(corpus: CorpusSource | None, terms: SearchTerms) -> SearchStep:
             years=years,
             errors=[str(e)],
         )
-    return SearchStep(step="corpus", ran=True, years=years, page_leads=leads)
+    return SearchStep(
+        step="corpus", ran=True, years=years, page_leads=found.leads, passages=found.passages
+    )
 
 
 def finish(state: SectionState, runtime: Runtime[CiteContext]) -> Json:

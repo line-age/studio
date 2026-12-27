@@ -19,6 +19,7 @@ from src.cite.sources.web import place_of
 from src.config import ROOT
 from tests.cite.corpus_support import (
     AUGUST_17,
+    BOTH,
     CREWS,
     FAR_TOWN,
     HITS,
@@ -27,6 +28,7 @@ from tests.cite.corpus_support import (
     MARCH_38,
     MARCH_39,
     MARCH_DOC,
+    NAMED,
     NEXT_PAGE,
     OTHER,
     QUOTE,
@@ -34,6 +36,7 @@ from tests.cite.corpus_support import (
     answer,
     corpus_context,
     hit,
+    snippet,
 )
 from tests.cite.support import judge_says, scripted, web_search
 
@@ -96,6 +99,7 @@ def test_a_page_corpus_lists_is_read_alone_and_cited_by_its_printed_page(run):
     [citation] = result["citations"]
     assert citation["printed_page"] == "38"
     assert citation["url"] == MARCH_38
+    assert citation["in_journals"]
     assert citation["document"] == IA + MARCH
     corpus, web = result["searched"]
     assert corpus["ran"] and corpus["pages_read"] == 1
@@ -156,14 +160,89 @@ def test_passages_are_merged_by_page_the_pages_with_name_and_place_first(run):
         "printed_page": "38",
         # The passages overlap: a text they share is given once.
         "snippets": [
-            "The Blue Harrow Pipe Line Co.",
-            CREWS["text"],
-            "Work for the Blue Harrow Pipe Line is expected to continue until fall.",
+            {
+                "text": "The Blue Harrow Pipe Line Co.",
+                "phrases": ["Blue Harrow Pipe Line"],
+                "spans": [[4, 25]],
+            },
+            {"text": CREWS["text"], "phrases": ["Velmoor"], "spans": [[34, 41]]},
+            {
+                "text": "Work for the Blue Harrow Pipe Line is expected to continue until fall.",
+                "phrases": ["Blue Harrow Pipe Line"],
+                "spans": [[13, 34]],
+            },
         ],
         "url": MARCH_38,
+        "opened": False,
     }
     assert leads[1]["printed_page"] is None
-    assert len(leads[1]["snippets"]) == 1
+    # One text matched by two phrases is one snippet, with both and where each stands.
+    assert leads[1]["snippets"] == [
+        {
+            "text": BOTH,
+            "phrases": ["Blue Harrow Pipe Line", "Velmoor"],
+            "spans": [[4, 25], [55, 62]],
+        }
+    ]
+
+
+def test_the_snippet_with_the_name_and_a_town_comes_first_on_its_page(run):
+    both = [snippet("Blue Harrow Pipe Line", BOTH), snippet("Velmoor", BOTH)]
+    result, _ = run(scripted("Done."), Corpus(answer(hit(MARCH_DOC, 1, "38", NAMED, CREWS, *both))))
+    [lead] = result["searched"][0]["page_leads"]
+    assert [s["text"] for s in lead["snippets"]] == [BOTH, NAMED["text"], CREWS["text"]]
+
+
+def test_matches_that_overlap_are_marked_as_one(run):
+    text = "The Blue Harrow Pipe Line Co. works near Velmoor."
+    page = hit(
+        MARCH_DOC,
+        1,
+        "38",
+        snippet("Blue Harrow Pipe Line", text),
+        snippet("Harrow Pipe Line Co.", text),
+    )
+    result, _ = run(scripted("Done."), Corpus(answer(page)))
+    assert result["searched"][0]["page_leads"][0]["snippets"][0]["spans"] == [[4, 29]]
+
+
+@pytest.mark.parametrize(
+    ("raw", "answers", "passages"),
+    [
+        (section(), [answer(*HITS, total=463), answer(*HITS, total=15)], 463),
+        (section(name=None), [answer(*HITS, total=9)], 9),
+        (section(), [answer()], 0),
+    ],
+    ids=["the name alone, never a sum", "places only", "nothing matched"],
+)
+def test_the_passages_counted_are_the_broadest_searchs(run, raw, answers, passages):
+    result, _ = run(scripted("Done."), Corpus(*answers), raw)
+    assert result["searched"][0]["passages"] == passages
+
+
+def test_the_pages_the_model_opened_are_marked(run):
+    model = scripted([("read_page", {"url": AUGUST_17})], "Done.")
+    result, _ = run(model, Corpus(answer(*HITS)), web_search=False)
+    leads = result["searched"][0]["page_leads"]
+    assert [(p["url"], p["opened"]) for p in leads] == [(MARCH_38, False), (AUGUST_17, True)]
+
+
+@pytest.mark.parametrize(
+    ("corpus", "events"),
+    [
+        (
+            Corpus(answer(*HITS, total=463), answer(*HITS, total=15)),
+            [{"passages": 463, "listed": 2}],
+        ),
+        (Corpus(503), []),
+        (None, []),
+    ],
+    ids=["searched", "not reached", "not set up"],
+)
+def test_what_corpus_matched_is_told_once_while_the_search_runs(tmp_path, corpus, events):
+    ctx = corpus_context(scripted("Done."), corpus, tmp_path)
+    sent = list(graph.stream({"section": section()}, context=ctx, stream_mode="custom"))
+    assert [e["journals"] for e in sent if "journals" in e] == events
 
 
 def test_at_most_ten_pages_are_listed(run):
@@ -227,6 +306,7 @@ def test_a_link_to_a_whole_issue_still_reads_the_issue(run):
     assert QUOTE in replies(out)[0] and "the best are shown" in replies(out)[0]
     corpus, web = result["searched"]
     assert (corpus["pages_read"], web["pages_read"]) == (0, 1)
+    assert not any(p["opened"] for p in corpus["page_leads"])
 
 
 # What can come of asking corpus, told apart
@@ -339,7 +419,9 @@ def test_a_page_a_quote_was_checked_on_was_opened_though_never_read_first(archiv
     result, _ = archive_down(bad, then_down, "Done.", up=[MARCH_38])
     assert result["status"] == "ok" and len(result["attempts"]) == 1
     assert [p["url"] for p in result["pages_read"]] == [MARCH_38]
-    assert result["searched"][0]["pages_read"] == 1
+    corpus = result["searched"][0]
+    assert corpus["pages_read"] == 1
+    assert [p["opened"] for p in corpus["page_leads"] if p["url"] == MARCH_38] == [True]
 
 
 @pytest.mark.parametrize("together", [True, False], ids=["in one step", "in two"])

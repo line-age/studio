@@ -130,16 +130,19 @@ def section_cards(
     attached: list[str],
     table: WidgetSpec | None = None,
     listed: frozenset[str] = frozenset(),
+    *,
+    can_search: bool,
 ) -> tuple[list[Statement], Json]:
     """The card of each section read for this question (Figma `122:140`), when the model
     says the person asks about it as a whole (the draft's `card`). What is attached is
     read whatever is asked, so a section the model read beside it is the one asked about
     ("the nearest section to this one"), and only that one has a card. Each
     card whose facts leave one Unknown that cite looks for offers "Search for" it, a next
-    step kept by id like any other: a press brings the search card and spends nothing."""
+    step kept by id like any other: a press brings the search card and spends nothing. None
+    does when no search can start."""
     if not asks_whole(draft):
         return [], {}
-    entry = cite_network(network)
+    entry = cite_network(network) if can_search else None
     searchable = entry.facts if entry is not None else ()
     cards: dict[str, Json] = {
         section: card for a in artifacts for section, card in object_in(a, "cards").items()

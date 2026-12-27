@@ -48,6 +48,7 @@
    "errors": [],
    "page_leads": [],
    "pages_read": 0,
+   "passages": null,
    "queries": [],
    "ran": false,
    "sources": [],
@@ -59,6 +60,7 @@
    "errors": [],
    "page_leads": [],
    "pages_read": 0,
+   "passages": null,
    "queries": [],
    "ran": false,
    "sources": [

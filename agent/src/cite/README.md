@@ -243,7 +243,14 @@ What can come of it, told apart in the result:
 
 Web search can be turned off for a run (`CiteContext.web_search`, `run.py --no-web`); it
 is on by default. With it off, a run whose corpus step did not run is `failed` with the
-reason, and one with no match ends without calling the model.
+reason, and one with no match ends without calling the model. Every search Studio starts
+runs with it off (`LocalCite`), and with no `CITE_CORPUS_URL` the Agent offers none.
+
+The step also says how many passages the broadest of the two searches matched
+(`passages`, corpus's own count, never a sum) and which page leads the model opened. Each
+snippet keeps the phrases it holds and where they stand; one with the name and a place
+comes first on its page. Once corpus has answered, the passages and pages listed go out as
+one `journals` event, for a person watching.
 
 ## Output
 
@@ -263,7 +270,7 @@ static `result.html`.
 
 `LocalCite` (`src/cite/local.py`) starts one search at a time in a worker
 thread: `graph.stream({"section": ...}, stream_mode=["custom", "values"])`. Progress
-lines become the search's steps; the last state's `result` is what `report_cite_search`
+lines become the search's steps, and what corpus matched its counts; the last state's `result` is what `report_cite_search`
 reads (`src/flows/cite_result.py`, against `contract/cite-result.schema.json`). The
 models are made on the first search, so the service starts with no key. The engine runs
 untraced, whatever `AGENT_TRACING` says.

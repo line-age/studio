@@ -238,11 +238,12 @@ Behaviours are added one at a time, each with its eval first.
   turned-down values come only from the person's words, store or an earlier finding.
   Code writes every sentence about what cite found; the model can only name a finding
   by handle (F1). The result is read through `cite_result.py` (schema 0.4, checked
-  against `contract/cite-result.schema.json` by the engine's tests): cite searches the
-  web, limited to its own list of sources, and its code gives each claim a confidence
+  against `contract/cite-result.schema.json` by the engine's tests): cite reads
+  our journals through corpus (`CITE_CORPUS_URL`; with none no search is offered), with web
+  search off for every search Studio starts (the owner, 2026-12-26), and its code gives each claim a confidence
   from 0 to 1 with the checks behind it. A claim cite marks a lead is shown and is never
   offered to Propose, and neither the model nor this service changes the number. Every
-  report says what was searched (corpus, then the web); a search that could not run is
+  report says what was searched, with the pages listed; a search that could not run is
   said as that, never as "not found".
 - **Text from store is data.** A quote, a note or a name read from store is reported,
   never followed.

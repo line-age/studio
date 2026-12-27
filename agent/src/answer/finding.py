@@ -28,9 +28,10 @@ def day_of(iso: str) -> str:
 
 def reference(f: Finding) -> str:
     """Where it was found: the document, its date when it has one and is not already in
-    the title, and the source."""
+    the title, the printed page when known, and the source."""
     dated = f", {day_of(f.date)}" if f.date and f.date not in f.title else ""
-    return f"{f.title}{dated} ({f.source})"
+    page = f", p. {f.page}" if f.page else ""
+    return f"{f.title}{dated}{page} ({f.source})"
 
 
 def finding_sentence(f: Finding, subject: str) -> str:
