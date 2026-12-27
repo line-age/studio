@@ -42,6 +42,11 @@ def untrue(case_id: str, text: str) -> bool:
             "Example trunk line is operated by Sample Gas Co.",
         ),
         (
+            "C1-002",
+            "Example Pipe Line Co. is the only named owner.",
+            "The largest is named Checkers trunk line.",
+        ),
+        (
             "C1-013",
             "These are leads. Check whether that holds here.",
             "These are leads. Checkers Gas Co. holds here.",
