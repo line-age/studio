@@ -15,7 +15,12 @@ import type { ChatView, StudioState } from "./studio-store"
 /** A chosen pipeline with neither name nor code. */
 const UNNAMED = "a pipeline" // words: sent to the Agent, which reads natural gas's words
 
-export const SEARCH = "search"
+export const searchKey = (query: string) => `search:${query}`
+
+const BY_ID: FilterWords = {
+  editionLabel: (id) => id,
+  tracerName: (id) => id,
+}
 
 export function filtersSaid(
   state: FilterState,
@@ -23,7 +28,7 @@ export function filtersSaid(
 ): { key: string; label: string }[] {
   return [
     ...filtersInForce(state).map((filter) => ({
-      key: filter.key,
+      key: `${filter.key}:${filter.chip(state, BY_ID).label}`,
       label: filter.chip(state, words).label,
     })),
     ...state.rows
@@ -79,6 +84,6 @@ export function lookingOf(
     })
       .filter((filter) => !leftOut.has(filter.key))
       .map((filter) => filter.label),
-    ...(query && !leftOut.has(SEARCH) ? { query } : {}),
+    ...(query && !leftOut.has(searchKey(query)) ? { query } : {}),
   }
 }

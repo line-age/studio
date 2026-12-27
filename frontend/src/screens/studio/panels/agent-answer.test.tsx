@@ -479,7 +479,9 @@ describe("a value entered by hand", () => {
     const open = vi.fn()
     answered([byHand], open)
     await userEvent.click(
-      screen.getByRole("button", { name: "Entered by hand, no source cited" })
+      screen.getByRole("button", {
+        name: "Diameter of section 44444444, entered by hand",
+      })
     )
     expect(open).toHaveBeenCalledWith(byHand.refs[0])
     expect(screen.queryByRole("button", { name: /^Source/ })).toBeNull()

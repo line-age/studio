@@ -346,13 +346,13 @@ export interface StudioState {
   setView: (view: Bounds) => void
   /** `follow` also moves the "in view" list to the new place. */
   requestFit: (bounds: Bounds | null, follow?: boolean) => void
-  attachToAgent: (items: AgentAttachment[]) => void
   /**
    * Make the question's selection what is selected: while the Agent is open,
    * a question is about it, beside what was attached by hand.
    */
   attachSelection: (items: AgentAttachment[]) => void
   askAboutSelection: (items: AgentAttachment[]) => void
+  putBack: (question: QuestionBeingWritten) => void
   leaveOutFilter: (key: string) => void
   /** The last hand-over the message box took the cursor for. */
   agentAskFocused: number
@@ -409,7 +409,7 @@ export interface StudioState {
   /** Empty the composer after a question went to the Agent service. */
   clearAgentDraft: () => void
   /**
-   * The person took the map view's pill off the question being written; it
+   * The person took the map view off the question being written; it
    * comes back with the next one (plan 003, C12).
    */
   mapViewOff: boolean
@@ -521,7 +521,18 @@ export const carriesNothing = (
 
 const NONE_LEFT_OUT: ReadonlySet<string> = new Set()
 
-const NOTHING_ON_QUESTION = {
+export type QuestionBeingWritten = Pick<
+  StudioState,
+  | "agentAttachments"
+  | "agentSelection"
+  | "agentRefs"
+  | "agentDraft"
+  | "agentDraftTags"
+  | "mapViewOff"
+  | "filtersLeftOut"
+>
+
+const NOTHING_ON_QUESTION: QuestionBeingWritten = {
   agentAttachments: [],
   agentSelection: [],
   agentRefs: [],
@@ -832,8 +843,6 @@ export const useStudio = create<StudioState>((set) => ({
   setView: (view) => set({ view }),
   requestFit: (bounds, follow = false) =>
     set(bounds ? { fit: { bounds, nonce: (nonce += 1), follow } } : {}),
-  // One attachment per pipeline: adding to a pipeline already attached
-  // widens that attachment.
   agentAskTaken: () => set((s) => ({ agentAskFocused: s.agentAsked })),
   dismissAgentBar: () => set((s) => ({ agentBarDismissed: s.selection })),
   openInbox: () => set((s) => ({ inboxAsked: s.inboxAsked + 1 })),
@@ -946,16 +955,26 @@ export const useStudio = create<StudioState>((set) => ({
         }),
       }
     }),
-  attachToAgent: (items) =>
-    set((s) => ({
-      agentAttachments: mergeAttachments(s.agentAttachments, items),
-    })),
   attachSelection: (items) => set({ agentSelection: items }),
   askAboutSelection: (items) =>
     set((s) => ({
       agentSelection: items,
       agentDraft: null,
       agentDraftTags: [],
+      agentAsked: s.agentAsked + 1,
+    })),
+  putBack: (question) =>
+    set((s) => ({
+      ...question,
+      agentAttachments: mergeAttachments(
+        s.agentAttachments,
+        question.agentAttachments
+      ),
+      agentSelection:
+        s.agentSelection.length > 0
+          ? s.agentSelection
+          : question.agentSelection,
+      agentRefs: mergeRefs(s.agentRefs, question.agentRefs),
       agentAsked: s.agentAsked + 1,
     })),
   leaveOutFilter: (key) =>

@@ -129,7 +129,9 @@ describe("Find a source", () => {
       "Find a source for the Diameter of S-0140"
     )
     expect(
-      agent().getByRole("button", { name: /^Take off .* Marsh Fork to Calder Jct$/ })
+      agent().getByRole("button", {
+        name: /^Take off .* Marsh Fork to Calder Jct$/,
+      })
     ).toBeVisible()
     expect(
       agent().getByRole("button", { name: "Take off asking about Diameter" })

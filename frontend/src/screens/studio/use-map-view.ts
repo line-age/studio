@@ -53,7 +53,7 @@ export function useNameMapView() {
           named.set(key, place)
           useMapViewPlace.setState({ place })
         })
-        // Not named (offline, refused): the pill says "This part of the map".
+        // Not named (offline, refused): the card says "This part of the map".
         .catch(() => undefined)
     }, 400)
     return () => {
@@ -64,7 +64,7 @@ export function useNameMapView() {
 }
 
 /**
- * The map view's pill words, or none while it is off, no map is drawn, or
+ * The map view's words on the card, or none while it is off, no map is drawn, or
  * something is attached: "here" is then where that is, not the screen.
  */
 export function useMapViewChip(): { value: string; note: string } | null {

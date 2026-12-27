@@ -120,7 +120,7 @@ function useOpenAgentRef(): (ref: AgentAnswerRef) => void {
     if (!section) return
     const label = ref.attribute ? ATTRIBUTE_LABEL[ref.attribute] : undefined
     setClicked({ kind: "section", id: section.id })
-    // A source pill opens its fact, with its claims and sources, in Details;
+    // A source's number opens its fact, with its claims and sources, in Details;
     // reading is not selecting, and the map stays where it is.
     if (ref.type === "claim" && label) {
       selectAttribute(section.id, label, true)
@@ -204,7 +204,7 @@ function AnswerBody({
             statement={statement}
             name={name}
             open={open}
-            // The one thing asked about is "it" in the sentence: no chip for it.
+            // The one thing asked about is "it" in the sentence: no link for it.
             subject={attached.length === 1 ? attached[0] : undefined}
             things={things}
           />

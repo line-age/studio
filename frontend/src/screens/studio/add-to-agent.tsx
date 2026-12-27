@@ -1,6 +1,6 @@
 import { useMemo, type KeyboardEvent } from "react"
 
-import { sectionsOn, type AgentRef } from "@/data/question"
+import { sectionIdsOf, type AgentRef } from "@/data/question"
 
 import { useRegions } from "./left-panel-context"
 import { useSelectionGroups, useStudioData } from "./studio-data"
@@ -33,13 +33,31 @@ export function useAttachedToQuestion(): AgentAttachment[] {
   )
 }
 
-/** How many sections the question being written carries. */
-export function useQuestionSectionCount(): number {
+function useSectionsInPipelines(): ReadonlyMap<string, readonly string[]> {
   const { network } = useStudioData()
-  const attachments = useAttachedToQuestion()
-  return sectionsOn(
-    attachments,
-    (id) => network.sections.filter((s) => s.pipelineId === id).length
+  return useMemo(() => {
+    const ids = new Map<string, string[]>()
+    for (const section of network.sections) {
+      const lines = section.pipelineId
+        ? [section.pipelineId]
+        : section.proposedMemberships.map((m) => m.pipelineId)
+      for (const line of lines) {
+        const held = ids.get(line)
+        if (held) held.push(section.id)
+        else ids.set(line, [section.id])
+      }
+    }
+    return ids
+  }, [network])
+}
+
+export function useSectionIdsOf(
+  attachments: readonly AgentAttachment[]
+): string[] {
+  const inPipeline = useSectionsInPipelines()
+  return useMemo(
+    () => sectionIdsOf(attachments, inPipeline),
+    [attachments, inPipeline]
   )
 }
 

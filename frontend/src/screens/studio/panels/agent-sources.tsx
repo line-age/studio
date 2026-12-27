@@ -2,8 +2,10 @@ import {
   createContext,
   use,
   useState,
+  type Dispatch,
   type ReactElement,
   type ReactNode,
+  type SetStateAction,
 } from "react"
 
 import { Icon } from "@/components/icons/icon"
@@ -13,7 +15,11 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card"
-import type { AgentAnswerRef, AgentStatement } from "@/data/agent/answer"
+import {
+  ATTRIBUTE_LABEL,
+  type AgentAnswerRef,
+  type AgentStatement,
+} from "@/data/agent/answer"
 import { linesOf } from "@/data/agent/answer-lines"
 import {
   sourcesOf,
@@ -31,7 +37,7 @@ const LISTED = 3
 const ShownSources = createContext<{
   sources: AnswerSources
   pointed: string | null
-  point: (source: string | null) => void
+  point: Dispatch<SetStateAction<string | null>>
 } | null>(null)
 
 type NameOf = (id: string) => string | null
@@ -130,9 +136,11 @@ function SourceList({
   open: Open
 }) {
   const [all, setAll] = useState(false)
-  const listed =
-    all || numbered.length <= LISTED + 1 ? numbered : numbered.slice(0, LISTED)
-  const more = numbered.length - listed.length
+  const count = numbered.length + byHand.length
+  const most = all || count <= LISTED + 1 ? count : LISTED
+  const listed = numbered.slice(0, most)
+  const listedByHand = byHand.slice(0, most - listed.length)
+  const more = count - most
   return (
     <section aria-label="Sources" className="flex flex-col gap-0.5">
       <p aria-hidden className="type-meta text-muted-foreground">
@@ -163,14 +171,14 @@ function SourceList({
             </li>
           )
         })}
-        {byHand.map((claim) => (
+        {listedByHand.map((claim) => (
           <li key={claim.id}>
             <button
               type="button"
               onClick={() => open(claim)}
               className={cn(ROW, "pl-5 text-muted-foreground")}
             >
-              Entered by hand, no source cited
+              {`${ATTRIBUTE_LABEL[claim.attribute ?? ""] ?? "Value"} of ${claim.label ?? "it"}, entered by hand`}
             </button>
           </li>
         ))}
@@ -225,7 +233,11 @@ function SourceCard({
   const state = claim.status ? STATE[claim.status] : undefined
   const role = roleLine(claim)
   return (
-    <HoverCard onOpenChange={(on) => point?.(on ? source : null)}>
+    <HoverCard
+      onOpenChange={(on) =>
+        point?.((now) => (on ? source : now === source ? null : now))
+      }
+    >
       <HoverCardTrigger delay={150} closeDelay={100} render={children} />
       <HoverCardContent align="start" className="flex w-80 flex-col gap-2">
         {claim.quote && (

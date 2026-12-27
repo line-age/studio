@@ -47,7 +47,7 @@ export function MentionMenu<T>({
           {emptyWords.noMatches(query)}
         </p>
       ) : (
-        <div id={id} role="listbox" aria-label="Sections and lines to add">
+        <div id={id} role="listbox" aria-label="Things to name">
           {groups.map((group) => (
             <div key={group.name} role="group" aria-label={group.name}>
               <p

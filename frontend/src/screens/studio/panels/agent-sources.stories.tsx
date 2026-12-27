@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn, screen, within } from "storybook/test"
+import { expect, fn, screen, waitFor, within } from "storybook/test"
 
 import type { AgentAnswerRef, AgentStatement } from "@/data/agent/answer"
 
@@ -127,9 +127,8 @@ export const PointedAt: Story = {
     await userEvent.hover(
       canvas.getByRole("button", { name: `Source 1, ${JOURNAL}` })
     )
-    await expect(
-      await screen.findByText(/has completed the line from Alder to Birch/)
-    ).toBeVisible()
+    const quote = await screen.findByText(/has completed the line from Alder/)
+    await waitFor(() => expect(quote).toBeVisible())
     await expect(screen.getByText("Cited")).toBeVisible()
     await expect(
       canvas

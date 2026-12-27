@@ -5,8 +5,9 @@ import { plural } from "@/data/derive"
 import type { AgentAttachment } from "@/data/question"
 import { useShallow } from "zustand/react/shallow"
 
+import { useSectionIdsOf } from "../add-to-agent"
 import { filterState } from "../filters"
-import { filtersSaid, SEARCH } from "../looking"
+import { filtersSaid, searchKey } from "../looking"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { factLabelIn } from "../table/filter-facts"
@@ -94,10 +95,10 @@ export function AgentContextCard({ tagged = false }: { tagged?: boolean }) {
 
 function useSelectionRow(): ContextRow | null {
   const selection = useStudio((s) => s.agentSelection)
-  const { network, statesOf } = useStudioData()
+  const { statesOf } = useStudioData()
   const { attached } = useReferences(selection, [])
+  const ids = useSectionIdsOf(selection)
   if (attached.length === 0) return null
-  const ids = sectionIdsOf(selection, network.sections)
   const states = [...new Set(ids.flatMap((id) => statesOf.get(id) ?? []))]
   const [only] = attached
   const whole = attached.length === 1 && ids.length !== 1 && only
@@ -130,24 +131,19 @@ function useBesideTheSelection(
   attached: readonly AgentAttachment[]
 ): AgentAttachment[] {
   const selection = useStudio((s) => s.agentSelection)
-  const { network } = useStudioData()
-  const selected = new Set(sectionIdsOf(selection, network.sections))
-  return attached.filter((item) =>
-    sectionIdsOf([item], network.sections).some((id) => !selected.has(id))
-  )
+  const selected = useSectionIdsOf(selection)
+  return useMemo(() => {
+    const ids = new Set(selected)
+    return attached.filter(
+      (item) =>
+        !(item.sectionIds === "all"
+          ? selection.some(
+              (s) => s.pipelineId === item.pipelineId && s.sectionIds === "all"
+            )
+          : item.sectionIds.every((id) => ids.has(id)))
+    )
+  }, [attached, selection, selected])
 }
-
-const sectionIdsOf = (
-  items: readonly AgentAttachment[],
-  sections: readonly { id: string; pipelineId: string | null }[]
-) =>
-  items.flatMap((item) =>
-    item.sectionIds === "all"
-      ? sections
-          .filter((s) => s.pipelineId === item.pipelineId)
-          .map((s) => s.id)
-      : item.sectionIds
-  )
 
 function useFiltersOnScreen(): { key: string; label: string }[] {
   const { network } = useStudioData()
@@ -173,7 +169,7 @@ function useFiltersOnScreen(): { key: string; label: string }[] {
         factLabel: factLabelIn(w),
         lengthUnit,
       }),
-      ...(query ? [{ key: SEARCH, label: `Search “${query}”` }] : []),
+      ...(query ? [{ key: searchKey(query), label: `Search “${query}”` }] : []),
     ]
   }, [state, query, network, w, lengthUnit])
 }

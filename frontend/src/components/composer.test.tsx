@@ -173,6 +173,31 @@ describe("naming a thing with @", () => {
     expect(onSend).toHaveBeenCalledWith("@har", [])
   })
 
+  it("offers the list again for a new mark where one was put away", async () => {
+    const { box, user } = open()
+    await user.type(box, "Is old", { initialSelectionStart: 0 })
+    ;(box as HTMLTextAreaElement).setSelectionRange(3, 3)
+    await user.keyboard("@{Escape}{Backspace}@")
+    expect(screen.getAllByRole("option")).toHaveLength(2)
+  })
+
+  it("starts a new line on Shift+Enter, list or no list", async () => {
+    const { box, user } = open()
+    await user.type(box, "@har{Shift>}{Enter}{/Shift}")
+    expect(box).toHaveValue("@har\n")
+  })
+
+  it("brings a tag back with its words", async () => {
+    const { box, user } = open()
+    await user.type(box, "Is @har{Enter}old")
+    ;(box as HTMLTextAreaElement).setSelectionRange(3, 16)
+    const cut = await user.cut()
+    expect(tags()).toEqual([])
+    await user.paste(cut)
+    expect(box).toHaveValue("Is @Harlow trunk old")
+    expect(tags()).toEqual(["@Harlow trunk"])
+  })
+
   it("says when nothing matches, and is out of the way once a space follows", async () => {
     const { box, user, onSend } = open()
     await user.type(box, "@zz")

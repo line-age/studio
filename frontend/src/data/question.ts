@@ -100,16 +100,19 @@ export interface AgentAttachment {
   sectionIds: readonly string[] | "all"
 }
 
-/** How many sections the question being written carries: a whole pipeline by its size. */
-export function sectionsOn(
+export function sectionIdsOf(
   attachments: readonly AgentAttachment[],
-  sizeOf: (groupId: string) => number
-): number {
-  return attachments.reduce(
-    (n, a) =>
-      n + (a.sectionIds === "all" ? sizeOf(a.pipelineId) : a.sectionIds.length),
-    0
-  )
+  inPipeline: ReadonlyMap<string, readonly string[]>
+): string[] {
+  return [
+    ...new Set(
+      attachments.flatMap((a) =>
+        a.sectionIds === "all"
+          ? (inPipeline.get(a.pipelineId) ?? [])
+          : a.sectionIds
+      )
+    ),
+  ]
 }
 
 /** One attached thing as the service receives it: its kind and store id. */
@@ -180,7 +183,7 @@ export interface Looking {
   /** What is typed in the search box. */
   query?: string
   /**
-   * Where the map is, while its pill is on the question: the place at its
+   * Where the map is, while its line is on the card: the place at its
    * centre (null where none is named), its width and its bounds.
    */
   map_view?: {

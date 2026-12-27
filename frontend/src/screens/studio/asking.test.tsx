@@ -267,7 +267,7 @@ describe("what is selected while the Agent is open", () => {
     act(() =>
       useStudio
         .getState()
-        .attachToAgent([{ pipelineId: "p-2", sectionIds: ["s-3"] }])
+        .askAgent([{ pipelineId: "p-2", sectionIds: ["s-3"] }])
     )
     act(() => useStudio.getState().selectSection("s-2"))
     act(() => useStudio.getState().selectSection("s-1"))

@@ -21,7 +21,10 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   (`panels/agent-context-card.tsx`, `components/context-card.tsx`): a line each for the
   selection, what was attached by hand, a claim handed over, the map view while nothing is
   attached, and each filter and the table's search. Selecting changes the Selection line
-  alone. A filter's cross keeps it from the next question; the filter stays on.
+  alone. A filter's cross keeps it from the next question; the filter stays on. How
+  many sections are selected, what the left list chose, the grouping and the hidden
+  pipelines still go as background, in words and counts, whatever the card says (`looking.ts`):
+  "colour the selection red" needs them. Whether the card should say them too is the owner's.
 - A sent message keeps its tags in its words and its other things as white pills above it
   (redesign file, `414:4590`; `components/reference-pill.tsx`), never green, which says
   cited. Past two rows the rest are counted, and "+6 more" opens them in place

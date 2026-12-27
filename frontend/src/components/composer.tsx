@@ -25,9 +25,16 @@ import {
   segmentsOf,
   tagToDelete,
   withTag,
+  type LostTag,
   type Tag,
 } from "@/lib/tagged-text"
 import { cn } from "@/lib/utils"
+
+interface Written<T> {
+  message: string
+  tags: readonly Tag<T>[]
+  lost: readonly LostTag<T>[]
+}
 
 /**
  * The message box of the Agent panel (Figma Composer, `8:919`, in the soft
@@ -78,9 +85,10 @@ export function Composer<T>({
     inputRef,
     () => box.current
   )
-  const [{ message, tags }, setWritten] = useState({
+  const [{ message, tags, lost }, setWritten] = useState<Written<T>>({
     message: draft?.text ?? "",
     tags: draft?.tags ?? [],
+    lost: [],
   })
   const [caret, setCaret] = useState(0)
   const [moveTo, setMoveTo] = useState<{ caret: number } | null>(null)
@@ -92,7 +100,8 @@ export function Composer<T>({
   // change" pattern: set during render, no effect).
   if (draft && draft.nonce !== drafted) {
     setDrafted(draft.nonce)
-    setWritten({ message: draft.text, tags: draft.tags ?? [] })
+    setWritten({ message: draft.text, tags: draft.tags ?? [], lost: [] })
+    setClosedAt(null)
   }
   useLayoutEffect(() => {
     if (moveTo) box.current?.setSelectionRange(moveTo.caret, moveTo.caret)
@@ -110,14 +119,17 @@ export function Composer<T>({
   const options = open ? found.flatMap((group) => group.options) : []
   const active = options.find((o) => o.key === pointed) ?? options[0]
 
-  const write = (next: string, nextTags: readonly Tag<T>[], at: number) => {
-    setWritten({ message: next, tags: nextTags })
+  const write = (next: Omit<Written<T>, "lost">, at: number) => {
+    setWritten({ lost, ...next })
     setCaret(at)
     setMoveTo({ caret: at })
   }
   const without = (from: number, to: number) => {
     const next = message.slice(0, from) + message.slice(to)
-    write(next, afterEdit(message, next, tags), from)
+    write(
+      { message: next, ...afterEdit(message, next, from, tags, lost) },
+      from
+    )
   }
   const pick = (option: MentionOption<T>) => {
     if (!mention) return
@@ -132,7 +144,7 @@ export function Composer<T>({
       to: caret,
       ...option.pick,
     })
-    write(written.text, written.tags, written.caret)
+    write({ message: written.text, tags: written.tags }, written.caret)
   }
   const inMenu = (event: KeyboardEvent): boolean => {
     if (event.key === "Escape") {
@@ -140,6 +152,7 @@ export function Composer<T>({
       return true
     }
     if (!active) return false
+    if (event.shiftKey) return false
     if (event.key === "Enter" || event.key === "Tab") {
       pick(active)
       return true
@@ -182,7 +195,7 @@ export function Composer<T>({
           event.preventDefault()
           if (empty || !onSend) return
           if (onSend(message, [...tags]) === false) return
-          setWritten({ message: "", tags: [] })
+          setWritten({ message: "", tags: [], lost: [] })
           setClosedAt(null)
         }}
       >
@@ -229,15 +242,15 @@ export function Composer<T>({
               onChange={(event) => {
                 const { value: typed, selectionStart } = event.target
                 const value = closedUp(message, typed, selectionStart, tags)
+                const at = selectionStart - (typed.length - value.length)
                 setWritten({
                   message: value,
-                  tags: afterEdit(message, value, tags),
+                  ...afterEdit(message, value, at, tags, lost),
                 })
-                const at = selectionStart - (typed.length - value.length)
                 setCaret(at)
                 if (value !== typed) setMoveTo({ caret: at })
                 setPointed(undefined)
-                if (closedAt !== null && value.length <= closedAt)
+                if (closedAt !== null && !/[@#]/.test(value.charAt(closedAt)))
                   setClosedAt(null)
               }}
               // Enter sends, Shift+Enter starts a new line. Not while an input

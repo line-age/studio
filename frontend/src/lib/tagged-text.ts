@@ -20,26 +20,57 @@ export function mentionAt(
     : { start, query: found[2] }
 }
 
-export function afterEdit<T>(
-  before: string,
-  after: string,
-  tags: readonly Tag<T>[]
-): Tag<T>[] {
+export interface LostTag<T> {
+  written: string
+  item: T
+}
+
+function changed(before: string, after: string, caret: number) {
   const shorter = Math.min(before.length, after.length)
-  let head = 0
-  while (head < shorter && before[head] === after[head]) head += 1
+  const mostTail = Math.min(shorter, after.length - caret)
   let tail = 0
   while (
-    tail < shorter - head &&
+    tail < mostTail &&
     before[before.length - 1 - tail] === after[after.length - 1 - tail]
   )
     tail += 1
+  let head = 0
+  while (head < shorter - tail && before[head] === after[head]) head += 1
+  return { head, tail }
+}
+
+export function afterEdit<T>(
+  before: string,
+  after: string,
+  caret: number,
+  tags: readonly Tag<T>[],
+  lost: readonly LostTag<T>[] = []
+): { tags: Tag<T>[]; lost: LostTag<T>[] } {
+  const { head, tail } = changed(before, after, caret)
   const moved = after.length - before.length
-  return tags.flatMap((tag) => {
-    if (tag.end <= head) return [tag]
-    if (tag.start < before.length - tail) return []
-    return [{ ...tag, start: tag.start + moved, end: tag.end + moved }]
+  const kept: Tag<T>[] = []
+  const gone: LostTag<T>[] = []
+  for (const tag of tags) {
+    if (tag.end <= head) kept.push(tag)
+    else if (tag.start >= before.length - tail)
+      kept.push({ ...tag, start: tag.start + moved, end: tag.end + moved })
+    else
+      gone.push({ written: before.slice(tag.start, tag.end), item: tag.item })
+  }
+  const put = after.slice(head, after.length - tail)
+  const back = lost.flatMap(({ written, item }) => {
+    const at = put.indexOf(written)
+    return at === -1
+      ? []
+      : [{ start: head + at, end: head + at + written.length, item }]
   })
+  const apart = back.filter(
+    (tag, i) => !back.slice(0, i).some((other) => other.start === tag.start)
+  )
+  return {
+    tags: [...kept, ...apart].sort((a, b) => a.start - b.start),
+    lost: [...gone, ...lost],
+  }
 }
 
 export function withTag<T>(
@@ -52,12 +83,13 @@ export function withTag<T>(
   const gap = /^[\s.,;:!?]/.test(rest) ? "" : " "
   const next = text.slice(0, from) + written + gap + rest
   const tag = { start: from, end: from + written.length, item }
+  const caret = tag.end + gap.length
   return {
     text: next,
-    tags: [...afterEdit(text, next, tags), tag].sort(
+    tags: [...afterEdit(text, next, caret, tags).tags, tag].sort(
       (a, b) => a.start - b.start
     ),
-    caret: tag.end + gap.length,
+    caret,
   }
 }
 

@@ -20,6 +20,8 @@ type Option = MentionOption<Mentioned>
 
 const MOST_PIPELINES = 5
 const MOST_SECTIONS = 8
+const MOST_IN_ONE = 200
+const LETTERS = 3
 
 const fold = (text: string) => text.toLocaleLowerCase()
 
@@ -33,10 +35,13 @@ function best<T extends { name: string; code: string }>(
   const ranked: T[][] = [[], [], []]
   for (const thing of things) {
     const name = fold(thing.name)
-    if (name.startsWith(needle) || fold(thing.code) === needle)
-      ranked[0].push(thing)
+    const code = fold(thing.code)
+    if (name.startsWith(needle) || code === needle) ranked[0].push(thing)
     else if (name.includes(` ${needle}`)) ranked[1].push(thing)
-    else if (name.includes(needle) || fold(thing.code).includes(needle))
+    else if (
+      needle.length >= LETTERS &&
+      (name.includes(needle) || code.startsWith(needle))
+    )
       ranked[2].push(thing)
   }
   return ranked.flat().slice(0, most)
@@ -61,8 +66,12 @@ export function useMentions(
   const clicked = useStudio((s) => s.clicked)
   const setPicking = useStudio((s) => s.setAgentPicking)
 
-  const { pipelines, sections } = useMemo(
-    () => ({
+  const { pipelines, sections, sizes } = useMemo(() => {
+    const sizes = new Map<string | null, number>()
+    for (const s of network.sections)
+      sizes.set(s.pipelineId, (sizes.get(s.pipelineId) ?? 0) + 1)
+    return {
+      sizes,
       pipelines: network.pipelines.map((p) => ({
         id: p.id,
         name: pipelineLabel(p),
@@ -73,16 +82,15 @@ export function useMentions(
         code: s.code,
         section: s,
       })),
-    }),
-    [network]
-  )
+    }
+  }, [network])
 
   const ofSections = (
     these: readonly Section[],
     meta: string,
     icon: Option["icon"]
   ): Option[] => {
-    if (these.length === 0) return []
+    if (these.length === 0 || these.length > MOST_IN_ONE) return []
     const name =
       these.length === 1
         ? sectionLabel(these[0])
@@ -155,9 +163,6 @@ export function useMentions(
   }
 
   return (query) => {
-    const sizes = new Map<string | null, number>()
-    for (const s of network.sections)
-      sizes.set(s.pipelineId, (sizes.get(s.pipelineId) ?? 0) + 1)
     const here = query ? [] : hereNow()
     const searching = here.length === 0
     const groups: MentionGroup<Mentioned>[] = [

@@ -62,10 +62,8 @@ async function open() {
 const panel = () => within(screen.getByRole("complementary", { name: "Agent" }))
 const box = () => panel().getByRole("textbox", { name: "Message to the Agent" })
 const attach = (
-  ...items: Parameters<
-    ReturnType<typeof useStudio.getState>["attachToAgent"]
-  >[0]
-) => act(() => useStudio.getState().attachToAgent(items))
+  ...items: Parameters<ReturnType<typeof useStudio.getState>["askAgent"]>[0]
+) => act(() => useStudio.getState().askAgent(items))
 const removes = () =>
   panel()
     .queryAllByRole("button", { name: /^Take off attached / })
@@ -107,6 +105,76 @@ describe("what the next question is about", () => {
     expect(agent.ask.mock.calls[0][0].about).toEqual([
       { kind: "section", id: "s-1" },
     ])
+  })
+
+  it("lists a pipeline that has only proposed sections", async () => {
+    await open()
+    attach({ pipelineId: "p-3", sectionIds: "all" })
+    expect(removes()).toHaveLength(1)
+  })
+
+  it("sends a message that ends in a number, and picks nothing for it", async () => {
+    const user = await open()
+    await user.type(box(), "Who runs line #1{Enter}")
+    expect(agent.ask.mock.calls[0][0].words).toBe("Who runs line #1")
+  })
+
+  it("drops a selection the map no longer has while a claim is asked about", async () => {
+    await open()
+    act(() => useStudio.getState().selectSection("s-1"))
+    act(() =>
+      useStudio.getState().askAgent([], {
+        refs: [
+          {
+            kind: "claim",
+            owner: "section",
+            ownerId: "s-1",
+            attribute: "Diameter",
+          },
+        ],
+      })
+    )
+    act(() => useStudio.getState().selectSection("s-3"))
+    expect(
+      panel().queryByRole("button", { name: /^Take off selection/ })
+    ).toBeNull()
+    expect(useStudio.getState().agentSelection).toEqual([])
+  })
+
+  it("puts a question that failed back as it was", async () => {
+    const user = await open()
+    act(() => useStudio.getState().selectSection("s-1"))
+    act(() => useStudio.getState().setQuery("birch"))
+    await user.click(
+      panel().getByRole("button", { name: /^Take off filter Search/ })
+    )
+    await user.type(box(), "Is it near @dale{Enter}?{Enter}")
+    const failed = agent.ask.mock.calls[0] as unknown as [Question, () => void]
+    expect(box()).toHaveValue("")
+    act(() => failed[1]())
+    expect(box()).toHaveValue("Is it near @Dale to Elm?")
+    expect(useStudio.getState().agentSelection).toEqual([
+      { pipelineId: "p-1", sectionIds: ["s-1"] },
+    ])
+    expect(useStudio.getState().agentAttachments).toEqual([])
+    expect(panel().queryByText(/^Search/)).toBeNull()
+  })
+
+  it("says nothing of a failure on a network no longer on screen", async () => {
+    const user = await open()
+    await user.type(box(), "Who owns @alder{Enter}{Enter}")
+    const failed = agent.ask.mock.calls[0] as unknown as [Question, () => void]
+    act(() => useStudio.setState({ networkKey: "electric" }))
+    act(() => failed[1]())
+    expect(useStudio.getState().agentDraft).toBeNull()
+  })
+
+  it("ends picking on Esc from the message box", async () => {
+    const user = await open()
+    act(() => useStudio.getState().setAgentPicking(true))
+    await user.click(box())
+    await user.keyboard("{Escape}")
+    expect(useStudio.getState().agentPicking).toBe(false)
   })
 
   it("finds a thing by its code", async () => {

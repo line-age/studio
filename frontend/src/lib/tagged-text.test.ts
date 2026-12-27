@@ -43,27 +43,54 @@ describe("what is being looked for with @", () => {
 })
 
 describe("an edit", () => {
+  const edit = (after: string, caret = after.length) =>
+    named(after, afterEdit(TEXT, after, caret, TAGS).tags)
+
   it.each([
-    ["before both", "Now, is @Harlow trunk older than @Orrin to Tolland?"],
-    ["between them", "Is @Harlow trunk much older than @Orrin to Tolland?"],
-    ["after both", `${TEXT} And why?`],
-    ["right after one", "Is @Harlow trunk's older than @Orrin to Tolland?"],
-  ])("%s keeps them where their names are", (_, after) => {
-    expect(named(after, afterEdit(TEXT, after, TAGS))).toEqual([
-      "@Harlow trunk",
-      "@Orrin to Tolland",
-    ])
+    ["before both", "Now, is @Harlow trunk older than @Orrin to Tolland?", 6],
+    ["between them", "Is @Harlow trunk much older than @Orrin to Tolland?", 21],
+    ["after both", `${TEXT} And why?`, TEXT.length + 9],
+    ["right after one", "Is @Harlow trunk's older than @Orrin to Tolland?", 18],
+  ])("%s keeps them where their names are", (_, after, caret) => {
+    expect(edit(after, caret)).toEqual(["@Harlow trunk", "@Orrin to Tolland"])
   })
 
   it("inside one lets it go, and keeps the other", () => {
     const after = TEXT.replace("Harlow", "Harlw")
-    expect(named(after, afterEdit(TEXT, after, TAGS))).toEqual([
-      "@Orrin to Tolland",
-    ])
+    expect(edit(after, after.indexOf("w trunk"))).toEqual(["@Orrin to Tolland"])
   })
 
   it("that clears the box lets all go", () => {
-    expect(afterEdit(TEXT, "", TAGS)).toEqual([])
+    expect(edit("")).toEqual([])
+  })
+
+  it("that takes the first of two alike keeps the second", () => {
+    const twice = "@2 sections and @2 sections "
+    const { tags } = afterEdit(twice, "@2 sections ", 0, [
+      { start: 0, end: 11, item: "first" },
+      { start: 16, end: 27, item: "second" },
+    ])
+    expect(tags).toEqual([{ start: 0, end: 11, item: "second" }])
+  })
+
+  it("that puts a mark right before one keeps it", () => {
+    const tag = { start: 0, end: 7, item: 1 }
+    expect(afterEdit("@Harlow ", "@@Harlow ", 1, [tag]).tags).toEqual([
+      { start: 1, end: 8, item: 1 },
+    ])
+  })
+
+  it("that brings a tag's words back, by undo or paste, brings the tag", () => {
+    const cut = afterEdit(TEXT, "Is  older than @Orrin to Tolland?", 3, TAGS)
+    expect(cut.tags).toHaveLength(1)
+    const undone = afterEdit(
+      "Is  older than @Orrin to Tolland?",
+      TEXT,
+      TRUNK.end,
+      cut.tags,
+      cut.lost
+    )
+    expect(undone.tags).toEqual(TAGS)
   })
 })
 

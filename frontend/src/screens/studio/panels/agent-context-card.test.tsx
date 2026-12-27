@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react"
+import { act, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, expect, it } from "vitest"
 
@@ -133,6 +133,14 @@ it("lists each filter, and its cross keeps it from the question, not the screen"
   const told = lookingOf(state, testNetwork(), state.filtersLeftOut)
   expect(told.query).toBeUndefined()
   expect(told.filters).toHaveLength(1)
+})
+
+it("lists a search again once it is another", async () => {
+  const user = await carrying({ query: "birch" })
+  await user.click(takeOff("filter Search “birch”"))
+  expect(lines()).toEqual([])
+  act(() => useStudio.getState().setQuery("dale"))
+  expect(lines()).toEqual(["FilterSearch “dale”"])
 })
 
 it("clears everything that goes along, and touches no filter", async () => {

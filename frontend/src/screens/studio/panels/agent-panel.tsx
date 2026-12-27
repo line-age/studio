@@ -28,6 +28,7 @@ import {
 } from "@/data/question"
 import type { ThreadItem } from "@/data/schema"
 
+import type { DetailLookup } from "@/data/detail"
 import { ensureDetails, useDetailLookup } from "@/data/detail-store"
 import { dataSource } from "@/data/load-network"
 
@@ -51,6 +52,7 @@ import { mapViewNow } from "../use-map-view"
 import {
   attachedToQuestion,
   useStudio,
+  type QuestionBeingWritten,
   type SentQuestion,
 } from "../studio-store"
 
@@ -67,11 +69,28 @@ const AgentConversation = lazy(() =>
 interface Waiting {
   message: string
   tags: readonly Tag<Mentioned>[]
-  attachments: ReturnType<typeof useStudio.getState>["agentAttachments"]
-  refs: AgentRef[]
+  written: QuestionBeingWritten
   /** What the screen showed, and where the map was, when Send was pressed. */
   view: Looking
 }
+
+const writtenNow = ({
+  agentAttachments,
+  agentSelection,
+  agentRefs,
+  agentDraft,
+  agentDraftTags,
+  mapViewOff,
+  filtersLeftOut,
+}: QuestionBeingWritten): QuestionBeingWritten => ({
+  agentAttachments,
+  agentSelection,
+  agentRefs,
+  agentDraft,
+  agentDraftTags,
+  mapViewOff,
+  filtersLeftOut,
+})
 
 /*
  * The Agent panel: the conversation the fixture holds, then the questions
@@ -286,7 +305,11 @@ export function AgentPanel() {
       attachSelection([])
       return
     }
-    if (exact) return
+    if (exact) {
+      if (mirrored.current === null) mirrored.current = selection
+      else if (mirrored.current !== selection) attachSelection([])
+      return
+    }
     // Only a change of selection attaches. Once sent, or taken off by the
     // person, the same selection is not put back: a follow-up is about the
     // last question's things anyway, and a removed attachment stays removed.
@@ -312,16 +335,35 @@ export function AgentPanel() {
   // A message sent while the Agent answers waits here, with what was attached,
   // and goes as soon as the Agent is free (plan 2026-11-24-001, B). One at a time.
   const [waiting, setWaiting] = useState<Waiting | null>(null)
-  const sendNow = (
-    agent: Agent,
-    { message, tags, attachments, refs, view }: Waiting
+  const putBack = (
+    { message, tags, written }: Waiting,
+    into = useStudio.getState().networkKey
+  ) => {
+    const s = useStudio.getState()
+    if (into === s.networkKey)
+      s.putBack({ ...written, agentDraft: message, agentDraftTags: tags })
+  }
+  const questionOf = (
+    { message, tags, written }: Waiting,
+    details?: DetailLookup
   ) => {
     const sent = asSent(message, tags)
+    return buildQuestion({
+      words: sent.words,
+      tagged: sent.tags,
+      sections: attachedToQuestion(written),
+      refs: written.agentRefs,
+      network,
+      details,
+    })
+  }
+  const sendNow = (agent: Agent, waiting: Waiting) => {
+    const on = useStudio.getState().networkKey
     // A claim, a source or a proposal goes by its id: the sections they are on
     // are read first, if they are not yet.
     const sectionIds = [
       ...new Set(
-        refs.flatMap((ref) =>
+        waiting.written.agentRefs.flatMap((ref) =>
           ref.kind === "claim"
             ? ref.owner === "section"
               ? [ref.ownerId]
@@ -331,32 +373,29 @@ export function AgentPanel() {
       ),
     ]
     void ensureDetails(sectionIds).then((details) => {
-      const question = {
-        ...buildQuestion({
-          words: sent.words,
-          tagged: sent.tags,
-          sections: attachments,
-          refs,
-          network,
-          details,
-        }),
-        view,
-      }
+      const question = { ...questionOf(waiting, details), view: waiting.view }
       // If it never gets an answer, the words and what was attached come back
       // to the box.
       void agent.ask(question, () => {
         // Never over words the person has typed since.
         if (messageRef.current?.value.trim()) return
-        useStudio
-          .getState()
-          .askAgent(attachments, { refs, words: message, tags })
+        putBack(waiting, on)
       })
     })
   }
   const [tagged, setTagged] = useState(false)
 
   const composer = (agent: Agent | null) => (
-    <div className="flex shrink-0 flex-col gap-2 px-3 pb-3">
+    <div
+      className="flex shrink-0 flex-col gap-2 px-3 pb-3"
+      onKeyDown={(event) => {
+        const { agentPicking, setAgentPicking } = useStudio.getState()
+        if (event.key !== "Escape" || !agentPicking) return
+        event.preventDefault()
+        event.stopPropagation()
+        setAgentPicking(false)
+      }}
+    >
       {waiting && agent?.working && (
         <DoneLine sentence="The Agent is still answering. Your message is sent when it finishes." />
       )}
@@ -391,16 +430,15 @@ export function AgentPanel() {
         }
         onSend={(message, tags) => {
           const s = useStudio.getState()
-          const attachments = attachedToQuestion(s)
-          const refs = s.agentRefs
           // What the screen shows, in counts and words: so "these" has a
-          // meaning; and where the map is, unless its chip was taken off: so
+          // meaning; and where the map is, unless it was taken off the card: so
           // "here" has one. Read on Send, also for a message that waits.
           const map_view = mapViewNow(tags.length > 0)
           const view: Looking = {
             ...lookingOf(s, network, s.filtersLeftOut),
             ...(map_view ? { map_view } : {}),
           }
+          const next: Waiting = { message, tags, written: writtenNow(s), view }
           if (agent) {
             if (agent.working) {
               // One message waits at a time; a second stays in the box.
@@ -408,30 +446,26 @@ export function AgentPanel() {
                 setHeld("working")
                 return false
               }
-              setWaiting({ message, tags, attachments, refs, view })
+              setWaiting(next)
               s.clearAgentDraft()
               return
             }
             setHeld(null)
-            sendNow(agent, { message, tags, attachments, refs, view })
+            sendNow(agent, next)
             s.clearAgentDraft()
             return
           }
-          const sent = asSent(message, tags)
-          const question = buildQuestion({
-            words: sent.words,
-            tagged: sent.tags,
-            sections: attachments,
-            refs,
-            network,
-          })
           // On store's data only the service answers: while it is down or
           // starting nothing would show the question, so it is not taken.
           if (fromStore) {
             setHeld("down")
             return false
           }
-          send({ question, attachments, refs })
+          send({
+            question: questionOf(next),
+            attachments: attachedToQuestion(s),
+            refs: s.agentRefs,
+          })
         }}
       />
     </div>
@@ -476,11 +510,8 @@ export function AgentPanel() {
             // chat being cleared.
             onClear={() => {
               if (!waiting) return
-              const { attachments, refs, message, tags } = waiting
               setWaiting(null)
-              useStudio
-                .getState()
-                .askAgent(attachments, { refs, words: message, tags })
+              putBack(waiting)
             }}
           />
         </Suspense>
