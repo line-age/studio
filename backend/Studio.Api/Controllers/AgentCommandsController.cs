@@ -1,0 +1,23 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Chats;
+using Studio.Api.Common;
+
+namespace Studio.Api.Controllers;
+
+[ApiController]
+[Route("agent/threads/{chat:guid}/commands")]
+[ServiceFilter<AgentIsSetUp>]
+public sealed class AgentCommandsController : ControllerBase
+{
+    const int LargestQuestion = 1024 * 1024;
+
+    [HttpPost]
+    [RequestSizeLimit(LargestQuestion)]
+    public async Task<Results<ContentHttpResult, JsonHttpResult<ErrorBody>>> Ask(Guid chat, [FromBody] JsonElement command,
+        [FromServices] Asking asking, CancellationToken cancellationToken) =>
+        (await asking.Ask(chat, command, cancellationToken)).Match<Results<ContentHttpResult, JsonHttpResult<ErrorBody>>>(
+            answer => TypedResults.Text(answer.Body, "application/json", statusCode: answer.Status),
+            refusal => refusal.Answer());
+}

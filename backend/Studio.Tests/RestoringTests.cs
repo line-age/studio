@@ -1,0 +1,121 @@
+using System.Text.Json.Nodes;
+using Studio.Api.Chats;
+
+namespace Studio.Tests;
+
+public sealed class RestoringTests : ChatTest
+{
+    static readonly Guid Earlier = EarlierChat.ThreadIdFor("Rivera-Test");
+
+    [Before(Test)]
+    public async Task SignIn() => await Browser.SignIn();
+
+    [Test]
+    public async Task A_chat_the_Agent_lost_is_given_back_whole_when_it_is_opened()
+    {
+        var chat = await NewChat();
+        var turn = await Ask(chat);
+        Agent.Finish(turn, "Unknown.", new JsonObject { ["findings"] = new JsonObject { ["f1"] = "kept" } });
+        await Becomes(turn, "done");
+        var before = Agent.MessagesOf(chat).ToJsonString();
+        Agent.Forget();
+
+        var opened = await Open(chat);
+
+        await Assert.That(opened.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(JsonNode.DeepEquals(Agent.MessagesOf(chat), JsonNode.Parse(before))).IsTrue();
+        await Assert.That(Agent.CiteOf(chat)!["findings"]!["f1"]!.GetValue<string>()).IsEqualTo("kept");
+    }
+
+    [Test]
+    public async Task A_thread_that_is_behind_the_record_is_replaced()
+    {
+        var chat = await NewChat();
+        var turn = await Ask(chat);
+        Agent.Finish(turn);
+        await Becomes(turn, "done");
+        Agent.Hold(chat);
+
+        await Open(chat);
+
+        await Assert.That(Agent.MessagesOf(chat).Count).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task A_chat_that_is_being_answered_is_left_alone()
+    {
+        var chat = await NewChat();
+        await Ask(chat);
+
+        await Open(chat);
+
+        await Assert.That(Agent.Server.Requests.Any(r => r.Method == "DELETE")).IsFalse();
+    }
+
+    [Test]
+    public async Task Giving_a_chat_back_that_did_not_take_is_an_error_not_an_empty_chat()
+    {
+        var chat = await NewChat();
+        var turn = await Ask(chat);
+        Agent.Finish(turn);
+        await Becomes(turn, "done");
+        Agent.Forget();
+        Agent.TakesNothingBack = true;
+
+        await Assert.That((await Open(chat)).StatusCode).IsEqualTo(HttpStatusCode.BadGateway);
+    }
+
+    [Test]
+    public async Task The_one_chat_a_person_had_before_becomes_their_first_saved_chat()
+    {
+        var turn = Guid.NewGuid();
+        var stopped = Guid.NewGuid();
+        Agent.Hold(Earlier, Question(turn, "Who owned it?"), FakeAgent.Reply(turn, "Unknown."), Question(stopped, "And before?"));
+
+        var list = await List();
+
+        await Assert.That(list["chats"]![0]!["id"]!.GetValue<Guid>()).IsEqualTo(Earlier);
+        await Assert.That(list["lastOpen"]!.GetValue<Guid>()).IsEqualTo(Earlier);
+        await Assert.That((await Saved(Earlier)).Count).IsEqualTo(3);
+        await Assert.That(await StateOf(stopped)).IsEqualTo("stopped");
+    }
+
+    [Test]
+    public async Task The_earlier_chat_is_looked_for_again_when_the_Agent_was_down()
+    {
+        var turn = Guid.NewGuid();
+        Agent.Hold(Earlier, Question(turn, "Who owned it?"), FakeAgent.Reply(turn, "Unknown."));
+        Agent.Refuses = true;
+        await Assert.That((await List())["chats"]!.AsArray()).IsEmpty();
+        Agent.Refuses = false;
+
+        await Assert.That((await List())["chats"]!.AsArray().Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task An_earlier_chat_that_was_deleted_does_not_come_back()
+    {
+        var turn = Guid.NewGuid();
+        Agent.Hold(Earlier, Question(turn, "Who owned it?"), FakeAgent.Reply(turn, "Unknown."));
+        await List();
+        await Browser.Send(HttpMethod.Delete, $"/chats/{Earlier}");
+        Agent.Hold(Earlier, Question(turn, "Who owned it?"), FakeAgent.Reply(turn, "Unknown."));
+
+        await Assert.That((await List())["chats"]!.AsArray()).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_second_person_with_the_same_login_does_not_get_the_first_ones_chat()
+    {
+        var turn = Guid.NewGuid();
+        Agent.Hold(Earlier, Question(turn, "Who owned it?"), FakeAgent.Reply(turn, "Unknown."));
+        await List();
+        GitHub.Id = 778;
+        using var second = new Browser(Studio);
+        await second.SignIn();
+
+        await Assert.That((await List(second))["chats"]!.AsArray()).IsEmpty();
+    }
+
+    Task<HttpResponseMessage> Open(Guid chat) => Browser.Send(HttpMethod.Post, $"/chats/{chat}/open");
+}
