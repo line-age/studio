@@ -9,8 +9,7 @@ name: deploy-tag
 # This runs when any of the three workflows finishes. Until the last one has finished it finds
 # an image missing and stops without failing; the last publishes deploy-<commit> to all three,
 # the Agent first, then the backend, and the frontend last, so a deployment that watches the
-# frontend's deploy- tags never sees one the others lack, and one that watches the Agent's
-# never sees one whose own image is missing. The tag points at the same image as
+# frontend's deploy- tags never sees one the others lack. The tag points at the same image as
 # sha-<commit>: nothing is rebuilt. Running twice is harmless: a tag already pointing at the
 # right image is left alone, and one pointing anywhere else fails the run.
 on:
@@ -81,7 +80,7 @@ jobs:
             source[$part]=$d
           done
 
-          # The order matters: Studio's deployment watches the frontend, the Agent's its own image.
+          # The order matters: Studio's deployment watches the frontend.
           for part in agent backend frontend; do
             image="$prefix-$part"
             want=${source[$part]}
