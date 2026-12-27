@@ -1,0 +1,48 @@
+{
+ "key": "fd1f742c14886817",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01593fdTwtUcJmt25ZrrYAQs"
+    }
+   ],
+   "tokens_in": 17261,
+   "tokens_out": 76,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_019DzQZaoUqPmJHH7sdinCSH"
+    }
+   ],
+   "tokens_in": 17466,
+   "tokens_out": 76,
+   "tokens_cached": 17259
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Invented Natural Gas Corp., for 1938. It is cited to Example Gazette, vol. 38 no. 11, p. 130.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 17567,
+   "tokens_out": 75,
+   "tokens_cached": 17464
+  }
+ ]
+}

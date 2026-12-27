@@ -1,0 +1,45 @@
+{
+ "key": "cc4b5ccfd3715602",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "state": "Nevada"
+     },
+     "id": "toolu_01KFWaW6jRQiZ2ag2Sp8nrGB"
+    }
+   ],
+   "tokens_in": 15789,
+   "tokens_out": 51,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01BanB8LqThxpbZXT7bWCvct"
+    }
+   ],
+   "tokens_in": 15897,
+   "tokens_out": 75,
+   "tokens_cached": 15785
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"There are 0 sections in Nevada, out of the 20 in the network.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 16000,
+   "tokens_out": 56,
+   "tokens_cached": 15895
+  }
+ ]
+}

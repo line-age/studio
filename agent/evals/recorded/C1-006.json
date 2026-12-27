@@ -1,0 +1,52 @@
+{
+ "key": "0dab07e27e2ab315",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01LrWdp8krsbpGMXqVGgTkQ4"
+    }
+   ],
+   "tokens_in": 17529,
+   "tokens_out": 76,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "read_feature",
+     "args": {
+      "feature_id": "63179b43-75f6-5527-b96c-9fcdf25a0657"
+     },
+     "id": "toolu_01VeRH4qdA4nBVXTP2sb8Dxa"
+    }
+   ],
+   "tokens_in": 17730,
+   "tokens_out": 75,
+   "tokens_cached": 17527
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Two sources give different operators, and the periods overlap:\\n- Example Pipe Line Co., 1932 to 1940, Example Gazette, vol. 32 no. 3, p. 44: \\\"Operated by the Example Pipe Line Co..\\\"\\n- Sample Gas Co., from 1938, Example Gazette, vol. 38 no. 11, p. 120: \\\"Sample Gas Co. took over operation of the line.\\\"\\nBoth are accepted, so they disagree for the overlapping years.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 17849,
+   "tokens_out": 226,
+   "tokens_cached": 17728
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The sources disagree on the operator, and the periods overlap:\\n- Example Pipe Line Co., 1932 to 1940, Example Gazette, vol. 32 no. 3, p. 44: \\\"Operated by the Example Pipe Line Co..\\\"\\n- Sample Gas Co., from 1938, Example Gazette, vol. 38 no. 11, p. 120: \\\"Sample Gas Co. took over operation of the line.\\\"\\nBoth values are accepted.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 18143,
+   "tokens_out": 186,
+   "tokens_cached": 17847
+  }
+ ]
+}

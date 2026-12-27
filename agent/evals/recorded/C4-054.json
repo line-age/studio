@@ -1,0 +1,45 @@
+{
+ "key": "9c121a364ab450d0",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_table",
+     "args": {
+      "list_rows": "line",
+      "line_name": "Example trunk line",
+      "group_by": "state"
+     },
+     "id": "toolu_01AMVddngpb1WfVPcU4A8QTe"
+    }
+   ],
+   "tokens_in": 17510,
+   "tokens_out": 101,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_table",
+     "args": {
+      "list_rows": "line",
+      "line_name": "Example trunk line"
+     },
+     "id": "toolu_01EL6iPwqGgx1fTosisijgeg"
+    },
+    {
+     "name": "set_table",
+     "args": {
+      "group_by": "state"
+     },
+     "id": "toolu_0129E2KuzEyrT1vCvCHtw8Bn"
+    }
+   ],
+   "tokens_in": 17633,
+   "tokens_out": 124,
+   "tokens_cached": 17508
+  }
+ ]
+}

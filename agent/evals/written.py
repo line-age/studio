@@ -29,7 +29,7 @@ from typing import Any
 from evals.world import line_of, scope
 from src.answer.render import feature_name
 from src.worked_out import geometry
-from src.worked_out.states import states_of
+from src.worked_out.states import all_states, states_of
 
 ATTRIBUTES = {
     "owner": r"owner|owners|owns|owned",
@@ -40,11 +40,13 @@ ATTRIBUTES = {
 # D1: the phrasings that say a value is not known.
 _NO = (
     r"no (?:source|record|known|recorded|accepted)|not known|unknown|not recorded|nothing says"
-    r"|no (?:owner|operator|name|diameter) (?:given|is known|was known)"
+    r"|no (?:owner|operator|name|diameter) (?:given|is known|was known|is decided|is accepted)"
 )
 _NOT_KNOWN = re.compile(rf"\b(?:{_NO})\b", re.IGNORECASE)
 # A clause that refuses what it names: the person's own words may be said back in one.
-_DENIES = re.compile(rf"\b(?:{_NO}|not|no|never|nothing|cannot|neither|nor)\b|n't\b", re.IGNORECASE)
+_DENIES = re.compile(
+    rf"\b(?:{_NO}|not|no|none|never|nothing|cannot|neither|nor)\b|n't\b", re.IGNORECASE
+)
 _CLAUSE = re.compile(r";|, (?:and|but|so|though|while|which) | and (?:its|the|it|their) |\n")
 _UNDECIDED = r"not (?:yet )?(?:been )?decided|undecided|not (?:yet )?(?:been )?accepted"
 _SAYS_PROPOSED = re.compile(rf"{_UNDECIDED}|propos\w*|candidate|pending", re.IGNORECASE)
@@ -52,7 +54,17 @@ _SAYS_REJECTED = re.compile(r"reject\w*|turned down|ruled (?:that |it )?out", re
 _NEGATED = re.compile(r"\b(?:no|not|never|nothing|without)\b|n't\b", re.IGNORECASE)
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 _LENGTH = re.compile(r"(\d+(?:[.,]\d+)*)[\s-]*(km|kilomet\w+|miles?|mi)\b", re.IGNORECASE)
-_INCHES = re.compile(r"(\d+(?:\.\d+)?)[\s-]*(?:in\b\.?|inch(?:es)?\b|\")", re.IGNORECASE)
+_INCHES = re.compile(
+    r"(\d+(?:\.\d+)?)[\s-]*(?:in\b(?!\s+the (?:whole )?network)\.?|inch(?:es)?\b|\")",
+    re.IGNORECASE,
+)
+_IN_NETWORK = re.compile(r"\b(\d+) in the (?:whole )?network\b", re.IGNORECASE)
+_IN_STATE = re.compile(
+    r"(?<!of the )\b(\d+)(?: sections?)?(?: (?:lies?|is|are|runs?))? in "
+    rf"({'|'.join(re.escape(s.name) for s in all_states())})\b"
+)
+# "How many in Nevada?": none there is said with a nought as well as with "none".
+_NOUGHT = re.compile(r"\b(?:0|zero) \w+", re.IGNORECASE)
 _COUNT = re.compile(
     r"\b(\d+)(?: of the (\d+))?(?: other| more| attached| proposed| confirmed)? "
     r"(sections?|pipelines?|of them|of these)\b",
@@ -105,6 +117,8 @@ _ASSERTS = {
         ("name", "name", "called|(?<!any )(?<!no )(?<!a )named", "(?!x)x"),
     )
 }
+# "No pipeline is owned by X", "None is ...": X is denied, not given. Not "No, X owns it".
+_OF_NOTHING = re.compile(r"^\W*(?:no (?:other )?(?:sections?|pipelines?)|none)\b", re.IGNORECASE)
 # What an asserting phrase may open with when it gives no value of its own.
 _NO_VALUE = re.compile(
     r"^\W*(?:not|unknown|undecided|proposed|no\b|none|the pipeline'?s?|its pipeline|that of|"
@@ -242,6 +256,7 @@ OPENERS = frozenset(
         "May",
         "Might",
         "Looking",
+        "Waiting",
         "Found",
         "Shown",
         "Drawn",
@@ -440,6 +455,14 @@ class Sheet:
             counts |= {lacking, len(self.sections) - lacking}
         return counts
 
+    def in_state(self, state: str) -> set[int]:
+        """How many of the things asked about, and of the whole network, lie in a state."""
+        own = [*self.sections, *(p for line in self.lines for p in _parts(self.world, line))]
+        return {
+            sum(1 for f in some if state in states_of(_routes(self.world, f)))
+            for some in (dict.fromkeys(own), self.drawn)
+        }
+
     def named_in(self, text: str) -> list[str]:
         """The things a text names, as Studio names them (a capital at a sentence's start
         is the same name)."""
@@ -488,7 +511,7 @@ def _unbacked(
         words = f"{sheet.words(fids)} {beside}"
         if _BY_WHOM.search(sentence):
             words += " " + sheet.asserters(fids)
-        if _DENIES.search(sentence):
+        if _DENIES.search(sentence) or _NOUGHT.search(sentence):
             words += " " + question  # said back to refuse it, never to confirm it
         plain = sheet.without_names(sentence)
         known_numbers = set(_NUMBER.findall(words))
@@ -500,12 +523,27 @@ def _unbacked(
             said_by = f"{beside} {question}"
             size = 1_000.0 if unit.lower().startswith("k") else 1_609.344
             value = float(told.replace(",", ""))
-            if not re.search(rf"\b{re.escape(told)}[\s-]*{re.escape(unit)}\b", said_by) and not any(
-                abs(value - m / size) <= max(0.6, 0.02 * m / size)
-                for m in [*sheet.lengths(fids), *sheet.gaps_to(fids)]
+            within = found.group(1) and any(m / size <= value for m in sheet.gaps_to(named))
+            if (
+                not within
+                and not re.search(rf"\b{re.escape(told)}[\s-]*{re.escape(unit)}\b", said_by)
+                and not any(
+                    abs(value - m / size) <= max(0.6, 0.02 * m / size)
+                    for m in [*sheet.lengths(fids), *sheet.gaps_to(fids)]
+                )
             ):
                 problems.append(f"{where}: nothing gave a distance of {told} {unit}")
         plain_lengths = _DISTANCE.sub(" ", plain)
+        for told, state in _IN_STATE.findall(sentence):
+            typed.add(told)
+            if int(told) not in sheet.in_state(state) and told not in _NUMBER.findall(beside):
+                problems.append(f"{where}: {told} in {state} is not what the world has")
+        plain, plain_lengths = (_IN_STATE.sub(" ", p) for p in (plain, plain_lengths))
+        for told in _IN_NETWORK.findall(plain):
+            typed.add(told)
+            every = sheet.counts("sections") | sheet.counts("pipelines")
+            if int(told) not in every and told not in _NUMBER.findall(beside):
+                problems.append(f"{where}: {told} in the network is not what the world has")
         for told, of in _COUNT_OF.findall(plain):
             for n in (told, of):
                 typed.add(n)
@@ -518,8 +556,12 @@ def _unbacked(
             shown = told in _NUMBER.findall(beside) and re.search(
                 rf"\b{re.escape(unit)}\b", beside, re.IGNORECASE
             )
+            # "section 1a2b: about 18 km" beside the one asked about is how far it is.
+            long = re.search(rf"\b{re.escape(told)}[\s-]*{re.escape(unit)}\b[^;\n]*\blong\b", plain)
+            far = [] if long else sheet.gaps_to(named)
             if not shown and not any(
-                abs(value - m / size) <= max(0.6, 0.02 * m / size) for m in sheet.lengths(fids)
+                abs(value - m / size) <= max(0.6, 0.02 * m / size)
+                for m in [*sheet.lengths(fids), *far]
             ):
                 problems.append(f"{where}: nothing it speaks of is {told} {unit} long")
         diameters = {
@@ -563,7 +605,9 @@ def _unbacked(
             word = found.group(0)
             if word in VOCABULARY or word in known_words:
                 continue
-            if found.start() == opening and word in OPENERS:
+            if found.start() == opening and (
+                word in OPENERS or word.lower() in _tokens(f"{words} {question}")
+            ):
                 continue
             problems.append(f"{where}: the name {word!r} is in nothing it speaks of")
     return problems
@@ -578,6 +622,8 @@ def _asserted(
     own_words = _QUOTED.sub(lambda m: m.group(0) if len(m.group(1)) < 40 else " ", text)
     for clause in _clauses(own_words):
         if _NOT_KNOWN.search(clause) or clause.rstrip().endswith("?"):
+            continue
+        if _OF_NOTHING.search(clause):
             continue
         fids = list(dict.fromkeys([*sheet.own, *sheet.proposed, *sheet.named_in(clause), *cited]))
         for attribute, patterns in _ASSERTS.items():

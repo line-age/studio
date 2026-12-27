@@ -46,6 +46,7 @@ def case_rows(report: dict[str, Any]) -> list[dict[str, Any]]:
             "now": report["status"][c],
             "asked": report["asked"].get(c, ""),
             "why": report["why"].get(c, []),
+            "path": report["paths"].get(c, ""),
             "answer": report["answers"].get(c, ""),
             "kind": report["kinds"].get(c),
         }
@@ -306,6 +307,8 @@ def text(report: dict[str, Any]) -> str:
             label = dict(MOVES)[r["move"]]
             lines.append(f"  {r['id']:<10}{r['before']:<10}{r['now']:<10}{label:<14}{r['asked']}")
             lines += [f"  {'':<44}- {w}" for w in r["why"]]
+            if r["why"] and r["path"]:
+                lines.append(f"  {'':<44}  {r['path']}")
     named = []
     for key in ("same", "unchecked"):
         ids = [r["id"] for r in case_rows(report) if r["move"] == key]

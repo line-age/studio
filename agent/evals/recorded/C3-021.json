@@ -1,0 +1,63 @@
+{
+ "key": "b7ffc84de200c1ce",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "line_sections",
+     "args": {
+      "line_id": "adbc7198-9a1e-53c5-b66e-5f418fbd143f"
+     },
+     "id": "toolu_01AZe5GfA4XrVxpn82gmRcyS"
+    }
+   ],
+   "tokens_in": 19166,
+   "tokens_out": 111,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D4",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01K2P3PJBGq5amzig3HVD1AQ"
+    }
+   ],
+   "tokens_in": 19975,
+   "tokens_out": 75,
+   "tokens_cached": 19164
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D4",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01HryzFmLWaaJev87YMHy88u"
+    }
+   ],
+   "tokens_in": 20120,
+   "tokens_out": 75,
+   "tokens_cached": 19973
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Two others are in Example trunk line: section 2cf68921 (about 75 km (47 miles) long as drawn) and section 9349612f. Both are first shown on the 1932 map.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 20220,
+   "tokens_out": 89,
+   "tokens_cached": 20118
+  }
+ ]
+}

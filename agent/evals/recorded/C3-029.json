@@ -1,0 +1,65 @@
+{
+ "key": "e8bd0b6a2bcd403a",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01EvdEnmWkmuYdizzbuD8W2s"
+    }
+   ],
+   "tokens_in": 17471,
+   "tokens_out": 76,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "sections_together",
+     "args": {
+      "section_ids": [
+       "ca5d65a4-bfa9-5734-8d8a-f08fe72a8bb2"
+      ]
+     },
+     "id": "toolu_01Mh9d9uVk1iCADuy3Tff6Ad"
+    }
+   ],
+   "tokens_in": 17677,
+   "tokens_out": 84,
+   "tokens_cached": 17469
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_016otZcBGd38FB9zgSZwivT8"
+    }
+   ],
+   "tokens_in": 17810,
+   "tokens_out": 76,
+   "tokens_cached": 17675
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives a pressure for it. Pressure is not one of the facts recorded for gas sections here, which are name, owner, operator and diameter. Its diameter is 20 in.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 17911,
+   "tokens_out": 90,
+   "tokens_cached": 17808
+  }
+ ]
+}

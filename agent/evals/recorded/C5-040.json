@@ -1,0 +1,42 @@
+{
+ "key": "eb4d10d4ea772dcc",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "state",
+        "value": "Oklahoma"
+       }
+      ]
+     },
+     "id": "toolu_01R2TRGpoxGUb8pR9sXGdvyK"
+    },
+    {
+     "name": "set_style",
+     "args": {
+      "action": "colour_by",
+      "fact": "owner"
+     },
+     "id": "toolu_01V3vtCDdLhwWiiWhbX9qBjz"
+    },
+    {
+     "name": "move_map",
+     "args": {
+      "action": "zoom",
+      "to": "place",
+      "place": "Colorado"
+     },
+     "id": "toolu_01EECJy371d7oXE6CkzyyBrE"
+    }
+   ],
+   "tokens_in": 15801,
+   "tokens_out": 230,
+   "tokens_cached": 15558
+  }
+ ]
+}

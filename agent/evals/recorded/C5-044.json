@@ -1,0 +1,99 @@
+{
+ "key": "64c583cb3b3aca08",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "state",
+        "value": "Oklahoma"
+       }
+      ],
+      "also_asked": true
+     },
+     "id": "toolu_017HiNy6CRTEb8rZHJWUGQjU"
+    }
+   ],
+   "tokens_in": 15793,
+   "tokens_out": 93,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "length"
+      ],
+      "title": "Sections by length",
+      "top": 0
+     },
+     "id": "toolu_01DtuDvKvqJtTxaschvzbWoe"
+    }
+   ],
+   "tokens_in": 15909,
+   "tokens_out": 145,
+   "tokens_cached": 15789
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "length"
+      ],
+      "title": "Sections by length"
+     },
+     "id": "toolu_01Us9iQEbh6nkJGDiYvzJMNv"
+    }
+   ],
+   "tokens_in": 16067,
+   "tokens_out": 124,
+   "tokens_cached": 15907
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "length"
+      ]
+     },
+     "id": "toolu_0141tSCw7DWmJNomjHJszneP"
+    }
+   ],
+   "tokens_in": 16257,
+   "tokens_out": 99,
+   "tokens_cached": 16065
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I cannot sort the table yet. The filter to Oklahoma is applied.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16381,
+   "tokens_out": 85,
+   "tokens_cached": 16255
+  }
+ ]
+}

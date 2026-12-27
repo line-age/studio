@@ -1,0 +1,116 @@
+{
+ "key": "64167e3760ca7a9c",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "where": [
+       {
+        "attribute": "owner",
+        "comparison": "is",
+        "value": "Example Pipe Line Co."
+       }
+      ]
+     },
+     "id": "toolu_018sa3PxRqum1LfpKv4y3yss"
+    }
+   ],
+   "tokens_in": 15795,
+   "tokens_out": 81,
+   "tokens_cached": 15791
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "owner",
+       "state"
+      ]
+     },
+     "id": "toolu_01L4KkndmgK7qKHMhp5iSmzb"
+    }
+   ],
+   "tokens_in": 15989,
+   "tokens_out": 104,
+   "tokens_cached": 15987
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01EeoQGYMDiFirssmrfgbSnC"
+    }
+   ],
+   "tokens_in": 16169,
+   "tokens_out": 75,
+   "tokens_cached": 16167
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "state"
+      ]
+     },
+     "id": "toolu_018661LJnRkd7EV7gjeYLVt8"
+    }
+   ],
+   "tokens_in": 16321,
+   "tokens_out": 100,
+   "tokens_cached": 16319
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns 5 of the 20 sections: Sampletown lateral, section 2cf68921, section 66522f8a, section 7707ea05 and section 9349612f.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16494,
+   "tokens_out": 104,
+   "tokens_cached": 16319
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "where": [
+       {
+        "attribute": "owner",
+        "comparison": "is",
+        "value": "Example Pipe Line Co."
+       }
+      ],
+      "then": "select"
+     },
+     "id": "toolu_01ASLRJmRqyqAKYaqPM5H5uy"
+    }
+   ],
+   "tokens_in": 16041,
+   "tokens_out": 102,
+   "tokens_cached": 15558
+  }
+ ]
+}

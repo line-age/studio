@@ -1,0 +1,27 @@
+{
+ "key": "6e11a6553fcf2158",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "where": [
+       {
+        "attribute": "owner",
+        "comparison": "is",
+        "value": "Example Pipe Line Co."
+       }
+      ],
+      "then": "select"
+     },
+     "id": "toolu_01MHTX58ZvgaVaCDvVF6UfTZ"
+    }
+   ],
+   "tokens_in": 15797,
+   "tokens_out": 102,
+   "tokens_cached": 15558
+  }
+ ]
+}

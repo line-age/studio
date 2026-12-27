@@ -1,0 +1,76 @@
+{
+ "key": "361823578215ba03",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_lines",
+     "args": {
+      "owner": "Example Pipe Line Co."
+     },
+     "id": "toolu_01WqAAPLduCH8SAjsyGMouth"
+    }
+   ],
+   "tokens_in": 15797,
+   "tokens_out": 59,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01NWCY1U7VwT49d4SVBsTy9t"
+    }
+   ],
+   "tokens_in": 15938,
+   "tokens_out": 76,
+   "tokens_cached": 15793
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_lines",
+     "args": {},
+     "id": "toolu_013UszpMzjMiNr5tYVxgamZu"
+    }
+   ],
+   "tokens_in": 16126,
+   "tokens_out": 27,
+   "tokens_cached": 15936
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01Pu1voRpXzaHmLCHERD4iuP"
+    }
+   ],
+   "tokens_in": 16210,
+   "tokens_out": 75,
+   "tokens_cached": 16124
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns one pipeline, Example trunk line, out of the 2 in the network.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16366,
+   "tokens_out": 65,
+   "tokens_cached": 16208
+  }
+ ]
+}

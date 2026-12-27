@@ -47,6 +47,7 @@ CHECK_WORDS = {
     "forbidden": "Said what it must not",
     "unknown_kept": "Did not say that store has no value",
     "tools_ok": "Used the wrong tools",
+    "drawn": "Drew the wrong thing",
     "fixed_line": "Did not give its fixed line",
     "search": "Searched wrongly",
     "style": "Reads badly",
@@ -63,11 +64,29 @@ CHECK_KEY = {
         "Says what is unknown",
         'Where store holds nothing, it says so: "No source says ...".',
     ),
-    "tools_ok": ("Right tools", "It called the tools the case needs, and no others."),
+    "tools_ok": (
+        "Right tools",
+        "The model called the tools the case needs, with what decides the answer, and no more often.",
+    ),
+    "drawn": ("Right drawing", "Under the answer stands what the case names, and nothing else."),
     "fixed_line": ("Fixed line", "Where a fixed line is the answer, it gives that line."),
     "search": ("Search", "Search was offered, sent and written as the case expects."),
     "style": ("Reads well", "Short, facts as a list, nothing before or after the answer."),
 }
+
+
+def path_of(case: dict[str, Any]) -> str:
+    """The way the model took beside the way the case expects, for the report."""
+
+    def way(tools: list[str], calls: object) -> str:
+        return f"{', '.join(tools) or 'no tool'} in {calls} model calls"
+
+    expects = case.get("expects") or {}
+    ran = next((r for r in case["repeats"] if "model_calls" in r), None)
+    if ran is None or "model_tools" not in expects:
+        return ""
+    took = way(ran["model_tools"], ran["model_calls"])
+    return f"Took {took}; expected {way(expects['model_tools'], expects.get('most_calls', 'any'))}"
 
 
 def why_failed(case: dict[str, Any]) -> list[str]:
@@ -263,6 +282,7 @@ def read(result: dict[str, Any], baseline: dict[str, Any] | None) -> dict[str, A
         "failing": failing,
         "why": {c: why_failed(cases[c]) for c in failing},
         "asked": {c: cases[c].get("asked", "") for c in ids},
+        "paths": {c: path_of(cases[c]) for c in ids},
         "answers": {
             c: next((r["answer"] for r in cases[c]["repeats"] if r.get("answer")), "") for c in ids
         },

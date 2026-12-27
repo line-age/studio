@@ -1,0 +1,52 @@
+{
+ "key": "a2a3ae1a42978722",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "where": [
+       {
+        "attribute": "owner",
+        "comparison": "is",
+        "value": "Example Pipe Line Co."
+       }
+      ]
+     },
+     "id": "toolu_01T1yaCDohr5ViEdej8pA7Lq"
+    }
+   ],
+   "tokens_in": 15802,
+   "tokens_out": 81,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "donut"
+      ],
+      "group_by": "owner"
+     },
+     "id": "toolu_01RRFYdg3gQ5GPkq2bZi2hCb"
+    }
+   ],
+   "tokens_in": 15996,
+   "tokens_out": 100,
+   "tokens_cached": 15798
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns 5 of the 20 sections. The pie shows a single owner, because all five are owned by Example Pipe Line Co.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16173,
+   "tokens_out": 81,
+   "tokens_cached": 15994
+  }
+ ]
+}

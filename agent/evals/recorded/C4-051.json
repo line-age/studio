@@ -1,0 +1,52 @@
+{
+ "key": "6dd7478f01dd8bab",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "donut"
+      ],
+      "group_by": "known:owner",
+      "title": "How far owner is known"
+     },
+     "id": "toolu_012fojXE5ruw6LjYgKS7yks3"
+    }
+   ],
+   "tokens_in": 15794,
+   "tokens_out": 127,
+   "tokens_cached": 0
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "donut"
+      ],
+      "group_by": "known:owner",
+      "title": "How far owner is known"
+     },
+     "id": "toolu_01LDqC7sLQycncm7GzoiK1HX"
+    }
+   ],
+   "tokens_in": 15999,
+   "tokens_out": 127,
+   "tokens_cached": 15790
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Of 20 sections, 8 have a cited owner. Most have none: 11 are unknown, and 1 is only proposed.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16151,
+   "tokens_out": 70,
+   "tokens_cached": 15997
+  }
+ ]
+}

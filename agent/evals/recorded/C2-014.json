@@ -1,0 +1,19 @@
+{
+ "key": "f6cc0a891bf81ee5",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"- Same: both first shown on the 1932 map; no source names either or gives an operator.\\n- Different: diameter, 20 in for Sampletown lateral and two accepted values, 16 in and 20 in, for section 9349612f\\n- Different: pipeline, none for Sampletown lateral and Example trunk line for section 9349612f\\n- Different: state, Oklahoma for Sampletown lateral and Arkansas for section 9349612f\\n- Different: length as drawn, about 76 km (47 miles) for Sampletown lateral and about 75 km (47 miles) for section 9349612f\\n- Not drawn touching: about 370 km apart\",\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 21670,
+   "tokens_out": 324,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"- Same: both first shown on the 1932 map; no source names either or gives an operator.\\n- Different: diameter, 20 in for Sampletown lateral and 16 in and 20 in, which disagree, for section 9349612f\\n- Different: pipeline, none for Sampletown lateral and Example trunk line for section 9349612f\\n- Different: state, Oklahoma for Sampletown lateral and Arkansas for section 9349612f\\n- Different: length as drawn, about 76 km (47 miles) for Sampletown lateral and about 75 km (47 miles) for section 9349612f\\n- Not drawn touching: about 370 km apart\",\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 22062,
+   "tokens_out": 240,
+   "tokens_cached": 21668
+  }
+ ]
+}

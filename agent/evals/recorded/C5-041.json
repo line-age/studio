@@ -1,0 +1,76 @@
+{
+ "key": "2fa2c2c920ea0593",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "state",
+        "value": "Oklahoma"
+       }
+      ],
+      "also_asked": true
+     },
+     "id": "toolu_01Nr8zi8SbLNMGTWsUV1Hkgu"
+    },
+    {
+     "name": "find_sections",
+     "args": {
+      "lacking": "owner"
+     },
+     "id": "toolu_0122zRE3NsSPvPmVsXJvgcQc"
+    }
+   ],
+   "tokens_in": 15803,
+   "tokens_out": 141,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_016rno7K2V6v5K2M1PhfrUub"
+    }
+   ],
+   "tokens_in": 16182,
+   "tokens_out": 75,
+   "tokens_cached": 15799
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01Sqgo96vhusHyx4dfaXwSoR"
+    }
+   ],
+   "tokens_in": 16328,
+   "tokens_out": 75,
+   "tokens_cached": 16180
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"11 of the 20 sections in the whole network have no known owner.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16428,
+   "tokens_out": 49,
+   "tokens_cached": 16326
+  }
+ ]
+}

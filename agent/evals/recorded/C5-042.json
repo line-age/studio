@@ -1,0 +1,67 @@
+{
+ "key": "34c2c9fd2ccc4a80",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "state",
+        "value": "Oklahoma"
+       }
+      ],
+      "also_asked": true
+     },
+     "id": "toolu_01MRitNMYoYTYxMUyvbiAAfQ"
+    },
+    {
+     "name": "set_style",
+     "args": {
+      "action": "colour_by",
+      "fact": "owner",
+      "also_asked": true
+     },
+     "id": "toolu_01DdHTnvhLfrfQy2AVSrHoX4"
+    },
+    {
+     "name": "find_sections",
+     "args": {
+      "lacking": "diameter"
+     },
+     "id": "toolu_016XwX94QasBQ61Zrctxryur"
+    }
+   ],
+   "tokens_in": 15804,
+   "tokens_out": 236,
+   "tokens_cached": 15558
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "facts"
+      ]
+     },
+     "id": "toolu_01Ap3oX6zN8didbU7BAAHqh9"
+    }
+   ],
+   "tokens_in": 16315,
+   "tokens_out": 75,
+   "tokens_cached": 15800
+  },
+  {
+   "content": "{\"statements\": [{\"kind\": \"answer\", \"text\": \"18 of the 20 sections in the network have no known diameter. That count covers the whole network, not only Oklahoma.\", \"refs\": []}]}",
+   "tool_calls": [],
+   "tokens_in": 16418,
+   "tokens_out": 95,
+   "tokens_cached": 16313
+  }
+ ]
+}
