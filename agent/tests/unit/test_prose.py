@@ -10,6 +10,7 @@ from src.answer.grounding import problems_of, reads_from
 from src.answer.render import BY_HAND, Read, render, short_id, value_words
 from src.answer.schemas import Draft
 from src.answer.unknowns import held_but_said_unknown
+from src.worked_out.network import pipelines_fact
 from tests.support import bound_tools
 
 
@@ -31,6 +32,22 @@ def said(world, text, *codes, words="Tell me about it", pipeline=None):
     draft = Draft.model_validate({"statements": [{"kind": "answer", "text": text}]})
     answer = render(draft, read)
     return answer.statements[0], problems_of(draft, answer, read)
+
+
+@pytest.mark.parametrize("cut", [False, True])
+def test_a_zero_pipeline_count_supports_only_its_complete_network_scope(cut):
+    count = pipelines_fact([], None, None, cut, lambda: "W1")
+    read = reads_from([{"worked_out": [count.model_dump()]}])
+    read.words = "Are there any pipelines in Arkansas or elsewhere in the network?"
+    claim = "There are no pipelines in the network."
+    if cut:
+        assert any("absence of lines" in problem for problem in prose.problems(claim, read))
+    else:
+        assert prose.problems(claim, read) == []
+    assert any(
+        "absence of lines" in problem
+        for problem in prose.problems("There are no pipelines drawn in Arkansas.", read)
+    )
 
 
 def test_an_answer_in_plain_words_with_values_that_were_read_passes(world):
