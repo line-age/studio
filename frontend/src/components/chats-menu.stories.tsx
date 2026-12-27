@@ -5,7 +5,7 @@ import { ChatsMenu } from "./chats-menu"
 
 /** The person's chats, opened from the title in the Agent panel's head. Invented words. */
 const meta = {
-  title: "Agent/ChatsMenu",
+  title: "Studio/Agent/Chat/ChatsMenu",
   component: ChatsMenu,
   parameters: { width: "chat" },
   args: {

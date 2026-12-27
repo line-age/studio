@@ -69,7 +69,7 @@ keeps its chats.
 | --- | --- | --- |
 | `users` | `id`, `created_at` | A person who has opened their chats. |
 | | `github_id` | GitHub's number for them, one row each. |
-| `chats` | `id` | The chat, and its thread. |
+| `chats` | `id` | The chat, and its thread: the same id. With tracing on, its traces carry it as `thread_id`. |
 | | `user_id` | Whose it is. |
 | | `title` | The start of its first question until it is renamed; empty before that. |
 | | `created_at` | When it was made. |

@@ -82,7 +82,7 @@ export function ChatsMenu({
         if (next) onLook()
       }}
     >
-      <PopoverTrigger className="-mx-1 flex max-w-full min-w-0 items-center gap-1 rounded-md px-1 py-0.5 type-body text-strong-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:bg-muted">
+      <PopoverTrigger className="-mx-1 flex max-w-full min-w-0 items-center gap-1 rounded-md px-1 py-0.5 type-body text-strong-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted">
         <span className="truncate">{title}</span>
         <Icon name="chevron-down" className="size-3.25 shrink-0" />
       </PopoverTrigger>
@@ -170,7 +170,7 @@ function ChatRow({
         type="button"
         aria-current={current || undefined}
         onClick={() => onOpen(chat.id)}
-        className="flex min-w-0 flex-1 flex-col rounded-md px-2 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="flex min-w-0 flex-1 flex-col rounded-md px-2 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="w-full truncate type-body text-foreground">
           {name}
