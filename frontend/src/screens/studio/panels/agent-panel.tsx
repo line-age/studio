@@ -449,13 +449,17 @@ export function AgentPanel() {
           <AgentConversation
             onCollapse={collapse}
             composer={(agent) => composer(agent)}
-            // A message waiting to be sent goes back to the box, not into a
-            // chat being cleared.
-            onClear={() => {
-              if (!waiting) return
-              const { attachments, refs, words } = waiting
+            // What is typed, and a message waiting to be sent, go to the next
+            // chat's box: never sent into it, never lost.
+            onLeave={() => {
+              const typed = messageRef.current?.value.trim()
+              if (!waiting && !typed) return
+              const s = useStudio.getState()
               setWaiting(null)
-              useStudio.getState().askAgent(attachments, { refs, words })
+              s.askAgent(waiting?.attachments ?? s.agentAttachments, {
+                refs: waiting?.refs ?? s.agentRefs,
+                words: [waiting?.words, typed].filter(Boolean).join("\n\n"),
+              })
             }}
           />
         </Suspense>

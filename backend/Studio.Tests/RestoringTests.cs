@@ -117,5 +117,11 @@ public sealed class RestoringTests : ChatTest
         await Assert.That((await List(second))["chats"]!.AsArray()).IsEmpty();
     }
 
+    [Test]
+    public async Task The_earlier_chat_is_found_by_the_id_Studio_gave_it()
+    {
+        await Assert.That(EarlierChat.ThreadIdFor("Example-Reviewer")).IsEqualTo(Guid.Parse("63c00501-fe33-4dce-a90f-5a7b0a490920"));
+    }
+
     Task<HttpResponseMessage> Open(Guid chat) => Browser.Send(HttpMethod.Post, $"/chats/{chat}/open");
 }

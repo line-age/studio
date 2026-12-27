@@ -24,6 +24,20 @@ const sentOffers = (ask: ReturnType<typeof vi.fn>) =>
   ask.mock.calls.map(([q]) => (q as Question).action?.offer)
 
 describe("useOutcomeQueue", () => {
+  it("keeps what one chat holds from another, and sends it when that chat is opened again", () => {
+    const ask = vi.fn()
+    const inChat = (chat: string, working: boolean) =>
+      renderHook(() => useOutcomeQueue({ working, ask }, "gas", chat))
+    const first = inChat("chat-1", true)
+    act(() => first.result.current("offer-1", "done"))
+    first.unmount()
+    const second = inChat("chat-2", false)
+    expect(ask).not.toHaveBeenCalled()
+    second.unmount()
+    inChat("chat-1", false)
+    expect(sentOffers(ask)).toEqual(["offer-1"])
+  })
+
   it("sends at once while the Agent is free", () => {
     const ask = vi.fn()
     const { result } = setup(false, ask)

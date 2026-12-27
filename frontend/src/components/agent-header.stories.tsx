@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, fn } from "storybook/test"
 
 import { AgentHeader } from "./agent-header"
+import { ChatsMenu } from "./chats-menu"
 
 /** The Agent panel's head (Figma AgentHeader, `8:787`). Invented words. */
 const meta = {
@@ -27,6 +28,33 @@ export const Default: Story = {
       canvas.getByRole("button", { name: "Close the Agent" })
     )
     await expect(args.onCollapse).toHaveBeenCalledOnce()
+  },
+}
+
+/** With the person's chats: the title is what opens them. */
+export const WithChats: Story = {
+  name: "With chats",
+  args: {
+    menu: (
+      <ChatsMenu
+        title="Diameter of Pell Creek to Orrin"
+        chats={[]}
+        current={null}
+        onLook={fn()}
+        onOpen={fn()}
+        onRename={fn()}
+        onDelete={fn()}
+        waitingIn={fn()}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("heading", { name: "Diameter of Pell Creek to Orrin" })
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole("button", { name: "Diameter of Pell Creek to Orrin" })
+    ).toHaveAttribute("aria-expanded", "false")
   },
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 
 import type { OutcomeState, Question } from "@/data/question"
 
@@ -9,14 +9,20 @@ import type { OutcomeState, Question } from "@/data/question"
  * during the write). So an outcome is held until the Agent is free, sent one
  * at a time in the order made, and kept if the service refuses it, to go when
  * the Agent is next free. Without it a change made in store could lose its
- * record and, after a reload, offer Approve again.
+ * record and, after a reload, offer Approve again. What is held belongs to its
+ * chat: opened again after another, that chat sends what it still holds.
  */
 
 interface Held {
   id: string
   state: OutcomeState
   detail?: string
+  /** The network the card was pressed on. */
+  network: string
 }
+
+/** What each chat holds, by its id, for as long as the page is open. */
+const HELD = new Map<string, readonly Held[]>()
 
 /** The words an outcome is sent with: a press, never shown as a message. */
 const WORDS: Record<OutcomeState, string> = {
@@ -34,23 +40,23 @@ export function useOutcomeQueue(
     working: boolean
     ask: (question: Question, onFailed?: () => void) => unknown
   },
-  network: string
+  network: string,
+  chat = "shared"
 ): (id: string, state: OutcomeState, detail?: string) => void {
-  const queue = useRef<Held[]>([])
   // A change to the queue is a reason to look at it again.
   const [added, setAdded] = useState(0)
   const { working, ask } = agent
 
   useEffect(() => {
     if (working) return
-    const next = queue.current[0]
+    const [next, ...rest] = HELD.get(chat) ?? []
     if (!next) return
-    queue.current = queue.current.slice(1)
+    HELD.set(chat, rest)
     ask(
       {
         words: WORDS[next.state],
         about: [],
-        network,
+        network: next.network,
         action: {
           kind: "outcome",
           offer: next.id,
@@ -60,16 +66,16 @@ export function useOutcomeQueue(
       },
       // Refused (a run already going): first in line for the next free turn.
       () => {
-        queue.current = [next, ...queue.current]
+        HELD.set(chat, [next, ...(HELD.get(chat) ?? [])])
       }
     )
-  }, [working, ask, added, network])
+  }, [working, ask, added, chat])
 
   return (id, state, detail) => {
-    queue.current = [
-      ...queue.current,
-      { id, state, ...(detail ? { detail } : {}) },
-    ]
+    HELD.set(chat, [
+      ...(HELD.get(chat) ?? []),
+      { id, state, network, ...(detail ? { detail } : {}) },
+    ])
     setAdded((n) => n + 1)
   }
 }

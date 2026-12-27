@@ -1,0 +1,330 @@
+import { act, render, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { Toaster } from "@/components/ui/sonner"
+import { parseNetwork } from "@/data/schema"
+import { SessionContext } from "@/data/session-context"
+import { evidenceNetwork } from "@/test/network"
+import { openAgent } from "@/test/open-agent"
+
+// Loaded at collection, not by the first test's lazy import (as in agent-held).
+import "./panels/agent-conversation"
+import { StudioScreen } from "./studio-screen"
+import { useCamera, useStudio } from "./studio-store"
+
+/*
+ * A signed-in person's chats: Studio opens on the last one, the menu under
+ * the chat's name opens, renames and deletes, and New chat keeps the one it
+ * leaves. The backend and the Agent are stand-ins; everything is invented.
+ */
+
+interface Kept {
+  id: string
+  title: string | null
+  words: string[]
+  network?: string
+  /** A change waits for Approve in its last answer. */
+  waits?: boolean
+}
+
+const world = vi.hoisted(() => ({
+  chats: [] as Kept[],
+  lastOpen: null as string | null,
+  refuses: [] as string[],
+  requests: [] as string[],
+  working: false,
+  ask: vi.fn(() => Promise.resolve()),
+}))
+
+const offer = {
+  id: "offer-1",
+  kind: "rename",
+  section_ids: [],
+  pipeline_id: "p-1",
+  name: "Alder line",
+}
+
+function turnsOf(chat: Kept | undefined) {
+  return (chat?.words ?? []).map((words, n) => ({
+    id: `${chat?.id}-q${n}`,
+    question: { words, about: [], network: chat?.network ?? "gas" },
+    tools: [],
+    steps: [],
+    answer: {
+      version: 5,
+      checked: true,
+      carried: [],
+      statements: [
+        chat?.waits
+          ? {
+              kind: "change_offer",
+              text: "Rename it to Alder line",
+              refs: [],
+              change: offer,
+            }
+          : { kind: "answer", text: `About ${words}`, refs: [] },
+      ],
+    },
+  }))
+}
+
+vi.mock("@/data/load-network", async (original) => ({
+  ...(await original<typeof import("@/data/load-network")>()),
+  dataSource: () => "store",
+  loadNetwork: () => Promise.resolve(parseNetwork(evidenceNetwork())),
+}))
+vi.mock("./map/map-area", () => ({ MapArea: () => null }))
+vi.mock("@/data/agent/use-agent", async (original) => ({
+  ...(await original<typeof import("@/data/agent/use-agent")>()),
+  useAgent: (id: string) => ({
+    turns: turnsOf(world.chats.find((chat) => chat.id === id)),
+    liveSteps: [],
+    carried: 0,
+    ask: world.ask,
+    stop: () => Promise.resolve(),
+    clear: () => Promise.resolve(),
+    working: world.working,
+    error: null,
+  }),
+}))
+
+function backend(url: string, init: RequestInit = {}): Response {
+  const method = init.method ?? "GET"
+  world.requests.push(`${method} ${url}`)
+  if (world.refuses.includes(`${method} ${url}`))
+    return new Response("{}", { status: 502 })
+  const [, id] = /^\/chats\/([^/]+)/.exec(url) ?? []
+  const chat = world.chats.find((c) => c.id === id)
+  if (method === "GET" && !id)
+    return Response.json({
+      chats: world.chats
+        .filter((c) => c.words.length > 0)
+        .map((c) => ({
+          id: c.id,
+          title: c.title,
+          firstWords: c.words[0],
+          askedAt: "2026-12-26T10:00:00Z",
+          working: false,
+        })),
+      lastOpen: world.lastOpen,
+    })
+  if (method === "GET")
+    return Response.json({
+      messages: turnsOf(chat).flatMap((turn) => [
+        {
+          type: "human",
+          id: turn.id,
+          content: turn.question.words,
+          additional_kwargs: { question: turn.question },
+        },
+        {
+          type: "ai",
+          id: `answer-${turn.id}`,
+          content: "",
+          additional_kwargs: { answers: turn.id, answer: turn.answer },
+        },
+      ]),
+    })
+  if (method === "POST" && !id) {
+    const made = { id: "new", title: null, words: [] }
+    if (!world.chats.some((c) => c.id === "new")) world.chats.push(made)
+    return Response.json({ id: "new" })
+  }
+  if (method === "PATCH" && chat)
+    chat.title = (JSON.parse(String(init.body)) as { title: string }).title
+  if (method === "DELETE") world.chats = world.chats.filter((c) => c !== chat)
+  return new Response(null, { status: 204 })
+}
+
+async function open() {
+  await act(async () => {
+    render(
+      <SessionContext
+        value={{ kind: "signed-in", name: "Ana Rivera", login: "rivera-test" }}
+      >
+        <StudioScreen />
+        <Toaster />
+      </SessionContext>
+    )
+  })
+  await openAgent()
+  const agent = await screen.findByRole("complementary", { name: "Agent" })
+  await waitFor(() =>
+    expect(within(agent).queryByText("Opening the conversation")).toBeNull()
+  )
+  return { user: userEvent.setup(), agent: within(agent) }
+}
+
+type Opened = Awaited<ReturnType<typeof open>>
+
+async function openMenu({ user, agent }: Opened, title: string) {
+  await user.click(agent.getByRole("button", { name: title }))
+  return within(await screen.findByRole("dialog", { name: "Your chats" }))
+}
+
+beforeEach(() => {
+  Element.prototype.scrollTo = () => undefined
+  localStorage.clear()
+  window.history.replaceState(null, "", "/")
+  useStudio.setState(useStudio.getInitialState(), true)
+  useCamera.setState(useCamera.getInitialState(), true)
+  world.chats = [
+    { id: "owners", title: null, words: ["Who owned Alder to Birch?"] },
+    { id: "sizes", title: "Sizes", words: ["Which have no diameter?"] },
+  ]
+  world.lastOpen = "sizes"
+  world.refuses = []
+  world.requests = []
+  world.working = false
+  world.ask.mockClear()
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string, init?: RequestInit) =>
+      Promise.resolve(backend(url, init))
+    )
+  )
+})
+
+describe("a person's chats", () => {
+  it("opens on the chat last open, by its name", async () => {
+    const { agent } = await open()
+    expect(agent.getByRole("heading", { name: "Sizes" })).toBeVisible()
+    expect(agent.getByText("Which have no diameter?")).toBeVisible()
+    expect(world.requests).toContain("POST /chats/sizes/open")
+  })
+
+  it("starts with an empty chat when there is none", async () => {
+    world.chats = []
+    world.lastOpen = null
+    const { agent } = await open()
+    expect(agent.getByRole("heading", { name: "New chat" })).toBeVisible()
+    expect(
+      agent.queryByRole("button", { name: "New chat" })
+    ).toBeInTheDocument()
+  })
+
+  it("opens another from the menu, named by its first question", async () => {
+    const studio = await open()
+    const menu = await openMenu(studio, "Sizes")
+    await studio.user.click(
+      menu.getByRole("button", { name: /^Who owned Alder to Birch\?/ })
+    )
+    expect(
+      await studio.agent.findByRole("heading", {
+        name: "Who owned Alder to Birch?",
+      })
+    ).toBeVisible()
+  })
+
+  it("keeps the chat it leaves when a new one is started, and asks nothing first", async () => {
+    const { user, agent } = await open()
+    await user.click(agent.getByRole("button", { name: "New chat" }))
+    expect(
+      await agent.findByRole("heading", { name: "New chat" })
+    ).toBeVisible()
+    expect(agent.queryByRole("article")).toBeNull()
+    expect(world.chats.map((chat) => chat.id)).toContain("sizes")
+  })
+
+  it("takes typed words and a waiting message to the next chat's box, unsent", async () => {
+    world.working = true
+    const { user, agent } = await open()
+    await user.type(agent.getByRole("textbox"), "And the owner?{Enter}")
+    await user.type(agent.getByRole("textbox"), "And the year?")
+    world.working = false
+    await user.click(agent.getByRole("button", { name: "New chat" }))
+    await agent.findByRole("heading", { name: "New chat" })
+    expect(agent.getByRole("textbox")).toHaveValue(
+      "And the owner?\n\nAnd the year?"
+    )
+    expect(world.ask).not.toHaveBeenCalled()
+  })
+
+  it("shows a new name in the head once it is saved", async () => {
+    const studio = await open()
+    const menu = await openMenu(studio, "Sizes")
+    await studio.user.click(menu.getByRole("button", { name: "Rename Sizes" }))
+    const box = menu.getByRole("textbox")
+    await studio.user.clear(box)
+    await studio.user.type(box, "Diameters{Enter}")
+    await waitFor(() =>
+      expect(
+        studio.agent.getByRole("button", { name: "Diameters" })
+      ).toBeInTheDocument()
+    )
+  })
+
+  it("says what still waits in a chat before deleting it, then opens an empty one", async () => {
+    world.chats[1].waits = true
+    const studio = await open()
+    const menu = await openMenu(studio, "Sizes")
+    await studio.user.click(menu.getByRole("button", { name: "Delete Sizes" }))
+    expect(await menu.findByText(/1 card in it still waits/)).toBeVisible()
+    await studio.user.click(menu.getByRole("button", { name: "Delete" }))
+    expect(
+      await studio.agent.findByRole("heading", { name: "New chat" })
+    ).toBeInTheDocument()
+    expect(world.chats.map((chat) => chat.id)).toEqual(["owners", "new"])
+  })
+
+  it("keeps a chat that could not be deleted", async () => {
+    world.refuses = ["DELETE /chats/sizes"]
+    const studio = await open()
+    const menu = await openMenu(studio, "Sizes")
+    await studio.user.click(menu.getByRole("button", { name: "Delete Sizes" }))
+    await studio.user.click(menu.getByRole("button", { name: "Delete" }))
+    expect(await menu.findByRole("alert")).toHaveTextContent(
+      "The chat could not be deleted."
+    )
+    expect(world.chats).toHaveLength(2)
+  })
+
+  it("stays in the open chat when another cannot be opened, and says so", async () => {
+    world.refuses = ["POST /chats/owners/open"]
+    const studio = await open()
+    const menu = await openMenu(studio, "Sizes")
+    await studio.user.click(menu.getByRole("button", { name: /^Who owned/ }))
+    expect(await screen.findByText("Couldn't open the chat")).toBeVisible()
+    expect(studio.agent.getByRole("heading", { name: "Sizes" })).toBeVisible()
+  })
+
+  it("says the menu could not be read, and that a new chat could not be started", async () => {
+    const studio = await open()
+    world.refuses = ["GET /chats", "POST /chats"]
+    const menu = await openMenu(studio, "Sizes")
+    expect(await menu.findByRole("alert")).toBeVisible()
+    await studio.user.keyboard("{Escape}")
+    await studio.user.click(
+      studio.agent.getByRole("button", { name: "New chat" })
+    )
+    expect(await screen.findByText("Couldn't start a new chat")).toBeVisible()
+  })
+
+  it("says so when the chats cannot be opened at all", async () => {
+    world.refuses = ["GET /chats"]
+    const { agent } = await open()
+    expect(agent.getByText(/Your chats could not be opened/)).toBeVisible()
+  })
+})
+
+describe("a card in a chat about another network", () => {
+  it("is read but not acted on, and says which network to switch to", async () => {
+    Object.assign(world.chats[1], { waits: true, network: "electric" })
+    const { agent } = await open()
+    expect(agent.getByRole("button", { name: "Approve" })).toBeDisabled()
+    expect(agent.getByRole("button", { name: "Decline" })).toBeDisabled()
+    expect(
+      agent.getByText(
+        "This was asked about Electricity. Switch to it to act on it."
+      )
+    ).toBeVisible()
+  })
+
+  it("acts as before on the network on screen", async () => {
+    world.chats[1].waits = true
+    const { agent } = await open()
+    expect(agent.getByRole("button", { name: "Approve" })).toBeEnabled()
+    expect(agent.queryByText(/Switch to it to act/)).toBeNull()
+  })
+})

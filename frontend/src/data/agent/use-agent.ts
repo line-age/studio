@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Client } from "@langchain/langgraph-sdk"
 import { z } from "zod"
 import { useChannelEffect, useStream } from "@langchain/react"
@@ -6,7 +6,6 @@ import { useChannelEffect, useStream } from "@langchain/react"
 import type { Question } from "../question"
 import { studioFetch } from "../session"
 import { redact } from "./secrets"
-import { useSession } from "../session-context"
 import {
   agentAnswer,
   agentStep,
@@ -18,44 +17,14 @@ import {
  * The conversation with the Agent service, through this app's own /agent path.
  *
  * Every request goes through studioFetch, as store's do: it says it comes
- * from Studio and a 401 raises "Sign in again". Each signed-in person has a
- * chat of their own: the thread's id is made from their login (threadIdFor).
- * With nobody signed in (a test of one panel, the sample) the one shared
- * thread is used. The thread is kept by the service: a reload shows it again,
- * and "Clear chat" deletes it. The id keeps chats apart; it is not a lock:
- * who may read which thread is the gate's to enforce.
+ * from Studio and a 401 raises "Sign in again". A signed-in person's chats are
+ * their own, kept by Studio's backend (chats.ts); a chat's id is its thread's.
+ * With nobody signed in (VITE_AUTH=local) there is one shared thread, kept by
+ * the service alone: a reload shows it again, and "Clear chat" deletes it.
  */
 
 const SHARED_THREAD_ID = "5d1f0c1e-7a57-4c0d-9e61-a6e17d10a9e7"
 const ASSISTANT = "agent"
-
-/** FNV-1a, 32 bits, from a seed: four of them make a thread id. */
-function hash32(text: string, seed: number): number {
-  let h = (0x811c9dc5 ^ seed) >>> 0
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i)
-    h = Math.imul(h, 0x01000193) >>> 0
-  }
-  return h
-}
-
-/** A person's own thread: always the same id for the same login, in UUID form. */
-export function threadIdFor(login: string): string {
-  const key = `studio-agent-chat:${login.toLowerCase()}`
-  const hex = [1, 2, 3, 4]
-    .map((seed) => hash32(key, seed).toString(16).padStart(8, "0"))
-    .join("")
-  // Version 4 and variant bits, so it reads as a UUID wherever one is checked.
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`
-}
-
-/** The thread of whoever is signed in; the shared one when nobody is. */
-function useThreadId(): string {
-  const session = useSession()
-  return session?.kind === "signed-in"
-    ? threadIdFor(session.login)
-    : SHARED_THREAD_ID
-}
 
 export interface AgentTurn {
   id: string
@@ -164,20 +133,19 @@ export function turnsFrom(messages: readonly RawMessage[]): AgentTurn[] {
   return turns
 }
 
-/** Makes sure the person's thread exists; it must before the stream opens it. */
+/** Makes sure the shared thread exists; it must before the stream opens it. */
 export function useSharedThread(epoch: number): "ready" | "down" | "starting" {
-  const threadId = useThreadId()
   const [state, setState] = useState<"ready" | "down" | "starting">("starting")
   useEffect(() => {
     let live = true
     client.threads
-      .create({ threadId, ifExists: "do_nothing" })
+      .create({ threadId: SHARED_THREAD_ID, ifExists: "do_nothing" })
       .then(() => live && setState("ready"))
       .catch(() => live && setState("down"))
     return () => {
       live = false
     }
-  }, [epoch, threadId])
+  }, [epoch])
   return state
 }
 
@@ -206,8 +174,17 @@ export function questionMessage(question: Question, id: string) {
   }
 }
 
-export function useAgent() {
-  const threadId = useThreadId()
+/** The conversation in one chat; the shared one when none is named. */
+export function useAgent(threadId: string = SHARED_THREAD_ID) {
+  // A question is sent after its details are read; by then the person may have
+  // opened another chat, and this one's stream takes nothing any more.
+  const here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
   // The steps `generate_reply` sends as they change, while its loop runs (the
   // graph's custom stream): which tool runs, the plan. Values arrive only as
   // each node ends, so without these the line would stand still.
@@ -278,6 +255,10 @@ export function useAgent() {
       if (reported) return
       reported = true
       onFailed?.()
+    }
+    if (!here.current) {
+      failed()
+      return Promise.resolve()
     }
     // A new run's steps come from its own events, never the last run's.
     setSent(null)
