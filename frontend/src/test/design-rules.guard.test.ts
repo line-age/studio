@@ -8,7 +8,8 @@ import { readSource, sourceFiles } from "./source-files"
  * tokens, and no italic (Unknown has one mark, never an italic placeholder);
  * in our own parts, weight only through a type-ui-* style and radius only on
  * the scale ("Type"; "Space, size, radius, depth"); a duration only on the
- * motion scale, 100, 150 or 200 ms ("Motion"). shadcn's components/ui
+ * motion scale, 100, 150 or 200 ms, and never on every property at once
+ * ("Motion"); icons only from our own set ("Icons"); one focus ring. shadcn's components/ui
  * keeps its own weights and radii: controls follow base-nova.
  * A class that breaks one fails here, with its file and line.
  */
@@ -47,6 +48,18 @@ const RULES: { rule: string; pattern: RegExp; oursOnly?: true }[] = [
   {
     rule: "a duration off the motion scale (duration-100, -150 or -200)",
     pattern: /\bduration-(?!(?:100|150|200)\b)(?:\d+|\[[^\]]*\])/,
+  },
+  {
+    rule: "transition-all (name what changes: transition-colors, -transform, -opacity)",
+    pattern: /\btransition-all\b/,
+  },
+  {
+    rule: "an icon that is not ours (use components/icons/icon.tsx)",
+    pattern: /from "lucide-react"/,
+  },
+  {
+    rule: "a focus ring off the one width (focus-visible:ring-2)",
+    pattern: /\bfocus-visible:ring-[13-9]\b/,
   },
 ]
 

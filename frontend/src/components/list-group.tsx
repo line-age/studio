@@ -1,6 +1,5 @@
-import { Icon } from "@/components/icons/icon"
+import { Chevron } from "@/components/chevron"
 import { formatCount } from "@/data/derive"
-import { cn } from "@/lib/utils"
 
 /**
  * A heading in the left list that folds what is under it (Figma
@@ -26,17 +25,11 @@ export function ListGroup({
     <button
       type="button"
       aria-expanded={open}
-      aria-controls={controls}
+      aria-controls={open ? controls : undefined}
       onClick={onToggle}
       className="flex h-7 w-full items-center gap-1.5 rounded-lg px-1.75 text-left text-muted-foreground outline-none hover:bg-band focus-visible:ring-2 focus-visible:ring-ring/50"
     >
-      <Icon
-        name="chevron-down"
-        className={cn(
-          "size-3 shrink-0 transition-transform duration-150 motion-reduce:transition-none",
-          !open && "-rotate-90"
-        )}
-      />
+      <Chevron open={open} className="size-3" />
       <span className="min-w-0 flex-1 truncate type-label">{label}</span>
       <span className="shrink-0 type-meta">{formatCount(count)}</span>
     </button>

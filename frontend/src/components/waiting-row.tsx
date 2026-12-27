@@ -79,7 +79,7 @@ export function WaitingRow({
             role="status"
             className="shrink-0 type-label text-muted-foreground"
           >
-            {saving}..
+            {saving}…
           </span>
         ) : state === "out-of-date" ? (
           onLookAgain && (

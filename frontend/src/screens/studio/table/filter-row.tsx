@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons/icon"
+import { RemoveButton } from "@/components/remove-button"
 import { rowState, type Comparison, type FilterRow } from "@/data/derive"
 import { fieldGroupBox } from "@/components/ui/field-box"
 import { Input } from "@/components/ui/input"
@@ -210,14 +211,11 @@ export function FilterLine({
           from the Agent
         </span>
       )}
-      <button
-        type="button"
-        aria-label={`Remove the ${fact.label} filter`}
+      <RemoveButton
+        label={`Remove the ${fact.label} filter`}
+        size="md"
         onClick={onRemove}
-        className="flex size-5 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-      >
-        <Icon name="close" className="size-3" />
-      </button>
+      />
     </div>
   )
 }

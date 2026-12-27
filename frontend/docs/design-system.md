@@ -207,8 +207,25 @@ Every control a person types in or picks from is one box, defined once in
   the colour picker (`control-sm`).
 - A fact's row and the field it turns into are the same size, with the value in the
   same place, so nothing moves when Edit is pressed.
+- A box for finding something is `SearchBox`: the magnifier, the words and, where it
+  can be put away, a ×. The list, the table, every picker and the map use the same one.
 - A date leads with the calendar icon; a select ends with a chevron. A number has no
   stepper arrows.
+
+### Pop-ups and pickers
+
+- Every surface that opens over the screen (menu, select, picker, popover, hover card) is
+  one box, `components/ui/popup-box.ts`: white, `rounded-xl`, `shadow-float`, a
+  `border-subtle` edge. No part writes its own; it sets a width and its padding.
+- A picker is a `SearchBox` over a list of `PickItem`, the size of a menu's item. Down goes
+  from the box into the list, Up goes back, Home and End jump, typing goes on in the box,
+  and Enter in the box picks when one choice is left (`lib/pick-keys.ts`). A search that
+  finds nothing says so (`EmptyState`).
+
+### Taking something off
+
+One ×, `RemoveButton`: 16 inside a chip or a field, 20 at the end of a row, always pressed
+on 24 x 24 (WCAG 2.2, target size). Its name says what it takes off.
 
 ### Toasts
 
@@ -218,11 +235,16 @@ one action is a small outlined button. When to show one is in `components/toast.
 
 ### Motion
 
-- Hover and pressed: a colour fade of 100 ms.
+- Hover and pressed: a colour fade of 100 ms, ease out. It is the default of every button
+  and link and of every `transition-*` class (`src/index.css`); a part writes a duration
+  only when it differs. Name what changes (`transition-colors`), never `transition-all`.
 - Only what a press acts on reacts to the pointer: a row that opens nothing does not
   light up (`AttributeRow` takes `onOpen`, never `onClick`; a tree row always toggles).
 - Something arriving (a card, a line in the chat, a popup): 150 to 200 ms, ease out,
-  moving at most 8 px.
+  moving at most 8 px. A pop-up grows out of what opened it and leaves in 100 ms; what
+  opens beside a map tile grows out of the tile and a bar over the map comes down from its
+  edge (`MAP_ARRIVE`, `MAP_BAR_ARRIVE`). Going from one tooltip to the next, the next is
+  simply there.
 - The section hover card shows after 150 ms, and so does a chart's tip in an Agent
   widget (a 100 ms fade).
 - An Agent widget (Figma `114:1422`): it arrives once (the frame rises 6 px, rows 30
@@ -232,7 +254,9 @@ one action is a small outlined button. When to show one is in `components/toast.
   (150 ms, `widgets/use-switch-glide.ts`). Drawn again with the same data, nothing
   moves.
 - Something shown or hidden in place (a group in Details, a fact's claims) grows and
-  shrinks to its height over 200 ms (`Unfold`), its chevron turning; a row that turns into
+  shrinks to its height over 200 ms (`Unfold`), its chevron turning
+  with it (`Chevron`, never two icons swapped); the table drawer rises and goes down in the
+  same 200 ms, and follows the pointer at once while its edge is dragged; a row that turns into
   a field glides to its new height in 150 ms and Save and Cancel fade in.
 - Durations are 100, 150 or 200 ms and nothing else. Three exceptions: the LoadBar
   (fills over 700 ms, fades out over 300 ms), the Agent's sparkle while it works
@@ -246,7 +270,8 @@ one action is a small outlined button. When to show one is in `components/toast.
   It twinkles while the Agent works, comes into view once in the empty chat, is still while
   it waits for a person, and moves once when its button is pointed at. Under reduced motion
   both stay still.
-- Under reduced motion every movement becomes a plain fade (`motion-reduce:`).
+- Under reduced motion every movement becomes a plain fade (`motion-reduce:`; whatever
+  uses `animate-in` or `animate-out` gets it from `src/index.css`).
 - In Figma prototypes a plain dissolve; Smart Animate only for the LoadBar.
 
 ### Switches
@@ -257,7 +282,8 @@ The words first, the switch after them at the right edge, one to a row
 ### Icons
 
 Our own set only (Figma Icons page; `icon.tsx`). Nothing of Mapbox's or any other
-product's icons, fonts or artwork. An icon-only button always has a spoken name
+product's icons, fonts or artwork. A control the shadcn CLI adds comes with lucide icons:
+swap them for ours (the design-rules guard fails the import). An icon-only button always has a spoken name
 (`aria-label`, or sr-only words); the icon-buttons guard checks every `size="icon…"`.
 
 ### Words

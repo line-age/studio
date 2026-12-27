@@ -226,7 +226,7 @@ describe("a section's pipeline, changed in Details", () => {
       })
     )
     await user.type(
-      await screen.findByRole("textbox", { name: "Pipeline of 2 sections" }),
+      await screen.findByRole("searchbox", { name: "Pipeline of 2 sections" }),
       "Quill spur"
     )
     await user.click(

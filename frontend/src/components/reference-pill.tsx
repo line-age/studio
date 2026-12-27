@@ -1,4 +1,5 @@
 import { Icon, type IconName } from "@/components/icons/icon"
+import { RemoveButton } from "@/components/remove-button"
 import { cn } from "@/lib/utils"
 
 export function ReferencePill({
@@ -47,14 +48,12 @@ export function ReferencePill({
         </span>
       )}
       {onRemove && (
-        <button
-          type="button"
-          aria-label={removeLabel}
+        <RemoveButton
+          label={removeLabel}
+          size="md"
           onClick={onRemove}
-          className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-100 outline-none hover:bg-hover hover:text-strong-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Icon name="close" className="size-3" />
-        </button>
+          className="rounded-full"
+        />
       )}
     </span>
   )

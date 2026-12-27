@@ -2,6 +2,7 @@ import { useState } from "react"
 
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
+import { fieldBox } from "@/components/ui/field-box"
 import {
   Popover,
   PopoverContent,
@@ -53,19 +54,20 @@ export function YearPicker({
     >
       <PopoverTrigger
         render={
-          <Button
-            variant="outline"
+          <button
+            type="button"
             aria-label={value === null ? label : `${label}: ${value}`}
             className={cn(
-              "min-w-0 flex-1 shrink justify-between bg-background px-2.5 font-normal tabular-nums",
+              fieldBox,
+              "flex h-control-xs min-w-0 flex-1 items-center gap-1.5 px-2 text-left tabular-nums",
               value === null && "text-muted-foreground",
               className
             )}
           />
         }
       >
-        {value ?? placeholder}
-        <Icon name="chevron-down" className="size-3.5 text-muted-foreground" />
+        <Icon name="calendar" className="text-muted-foreground" />
+        <span className="truncate">{value ?? placeholder}</span>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-56" aria-label={label}>
         <div className="flex items-center justify-between">
@@ -76,7 +78,7 @@ export function YearPicker({
             disabled={start <= min}
             onClick={() => setStart(start - PAGE)}
           >
-            <Icon name="chevron-right" className="rotate-180" />
+            <Icon name="chevron-left" />
           </Button>
           <span className="type-ui-sm-medium tabular-nums" aria-live="polite">
             {start} to {start + PAGE - 1}

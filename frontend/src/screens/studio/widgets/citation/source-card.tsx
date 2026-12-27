@@ -1,6 +1,8 @@
 import { useState } from "react"
 
 import { Icon } from "@/components/icons/icon"
+import { Chevron } from "@/components/chevron"
+import { Unfold } from "@/components/unfold"
 import { StatusWord } from "@/components/status-word"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -283,12 +285,9 @@ export function SourceCard({
             className="flex items-center gap-1 self-start rounded-sm type-label text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             Checks · {passed} of {checks.length} passed
-            <Icon
-              name={checksOpen ? "chevron-down" : "chevron-right"}
-              className="size-3"
-            />
+            <Chevron open={checksOpen} className="size-3" />
           </button>
-          {checksOpen ? (
+          <Unfold open={checksOpen}>
             <ul className="flex flex-col gap-0.5 pl-1">
               {checks.map((c) => (
                 <li
@@ -312,7 +311,7 @@ export function SourceCard({
                 </li>
               ))}
             </ul>
-          ) : null}
+          </Unfold>
         </div>
       ) : null}
     </CardFrame>

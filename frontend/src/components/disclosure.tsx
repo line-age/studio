@@ -1,4 +1,4 @@
-import { Icon } from "@/components/icons/icon"
+import { Chevron } from "@/components/chevron"
 
 /**
  * The chevron at the start of a row that opens under it (a pipeline in the
@@ -33,10 +33,7 @@ export function Disclosure({
       }}
       className="-m-1 flex cursor-default rounded-sm p-1 text-muted-foreground transition-colors duration-100 hover:text-foreground"
     >
-      <Icon
-        name={expanded ? "chevron-down" : "chevron-right"}
-        className="size-3.5"
-      />
+      <Chevron open={expanded} />
     </button>
   )
 }

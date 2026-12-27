@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { Icon } from "@/components/icons/icon"
+import { RemoveButton } from "@/components/remove-button"
 import { Badge } from "@/components/ui/badge"
 import {
   Tooltip,
@@ -46,14 +46,7 @@ export function FilterChip({
       ) : (
         <span className="truncate">{children}</span>
       )}
-      <button
-        type="button"
-        aria-label={removeLabel}
-        onClick={onRemove}
-        className="flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-100 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-      >
-        <Icon name="close" className="size-2.5" />
-      </button>
+      <RemoveButton label={removeLabel} onClick={onRemove} />
     </Badge>
   )
 }

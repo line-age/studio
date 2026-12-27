@@ -1,4 +1,5 @@
 import { Icon, type IconName } from "@/components/icons/icon"
+import { RemoveButton } from "@/components/remove-button"
 import type { BlockOf } from "@/data/agent/widget-spec"
 
 const ICON: Record<BlockOf<"context">["things"][number]["kind"], IconName> = {
@@ -46,14 +47,11 @@ export function ContextBlock({
               ) : null}
             </span>
             {onRemove ? (
-              <button
-                type="button"
-                aria-label={`Take off ${thing.label}`}
+              <RemoveButton
+                label={`Take off ${thing.label}`}
                 onClick={() => onRemove(thing.id)}
-                className="mt-0.5 shrink-0 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-              >
-                <Icon name="close" className="size-3" />
-              </button>
+                className="mt-0.5"
+              />
             ) : null}
           </li>
         ))}

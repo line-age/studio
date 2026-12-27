@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 import { Icon, type IconName } from "@/components/icons/icon"
+import { RemoveButton } from "@/components/remove-button"
 import { cn } from "@/lib/utils"
 
 /** The section and claim a question is about, attached to the message. */
@@ -37,14 +38,12 @@ export function Attachment({
         )}
       </span>
       {onRemove && (
-        <button
-          type="button"
-          aria-label={`Remove ${typeof title === "string" ? title : "attachment"}`}
+        <RemoveButton
+          label={`Remove ${typeof title === "string" ? title : "attachment"}`}
+          size="md"
           onClick={onRemove}
-          className="-mr-1 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-100 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <Icon name="close" className="size-3" />
-        </button>
+          className="-mr-1"
+        />
       )}
     </div>
   )

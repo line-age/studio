@@ -1,6 +1,8 @@
 import { useId, useState, type ReactNode } from "react"
 
 import { Icon, type IconName } from "@/components/icons/icon"
+import { Chevron } from "@/components/chevron"
+import { Unfold } from "@/components/unfold"
 import { cn } from "@/lib/utils"
 
 /**
@@ -55,15 +57,12 @@ export function DoneLine({
             <button
               type="button"
               aria-expanded={open}
-              aria-controls={detailsId}
+              aria-controls={open ? detailsId : undefined}
               onClick={() => setOpen((o) => !o)}
               className="flex min-w-0 items-center gap-1 rounded-sm text-left type-label text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <span className="min-w-0 break-words">{sentence}</span>
-              <Icon
-                name={open ? "chevron-down" : "chevron-right"}
-                className="size-3 shrink-0"
-              />
+              <Chevron open={open} className="size-3" />
             </button>
             <span className="flex-1" />
           </>
@@ -74,7 +73,11 @@ export function DoneLine({
         )}
         {word && <span className="shrink-0">{word}</span>}
       </div>
-      {details && open && <div id={detailsId}>{details}</div>}
+      {details && (
+        <Unfold open={open}>
+          <div id={detailsId}>{details}</div>
+        </Unfold>
+      )}
       {children}
     </div>
   )

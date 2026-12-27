@@ -77,7 +77,7 @@ export const WithWords: Story = {
 export const Saving: Story = {
   args: { state: "saving", saving: "Proposing" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("status")).toHaveTextContent("Proposing..")
+    await expect(canvas.getByRole("status")).toHaveTextContent("Proposing…")
     await expect(canvas.queryByRole("button")).toBeNull()
   },
 }

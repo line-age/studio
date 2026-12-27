@@ -1,6 +1,8 @@
 import { useState } from "react"
 
 import { Icon } from "@/components/icons/icon"
+import { Chevron } from "@/components/chevron"
+import { Unfold } from "@/components/unfold"
 import { cn } from "@/lib/utils"
 
 /** One step of a plan: what it does, and once done what it left ("23 sections"). */
@@ -39,13 +41,10 @@ export function PlanSteps({ steps }: { steps: PlanStep[] }) {
         <span className="type-micro-strong text-strong-foreground">Plan</span>
         <span className="text-muted-foreground">{summary}</span>
         {finished ? (
-          <Icon
-            name={open ? "chevron-down" : "chevron-right"}
-            className="size-3 text-muted-foreground"
-          />
+          <Chevron open={open} className="size-3 text-muted-foreground" />
         ) : null}
       </button>
-      {shown ? (
+      <Unfold open={shown}>
         <ol className="flex flex-col">
           {steps.map((step, i) => {
             const last = i === steps.length - 1
@@ -96,7 +95,7 @@ export function PlanSteps({ steps }: { steps: PlanStep[] }) {
             )
           })}
         </ol>
-      ) : null}
+      </Unfold>
     </section>
   )
 }

@@ -87,7 +87,7 @@ export function DateRangePicker({
         }
       >
         <RangeEnd value={from} placeholder="From" />
-        <span className="type-ui-sm text-muted-foreground">to</span>
+        <span className="type-label text-muted-foreground">to</span>
         <RangeEnd value={to} placeholder="To" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-1" aria-label={label}>
@@ -128,7 +128,7 @@ export function DateRangePicker({
   )
 }
 
-/** One end of the range, drawn like an outline button. */
+/** One end of the range, drawn as every field is (`field-box.ts`); one trigger opens both. */
 function RangeEnd({
   value,
   placeholder,
@@ -139,17 +139,14 @@ function RangeEnd({
   return (
     <span
       className={cn(
-        "flex h-control min-w-0 flex-1 items-center justify-between gap-1 rounded-lg border border-border bg-background px-2.5 type-ui-sm tabular-nums transition-colors group-hover/range:bg-muted group-aria-expanded/range:bg-muted",
+        "flex h-control-xs min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-transparent bg-input px-2 type-label text-strong-foreground tabular-nums transition-colors group-hover/range:border-border group-aria-expanded/range:border-ring group-aria-expanded/range:bg-background",
         value === null && "text-muted-foreground"
       )}
     >
+      <Icon name="calendar" className="text-muted-foreground" />
       <span className="truncate">
         {value === null ? placeholder : dayFormat.format(toDate(value))}
       </span>
-      <Icon
-        name="chevron-down"
-        className="size-3.5 shrink-0 text-muted-foreground"
-      />
     </span>
   )
 }

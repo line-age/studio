@@ -114,7 +114,7 @@ export function DateField({
               aria-invalid={!!error}
               className={cn(
                 fieldBox,
-                "flex h-control-sm w-full min-w-0 items-center gap-1.5 px-2 text-left"
+                "flex h-control-xs w-full min-w-0 items-center gap-1.5 px-2 text-left"
               )}
             />
           }

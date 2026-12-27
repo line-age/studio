@@ -37,7 +37,7 @@ export function PipelineRow({
   return (
     <div
       className={cn(
-        "group/row flex h-7 items-center gap-1.5 rounded-lg pr-1.75 hover:bg-band has-aria-expanded:bg-band",
+        "group/row flex h-7 items-center gap-1.5 rounded-lg pr-1.75 transition-colors hover:bg-band has-aria-expanded:bg-band",
         current &&
           "bg-primary-subtle hover:bg-primary-subtle has-aria-expanded:bg-primary-subtle"
       )}

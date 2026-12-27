@@ -1,4 +1,4 @@
-import { Icon } from "@/components/icons/icon"
+import { RemoveButton } from "@/components/remove-button"
 import { StatusWord } from "@/components/status-word"
 import { Switch } from "@/components/ui/switch"
 import type { BlockOf } from "@/data/agent/widget-spec"
@@ -60,14 +60,10 @@ export function ConditionsBlock({
             )}
             <span className="flex-1" />
             {onRemove ? (
-              <button
-                type="button"
-                aria-label={`Remove ${[c.fact, c.comparison, c.value ?? "Unknown"].filter(Boolean).join(" ")}`}
+              <RemoveButton
+                label={`Remove ${[c.fact, c.comparison, c.value ?? "Unknown"].filter(Boolean).join(" ")}`}
                 onClick={() => onRemove(i)}
-                className="shrink-0 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-              >
-                <Icon name="close" className="size-3" />
-              </button>
+              />
             ) : null}
           </li>
         ))}

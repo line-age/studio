@@ -1,4 +1,4 @@
-import { Icon } from "@/components/icons/icon"
+import { RemoveButton } from "@/components/remove-button"
 
 /**
  * A filter set outside the table's rows (by the chat, or a link), as one
@@ -37,14 +37,7 @@ export function SetFilterLine({
         {label}
       </span>
       <span className="flex-1" />
-      <button
-        type="button"
-        aria-label={`Remove ${label}`}
-        onClick={onRemove}
-        className="flex size-5 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-      >
-        <Icon name="close" className="size-3" />
-      </button>
+      <RemoveButton label={`Remove ${label}`} size="md" onClick={onRemove} />
     </div>
   )
 }

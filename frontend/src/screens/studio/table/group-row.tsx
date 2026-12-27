@@ -1,6 +1,5 @@
-import { Icon } from "@/components/icons/icon"
+import { Chevron } from "@/components/chevron"
 import { Checkbox } from "@/components/ui/checkbox"
-import { cn } from "@/lib/utils"
 
 /**
  * One group's head in a grouped table (Figma GroupRow, `13:1423`): a
@@ -44,15 +43,9 @@ export function GroupRow({
             aria-expanded={open}
             aria-label={`${open ? "Fold" : "Unfold"} ${label}`}
             onClick={onToggleOpen}
-            className="flex size-4 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="flex size-4 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
-            <Icon
-              name="chevron-down"
-              className={cn(
-                "size-3.5 transition-transform",
-                !open && "-rotate-90"
-              )}
-            />
+            <Chevron open={open} />
           </button>
           <Checkbox
             aria-label={`Select every section of ${label}`}

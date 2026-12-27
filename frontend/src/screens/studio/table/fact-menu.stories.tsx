@@ -38,3 +38,34 @@ export const Searched: Story = {
     await waitFor(() => expect(screen.queryByRole("list")).toBeNull())
   },
 }
+
+/** By keyboard: Down goes into the list, Up at its top goes back to the box. */
+export const ByKeyboard: Story = {
+  name: "By keyboard",
+  play: async ({ canvas, args, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Add filter" }))
+    const box = await screen.findByRole("searchbox", { name: "Search facts" })
+    await waitFor(() => expect(box).toHaveFocus())
+    await userEvent.keyboard("{ArrowDown}")
+    await expect(screen.getByRole("button", { name: /Line/ })).toHaveFocus()
+    await userEvent.keyboard("{ArrowUp}")
+    await expect(box).toHaveFocus()
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}")
+    await expect(args.onPick).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "owner" })
+    )
+  },
+}
+
+/** Nothing by that name: it says what was typed. */
+export const NothingFound: Story = {
+  name: "Nothing found",
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Add filter" }))
+    await userEvent.type(
+      await screen.findByRole("searchbox", { name: "Search facts" }),
+      "zz"
+    )
+    await expect(screen.getByText("Nothing matches “zz”.")).toBeVisible()
+  },
+}
