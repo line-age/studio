@@ -154,6 +154,7 @@ describe("what the next question is about", () => {
       "2 sectionsfrom the last answer",
       "North lineopen in Details",
     ])
+    expect(panel().queryByRole("group", { name: "Sections" })).toBeNull()
     await user.keyboard("{Enter}")
     expect(box()).toHaveValue("@2 sections ")
   })
@@ -225,7 +226,8 @@ describe("what a sent question was about", () => {
     }
     await open()
     const log = within(panel().getByRole("log"))
-    expect(log.getByText("North line")).toHaveAttribute("data-tag")
+    const sent = screen.getByRole("log").querySelector("[data-tag]")
+    expect(sent).toHaveTextContent("North line")
     expect(log.queryByTitle(/North line/)).toBeNull()
     expect(log.getByTitle("Dale to Elm")).toBeVisible()
   })

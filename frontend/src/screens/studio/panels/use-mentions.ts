@@ -158,17 +158,23 @@ export function useMentions(
     const sizes = new Map<string | null, number>()
     for (const s of network.sections)
       sizes.set(s.pipelineId, (sizes.get(s.pipelineId) ?? 0) + 1)
+    const here = query ? [] : hereNow()
+    const searching = here.length === 0
     const groups: MentionGroup<Mentioned>[] = [
-      { name: "Here now", options: query ? [] : hereNow() },
+      { name: "Here now", options: here },
       {
         name: `${w.Line}s`,
-        options: best(pipelines, query, MOST_PIPELINES).flatMap((p) =>
+        options: best(
+          searching ? pipelines : [],
+          query,
+          MOST_PIPELINES
+        ).flatMap((p) =>
           ofPipeline(p.id, plural(sizes.get(p.id) ?? 0, "section"))
         ),
       },
       {
         name: "Sections",
-        options: best(sections, query, MOST_SECTIONS).flatMap(
+        options: best(searching ? sections : [], query, MOST_SECTIONS).flatMap(
           ({ section, code, name }) =>
             ofSections([section], "", "section").map((option) => ({
               ...option,

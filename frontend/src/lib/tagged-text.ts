@@ -61,6 +61,21 @@ export function withTag<T>(
   }
 }
 
+export function closedUp(
+  before: string,
+  after: string,
+  caret: number,
+  tags: readonly Tag<unknown>[]
+): string {
+  const at = caret - 1
+  const closes =
+    after.length === before.length + 1 &&
+    /[.,;:!?)]/.test(after.charAt(at)) &&
+    after.charAt(at - 1) === " " &&
+    tags.some((tag) => tag.end === at - 1)
+  return closes ? after.slice(0, at - 1) + after.slice(at) : after
+}
+
 export function tagToDelete<T>(
   tags: readonly Tag<T>[],
   caret: number,

@@ -18,17 +18,20 @@ export function TaggedWords({
   return segmentsOf(
     words,
     tags.map((tag) => ({ start: tag.start, end: tag.end, item: tag }))
-  ).map(({ text, tag }, i) =>
-    tag ? (
+  ).map(({ text, tag }, i) => {
+    if (!tag) return text
+    const first = text.split(" ", 1)[0]
+    return (
       <span key={i} data-tag className="type-body-strong">
-        <Icon
-          name={ICON[tag.item.kind]}
-          className="mr-0.5 inline size-3.5 align-[-0.15em]"
-        />
-        {text}
+        <span className="whitespace-nowrap">
+          <Icon
+            name={ICON[tag.item.kind]}
+            className="mr-0.5 inline size-3.5 align-[-0.15em]"
+          />
+          {first}
+        </span>
+        {text.slice(first.length)}
       </span>
-    ) : (
-      text
     )
-  )
+  })
 }

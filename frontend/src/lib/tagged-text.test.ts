@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   afterEdit,
   asSent,
+  closedUp,
   mentionAt,
   segmentsOf,
   tagToDelete,
@@ -96,6 +97,20 @@ describe("a pick", () => {
     expect(
       withTag("Is it @?", [], { from: 6, to: 7, name: "A", item: 1 }).text
     ).toBe("Is it @A?")
+  })
+})
+
+describe("a mark that closes a sentence", () => {
+  const tag = { start: 3, end: 9, item: 1 }
+  it.each([
+    ["right after a pick, takes its space", "Is @Alder ?", "Is @Alder?"],
+    ["a letter does not", "Is @Alder o", "Is @Alder o"],
+  ])("%s", (_, after, closed) => {
+    expect(closedUp("Is @Alder ", after, after.length, [tag])).toBe(closed)
+  })
+
+  it("leaves a space the person put elsewhere", () => {
+    expect(closedUp("Is it ", "Is it ?", 7, [tag])).toBe("Is it ?")
   })
 })
 

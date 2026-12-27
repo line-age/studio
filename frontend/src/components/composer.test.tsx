@@ -126,6 +126,13 @@ describe("naming a thing with @", () => {
     expect(tags()).toEqual([])
   })
 
+  it("closes a question mark up to the tag before it", async () => {
+    const { box, user } = open()
+    await user.type(box, "Is it @har{Enter}? Yes")
+    expect(box).toHaveValue("Is it @Harlow trunk? Yes")
+    expect(tags()).toEqual(["@Harlow trunk"])
+  })
+
   it("moves through the list by arrow, and picks with a click", async () => {
     const { box, user } = open()
     await user.type(box, "@{ArrowDown}")

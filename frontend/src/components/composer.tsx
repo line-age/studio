@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button"
 import {
   afterEdit,
+  closedUp,
   mentionAt,
   segmentsOf,
   tagToDelete,
@@ -226,12 +227,15 @@ export function Composer<T>({
               onBlur={() => setFocused(false)}
               onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
               onChange={(event) => {
-                const { value, selectionStart } = event.target
+                const { value: typed, selectionStart } = event.target
+                const value = closedUp(message, typed, selectionStart, tags)
                 setWritten({
                   message: value,
                   tags: afterEdit(message, value, tags),
                 })
-                setCaret(selectionStart)
+                const at = selectionStart - (typed.length - value.length)
+                setCaret(at)
+                if (value !== typed) setMoveTo({ caret: at })
                 setPointed(undefined)
                 if (closedAt !== null && value.length <= closedAt)
                   setClosedAt(null)
