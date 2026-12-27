@@ -114,10 +114,14 @@ def searched(state: SectionState, searches: list[WebSearch], ctx: CiteContext) -
     read, so "not found" says exactly what it rests on.
     """
     corpus = state.get("corpus") or SearchStep(step="corpus", ran=False, why_not="not asked")
-    listed = {page_of(p.url) for p in corpus.page_leads}
     read = state.get("pages_read", [])
+    opened = {page_of(p.url) for p in read}
+    leads = [p.model_copy(update={"opened": page_of(p.url) in opened}) for p in corpus.page_leads]
+    listed = {page_of(p.url) for p in leads}
     pages_read = [p for p in read if page_of(p.url) not in listed]
-    corpus = corpus.model_copy(update={"pages_read": len(read) - len(pages_read)})
+    corpus = corpus.model_copy(
+        update={"pages_read": len(read) - len(pages_read), "page_leads": leads}
+    )
     not_read = state.get("not_read", [])
     ran = [s for s in searches if not s.error]
     sources = [

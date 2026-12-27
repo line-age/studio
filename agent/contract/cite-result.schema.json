@@ -115,6 +115,23 @@
           "title": "Url",
           "type": "string"
         },
+        "printed_page": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Printed Page"
+        },
+        "in_journals": {
+          "default": false,
+          "title": "In Journals",
+          "type": "boolean"
+        },
         "places_matched": {
           "items": {
             "type": "string"
@@ -309,8 +326,51 @@
       "title": "CiteNotRead",
       "type": "object"
     },
+    "CitePageLead": {
+      "description": "A page of our journals that mentions the section: for the model to open.",
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "printed_page": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Printed Page"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "snippets": {
+          "items": {
+            "$ref": "#/$defs/CiteSnippet"
+          },
+          "title": "Snippets",
+          "type": "array"
+        },
+        "opened": {
+          "default": false,
+          "title": "Opened",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "title",
+        "url"
+      ],
+      "title": "CitePageLead",
+      "type": "object"
+    },
     "CiteSearchStep": {
-      "description": "One step of a search, run or not. Corpus comes first and is not available yet;\nthe web step searches the listed sources only.",
+      "description": "One step of a search, run or not. Corpus, our journals, comes first; the web step\nsearches the listed sources only, and never runs in a search Studio starts.",
       "properties": {
         "step": {
           "enum": [
@@ -323,30 +383,6 @@
         "ran": {
           "title": "Ran",
           "type": "boolean"
-        },
-        "why_not": {
-          "default": "",
-          "title": "Why Not",
-          "type": "string"
-        },
-        "queries": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Queries",
-          "type": "array"
-        },
-        "sources": {
-          "items": {
-            "$ref": "#/$defs/CiteSourceSearched"
-          },
-          "title": "Sources",
-          "type": "array"
-        },
-        "pages_read": {
-          "default": 0,
-          "title": "Pages Read",
-          "type": "integer"
         },
         "years": {
           "anyOf": [
@@ -376,6 +412,25 @@
           },
           "title": "Errors",
           "type": "array"
+        },
+        "page_leads": {
+          "items": {
+            "$ref": "#/$defs/CitePageLead"
+          },
+          "title": "Page Leads",
+          "type": "array"
+        },
+        "passages": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Passages"
         }
       },
       "required": [
@@ -417,37 +472,34 @@
       "title": "CiteSection",
       "type": "object"
     },
-    "CiteSourceSearched": {
+    "CiteSnippet": {
       "properties": {
-        "domain": {
-          "title": "Domain",
+        "text": {
+          "title": "Text",
           "type": "string"
         },
-        "name": {
-          "title": "Name",
-          "type": "string"
-        },
-        "results": {
-          "default": 0,
-          "title": "Results",
-          "type": "integer"
-        },
-        "pages_read": {
-          "default": 0,
-          "title": "Pages Read",
-          "type": "integer"
-        },
-        "not_read": {
-          "default": 0,
-          "title": "Not Read",
-          "type": "integer"
+        "spans": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Spans",
+          "type": "array"
         }
       },
       "required": [
-        "domain",
-        "name"
+        "text"
       ],
-      "title": "CiteSourceSearched",
+      "title": "CiteSnippet",
       "type": "object"
     },
     "CiteUnknown": {

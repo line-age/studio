@@ -118,6 +118,7 @@ class Citation(BaseModel):
     date: date | None
     url: str  # opens the document, at the quote where the source can; one page, that page
     printed_page: str | None = None  # the number printed on the page, when known
+    in_journals: bool = False  # a page corpus listed; its title is then corpus's
     quote: str  # as proposed by the model
     page_text: str  # the document's words the quote aligned to
     passage: str  # the headline and paragraph around it
@@ -212,14 +213,24 @@ class SourceSearched(BaseModel):
     not_read: int = 0  # tried and refused or unreadable
 
 
+class Snippet(BaseModel):
+    """A few words of a page around what matched, with where the matches stand in it."""
+
+    text: str
+    phrases: list[str] = []  # each phrase searched for that it holds
+    spans: list[tuple[int, int]] = []  # the matched words, as [start, end) in the text
+
+
 class PageLead(BaseModel):
     """A journal page corpus found: for the model to open, never evidence itself."""
 
     title: str  # the issue's, as corpus gives it
     date: str
     printed_page: str | None = None
-    snippets: list[str] = []  # each text of the page's passages once
+    # Each text of the page's passages once; one with the name and a place first.
+    snippets: list[Snippet] = []
     url: str  # opens that page
+    opened: bool = False  # the model read this page in the run
 
 
 class SearchStep(BaseModel):
@@ -234,6 +245,9 @@ class SearchStep(BaseModel):
     years: tuple[int, int] | None = None  # the years asked for
     errors: list[str] = []
     page_leads: list[PageLead] = []  # corpus: the pages shown to the model, best first
+    # corpus: the passages its broadest search matched, on however many pages; none when
+    # it did not run.
+    passages: int | None = None
 
 
 class Used(BaseModel):

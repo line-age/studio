@@ -6,6 +6,8 @@ script calling a step directly) it does nothing.
 
 from langgraph.config import get_stream_writer
 
+from src.json_types import Json
+
 # The first two lines of every search, as a person reads them on the search card.
 # The web search runs inside a model call and its own lines come only when that call
 # returns, so the second line says the web search has begun: without it the corpus line
@@ -19,7 +21,16 @@ def corpus_line(why_not: str, listed: int = 0) -> str:
 
 
 def progress(text: str) -> None:
+    _send({"progress": text})
+
+
+def journals_matched(passages: int, listed: int) -> None:
+    """What corpus matched, as counts, for a person watching the search."""
+    _send({"journals": {"passages": passages, "listed": listed}})
+
+
+def _send(event: Json) -> None:
     try:
-        get_stream_writer()({"progress": text})
+        get_stream_writer()(event)
     except RuntimeError:
         pass  # not inside a graph run
