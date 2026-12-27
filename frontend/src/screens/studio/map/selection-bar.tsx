@@ -120,7 +120,7 @@ function AgentBarShown() {
  * selected", a thin rule and Ask with the sparkle; nothing else. The chat's
  * rule is the count's tooltip and part of what is read out. The menu holds
  * Show on map, "Show 2 hidden" and Select only what shows (while some are on
- * a hidden line, still drawn blue), and Clear selection; the owner
+ * a hidden line, still drawn), and Clear selection; the owner
  * (2026-12-13) took Clear off the bar as a button. It is one of the map's
  * controls (`map-control.ts`): the ToolBar's surface, padding and gap, so the
  * two are the same height; the menu is the ToolBar's tool and chevron; the
