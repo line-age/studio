@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import type { ComponentProps } from "react"
-import { expect, fn, screen } from "storybook/test"
+import { expect, fn, screen, waitFor } from "storybook/test"
 
 import { controlled } from "@/test/controlled"
 
@@ -90,11 +90,11 @@ export const YourOwn: Story = {
     await userEvent.clear(code)
     await userEvent.type(code, "#2f6be0")
     await expect(args.onColorChange).toHaveBeenLastCalledWith("#2f6be0")
-    await expect(
-      await screen.findByText(
-        "Close to the blue of a selected line. You can still use it."
-      )
-    ).toBeVisible()
+    const note = await screen.findByText(
+      "Close to the blue of a selected line. You can still use it."
+    )
+    // It fades in, so its first frame cannot be seen yet.
+    await waitFor(() => expect(note).toBeVisible())
     await expect(
       canvas.getByRole("button", { name: "Your own colour: #2f6be0" })
     ).toBeVisible()
