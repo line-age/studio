@@ -1,19 +1,21 @@
 name: deploy-tag
 
-# One tag for a deployment, published only once BOTH the frontend and the backend images of a
-# commit on main exist. The two images are built by separate workflows and both are tagged
-# sha-<commit>, so a deployment watching either image's sha- tag can start on a commit whose
-# other image is still building, or whose build failed, and that pod then cannot pull it.
+# One tag for a deployment, published only once the frontend, the backend AND the Agent images
+# of a commit on main all exist. The three images are built by separate workflows and all are
+# tagged sha-<commit>, so a deployment watching any one image's sha- tag can start on a commit
+# whose other images are still building, or whose build failed, and that pod then cannot pull
+# it. The frontend and the Agent also share contract files, so they are deployed at one commit.
 #
-# This runs when either workflow finishes. The first to finish finds the other image missing
-# and stops without failing; the second publishes deploy-<commit> to both images, the backend
-# first and the frontend last, so a deployment that watches the frontend's deploy- tags never
-# sees one the backend lacks. The tag points at the same image as sha-<commit>: nothing is
-# rebuilt. Running twice is harmless: a tag already pointing at the right image is left alone,
-# and one pointing anywhere else fails the run.
+# This runs when any of the three workflows finishes. Until the last one has finished it finds
+# an image missing and stops without failing; the last publishes deploy-<commit> to all three,
+# the Agent first, then the backend, and the frontend last, so a deployment that watches the
+# frontend's deploy- tags never sees one the others lack, and one that watches the Agent's
+# never sees one whose own image is missing. The tag points at the same image as
+# sha-<commit>: nothing is rebuilt. Running twice is harmless: a tag already pointing at the
+# right image is left alone, and one pointing anywhere else fails the run.
 on:
   workflow_run:
-    workflows: [frontend, backend]
+    workflows: [frontend, backend, agent]
     types: [completed]
 
 permissions:
@@ -42,7 +44,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish deploy-<commit> once both images exist
+      - name: Publish deploy-<commit> once all three images exist
         shell: bash
         env:
           SHA: ${{ github.event.workflow_run.head_sha }}
@@ -66,10 +68,10 @@ jobs:
           }
 
           declare -A source
-          for part in backend frontend; do
+          for part in agent backend frontend; do
             d=$(digest_of "$prefix-$part:sha-$short")
             if [[ -z "$d" ]]; then
-              echo "studio-$part:sha-$short is not published yet; the other workflow will publish the deploy tag."
+              echo "studio-$part:sha-$short is not published yet; the workflow that builds it will publish the deploy tag."
               exit 0
             fi
             if [[ ! "$d" =~ ^sha256:[0-9a-f]{64}$ ]]; then
@@ -79,8 +81,8 @@ jobs:
             source[$part]=$d
           done
 
-          # The order matters: the deployment watches the frontend.
-          for part in backend frontend; do
+          # The order matters: Studio's deployment watches the frontend, the Agent's its own image.
+          for part in agent backend frontend; do
             image="$prefix-$part"
             want=${source[$part]}
             have=$(digest_of "$image:deploy-$short")
