@@ -67,6 +67,10 @@ CITE_LINES = {
         "I cannot look for the {what} yet. I can look for the owner, the diameter and when "
         "it was built."
     ),
+    "which_fact": (
+        "Which fact should I search for? I can look for the owner, the diameter and when "
+        "it was built."
+    ),
     "one_section": "I search for one section at a time. Attach one section and ask again.",
     # Draft, for the owner's review (plan 2026-12-06-003, phase 1).
     "network_not_searched": (
@@ -222,9 +226,16 @@ def check_request(
         attributes = gaps(sections[0])
         if not attributes:
             return Refused(CITE_LINES["nothing_missing"])
+    if not attributes and not asked and steering:
+        held = pending if pending and pending.get("section_id") == sections[0] else None
+        attributes = list(held["attributes"]) if held else gaps(sections[0]) if gaps else []
+        if not attributes and gaps is not None:
+            return Refused(CITE_LINES["nothing_missing"])
+    if not attributes:
+        return Refused(CITE_LINES["which_fact"])
     cannot = [a for a in attributes if a not in network.facts]
-    if cannot or not attributes:
-        what = " or the ".join(a.replace("_", " ") for a in cannot) or "that"
+    if cannot:
+        what = " or the ".join(a.replace("_", " ") for a in cannot)
         return Refused(CITE_LINES["not_implemented"].format(what=what))
     said = _fold(" ".join(words))
     found_values = {_fold(str(f["finding"]["value"])) for f in findings.values()}
@@ -243,8 +254,10 @@ def check_request(
     earlier = [r for r in runs or [] if r["section_id"] == sections[0]]
     if not places and earlier and not any(d.without_places for d in drafts):
         places = list(earlier[-1].get("places") or [])
+    searched: list[str] = [p for r in earlier for p in r.get("places", [])]
+    searched_by = {_fold(p) for p in searched}
     for place in places:
-        if _fold(place) not in said:
+        if _fold(place) not in said and _fold(place) not in searched_by:
             return Refused(CITE_LINES["not_given"].format(what=f"The place {place}"))
     years = sorted({y for d in drafts for y in d.years})
     # An earlier search's years came from the person or from store's printings.
@@ -267,9 +280,9 @@ def check_request(
     without = any(d.without_places for d in drafts) or bool(_WITHOUT_TOWNS.search(words[-1]))
     from_line = bool(
         earlier
-        and not any(d.places for d in drafts)
         and places == list(earlier[-1].get("places") or [])
         and earlier[-1].get("from_line")
+        and not any(_fold(p) in said for p in places)
     )
     if not places and not without:
         # No towns named: the towns along the traced line, worked out by code. Only when

@@ -127,6 +127,7 @@ def _template(line: str) -> re.Pattern[str]:
 # cite's lines that turn a search request away, by their words (some take a value).
 _REFUSED = (
     "not_implemented",
+    "which_fact",
     "one_section",
     "no_edition",
     "not_given",

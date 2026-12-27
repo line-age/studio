@@ -165,6 +165,22 @@ def test_no_towns_named_searches_by_the_towns_along_its_line(world):
     )
 
 
+@pytest.mark.parametrize("copied", [False, True])
+def test_a_search_asked_again_keeps_the_towns_code_found_along_the_line(world, copied):
+    from src.worked_out import places
+
+    s01 = world["codes"]["s01"]
+    along = places.towns_along(context.route_lines(world["features"][s01]))
+    again = request(s01, places=along) if copied else request(s01)
+    chat = Chat(world, request(s01), again, cite=FakeCite("nothing_found"))
+    chat.ask("Look for the owner of this section.", [s01])
+    out = chat.ask("Search our sources for the owner, over more years")
+    assert "none of these" not in " ".join(s["text"] for s in out["answer"]["statements"])
+    again_sent = chat.cite.inputs[-1]
+    assert len(chat.cite.inputs) == 2
+    assert again_sent["places"] == along and again_sent["places_given"] == []
+
+
 def test_no_towns_near_it_asks_for_them_and_the_next_message_steers_the_kept_request(
     world, monkeypatch
 ):
@@ -630,6 +646,24 @@ def test_no_attribute_from_the_model_or_the_person_searches_for_every_one_missin
     assert offered(out)["search"]["attributes"] == ["owner", "diameter", "status"]
 
 
+def test_after_a_search_asking_for_any_unknown_fact_searches_for_every_one_missing(world):
+    s01 = world["codes"]["s01"]
+    chat = Chat(world, request(s01), request(s01, attribute=None), cite=FakeCite("nothing_found"))
+    chat.ask("Find a source for the owner of this section.", [s01])
+    out = chat.ask("Can we try finding any of the unknown attributes", press=False)
+    assert offered(out)["search"]["attributes"] == ["owner", "diameter", "status"]
+
+
+def test_several_facts_asked_for_are_one_search(world):
+    s01 = world["codes"]["s01"]
+    both = {"statements": [request(s01, a)["statements"][0] for a in ("owner", "diameter")]}
+    chat = Chat(world, both)
+    out = chat.ask("Find the owner and the diameter of this section.", [s01])
+    assert out["offer"]["search"]["attributes"] == ["owner", "diameter"]
+    [sent] = chat.cite.inputs
+    assert sent["attributes"] == ["Ownership", "Size"]
+
+
 def test_nothing_missing_is_said_and_nothing_is_searched(world):
     from src.answer.render import Read
 
@@ -650,6 +684,27 @@ def test_nothing_missing_is_said_and_nothing_is_searched(world):
     )
     assert isinstance(verdict, cite_flow.Refused)
     assert verdict.line == CITE_LINES["nothing_missing"]
+
+
+def test_a_follow_up_that_names_no_fact_and_has_none_to_fall_back_on_asks_which(world):
+    from src.answer.render import Read
+    from src.answer.schemas import DraftStatement, Ref, Statement
+
+    s01 = world["codes"]["s01"]
+    read = Read()
+    read.feature(FakeStore(world).client().feature(s01))
+    drafts = request(s01, attribute=None)["statements"]
+    verdict = cite_flow.check_request(
+        [DraftStatement.model_validate(d) for d in drafts],
+        [Statement(kind="citation_request", text="", refs=[Ref(type="feature", id=s01)])],
+        read,
+        ["Try again over more years."],
+        {},
+        [{"section_id": s01, "attributes": ["owner"], "places": []}],
+    )
+    assert isinstance(verdict, cite_flow.Refused)
+    assert verdict.line == CITE_LINES["which_fact"]
+    assert "the that" not in verdict.line
 
 
 # Confidence, leads and what was searched (cite 0.4)
