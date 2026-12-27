@@ -33,6 +33,7 @@ const ICON_NAMES = [
   "tool-draw",
   "tool-split",
   "bookmark",
+  "edit-geometry",
   "comment",
   "measure",
   "section-card",

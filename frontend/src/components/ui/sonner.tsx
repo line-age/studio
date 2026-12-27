@@ -8,7 +8,7 @@ import { Icon } from "@/components/icons/icon"
  * person did by hand; what the Agent did is a line in the chat. Done and
  * done-and-kept lead with a green check, a failure with a red warning mark
  * and stays until closed (`toastFailed` in `components/toast.tsx`); a plain
- * one has no mark. The marks are the owner's (2026-12-13): Figma draws a red
+ * one has no mark. `--toast-bottom` lifts it over a bar at the foot (`index.css`). The marks are the owner's (2026-12-13): Figma draws a red
  * bar on a failure and no mark on the others. One light theme (frontend/AGENTS.md).
  */
 const Toaster = ({ ...props }: ToasterProps) => {
@@ -16,7 +16,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme="light"
       position="bottom-center"
-      offset={{ bottom: 16 }}
+      offset={{ bottom: "var(--toast-bottom)" }}
+      mobileOffset={{ bottom: "var(--toast-bottom)" }}
       gap={8}
       visibleToasts={1}
       duration={5000}

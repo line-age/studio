@@ -76,6 +76,11 @@ same pull request; do not add a second line that overrules it.
   left; 12, a 30 tile and 12 from the right), never under a tile. It has the ToolBar's
   surface, padding, gap and height, its menu the ToolBar's tool and chevron, Ask 30 high.
 
+- While a section's geometry is edited (`geometryEditOf`), nothing takes the person off that
+  section. A store action that would is refused and returns false (`leavesTheEdit`); a
+  caller that goes on to something else (a fit, a panel, a line in the chat) goes on only
+  when the action returned true.
+
 ## Details and History
 
 - Details follows `clicked` in the store, not `selection`. `select` and `selectSection`

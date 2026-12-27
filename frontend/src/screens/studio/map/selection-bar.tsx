@@ -38,14 +38,19 @@ import {
  * since a click opens Details, so the menu is there after one too). The
  * Help tour shows it too, on the step that explains it.
  */
-export function AgentBar() {
+export function AgentBar({
+  onEditGeometry,
+}: {
+  /** Edits the one section's geometry, where its map can be shown. */
+  onEditGeometry?: () => void
+}) {
   const selected = useStudio((s) => s.selection)
   const offered = useStudio(agentBarShown)
   const touring = useHelp(
     (s) => s.step !== null && HELP_STEPS[s.step].id === "agent"
   )
   const shown = offered || (touring && selected.size > 0)
-  return shown ? <AgentBarShown /> : null
+  return shown ? <AgentBarShown onEditGeometry={onEditGeometry} /> : null
 }
 
 /**
@@ -56,7 +61,7 @@ export const chatRule = (
   s: Pick<StudioState, "chatView" | "selection">
 ): string => (s.chatView?.selection === s.selection ? s.chatView.rule : "")
 
-function AgentBarShown() {
+function AgentBarShown({ onEditGeometry }: { onEditGeometry?: () => void }) {
   const { network } = useStudioData()
   const selection = useStudio((s) => s.selection)
   const hidden = useStudio((s) => s.hiddenPipelines)
@@ -107,6 +112,7 @@ function AgentBarShown() {
           ? () => select(sections.filter((s) => !onAHidden(s)).map((s) => s.id))
           : undefined
       }
+      onEditGeometry={onEditGeometry}
       onClear={() => select([])}
     />
   )
@@ -120,7 +126,8 @@ function AgentBarShown() {
  * selected", a thin rule and Ask with the sparkle; nothing else. The chat's
  * rule is the count's tooltip and part of what is read out. The menu holds
  * Show on map, "Show 2 hidden" and Select only what shows (while some are on
- * a hidden line, still drawn blue), and Clear selection; the owner
+ * a hidden line, still drawn blue), Edit geometry (for one section whose map
+ * can be shown), and Clear selection; the owner
  * (2026-12-13) took Clear off the bar as a button. It is one of the map's
  * controls (`map-control.ts`): the ToolBar's surface, padding and gap, so the
  * two are the same height; the menu is the ToolBar's tool and chevron; the
@@ -133,6 +140,7 @@ export function SelectionBar({
   onAsk,
   onShowOnMap,
   onSelectShown,
+  onEditGeometry,
   onClear,
 }: {
   /** How many sections are selected. */
@@ -146,6 +154,8 @@ export function SelectionBar({
   onShowOnMap: () => void
   /** Keeps only the sections the map shows; none when all show. */
   onSelectShown?: () => void
+  /** Edits the one section's geometry; none when it cannot be. */
+  onEditGeometry?: () => void
   /** Clears the selection, as a click on empty map does. */
   onClear: () => void
 }) {
@@ -205,6 +215,11 @@ export function SelectionBar({
             {onSelectShown && (
               <DropdownMenuItem onClick={onSelectShown}>
                 Select only what shows
+              </DropdownMenuItem>
+            )}
+            {onEditGeometry && (
+              <DropdownMenuItem onClick={onEditGeometry}>
+                Edit geometry
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onClick={onClear}>

@@ -22,3 +22,12 @@ export const Default: Story = {
     await expect(canvas.queryByText("Lineage")).toBeNull()
   },
 }
+
+/** While a section's geometry is edited, the map laid under it is named. */
+export const OverAMap: Story = {
+  name: "Over a map",
+  args: { edition: "1937 edition" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("1937 edition")).toBeVisible()
+  },
+}

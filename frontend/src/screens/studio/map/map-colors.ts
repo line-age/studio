@@ -15,6 +15,8 @@ export interface MapColors {
   faint: string
   /** Waits for a person: MapLine "Proposed". */
   proposed: string
+  /** A line as it was before the edit that is open. */
+  before: string
   /** Selected, and the pale halo of a line pointed at. */
   selected: string
   /** The white edge round a line's name (Figma LineLabel). */
@@ -32,6 +34,7 @@ export function readMapColors(
     line: token("--foreground"),
     faint: token("--off-foreground"),
     proposed: token("--state-proposed"),
+    before: token("--muted-foreground"),
     selected: token("--map-selected"),
     halo: token("--background"),
     series: {

@@ -77,3 +77,13 @@ export const LassoChosen: Story = {
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
   },
 }
+
+/** One section whose map can be shown is selected: its geometry can be edited. */
+export const WithEditGeometry: Story = {
+  name: "With Edit geometry",
+  args: { onEditGeometry: fn() },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Edit geometry" }))
+    await expect(args.onEditGeometry).toHaveBeenCalledOnce()
+  },
+}

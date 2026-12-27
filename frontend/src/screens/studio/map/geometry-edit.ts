@@ -44,7 +44,7 @@ export interface GeometryEdit {
 }
 
 /** One point of the edited section: which part, and which point of it. */
-interface PointRef {
+export interface PointRef {
   part: number
   index: number
 }
@@ -60,13 +60,17 @@ interface LinePlace {
 }
 
 /** Why a point cannot be removed. */
-type KeptBecause =
+export type KeptBecause =
   /** Another section is joined there. */
   | "section-joined"
   /** Another part of the same section is joined there. */
   | "part-joined"
   /** A line has at least two points. */
   | "two-points"
+
+/** Whether two are the same point of the edited section. */
+export const samePoint = (a: PointRef | null | undefined, b: PointRef) =>
+  a?.part === b.part && a.index === b.index
 
 const samePlace = (a: Position, b: Position) => a[0] === b[0] && a[1] === b[1]
 
@@ -75,27 +79,36 @@ const editedLines = (edit: GeometryEdit) => edit.now.sections[0]
 const pointAt = (edit: GeometryEdit, { part, index }: PointRef) =>
   editedLines(edit)[part][index]
 
+const keyOf = (at: Position) => at.join()
+
+/** The sections with a point exactly where this line has one. */
+export function joinedTo<T extends { geometry: Geometry }>(
+  line: Geometry,
+  others: readonly T[]
+): T[] {
+  const own = new Set(geometryLines(line).flat().map(keyOf))
+  return others.filter((other) =>
+    geometryLines(other.geometry)
+      .flat()
+      .some((at) => own.has(keyOf(at)))
+  )
+}
+
 /** Opens an edit of `edited`; `others` is the rest of the network. */
 export function openGeometryEdit(
   edited: TracedSection & { scan: string },
   others: readonly TracedSection[]
 ): GeometryEdit {
-  const key = (at: Position) => at.join()
-  const own = new Set(geometryLines(edited.geometry).flat().map(key))
-  const joined = others.filter((other) =>
-    geometryLines(other.geometry)
-      .flat()
-      .some((at) => own.has(key(at)))
-  )
+  const joined = joinedTo(edited.geometry, others)
   const moving = [edited, ...joined.filter((s) => s.scan === edited.scan)]
   const moves = new Set(moving.map((s) => s.id))
 
   const places: Position[] = []
   const numbers = new Map<string, number>()
   const numberOf = (at: Position) => {
-    const known = numbers.get(key(at))
+    const known = numbers.get(keyOf(at))
     if (known !== undefined) return known
-    numbers.set(key(at), places.length)
+    numbers.set(keyOf(at), places.length)
     return places.push(at) - 1
   }
   const sections = moving.map((s) =>
@@ -111,8 +124,12 @@ export function openGeometryEdit(
   }
 }
 
+/** The points of the section being edited, for each of its parts. */
+export const linePoints = (edit: GeometryEdit): Position[][] =>
+  editedLines(edit).map((line) => line.map((n) => edit.now.places[n]))
+
 /** A section and its line, in the type it had. */
-interface MovedSection {
+export interface MovedSection {
   id: string
   geometry: Geometry
 }
@@ -132,12 +149,17 @@ export const movedSections = (edit: GeometryEdit): MovedSection[] =>
     }
   })
 
-const sameShape = (a: Geometry, b: Geometry) => {
+/** Whether two lines have the same points, in the same parts. */
+export const sameLine = (a: Geometry, b: Geometry) => {
   const theirs = geometryLines(b)
-  return geometryLines(a).every(
-    (line, part) =>
-      line.length === theirs[part].length &&
-      line.every((at, i) => samePlace(at, theirs[part][i]))
+  const ours = geometryLines(a)
+  return (
+    ours.length === theirs.length &&
+    ours.every(
+      (line, part) =>
+        line.length === theirs[part].length &&
+        line.every((at, i) => samePlace(at, theirs[part][i]))
+    )
   )
 }
 
@@ -147,7 +169,7 @@ const sameShape = (a: Geometry, b: Geometry) => {
  */
 export const changedSections = (edit: GeometryEdit): MovedSection[] =>
   movedSections(edit).filter(
-    ({ geometry }, i) => !sameShape(edit.moving[i].geometry, geometry)
+    ({ geometry }, i) => !sameLine(edit.moving[i].geometry, geometry)
   )
 
 /** The sections joined at a point: those that move with it, those that stay. */
@@ -252,11 +274,34 @@ const unflat = ([x, y]: Position): Position => [
   Math.atan(Math.sinh(y * DEGREE)) / DEGREE,
 ]
 
+/** Pixels of the map at a zoom, on that plane: Mapbox's tiles are 512 wide. */
+export const pixelsInDegrees = (pixels: number, zoom: number) =>
+  (pixels * 360) / (512 * 2 ** zoom)
+
 const distance = (a: Position, b: Position) => {
   const [ax, ay] = flat(a)
   const [bx, by] = flat(b)
   return Math.hypot(ax - bx, ay - by)
 }
+
+/**
+ * The places halfway between two points of the edited section, as the map
+ * draws the line, and how far apart the two are, in degrees of longitude.
+ */
+export const halfways = (
+  edit: GeometryEdit
+): { after: PointRef; at: Position; apart: number }[] =>
+  linePoints(edit).flatMap((points, part) =>
+    points.slice(1).map((next, index) => {
+      const [ax, ay] = flat(points[index])
+      const [bx, by] = flat(next)
+      return {
+        after: { part, index },
+        at: unflat([(ax + bx) / 2, (ay + by) / 2]),
+        apart: distance(points[index], next),
+      }
+    })
+  )
 
 type OnPath = Omit<LinePlace, "part">
 
@@ -312,6 +357,35 @@ function runsWithout(line: Line, n: number): Line[] {
 }
 
 /**
+ * Whether the stretch from `a` to `b` may come within `within` of `to`: its
+ * box does. A drag asks it of every stretch in the network at each move, so
+ * it only compares numbers.
+ */
+function nearBox(to: Position, within: number) {
+  const reach = within * 1.001
+  const [x, y] = flat(to)
+  const [west, south] = unflat([x - reach, y - reach])
+  const [east, north] = unflat([x + reach, y + reach])
+  return (a: Position, b: Position) =>
+    Math.max(a[0], b[0]) >= west &&
+    Math.min(a[0], b[0]) <= east &&
+    Math.max(a[1], b[1]) >= south &&
+    Math.min(a[1], b[1]) <= north
+}
+
+/** The stretches of these lines that may be that close, each as a line. */
+function stretchesNear(
+  lines: readonly (readonly Position[])[],
+  near: ReturnType<typeof nearBox>
+): Position[][] {
+  const found: Position[][] = []
+  for (const line of lines)
+    for (let i = 1; i < line.length; i++)
+      if (near(line[i - 1], line[i])) found.push([line[i - 1], line[i]])
+  return found
+}
+
+/**
  * Where a dragged end lands: on another section's end within `within`
  * (degrees of longitude), else on another section's line that close, else
  * where it was dragged to. What moves with the end is not snapped to, and a
@@ -329,15 +403,18 @@ export function snapEnd(
   const moving = edit.now.sections.slice(1).flat()
   const put = (m: number) => edit.now.places[m]
   const fixed = edit.fixed.flatMap((s) => geometryLines(s.geometry))
+  const near = nearBox(to, within)
   const ends = [
-    ...fixed.flatMap((l) => [l[0], l[l.length - 1]]),
+    ...fixed
+      .flatMap((l) => [l[0], l[l.length - 1]])
+      .filter((at) => near(at, at)),
     ...moving
       .flatMap((l) => [l[0], l[l.length - 1]])
       .filter((m) => m !== n)
       .map(put),
   ]
   const paths = [
-    ...fixed,
+    ...stretchesNear(fixed, near),
     ...moving
       .flatMap((l) => runsWithout(l, n))
       .filter((run) => run.length > 1)

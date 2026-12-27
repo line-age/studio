@@ -294,6 +294,38 @@ export function ensureDetails(
   })
 }
 
+/**
+ * Reads these sections' details again, current or not, and waits for them, at
+ * most `ms`: for a write that was refused because they had changed. A network
+ * shown meanwhile stops the read under way, so it is asked for again.
+ */
+export function rereadDetails(
+  ids: readonly string[],
+  ms: number
+): Promise<DetailLookup> {
+  return new Promise((resolve) => {
+    let asked: number | null = null
+    let unsubscribe = () => {}
+    const done = () => {
+      unsubscribe()
+      clearTimeout(timer)
+      resolve(lookupIn(useDetails.getState(), true))
+    }
+    const timer = setTimeout(done, ms)
+    const check = ({ generation, entries }: DetailState) => {
+      if (asked !== generation) {
+        asked = generation
+        requestDetails(ids, { again: true, urgent: true })
+        return
+      }
+      if (ids.every((id) => entries[id]?.status !== "loading")) done()
+    }
+    unsubscribe = useDetails.subscribe(check)
+    check(useDetails.getState())
+    if (!lane) done()
+  })
+}
+
 interface DetailView {
   /** "loading" only when there is nothing to show yet. */
   status: "ready" | "loading" | "failed"

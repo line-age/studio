@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   lookupIn,
   requestDetails,
+  rereadDetails,
   setDetailReader,
   useDetails,
   type DetailAnswer,
@@ -190,5 +191,36 @@ describe("section details", () => {
     requestDetails(["opened"], { urgent: true })
     await settled()
     expect(order[0]).toEqual(["opened"])
+  })
+})
+
+describe("reading details again", () => {
+  it("waits for the new answer where a current one is kept", async () => {
+    let value = "12 in"
+    setDetailReader((ids, signal) => answering(value)(ids, signal))
+    requestDetails(["a"])
+    await settled()
+    value = "8 in"
+    const lookup = await rereadDetails(["a"], 1000)
+    expect(lookup(light("a"))?.claims[0].value).toBe("8 in")
+  })
+
+  it("asks the new reader when the network is shown again meanwhile", async () => {
+    setDetailReader(held().read, "gas")
+    const reading = rereadDetails(["a"], 1000)
+    setDetailReader(answering("8 in"), "gas")
+    const lookup = await reading
+    expect(lookup(light("a"))?.claims[0].value).toBe("8 in")
+  })
+
+  it("gives up after its time, with no detail", async () => {
+    setDetailReader(held().read)
+    const lookup = await rereadDetails(["a"], 20)
+    expect(lookup(light("a"))).toBeNull()
+  })
+
+  it("has nothing to wait for on the sample", async () => {
+    const lookup = await rereadDetails(["a"], 1000)
+    expect(lookup(light("a"))).toBeNull()
   })
 })

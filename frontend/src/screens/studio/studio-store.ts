@@ -16,6 +16,7 @@ import type { SectionStatus } from "@/data/status"
 
 import { ALL_OFF, FILTERS, filterState, type FilterState } from "./filters"
 import { openingNetwork } from "@/data/load-network"
+import type { Geometry } from "@/data/schema"
 import { keysOf } from "@/lib/records"
 
 /*
@@ -249,6 +250,8 @@ export interface StudioState {
    * selection, never in the link.
    */
   pointedIds: readonly string[] | null
+  /** The line a History entry replaced, while it is pointed at: drawn grey. */
+  earlierLine: Geometry | null
   /** The filters are open in place of the list, in the list's panel. */
   filtersOpen: boolean
   /** The change to the view the chat made last, while it can be undone. */
@@ -380,6 +383,7 @@ export interface StudioState {
   openInbox: () => void
   /** Light these sections on the map, or none (null). Looking only. */
   pointAtMany: (sectionIds: readonly string[] | null) => void
+  drawEarlierLine: (line: Geometry | null) => void
   setFiltersOpen: (filtersOpen: boolean) => void
   /**
    * Make a change to the view the chat asked for, in one move, keeping the
@@ -780,6 +784,7 @@ const studio = (set: (change: Change) => boolean): StudioState => ({
   selection: new Set(),
   agentBarDismissed: null,
   pointedIds: null,
+  earlierLine: null,
   filtersOpen: false,
   chatView: null,
   viewsSaid: new Map(),
@@ -910,6 +915,7 @@ const studio = (set: (change: Change) => boolean): StudioState => ({
   dismissAgentBar: () => set((s) => ({ agentBarDismissed: s.selection })),
   openInbox: () => set((s) => ({ inboxAsked: s.inboxAsked + 1 })),
   pointAtMany: (pointedIds) => set({ pointedIds }),
+  drawEarlierLine: (earlierLine) => set({ earlierLine }),
   setFiltersOpen: (filtersOpen) => set({ filtersOpen }),
   sayView: (id, said) =>
     set((s) => ({ viewsSaid: new Map(s.viewsSaid).set(id, said) })),
@@ -983,6 +989,7 @@ const studio = (set: (change: Change) => boolean): StudioState => ({
         ...settled,
         ...(fit && { fit: { bounds: fit, nonce: (nonce += 1), follow } }),
         pointedIds: null,
+        earlierLine: null,
         chatView: {
           id,
           // A second move that selects nothing (filters, after a selection)

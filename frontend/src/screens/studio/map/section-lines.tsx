@@ -11,6 +11,8 @@ import type { SectionFeature } from "./section-features"
 
 /** The layer a click and the pointer are read from: wider than any line. */
 export const HIT_LAYER = "sections-hit"
+/** The lowest layer here: what goes under every line names it. */
+export const FIRST_LINE_LAYER = "sections-pointed"
 
 /** Dotted, in units of the line width. It needs round caps. */
 const DOTTED = [0.1, 2.5]
@@ -51,6 +53,7 @@ export function SectionLines({
   litIds,
   colors,
   colouring,
+  editing,
 }: {
   lines: SectionFeature[]
   /** Sections whose line wears the halo; one that is not drawn has none. */
@@ -58,19 +61,39 @@ export function SectionLines({
   colors: MapColors
   /** The chat's colours, while they are on. */
   colouring: Colouring | null
+  /**
+   * The sections whose geometry is being edited, drawn by the edit and not
+   * here; the rest are faint meanwhile. Null while none is.
+   */
+  editing: ReadonlySet<string> | null
 }) {
   const { network } = useStudioData()
   const selected = useStudio((s) => s.selection)
 
-  const sections = useMemo(() => collection(lines), [lines])
+  const sections = useMemo(
+    () =>
+      collection(
+        editing
+          ? lines
+              .filter((f) => !editing.has(f.properties.id))
+              .map((f) => ({
+                ...f,
+                properties: { ...f.properties, faint: true },
+              }))
+          : lines
+      ),
+    [lines, editing]
+  )
   const pointedLines = useMemo(
     () =>
       collection(
         litIds.size === 0
           ? []
-          : lines.filter((f) => litIds.has(f.properties.id))
+          : lines.filter(
+              ({ properties: { id } }) => litIds.has(id) && !editing?.has(id)
+            )
       ),
-    [lines, litIds]
+    [lines, litIds, editing]
   )
 
   // What is selected is drawn blue wherever it is, a hidden pipeline's too. A
@@ -84,7 +107,7 @@ export function SectionLines({
     }
     return collection(
       network.sections
-        .filter((section) => ids.has(section.id))
+        .filter((section) => ids.has(section.id) && !editing?.has(section.id))
         .map((section) => ({
           type: "Feature" as const,
           geometry: section.geometry,
@@ -99,7 +122,7 @@ export function SectionLines({
           },
         }))
     )
-  }, [selected, network, colors, colouring])
+  }, [selected, network, colors, colouring, editing])
 
   return (
     <>
@@ -107,7 +130,7 @@ export function SectionLines({
           question: a wide pale halo, under every line. */}
       <Source id="pointed" type="geojson" data={pointedLines}>
         <Layer
-          id="sections-pointed"
+          id={FIRST_LINE_LAYER}
           type="line"
           layout={{ "line-cap": "round", "line-join": "round" }}
           paint={{

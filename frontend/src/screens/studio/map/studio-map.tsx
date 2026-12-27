@@ -10,6 +10,11 @@ import { useStudioData } from "../studio-data"
 import { agentBarShown, useCamera, useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
 import { useChatColouring } from "../use-chat-colouring"
+import { EarlierLine } from "./earlier-line"
+import { GeometryEditBar, GeometryEditNote } from "./geometry-edit-bar"
+import { GeometryEditLayers, SCAN_SOURCE } from "./geometry-edit-layers"
+import { canRedo, canUndo } from "./geometry-edit"
+import { canSave, useGeometrySession } from "./geometry-edit-session"
 import { keepInView } from "./keep-in-view"
 import type { Point } from "./lasso"
 import { MapAttribution } from "./map-attribution"
@@ -30,6 +35,8 @@ import { ScaleBar } from "./scale-bar"
 import { HIT_LAYER, SectionLines } from "./section-lines"
 import { AgentBar } from "./selection-bar"
 import { ToolBar } from "./tool-bar"
+import { useEditableSection } from "./traced-map"
+import { useGeometryEdit, type GeometryEditActions } from "./use-geometry-edit"
 import { useLasso } from "./use-lasso"
 import { useMapKeys } from "./use-map-keys"
 import { useMeasure } from "./use-measure"
@@ -246,11 +253,28 @@ export function StudioMap({ token }: { token: string }) {
     }
   })
 
+  const geometryEdit = useGeometryEdit(mapRef, () => {
+    setSearching(false)
+    measure.clear()
+  })
+  const editable = useEditableSection()
+  const editGeometry = (fromKeyboard = false) => {
+    if (editable) void geometryEdit.start(editable, fromKeyboard)
+  }
+  const movingSections = useGeometrySession((s) => s.session?.edit.moving)
+  const editedMap = useGeometrySession((s) => s.session?.map)
+  const editing = useMemo(
+    () => (movingSections ? new Set(movingSections.map((s) => s.id)) : null),
+    [movingSections]
+  )
+
   useMapKeys({
+    toolKeys: !geometryEdit.on,
     onEnter: measure.end,
     // The first that is open closes, and Esc does no more.
     escOrder: [
       lasso.drop,
+      geometryEdit.dropDrag,
       picking.end,
       () => {
         if (!searching) return false
@@ -258,6 +282,7 @@ export function StudioMap({ token }: { token: string }) {
         return true
       },
       measure.clear,
+      geometryEdit.cancel,
       () => {
         if (!barShown) return false
         dismissAgentBar()
@@ -272,15 +297,19 @@ export function StudioMap({ token }: { token: string }) {
 
   const onMouseDown = (event: MapMouseEvent) => {
     lastClick.current = null
-    lasso.start(event)
+    // A dot is dragged, not the map under it.
+    if (geometryEdit.onDot(event)) event.preventDefault()
+    else lasso.start(event)
   }
 
   // One mode answers a click: the first here that is on.
   const onClick = (event: MapMouseEvent) => {
+    if (geometryEdit.onDot(event)) return
     if (measure.click(event)) return
     if (lasso.justReleased()) return
     const id = sectionUnder(event)
     if (picking.on) picking.pick(id)
+    else if (geometryEdit.on) geometryEdit.click(event)
     else if (tool !== "lasso") selectClick(event, id)
   }
 
@@ -290,7 +319,9 @@ export function StudioMap({ token }: { token: string }) {
   }
 
   const clickPicks =
-    !dragging && !measure.running && (picking.on || tool !== "lasso")
+    !dragging &&
+    !measure.running &&
+    (picking.on || (tool !== "lasso" && !geometryEdit.on))
   const litId = clickPicks ? hoveredId : null
   const { pickedIds } = picking
   const litIds = useMemo(() => {
@@ -331,7 +362,13 @@ export function StudioMap({ token }: { token: string }) {
           }
           // While measuring, a double click ends the line, not a zoom.
           doubleClickZoom={!measure.running}
-          onDblClick={measure.end}
+          onDblClick={(event) => {
+            if (geometryEdit.onDot(event)) event.preventDefault()
+            else measure.end()
+          }}
+          onTouchStart={(event) => {
+            if (geometryEdit.onDot(event)) event.preventDefault()
+          }}
           dragPan={tool !== "lasso"}
           boxZoom={false}
           onMouseDown={onMouseDown}
@@ -363,6 +400,11 @@ export function StudioMap({ token }: { token: string }) {
           }}
           onError={(event) => {
             console.error(event.error)
+            // The scan under an edited line: the map itself is fine.
+            if ("sourceId" in event && event.sourceId === SCAN_SOURCE) {
+              geometryEdit.mapDidNotLoad()
+              return
+            }
             if (!mapRef.current?.isStyleLoaded()) setFailed(true)
           }}
           style={{ width: "100%", height: "100%" }}
@@ -373,7 +415,10 @@ export function StudioMap({ token }: { token: string }) {
             litIds={litIds}
             colors={colors}
             colouring={colouring}
+            editing={editing}
           />
+          <EarlierLine colors={colors} />
+          <GeometryEditLayers colors={colors} actions={geometryEdit} />
           {measure.line && (
             <MeasureLine
               measure={measure.line}
@@ -400,7 +445,15 @@ export function StudioMap({ token }: { token: string }) {
         </svg>
       )}
 
-      {picking.on ? <PickForAgentBar count={picking.count} /> : <AgentBar />}
+      {picking.on ? (
+        <PickForAgentBar count={picking.count} />
+      ) : geometryEdit.on ? (
+        <EditNote />
+      ) : (
+        <AgentBar
+          onEditGeometry={editable ? () => editGeometry() : undefined}
+        />
+      )}
 
       {/* Every control on the map shares one size system and one inset
           (`map-control.ts`): 12 from the sides. The tiles stand at the top
@@ -487,13 +540,42 @@ export function StudioMap({ token }: { token: string }) {
 
       <div className="pointer-events-none absolute inset-x-3 bottom-9 flex justify-center @xl/map:bottom-3">
         <div data-tour="tools" className="pointer-events-auto">
-          <ToolBar tool={tool} onToolChange={setTool} />
+          {geometryEdit.on ? (
+            <EditBar actions={geometryEdit} />
+          ) : (
+            <ToolBar
+              tool={tool}
+              onToolChange={setTool}
+              onEditGeometry={editable ? editGeometry : undefined}
+            />
+          )}
         </div>
       </div>
 
       <div className="absolute right-1 bottom-1">
-        <MapAttribution />
+        <MapAttribution
+          edition={editedMap?.year ? `${editedMap.year} edition` : undefined}
+        />
       </div>
     </div>
+  )
+}
+
+function EditNote() {
+  return <GeometryEditNote note={useGeometrySession((s) => s.note)} />
+}
+
+function EditBar({ actions }: { actions: GeometryEditActions }) {
+  const session = useGeometrySession((s) => s.session)
+  if (!session) return null
+  const { edit, saving } = session
+  return (
+    <GeometryEditBar
+      onUndo={canUndo(edit) ? actions.undo : undefined}
+      onRedo={canRedo(edit) ? actions.redo : undefined}
+      onCancel={actions.cancel}
+      onSave={canSave(session) ? () => void actions.save() : undefined}
+      saving={saving}
+    />
   )
 }

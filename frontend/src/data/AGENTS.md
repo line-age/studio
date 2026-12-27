@@ -53,7 +53,9 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   `edit-pipeline`, and the decisions): `applyChange` makes it in memory on the sample (tests, demo),
   `sendChange` sends it to store; `change()` on the data provider picks one and, on
   store, reads the network again once store answers. Nothing shows as done before that.
-  A section is in one pipeline for its whole life: leaving one says it was wrong. A
+  A section is in one pipeline for its whole life: leaving one says it was wrong.
+  `move-lines` replaces the lines of several sections: store takes each as a correction of
+  the current claim, all or none. A
   proposed pipeline is decided whole; a confirm leaves a section already in another
   pipeline where it is, with its proposal (D2).
 - `src/data/store/to-network.ts` is the only place that knows store's shapes. It shows
