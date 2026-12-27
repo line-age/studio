@@ -112,7 +112,7 @@ export function TableBody({
     const at = items.findIndex((i) => i.key === sought?.id)
     if (at >= 0) virtualizer.scrollToIndex(at, { align: "auto" })
   }, [sought, items, virtualizer])
-  const span = spanOf(columns.length, true)
+  const span = spanOf(columns.length)
 
   const itemRow = (item: TableItem, at: number) => {
     const rowIndex = FIRST_BODY_ROW + at

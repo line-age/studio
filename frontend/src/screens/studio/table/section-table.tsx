@@ -203,7 +203,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
         ...c,
         width: table.getColumn(c.id)?.getSize() ?? c.width,
       })),
-    room - leadWidth(true)
+    room - leadWidth()
   )
   const rows = table.getRowModel().rows
   const listed = useMemo(() => rows.map((row) => row.original), [rows])
@@ -298,7 +298,6 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
         <CloseTable onClose={onClose} />
       </TableBar>
       <TableFrame
-        zoom
         columns={visible}
         roomRef={roomOf}
         rowCount={rows.length > 0 ? bodyRows + 2 : undefined}
@@ -350,7 +349,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
       >
         {rows.length === 0 ? (
           <NothingMatches
-            columns={spanOf(visible.length, true)}
+            columns={spanOf(visible.length)}
             leftOut={total - shown.length}
             filters={filterCount}
             onClear={clearAll}

@@ -185,10 +185,6 @@ same pull request; do not add a second line that overrules it.
   names the table it is read from (the owner, 2026-12-27; board M, `629:7803`; `origin`
   and `originWords` in `table/columns.ts`). They stand after Section and before the
   attributes, which have no word.
-- Each row starts with Zoom to, an icon button in a column of its own after the row's
-  number (the owner, 2026-12-27): it moves the map to that section and changes neither
-  the selection nor what Details reads. The waiting table has none
-  (`table/lead-columns.ts`).
 - It brings the section clicked last into view, unfolding its group.
 - Only the rows in view are drawn, 12 either side (`table/table-body.tsx`,
   `@tanstack/react-virtual`); empty rows stand in for the rest. What it lists is

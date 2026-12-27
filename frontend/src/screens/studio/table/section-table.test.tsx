@@ -69,18 +69,6 @@ describe("the table", { timeout: 30_000 }, () => {
     expect(useStudio.getState().pointedIds).toBeNull()
   })
 
-  it("zooms the map to a row's section from its first column, and selects nothing", async () => {
-    const { user, table } = await openTable()
-    expect(table.getByRole("columnheader", { name: "Zoom to" })).toBeVisible()
-    expect(useStudio.getState().fit).toBeNull()
-    await user.click(
-      table.getByRole("button", { name: "Zoom to Alder to Birch" })
-    )
-    expect(useStudio.getState().fit?.follow).toBe(true)
-    expect(useStudio.getState().selection.size).toBe(0)
-    expect(useStudio.getState().clicked).toBeNull()
-  })
-
   it("on a pipeline drops the Pipeline column and names the choice in a chip", async () => {
     const { user, table } = await openTable()
     await user.click(
@@ -284,7 +272,7 @@ describe("the table", { timeout: 30_000 }, () => {
     const { table } = await openTable()
     const heads = table
       .getAllByRole("columnheader")
-      .slice(2)
+      .slice(1)
       .map(
         (head: HTMLElement) =>
           within(head).getAllByRole("button")[0] as HTMLElement
