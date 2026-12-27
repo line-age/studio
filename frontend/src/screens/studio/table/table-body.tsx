@@ -19,6 +19,7 @@ import { useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
 import type { TableColumn } from "./columns"
 import { GroupRow } from "./group-row"
+import { spanOf } from "./lead-columns"
 import { SectionRow } from "./section-row"
 import { ShowMore } from "./show-more"
 import {
@@ -111,7 +112,7 @@ export function TableBody({
     const at = items.findIndex((i) => i.key === sought?.id)
     if (at >= 0) virtualizer.scrollToIndex(at, { align: "auto" })
   }, [sought, items, virtualizer])
-  const span = columns.length + 2
+  const span = spanOf(columns.length)
 
   const itemRow = (item: TableItem, at: number) => {
     const rowIndex = FIRST_BODY_ROW + at

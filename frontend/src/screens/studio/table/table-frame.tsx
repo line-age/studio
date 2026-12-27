@@ -4,6 +4,7 @@ import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 
 import { Filler } from "./cell"
+import { leadWidth, NUMBER_WIDTH } from "./lead-columns"
 
 /**
  * A table under the map (Figma Table, `6:686`): the row's number column, then
@@ -51,11 +52,11 @@ export function TableFrame({
         // Each column keeps at least its width; spread, they reach the edge.
         // Wider than the drawer, it scrolls.
         style={{
-          width: `max(100%, ${32 + columns.reduce((sum, c) => sum + c.width, 0)}px)`,
+          width: `max(100%, ${leadWidth() + columns.reduce((sum, c) => sum + c.width, 0)}px)`,
         }}
       >
         <colgroup>
-          <col style={{ width: 32 }} />
+          <col style={{ width: NUMBER_WIDTH }} />
           {columns.map((c) => (
             <col key={c.id} style={{ width: c.width }} />
           ))}
