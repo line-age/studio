@@ -4,6 +4,7 @@ import { z } from "zod"
 import { useChannelEffect, useStream } from "@langchain/react"
 
 import type { Question } from "../question"
+import { readTags } from "@/data/question-tags"
 import { studioFetch } from "../session"
 import { redact } from "./secrets"
 import { useSession } from "../session-context"
@@ -139,9 +140,10 @@ export function turnsFrom(messages: readonly RawMessage[]): AgentTurn[] {
         about: [],
         network: "",
       }
+      const tags = readTags(extra.tags, question.words)
       const turn: AgentTurn = {
         id: message.id,
-        question,
+        question: tags.length > 0 ? { ...question, tags } : question,
         answer: null,
         tools: [],
         steps: [],
@@ -193,7 +195,8 @@ export function useSharedThread(epoch: number): "ready" | "down" | "starting" {
 export function questionMessage(question: Question, id: string) {
   const words = redact(question.words)
   const map_view = question.view?.map_view
-  const sent: Question = { ...question, words }
+  const { tags, ...rest } = question
+  const sent: Question = { ...rest, words }
   if (question.view) {
     sent.view = { ...question.view }
     delete sent.view.map_view
@@ -202,7 +205,11 @@ export function questionMessage(question: Question, id: string) {
     type: "human" as const,
     id,
     content: words,
-    additional_kwargs: { question: sent, ...(map_view ? { map_view } : {}) },
+    additional_kwargs: {
+      question: sent,
+      ...(map_view ? { map_view } : {}),
+      ...(tags && words === question.words ? { tags } : {}),
+    },
   }
 }
 

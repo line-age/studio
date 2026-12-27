@@ -56,7 +56,7 @@ import {
 } from "./section-features"
 import { AgentBar } from "./selection-bar"
 import { PickForAgentBar } from "./pick-for-agent-bar"
-import { useQuestionSectionCount } from "../add-to-agent"
+import { useAttachedToQuestion, useSectionIdsOf } from "../add-to-agent"
 import { ToolBar } from "./tool-bar"
 import { ZoomControl } from "./zoom-control"
 
@@ -200,22 +200,12 @@ export function StudioMap({ token }: { token: string }) {
   const dismissAgentBar = useStudio((s) => s.dismissAgentBar)
   const agentPicking = useStudio((s) => s.agentPicking)
   const pickForAgent = useStudio((s) => s.pickForAgent)
-  const onQuestion = useQuestionSectionCount()
-  const attachments = useStudio((s) => s.agentAttachments)
+  const onQuestion = useSectionIdsOf(useAttachedToQuestion())
   // While picking, the sections on the question wear the pointed halo, so a
   // person sees what a click has put on it.
   const pickedIds = useMemo(
-    () =>
-      agentPicking
-        ? attachments.flatMap((a) =>
-            a.sectionIds === "all"
-              ? network.sections
-                  .filter((s) => s.pipelineId === a.pipelineId)
-                  .map((s) => s.id)
-              : [...a.sectionIds]
-          )
-        : [],
-    [agentPicking, attachments, network]
+    () => (agentPicking ? onQuestion : []),
+    [agentPicking, onQuestion]
   )
   // A click can follow the release that ends a loop; it must not select.
   const skipClick = useRef(false)
@@ -906,7 +896,11 @@ export function StudioMap({ token }: { token: string }) {
         </svg>
       )}
 
-      {agentPicking ? <PickForAgentBar count={onQuestion} /> : <AgentBar />}
+      {agentPicking ? (
+        <PickForAgentBar count={onQuestion.length} />
+      ) : (
+        <AgentBar />
+      )}
 
       {/* Every control on the map shares one size system and one inset
           (`map-control.ts`): 12 from the sides. The tiles stand at the top

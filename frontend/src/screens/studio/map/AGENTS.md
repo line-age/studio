@@ -44,7 +44,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   it: a new way to select needs nothing for the bar.
 - Ctrl and drag turns the map (the owner, 2026-11-13); "Reset north" in the zoom group
   turns it back. The map never tilts. On a Mac, Ctrl and click is a right click, so the
-  map swallows it and the menu does not open. The turn is not in the URL.
+  map swallows it and the browser's own menu does not open. The turn is not in the URL.
 - A move the app makes to show a selection is quiet (`requestFit` without `follow`): it
-  does not change the "in view" list. Pass `follow` only when the person asked to go
+  does not change the store's `view`. Pass `follow` only when the person asked to go
   somewhere (search hit, the app name in the breadcrumb).

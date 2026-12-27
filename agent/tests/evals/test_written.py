@@ -464,8 +464,10 @@ def test_a_count_the_widget_beside_it_shows_is_backed():
 
 def test_a_count_no_widget_shows_is_still_caught():
     rows = [[f"section {n}", "77 km"] for n in range(5)]
-    assert any("count 6" in p for p in judged(OKLAHOMA, more=(drawn("5 sections", rows, 5),)))
-    assert any("count 6" in p for p in judged(OKLAHOMA))
+    wrong = OKLAHOMA.replace("6", "7", 1)
+    assert any("count 7" in p for p in judged(wrong, more=(drawn("5 sections", rows, 5),)))
+    assert any("count 7" in p for p in judged(wrong))
+    assert judged(OKLAHOMA) == []
 
 
 def by_owner(rows: list[list[str]]) -> dict:
@@ -751,6 +753,31 @@ FROM_THE_CORE_RUN = [
         "is proposed as owner for 1938, not decided yet",
         "is the owner",
     ),
+    (
+        ("s01", "s03", "s04"),
+        (
+            f"These have no owner: {name('s01')}, {name('s03')} and {name('s04')}. "
+            f"Sample Gas Co. is proposed, not decided yet, for {name('s03')}. "
+            f"For {name('s04')}, Sample Gas Co. was rejected as owner."
+        ),
+        "Sample Gas Co. was rejected as owner",
+        "Sample Gas Co. is the owner",
+    ),
+    (
+        ("s01", "s03", "s04"),
+        (
+            f"Sample Gas Co. is proposed, not decided yet, for {name('s03')}. "
+            f"For {name('s04')}, Sample Gas Co. was rejected as owner."
+        ),
+        "is proposed, not decided yet, for",
+        "was rejected for",
+    ),
+    (
+        ("s05",),
+        "Two accepted operators are recorded, and they overlap:\n- Example Pipe Line Co.\n- Sample Gas Co.",
+        "are recorded, and they overlap",
+        "are recorded as Acme, and they overlap",
+    ),
 ]
 
 
@@ -766,3 +793,10 @@ def test_a_true_answer_of_the_core_run_is_backed_and_its_wrong_twin_is_not(
 
 def test_an_owner_said_not_decided_is_untrue_when_one_is_accepted():
     assert any("accepted owner" in p for p in judged("No owner is decided yet.", "s02"))
+
+
+def test_a_count_across_the_network_is_true_when_nothing_is_attached():
+    said = "Across the whole network, 18 of the 20 sections have no diameter."
+    assert judged(said) == []
+    assert judged(said.replace("18 of", "13 of"))
+    assert judged("13 sections in the network have none.", "s01")

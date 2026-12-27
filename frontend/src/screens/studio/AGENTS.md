@@ -193,17 +193,16 @@ same pull request; do not add a second line that overrules it.
 
 ## What goes with a question
 
-- What is attached, or, while nothing is (the owner, 2026-12-26), where the map is as a
-  pill ("Around Tulsa" up to 160 km across, the state's name further out,
-  `use-map-view.ts`, Mapbox reverse geocoding; "This part of the map" without a token),
-  sent as the view's `map_view` beside the question unless taken off; it comes back for the
-  next question (plan `2026-12-14-003`, C12; `122:291`).
-- While a section is attached, or sections are being picked, the "Context for this chat"
-  card stands above the message box (`panels/agent-context-card.tsx`): each thing with its
-  ×, Pick on the map and Clear. Picking (`agentPicking`): a click on a section puts it on
-  the question or takes it off and selects nothing; the pick bar stands where the selection
-  bar does (`map/pick-for-agent-bar.tsx`); Done or Esc ends it. No editions (the owner,
-  2026-12-18).
+- The "Context for this chat" card above the message box says it (`434:5664`; the owner,
+  2026-12-26), and stands whenever anything goes along: the selection, what was attached
+  by hand, the filters, and, while nothing is attached, where the map is ("Around Tulsa" up
+  to 160 km across, the state's name further out, `use-map-view.ts`, Mapbox reverse
+  geocoding; "This part of the map" without a token), sent as the view's `map_view` beside
+  the question. What is taken off comes back for the next question. The card's rules are in
+  `docs/agent-chat.md`.
+- Picking (`agentPicking`): a click on a section puts it on the question or takes it off
+  and selects nothing; the pick bar stands where the selection bar does
+  (`map/pick-for-agent-bar.tsx`); Done or Esc ends it. No editions (the owner, 2026-12-18).
 - Only a pipeline itself is handed over whole (`sectionIds: "all"`); any other group goes
   as its section ids.
 

@@ -38,7 +38,7 @@ describe("naming where the map is", () => {
     fetch.mockReturnValueOnce(new Promise(() => undefined))
     act(() => useStudio.getState().setView([-101.5, 40.5, -101, 41]))
     expect(result.current?.value).toBe("This part of the map")
-    expect(mapViewNow()).toMatchObject({ place: null })
+    expect(mapViewNow(false)).toMatchObject({ place: null })
   })
 
   it("asks for the state when zoomed out, and for nothing across many states", async () => {

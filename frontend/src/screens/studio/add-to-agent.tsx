@@ -1,10 +1,14 @@
-import type { KeyboardEvent } from "react"
+import { useMemo, type KeyboardEvent } from "react"
 
-import { sectionsOn, type AgentRef } from "@/data/question"
+import { sectionIdsOf, type AgentRef } from "@/data/question"
 
 import { useRegions } from "./left-panel-context"
 import { useSelectionGroups, useStudioData } from "./studio-data"
-import { useStudio, type AgentAttachment } from "./studio-store"
+import {
+  attachedToQuestion,
+  useStudio,
+  type AgentAttachment,
+} from "./studio-store"
 
 /** What is selected now, as attachments: one per pipeline touched. */
 export function useSelectionAttachments(): AgentAttachment[] {
@@ -20,13 +24,40 @@ export function useSelectionAttachments(): AgentAttachment[] {
   }))
 }
 
-/** How many sections the question being written carries. */
-export function useQuestionSectionCount(): number {
+export function useAttachedToQuestion(): AgentAttachment[] {
+  const agentAttachments = useStudio((s) => s.agentAttachments)
+  const agentSelection = useStudio((s) => s.agentSelection)
+  return useMemo(
+    () => attachedToQuestion({ agentAttachments, agentSelection }),
+    [agentAttachments, agentSelection]
+  )
+}
+
+function useSectionsInPipelines(): ReadonlyMap<string, readonly string[]> {
   const { network } = useStudioData()
-  const attachments = useStudio((s) => s.agentAttachments)
-  return sectionsOn(
-    attachments,
-    (id) => network.sections.filter((s) => s.pipelineId === id).length
+  return useMemo(() => {
+    const ids = new Map<string, string[]>()
+    for (const section of network.sections) {
+      const lines = section.pipelineId
+        ? [section.pipelineId]
+        : section.proposedMemberships.map((m) => m.pipelineId)
+      for (const line of lines) {
+        const held = ids.get(line)
+        if (held) held.push(section.id)
+        else ids.set(line, [section.id])
+      }
+    }
+    return ids
+  }, [network])
+}
+
+export function useSectionIdsOf(
+  attachments: readonly AgentAttachment[]
+): string[] {
+  const inPipeline = useSectionsInPipelines()
+  return useMemo(
+    () => sectionIdsOf(attachments, inPipeline),
+    [attachments, inPipeline]
   )
 }
 
@@ -42,6 +73,15 @@ export function useAskAgent(): (
   const { show } = useRegions()
   return (items, more) => {
     ask(items, more)
+    show("agent")
+  }
+}
+
+export function useAskAboutSelection(): (items: AgentAttachment[]) => void {
+  const ask = useStudio((s) => s.askAboutSelection)
+  const { show } = useRegions()
+  return (items) => {
+    ask(items)
     show("agent")
   }
 }

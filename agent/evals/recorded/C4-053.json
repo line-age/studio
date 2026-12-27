@@ -1,5 +1,5 @@
 {
- "key": "c73659e709a96066",
+ "key": "ec2f9c98f423f7ad",
  "calls": [
   {
    "content": "",
@@ -13,42 +13,28 @@
       ],
       "group_by": "state",
       "measure": "km",
-      "title": "Kilometres of pipe by state"
+      "title": "Pipe length by state"
      },
-     "id": "toolu_01Kgkt6mumYFtUgvM1qGN5Vm"
+     "id": "toolu_01Je3v94jFR4dLRasGYDBHZZ"
     }
    ],
-   "tokens_in": 15790,
-   "tokens_out": 150,
-   "tokens_cached": 15558
+   "tokens_in": 16455,
+   "tokens_out": 146,
+   "tokens_cached": 16223
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "network",
-      "show_as": [
-       "table"
-      ],
-      "group_by": "state",
-      "measure": "km",
-      "title": "Kilometres of pipe by state"
-     },
-     "id": "toolu_011gNFHd7gDgEgnU6ecHqCYj"
-    }
-   ],
-   "tokens_in": 16076,
-   "tokens_out": 150,
-   "tokens_cached": 15786
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Oklahoma has the most pipe, 458 km as drawn, across 20 sections in six states in total.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Oklahoma has the most pipe as drawn, at 458 km. Arkansas follows with 377 km. The table covers all 20 sections across six states.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
    "tool_calls": [],
-   "tokens_in": 16251,
-   "tokens_out": 86,
-   "tokens_cached": 16074
+   "tokens_in": 16737,
+   "tokens_out": 102,
+   "tokens_cached": 16451
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Oklahoma stands out with the most pipe as drawn, 458 km, ahead of Arkansas.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16935,
+   "tokens_out": 64,
+   "tokens_cached": 16735
   }
  ]
 }

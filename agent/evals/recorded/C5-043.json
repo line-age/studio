@@ -1,53 +1,12 @@
 {
- "key": "891668b5e73672b6",
+ "key": "e639f48b61b9047e",
  "calls": [
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The data has no pressure fact for this network, so I can't colour the map by it. Colouring by diameter is possible. Owner: Example Pipe Line Co., 1932, from Example Gazette, vol. 32 no. 3, p. 41.\",\"refs\":[]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I can't colour the map by pressure, because pressure isn't a fact this network records. Owner: Example Pipe Line Co., 1932-03, from Example Gazette, vol. 32 no. 3, p. 41.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 17477,
+   "tokens_in": 18073,
    "tokens_out": 179,
-   "tokens_cached": 15558
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "set_style",
-     "args": {
-      "action": "colour_by",
-      "fact": "pressure",
-      "also_asked": true
-     },
-     "id": "toolu_01Ns6nR4rgcG6C4yfMhxPCTP"
-    }
-   ],
-   "tokens_in": 17768,
-   "tokens_out": 161,
-   "tokens_cached": 17475
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "set_style",
-     "args": {
-      "action": "colour_by",
-      "fact": "diameter",
-      "also_asked": true
-     },
-     "id": "toolu_01VouVEsEaYyEVyBK47k3VM3"
-    }
-   ],
-   "tokens_in": 17981,
-   "tokens_out": 98,
-   "tokens_cached": 17764
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns it, as of 1932 (Example Gazette, vol. 32 no. 3, p. 41). No source gives a pressure for this network, so I coloured the map by diameter instead.\",\"refs\":[]}]}",
-   "tool_calls": [],
-   "tokens_in": 18097,
-   "tokens_out": 100,
-   "tokens_cached": 17979
+   "tokens_cached": 16223
   }
  ]
 }

@@ -11,6 +11,7 @@ the person's words, a quote, a value read from store or a name: only codes and i
     search_refused   a search request code turned away (code: cite's line)
     search_ended     a search that ended without a finding (code: lost, failed, ...)
     cite_attempt     a claim cite tried and dropped (code: its stage; the page's site)
+    source           a value shown without its source's number (code: unclear; how many)
 
 The node a turn ends with gathers them (record_flags.py) and writes each to the local log and,
 when the run is traced, onto it as tags. `flags_report` counts the log.

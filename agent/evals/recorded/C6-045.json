@@ -1,91 +1,19 @@
 {
- "key": "f63a406888ad4302",
+ "key": "eec1ade73f8eea59",
  "calls": [
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "facts"
-      ]
-     },
-     "id": "toolu_01YCXUAiNfyzkmoeMuY4CYVH"
-    }
-   ],
-   "tokens_in": 17468,
-   "tokens_out": 76,
-   "tokens_cached": 15558
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "facts"
-      ]
-     },
-     "id": "toolu_01MQ7hE7FcNGNwcwR1oGZBJY"
-    }
-   ],
-   "tokens_in": 17674,
-   "tokens_out": 76,
-   "tokens_cached": 17466
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns it, as of March 1932. The Example Gazette, vol. 32 no. 3, p. 41, says: \\\"The Example Pipe Line Co. has completed its line to Sampletown.\\\"\",\"refs\":[]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns it, as of March 1932, according to Example Gazette, vol. 32 no. 3, p. 41.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 17775,
-   "tokens_out": 105,
-   "tokens_cached": 17672
+   "tokens_in": 18064,
+   "tokens_out": 80,
+   "tokens_cached": 18060
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "facts"
-      ]
-     },
-     "id": "toolu_015ULmR4DRoyCSbsA7jDPtGk"
-    }
-   ],
-   "tokens_in": 17744,
-   "tokens_out": 76,
-   "tokens_cached": 15558
-  },
-  {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "facts"
-      ]
-     },
-     "id": "toolu_01EcQXFj2mak97wyryBxxJA3"
-    }
-   ],
-   "tokens_in": 17950,
-   "tokens_out": 76,
-   "tokens_cached": 17742
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Its diameter is 20 in, as of March 1932. The Example Gazette, vol. 32 no. 3, p. 41, says: \\\"The line is of 20-in. pipe throughout.\\\"\",\"refs\":[],\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Its diameter is 20 in, as of March 1932, according to Example Gazette, vol. 32 no. 3, p. 41: \\\"The line is of 20-in. pipe throughout.\\\"\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 18051,
-   "tokens_out": 97,
-   "tokens_cached": 17948
+   "tokens_in": 18305,
+   "tokens_out": 96,
+   "tokens_cached": 16223
   }
  ]
 }

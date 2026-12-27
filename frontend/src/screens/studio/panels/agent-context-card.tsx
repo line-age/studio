@@ -1,151 +1,175 @@
-import { isPlaced, pipelineLabel, plural, sectionLabel } from "@/data/derive"
-import { useDetailLookup } from "@/data/detail-store"
-import { refWords } from "@/data/question"
+import { useMemo } from "react"
 
-import { useQuestionSectionCount } from "../add-to-agent"
+import { ContextCard, type ContextRow } from "@/components/context-card"
+import { plural } from "@/data/derive"
+import type { AgentAttachment } from "@/data/question"
+import { useShallow } from "zustand/react/shallow"
+
+import { useSectionIdsOf } from "../add-to-agent"
+import { filterState } from "../filters"
+import { filtersSaid, searchKey } from "../looking"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
-import { useMapViewChip } from "../use-map-view"
+import { factLabelIn } from "../table/filter-facts"
+import { useLengthUnit } from "../units/length-unit-store"
+import { useMapViewChip, useNameMapView } from "../use-map-view"
 import { useWords } from "../words-context"
-import { ContextBlock } from "../widgets/blocks/context-block"
-import { Widget } from "../widgets/widget"
+import { REFERENCE_ICON, useReferences } from "./agent-references"
 
-/**
- * What goes with the next question, as one card above the message box
- * (Figma `122:291`, "Context for this chat"): the sections on it, by name and
- * state, or where the map is while there are none, each taken off with its ×;
- * Pick on the map adds sections by clicking them; Clear takes everything off.
- * The same as the pills above the
- * question: one taken off here is gone there too. Shown while the question
- * carries a section, or while sections are being picked.
- */
-export function AgentContextCard() {
-  const attachments = useStudio((s) => s.agentAttachments)
-  const refs = useStudio((s) => s.agentRefs)
+const listed = (names: readonly string[], most: number) =>
+  [
+    ...names.slice(0, most),
+    ...(names.length > most ? [`and ${names.length - most} more`] : []),
+  ].join(", ")
+
+export function AgentContextCard({ tagged = false }: { tagged?: boolean }) {
+  useNameMapView()
   const picking = useStudio((s) => s.agentPicking)
   const setPicking = useStudio((s) => s.setAgentPicking)
   const leaveOutMapView = useStudio((s) => s.leaveOutMapView)
-  const detachAll = useStudio((s) => s.detachAllFromAgent)
+  const leaveOutFilter = useStudio((s) => s.leaveOutFilter)
+  const detach = useStudio((s) => s.detachFromAgent)
+  const detachRef = useStudio((s) => s.detachRef)
+  const attachSelection = useStudio((s) => s.attachSelection)
   const clear = useStudio((s) => s.clearAgentContext)
-  const on = useOnQuestion()
-  const mapView = useMapViewChip()
-  if (attachments.length === 0 && refs.length === 0 && !picking) return null
-
-  const things = [
-    ...(on ? [{ id: "selection", kind: "selection" as const, ...on }] : []),
-    ...(mapView
-      ? [{ id: "view", kind: "view" as const, label: "Map view", ...mapView }]
-      : []),
-  ]
-  return (
-    <Widget
-      spec={{
-        tool: "map",
-        title: "Context for this chat",
-        meta: null,
-        source: "Sent with your next question",
-        undo: false,
-        actions: [{ id: "clear", label: "Clear" }],
-      }}
-      onAction={clear}
-    >
-      <ContextBlock
-        block={{ kind: "context", things }}
-        onRemove={(id) => (id === "view" ? leaveOutMapView() : detachAll())}
-        onPick={picking ? undefined : () => setPicking(true)}
-      />
-    </Widget>
-  )
-}
-
-const NAMED = 3
-
-function listed(names: readonly string[]): string {
-  const left = names.length - NAMED
-  return [
-    ...names.slice(0, NAMED),
-    ...(left > 0 ? [`and ${left} more`] : []),
-  ].join(", ")
-}
-
-function useOnQuestion(): {
-  label: string
-  value: string
-  note: string
-} | null {
-  const attachments = useStudio((s) => s.agentAttachments)
+  const leftOut = useStudio((s) => s.filtersLeftOut)
+  const selection = useSelectionRow()
+  const attached = useStudio((s) => s.agentAttachments)
   const refs = useStudio((s) => s.agentRefs)
-  const count = useQuestionSectionCount()
-  const { network, sectionById, statesOf } = useStudioData()
-  const w = useWords()
-  const details = useDetailLookup()
+  const byHand = useReferences(useBesideTheSelection(attached), refs)
+  const mapView = useMapViewChip()
+  const filters = useFiltersOnScreen().filter((f) => !leftOut.has(f.key))
 
-  const pipelineOf = (id: string | null | undefined) => {
-    const found = network.pipelines.find((p) => p.id === id)
-    return found ? pipelineLabel(found) : null
-  }
-  const things = refs.map((ref) => refWords(ref, network, details))
-  const besides = things.map((t) => t.title)
-  if (count === 0) {
-    if (things.length === 0) return null
-    return things.length === 1
-      ? { label: "Asking about", value: things[0].title, note: things[0].meta }
-      : {
-          label: "Asking about",
-          value: plural(things.length, "thing"),
-          note: listed(besides),
-        }
-  }
-
-  const [first] = attachments
-  const states = [
-    ...new Set(
-      attachments
-        .flatMap((a) =>
-          a.sectionIds === "all"
-            ? network.sections
-                .filter((s) => s.pipelineId === a.pipelineId)
-                .map((s) => s.id)
-            : a.sectionIds
-        )
-        .flatMap((id) => statesOf.get(id) ?? [])
-    ),
+  const rows: (ContextRow & { takeOff: () => void })[] = [
+    ...(selection
+      ? [{ ...selection, takeOff: () => attachSelection([]) }]
+      : []),
+    ...byHand.attached.map((r) => ({
+      id: `attached:${r.key}`,
+      icon: REFERENCE_ICON[r.kind],
+      label: "Attached",
+      value: r.name,
+      note: r.detail,
+      title: r.title,
+      takeOff: () => detach(r.key),
+    })),
+    ...byHand.handed.map((r) => ({
+      id: `handed:${r.key}`,
+      icon: REFERENCE_ICON[r.kind],
+      label: "Asking about",
+      value: r.name,
+      note: r.detail,
+      title: r.title,
+      takeOff: () => detachRef(r.key),
+    })),
+    ...(mapView && !tagged
+      ? [
+          {
+            id: "view",
+            icon: "pin" as const,
+            label: "Map view",
+            ...mapView,
+            takeOff: leaveOutMapView,
+          },
+        ]
+      : []),
+    ...filters.map((filter) => ({
+      id: `filter:${filter.key}`,
+      icon: "filter" as const,
+      label: "Filter",
+      value: filter.label,
+      title: filter.label,
+      takeOff: () => leaveOutFilter(filter.key),
+    })),
   ]
-  const noted = (words: readonly string[]) =>
-    [listed(words), listed(states)].filter(Boolean).join(" · ")
-  const line = pipelineOf(first.pipelineId)
-  if (attachments.length === 1 && first.sectionIds === "all" && line)
-    return {
-      label: w.line.charAt(0).toUpperCase() + w.line.slice(1),
-      value: line,
-      note: noted([plural(count, "section"), ...besides]),
-    }
-
-  const names = attachments.flatMap((a) =>
-    a.sectionIds === "all"
-      ? [pipelineOf(a.pipelineId) ?? a.pipelineId]
-      : a.sectionIds.map((id) => {
-          const section = sectionById.get(id)
-          return section ? sectionLabel(section) : id
-        })
+  if (rows.length === 0 && !picking) return null
+  return (
+    <ContextCard
+      rows={rows}
+      onRemove={(id) => rows.find((row) => row.id === id)?.takeOff()}
+      onClear={() => clear([...leftOut, ...filters.map((f) => f.key)])}
+      onPick={picking ? undefined : () => setPicking(true)}
+    />
   )
-  if (count === 1 && names.length === 1) {
-    const only =
-      first.sectionIds === "all"
-        ? undefined
-        : sectionById.get(first.sectionIds[0])
-    return {
-      label: "Section",
-      value: names[0],
-      note: noted([
-        ...(line && only && isPlaced(only) ? [`in ${line}`] : []),
-        ...besides,
-      ]),
-    }
-  }
+}
+
+function useSelectionRow(): ContextRow | null {
+  const selection = useStudio((s) => s.agentSelection)
+  const { statesOf } = useStudioData()
+  const { attached } = useReferences(selection, [])
+  const ids = useSectionIdsOf(selection)
+  if (attached.length === 0) return null
+  const states = [...new Set(ids.flatMap((id) => statesOf.get(id) ?? []))]
+  const [only] = attached
+  const whole = attached.length === 1 && ids.length !== 1 && only
   return {
+    id: "selection",
+    icon: "tool-select",
     label: "Selection",
-    value: plural(count, "section"),
-    note: noted([...names, ...besides]),
+    value:
+      ids.length === 1 && attached.length === 1
+        ? only.name
+        : plural(ids.length, "section"),
+    note: [whole ? only.name : null, listed(states, 2)]
+      .filter(Boolean)
+      .join(" · "),
+    title: [
+      listed(
+        attached.map(
+          (r) => r.title ?? [r.name, r.detail].filter(Boolean).join(" · ")
+        ),
+        12
+      ),
+      states.join(", "),
+    ]
+      .filter(Boolean)
+      .join(" · "),
   }
+}
+
+function useBesideTheSelection(
+  attached: readonly AgentAttachment[]
+): AgentAttachment[] {
+  const selection = useStudio((s) => s.agentSelection)
+  const selected = useSectionIdsOf(selection)
+  return useMemo(() => {
+    const ids = new Set(selected)
+    return attached.filter(
+      (item) =>
+        !(item.sectionIds === "all"
+          ? selection.some(
+              (s) => s.pipelineId === item.pipelineId && s.sectionIds === "all"
+            )
+          : item.sectionIds.every((id) => ids.has(id)))
+    )
+  }, [attached, selection, selected])
+}
+
+function useFiltersOnScreen(): { key: string; label: string }[] {
+  const { network } = useStudioData()
+  const state = useStudio(useShallow(filterState))
+  const query = useStudio((s) => s.query.trim())
+  const w = useWords()
+  const lengthUnit = useLengthUnit()
+  return useMemo(() => {
+    const editions = new Map(network.editions.map((e) => [e.id, e.label]))
+    const pipelines = new Map(
+      network.pipelines.map((p) => [p.id, p.name ?? p.code])
+    )
+    const tracers = new Map(
+      network.sections.flatMap(({ tracedBy }) =>
+        tracedBy ? [[tracedBy.id, tracedBy.name] as const] : []
+      )
+    )
+    return [
+      ...filtersSaid(state, {
+        editionLabel: (id) => editions.get(id) ?? id,
+        tracerName: (id) => tracers.get(id) ?? id,
+        pipelineName: (id) => pipelines.get(id) ?? id,
+        factLabel: factLabelIn(w),
+        lengthUnit,
+      }),
+      ...(query ? [{ key: searchKey(query), label: `Search “${query}”` }] : []),
+    ]
+  }, [state, query, network, w, lengthUnit])
 }

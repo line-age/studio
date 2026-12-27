@@ -163,6 +163,23 @@ def test_a_call_that_says_too_little_is_told_what_to_give(tool, args, says):
     assert says in refused(tool, args)
 
 
+@pytest.mark.parametrize(
+    ("tool", "args", "change"),
+    [
+        ("set_style", {"action": "colour_by", "fact": "pressure"}, "colour"),
+        ("set_table", {"group_by": "pressure"}, "group"),
+    ],
+)
+def test_a_fact_the_network_has_not_is_never_swapped_for_another(tool, args, change):
+    said = refused(tool, args)
+    assert "nothing was changed" in said and f"never {change} by another" in said
+
+
+def test_a_table_with_facts_is_pointed_to_the_answers_own():
+    said = refused("set_table", {"list_rows": "line", "line_name": "Alder", "group_by": "state"})
+    assert "`show`" in said
+
+
 def test_every_network_colours_by_its_own_facts(world):
     assert call("set_style", {"action": "colour_by", "fact": "voltage"}, "electric").artifact
     assert "diameter" in refused(
