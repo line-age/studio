@@ -441,7 +441,12 @@ def test_a_quote_on_a_page_already_open_is_checked_with_the_allowance_used(run, 
     assert len(result["claims"]) == 1
 
 
-def test_a_page_that_did_not_answer_and_then_refused_is_a_refusal(archive_down, monkeypatch):
+@pytest.mark.parametrize(
+    "then",
+    [("read_page", {"url": MARCH_38}), propose(MARCH_38, QUOTE, SIZE_16)],
+    ids=["read again", "quoted"],
+)
+def test_a_page_that_did_not_answer_and_then_refused_is_a_refusal(archive_down, monkeypatch, then):
     again = [("read_page", {"url": MARCH_38})]
     _, first = archive_down(again, "Done.")
 
@@ -452,7 +457,7 @@ def test_a_page_that_did_not_answer_and_then_refused_is_a_refusal(archive_down, 
         raise SourceUnavailable("archive.org did not answer")
 
     monkeypatch.setattr(Down, "get", refuse)
-    result, _ = archive_down(again, again, "Done.")
+    result, _ = archive_down(again, [then], "Done.")
     assert result["status"] == "ok"
     assert [(n["reason"], n["unavailable"]) for n in result["not_read"]] == [
         ("archive.org refused a program", False)
@@ -461,9 +466,21 @@ def test_a_page_that_did_not_answer_and_then_refused_is_a_refusal(archive_down, 
 
 def test_an_item_is_one_place_however_its_address_is_written():
     whole = {place_of(f"https://archive.org/{form}/{MARCH}") for form in ("details", "stream")}
-    assert whole == {IA + MARCH}
+    assert len(whole) == 1 and place_of(MARCH_38) not in whole
     assert place_of(MARCH_38) == place_of(MARCH_38 + "/") != place_of(MARCH_39)
-    assert place_of("https://example.org/stream/a") == "https://example.org/stream/a"
+
+
+def test_a_web_address_is_one_place_with_or_without_www_and_a_closing_slash():
+    assert place_of("https://www.example.org/stream/a/") == place_of("https://example.org/stream/a")
+    assert place_of("https://example.org/a?p=1") != place_of("https://example.org/a?p=2")
+
+
+def test_two_quotes_on_one_new_page_do_not_pass_the_allowance_together(run, monkeypatch):
+    monkeypatch.setattr("src.cite.tools.PAGE_READS", 1)
+    quotes = [propose(MARCH_38, QUOTE, SIZE_16), propose(MARCH_38, NEXT_PAGE, SIZE_16)]
+    steps = [("read_page", {"url": AUGUST_17})], quotes, "Done."
+    result, _ = run(scripted(*steps), Corpus(answer(*HITS)), web_search=False)
+    assert [p["url"] for p in result["pages_read"]] == [AUGUST_17]
 
 
 @pytest.mark.parametrize("url", [MARCH_39, IA + MARCH], ids=["the next page", "the whole issue"])

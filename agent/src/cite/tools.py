@@ -77,29 +77,29 @@ def read_page(url: str, runtime: Runtime, find: list[str] | None = None) -> Comm
     try:
         doc = source.get(url)
     except NotReadable as e:
-        listed = source.source_for(url)
-        progress(f"could not read {url}: {e}")
-        missed = NotRead(
-            id=short_id(url),
-            url=url,
-            source=listed.domain if listed else "",
-            reason=str(e),
-        )
-        return _reply(runtime, f"Cannot be read: {e}", not_read=[missed])
+        return _reply(runtime, f"Cannot be read: {e}", not_read=[_refused(url, e, runtime)])
     progress(f"reading {doc.label}")
     return _reply(runtime, passages(doc, find or []), pages_read=[_page_read(doc)])
+
+
+def _refused(url: str, why: NotReadable, runtime: Runtime) -> NotRead:
+    progress(f"could not read {url}: {why}")
+    listed = runtime.context.source.source_for(url)
+    return NotRead(
+        id=short_id(url), url=url, source=listed.domain if listed else "", reason=str(why)
+    )
 
 
 def _allowance_used(url: str, runtime: Runtime) -> bool:
     """Whether opening this page would pass the pages a search may open. Both tools open
     pages, and calls of one step do not see each other's: those asked before this one
-    count as opened."""
+    count as opened, unless they were past the allowance themselves."""
     opened = {place_of(p.url) for p in runtime.state.get("pages_read", [])}
     last = next((m for m in reversed(runtime.state["messages"]) if isinstance(m, AIMessage)), None)
     for call in last.tool_calls if last else []:
         if call["id"] == runtime.tool_call_id:
             break
-        if asked := call["args"].get("url"):
+        if (asked := call["args"].get("url")) and len(opened) < PAGE_READS:
             opened.add(place_of(str(asked)))
     return place_of(url) not in opened and len(opened) >= PAGE_READS
 
@@ -173,10 +173,15 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
     terms = state["terms"]
     # A page a quote is checked on was opened, whether or not read_page asked for it first.
     opened: list[PageRead] = []
+    refused: list[NotRead] = []
     try:
         if _off_limits(url, runtime):
             raise NotReadable(NOT_LISTED)
-        doc = ctx.source.get(url)
+        try:
+            doc = ctx.source.get(url)
+        except NotReadable as e:
+            refused = [_refused(url, e, runtime)]
+            raise
         opened = [_page_read(doc)]
         checked = verifier.check(
             doc,
@@ -190,7 +195,13 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
     except (NotReadable, verifier.Rejected) as e:
         stage = "source" if isinstance(e, NotReadable) else "verifier"
         attempt = _attempt(url, quote, None, stage, str(e))
-        return _reply(runtime, f"Rejected: {e}", attempts=[attempt], pages_read=opened)
+        return _reply(
+            runtime,
+            f"Rejected: {e}",
+            attempts=[attempt],
+            pages_read=opened,
+            not_read=refused,
+        )
 
     attempts = [_attempt(url, quote, c, "verifier", why) for c, why in checked.rejected]
     replies = [f"Rejected {c.attribute}={c.value}: {why}" for c, why in checked.rejected]
