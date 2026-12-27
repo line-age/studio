@@ -300,6 +300,11 @@
         "reason": {
           "title": "Reason",
           "type": "string"
+        },
+        "unavailable": {
+          "default": false,
+          "title": "Unavailable",
+          "type": "boolean"
         }
       },
       "required": [
@@ -520,6 +525,7 @@
             "no_access",
             "timed_out",
             "busy",
+            "pages_unavailable",
             "other"
           ],
           "type": "string"

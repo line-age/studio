@@ -1,6 +1,8 @@
 """The web source: the list is enforced before any request, text is read as paragraphs,
 and offline it reads recorded documents only."""
 
+import gzip
+
 import httpx
 import pytest
 
@@ -64,10 +66,10 @@ def test_internet_archive_is_read_as_the_items_text_file_and_kept(tmp_path):
         return httpx.Response(200, text="A headline\n\nFirst paragraph of\nthe item.\n\nSecond.")
 
     source = served(handler, tmp_path)
-    doc = source.get("https://archive.org/details/gas-age_1931/page/n4")
-    assert asked == [
-        "/metadata/gas-age_1931/metadata",
+    doc = source.get("https://archive.org/details/gas-age_1931/page/n4/mode/2up")
+    assert sorted(asked) == [
         "/download/gas-age_1931/gas-age_1931_djvu.txt",
+        "/metadata/gas-age_1931/metadata",
     ]
     assert (doc.url, doc.title, doc.year) == (
         "https://archive.org/details/gas-age_1931",
@@ -148,3 +150,14 @@ def test_blank_lines_split_paragraphs():
     assert [(w.text, w.paragraph) for w in words] == [
         ("One", 0), ("two", 0), ("three", 0), ("Four", 1),
     ]  # fmt: skip
+
+
+@pytest.mark.parametrize("broken", ["pageindex", "searchtext"])
+def test_a_page_whose_files_cannot_be_unpacked_is_not_readable(tmp_path, broken):
+    def handler(request):
+        if broken in request.url.path:
+            return httpx.Response(200, content=b"not gzip")
+        return httpx.Response(200, content=gzip.compress(b"[[0, 4, 0, 0]]"))
+
+    with pytest.raises(NotReadable, match="the text of this issue cannot be read"):
+        served(handler, tmp_path).get("https://archive.org/details/gas-age_1931/page/n0")

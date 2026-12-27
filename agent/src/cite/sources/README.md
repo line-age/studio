@@ -9,8 +9,8 @@ page images, no word positions.
   `html` reads a page's visible text. A refusal, a page that needs a browser or a file
   that is not text is `NotReadable`, recorded as not read. Every document read is kept
   as one gzipped file in the cache; with `offline=True` only those files are read.
-- `corpus.py` is the place kept for corpus. It searches nothing yet and raises
-  `CorpusNotAvailable`.
+- `corpus.py` asks corpus, our own index of the journals, which pages mention the
+  section, and merges what it answers by page. It reads no page itself.
 
 The recorded documents for tests are in `tests/cite/fixtures/web/`: short passages of
 public journal issues, cut to the paragraphs the tests read. Add one only when a test

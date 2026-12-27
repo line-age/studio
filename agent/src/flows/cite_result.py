@@ -101,6 +101,8 @@ class CiteNotRead(_Read):
     url: str
     source: str = ""
     reason: str
+    # The site did not answer: worth another try, unlike a page that cannot be read.
+    unavailable: bool = False
 
 
 class CiteUsed(_Read):
@@ -130,7 +132,7 @@ class CiteResult(_Read):
     status: Literal["ok", "invalid", "failed"]
     reason: str = ""
     # What failed, when the search failed on its model (src/clients/model_errors.py).
-    failure: Literal["no_access", "timed_out", "busy", "other"] | None = None
+    failure: Literal["no_access", "timed_out", "busy", "pages_unavailable", "other"] | None = None
     section: CiteSection | None = None
     citations: list[CiteCitation] = Field(default_factory=list)
     claims: list[CiteClaim] = Field(default_factory=list)

@@ -14,8 +14,8 @@ CORPUS = "Our corpus of the journals: {}"
 WEB = "Searching the web, our sources only"
 
 
-def corpus_line(why_not: str | None) -> str:
-    return CORPUS.format(why_not or "searched")
+def corpus_line(why_not: str, listed: int = 0) -> str:
+    return CORPUS.format(why_not or f"searched, {listed} pages listed")
 
 
 def progress(text: str) -> None:

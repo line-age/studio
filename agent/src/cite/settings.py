@@ -47,6 +47,10 @@ def offline() -> bool:
     return os.getenv("CITE_OFFLINE", "0").strip().lower() in ("1", "true", "yes")
 
 
+def corpus_url() -> str | None:
+    return (os.getenv("CITE_CORPUS_URL") or "").strip() or None
+
+
 def load_vocab(path: Path = CONFIG / "vocab.toml") -> Vocab:
     with path.open("rb") as f:
         return Vocab.model_validate(tomllib.load(f))

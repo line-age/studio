@@ -7,11 +7,12 @@ code owns: fetching a page's text, and checking a quote against it.
 from typing import Any
 
 from langchain.tools import ToolRuntime, tool
-from langchain_core.messages import ToolMessage
+from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
 from src.cite import confidence, prompts, verifier, where
+from src.cite.agent_limits import PAGE_READS
 from src.cite.judge import review
 from src.cite.progress import progress
 from src.cite.schemas import (
@@ -24,6 +25,7 @@ from src.cite.schemas import (
     Claim,
     ClaimIn,
     NotRead,
+    PageLead,
     PageRead,
     SearchTerms,
     Section,
@@ -32,7 +34,7 @@ from src.cite.schemas import (
     short_id,
 )
 from src.cite.sources.base import Doc, NotReadable
-from src.cite.sources.web import link_to_quote
+from src.cite.sources.web import link_to_quote, place_of
 from src.json_types import Json
 
 Runtime = ToolRuntime[CiteContext, CiteAgentState]
@@ -42,6 +44,10 @@ Runtime = ToolRuntime[CiteContext, CiteAgentState]
 WHOLE_DOC_WORDS = 1500
 PASSAGE_WORDS = 1800
 PASSAGES = 8
+NOT_LISTED = "only the page leads can be read in this run"
+ALLOWANCE_USED = (
+    f"it would pass the {PAGE_READS} pages this run may open. Quote a page already open, or finish"
+)
 
 
 def _reply(runtime: Runtime, text: str, **update: Any) -> Command[Any]:
@@ -54,7 +60,7 @@ def _reply(runtime: Runtime, text: str, **update: Any) -> Command[Any]:
 
 
 class PageArgs(BaseModel):
-    url: str = Field(description="An address from the web search results")
+    url: str = Field(description="A page lead's address, or one from the web search results")
     find: list[str] = Field(
         default=[],
         description="Words or names to find in a long document, e.g. a town, a company",
@@ -64,29 +70,50 @@ class PageArgs(BaseModel):
 @tool("read_page", description=prompts.READ_PAGE, args_schema=PageArgs)
 def read_page(url: str, runtime: Runtime, find: list[str] | None = None) -> Command[Any]:
     source = runtime.context.source
+    if _off_limits(url, runtime):
+        return _reply(runtime, f"Not read: {NOT_LISTED}")
+    if _allowance_used(url, runtime):
+        return _reply(runtime, f"Not read: {ALLOWANCE_USED}")
     try:
         doc = source.get(url)
     except NotReadable as e:
-        listed = source.source_for(url)
-        progress(f"could not read {url}: {e}")
-        missed = NotRead(
-            id=short_id(url),
-            url=url,
-            source=listed.domain if listed else "",
-            reason=str(e),
-        )
-        return _reply(runtime, f"Cannot be read: {e}", not_read=[missed])
+        return _reply(runtime, f"Cannot be read: {e}", not_read=[_refused(url, e, runtime)])
     progress(f"reading {doc.label}")
-    read = PageRead(id=doc.url, url=doc.url, source=doc.source, title=doc.label)
-    return _reply(runtime, passages(doc, find or []), pages_read=[read])
+    return _reply(runtime, passages(doc, find or []), pages_read=[_page_read(doc)])
+
+
+def _refused(url: str, why: NotReadable, runtime: Runtime) -> NotRead:
+    progress(f"could not read {url}: {why}")
+    listed = runtime.context.source.source_for(url)
+    return NotRead(
+        id=short_id(url), url=url, source=listed.domain if listed else "", reason=str(why)
+    )
+
+
+def _allowance_used(url: str, runtime: Runtime) -> bool:
+    """Whether opening this page would pass the pages a search may open. Both tools open
+    pages, and calls of one step do not see each other's: those asked before this one
+    count as opened, unless they were past the allowance themselves."""
+    opened = {place_of(p.url) for p in runtime.state.get("pages_read", [])}
+    last = next((m for m in reversed(runtime.state["messages"]) if isinstance(m, AIMessage)), None)
+    for call in last.tool_calls if last else []:
+        if call["id"] == runtime.tool_call_id:
+            break
+        if (asked := call["args"].get("url")) and len(opened) < PAGE_READS:
+            opened.add(place_of(str(asked)))
+    return place_of(url) not in opened and len(opened) >= PAGE_READS
+
+
+def _page_read(doc: Doc) -> PageRead:
+    return PageRead(id=doc.url, url=doc.url, source=doc.source, title=doc.label)
 
 
 def passages(doc: Doc, find: list[str]) -> str:
-    """The document as numbered paragraphs: all of it when short, else the paragraphs
-    that mention the words asked for, each with the one before and after."""
+    """The document as numbered paragraphs: all of it when short or a single page, else
+    the paragraphs that mention the words asked for, each with the one before and after."""
     paragraphs = doc.paragraphs()
     header = f"{doc.label} ({doc.source_name}); url={doc.url}"
-    if len(doc.words) <= WHOLE_DOC_WORDS:
+    if doc.issue or len(doc.words) <= WHOLE_DOC_WORDS:
         return "\n".join([header, *(f"[{p}] {' '.join(ws)}" for p, ws in paragraphs.items())])
     wanted = [verifier.normalize(f) for f in find if f.strip()]
     if not wanted:
@@ -140,9 +167,22 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
         reasons = "; ".join(sorted({a.reason for a in repeats}))
         return _reply(runtime, f"Already rejected: {reasons}. Find another passage.")
 
+    if _allowance_used(url, runtime):
+        return _reply(runtime, f"Not checked: {ALLOWANCE_USED}")
+
     terms = state["terms"]
+    # A page a quote is checked on was opened, whether or not read_page asked for it first.
+    opened: list[PageRead] = []
+    refused: list[NotRead] = []
     try:
-        doc = ctx.source.get(url)
+        if _off_limits(url, runtime):
+            raise NotReadable(NOT_LISTED)
+        try:
+            doc = ctx.source.get(url)
+        except NotReadable as e:
+            refused = [_refused(url, e, runtime)]
+            raise
+        opened = [_page_read(doc)]
         checked = verifier.check(
             doc,
             quote,
@@ -155,11 +195,18 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
     except (NotReadable, verifier.Rejected) as e:
         stage = "source" if isinstance(e, NotReadable) else "verifier"
         attempt = _attempt(url, quote, None, stage, str(e))
-        return _reply(runtime, f"Rejected: {e}", attempts=[attempt])
+        return _reply(
+            runtime,
+            f"Rejected: {e}",
+            attempts=[attempt],
+            pages_read=opened,
+            not_read=refused,
+        )
 
     attempts = [_attempt(url, quote, c, "verifier", why) for c, why in checked.rejected]
     replies = [f"Rejected {c.attribute}={c.value}: {why}" for c, why in checked.rejected]
-    citation = _citation(doc, quote, checked)
+    lead = lead_of(state["corpus"].page_leads, doc.url)
+    citation = _citation(doc, quote, checked, lead.printed_page if lead else None)
     section = state["section"]
     checks = confidence.passage_checks(
         checked, doc, terms, ctx.confidence.weights, section.place_facts
@@ -231,7 +278,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
     for attempt in attempts:
         if attempt.claim:
             progress(f"rejected {attempt.claim.attribute} {attempt.claim.value}")
-    update: Json = {"attempts": attempts, "usage": usage}
+    update: Json = {"attempts": attempts, "usage": usage, "pages_read": opened}
     if accepted:
         update |= {
             "citations": [citation],
@@ -297,16 +344,31 @@ def _attempt(
     )
 
 
-def _citation(doc: Doc, quote: str, checked: verifier.Verification) -> Citation:
+def lead_of(leads: list[PageLead], url: str) -> PageLead | None:
+    """The page corpus listed at this address, however it is written; None: not listed."""
+    return next((p for p in leads if place_of(p.url) == place_of(url)), None)
+
+
+def _off_limits(url: str, runtime: Runtime) -> bool:
+    """With web search off only the pages corpus listed may be read: the prompt says so,
+    and this holds it."""
+    listed = runtime.state["corpus"].page_leads
+    return not runtime.context.web_search and lead_of(listed, url) is None
+
+
+def _citation(
+    doc: Doc, quote: str, checked: verifier.Verification, printed: str | None
+) -> Citation:
     ids = checked.match.word_ids
     return Citation(
         id=f"{short_id(doc.url)}:{ids[0]}-{ids[-1]}",
         source=doc.source,
         source_name=doc.source_name,
-        document=doc.url,
+        document=doc.document,
         title=doc.title,
         date=doc.date,
         url=link_to_quote(doc, checked.match.page_text),
+        printed_page=printed,
         quote=quote,
         page_text=checked.match.page_text,
         passage=checked.context,

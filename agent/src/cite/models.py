@@ -6,15 +6,19 @@ from langchain.chat_models import init_chat_model
 
 from src.cite import settings
 from src.cite.schemas import Budget, CiteContext, JudgeVerdict
+from src.cite.sources.corpus import CorpusSource
 from src.cite.sources.web import WebSource
 
 
 @contextmanager
-def cite_session(*, offline: bool | None = None, budget: Budget | None = None):
+def cite_session(
+    *, offline: bool | None = None, budget: Budget | None = None, web_search: bool = True
+):
     """Yield a CiteContext with real models and the web source.
 
     offline=True reads only the recorded documents (no network for the source; the
-    models still need their API, and the model's own web search still runs).
+    models still need their API, and the model's own web search still runs). Corpus is
+    not asked then. web_search=False leaves the model corpus's pages only.
     """
     offline = settings.offline() if offline is None else offline
     budget = budget or Budget()
@@ -28,6 +32,7 @@ def cite_session(*, offline: bool | None = None, budget: Budget | None = None):
         offline=offline,
         user_agent=settings.USER_AGENT,
     )
+    address = None if offline else settings.corpus_url()
     yield CiteContext(
         agent_model=agent_model,
         # json_schema: structured output without forced tool choice.
@@ -41,4 +46,6 @@ def cite_session(*, offline: bool | None = None, budget: Budget | None = None):
             "judge": judge_name,
             "source": "web (recorded documents)" if offline else "web",
         },
+        corpus=CorpusSource(address) if address else None,
+        web_search=web_search,
     )
