@@ -378,6 +378,51 @@ def _names_beyond(text: str, held: str, network: str | None) -> list[str]:
     return list(dict.fromkeys(names))
 
 
+_LINES = r"(?:pipelines?|lines?)"
+_LINE_ABSENCE = re.compile(
+    rf"(?<!\bin )\b(?:no|zero|0|without) (?:drawn |mapped |recorded |named )?{_LINES}\b"
+    r"(?! (?:name|owner|operator)\b)"
+    rf"|(?:\bnot|n['’]t) (?:\w+ ){{0,3}}?any (?:drawn |mapped |recorded |named )?{_LINES}\b"
+    rf"|(?:\bnot|n['’]t) (?:have|show|list|record|contain) {_LINES}\b"
+    rf"|\bthere (?:is not|isn['’]t) a {_LINES}\b"
+    rf"|\b{_LINES} (?:are|were|is|was) "
+    r"(?:absent|missing|not (?:drawn|shown|mapped|recorded|present))\b"
+    rf"|\b{_LINES} (?:aren|weren|isn|wasn)['’]t (?:drawn|shown|mapped|recorded|present)\b"
+    rf"|\b{_LINES} (?:do|does) not exist\b",
+    re.IGNORECASE,
+)
+_NETWORK_ABSENCE = re.compile(
+    rf"(?:the network has (?:no|zero|0) {_LINES}"
+    rf"|there are (?:no|zero|0) {_LINES} in the network)\.?",
+    re.IGNORECASE,
+)
+
+
+_NO_PIPELINES_FOR_OWNER = re.compile(r"Pipelines owned by (.+): 0 of the \d+ in the network\.")
+
+
+def _unsupported_line_absence(text: str, read: Read) -> bool:
+    counts = [item["text"] for item in read.worked.values() if item.get("what") == "network"]
+    for count in counts:
+        if match := _NO_PIPELINES_FOR_OWNER.fullmatch(count):
+            owner = re.escape(match[1])
+            text = re.sub(
+                rf"(?:^|(?<=[.!?])\s+)no {_LINES} (?:is|are) owned by {owner}"
+                r"(?=\.?(?:$|, but\b|[;!?]|\.\s))",
+                "",
+                text,
+                flags=re.IGNORECASE,
+            )
+    if not _LINE_ABSENCE.search(text):
+        return False
+    # The linked-line count supports its own network scope only. A cut count includes a warning.
+    return not (
+        _NETWORK_ABSENCE.fullmatch(text.strip())
+        and "The network has 0 pipelines, 0 of them only proposed." in counts
+        and not any(feature.get("kind") == "line" for feature in read.features.values())
+    )
+
+
 def problems(text: str, read: Read, n: int = 1) -> list[str]:
     """What an answer in the model's own words says that was not read, or says in a way
     that goes beyond it."""
@@ -389,7 +434,13 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
             f"{where}: Studio can filter, select, colour and open; never say it cannot. "
             "Find the set with find_sections and code offers it"
         )
-    for word in dict.fromkeys(w.lower() for w in _overclaims(_without_quotations_read(text, held))):
+    own_words = _without_quotations_read(text, held)
+    if _unsupported_line_absence(own_words, read):
+        found.append(
+            f"{where}: the absence of lines goes beyond what was read; describe what was drawn "
+            "or report the lookup result in its own scope"
+        )
+    for word in dict.fromkeys(w.lower() for w in _overclaims(own_words)):
         found.append(
             f"{where}: {word!r} goes beyond what was read: lines drawn touching do not "
             'prove pipes joined, and a map year is never a build date; say "shown '
