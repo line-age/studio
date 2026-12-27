@@ -39,6 +39,7 @@ const agent = vi.hoisted(() => ({
   turns: [] as unknown[],
   liveSteps: [] as Step[],
   ask: vi.fn(() => Promise.resolve()),
+  stop: vi.fn(() => Promise.resolve()),
 }))
 
 vi.mock("@/data/load-network", async (original) => ({
@@ -53,7 +54,7 @@ vi.mock("@/data/agent/use-agent", () => ({
     turns: agent.turns,
     liveSteps: agent.liveSteps,
     ask: agent.ask,
-    stop: () => Promise.resolve(),
+    stop: agent.stop,
     clear: () => Promise.resolve(),
     working: agent.working,
     error: null,
@@ -102,6 +103,31 @@ beforeEach(() => {
   agent.turns = [asked]
   agent.liveSteps = []
   agent.ask.mockClear()
+  agent.stop.mockClear()
+})
+
+describe("Esc while the Agent works", () => {
+  it("stops it from the message box", async () => {
+    const { user } = await open()
+    await user.click(screen.getByLabelText("Message to the Agent"))
+    await user.keyboard("{Escape}")
+    expect(agent.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it("stops it when nothing has focus, as after a pressed button went away", async () => {
+    const { user } = await open()
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    expect(document.activeElement).toBe(document.body)
+    await user.keyboard("{Escape}")
+    expect(agent.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it("leaves it running when the key is pressed in another part of the screen", async () => {
+    const { user } = await open()
+    act(() => screen.getByRole("button", { name: "Help" }).focus())
+    await user.keyboard("{Escape}")
+    expect(agent.stop).not.toHaveBeenCalled()
+  })
 })
 
 describe("the working line", () => {

@@ -205,7 +205,7 @@ export function Composer<T>({
           <div className="relative max-h-40 min-w-0 flex-1 overflow-y-auto">
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 top-0 py-1.75 type-ui-sm break-words whitespace-pre-wrap text-transparent"
+              className="pointer-events-none absolute inset-x-0 top-0 min-h-16 py-1.75 type-ui-sm break-words whitespace-pre-wrap text-transparent"
             >
               {segmentsOf(message, tags).map(({ text, tag }, i) =>
                 tag ? (
@@ -266,7 +266,7 @@ export function Composer<T>({
                 event.currentTarget.form?.requestSubmit()
               }}
               placeholder={placeholder}
-              className="relative block field-sizing-content min-h-8 w-full min-w-0 resize-none overflow-hidden bg-transparent py-1.75 type-ui-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+              className="relative block field-sizing-content min-h-16 w-full min-w-0 resize-none overflow-hidden bg-transparent py-1.75 type-ui-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
             />
           </div>
           {onStop ? (

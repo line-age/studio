@@ -587,6 +587,17 @@ function Conversation({
       ).some((statement) => statement.view?.id === viewId),
   }
   const title = agent.turns.find((turn) => !isPress(turn))?.question.words
+  const { working, stop } = agent
+  useEffect(() => {
+    if (!working) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return
+      if (document.activeElement !== document.body) return
+      void stop()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [working, stop])
   return (
     <div
       className="flex min-h-0 flex-1 flex-col"
