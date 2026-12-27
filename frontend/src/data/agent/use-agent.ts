@@ -191,6 +191,8 @@ export function useAgent(threadId: string = SHARED_THREAD_ID) {
   const [sent, setSent] = useState<AgentStep[] | null>(null)
   const stream = useStream({
     client: client,
+    // The stream and the questions do not go through the client's own fetch.
+    fetch: studioFetch,
     assistantId: ASSISTANT,
     threadId,
   })
