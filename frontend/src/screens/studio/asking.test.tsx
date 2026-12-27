@@ -118,31 +118,24 @@ describe("asking the Agent", () => {
     ).toEqual(byRightClick)
   })
 
-  it("picks a section to attach with # or @", async () => {
+  it("names a section in the words with # or @", async () => {
     const user = await open()
-    await user.click(message())
-    await user.keyboard("#")
-    // "#" opened the picker and did not go into the message.
-    expect(screen.getByLabelText("Message to the Agent")).toHaveValue("")
-    const find = within(agent()).getByRole("combobox", {
-      name: "Find a section or pipeline to attach",
-    })
-    await user.type(find, "Birch")
+    await user.type(message(), "#birch t")
     await user.click(
       await screen.findByRole("option", { name: /Birch to Cedar/ })
     )
-    expect(useStudio.getState().agentAttachments).toEqual([
-      { pipelineId: "p-1", sectionIds: ["s-2"] },
-    ])
-    expect(within(agent()).queryByRole("combobox")).toBeNull()
+    expect(message()).toHaveValue("@Birch to Cedar ")
+    expect(message()).toHaveFocus()
 
     // Inside a word "#" is just a character.
     await user.type(message(), "pipe#")
-    expect(message()).toHaveValue("pipe#")
+    expect(message()).toHaveValue("@Birch to Cedar pipe#")
+    expect(screen.queryByRole("listbox")).toBeNull()
 
-    // "@" at the start of a word opens the picker too (Figma Composer).
-    await user.type(message(), " @")
-    expect(within(agent()).getByRole("combobox")).toBeInTheDocument()
+    await user.keyboard("{Enter}")
+    const [{ question }] = useStudio.getState().sentQuestions
+    expect(question.about).toEqual([{ kind: "section", id: "s-2" }])
+    expect(question.words).toBe("Birch to Cedar pipe#")
   })
 
   it("offers the Agent for a selection made with a table group's box", async () => {
@@ -159,7 +152,7 @@ describe("asking the Agent", () => {
     expect(useStudio.getState().selection.size).toBeGreaterThan(1)
     const bar = within(screen.getByRole("group", { name: "Selection" }))
     await user.click(bar.getByRole("button", { name: /^Ask the Agent about / }))
-    expect(useStudio.getState().agentAttachments).not.toEqual([])
+    expect(useStudio.getState().agentSelection).not.toEqual([])
     expect(message()).toHaveFocus()
   })
 
@@ -171,7 +164,7 @@ describe("asking the Agent", () => {
     expect(message()).toHaveFocus()
     expect(
       within(agent()).getByRole("button", {
-        name: "Remove Operator · Claim · Birch to Cedar",
+        name: "Take off asking about Operator",
       })
     ).toBeVisible()
     // The person can change the words before sending.
@@ -243,7 +236,7 @@ describe("what is selected while the Agent is open", () => {
     const user = await open()
     // Selected with the Agent already open: no "Ask the Agent" needed.
     act(() => useStudio.getState().selectSection("s-2"))
-    expect(useStudio.getState().agentAttachments).toEqual([
+    expect(useStudio.getState().agentSelection).toEqual([
       { pipelineId: "p-1", sectionIds: ["s-2"] },
     ])
     await user.type(message(), "How long is it?")
@@ -251,17 +244,45 @@ describe("what is selected while the Agent is open", () => {
     const [{ question }] = useStudio.getState().sentQuestions
     expect(question.about).toEqual([{ kind: "section", id: "s-2" }])
     // Sent: the message box is empty again, and the same selection is not put back.
-    expect(useStudio.getState().agentAttachments).toEqual([])
+    expect(useStudio.getState().agentSelection).toEqual([])
     // Selecting something else attaches that.
     act(() => useStudio.getState().selectSection("s-1"))
-    expect(useStudio.getState().agentAttachments).toHaveLength(1)
+    expect(useStudio.getState().agentSelection).toHaveLength(1)
   })
 
   it("stays off once the person takes it off", async () => {
+    const user = await open()
+    act(() => useStudio.getState().selectSection("s-2"))
+    expect(useStudio.getState().agentSelection).toHaveLength(1)
+    await user.click(
+      within(agent()).getByRole("button", {
+        name: "Take off selection Birch to Cedar",
+      })
+    )
+    expect(useStudio.getState().agentSelection).toEqual([])
+  })
+
+  it("goes beside what was attached by hand, and never replaces it", async () => {
+    const user = await open()
+    act(() =>
+      useStudio
+        .getState()
+        .askAgent([{ pipelineId: "p-2", sectionIds: ["s-3"] }])
+    )
+    act(() => useStudio.getState().selectSection("s-2"))
+    act(() => useStudio.getState().selectSection("s-1"))
+    await user.type(message(), "Who owns these?{Enter}")
+    const [{ question }] = useStudio.getState().sentQuestions
+    expect(question.about).toEqual([
+      { kind: "section", id: "s-3" },
+      { kind: "section", id: "s-1" },
+    ])
+  })
+
+  it("goes off the question when nothing is selected any more", async () => {
     await open()
     act(() => useStudio.getState().selectSection("s-2"))
-    expect(useStudio.getState().agentAttachments).toHaveLength(1)
-    act(() => useStudio.getState().detachFromAgent("p-1"))
-    expect(useStudio.getState().agentAttachments).toEqual([])
+    act(() => useStudio.getState().select([]))
+    expect(useStudio.getState().agentSelection).toEqual([])
   })
 })

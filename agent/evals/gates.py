@@ -75,6 +75,19 @@ CHECK_KEY = {
 }
 
 
+def one_step_more(cases: dict[str, Any]) -> list[str]:
+    """The cases whose answer took one read more than the case names: slower and dearer,
+    and not failed for it."""
+    return [
+        c
+        for c, case in cases.items()
+        if any(
+            (tools := r["feedback"].get("tools_ok", {})).get("score") and tools.get("comment")
+            for r in case["repeats"]
+        )
+    ]
+
+
 def path_of(case: dict[str, Any]) -> str:
     """The way the model took beside the way the case expects, for the report."""
 
@@ -283,6 +296,7 @@ def read(result: dict[str, Any], baseline: dict[str, Any] | None) -> dict[str, A
         "why": {c: why_failed(cases[c]) for c in failing},
         "asked": {c: cases[c].get("asked", "") for c in ids},
         "paths": {c: path_of(cases[c]) for c in ids},
+        "one_step_more": one_step_more({c: cases[c] for c in done}),
         "answers": {
             c: next((r["answer"] for r in cases[c]["repeats"] if r.get("answer")), "") for c in ids
         },

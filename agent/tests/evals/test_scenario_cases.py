@@ -462,6 +462,7 @@ BAD_DRAFTS = {
     "B57-005": (
         [
             [("find_sections", {"state": "Colorado"})],
+            [("find_lines", {})],
             [("move_map", {"action": "zoom", "to": "place", "place": "Colorado"})],
             {"statements": []},
         ],

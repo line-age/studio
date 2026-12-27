@@ -327,3 +327,51 @@ def _electric(world):
     text = text.replace('"attribute_key": "diameter"', '"attribute_key": "voltage"')
     text = text.replace('"value_unit": "in"', '"value_unit": "kV"')
     return json.loads(text)
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        {"lacking": "owner"},
+        {"where": [WhereArg(attribute="owner", comparison="unknown")]},
+        {"where": [WhereArg(attribute="owner", comparison="is", value="Example Pipe Line Co.")]},
+    ],
+)
+def test_how_many_draws_no_table_and_keeps_the_set(rule):
+    tool = bound_tools(FakeStore(load_world("small")).client())[5]
+    _, which = tool.func(**rule)
+    content, many = tool.func(**rule, count_only=True)
+    assert "widgets" in which and "widgets" not in many
+    assert "display" not in json.loads(content)
+    assert many["found"]["ids"] == which["found"]["ids"]
+
+
+def test_a_gap_is_the_same_set_by_either_rule_and_says_what_is_only_proposed():
+    tool = bound_tools(FakeStore(load_world("small")).client())[5]
+    _, lacking = tool.func(lacking="owner")
+    _, unknown = tool.func(where=[WhereArg(attribute="owner", comparison="unknown")])
+    assert set(lacking["found"]["ids"]) == set(unknown["found"]["ids"])
+    for found in (lacking, unknown):
+        text = found["worked_out"][0]["text"]
+        assert text.endswith("1 of them has a proposed owner, not decided yet.")
+
+
+def test_a_gap_with_nothing_proposed_says_nothing_of_it():
+    text, _ = find(load_world("small"), lacking="operator")
+    assert "proposed" not in text
+
+
+def test_which_sections_match_a_plain_rule_come_as_a_table_that_selects_them():
+    tool = bound_tools(FakeStore(load_world("small")).client())[5]
+    content, artifact = tool.func(state="Oklahoma")
+    [widget] = artifact["widgets"].values()
+    assert widget["title"] == "Sections in Oklahoma"
+    assert widget["sets"]["select"] == artifact["found"]["ids"]
+    assert "appears automatically" in json.loads(content)["display"]
+
+
+@pytest.mark.parametrize("rule", [{}, {"state": "Nevada"}, {"state": "Oklahoma", "then": "select"}])
+def test_no_rule_nothing_found_or_a_change_to_the_screen_has_no_table(rule):
+    tool = bound_tools(FakeStore(load_world("small")).client())[5]
+    _, artifact = tool.func(**rule)
+    assert "widgets" not in artifact

@@ -54,7 +54,7 @@ vi.mock("@/data/agent/use-agent", async () => {
 })
 
 const VIEW: [number, number, number, number] = [-97, 35, -96, 36]
-const CHIP = "Do not send the map view, this part of the map"
+const CHIP = "Take off map view This part of the map"
 
 async function open() {
   await act(async () => {
@@ -111,16 +111,12 @@ describe("the map view on a question", { timeout: 30_000 }, () => {
 
   it("gives way to an attached section, which is what goes with the question", async () => {
     const { user, agent, box } = await open()
-    expect(
-      agent.queryByRole("region", { name: "Context for this chat" })
-    ).toBeNull()
     act(() => useStudio.getState().select(["s-1"]))
     const card = within(
       await agent.findByRole("region", { name: "Context for this chat" })
     )
-    expect(card.getByText("Section")).toBeVisible()
+    expect(card.getByText("Selection")).toBeVisible()
     expect(card.getByText("Alder to Birch")).toBeVisible()
-    expect(card.getByText("Sent with your next question")).toBeVisible()
     expect(agent.queryByText("This part of the map")).toBeNull()
 
     await user.type(box, "what is near here?{Enter}")
@@ -135,9 +131,7 @@ describe("the map view on a question", { timeout: 30_000 }, () => {
       await agent.findByRole("region", { name: "Context for this chat" })
     )
     await user.click(card.getByRole("button", { name: "Clear" }))
-    expect(
-      agent.queryByRole("region", { name: "Context for this chat" })
-    ).toBeNull()
+    expect(agent.queryByText("Alder to Birch")).toBeNull()
     expect(agent.getByText("This part of the map")).toBeVisible()
 
     await user.type(box, "what is the longest pipeline?{Enter}")
@@ -156,7 +150,7 @@ describe("the map view on a question", { timeout: 30_000 }, () => {
       await agent.findByRole("region", { name: "Context for this chat" })
     )
     expect(card.getByText("This part of the map")).toBeVisible()
-    await user.click(card.getByRole("button", { name: "Take off Map view" }))
+    await user.click(card.getByRole("button", { name: CHIP }))
     expect(agent.queryByText("This part of the map")).toBeNull()
   })
 

@@ -1,5 +1,5 @@
 {
- "key": "048719a9624a8c1f",
+ "key": "ab6a50640ab2aca9",
  "calls": [
   {
    "content": "",
@@ -14,39 +14,19 @@
       "group_by": "owner",
       "title": "Sections by owner"
      },
-     "id": "toolu_01K375pvhPEEwHDJMy9tAQZ1"
+     "id": "toolu_013r8uYpBrkMrNKzBJeH9PGZ"
     }
    ],
-   "tokens_in": 15786,
+   "tokens_in": 16451,
    "tokens_out": 125,
-   "tokens_cached": 15782
+   "tokens_cached": 16447
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "network",
-      "show_as": [
-       "bars"
-      ],
-      "group_by": "owner",
-      "title": "Sections by owner"
-     },
-     "id": "toolu_01NAKRxmEB9HBf5FVCP1GY4M"
-    }
-   ],
-   "tokens_in": 16020,
-   "tokens_out": 125,
-   "tokens_cached": 16018
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Most of the 20 sections, 12, have no owner recorded; Example Pipe Line Co. has the most among the known owners, with 5 sections.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Of 20 sections, 11 have no known owner. Example Pipe Line Co. owns the most of the rest, with 5 sections.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
    "tool_calls": [],
-   "tokens_in": 16170,
-   "tokens_out": 100,
-   "tokens_cached": 16168
+   "tokens_in": 16705,
+   "tokens_out": 96,
+   "tokens_cached": 16703
   },
   {
    "content": "",
@@ -61,39 +41,19 @@
       "group_by": "owner",
       "title": "Sections by owner"
      },
-     "id": "toolu_011NpzjvMnRuVkcFSsGj5UpE"
+     "id": "toolu_01B5KfryxJvLMEP7mz9RbXVG"
     }
    ],
-   "tokens_in": 15956,
+   "tokens_in": 16617,
    "tokens_out": 124,
-   "tokens_cached": 15558
+   "tokens_cached": 16223
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "network",
-      "show_as": [
-       "table"
-      ],
-      "group_by": "owner",
-      "title": "Sections by owner"
-     },
-     "id": "toolu_01FTaZYxaaDsLjYXjAossDy3"
-    }
-   ],
-   "tokens_in": 16189,
-   "tokens_out": 124,
-   "tokens_cached": 15952
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"12 of the 20 sections have no owner recorded. Of the known owners, Example Pipe Line Co. has the most, with 5 sections.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Of 20 sections, 11 have no known owner. Example Pipe Line Co. owns the most of the rest, with 5 sections.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
    "tool_calls": [],
-   "tokens_in": 16338,
-   "tokens_out": 98,
-   "tokens_cached": 16187
+   "tokens_in": 16870,
+   "tokens_out": 96,
+   "tokens_cached": 16613
   }
  ]
 }

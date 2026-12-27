@@ -1,5 +1,5 @@
 {
- "key": "558f9c0ffb14fb5f",
+ "key": "49e5ba395c70d026",
  "calls": [
   {
    "content": "",
@@ -9,12 +9,12 @@
      "args": {
       "section_id": "777952cb-40a0-580a-8be9-2e4b9305bd79"
      },
-     "id": "toolu_01NNtcqm1HQUvSNCtRw6JUjb"
+     "id": "toolu_01PxZcGENA6PzX8WpNfKCeMe"
     }
    ],
-   "tokens_in": 17897,
+   "tokens_in": 18493,
    "tokens_out": 75,
-   "tokens_cached": 15558
+   "tokens_cached": 0
   },
   {
    "content": "",
@@ -27,44 +27,26 @@
        "table"
       ]
      },
-     "id": "toolu_01EhNYEvqvZpDbqMveUzkrtw"
+     "id": "toolu_016tWQ4oS9F1cHf6yJHkR6kT"
     }
    ],
-   "tokens_in": 19826,
+   "tokens_in": 20372,
    "tokens_out": 75,
-   "tokens_cached": 17895
+   "tokens_cached": 18489
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D3",
-      "show_as": [
-       "table"
-      ]
-     },
-     "id": "toolu_01RSAzGVnYrth42nc1Jzv4zp"
-    }
-   ],
-   "tokens_in": 19973,
-   "tokens_out": 75,
-   "tokens_cached": 19824
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest sections are:\\n- Section fcf4207a: drawn touching it, 0.0 km away; owner Invented Natural Gas Corp., 1932\\n- Section 1f0c3ef9: 0.4 km\\n- Section 7707ea05: 18.4 km\\n- Section 1754eb75: 26.3 km\\n- Section a7302236: 184.1 km\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W16\"}]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest are section fcf4207a and section 1f0c3ef9, both drawn within 1 km of it and first shown on the same 1932 map. Next come section 7707ea05, about 18 km away, and section 1754eb75, about 26 km away. Section a7302236 is about 184 km away.\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 20073,
-   "tokens_out": 188,
-   "tokens_cached": 19971
+   "tokens_in": 20519,
+   "tokens_out": 136,
+   "tokens_cached": 20370
   },
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest sections are:\\n- Section fcf4207a: drawn touching it, within 1 km; owner Invented Natural Gas Corp., 1932\\n- Section 1f0c3ef9: within 1 km\\n- Section 7707ea05: about 18 km\\n- Section 1754eb75: about 26 km\\n- Section a7302236: about 184 km\",\"refs\":[]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Section fcf4207a and section 1f0c3ef9 are the nearest, both drawn within 1 km of it. The other three are about 18 km or more away.\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 20415,
-   "tokens_out": 195,
-   "tokens_cached": 20071
+   "tokens_in": 20750,
+   "tokens_out": 80,
+   "tokens_cached": 20517
   }
  ]
 }

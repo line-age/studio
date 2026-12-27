@@ -446,7 +446,7 @@ def status_words(claim: Json) -> str:
     return STATUS_WORDS.get((status, kind)) or STATUS_WORDS[(status, None)]
 
 
-def _citation(claim: Json) -> Json | None:
+def citation_of(claim: Json) -> Json | None:
     """The citation that says it: a text that states it, or a map that shows it."""
     citations = objects_in(claim, "citations")
     order = {"states": 0, "map_shows": 1}
@@ -461,7 +461,7 @@ def _slot(claim: Json, field: str) -> str:
         return period_words(claim)
     if field == "status":
         return status_words(claim)
-    citation = _citation(claim)
+    citation = citation_of(claim)
     if citation is None:
         raise Unfillable("the claim has no citation")
     if field == "source":
@@ -548,7 +548,7 @@ def _kind_of(ref_id: str, read: "Read") -> str:
     return "feature"
 
 
-def _ref(ref_type: str, ref_id: str, read: "Read") -> Ref:
+def ref_to(ref_type: str, ref_id: str, read: "Read") -> Ref:
     if ref_type == "claim":
         claim = read.claims.get(ref_id)
         if claim is None:
@@ -562,11 +562,11 @@ def _ref(ref_type: str, ref_id: str, read: "Read") -> Ref:
             asserter=claim.get("asserted_by_kind"),
             label=ref_label(claim["feature_id"], read),
             source=source_of(claim),
-            role=(_citation(claim) or {}).get("role") or None,
-            as_of=(_citation(claim) or {}).get("as_of_edtf") or None,
-            quote=(_citation(claim) or {}).get("quote") or None,
-            url=(_citation(claim) or {}).get("url")
-            or (_citation(claim) or {}).get("archive_url")
+            role=(citation_of(claim) or {}).get("role") or None,
+            as_of=(citation_of(claim) or {}).get("as_of_edtf") or None,
+            quote=(citation_of(claim) or {}).get("quote") or None,
+            url=(citation_of(claim) or {}).get("url")
+            or (citation_of(claim) or {}).get("archive_url")
             or None,
         )
     if ref_type == "link":
@@ -663,7 +663,7 @@ BY_HAND = "Studio edit"
 
 def source_of(claim: Json) -> str | None:
     """A claim's source as people read it: its title and where in it."""
-    citation = _citation(claim)
+    citation = citation_of(claim)
     title = citation.get("source_title") if citation else None
     if not citation or not title:
         return None
@@ -868,7 +868,7 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
         return Statement(kind="asked_again", text=asked_again(draft.value, read.earlier))
 
     if draft.kind == "traced":
-        refs = [_ref(ref.type, ref.id, read) for ref in draft.refs]
+        refs = [ref_to(ref.type, ref.id, read) for ref in draft.refs]
         if len(refs) != 1 or refs[0].type != "feature":
             raise Unfillable("who traced it names one section you read, and nothing else")
         if read.features[refs[0].id].get("kind") != "section":
@@ -881,7 +881,7 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
         )
 
     if draft.kind == "citation_request":
-        refs = [_ref(ref.type, ref.id, read) for ref in draft.refs]
+        refs = [ref_to(ref.type, ref.id, read) for ref in draft.refs]
         features = [r.id for r in refs if r.type == "feature"]
         if len(features) != 1:
             raise Unfillable("a citation request names one feature you read")
@@ -918,7 +918,7 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
 
     if draft.kind == "unknown":
         # The model says which attribute; the sentence is code's, so nothing rides on it.
-        refs = [_ref(ref.type, ref.id, read) for ref in draft.refs]
+        refs = [ref_to(ref.type, ref.id, read) for ref in draft.refs]
         about = next((r.id for r in refs if r.type == "feature"), None)
         # The one attached thing is "it"; anything else (its pipeline) is named.
         named = name_things and about and about != read.only_subject()
@@ -956,7 +956,7 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
                 f"a {draft.kind} statement names one {letter} handle from read_context"
             )
         item = pool[handles[0]]
-        refs = [_ref(_kind_of(i, read), i, read) for i in item["rests_on"]]
+        refs = [ref_to(_kind_of(i, read), i, read) for i in item["rests_on"]]
         return Statement(
             kind=draft.kind,
             text=as_it(item["text"], read),
@@ -966,7 +966,7 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
         )
 
     if writes_itself(draft):
-        refs = [_ref(ref.type, ref.id, read) for ref in draft.refs]
+        refs = [ref_to(ref.type, ref.id, read) for ref in draft.refs]
         (claim_id,) = [r.id for r in refs if r.type == "claim"]
         text = claim_line(read.claims[claim_id], read, name_things)
         return Statement(kind="fact", text=text, refs=refs, attribute=draft.attribute)
@@ -976,7 +976,7 @@ def render_statement(draft: DraftStatement, read: Read, name_things: bool = Fals
         # until it is given its own branch, rather than being filled as a fact.
         raise NotImplementedError(f"render_statement does not handle {draft.kind!r}")
     text = one_full_stop(SLOT.sub(fill, draft.text).strip())
-    refs = [_ref(ref.type, ref.id, read) for ref in draft.refs]
+    refs = [ref_to(ref.type, ref.id, read) for ref in draft.refs]
     return Statement(kind="fact", text=text, refs=refs, attribute=draft.attribute)
 
 
@@ -1013,14 +1013,14 @@ def _answer(draft: DraftStatement, read: "Read") -> Statement:
     text = draft.text.strip()
     if not text:
         raise Unfillable("an answer needs its text")
-    refs = [_ref("claim", claim["id"], read) for claim in prose.claims_said(text, read)]
+    refs = [ref_to("claim", claim["id"], read) for claim in prose.claims_said(text, read)]
     named = [
         fid
         for fid, feature in read.features.items()
         if feature.get("kind") in ("section", "line")
         and re.search(rf"(?<![\w-]){re.escape(feature_name(feature))}(?![\w-])", text)
     ]
-    refs += [_ref("feature", fid, read) for fid in named]
+    refs += [ref_to("feature", fid, read) for fid in named]
     return Statement(kind="answer", text=text, refs=refs)
 
 
@@ -1037,7 +1037,7 @@ def _plain(text: str) -> str:
 def _edit_offer(draft: DraftStatement, read: "Read") -> Statement:
     """The Edit form, filled in from the person's own words. The value is theirs or the
     statement is not made: never one the model recalled, read or was handed by a finding."""
-    refs = [_ref(ref.type, ref.id, read) for ref in draft.refs if ref.type == "feature"]
+    refs = [ref_to(ref.type, ref.id, read) for ref in draft.refs if ref.type == "feature"]
     features = [read.features[r.id] for r in refs]
     kinds = {str(f.get("kind")) for f in features}
     on = next((f.get("network") for f in features if f.get("network")), None)
@@ -1126,7 +1126,7 @@ def _written_worked_out(draft: DraftStatement, read: "Read") -> Statement:
         raise Unfillable(f"{', '.join(unused)} is in refs but no slot uses it")
     rests = list(dict.fromkeys(i for h in worked.values() for i in read.worked[h]["rests_on"]))
     return Statement(
-        kind="worked_out", text=text, refs=[_ref(_kind_of(i, read), i, read) for i in rests]
+        kind="worked_out", text=text, refs=[ref_to(_kind_of(i, read), i, read) for i in rests]
     )
 
 

@@ -677,6 +677,18 @@ def pipelines_fact(
     return WorkedOut(handle=handle(), what="network", text=text, rests_on=[p.id for p in named])
 
 
+def only_proposed(found: list[Found], gaps: set[str]) -> str:
+    said = ""
+    for key in sorted(gaps):
+        n = sum(s.candidates.get(key, 0) > 0 for s in found)
+        if n:
+            word = key.replace("_", " ")
+            said += (
+                f" {n} of them {'has' if n == 1 else 'have'} a proposed {word}, not decided yet."
+            )
+    return said
+
+
 def network_fact(
     sections: list[Found],
     found: list[Found],

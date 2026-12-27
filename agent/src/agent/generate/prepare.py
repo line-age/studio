@@ -83,6 +83,7 @@ def prepare(
         first_reads = _read_attached(turn, reader.pipelines)
     except StoreError as error:
         return turn.end(failure(STORE_FAILURES.get(error.kind, "store_unreachable")))
+    turn.context.by_model = True
     turn.tools += [c["name"] for m in first_reads[:1] for c in m.tool_calls]
     turn.artifacts += [m.artifact for m in first_reads if isinstance(m, ToolMessage) and m.artifact]
     steps.items.clear()  # "Reading the data" becomes what was read
@@ -92,7 +93,7 @@ def prepare(
         return turn.end(
             Answer(statements=[Statement(kind="failure", text=FIXED_LINES["not_found"])])
         )
-    turn.messages = [HumanMessage(_first_message(turn)), *first_reads]
+    turn.messages = [HumanMessage(_first_message(turn) + prompt.already_read(first_reads))]
     return turn
 
 
@@ -125,8 +126,9 @@ def _first_message(turn: Turn) -> str:
 
 
 def _read_attached(turn: Turn, pipelines: list[str]) -> list[Any]:
-    """Read everything attached before the model starts, as if the model had asked: one
-    model turn fewer. Then the pipelines those sections are in, and the first sections'
+    """Read everything attached before the model starts, with the model's own tools: one
+    model turn fewer. The model gets the results as text (`prompt.already_read`): handed over
+    as calls of its own, it went on calling (7 of 8 questions, none as text; 2026-12-26). Then the pipelines those sections are in, and the first sections'
     context. Raises StoreError."""
     question, first = turn.question, turn.attached
     ids = first + [p for p in pipelines if p not in first]
