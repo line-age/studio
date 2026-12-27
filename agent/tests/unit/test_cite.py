@@ -554,7 +554,7 @@ def test_a_search_started_from_words_fails_its_case(world):
     assert "started without" in check(case, world, unpressed)["forbidden"]["comment"]
 
 
-def test_a_search_cite_was_too_busy_to_start_can_be_pressed_again(world):
+def test_a_search_cite_was_too_busy_to_start_can_be_pressed_again(world, monkeypatch):
     """Found in review: the offer was marked run before cite started."""
     s01 = world["codes"]["s01"]
     cite = FakeCite("owner_found")
@@ -562,6 +562,7 @@ def test_a_search_cite_was_too_busy_to_start_can_be_pressed_again(world):
     out = chat.ask("Find who owned it; it runs through Sampleton.", [s01], press=False)
     offer = offered(out)["search"]["id"]
     cite.busy = True
+    monkeypatch.setattr("src.agent.nodes.cite.LONGEST_WAIT", 0)
     busy = chat.ask("Search", action={"kind": "search", "offer": offer})
     assert busy["answer"]["statements"][0]["text"] == CITE_LINES["busy"]
     cite.busy = False

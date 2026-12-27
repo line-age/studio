@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { agentAnswer } from "./answer"
-import { savedMessage, sentStepsOf, threadIdFor, turnsFrom } from "./use-agent"
+import { savedMessage, sentStepsOf, turnsFrom } from "./use-agent"
 
 // The service's own examples (studio/agent/contract/), so the two sides cannot drift.
 const EXAMPLES = import.meta.glob(
@@ -163,26 +163,6 @@ describe("the tags of a saved question", () => {
     ["none", undefined],
   ])("%s: the words are read plain", (_, tags) => {
     expect(read(tags)).toBeUndefined()
-  })
-})
-
-describe("a person's own chat", () => {
-  it("is always the same thread for the same login, whatever its case", () => {
-    expect(threadIdFor("example-reviewer")).toBe(
-      threadIdFor("Example-Reviewer")
-    )
-  })
-
-  it("is a different thread for a different login", () => {
-    expect(threadIdFor("example-reviewer")).not.toBe(
-      threadIdFor("example-reviewes")
-    )
-  })
-
-  it("has the form of a UUID, which the service asks of a thread id", () => {
-    expect(threadIdFor("example-reviewer")).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/
-    )
   })
 })
 

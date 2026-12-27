@@ -4,7 +4,8 @@ public abstract class StudioTest
 {
     protected FakeGitHub GitHub { get; private set; } = null!;
     protected FakeStore Store { get; private set; } = null!;
-    protected StandIn Agent { get; private set; } = null!;
+    protected FakeAgent Agent { get; private set; } = null!;
+    protected string Database { get; private set; } = null!;
     protected StandIn Frontend { get; private set; } = null!;
     protected StudioHost Studio { get; private set; } = null!;
     protected Browser Browser { get; private set; } = null!;
@@ -20,9 +21,10 @@ public abstract class StudioTest
     {
         GitHub = await FakeGitHub.Start();
         Store = await FakeStore.Start();
-        Agent = await Echo.Start("<title>Agent</title>");
+        Agent = await FakeAgent.Start();
+        Database = await TestDatabase.New();
         Frontend = await Echo.Start("<title>Lineage Studio</title>");
-        var settings = StudioHost.Settings(GitHub, Store, Agent, Frontend);
+        var settings = StudioHost.Settings(GitHub, Store, Agent.Server, Frontend, Database);
         Adjust(settings);
         Studio = new StudioHost(settings, Time);
         Studio.StartOnKestrel();
@@ -37,7 +39,7 @@ public abstract class StudioTest
         await GitHub.Web.DisposeAsync();
         await GitHub.Api.DisposeAsync();
         await Store.Server.DisposeAsync();
-        await Agent.DisposeAsync();
+        await Agent.Server.DisposeAsync();
         await Frontend.DisposeAsync();
     }
 }
