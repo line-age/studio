@@ -92,9 +92,11 @@ export const Searched: Story = {
     working: false,
   },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole("button", { name: /Searched our sources/ })
-    ).toBeVisible()
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("button", { name: /Searched our sources/ })
+      ).toBeVisible()
+    )
   },
 }
 
@@ -123,7 +125,9 @@ export const ToolDone: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: /Read 1 thing/ }))
     await waitFor(() => expect(canvas.getByText("Count")).toBeVisible())
-    await expect(canvas.getByText("Counted 2 groups")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("Counted 2 groups")).toBeVisible()
+    )
   },
 }
 
@@ -173,8 +177,10 @@ export const PlanStepTwo: Story = {
     working: true,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("1 of 2 done")).toBeVisible()
-    await expect(canvas.getByText("Read the records")).toBeVisible()
+    await waitFor(() => expect(canvas.getByText("1 of 2 done")).toBeVisible())
+    await waitFor(() =>
+      expect(canvas.getByText("Read the records")).toBeVisible()
+    )
     await expect(canvas.getByRole("status")).toHaveTextContent("Counting")
   },
 }
@@ -191,9 +197,11 @@ export const ToolFailed: Story = {
     working: true,
   },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("Couldn't read the records. Nothing was changed.")
-    ).toBeVisible()
+    await waitFor(() =>
+      expect(
+        canvas.getByText("Couldn't read the records. Nothing was changed.")
+      ).toBeVisible()
+    )
   },
 }
 

@@ -66,6 +66,8 @@ export const NothingFound: Story = {
       await screen.findByRole("searchbox", { name: "Search facts" }),
       "zz"
     )
-    await expect(screen.getByText("Nothing matches “zz”.")).toBeVisible()
+    await waitFor(() =>
+      expect(screen.getByText("Nothing matches “zz”.")).toBeVisible()
+    )
   },
 }

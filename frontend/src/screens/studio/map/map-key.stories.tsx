@@ -43,7 +43,9 @@ export const Folded: Story = {
       canvas.getByRole("button", { name: "Fold the map key" })
     )
     await expect(canvas.queryByRole("region", { name: "Map key" })).toBeNull()
-    await expect(canvas.getByRole("button", { name: "Map key" })).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Map key" })).toBeVisible()
+    )
   },
 }
 
@@ -51,7 +53,9 @@ export const Folded: Story = {
 export const LinesOnly: Story = {
   name: "Lines only",
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("A fact is Unknown")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("A fact is Unknown")).toBeVisible()
+    )
     await expect(canvas.queryByText(/^Colour:/)).toBeNull()
   },
 }

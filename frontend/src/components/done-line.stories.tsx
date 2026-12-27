@@ -157,6 +157,8 @@ export const ToolIcons: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/Counted from the records/)).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText(/Counted from the records/)).toBeVisible()
+    )
   },
 }
