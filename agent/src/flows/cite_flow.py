@@ -80,7 +80,10 @@ CITE_LINES = {
         "I search only with places, years and values you gave, store holds or an earlier "
         "finding shows. {what} is none of these."
     ),
-    "busy": "A search is already running. Ask again when it has finished.",
+    "busy": (
+        "Another search has not finished, so this one was not started. Press Search again in "
+        "a few minutes."
+    ),
     "nothing_missing": (
         "Its owner, diameter and when it was built are all known already. Name one to "
         "search for it again."

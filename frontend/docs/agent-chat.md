@@ -260,7 +260,8 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   renamed; an empty one is not listed. One whose thread the Agent lost says so and can be
   asked in again. Its cards act only while the network they were
   asked about is on screen, and what they have still to report is held per chat
-  (`panels/use-outcome-queue.ts`). With nobody signed in there is the one shared
+  in this browser and goes when that chat is next open (`panels/use-outcome-queue.ts`). Stop
+  ends whatever is being answered in the chat, whichever page asked. With nobody signed in there is the one shared
   thread, no list, and "Clear chat" (asks first: it clears the chat for everyone).
   A message sent while the Agent answers waits, with what was attached, and goes when
   it finishes (`panels/send-when-free.tsx`; one at a time, a second stays in the box;

@@ -165,7 +165,8 @@ def test_a_search_whose_pages_did_not_open_says_so_and_never_not_found(
     assert searched(press(chat, world)) == [CITE_LINES["failed_pages_unavailable"]]
 
 
-def test_a_search_that_cannot_start_never_first_says_it_is_searching(world):
+def test_a_search_that_cannot_start_never_first_says_it_is_searching(world, monkeypatch):
+    monkeypatch.setattr("src.agent.nodes.cite.LONGEST_WAIT", 0)
     service = FakeCite()
     chat = Chat(world, request(world["codes"]["s01"], places=["Sampleton"]), cite=service)
     out = chat.ask(
