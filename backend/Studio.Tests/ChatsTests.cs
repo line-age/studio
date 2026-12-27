@@ -99,7 +99,7 @@ public sealed class ChatsTests : ChatTest
         await Assert.That(deleted.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That(Agent.Has(chat)).IsFalse();
         await Assert.That(Agent.Server.Requests.Any(r => r.Target.Contains("/cancel"))).IsTrue();
-        await Assert.That(await TestDatabase.Ask<long>(Database, "select count(*) from chat")).IsEqualTo(0);
+        await Assert.That(await TestDatabase.Ask<long>(Database, "select count(*) from chats")).IsEqualTo(0);
     }
 
     [Test]

@@ -1,6 +1,6 @@
 namespace Studio.Api.Chats.Data;
 
-public sealed class Person
+public sealed class User
 {
     public required Guid Id { get; init; }
     public required long GithubId { get; init; }

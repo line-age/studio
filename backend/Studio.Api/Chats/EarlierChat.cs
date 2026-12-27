@@ -8,11 +8,11 @@ namespace Studio.Api.Chats;
 
 public sealed class EarlierChat(ChatsDb db, AgentClient agent)
 {
-    public async Task BringIn(Person person, AuthenticatedUser user, CancellationToken cancellationToken)
+    public async Task BringIn(User user, AuthenticatedUser signedIn, CancellationToken cancellationToken)
     {
-        if (await db.Chats.AnyAsync(chat => chat.PersonId == person.Id && chat.LastAskedAt != null, cancellationToken)) return;
+        if (await db.Chats.AnyAsync(chat => chat.UserId == user.Id && chat.LastAskedAt != null, cancellationToken)) return;
 
-        var id = ThreadIdFor(user.Login);
+        var id = ThreadIdFor(signedIn.Login);
         var read = await agent.Thread(id, cancellationToken);
         var questions = read.Match(found => found?.Messages ?? [], _ => []).Where(Messages.IsQuestion).ToList();
         if (questions.Count == 0) return;
@@ -20,7 +20,7 @@ public sealed class EarlierChat(ChatsDb db, AgentClient agent)
         var at = read.Match(found => found!.UpdatedAt, _ => throw new InvalidOperationException());
         var title = questions.Select(Messages.TitleFrom).FirstOrDefault(words => words is not null);
         await db.Database.ExecuteSqlAsync(
-            $"insert into chat (id, person_id, title, created_at, opened_at, last_asked_at) values ({id}, {person.Id}, {title}, {at}, {at}, {at}) on conflict (id) do nothing",
+            $"insert into chats (id, user_id, title, created_at, opened_at, last_asked_at) values ({id}, {user.Id}, {title}, {at}, {at}, {at}) on conflict (id) do nothing",
             cancellationToken);
     }
 

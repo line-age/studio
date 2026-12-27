@@ -67,10 +67,10 @@ keeps its chats.
 
 | Table | Column | What it is |
 | --- | --- | --- |
-| `person` | `id`, `created_at` | A person who has opened their chats. |
+| `users` | `id`, `created_at` | A person who has opened their chats. |
 | | `github_id` | GitHub's number for them, one row each. |
-| `chat` | `id` | The chat, and its thread. |
-| | `person_id` | Whose it is. |
+| `chats` | `id` | The chat, and its thread. |
+| | `user_id` | Whose it is. |
 | | `title` | The start of its first question until it is renamed; empty before that. |
 | | `created_at` | When it was made. |
 | | `opened_at` | When it was last opened: Studio starts on the latest. |

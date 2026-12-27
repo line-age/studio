@@ -47,7 +47,7 @@ public abstract class ChatTest : StudioTest
 
     protected Task<HttpResponseMessage> Open(Guid chat) => Browser.Send(HttpMethod.Post, $"/chats/{chat}/open");
 
-    protected Task<string?> TitleOf(Guid chat) => TestDatabase.Ask<string>(Database, $"select title from chat where id = '{chat}'");
+    protected Task<string?> TitleOf(Guid chat) => TestDatabase.Ask<string>(Database, $"select title from chats where id = '{chat}'");
 
     protected async Task<Browser> AnotherPerson()
     {

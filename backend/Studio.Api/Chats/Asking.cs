@@ -40,7 +40,7 @@ public sealed class Asking(ChatsDb db, ChatLibrary chats, AgentClient agent, Tim
             .SetProperty(chat => chat.LastAskedAt, before.LastAskedAt));
 
     async Task<bool> IsGone(Guid id) =>
-        (await db.Chats.FromSql($"select * from chat where id = {id} for update").AsNoTracking().ToListAsync()).Count == 0;
+        (await db.Chats.FromSql($"select * from chats where id = {id} for update").AsNoTracking().ToListAsync()).Count == 0;
 
     static bool WasNotTaken(Result<StartAnswer, AgentFailure> started) => started.Match(
         answer => answer.RunId is null && answer.Status < StatusCodes.Status500InternalServerError,

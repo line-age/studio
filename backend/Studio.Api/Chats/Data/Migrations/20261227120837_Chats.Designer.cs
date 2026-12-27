@@ -12,8 +12,8 @@ using Studio.Api.Chats.Data;
 namespace Studio.Api.Chats.Data.Migrations;
 
 [DbContext(typeof(ChatsDb))]
-[Migration("20261227105250_Chats")]
-partial class _20261227105250_Chats
+[Migration("20261227120837_Chats")]
+partial class _20261227120837_Chats
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -43,28 +43,28 @@ partial class _20261227105250_Chats
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("opened_at");
 
-                b.Property<Guid>("PersonId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("person_id");
-
                 b.Property<string>("Title")
                     .HasColumnType("text")
                     .HasColumnName("title");
 
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
                 b.HasKey("Id")
-                    .HasName("pk_chat");
+                    .HasName("pk_chats");
 
-                b.HasIndex("PersonId", "OpenedAt")
+                b.HasIndex("UserId", "OpenedAt")
                     .IsDescending(false, true)
-                    .HasDatabaseName("ix_chat_person_id_opened_at");
+                    .HasDatabaseName("ix_chats_user_id_opened_at");
 
-                b.ToTable("chat", t =>
+                b.ToTable("chats", t =>
                     {
-                        t.HasCheckConstraint("ck_chat_title", "title is null or (btrim(title) <> '' and char_length(title) <= 120)");
+                        t.HasCheckConstraint("ck_chats_title", "title is null or (btrim(title) <> '' and char_length(title) <= 120)");
                     });
             });
 
-        modelBuilder.Entity("Studio.Api.Chats.Data.Person", b =>
+        modelBuilder.Entity("Studio.Api.Chats.Data.User", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -80,25 +80,25 @@ partial class _20261227105250_Chats
                     .HasColumnName("github_id");
 
                 b.HasKey("Id")
-                    .HasName("pk_person");
+                    .HasName("pk_users");
 
                 b.HasIndex("GithubId")
                     .IsUnique()
-                    .HasDatabaseName("ix_person_github_id");
+                    .HasDatabaseName("ix_users_github_id");
 
-                b.ToTable("person");
+                b.ToTable("users");
             });
 
         modelBuilder.Entity("Studio.Api.Chats.Data.Chat", b =>
             {
-                b.HasOne("Studio.Api.Chats.Data.Person", "Person")
+                b.HasOne("Studio.Api.Chats.Data.User", "User")
                     .WithMany()
-                    .HasForeignKey("PersonId")
+                    .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
-                    .HasConstraintName("fk_chat_person_person_id");
+                    .HasConstraintName("fk_chats_users_user_id");
 
-                b.Navigation("Person");
+                b.Navigation("User");
             });
 #pragma warning restore 612, 618
     }

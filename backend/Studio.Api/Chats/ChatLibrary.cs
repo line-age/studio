@@ -10,14 +10,14 @@ public sealed record ChatLine(Guid Id, string? Title, DateTimeOffset AskedAt, bo
 
 public sealed record ChatList(IReadOnlyList<ChatLine> Chats, Guid? LastOpen);
 
-public sealed class ChatLibrary(ChatsDb db, AgentClient agent, EarlierChat earlier, AuthenticatedUser user, TimeProvider time)
+public sealed class ChatLibrary(ChatsDb db, AgentClient agent, EarlierChat earlier, AuthenticatedUser signedIn, TimeProvider time)
 {
     public async Task<ChatList> List(CancellationToken cancellationToken)
     {
-        var person = await Person(cancellationToken);
-        await earlier.BringIn(person, user, cancellationToken);
+        var user = await Owner(cancellationToken);
+        await earlier.BringIn(user, signedIn, cancellationToken);
 
-        var mine = await db.Chats.AsNoTracking().Where(chat => chat.PersonId == person.Id).ToListAsync(cancellationToken);
+        var mine = await db.Chats.AsNoTracking().Where(chat => chat.UserId == user.Id).ToListAsync(cancellationToken);
         var asked = mine.Where(chat => chat.LastAskedAt is not null).OrderByDescending(chat => chat.LastAskedAt).ToList();
         var working = await Working(asked, cancellationToken);
         return new ChatList(
@@ -27,15 +27,15 @@ public sealed class ChatLibrary(ChatsDb db, AgentClient agent, EarlierChat earli
 
     public async Task<Result<Guid, ChatRefusal>> New(CancellationToken cancellationToken)
     {
-        var person = await Person(cancellationToken);
+        var user = await Owner(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.People.FromSql($"select * from person where id = {person.Id} for update").LoadAsync(cancellationToken);
+        await db.Users.FromSql($"select * from users where id = {user.Id} for update").LoadAsync(cancellationToken);
 
         var now = time.GetUtcNow();
-        var chat = await db.Chats.FirstOrDefaultAsync(c => c.PersonId == person.Id && c.LastAskedAt == null, cancellationToken);
+        var chat = await db.Chats.FirstOrDefaultAsync(c => c.UserId == user.Id && c.LastAskedAt == null, cancellationToken);
         if (chat is null)
         {
-            chat = new Chat { Id = Guid.NewGuid(), PersonId = person.Id, CreatedAt = now, OpenedAt = now };
+            chat = new Chat { Id = Guid.NewGuid(), UserId = user.Id, CreatedAt = now, OpenedAt = now };
             db.Chats.Add(chat);
         }
 
@@ -115,18 +115,18 @@ public sealed class ChatLibrary(ChatsDb db, AgentClient agent, EarlierChat earli
         return await agent.DeleteThread(id, cancellationToken);
     }
 
-    async Task<Person> Person(CancellationToken cancellationToken)
+    async Task<User> Owner(CancellationToken cancellationToken)
     {
         await db.Database.ExecuteSqlAsync(
-            $"insert into person (id, github_id, created_at) values ({Guid.CreateVersion7()}, {user.GithubId}, {time.GetUtcNow()}) on conflict (github_id) do nothing",
+            $"insert into users (id, github_id, created_at) values ({Guid.CreateVersion7()}, {signedIn.GithubId}, {time.GetUtcNow()}) on conflict (github_id) do nothing",
             cancellationToken);
-        return await db.People.SingleAsync(person => person.GithubId == user.GithubId, cancellationToken);
+        return await db.Users.SingleAsync(user => user.GithubId == signedIn.GithubId, cancellationToken);
     }
 
-    IQueryable<Chat> Mine(Guid id) => db.Chats.Where(chat => chat.Id == id && chat.Person!.GithubId == user.GithubId);
+    IQueryable<Chat> Mine(Guid id) => db.Chats.Where(chat => chat.Id == id && chat.User!.GithubId == signedIn.GithubId);
 
     async Task<Chat?> Locked(Guid id, CancellationToken cancellationToken) =>
         await Owns(id, cancellationToken)
-            ? await db.Chats.FromSql($"select * from chat where id = {id} for update").SingleOrDefaultAsync(cancellationToken)
+            ? await db.Chats.FromSql($"select * from chats where id = {id} for update").SingleOrDefaultAsync(cancellationToken)
             : null;
 }

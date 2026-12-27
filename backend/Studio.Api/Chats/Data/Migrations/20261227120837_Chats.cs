@@ -6,13 +6,13 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Studio.Api.Chats.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261227105250_Chats : Migration
+public partial class _20261227120837_Chats : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.CreateTable(
-            name: "person",
+            name: "users",
             columns: table => new
             {
                 id = table.Column<Guid>(type: "uuid", nullable: false),
@@ -21,15 +21,15 @@ public partial class _20261227105250_Chats : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey("pk_person", x => x.id);
+                table.PrimaryKey("pk_users", x => x.id);
             });
 
         migrationBuilder.CreateTable(
-            name: "chat",
+            name: "chats",
             columns: table => new
             {
                 id = table.Column<Guid>(type: "uuid", nullable: false),
-                person_id = table.Column<Guid>(type: "uuid", nullable: false),
+                user_id = table.Column<Guid>(type: "uuid", nullable: false),
                 title = table.Column<string>(type: "text", nullable: true),
                 created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 opened_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
@@ -37,25 +37,25 @@ public partial class _20261227105250_Chats : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey("pk_chat", x => x.id);
-                table.CheckConstraint("ck_chat_title", "title is null or (btrim(title) <> '' and char_length(title) <= 120)");
+                table.PrimaryKey("pk_chats", x => x.id);
+                table.CheckConstraint("ck_chats_title", "title is null or (btrim(title) <> '' and char_length(title) <= 120)");
                 table.ForeignKey(
-                    name: "fk_chat_person_person_id",
-                    column: x => x.person_id,
-                    principalTable: "person",
+                    name: "fk_chats_users_user_id",
+                    column: x => x.user_id,
+                    principalTable: "users",
                     principalColumn: "id",
                     onDelete: ReferentialAction.Cascade);
             });
 
         migrationBuilder.CreateIndex(
-            name: "ix_chat_person_id_opened_at",
-            table: "chat",
-            columns: new[] { "person_id", "opened_at" },
+            name: "ix_chats_user_id_opened_at",
+            table: "chats",
+            columns: new[] { "user_id", "opened_at" },
             descending: new[] { false, true });
 
         migrationBuilder.CreateIndex(
-            name: "ix_person_github_id",
-            table: "person",
+            name: "ix_users_github_id",
+            table: "users",
             column: "github_id",
             unique: true);
     }
@@ -64,9 +64,9 @@ public partial class _20261227105250_Chats : Migration
     protected override void Down(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.DropTable(
-            name: "chat");
+            name: "chats");
 
         migrationBuilder.DropTable(
-            name: "person");
+            name: "users");
     }
 }
