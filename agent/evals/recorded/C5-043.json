@@ -2,11 +2,11 @@
  "key": "20da254c25dfe3ec",
  "calls": [
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I cannot colour the map by pressure, because pressure is not a fact this network records. Owner: Example Pipe Line Co., from March 1932, according to Example Gazette, vol. 32 no. 3.\",\"refs\":[],\"places\":[],\"years\":[],\"ruled_out\":[],\"without_places\":false,\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I can't colour the map by pressure, because pressure isn't a fact this network records. The owner of this section is Example Pipe Line Co., from 1932-03, according to Example Gazette, vol. 32 no. 3.\",\"refs\":[]}]}",
    "tool_calls": [],
    "tokens_in": 18728,
-   "tokens_out": 218,
-   "tokens_cached": 16878
+   "tokens_out": 100,
+   "tokens_cached": 0
   }
  ]
 }

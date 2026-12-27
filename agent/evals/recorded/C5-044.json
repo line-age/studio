@@ -15,7 +15,7 @@
       ],
       "also_asked": true
      },
-     "id": "toolu_0167Pj74JFaUnmNV3RG9CJB3"
+     "id": "toolu_017JJgM231fBLXJMSbgBd3Fv"
     }
    ],
    "tokens_in": 17113,
@@ -26,29 +26,23 @@
    "content": "",
    "tool_calls": [
     {
-     "name": "set_filters",
+     "name": "set_table",
      "args": {
-      "settings": [
-       {
-        "filter": "state",
-        "value": "Oklahoma"
-       }
-      ],
-      "also_asked": true
+      "group_by": "length"
      },
-     "id": "toolu_019566aPW8WHAiQmPH8QNG7T"
+     "id": "toolu_01KDFx2ubaw3ahU4WPFCt4op"
     }
    ],
-   "tokens_in": 17229,
-   "tokens_out": 94,
+   "tokens_in": 17249,
+   "tokens_out": 49,
    "tokens_cached": 17109
   },
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I cannot sort the table yet. The filter to Oklahoma is set.\",\"refs\":[]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I cannot sort the table yet. I filtered the sections to Oklahoma and grouped the table by length.\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 17345,
-   "tokens_out": 53,
-   "tokens_cached": 17227
+   "tokens_in": 17313,
+   "tokens_out": 63,
+   "tokens_cached": 17247
   }
  ]
 }
