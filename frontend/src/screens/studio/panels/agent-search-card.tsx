@@ -48,12 +48,10 @@ export function yearsNote(basis: YearsBasis | null | undefined): string | null {
   return `The ${basis.first} map shows the line, and there is no earlier map to count back from.`
 }
 
-/** The fact a search looks for, as Details names it: "Owner". */
-function factOf(offer: SearchOffer, title: string): string {
-  const key = offer.attributes[0]
-  return (
-    (key ? ATTRIBUTE_LABEL[key] : undefined) ?? lookingFor(title) ?? "A fact"
-  )
+/** The facts a search looks for, as Details names them: "Owner". */
+function factsOf(offer: SearchOffer, title: string): string[] {
+  const named = offer.attributes.flatMap((key) => ATTRIBUTE_LABEL[key] ?? [])
+  return named.length > 0 ? named : [lookingFor(title) ?? "A fact"]
 }
 
 /**
@@ -148,13 +146,17 @@ export function AgentSearchCard({
   const name = section ? sectionLabel(section) : offer.section_id.slice(0, 8)
   const code = section?.code ?? offer.section_id.slice(0, 8)
   const busy = cards.start === null
-  const fact = factOf(offer, title)
+  const facts = factsOf(offer, title)
+  const [fact] = facts
   // The towns go in the box for the person to change; none to change, none offered.
   const changeTowns =
     offer.places.length > 0
       ? () => cards.draft(`Search by ${offer.places.join(", ")}`)
       : undefined
-  const held = section?.values.find((v) => v.attribute === fact)
+  const held =
+    facts.length === 1
+      ? section?.values.find((v) => v.attribute === fact)
+      : undefined
   const value = held?.value == null ? null : valueWords(fact, held.value)
   const carries = offer.line_type
     ? `${offer.line_type.charAt(0).toUpperCase()}${offer.line_type.slice(1)} ${w.lines}`
@@ -170,7 +172,8 @@ export function AgentSearchCard({
     .filter(Boolean)
     .join(" · ")
   const base = {
-    fact,
+    fact: facts.join(", "),
+    verb: facts.length === 1 ? ("is" as const) : ("are" as const),
     section: name,
     code,
     value,

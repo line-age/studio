@@ -65,6 +65,7 @@ const TITLE: Record<SearchState, (fact: string) => string> = {
 export function SearchCard({
   state,
   fact,
+  verb = "is",
   section,
   code,
   value,
@@ -87,8 +88,10 @@ export function SearchCard({
   onSearchAgain,
 }: {
   state: SearchState
-  /** The fact looked for: "Owner". */
+  /** The fact looked for, "Owner", or several: "Owner, Operator". */
   fact: string
+  /** "are" when several facts are looked for. */
+  verb?: "is" | "are"
   /** "Pell Creek to Orrin". */
   section: string
   /** "GS-0413". */
@@ -172,7 +175,7 @@ export function SearchCard({
         <p className="flex items-baseline gap-1 type-micro text-muted-foreground">
           {request ? (
             <>
-              {code} · {fact} is{" "}
+              {code} · {fact} {verb}{" "}
               {value === null ? (
                 <StatusWord kind="unknown" className="type-micro" />
               ) : (

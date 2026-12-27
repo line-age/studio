@@ -54,6 +54,15 @@ const card = (title: RegExp = /a source: Owner$|: Owner$/) =>
   within(screen.getByRole("region", { name: title }))
 
 describe("a search card", () => {
+  it("names every fact it searches for", async () => {
+    await show({
+      ...offer,
+      search: { ...offer.search!, attributes: ["owner", "diameter"] },
+    })
+    const it = card(/^Find a source: Owner, Diameter$/)
+    expect(it.getByText(/Owner, Diameter are/)).toBeVisible()
+  })
+
   it("reads out the search, and starts it only on Search", async () => {
     const { user, value } = await show(offer)
     const it = card(/^Find a source: Owner$/)
