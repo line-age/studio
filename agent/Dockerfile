@@ -32,4 +32,5 @@ ENV AGENT_FLAGS_LOG=/app/.langgraph_api/flags.jsonl
 RUN mkdir -p /app/.langgraph_api
 
 EXPOSE 8000
-CMD ["uv", "run", "--frozen", "--no-dev", "python", "serve.py", "--host", "0.0.0.0", "--port", "8000", "--no-reload"]
+ENV PATH="/app/.venv/bin:$PATH"
+CMD ["python", "serve.py", "--host", "0.0.0.0", "--port", "8000", "--no-reload"]
