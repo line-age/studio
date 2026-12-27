@@ -12,7 +12,7 @@ import { Toggle } from "./toggle"
  * light blue tint, a deliberate departure from shadcn's grey.
  */
 const meta = {
-  title: "UI/Toggle",
+  title: "Buttons/Toggle",
   component: Toggle,
   args: {
     "aria-label": "Lasso",

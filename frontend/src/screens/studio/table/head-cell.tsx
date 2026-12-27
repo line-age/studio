@@ -97,7 +97,7 @@ export function HeadCell({
                   <button
                     type="button"
                     // The row's border is the cell's, so the button is a pixel short of it.
-                    className="flex h-[calc(var(--spacing-table-head)-1px)] w-full items-center gap-1.5 px-2 outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                    className="flex h-[calc(var(--spacing-table-head)-1px)] w-full items-center gap-1.5 px-2 outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                   />
                 }
               >

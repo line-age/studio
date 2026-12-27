@@ -37,10 +37,7 @@ export function ComparisonMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={trigger} />
-      <DropdownMenuContent
-        align="start"
-        className="w-55 rounded-xl p-1.5 shadow-float"
-      >
+      <DropdownMenuContent align="start" className="w-55">
         {groups.map((g, i) => (
           <DropdownMenuGroup key={g.group}>
             {i > 0 && <DropdownMenuSeparator />}

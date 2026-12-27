@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect } from "storybook/test"
+import { expect, waitFor } from "storybook/test"
 
 import { MapKey } from "./map-key"
 
@@ -14,7 +14,7 @@ const meta = {
   // Open, the key stands above its tile: room for it above.
   decorators: [
     (Story) => (
-      <div className="flex min-h-64 items-end">
+      <div className="flex min-h-64 items-end justify-end">
         <Story />
       </div>
     ),
@@ -35,13 +35,17 @@ export const Folded: Story = {
     await expect(tile).toHaveAttribute("aria-expanded", "false")
     await userEvent.click(tile)
     await expect(tile).toHaveAttribute("aria-expanded", "true")
-    await expect(canvas.getByRole("region", { name: "Map key" })).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByRole("region", { name: "Map key" })).toBeVisible()
+    )
     await expect(localStorage.getItem("studio.map-key-open")).toBe("1")
     await userEvent.click(
       canvas.getByRole("button", { name: "Fold the map key" })
     )
     await expect(canvas.queryByRole("region", { name: "Map key" })).toBeNull()
-    await expect(canvas.getByRole("button", { name: "Map key" })).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Map key" })).toBeVisible()
+    )
   },
 }
 
@@ -49,7 +53,9 @@ export const Folded: Story = {
 export const LinesOnly: Story = {
   name: "Lines only",
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("A fact is Unknown")).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("A fact is Unknown")).toBeVisible()
+    )
     await expect(canvas.queryByText(/^Colour:/)).toBeNull()
   },
 }

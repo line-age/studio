@@ -10,7 +10,7 @@ import { Button } from "./ui/button"
  * title, a quiet count, then what the panel needs on the right.
  */
 const meta = {
-  title: "Parts/PanelHeader",
+  title: "Layout/PanelHeader",
   component: PanelHeader,
   args: { title: "Network", meta: "2 pipelines · 42 sections" },
 } satisfies Meta<typeof PanelHeader>
@@ -71,6 +71,14 @@ export const LongTitle: Story = {
         Edit
       </Button>
     ),
+  },
+  parameters: { width: "panel-right" },
+  play: async ({ canvas }) => {
+    const title = canvas.getByRole("heading")
+    const edit = canvas.getByRole("button", { name: "Edit" })
+    await expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(
+      edit.getBoundingClientRect().left
+    )
   },
 }
 

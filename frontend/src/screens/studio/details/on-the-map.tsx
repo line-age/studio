@@ -50,7 +50,7 @@ export function OnTheMap({
       <div className="flex min-h-control-xs items-center gap-1.5">
         <span
           id={`${id}-colour`}
-          className="w-18 shrink-0 type-label text-foreground"
+          className="w-12 shrink-0 type-label text-foreground"
         >
           Colour
         </span>
@@ -79,7 +79,7 @@ export function OnTheMap({
             <PopoverTrigger
               aria-label={own ? `Your own colour: ${own}` : "Your own colour"}
               title="Your own colour"
-              className="flex size-6 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="flex size-6 items-center justify-center rounded-full outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
             >
               {own ? (
                 <Dot color={own} checked />
@@ -152,7 +152,7 @@ function Swatch({
       aria-label={name}
       title={name}
       onClick={onPick}
-      className="flex size-6 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="flex size-6 items-center justify-center rounded-full outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Dot color={color} checked={checked} />
     </button>

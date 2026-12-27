@@ -22,6 +22,12 @@ const paths = {
   close: ["M5 5L13 13M13 5L5 13"],
   check: ["M4 9.5L7.5 13L14 6"],
   "chevron-right": ["M7 4.5L11.5 9L7 13.5"],
+  "chevron-left": ["M11 4.5L6.5 9L11 13.5"],
+  "chevron-up": ["M4.5 11L9 6.5L13.5 11"],
+  // The composer's send while the Agent works.
+  stop: [
+    "M6 5H12C12.55 5 13 5.45 13 6V12C13 12.55 12.55 13 12 13H6C5.45 13 5 12.55 5 12V6C5 5.45 5.45 5 6 5Z",
+  ],
   history: [
     "M9 15.5C12.5899 15.5 15.5 12.5899 15.5 9C15.5 5.41015 12.5899 2.5 9 2.5C5.41015 2.5 2.5 5.41015 2.5 9C2.5 12.5899 5.41015 15.5 9 15.5Z",
     "M9 5.5V9L11.5 10.5",
@@ -225,7 +231,7 @@ const paths = {
 
 export type IconName = keyof typeof paths
 
-const SOLID: ReadonlySet<IconName> = new Set(["ask"])
+const SOLID: ReadonlySet<IconName> = new Set(["ask", "stop"])
 
 export function Icon({
   name,

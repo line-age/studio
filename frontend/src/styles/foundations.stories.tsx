@@ -103,7 +103,7 @@ function Scale() {
 
 /** The theme from the redesign file, as Studio builds it. */
 const meta = {
-  title: "Foundations",
+  title: "Foundations/Theme",
   parameters: { layout: "fullscreen", width: "fit" },
 } satisfies Meta
 

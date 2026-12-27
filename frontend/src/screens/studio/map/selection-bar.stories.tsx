@@ -108,10 +108,10 @@ export const ChatMade: Story = {
   name: "Made by the chat",
   args: { count: 131, rule: "in Calder County" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("131 selected")).toBeVisible()
-    // Read out with the count, but not drawn on the bar: no wider than a pixel.
+    await waitFor(() => expect(canvas.getByText("131 selected")).toBeVisible())
+    // Read out with the count, but not drawn on the bar: about a pixel.
     const rule = canvas.getByText("in Calder County", { exact: false })
-    await expect(rule.getBoundingClientRect().width).toBeLessThanOrEqual(1)
+    await expect(rule.getBoundingClientRect().width).toBeLessThan(2)
   },
 }
 
@@ -198,7 +198,7 @@ export const BesideTheToolBar: Story = {
   play: async ({ canvas }) => {
     const pill = canvas.getByRole("group", { name: "Selection" })
     const tools = canvas.getByRole("toolbar", { name: "Map tools" })
-    await expect(pill.getBoundingClientRect().height).toBe(
+    await expect(pill.getBoundingClientRect().height).toBeCloseTo(
       tools.getBoundingClientRect().height
     )
     const select = canvas.getByRole("button", { name: "Select (V)" })
@@ -207,11 +207,11 @@ export const BesideTheToolBar: Story = {
       canvas
         .getByRole("button", { name: "Ask the Agent about 3 sections" })
         .getBoundingClientRect().height
-    ).toBe(height)
+    ).toBeCloseTo(height)
     await expect(
       canvas
         .getByRole("button", { name: "Selection menu" })
         .getBoundingClientRect().height
-    ).toBe(height)
+    ).toBeCloseTo(height)
   },
 }

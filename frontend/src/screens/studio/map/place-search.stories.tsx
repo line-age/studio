@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn } from "storybook/test"
+import { expect, fn, waitFor } from "storybook/test"
 
 import { PlaceSearch } from "./place-search"
 
@@ -98,9 +98,9 @@ export const NoToken: Story = {
   name: "No map token",
   args: { token: "" },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("Place search needs a map token")
-    ).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText("Place search needs a map token")).toBeVisible()
+    )
     await expect(canvas.getByRole("combobox")).toBeDisabled()
   },
 }

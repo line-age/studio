@@ -1,5 +1,6 @@
 import { emptyWords } from "@/components/empty-words"
 import { Icon, type IconName } from "@/components/icons/icon"
+import { popupSurface } from "@/components/ui/popup-box"
 import { cn } from "@/lib/utils"
 
 export interface MentionOption<T> {
@@ -35,7 +36,10 @@ export function MentionMenu<T>({
   return (
     <div
       onMouseDown={(event) => event.preventDefault()}
-      className="absolute inset-x-0 bottom-full z-20 mb-1 max-h-72 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-popover"
+      className={cn(
+        popupSurface,
+        "absolute inset-x-0 bottom-full z-20 mb-1 max-h-72 animate-in overflow-y-auto p-1.5 duration-150 ease-out fade-in-0 slide-in-from-bottom-1"
+      )}
     >
       <p role="status" className="sr-only">
         {groups.length === 0
@@ -52,7 +56,7 @@ export function MentionMenu<T>({
             <div key={group.name} role="group" aria-label={group.name}>
               <p
                 aria-hidden
-                className="px-2 pt-1.5 pb-0.5 type-meta text-muted-foreground"
+                className="px-1.75 pt-1.5 pb-0.5 type-meta text-muted-foreground"
               >
                 {group.name}
               </p>
@@ -65,12 +69,12 @@ export function MentionMenu<T>({
                   onPointerMove={() => onPoint(option.key)}
                   onClick={() => onPick(option)}
                   className={cn(
-                    "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5",
-                    option.key === active && "bg-band"
+                    "flex h-6.5 cursor-default items-center gap-1.75 rounded-md px-1.75",
+                    option.key === active && "bg-hover"
                   )}
                 >
                   <Icon name={option.icon} className="text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate type-ui-sm text-strong-foreground">
+                  <span className="min-w-0 flex-1 truncate type-label text-strong-foreground">
                     {option.label}
                   </span>
                   {option.meta && (

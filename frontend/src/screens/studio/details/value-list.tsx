@@ -43,7 +43,7 @@ export function ValueList({
         <button
           type="button"
           onClick={() => setShown(shown + MORE)}
-          className="self-start rounded-sm type-meta text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="self-start rounded-sm type-meta text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           {`Show ${plural(next, "more value")}`}
         </button>

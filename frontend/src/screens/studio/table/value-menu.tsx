@@ -1,14 +1,16 @@
 import { useId, useState, type ReactElement } from "react"
 
 import { StatusWord } from "@/components/status-word"
+import { EmptyState } from "@/components/empty-state"
+import { SearchBox } from "@/components/search-box"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { formatCount } from "@/data/derive"
+import { onPickKeys } from "@/lib/pick-keys"
 
 import type { ValueOption } from "./filter-facts"
 
@@ -56,11 +58,11 @@ export function ValueMenu({
       <PopoverTrigger render={trigger} />
       <PopoverContent
         aria-label={`Choose ${noun}`}
+        onKeyDown={onPickKeys}
         align="start"
-        className="w-64 gap-1 rounded-xl p-1.5 shadow-float"
+        className="w-64 gap-1 p-1.5"
       >
-        <Input
-          type="search"
+        <SearchBox
           aria-label={`Search ${noun}`}
           placeholder={`Search ${formatCount(options.length)} ${noun}`}
           value={find}
@@ -70,9 +72,10 @@ export function ValueMenu({
           {found.map((o, i) => (
             <li
               key={o.value}
-              className="flex h-6.5 items-center gap-2 rounded-md px-1.5 hover:bg-hover"
+              className="flex h-6.5 items-center gap-1.75 rounded-md px-1.75 hover:bg-hover has-focus-visible:bg-hover"
             >
               <Checkbox
+                data-pick=""
                 id={`${id}-${i}`}
                 checked={chosen.includes(o.value)}
                 onCheckedChange={(on) => toggle(o.value, on)}
@@ -88,9 +91,19 @@ export function ValueMenu({
               </span>
             </li>
           ))}
+          {found.length === 0 && find.trim() !== "" && (
+            <li>
+              <EmptyState
+                kind="no-matches"
+                query={find}
+                className="px-1.75 py-1 type-label"
+              />
+            </li>
+          )}
           {unknown > 0 && find.trim() === "" && (
-            <li className="flex h-6.5 items-center gap-2 rounded-md px-1.5 hover:bg-hover">
+            <li className="flex h-6.5 items-center gap-1.75 rounded-md px-1.75 hover:bg-hover has-focus-visible:bg-hover">
               <Checkbox
+                data-pick=""
                 id={`${id}-unknown`}
                 checked={unknownChosen}
                 onCheckedChange={onUnknown}

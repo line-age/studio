@@ -5,7 +5,7 @@ import { Hint } from "./hint"
 
 /** A quiet line that explains scope or keys (Figma `Hint`, `80:401`). */
 const meta = {
-  title: "Parts/Hint",
+  title: "Labels/Hint",
   component: Hint,
   args: {
     children:

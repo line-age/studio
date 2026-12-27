@@ -19,7 +19,7 @@ const cards = {
 }
 
 const meta = {
-  title: "Studio/Agent/Notice",
+  title: "Studio/Agent/Cards/Notice",
   component: AgentNotice,
   decorators: [
     (Story) => (

@@ -8,7 +8,7 @@ import { ColourPicker } from "./colour-picker"
 
 /** A pipeline's own colour, beside the swatches (Figma `374:3416`). */
 const meta = {
-  title: "Parts/ColourPicker",
+  title: "Inputs/ColourPicker",
   component: ColourPicker,
   args: { value: "#2f7d6b", onChange: fn() },
   decorators: [

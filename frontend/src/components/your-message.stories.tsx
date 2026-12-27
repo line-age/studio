@@ -5,7 +5,7 @@ import { YourMessage } from "./your-message"
 
 /** What the person sent (Figma YourMessage, `8:790`). Invented words. */
 const meta = {
-  title: "Agent/YourMessage",
+  title: "Studio/Agent/Chat/YourMessage",
   component: YourMessage,
   parameters: { width: "chat" },
 } satisfies Meta<typeof YourMessage>

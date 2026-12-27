@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, type CSSProperties, type Ref } from "react"
 
 import { Button } from "@/components/ui/button"
+import { popupSurface } from "@/components/ui/popup-box"
+import { cn } from "@/lib/utils"
 
 /**
  * One step of the Help tour: what the highlighted area is and how to move
@@ -50,7 +52,7 @@ export function TourCard({
       aria-describedby={bodyId}
       data-tour-card
       style={style}
-      className="fixed z-50 flex w-80 flex-col gap-2 rounded-lg border bg-popover p-3 text-popover-foreground shadow-popover"
+      className={cn(popupSurface, "fixed z-50 flex w-80 flex-col gap-2 p-3")}
     >
       <h2 id={titleId} className="type-ui-sm-semibold">
         {title}

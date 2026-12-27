@@ -130,12 +130,19 @@ export function DonutBlock({
             )
           })}
         </svg>
-        <p className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+        <p
+          data-testid="donut-middle"
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
+        >
           <span className="type-heading text-strong-foreground tabular-nums">
             {amount(shown.value)}
           </span>
-          <span className="type-micro text-muted-foreground">
-            {middleName(shown)} · {shareWords(shown.value, whole)}
+          {/* A long name is cut to stay inside the ring; the legend has it whole. */}
+          <span className="flex max-w-26 type-micro whitespace-pre text-muted-foreground">
+            <span className="truncate">{middleName(shown)}</span>
+            <span className="shrink-0">
+              {` · ${shareWords(shown.value, whole)}`}
+            </span>
           </span>
         </p>
       </div>

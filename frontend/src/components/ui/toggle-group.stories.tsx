@@ -12,7 +12,7 @@ import { ToggleGroup, ToggleGroupItem } from "./toggle-group"
  * in hand at a time.
  */
 const meta = {
-  title: "UI/ToggleGroup",
+  title: "Buttons/ToggleGroup",
   component: ToggleGroup,
   args: { value: ["select"], onValueChange: fn(), "aria-label": "Tools" },
   decorators: [
@@ -65,11 +65,11 @@ export const OutlineJoined: Story = {
   args: { variant: "outline", spacing: 0 },
 }
 
-/** With words, small, as the list's switch uses it. */
+/** With words, small. */
 export const WithText: Story = {
   name: "With text",
   // Token question for Figma: pressed `primary` on `primary-subtle` at the
-  // small size's 12.8px is under AA 4.5:1.
+  // small size is under AA 4.5:1.
   parameters: { a11y: { test: "todo" } },
   args: { value: ["all"], size: "sm", "aria-label": "Show" },
   render: (args) => (

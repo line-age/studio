@@ -27,7 +27,7 @@ import {
  * carry no dots (frontend AGENTS.md).
  */
 const meta = {
-  title: "UI/DropdownMenu",
+  title: "Menus and pop-ups/DropdownMenu",
   component: DropdownMenu,
   args: { onOpenChange: fn() },
   parameters: { width: "fit" },

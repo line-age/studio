@@ -5,7 +5,7 @@ import { PersonAvatar } from "./person-avatar"
 
 /** Who is using Studio, as a circle (Figma `Avatar`, `4:73`). */
 const meta = {
-  title: "Studio/TopBar/PersonAvatar",
+  title: "Studio/Top bar/PersonAvatar",
   component: PersonAvatar,
   parameters: { width: "fit" },
   args: { name: "Ada Example" },

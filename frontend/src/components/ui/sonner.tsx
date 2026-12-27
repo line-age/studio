@@ -47,11 +47,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
           title: "type-label-strong text-strong-foreground",
           description: "type-meta text-muted-foreground",
           actionButton:
-            "h-control-xs shrink-0 rounded-lg border border-border bg-background px-2 type-label-strong text-strong-foreground transition-colors duration-100 hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
+            "h-control-xs shrink-0 rounded-lg border border-border bg-background px-2 type-label-strong text-strong-foreground transition-colors duration-100 hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           cancelButton:
             "shrink-0 rounded-sm type-label text-muted-foreground hover:text-strong-foreground",
           closeButton:
-            "absolute top-1/2 right-2 flex size-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-strong-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
+            "absolute top-1/2 right-2 flex size-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-strong-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         },
       }}
       style={{ "--width": "400px" } as React.CSSProperties}

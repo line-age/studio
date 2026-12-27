@@ -4,7 +4,7 @@ import { expect } from "storybook/test"
 import { ReferencePill } from "./reference-pill"
 
 const meta = {
-  title: "Agent/ReferencePill",
+  title: "Studio/Agent/Chat/ReferencePill",
   component: ReferencePill,
   parameters: { width: "fit" },
   args: { icon: "section", name: "Alder to Birch" },

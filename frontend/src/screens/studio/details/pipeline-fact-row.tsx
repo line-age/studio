@@ -47,7 +47,7 @@ export function PipelineFactRow({
             <button
               type="button"
               aria-label={`Change the ${w.line} of ${name}`}
-              className="-my-0.75 -mr-2 flex min-h-5.5 flex-1 items-center justify-end rounded-md py-0.75 pr-2 text-muted-foreground outline-none hover:text-strong-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="-my-0.75 -mr-2 flex min-h-5.5 flex-1 items-center justify-end rounded-md py-0.75 pr-2 text-muted-foreground outline-none hover:text-strong-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Icon name="chevron-down" className="size-3.5" />
             </button>

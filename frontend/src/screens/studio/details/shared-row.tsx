@@ -1,10 +1,9 @@
 import { useId, useState } from "react"
 
-import { Icon } from "@/components/icons/icon"
+import { Chevron } from "@/components/chevron"
 import { StatusWord } from "@/components/status-word"
 import { Unfold } from "@/components/unfold"
 import { formatCount } from "@/data/derive"
-import { cn } from "@/lib/utils"
 
 import { ValueList } from "./value-list"
 
@@ -49,7 +48,7 @@ export function SharedRow({
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
-        className="-mx-1.5 flex min-h-control-xs w-[calc(100%+var(--spacing)*3)] items-center gap-1.5 rounded-md px-1.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="-mx-1.5 flex min-h-control-xs w-[calc(100%+var(--spacing)*3)] items-center gap-1.5 rounded-md px-1.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
       >
         {name}{" "}
         <span className="flex min-w-0 flex-1 items-baseline gap-1.25">
@@ -70,12 +69,10 @@ export function SharedRow({
             {`${formatCount(unknown)} Unknown`}
           </StatusWord>
         )}
-        <Icon
-          name="chevron-down"
-          className={cn(
-            "size-3 shrink-0 text-muted-foreground transition-transform duration-200 ease-out motion-reduce:transition-none",
-            open && "rotate-180"
-          )}
+        <Chevron
+          open={open}
+          at="end"
+          className="size-3 text-muted-foreground"
         />
       </button>
       <Unfold open={open}>

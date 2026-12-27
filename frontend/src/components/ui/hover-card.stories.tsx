@@ -10,7 +10,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card"
  * `defaultOpen` and focus is what opens it in play.
  */
 const meta = {
-  title: "UI/HoverCard",
+  title: "Menus and pop-ups/HoverCard",
   component: HoverCard,
   parameters: { width: "fit" },
 } satisfies Meta<typeof HoverCard>

@@ -145,7 +145,7 @@ export function ClaimsBlock({
               <button
                 type="button"
                 onClick={() => setShowAll(new Set(showAll).add(i))}
-                className="self-start rounded-sm type-meta text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="self-start rounded-sm type-meta text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Show {citations.length - SHOWN} more{" "}
                 {citations.length - SHOWN === 1 ? "source" : "sources"}

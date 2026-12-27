@@ -77,7 +77,7 @@ export function ToolBar({
         }}
         className={cn(
           MAP_BUTTON,
-          "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary-hover"
         )}
       >
         <Icon name={current.icon} />

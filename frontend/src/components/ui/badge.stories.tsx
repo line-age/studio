@@ -8,7 +8,7 @@ import { Badge } from "./badge"
  * `58:228`). A state colour always carries its word inside.
  */
 const meta = {
-  title: "UI/Badge",
+  title: "Labels/Badge",
   component: Badge,
   args: { children: "Cited", variant: "cited" },
   parameters: { width: "fit" },

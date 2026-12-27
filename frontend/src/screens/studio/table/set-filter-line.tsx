@@ -1,4 +1,7 @@
-import { Icon } from "@/components/icons/icon"
+import { RemoveButton } from "@/components/remove-button"
+import { cn } from "@/lib/utils"
+
+import { LINE_ARRIVES } from "./line-arrives"
 
 /**
  * A filter set outside the table's rows (by the chat, or a link), as one
@@ -8,12 +11,15 @@ import { Icon } from "@/components/icons/icon"
  */
 export function SetFilterLine({
   lead,
+  arrives = false,
   label,
   hint,
   onRemove,
 }: {
   /** "Where" for the first line, "And" after. */
   lead: string
+  /** Added while the filter is open: it comes in, where the others stand. */
+  arrives?: boolean
   /** The filter as its chip reads: "First shown by the 1931 edition". */
   label: string
   /** What it does, in a sentence; heard and shown on pointing. */
@@ -25,7 +31,10 @@ export function SetFilterLine({
     <div
       role="group"
       aria-label={label}
-      className="flex h-7 min-w-0 items-center gap-1.5"
+      className={cn(
+        "flex h-7 min-w-0 items-center gap-1.5",
+        arrives && LINE_ARRIVES
+      )}
     >
       <span className="w-11 shrink-0 type-label text-muted-foreground">
         {lead}
@@ -37,14 +46,7 @@ export function SetFilterLine({
         {label}
       </span>
       <span className="flex-1" />
-      <button
-        type="button"
-        aria-label={`Remove ${label}`}
-        onClick={onRemove}
-        className="flex size-5 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-      >
-        <Icon name="close" className="size-3" />
-      </button>
+      <RemoveButton label={`Remove ${label}`} size="md" onClick={onRemove} />
     </div>
   )
 }

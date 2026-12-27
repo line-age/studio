@@ -5,7 +5,7 @@ import { LoadBar } from "./load-bar"
 
 /** The thin bar across the top while the network loads (Figma `LoadBar`, `93:453`). */
 const meta = {
-  title: "Parts/LoadBar",
+  title: "Feedback/LoadBar",
   component: LoadBar,
   args: { loading: true },
   decorators: [

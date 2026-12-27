@@ -37,7 +37,7 @@ export function PipelineRow({
   return (
     <div
       className={cn(
-        "group/row flex h-7 items-center gap-1.5 rounded-lg pr-1.75 hover:bg-band has-aria-expanded:bg-band",
+        "group/row flex h-7 items-center gap-1.5 rounded-lg pr-1.75 transition-colors hover:bg-band has-aria-expanded:bg-band",
         current &&
           "bg-primary-subtle hover:bg-primary-subtle has-aria-expanded:bg-primary-subtle"
       )}
@@ -46,7 +46,7 @@ export function PipelineRow({
         type="button"
         aria-current={current || undefined}
         className={cn(
-          "flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-lg pl-1.25 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+          "flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-lg pl-1.25 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           className
         )}
         {...props}

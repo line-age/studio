@@ -19,7 +19,7 @@ import {
  * Here is the stock one, with invented words.
  */
 const meta = {
-  title: "UI/Dialog",
+  title: "Menus and pop-ups/Dialog",
   component: Dialog,
   args: { onOpenChange: fn() },
   parameters: { width: "fit" },

@@ -4,7 +4,7 @@ import { TypeBadge } from "./type-badge"
 
 /** A fact's type in a table head (Figma TypeBadge, `3:168`). */
 const meta = {
-  title: "Controls/TypeBadge",
+  title: "Labels/TypeBadge",
   component: TypeBadge,
   parameters: { width: "fit" },
 } satisfies Meta<typeof TypeBadge>

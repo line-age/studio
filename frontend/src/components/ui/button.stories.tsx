@@ -12,7 +12,7 @@ import { Button } from "./button"
  * heading. Hover and pressed are CSS states, seen by pointing in the story.
  */
 const meta = {
-  title: "UI/Button",
+  title: "Buttons/Button",
   component: Button,
   args: { children: "Save", onClick: fn() },
   parameters: { width: "fit" },

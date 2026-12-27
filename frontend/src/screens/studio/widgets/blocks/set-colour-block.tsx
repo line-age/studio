@@ -53,7 +53,7 @@ export function SetColourBlock({
                 if (!picked) onColour?.(colour)
               }}
               className={cn(
-                "flex size-5.5 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                "flex size-5.5 items-center justify-center rounded-full outline-none hover:bg-secondary-hover focus-visible:ring-2 focus-visible:ring-ring",
                 picked && "ring-2 ring-primary"
               )}
             >
