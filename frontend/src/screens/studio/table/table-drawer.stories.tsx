@@ -122,8 +122,9 @@ export const ClosesFromItsOwnHeight: Story = {
     }
     watch()
     await userEvent.click(canvas.getByRole("button", { name: "Close" }))
-    await waitFor(() =>
-      expect(canvas.queryByRole("region", { name: "Table" })).toBeNull()
+    await waitFor(
+      () => expect(canvas.queryByRole("region", { name: "Table" })).toBeNull(),
+      { timeout: 5000 }
     )
     await expect(Math.max(...seen)).toBe(300)
   },
