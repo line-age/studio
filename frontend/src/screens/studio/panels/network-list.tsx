@@ -311,7 +311,7 @@ function PipelineListRow({
               row.label
             ) : (
               <span className="flex min-w-0 items-baseline gap-1.5">
-                <StatusWord kind="unknown">Unknown name</StatusWord>
+                <StatusWord kind="unknown">Unknown name</StatusWord>{" "}
                 <span className="truncate type-ui-mono-xs text-muted-foreground">
                   {row.code}
                 </span>
