@@ -1,0 +1,298 @@
+{
+ "moved": {
+  "date": "2026-12-27",
+  "commit": "2591c20f"
+ },
+ "live": null,
+ "cases": {
+  "C1-001": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C1-002": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C1-003": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C1-004": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C1-005": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C1-006": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C1-007": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C1-008": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C1-009": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C1-010": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C1-012": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C1-013": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C1-020": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C2-014": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C2-015": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C2-016": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C2-017": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C2-018": {
+   "passed": false,
+   "failed": [
+    "required"
+   ],
+   "fallback": false
+  },
+  "C3-019": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C3-021": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C3-022": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C3-023": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C3-024": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C3-025": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C3-026": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C3-027": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C3-028": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C3-029": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C4-030": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C4-031": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C4-032": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C4-051": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C4-052": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C4-053": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C4-054": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C4-055": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C4-056": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C4-058": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C5-033": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C5-034": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C5-035": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C5-036": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C5-037": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C5-038": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C5-039": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C5-040": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C5-041": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C5-042": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C5-043": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C5-044": {
+   "passed": false,
+   "failed": [
+    "tools_ok"
+   ],
+   "fallback": false
+  },
+  "C6-045": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C6-046": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C6-047": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C7-048": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C7-049": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C7-050": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  },
+  "C7-060": {
+   "passed": true,
+   "failed": [],
+   "fallback": false
+  }
+ }
+}

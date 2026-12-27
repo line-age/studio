@@ -1,12 +1,12 @@
 {
- "key": "fa13525478ac619c",
+ "key": "194992f7c57d9095",
  "calls": [
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The owner, Example Pipe Line Co., for 1932-03, is accepted. It rests on Example Gazette, vol. 32 no. 3, p. 41, which says: \\\"The Example Pipe Line Co. has completed its line to Sampletown.\\\"\",\"refs\":[],\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The owner, Example Pipe Line Co., for 1932-03, is accepted. It rests on Example Gazette, vol. 32 no. 3, p. 41. The quotation is: \\\"The Example Pipe Line Co. has completed its line to Sampletown.\\\"\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 18107,
-   "tokens_out": 118,
-   "tokens_cached": 16223
+   "tokens_in": 18762,
+   "tokens_out": 121,
+   "tokens_cached": 16878
   }
  ]
 }

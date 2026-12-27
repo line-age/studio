@@ -36,11 +36,12 @@ const IN_STORE_WORDS = {
 
 /**
  * Where it was found: the document, its date when the title does not already
- * carry it, then the source it is held by.
+ * carry it, the printed page when known, then the source it is held by.
  */
 function reference(f: AgentFinding): string {
   const dated = f.date && !f.title.includes(f.date) ? `, ${f.date}` : ""
-  return `${f.title}${dated} · ${f.source}`
+  const page = f.page ? `, p. ${f.page}` : ""
+  return `${f.title}${dated}${page} · ${f.source}`
 }
 
 /** "0.85, 4 of 5 checks": the number is a count of checks, never a chance. */

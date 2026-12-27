@@ -4,26 +4,26 @@ import { Icon } from "@/components/icons/icon"
 import { StatusWord } from "@/components/status-word"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Switch } from "@/components/ui/switch"
+import type { JournalPage } from "@/data/agent/answer"
 
-import { CardFrame, CardHeading } from "./card-frame"
+import { CardFrame, CardHeading, LINK } from "./card-frame"
+import { JournalPages } from "./journal-pages"
 
-/** Where a search looks, in order: our journals (free), then the web (paid). */
+/** Where a search looks: our journals, and nowhere else. */
 export type SearchPlace = {
-  name: string
-  /** Before it runs: "Free", "Paid". */
+  /** Before it runs: "Paid". */
   cost?: string
-  /** Before it runs, what it will search; after, how it went. */
+  /** Before it runs, what it will read; after, its counts. */
   note: string
-  /** While and after: "81 passages", "source 3 of 12". */
-  count?: string
   /** While it runs: its latest lines, the running one last. */
   lines?: string[]
+  /** Once it ended: the pages it listed, best first. */
+  pages?: readonly JournalPage[]
   /** While and after: how far it got, as the mark before its name. */
-  state?: "done" | "running" | "waiting"
+  state?: "done" | "running"
 }
 
-/** A place's mark (Figma `132:774`): a tick done, a purple dot running, a ring waiting. */
+/** A place's mark (Figma `132:774`): a tick done, a purple dot running. */
 function PlaceMark({ state }: { state: SearchPlace["state"] }) {
   if (!state) return null
   return state === "done" ? (
@@ -70,18 +70,16 @@ export function SearchCard({
   value,
   given,
   givenLine,
-  places,
+  place,
   status,
   summary,
   note,
   ways,
-  stopAfterJournals,
   allSteps,
   onSearch,
   onNotNow,
   onStop,
   onWay,
-  onStopAfterJournals,
   searchDisabled = false,
   notNowDisabled = false,
   blocked,
@@ -101,24 +99,21 @@ export function SearchCard({
   given: Given[]
   /** Once it runs, what was given in one line: "1947 to 1950 · 3 towns". */
   givenLine?: string
-  places: SearchPlace[]
-  /** The word on the right: "Waits for you", "1:12", "2 sources · 1 lead". */
+  place: SearchPlace
+  /** The word on the right: "Waits for you", "Searching", "2 passages". */
   status: string
-  /** Done: the one line under the places. */
+  /** Done: the one line under our journals. */
   summary?: string
   /** The line at the foot. */
   note: string
   /** Nothing found, stopped, failed: the ways on, each a new request. */
   ways?: string[]
-  /** Not decided by the owner: stop after the journals if they answer. */
-  stopAfterJournals?: boolean
   /** While running: how many steps "Show all" opens. */
   allSteps?: number
   onSearch?: () => void
   onNotNow?: () => void
   onStop?: () => void
   onWay?: (way: string) => void
-  onStopAfterJournals?: (on: boolean) => void
   /** Search is off: nothing to search by yet, or the Agent is busy. */
   searchDisabled?: boolean
   /** Not now is off while the Agent is busy. */
@@ -233,95 +228,66 @@ export function SearchCard({
             ) : null}
           </div>
           <div className="flex flex-col gap-2">
-            <CardHeading>Where, in this order</CardHeading>
-            <ol className="flex flex-col gap-2">
-              {places.map((p, i) => (
-                <li key={p.name} className="flex gap-2">
-                  <span className="flex size-4 shrink-0 items-center justify-center rounded-full border border-border type-micro-strong text-muted-foreground">
-                    {i + 1}
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="flex items-center gap-2 type-label">
-                      <span className="flex-1 type-label-strong text-strong-foreground">
-                        {p.name}
-                      </span>
-                      {p.cost ? (
-                        <Badge variant="secondary">{p.cost}</Badge>
-                      ) : null}
-                    </span>
-                    <span className="type-micro text-muted-foreground">
-                      {p.note}
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            {stopAfterJournals !== undefined ? (
-              <label className="flex items-center gap-2 type-label text-foreground">
-                <span className="flex-1">
-                  Stop after the journals if they answer
+            <CardHeading>Where</CardHeading>
+            <div className="flex flex-col">
+              <span className="flex items-center gap-2">
+                <span className="flex-1 type-label-strong text-strong-foreground">
+                  Our journals
                 </span>
-                <Switch
-                  checked={stopAfterJournals}
-                  onCheckedChange={(on) => onStopAfterJournals?.(on)}
-                />
-              </label>
-            ) : null}
+                {place.cost ? (
+                  <Badge variant="secondary">{place.cost}</Badge>
+                ) : null}
+              </span>
+              <span className="type-micro text-muted-foreground">
+                {place.note}
+              </span>
+            </div>
           </div>
         </>
       ) : (
-        <ol className="flex flex-col gap-2">
-          {places.map((p) => (
-            <li key={p.name} className="flex gap-2">
-              <PlaceMark state={p.state} />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex items-baseline gap-2 type-label">
-                  <span className="type-label-strong text-strong-foreground">
-                    {p.name}
-                  </span>
-                  <span className="flex-1" />
-                  {p.count ? (
-                    <span className="text-muted-foreground tabular-nums">
-                      {p.count}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="type-micro text-muted-foreground">
-                  {p.note}
-                </span>
-                {p.lines?.length ? (
-                  <ul className="mt-1 flex flex-col gap-0.5 border-l-2 border-border-subtle pl-2">
-                    {(showAll ? p.lines : p.lines.slice(-3)).map(
-                      (line, i, shown) => (
-                        <li
-                          key={`${line}-${i}`}
-                          className={
-                            state === "searching" && i === shown.length - 1
-                              ? "type-micro text-agent-working motion-safe:animate-pulse"
-                              : "type-micro text-muted-foreground"
-                          }
-                        >
-                          {line}
-                        </li>
-                      )
-                    )}
-                  </ul>
-                ) : null}
+        <div className="flex gap-2">
+          <PlaceMark state={place.state} />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex flex-col gap-0.5">
+              <span className="type-label-strong text-strong-foreground">
+                Our journals
               </span>
-            </li>
-          ))}
-          {allSteps && !showAll ? (
-            <li>
+              {place.note ? (
+                <span className="type-micro text-muted-foreground tabular-nums">
+                  {place.note}
+                </span>
+              ) : null}
+            </div>
+            {place.lines?.length ? (
+              <ul className="flex flex-col gap-0.5 border-l-2 border-border-subtle pl-2">
+                {(showAll ? place.lines : place.lines.slice(-3)).map(
+                  (line, i, shown) => (
+                    <li
+                      key={`${line}-${i}`}
+                      className={
+                        state === "searching" && i === shown.length - 1
+                          ? "type-micro text-agent-working motion-safe:animate-pulse"
+                          : "type-micro text-muted-foreground"
+                      }
+                    >
+                      {line}
+                    </li>
+                  )
+                )}
+              </ul>
+            ) : null}
+            {allSteps && !showAll ? (
               <button
                 type="button"
                 onClick={() => setShowAll(true)}
-                className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                className={`self-start ${LINK}`}
               >
                 Show all {allSteps} steps
               </button>
-            </li>
-          ) : null}
-        </ol>
+            ) : null}
+            {place.pages ? <JournalPages pages={place.pages} /> : null}
+          </div>
+        </div>
       )}
 
       {summary ? <p className="type-label text-foreground">{summary}</p> : null}

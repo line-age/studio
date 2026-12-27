@@ -42,6 +42,7 @@ VOCABULARY = {
     "Unknown",
     "I",
     "My",
+    "Our",  # "Our journals": where a finding of our journals was read
     *calendar.month_name[1:],
 }
 _QUOTED = re.compile(r"[“\"]([^”\"]+)[”\"]")

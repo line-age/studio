@@ -1,5 +1,5 @@
 {
- "key": "49e5ba395c70d026",
+ "key": "f3545089039aebbc",
  "calls": [
   {
    "content": "",
@@ -9,44 +9,26 @@
      "args": {
       "section_id": "777952cb-40a0-580a-8be9-2e4b9305bd79"
      },
-     "id": "toolu_01PxZcGENA6PzX8WpNfKCeMe"
+     "id": "toolu_01AGBQJ47B4Zp4VSkx8gNx7J"
     }
    ],
-   "tokens_in": 18493,
+   "tokens_in": 19172,
    "tokens_out": 75,
    "tokens_cached": 0
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D3",
-      "show_as": [
-       "table"
-      ]
-     },
-     "id": "toolu_016tWQ4oS9F1cHf6yJHkR6kT"
-    }
-   ],
-   "tokens_in": 20372,
-   "tokens_out": 75,
-   "tokens_cached": 18489
+   "content": " {\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest sections to it:\\n- Section fcf4207a: within 1 km, first shown 1932\\n- Section 1f0c3ef9: within 1 km, first shown 1932\\n- Section 7707ea05: about 18 km, first shown 1938\\n- Section 1754eb75: about 26 km, first shown 1938\\n- Section a7302236: about 184 km, first shown 1938\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 21051,
+   "tokens_out": 162,
+   "tokens_cached": 19168
   },
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest are section fcf4207a and section 1f0c3ef9, both drawn within 1 km of it and first shown on the same 1932 map. Next come section 7707ea05, about 18 km away, and section 1754eb75, about 26 km away. Section a7302236 is about 184 km away.\",\"refs\":[]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"The nearest sections to it, with distances as drawn:\\n- Section fcf4207a: within 1 km as drawn, first shown 1932\\n- Section 1f0c3ef9: within 1 km as drawn, first shown 1932\\n- Section 7707ea05: about 18 km as drawn, first shown 1938\\n- Section 1754eb75: about 26 km as drawn, first shown 1938\\n- Section a7302236: about 184 km as drawn, first shown 1938\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 20519,
-   "tokens_out": 136,
-   "tokens_cached": 20370
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Section fcf4207a and section 1f0c3ef9 are the nearest, both drawn within 1 km of it. The other three are about 18 km or more away.\",\"refs\":[]}]}",
-   "tool_calls": [],
-   "tokens_in": 20750,
-   "tokens_out": 80,
-   "tokens_cached": 20517
+   "tokens_in": 21280,
+   "tokens_out": 187,
+   "tokens_cached": 21049
   }
  ]
 }

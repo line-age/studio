@@ -8,6 +8,8 @@ import pytest
 
 from evals.world import FakeStore, load_world
 from src.agent.graph import build_graph
+from src.answer.grounding import reads_from
+from src.answer.prose import problems
 from src.answer.schemas import Answer
 from src.tools import TOOLS
 from src.tools.handles import Handles
@@ -109,6 +111,30 @@ def test_under_an_area_the_foot_counts_the_editions_and_each_edition_selects(wor
     assert widget["actions"] == []
     every = {i for p in points for i in widget["sets"][p["at"]]}
     assert sum(len(widget["sets"][p["at"]]) for p in points) == len(every)
+
+
+def test_a_section_area_does_not_establish_pipeline_coverage(world):
+    _, tool = tools(world)
+    _, sections = tool["find_sections"].func(state="Arkansas")
+    _, drawing = tool["show"].func(set_handle="D1", show_as=["area"], group_by="owner")
+    [widget] = drawing["widgets"].values()
+    assert widget["blocks"][0]["kind"] == "area"
+
+    _, pipeline_lookup = tool["find_lines"].func()
+    _, section_context = tool["read_context"].func(world["codes"]["s15"])
+    read = reads_from([sections, drawing, pipeline_lookup, section_context])
+    read.words = "Draw an area graph of lines in Arkansas."
+    chart = "The chart shows sections in Arkansas by owner."
+    assert problems(chart, read) == []
+    for claim in (
+        "Arkansas has no pipelines drawn.",
+        "There are no lines in Arkansas.",
+        "The map does not show any pipelines in Arkansas.",
+    ):
+        assert any(
+            p.startswith("statement 2:") and "describe what was drawn" in p
+            for p in problems(f"{chart} {claim}", read, 2)
+        )
 
 
 def test_a_table_of_rows_selects_every_row_and_a_found_set_says_where_it_came_from(world):

@@ -20,7 +20,6 @@ from typing import Literal
 
 from src.answer.render import Unfillable, value_words
 from src.clients.store_client import objects_in
-from src.config import CITE_WINDOW_YEARS
 from src.flows.cite_networks import CITE_FACTS, cite_network
 from src.json_types import Json
 from src.worked_out import geometry, places
@@ -68,26 +67,10 @@ def _name_hint(features: list[Json]) -> str | None:
     return None
 
 
-def cut_window(start: int, end: int, first_year: int) -> tuple[int, int]:
-    """At most the years one search reads, those nearest the first printing: a line is
-    most often reported as it is laid, just before a map first shows it. cite cuts a
-    longer window the same way."""
-    if end - start + 1 <= CITE_WINDOW_YEARS:
-        return start, end
-    end = min(end, max(min(first_year, end), start + CITE_WINDOW_YEARS - 1))
-    return end - CITE_WINDOW_YEARS + 1, end
-
-
 def default_window(first_year: int, editions: Editions) -> tuple[int, int] | None:
-    """Between the last printing without it and the first with it, when store has both:
-    the latest years of that gap, as many as one search reads. A line is most often
-    reported as it is laid, just before a map first shows it."""
-    if not editions.complete:
-        return None
+    """From the last printing without it to the first with it, when store has both."""
     earlier = [y for y in editions.years if y < first_year]
-    if not earlier:
-        return None
-    return max(earlier[-1], first_year - CITE_WINDOW_YEARS + 1), first_year
+    return (earlier[-1], first_year) if editions.complete and earlier else None
 
 
 def _rejected(features: list[Json], attributes: list[str]) -> list[tuple[str, str]]:
@@ -118,7 +101,7 @@ class Reasons:
     """Why one search is given what it is, for the search card to say. Never sent to
     cite: its input stays what `build` makes."""
 
-    # kind "asked": the person's years (`asked`, before any cut); "maps": between the
+    # kind "asked": the person's years (`asked`); "maps": between the
     # last printing without the section (`without`) and the first with it; "open": no
     # earlier printing to search back to. `first` is always the first printing with it.
     years: Json
@@ -161,7 +144,7 @@ def build(
         (c.get("source_title") for c in objects_in(claim, "citations") if c.get("source_title")),
         None,
     )
-    window = cut_window(*ask.years, year) if ask.years else default_window(year, editions)
+    window = ask.years or default_window(year, editions)
     ruled = list(dict.fromkeys([*_rejected(own, ask.attributes), *ask.ruled_out]))
     entry = cite_network(feature.get("network"))
     section: Json = {

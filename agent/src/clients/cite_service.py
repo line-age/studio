@@ -29,6 +29,7 @@ class CiteRun(Protocol):
 
     def touch(self) -> None: ...
     def take_lines(self) -> list[str]: ...
+    def matched(self) -> Json | None: ...
     def done(self) -> bool: ...
     def result(self) -> Json | None: ...
     def error(self) -> str | None: ...
@@ -48,6 +49,7 @@ class Run:
         self._release = release
         self._lock = threading.Lock()
         self._lines: list[str] = []
+        self._matched: Json | None = None
         self._result: Json | None = None
         self._error: str | None = None
         self._done = threading.Event()
@@ -71,6 +73,15 @@ class Run:
     def add_line(self, line: str) -> None:
         with self._lock:
             self._lines.append(line)
+
+    def matched(self) -> Json | None:
+        """What our journals matched, as counts; None until they have answered."""
+        with self._lock:
+            return self._matched
+
+    def set_matched(self, counts: Json) -> None:
+        with self._lock:
+            self._matched = counts
 
     def done(self) -> bool:
         return self._done.is_set()

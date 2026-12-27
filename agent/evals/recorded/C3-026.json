@@ -1,5 +1,5 @@
 {
- "key": "064099994573445c",
+ "key": "8f41664007b60544",
  "calls": [
   {
    "content": "",
@@ -9,37 +9,19 @@
      "args": {
       "owner": "Example Pipe Line Co."
      },
-     "id": "toolu_01MeAEv23dYUWDFfKF4GczwF"
+     "id": "toolu_011LP1iguNDhMsEBsXA4WTQr"
     }
    ],
-   "tokens_in": 16462,
+   "tokens_in": 17117,
    "tokens_out": 59,
-   "tokens_cached": 16223
+   "tokens_cached": 0
   },
   {
-   "content": "",
-   "tool_calls": [
-    {
-     "name": "show",
-     "args": {
-      "set_handle": "D1",
-      "show_as": [
-       "table"
-      ]
-     },
-     "id": "toolu_01ThZkTCJJmVWWtRmaq7PxUQ"
-    }
-   ],
-   "tokens_in": 16603,
-   "tokens_out": 75,
-   "tokens_cached": 16458
-  },
-  {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns one pipeline, Example trunk line. That is 1 of the 2 pipelines in the network.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"},{\"key\":\"w2\",\"type\":\"worked_out\",\"id\":\"W2\"}]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns one pipeline: Example trunk line. That is 1 of the 2 pipelines in the network.\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 16759,
-   "tokens_out": 142,
-   "tokens_cached": 16601
+   "tokens_in": 17258,
+   "tokens_out": 73,
+   "tokens_cached": 17113
   }
  ]
 }

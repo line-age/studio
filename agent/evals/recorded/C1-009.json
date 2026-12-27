@@ -1,12 +1,12 @@
 {
- "key": "07dc9ce7965f3a0f",
+ "key": "22b40cb223a81302",
  "calls": [
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives a build date for it. The 1932 map is the first to show it, and it is not shown on the earlier 1926 map. A map year is not a build date.\",\"refs\":[],\"card\":false}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives a build date for it. The 1932 map is the first to show it, and it is not on the earlier 1926 map. A map year is not a build date.\",\"refs\":[],\"card\":false}]}",
    "tool_calls": [],
-   "tokens_in": 17683,
-   "tokens_out": 82,
-   "tokens_cached": 16223
+   "tokens_in": 18338,
+   "tokens_out": 80,
+   "tokens_cached": 16878
   }
  ]
 }

@@ -58,6 +58,7 @@ Copy `.env.example` to `.env` (git ignores it). No key or token has a default.
 | `STORE_TOKEN` | A read token for store; empty sends none | empty |
 | `STORE_CITE_TOKEN` | The one write: a pipeline token for `cite@<version>` | empty: Propose fails |
 | `SEARCH` | `off`: no search can start | on |
+| `CITE_CORPUS_URL` | Where our journals (corpus) answer. Empty: no search is offered | empty |
 | `CITE_AGENT_MODEL`, `CITE_JUDGE_MODEL` | The search's two models | `anthropic:claude-sonnet-5-5` |
 | `CITE_USER_AGENT` | Sent with every page the search fetches | `lineage-cite/0.1` |
 | `AGENT_TRACING` | The only switch for tracing to LangSmith | `false` |

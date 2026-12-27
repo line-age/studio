@@ -59,6 +59,29 @@ describe("a finding", () => {
     )
   })
 
+  it.each([
+    ["41", /Vol 1, p\. 41 · Our journals/],
+    [null, /Vol 1 · Our journals/],
+  ])("names the printed page when it is known: %s", async (page, words) => {
+    const title = "Example Gas Journal 1931-03-12: Vol 1"
+    const date = "1931-03-12"
+    const found = {
+      ...first.finding!,
+      source: "Our journals",
+      title,
+      date,
+      page,
+    }
+    await renderInStudio(
+      <AgentStatementView
+        statement={{ ...first, finding: found }}
+        name={name}
+        open={vi.fn()}
+      />
+    )
+    expect(within(card()).getByText(words)).toBeVisible()
+  })
+
   it("sends an owner to the section's pipeline, or this section only", async () => {
     const propose = vi.fn()
     await renderInStudio(
@@ -207,7 +230,7 @@ describe("how sure a finding is", () => {
     const it = within(card())
     expect(
       it.getByText(
-        `${first.finding!.title} · ${first.finding!.source} · how sure 0.85, 4 of 5 checks`
+        `${first.finding!.title}, p. 41 · ${first.finding!.source} · how sure 0.85, 4 of 5 checks`
       )
     ).toBeVisible()
     expect(it.queryByRole("img")).toBeNull()
@@ -225,7 +248,7 @@ describe("how sure a finding is", () => {
     expect(
       within(card()).getByText(
         new RegExp(
-          `^Invented Gas Review, ${first.finding!.date} · ${first.finding!.source} · `
+          `^Invented Gas Review, ${first.finding!.date}, p. 41 · ${first.finding!.source} · `
         )
       )
     ).toBeVisible()
