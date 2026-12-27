@@ -1,11 +1,8 @@
 # AGENTS.md: Lineage Studio frontend
 
-> **Redesign in progress on this branch** (line-age/studio#86). The issue and the
-> redesign Figma file `JKCKbCn6zXgauIJMBfSC4I` win over this file, and over the files it
-> points to, wherever they disagree. Four regions with one job each: the Agent, a left
-> list of sets, the map with a table drawer, and a right panel with Details and History
-> for the thing clicked last. What the redesign overturns, rule by rule, opens
-> `src/screens/studio/AGENTS.md`; read it before any work on the screen.
+> **The redesign is in** (line-age/studio#88, merged 2026-12-13). Its Figma file,
+> `JKCKbCn6zXgauIJMBfSC4I`, is the reference for the screen. Read
+> `src/screens/studio/AGENTS.md` before any work on it.
 >
 > - The palette is Lineage's own (2026-12-13): the logo's electric blue, moved off
 >   Mapbox's `#4264fb`, to `#2463df`, a slate ramp leaning to it, and radii 4, 6, 8, 12, 16. No colour or radius is taken from another product.
@@ -280,22 +277,21 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   the breadcrumb, Help and, on store's data, who is using Studio; the menu, Undo, Redo, Export and "Review changes"
   are in Figma but hidden until the feature behind each exists. Do not wire them to
   invented behaviour. The "Scanned map" eye and the draw tools other than Select and
-  Lasso are hidden the same way. The right-click menu does not open when it has
-  nothing to offer.
+  Lasso are hidden the same way.
 
 **Where the rest of the rules are**
 
 The rules for one part of the app live beside it. Read the file before changing that
 part (a tool that reads nested `AGENTS.md` or `CLAUDE.md` files loads it by itself):
 
-| Working on                                                                        | Read                                |
-| --------------------------------------------------------------------------------- | ----------------------------------- |
-| `src/data/`: store's shapes, light loading, writes, facts, evidence, status       | `src/data/AGENTS.md`                |
-| Signing in and the account menu                                                   | `src/screens/sign-in/AGENTS.md`     |
-| The Studio screen: the redesign, list, switch, filters, table, right panel, edits | `src/screens/studio/AGENTS.md`      |
-| The map                                                                           | `src/screens/studio/map/AGENTS.md`  |
-| Help and the tour                                                                 | `src/screens/studio/help/AGENTS.md` |
-| The Agent's chat: `panels/agent-*`, `widgets/`, `src/data/agent/`, `question.ts`  | `docs/agent-chat.md`                |
+| Working on                                                                       | Read                                |
+| -------------------------------------------------------------------------------- | ----------------------------------- |
+| `src/data/`: store's shapes, light loading, writes, facts, evidence, status      | `src/data/AGENTS.md`                |
+| Signing in and the account menu                                                  | `src/screens/sign-in/AGENTS.md`     |
+| The Studio screen: left list, selection, Details, History, table, filters, edits | `src/screens/studio/AGENTS.md`      |
+| The map                                                                          | `src/screens/studio/map/AGENTS.md`  |
+| Help and the tour                                                                | `src/screens/studio/help/AGENTS.md` |
+| The Agent's chat: `panels/agent-*`, `widgets/`, `src/data/agent/`, `question.ts` | `docs/agent-chat.md`                |
 
 **Code**
 

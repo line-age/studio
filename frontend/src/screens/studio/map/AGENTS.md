@@ -1,13 +1,12 @@
 # AGENTS.md: the Studio map
 
 `frontend/AGENTS.md` holds the rules for the whole app; this file adds the rules for this part.
-`src/screens/studio/AGENTS.md` opens with what the redesign overturns; it wins over the
-rules below.
+The selection bar and the map's controls are in `src/screens/studio/AGENTS.md`.
 Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a bare
 `panels/`, `map/`, `table/` or `widgets/` is under `src/screens/studio/`.
 
 - There is no hover card on the map (the owner, 2026-12-13): a click on a section
-  opens its card at the top right of the map (Figma SectionCard, `6:204`). While the
+  opens Details in the right panel. While the
   pointer is on a table row, a left list row or a button in the chat, the map marks its
   sections' lines with a wide halo (`pointedIds` in the store; never the selection, never
   in the link). The line under the pointer on the map wears the same halo, only when a
@@ -25,7 +24,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   this), Dashed (proposed by a tool, with an eye), Faint (sections the filters leave
   out, with an eye, off until asked for) and Blue (selected). The two eyes are kept in this browser (`studio.map-key`). The
   map sorts sections by the filters one by one; a faint line cannot be clicked. What
-  the switch leaves out is not faint: it is not drawn at all and cannot be clicked.
+  the left list's choice leaves out is not faint: it is not drawn at all and cannot be clicked.
 - The map cannot read CSS variables: colours go through `map/map-colors.ts`, which reads
   the tokens. No raw colour in map code either.
 - On the map a click selects one section, replacing the selection; a second click on
@@ -38,8 +37,8 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   of the map names the key ("Hold Cmd to select several"): under the SelectionBar
   when that shows, never by the tools, no border or shadow (the owner, 2026-11-15);
   it takes no click.
-- Every selection, whatever made it (the map, the list, a link, the chat), shows the
-  `SelectionBar` ("Ask the Agent") at the top centre of the map, also when the map has
+- Every selection, whatever made it (the map, the table, a link, the chat), shows the
+  `SelectionBar` at the top of the map, also when the map has
   no token (`AgentBar`; `agentBarShown` in the store). Esc or Ask puts it away for that
   selection (`agentBarDismissed`); the next selection brings it back. No caller offers
   it: a new way to select needs nothing for the bar.

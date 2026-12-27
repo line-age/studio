@@ -296,8 +296,7 @@ source pills are Badge `secondary` with the source icon; sections are links in t
 
 The claim detail area was drawn as a first draft, docked at the bottom of the right panel
 (Studio page frames `112:566`, Unknown claim with a proposal waiting, and `112:786`, cited
-claim). It is built instead as the fact window (`src/screens/studio/citation-dialog/`),
-which does not dock.
+claim). It is built instead as rows that open in Details (`src/screens/studio/details/`).
 
 Section "11. Reading store" (`223:9257`, drawn 2026-11-13, not reviewed by the owner)
 replaces parts of section 10 for the read-only plan. Built: the two lists and rail, the
@@ -354,9 +353,8 @@ card (`563:26185`). Then the fact window in five states (`573:24980` one accepte
 `573:25066` two that disagree, `573:25195` Unknown with a proposal, `574:25082` differs
 from the pipeline, `574:25177` Build date from status). In code: `AttributeRow`'s
 `notice` and `components/warning-mark.tsx` (the icon, in the text colour, with a stock
-Tooltip), `components/claim-card.tsx` (`ClaimCard`, frames in Figma, not a library
-component), `components/section-link-row.tsx` and the window in
-`screens/studio/citation-dialog/`. Where the code differs: the notice is one sentence
+Tooltip). The window, its claim cards and the links to other sections went with the
+redesign: a row opens its claims in Details (`screens/studio/details/`). Where the code differs: the notice is one sentence
 built from the two values ("Sources disagree: Yew Fuel Co. and Alder Gas Co. hold for the
 same years."; for a fact fixed for a section's life, diameter, "Sources disagree: 8 in and
 10 in. A section has one size for its whole life.", drawn in `573:25066`);

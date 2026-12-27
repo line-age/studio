@@ -1,9 +1,10 @@
 # The Agent's chat in Studio
 
 The rules for the chat's code: `panels/agent-*`, `widgets/`, `src/data/agent/` and
-`src/data/question.ts`. Read before changing any of them. `src/screens/studio/AGENTS.md`
-opens with what the redesign overturns (the action cards, what goes with a question); it
-wins over the rules below. The service's own rules are in `agent/AGENTS.md`.
+`src/data/question.ts`. Read before changing any of them. What goes with a question is in
+`src/screens/studio/AGENTS.md`. The Agent speaks in done lines, waiting rows and one
+working line: a change and a finding, called cards below, are drawn as a waiting row
+(`components/waiting-row.tsx`). The service's own rules are in `agent/AGENTS.md`.
 Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a bare
 `panels/`, `map/`, `table/` or `widgets/` is under `src/screens/studio/`.
 
@@ -81,10 +82,8 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   only that the search's steps are on its card. What came of a card is sent back as the action `outcome` and read from
   the thread (`panels/agent-cards.ts`): the same for everyone and after a reload. A press
   is drawn on its card, never as a message. Fixed lines are `panels/agent-notice.tsx`. The
-  header reads "Changes nothing until you approve"; the empty chat says what to ask and
-  its box writes examples (`components/use-typed-placeholder.ts`, from
-  `data/agent/composer-examples.json`, the Agent's file held equal by a test): Tab takes
-  one, typing stops them. Stories for the cards run inside `test/studio-story.tsx`'s
+  header reads "Changes nothing until you approve"; the empty message box says
+  "Ask anything, @ for a section" (`panels/agent-placeholder.ts`). Stories for the cards run inside `test/studio-story.tsx`'s
   `inStudio` decorator on the invented test network; the grey block's colours are under
   AA on muted (a token question for the owner, marked `a11y: todo`).
 - The Agent sets the view (2026-12-06, Figma section 33, `615:25827`; plan
