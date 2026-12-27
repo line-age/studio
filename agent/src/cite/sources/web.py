@@ -120,9 +120,7 @@ class WebSource:
             leaf = _ia_leaf(url)
             page = "" if leaf is None else f"/page/n{leaf}"
             return f"archive.org/details/{_ia_item(url)}{page}"
-        parts = urlsplit(url)
-        query = f"?{parts.query}" if parts.query else ""
-        return f"{host_of(url)}{parts.path.rstrip('/')}{query}"
+        return _plain(url)
 
     def _fetch(self, source: Source, url: str) -> Json:
         if source.route == "internet_archive":
@@ -241,15 +239,21 @@ def page_of(url: str) -> tuple[str, int] | None:
     return None if leaf is None else (_ia_item(url), leaf)
 
 
+def _plain(url: str) -> str:
+    """An address without what does not change the page: www, a closing slash, a fragment."""
+    parts = urlsplit(url)
+    query = f"?{parts.query}" if parts.query else ""
+    return f"{host_of(url)}{parts.path.rstrip('/')}{query}"
+
+
 def place_of(url: str) -> tuple[str, int] | str:
     """What to compare two addresses by: the page they name, the Internet Archive item
-    however its address is written, or else the address."""
+    however its address is written, or else the plain address."""
     if page := page_of(url):
         return page
-    parts = urlsplit(url)
-    archive = parts.hostname in ("archive.org", "www.archive.org")
-    item = _IA_ITEM.match(parts.path) if archive else None
-    return f"https://archive.org/details/{item.group(1)}" if item else url
+    archive = host_of(url) == "archive.org"
+    item = _IA_ITEM.match(urlsplit(url).path) if archive else None
+    return f"archive.org/details/{item.group(1)}" if item else _plain(url)
 
 
 def link_to_quote(doc: Doc, page_text: str) -> str:
