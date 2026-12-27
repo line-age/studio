@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button"
 import {
   editableAttributes,
   geometryBounds,
-  lengthKm,
   pipelineLabel,
   sectionLabel,
 } from "@/data/derive"
@@ -15,7 +14,6 @@ import { citedCount, valueWords } from "@/data/evidence"
 import { sectionAttributes } from "@/data/fact-catalogue"
 import { entriesOf } from "@/data/facts"
 import type { ClaimValue, Section } from "@/data/schema"
-import { formatLength } from "@/data/length-unit"
 import { NOT_EDITABLE_ON_SECTION } from "@/data/status"
 import { typedError, writableOnStore } from "@/data/store/write-edits"
 
@@ -27,7 +25,6 @@ import {
 } from "../panels/section-edits"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
-import { useLengthUnit } from "../units/length-unit-store"
 import { useWords } from "../words-context"
 import { emptyWords } from "@/components/empty-words"
 import { AttributeRow } from "@/components/attribute-row"
@@ -61,15 +58,14 @@ function editable(section: Section, attribute: string): boolean {
 /**
  * A section's Details (Figma DetailsPanel, `8:702`; R13): its name and
  * code, then Pipeline (a link), every attribute its network has and Traced
- * by, then Length and State, worked out. A press on a fact a person can set
+ * by. Length and State are in the table only. A press on a fact a person can set
  * edits it in its row (saved as "Entered by hand"); its source word opens
  * its claims and their citations, one fact at a time. A press on any other
  * fact opens its claims; Name, Owner and Operator link to the pipeline.
  */
 export function SectionDetails({ section }: { section: Section }) {
   const w = useWords()
-  const unit = useLengthUnit()
-  const { network, statesOf } = useStudioData()
+  const { network } = useStudioData()
   const { detail, status, retry } = useSectionDetail(section)
   const opened = useStudio((s) => s.openFact)
   const openCitation = useStudio((s) => s.openCitation)
@@ -98,7 +94,6 @@ export function SectionDetails({ section }: { section: Section }) {
     ...(section.values.some((v) => v.attribute === "Name") ? ["Name"] : []),
     ...sectionAttributes(w.key),
   ]
-  const states = statesOf.get(section.id) ?? []
   const name = sectionLabel(section)
   const toggle = (attribute: string) => {
     setEditing(null)
@@ -306,16 +301,6 @@ export function SectionDetails({ section }: { section: Section }) {
         />
       </GroupHead>
       <SectionLinks section={section} detail={detail} />
-      <GroupHead title="Worked out">
-        <AttributeRow
-          label="Length"
-          value={formatLength(lengthKm(section), unit)}
-        />
-        <AttributeRow
-          label="State"
-          value={states.length > 0 ? states.join(", ") : null}
-        />
-      </GroupHead>
     </>
   )
 }

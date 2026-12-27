@@ -90,13 +90,13 @@ same pull request; do not add a second line that overrules it.
   (the owner, 2026-12-26; `384:3378`; `details/reading-head.tsx`). A pipeline's count and
   length head its sections' group ("All 7 sections", "199 mi").
 - Details is ruled groups that fold (the owner, 2026-12-26; `371:3310`): Attributes,
-  then Links (when it has any) and Worked out for a section, Style and All n sections for a pipeline; a folded one
+  then Links (when it has any) for a section, Style and All n sections for a pipeline; a folded one
   can say a figure. Rows are 24 high, 28 apart (`429:5176`); the left list's rows are 28 high.
 - A section's or a pipeline's value is a box. A darker one edits in its row on a press,
   with Save and Cancel under it, and its source word opens the claims. A lighter one is
   read from somewhere else: a press opens its claims, and only a section's Name, Owner
   and Operator say why they do not edit ("Owner is set on the pipeline", with a link to
-  it). Traced by, Length and State have no claims and open nothing. A section's fact
+  it). Traced by has no claims and opens nothing. Length and State are not in a section's Details (the owner, 2026-12-27, until it is settled where worked-out values come from); the table has them. A section's fact
   edits when store takes it (`writableOnStore`): in Details on the sample too, in the
   table on store's data only. A pipeline's fact edits when its value is typed words or a
   quantity (`notTypedWords`).
