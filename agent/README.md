@@ -217,6 +217,13 @@ local store, not for a hosted deployment. The service has no sign-in, so keep it
 a local stack. Tracing to LangSmith is off unless `AGENT_TRACING=true`; a trace holds
 what the Agent read from store.
 
+In a cluster it runs from the same image, set by the pod's environment alone (no `.env`),
+with the [studio-agent chart](https://github.com/line-age/deploy/tree/main/charts/studio-agent):
+one copy, `/app/.langgraph_api` on a volume that is kept, and no address of its own, so
+only Studio's backend reaches it. It is still the development server there: it cannot run
+as more than one copy, and a new version cuts off the answers in flight. Its image gets the
+tag `deploy-<commit>` with the frontend's and the backend's, once all three exist.
+
 ## Evals and spend
 
 Every behaviour is built eval first: [evals/README.md](evals/README.md). Anything that
