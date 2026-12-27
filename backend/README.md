@@ -93,7 +93,7 @@ section and the name) or from `appsettings*.json` and user secrets when run with
 | `Upstreams__Store` | yes | Where store answers, from the backend. |
 | `Upstreams__Frontend` | yes | Where the frontend's nginx answers, from the backend. |
 | `Upstreams__Agent` | no | Where the Agent answers. Unset: `/agent/*` is 404. |
-| `Database__ConnectionString` | with the Agent | The chats' PostgreSQL database, 16 or later (`Host=...;Database=...;Username=...;Password=...`). Its tables are made as the backend starts. |
+| `Database__ConnectionString` | with the Agent | The chats' PostgreSQL database; tested on 19 (`Host=...;Database=...;Username=...;Password=...`). Its tables are made as the backend starts. |
 | `DataProtection__Path` | yes | The key ring's folder (above). |
 | `GitHub__RevokeTimeoutSeconds` | no | How long Sign out waits for GitHub to revoke. Default 3. |
 

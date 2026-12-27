@@ -9,7 +9,7 @@ public static class TestDatabase
 
     static async Task<PostgreSqlContainer> Start()
     {
-        var server = new PostgreSqlBuilder("postgres:16-alpine").WithCommand("-c", "max_connections=500").Build();
+        var server = new PostgreSqlBuilder("postgres:19-alpine").WithCommand("-c", "max_connections=500").Build();
         await server.StartAsync();
         return server;
     }
