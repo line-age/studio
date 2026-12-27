@@ -167,10 +167,19 @@ same pull request; do not add a second line that overrules it.
   `lineAttributes`, `statedFacts` and `lineFacts` in `src/data/fact-catalogue.ts`; what
   is read from store and what a person can type use it too), so an attribute added there
   shows in both with no screen change; never list attributes in a screen. An enum with
-  no allowed words yet (commodity) shows once it has some. Status, Build date and
-  Geometry show and do not edit (`notTypedWords`). Not in Figma yet. Build date has no
+  no allowed words yet (commodity) shows once it has some. Status, Build date (in
+  Details) and Geometry show and do not edit (`notTypedWords`). Not in Figma yet. Build date has no
   claim of its own: where a year is typed for it, it is saved as status "operational"
   from that year (`src/data/store/write-edits.ts`).
+- A column shows at first only when a section of the network has its value or a
+  proposal for it (the owner, 2026-12-27; board L, `595:7205`; `heldBy` in
+  `table/columns.ts`). The Columns menu lists those under "In this network" and the
+  rest under "No section has one yet"; a tick shows any of them, until the page is
+  read again. A cell shows the latest accepted value. Created is the day the section
+  was added. There is no column for a section's code, or for what Studio works out
+  itself: Length, State, Build date, Traced by. A filter row and the Group menu still
+  ask about those four (`askedOnly`), since the Agent sets filters by them; Build date
+  is typed in Details only.
 - Each row starts with Zoom to, an icon button in a column of its own after the row's
   number (the owner, 2026-12-27): it moves the map to that section and changes neither
   the selection nor what Details reads. The waiting table has none
@@ -183,7 +192,7 @@ same pull request; do not add a second line that overrules it.
   drawn. The browser's own Find does not reach a row that is not drawn; the table's Search
   does.
 - A column's footer is a figure a person acts on: how many sections, how many are Unknown
-  (a click filters to them), the range of years, the length in all. No "Unique values"
+  (a click filters to them), the range of years. No "Unique values"
   (the owner, 2026-12-13; `table/columns.ts`). The footer follows the last row.
 - Tests see rows because `src/test/setup.ts` gives the scroller
   (`data-slot="table-scroller"`) a height. Time the table with `pnpm measure:table` on a

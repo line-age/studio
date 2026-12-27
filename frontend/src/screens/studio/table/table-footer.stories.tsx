@@ -25,7 +25,7 @@ const meta = {
   args: {
     sums: [
       { id: "name", text: "5 sections" },
-      { id: "code", text: null },
+      { id: "geometry", text: null },
       {
         id: "owner",
         fact: "Owner",
@@ -33,7 +33,6 @@ const meta = {
         onShowUnknown: fn(),
       },
       { id: "first_seen", text: "1931 to 1947" },
-      { id: "length", text: "Sum: 164 km" },
     ],
   },
 } satisfies Meta<typeof TableFooter>
@@ -41,11 +40,11 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The count once, nothing under Code, Unknown under a fact, a range, a sum. */
+/** The count once, nothing under Geometry, Unknown under a fact, a range. */
 export const Default: Story = {
   play: async ({ canvas, args, userEvent }) => {
     await expect(canvas.getByText("5 sections")).toBeVisible()
-    await expect(canvas.getByText("Sum: 164 km")).toBeVisible()
+    await expect(canvas.getByText("1931 to 1947")).toBeVisible()
     await userEvent.click(
       canvas.getByRole("button", {
         name: /^2 Unknown ?, show only the 2 sections whose Owner is Unknown$/,
@@ -63,7 +62,7 @@ export const NoneUnknown: Story = {
   args: {
     sums: [
       { id: "name", text: "5 sections" },
-      { id: "code", text: null },
+      { id: "geometry", text: null },
       { id: "owner", fact: "Owner", unknown: 0, onShowUnknown: fn() },
     ],
   },

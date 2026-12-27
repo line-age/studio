@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils"
 import { useCriteria, useStudioData } from "../studio-data"
 import { ALL_SECTIONS, useStudio } from "../studio-store"
 import { useWords } from "../words-context"
-import { columnsFor, footerOf } from "./columns"
+import { columnsFor, footerOf, heldBy } from "./columns"
 import { ColumnsMenu } from "./columns-menu"
 import { FilterButton } from "./filter-button"
 import { groupChoices, groupIdOf, groupKeyOf } from "./group-keys"
@@ -81,7 +81,7 @@ function compare(a: unknown, b: unknown): number {
 export function SectionTable({ onClose }: { onClose: () => void }) {
   const w = useWords()
   const ctx = useColumnContext()
-  const { network } = useStudioData()
+  const { network, everySection } = useStudioData()
   const { shown, total } = useShownSections()
   const filterCount = useFilterCount()
   const chosen = useStudio((s) => s.chosen)
@@ -94,7 +94,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
   const setGroup = useStudio((s) => s.setGroup)
   const groupKey = groupKeyOf(group, w)
   const [searching, setSearching] = useState(query.trim() !== "")
-  const [hidden, setHidden] = useState<ColumnVisibilityState>({})
+  const [toggled, setToggled] = useState<ColumnVisibilityState>({})
   const sizesKey = `studio.table-columns.${networkKey(network)}`
   const kept = (key: string) =>
     Object.fromEntries(
@@ -143,24 +143,35 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
       ]),
     [all, ctx, groupKey]
   )
+  const inNetwork = useMemo(
+    () => everySection.flatMap((summary) => summary.sections),
+    [everySection]
+  )
+  const held = useMemo(
+    () =>
+      new Set(all.filter((c) => heldBy(c, inNetwork, ctx)).map((c) => c.id)),
+    [all, inNetwork, ctx]
+  )
   // On Unplaced and on one pipeline the set already says the pipeline.
   const columnVisibility = useMemo(
     () =>
-      chosen.kind === "all"
-        ? hidden
-        : {
-            ...hidden,
-            ...Object.fromEntries(
-              all.filter((c) => c.onAllOnly).map((c) => [c.id, false])
-            ),
-          },
-    [all, chosen, hidden]
+      Object.fromEntries(
+        all.map((c) => [
+          c.id,
+          (chosen.kind === "all" || !c.onAllOnly) &&
+            (toggled[c.id] ?? held.has(c.id)),
+        ])
+      ),
+    [all, chosen, toggled, held]
   )
   const grouping = useMemo(() => (groupKey ? [GROUP_COLUMN] : []), [groupKey])
   const choices = useMemo(() => groupChoices(shown, ctx), [shown, ctx])
   const sorting = useMemo(
-    () => (sort ? [{ id: sort.fact, desc: sort.desc }] : []),
-    [sort]
+    () =>
+      sort && all.some((c) => c.id === sort.fact)
+        ? [{ id: sort.fact, desc: sort.desc }]
+        : [],
+    [sort, all]
   )
   const table = useTable({
     features,
@@ -170,7 +181,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
     state: { sorting, columnVisibility, grouping, columnSizing: sizes },
     onSortingChange: () => {},
     onGroupingChange: () => {},
-    onColumnVisibilityChange: setHidden,
+    onColumnVisibilityChange: () => {},
     onColumnSizingChange: () => {},
   })
   // Each shown column at the width TanStack resolves: the kept one, or its own.
@@ -280,8 +291,9 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
               id: c.id,
               label: c.label(w),
               shown: columnVisibility[c.id] !== false,
+              held: held.has(c.id),
             }))}
-          onToggle={(id, on) => setHidden((was) => ({ ...was, [id]: on }))}
+          onToggle={(id, on) => setToggled((was) => ({ ...was, [id]: on }))}
         />
         <CloseTable onClose={onClose} />
       </TableBar>
@@ -306,7 +318,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
                 onHide={
                   c.name
                     ? undefined
-                    : () => setHidden((was) => ({ ...was, [c.id]: false }))
+                    : () => setToggled((was) => ({ ...was, [c.id]: false }))
                 }
                 onResize={(width) => resizeColumn(c.id, width)}
                 onResetWidth={() => resizeColumn(c.id, null)}
