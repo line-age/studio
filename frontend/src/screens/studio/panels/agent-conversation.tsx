@@ -185,7 +185,7 @@ function AnswerBody({
           <button
             type="button"
             onClick={() => open(ref)}
-            className="rounded-sm text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="rounded-sm text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             {name(ref.id) ?? ref.label ?? "a section"}
           </button>
@@ -235,7 +235,7 @@ function AnswerBody({
               <button
                 type="button"
                 onClick={() => id && openSection(id)}
-                className="flex items-center gap-1 self-start rounded-sm type-ui-sm-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="flex items-center gap-1 self-start rounded-sm type-ui-sm-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Icon name="line" className="size-3.5" />
                 {name(group.id) ?? shortId(group.id)}
@@ -267,7 +267,7 @@ function AnswerBody({
                 key={id}
                 type="button"
                 onClick={() => openSection(id)}
-                className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Badge variant="outline">{name(id) ?? shortId(id)}</Badge>
               </button>
@@ -613,7 +613,7 @@ function Conversation({
           role="log"
           tabIndex={-1}
           aria-label="Conversation with the Agent"
-          className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3 pt-2 pb-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+          className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3 pt-2 pb-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
           {long && (
             <DoneLine

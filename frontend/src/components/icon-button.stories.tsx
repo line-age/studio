@@ -7,7 +7,7 @@ import { IconButton } from "./icon-button"
 
 /** An icon-only button named by a tooltip (Figma IconButton, `3:74`). */
 const meta = {
-  title: "Controls/IconButton",
+  title: "Buttons/IconButton",
   component: IconButton,
   args: {
     label: "Search a place",

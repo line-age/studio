@@ -96,7 +96,7 @@ export function ConditionsBlock({
         <button
           type="button"
           onClick={onAdd}
-          className="self-start rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="self-start rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           + Add a condition
         </button>

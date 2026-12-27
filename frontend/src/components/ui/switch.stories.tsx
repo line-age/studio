@@ -8,7 +8,7 @@ import { Switch } from "./switch"
 
 /** shadcn's Switch, base-nova (Figma `Switch`, `58:212`). Two sizes. */
 const meta = {
-  title: "UI/Switch",
+  title: "Inputs/Switch",
   component: Switch,
   args: {
     "aria-label": "List follows the map",

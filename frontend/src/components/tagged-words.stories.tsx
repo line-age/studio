@@ -5,7 +5,7 @@ import { TaggedWords } from "./tagged-words"
 import { YourMessage } from "./your-message"
 
 const meta = {
-  title: "Agent/TaggedWords",
+  title: "Studio/Agent/Chat/TaggedWords",
   component: TaggedWords,
   parameters: { width: "chat" },
   render: (args) => (

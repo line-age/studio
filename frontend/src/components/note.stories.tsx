@@ -4,7 +4,7 @@ import { Note } from "./note"
 
 /** A numbered note from the Agent (Figma `Note`, `81:373`). Off the screen for now. */
 const meta = {
-  title: "Parts/Note",
+  title: "Studio/Agent/Cards/Note",
   component: Note,
   args: {
     number: 2,

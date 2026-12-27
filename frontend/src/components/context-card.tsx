@@ -44,7 +44,7 @@ export function ContextCard({
         <ul
           tabIndex={rows.length > SHOWN ? 0 : undefined}
           aria-label="Sent with your next question"
-          className="flex max-h-36 flex-col gap-2 overflow-y-auto px-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex max-h-36 flex-col gap-2 overflow-y-auto px-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {rows.map((row) => (
             <li

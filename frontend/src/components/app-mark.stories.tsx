@@ -9,7 +9,7 @@ import { AppMark } from "./app-mark"
  * the moving states are the Agent's (boards H and I).
  */
 const meta = {
-  title: "Parts/AppMark",
+  title: "Foundations/AppMark",
   component: AppMark,
   args: { className: "size-16" },
 } satisfies Meta<typeof AppMark>

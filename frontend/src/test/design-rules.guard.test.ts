@@ -61,6 +61,10 @@ const RULES: { rule: string; pattern: RegExp; oursOnly?: true }[] = [
     rule: "a focus ring off the one width (focus-visible:ring-2)",
     pattern: /\bfocus-visible:ring-[13-9]\b/,
   },
+  {
+    rule: "a see-through focus ring (ring-ring: at half strength it is 2:1, not 3:1)",
+    pattern: /\bring-ring\/\d+/,
+  },
 ]
 
 /**

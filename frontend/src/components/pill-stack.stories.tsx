@@ -22,7 +22,7 @@ const pillsOf = (names: readonly string[]) =>
   }))
 
 const meta = {
-  title: "Agent/PillStack",
+  title: "Studio/Agent/Chat/PillStack",
   component: PillStack,
   decorators: [
     (Story) => (

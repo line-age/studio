@@ -10,7 +10,7 @@ import { DateField } from "./date-field"
  * `21:2458`). The calendar opens under it.
  */
 const meta = {
-  title: "Controls/DateField",
+  title: "Inputs/DateField",
   component: DateField,
   args: { id: "first-seen", value: "", isMixed: false, onChange: fn() },
   decorators: [

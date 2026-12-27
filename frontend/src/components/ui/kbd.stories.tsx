@@ -4,7 +4,7 @@ import { Kbd, KbdGroup } from "./kbd"
 
 /** shadcn's Kbd, base-nova (Figma `Kbd`, `58:3`). A key to press. */
 const meta = {
-  title: "UI/Kbd",
+  title: "Labels/Kbd",
   component: Kbd,
   args: { children: "Tab" },
   parameters: {

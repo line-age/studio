@@ -146,7 +146,7 @@ export function TableBlock({
         <button
           type="button"
           onClick={onShowAll}
-          className="mx-2.5 mt-2 self-start rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="mx-2.5 mt-2 self-start rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           Show all {total.toLocaleString("en-GB")}
         </button>

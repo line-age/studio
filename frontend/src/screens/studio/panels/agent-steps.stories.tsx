@@ -35,7 +35,7 @@ const searching: AgentStep[] = [
 ]
 
 const meta = {
-  title: "Studio/Agent/Steps",
+  title: "Studio/Agent/Chat/Steps",
   component: AgentSteps,
   decorators: [
     (Story) => (

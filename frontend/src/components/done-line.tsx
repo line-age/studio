@@ -59,7 +59,7 @@ export function DoneLine({
               aria-expanded={open}
               aria-controls={open ? detailsId : undefined}
               onClick={() => setOpen((o) => !o)}
-              className="flex min-w-0 items-center gap-1 rounded-sm text-left type-label text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="flex min-w-0 items-center gap-1 rounded-sm text-left type-label text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="min-w-0 break-words">{sentence}</span>
               <Chevron open={open} className="size-3" />
@@ -103,7 +103,7 @@ export function DoneAction({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
     >
       {children}
     </button>

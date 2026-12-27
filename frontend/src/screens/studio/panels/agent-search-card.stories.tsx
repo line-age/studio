@@ -12,7 +12,7 @@ import { AgentSearchCard } from "./agent-search-card"
 type Args = React.ComponentProps<typeof AgentSearchCard> & CardStoryArgs
 
 const meta = {
-  title: "Studio/Agent/SearchCard",
+  title: "Studio/Agent/Cards/SearchCard",
   component: AgentSearchCard,
   decorators: [inStudio()],
   // The grey block's colours: a token question for Figma (see DecisionCard).

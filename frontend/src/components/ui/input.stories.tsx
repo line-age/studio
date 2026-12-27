@@ -5,7 +5,7 @@ import { Input } from "./input"
 
 /** shadcn's Input, base-nova (Figma `Input`, `58:187`). */
 const meta = {
-  title: "UI/Input",
+  title: "Inputs/Input",
   component: Input,
   args: {
     "aria-label": "Owner",

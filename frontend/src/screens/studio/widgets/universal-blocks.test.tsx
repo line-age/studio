@@ -176,7 +176,9 @@ const byOwner: WidgetBlock = {
 describe("a donut, on any grouping", () => {
   it("says a part's name as sent in the middle, never lowered", () => {
     draw([byOwner])
-    expect(screen.getByText(/^Ridge Power Co\. · 43%$/)).toBeInTheDocument()
+    expect(screen.getByTestId("donut-middle")).toHaveTextContent(
+      /Ridge Power Co\. · 43%$/
+    )
   })
 
   it("lowers the state words in the middle, as Figma has them", () => {
@@ -189,7 +191,7 @@ describe("a donut, on any grouping", () => {
         ],
       },
     ])
-    expect(screen.getByText("cited · 75%")).toBeInTheDocument()
+    expect(screen.getByTestId("donut-middle")).toHaveTextContent("cited · 75%")
   })
 
   it("gives each part that is not a state its own colour", () => {

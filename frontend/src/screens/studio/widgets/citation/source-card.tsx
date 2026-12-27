@@ -282,7 +282,7 @@ export function SourceCard({
             type="button"
             aria-expanded={checksOpen}
             onClick={() => setChecksOpen((o) => !o)}
-            className="flex items-center gap-1 self-start rounded-sm type-label text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="flex items-center gap-1 self-start rounded-sm type-label text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             Checks · {passed} of {checks.length} passed
             <Chevron open={checksOpen} className="size-3" />

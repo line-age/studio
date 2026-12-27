@@ -97,7 +97,7 @@ export function AttributeRow({
       <button
         type="button"
         onClick={onLink}
-        className="min-w-0 rounded-sm text-left type-label break-words text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="min-w-0 rounded-sm text-left type-label break-words text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
       >
         {value}
       </button>
@@ -164,7 +164,7 @@ export function AttributeRow({
               .filter(Boolean)
               .join(" ")}
             onClick={press}
-            className="-my-0.75 -ml-2 flex min-h-5.5 min-w-0 flex-1 items-center gap-1.5 rounded-md py-0.75 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="-my-0.75 -ml-2 flex min-h-5.5 min-w-0 flex-1 items-center gap-1.5 rounded-md py-0.75 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {body}
           </button>
@@ -177,7 +177,7 @@ export function AttributeRow({
             aria-expanded={open}
             aria-label={`${label}, ${meta}`}
             onClick={onOpen}
-            className="order-last flex shrink-0 items-center rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="order-last flex shrink-0 items-center rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             {word}
           </button>
@@ -192,7 +192,7 @@ export function AttributeRow({
                   aria-keyshortcuts="F"
                   onClick={onFind}
                   className={cn(
-                    "flex size-5 shrink-0 items-center justify-center rounded-md text-state-proposed outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring/50",
+                    "flex size-5 shrink-0 items-center justify-center rounded-md text-state-proposed outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring",
                     !findRests &&
                       "pointer-events-none opacity-0 group-hover/row:pointer-events-auto group-hover/row:opacity-100 group-has-[:focus-visible]/row:pointer-events-auto group-has-[:focus-visible]/row:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100",
                     inWordsPlace
@@ -214,7 +214,7 @@ export function AttributeRow({
           aria-label={`Unit of ${label}: ${unit}`}
           onClick={() => onEdit("unit")}
           className={cn(
-            "flex min-h-control-xs w-14 shrink-0 items-center justify-between rounded-md border border-transparent px-2 type-label text-strong-foreground transition-colors duration-100 outline-none hover:border-border focus-visible:ring-2 focus-visible:ring-ring/50",
+            "flex min-h-control-xs w-14 shrink-0 items-center justify-between rounded-md border border-transparent px-2 type-label text-strong-foreground transition-colors duration-100 outline-none hover:border-border focus-visible:ring-2 focus-visible:ring-ring",
             open ? "bg-primary-subtle" : "bg-input"
           )}
         >

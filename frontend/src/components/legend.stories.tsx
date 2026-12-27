@@ -4,7 +4,7 @@ import { Legend } from "./legend"
 
 /** Under a done line that coloured the map (Figma Legend, `8:881`). */
 const meta = {
-  title: "Agent/Legend",
+  title: "Studio/Agent/Chat/Legend",
   component: Legend,
   parameters: { width: "chat" },
 } satisfies Meta<typeof Legend>

@@ -12,7 +12,7 @@ import { ResizeHandle } from "./resize-handle"
  * Not in Figma, where the edge is the panel's border line.
  */
 const meta = {
-  title: "Parts/ResizeHandle",
+  title: "Layout/ResizeHandle",
   component: ResizeHandle,
   args: {
     label: "List width",

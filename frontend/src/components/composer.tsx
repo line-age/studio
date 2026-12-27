@@ -189,7 +189,7 @@ export function Composer<T>({
         />
       )}
       <form
-        className="flex flex-col gap-3 rounded-2xl bg-muted p-3 transition-shadow duration-100 has-focus-visible:ring-2 has-focus-visible:ring-ring/30"
+        className="flex flex-col gap-3 rounded-2xl bg-muted p-3 transition-shadow duration-100 has-focus-visible:ring-2 has-focus-visible:ring-ring"
         onSubmit={(event) => {
           event.preventDefault()
           if (empty || !onSend) return

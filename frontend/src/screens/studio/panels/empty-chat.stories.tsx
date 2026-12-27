@@ -8,7 +8,7 @@ import { EmptyChat } from "./empty-chat"
  * what to ask, and that a change waits for approval.
  */
 const meta = {
-  title: "Studio/Agent/EmptyChat",
+  title: "Studio/Agent/Chat/EmptyChat",
   component: EmptyChat,
   parameters: { width: "chat" },
 } satisfies Meta<typeof EmptyChat>

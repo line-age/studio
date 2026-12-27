@@ -27,7 +27,7 @@ export function FilterField({
       type="button"
       className={cn(
         fieldBox,
-        "inline-flex h-control-xs max-w-56 shrink-0 items-center gap-1.5 pr-1.5 pl-2 focus-visible:ring-2 focus-visible:ring-ring/50",
+        "inline-flex h-control-xs max-w-56 shrink-0 items-center gap-1.5 pr-1.5 pl-2 focus-visible:ring-2 focus-visible:ring-ring",
         empty && "border-border bg-background text-muted-foreground",
         className
       )}

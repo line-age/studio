@@ -5,7 +5,7 @@ import { Chevron } from "./chevron"
 
 /** The one chevron of everything that opens in place. */
 const meta = {
-  title: "Parts/Chevron",
+  title: "Foundations/Chevron",
   component: Chevron,
   args: { open: false },
 } satisfies Meta<typeof Chevron>

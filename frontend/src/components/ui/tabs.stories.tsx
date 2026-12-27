@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs"
  * Details and History.
  */
 const meta = {
-  title: "Controls/Tabs",
+  title: "Layout/Tabs",
   component: Tabs,
   parameters: { width: "panel-right" },
 } satisfies Meta<typeof Tabs>

@@ -43,20 +43,26 @@ export const AcrossAllKnown: Story = {
 
 /** Upright: each number stands on its bar; a click picks the group. */
 export const Upright: Story = {
-  args: { block: { ...block, direction: "up" } },
+  args: { block: PER_DIAMETER.blocks[0] as typeof block },
   play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(canvas.getByRole("button", { name: /Texas/ }))
-    await expect(args.onPick).toHaveBeenCalledWith("Texas")
+    await userEvent.click(canvas.getByRole("button", { name: /^16 in/ }))
+    await expect(args.onPick).toHaveBeenCalledWith("16 in")
     await userEvent.hover(canvas.getByRole("button", { name: /Unknown/ }))
     await userEvent.click(canvas.getByRole("button", { name: /Unknown/ }))
     await expect(args.onPick).toHaveBeenCalledWith("Unknown")
   },
 }
 
+/** Asked to stand, but a name is too long to fit under its bar: they lie down. */
+export const UprightLongNames: Story = {
+  name: "Upright, long names lie down",
+  args: { block: { ...block, direction: "up" } },
+}
+
 /** Arriving: the bars rise from the foot, 30 ms apart. */
 export const UprightArriving: Story = {
   name: "Upright, arriving",
-  args: { block: { ...block, direction: "up" }, arrive: true },
+  args: { block: PER_DIAMETER.blocks[0] as typeof block, arrive: true },
 }
 
 /**

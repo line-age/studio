@@ -26,9 +26,15 @@ type Story = StoryObj<typeof meta>
 /** Pointing at a part names it in the middle; a click picks it. */
 export const Default: Story = {
   play: async ({ canvas, userEvent, args }) => {
-    await waitFor(() => expect(canvas.getByText("cited · 71%")).toBeVisible())
+    await waitFor(() =>
+      expect(canvas.getByTestId("donut-middle")).toHaveTextContent(
+        "cited · 71%"
+      )
+    )
     await userEvent.hover(canvas.getByRole("button", { name: /Proposed/ }))
-    await expect(canvas.getByText("proposed · 12%")).toBeVisible()
+    await expect(canvas.getByTestId("donut-middle")).toHaveTextContent(
+      "proposed · 12%"
+    )
     await userEvent.click(canvas.getByRole("button", { name: /Proposed/ }))
     await expect(args.onPick).toHaveBeenCalledWith("Proposed")
   },
@@ -69,9 +75,13 @@ export const ATinyPart: Story = {
     },
   },
   play: async ({ canvas, userEvent, args }) => {
-    await expect(canvas.getByText("cited · under 1%")).toBeVisible()
+    await expect(canvas.getByTestId("donut-middle")).toHaveTextContent(
+      "cited · under 1%"
+    )
     await userEvent.hover(canvas.getByRole("button", { name: /Unknown/ }))
-    await expect(canvas.getByText("unknown · over 99%")).toBeVisible()
+    await expect(canvas.getByTestId("donut-middle")).toHaveTextContent(
+      "unknown · over 99%"
+    )
     await expect(args.onPoint).toHaveBeenLastCalledWith(["Unknown"])
   },
 }
@@ -86,7 +96,9 @@ export const OnePart: Story = {
     },
   },
   play: async ({ canvas, canvasElement, userEvent, args }) => {
-    await expect(canvas.getByText("unknown · 100%")).toBeVisible()
+    await expect(canvas.getByTestId("donut-middle")).toHaveTextContent(
+      "unknown · 100%"
+    )
     await expect(canvasElement.querySelectorAll("svg path")).toHaveLength(1)
     await userEvent.click(canvas.getByRole("button", { name: /Unknown/ }))
     await expect(args.onPick).toHaveBeenCalledWith("Unknown")

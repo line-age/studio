@@ -5,7 +5,7 @@
  */
 export function MapAttribution() {
   const link =
-    "rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+    "rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
   return (
     <div className="flex gap-2 rounded-sm bg-background/80 px-1 type-micro whitespace-nowrap text-foreground">
       <a

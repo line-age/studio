@@ -82,8 +82,8 @@ Rules for every frame in Figma:
 
 | What                           | Where                                                                  | With                                                                        |
 | ------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| A shadcn control               | `src/components/ui/<name>.tsx`, added by the CLI                       | `<name>.stories.tsx`, titled `UI/<Name>`                                    |
-| A part any screen can use      | `src/components/<name>.tsx`, one per file                              | Stories titled `Parts/<Name>`; JSDoc naming its Figma node                  |
+| A shadcn control               | `src/components/ui/<name>.tsx`, added by the CLI                       | `<name>.stories.tsx`, titled by what it does: `Buttons/<Name>`              |
+| A part any screen can use      | `src/components/<name>.tsx`, one per file                              | Stories titled the same way: `Inputs/<Name>`; JSDoc naming its Figma node   |
 | An icon                        | `src/components/icons/icon.tsx`, path data from Figma's Icons page     | The icon stories                                                            |
 | A part only one screen uses    | `src/screens/<screen>/<area>/`                                         | Stories titled `Studio/<Area>/<Name>` when it takes props; else an RTL test |
 | A modal for editing            | `src/screens/studio/editing/`                                          | Stories titled `Studio/Editing/<Name>`                                      |
@@ -92,9 +92,13 @@ Rules for every frame in Figma:
 | A token                        | Figma first, then `tokens/figma-tokens.json`, then `pnpm tokens:build` | Never by hand in `src/styles/tokens.css`                                    |
 | Invented data                  | `public/fixtures/` (the app), `src/test/` (tests)                      | Never store's data                                                          |
 
-The Storybook sidebar has the same groups as Figma's library: Foundations, UI, Parts,
-Sign in, Studio. A Figma component's name is its React component's name; its variant
-properties are the component's props.
+The Storybook sidebar has two kinds of group. A shared part is grouped by what it does:
+Foundations, Buttons, Inputs, Menus and pop-ups, Labels, Feedback, Layout. A part one
+screen owns is grouped by where it sits: Sign in, or Studio and then Top bar, List, Map,
+Table, Details, Agent, Help. One component is one entry, and its kinds and states are the
+stories under it; "All buttons" shows every kind of button side by side. A part no screen
+uses is deleted with its stories, unless the redesign file draws it. A Figma component's
+name is its React component's name; its variant properties are the component's props.
 
 ### In the docs
 
@@ -212,6 +216,14 @@ Every control a person types in or picks from is one box, defined once in
 - A date leads with the calendar icon; a select ends with a chevron. A number has no
   stepper arrows.
 
+### Keyboard focus
+
+One ring: `focus-visible:ring-2 focus-visible:ring-ring`, always at full strength (at half
+it is 2:1 on white, and WCAG asks for 3:1). On a blue control it stands 2 px off
+(`ring-offset-2`), or it would only look larger. Where the edge would cut it, as in a table
+cell or a fold, it is drawn inside (`ring-inset`). A field shows focus by its blue edge
+instead.
+
 ### Pop-ups and pickers
 
 - Every surface that opens over the screen (menu, select, picker, popover, hover card) is
@@ -238,6 +250,10 @@ one action is a small outlined button. When to show one is in `components/toast.
 - Hover and pressed: a colour fade of 100 ms, ease out. It is the default of every button
   and link and of every `transition-*` class (`src/index.css`); a part writes a duration
   only when it differs. Name what changes (`transition-colors`), never `transition-all`.
+- A button has three fills a person can tell apart: at rest, pointed at, pressed. On a
+  white ground that is `hover`, then `secondary-hover`; on a filled one `secondary-hover`,
+  then `secondary-pressed`; one that is on goes to `selected-hover` when pointed at
+  (`button-states.guard.test.ts` compares the colours, since two tokens can hold one).
 - Only what a press acts on reacts to the pointer: a row that opens nothing does not
   light up (`AttributeRow` takes `onOpen`, never `onClick`; a tree row always toggles).
 - Something arriving (a card, a line in the chat, a popup): 150 to 200 ms, ease out,

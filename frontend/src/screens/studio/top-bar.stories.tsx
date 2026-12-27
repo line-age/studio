@@ -9,7 +9,7 @@ import { TopBar } from "./top-bar"
  * have sections.
  */
 const meta = {
-  title: "Studio/TopBar",
+  title: "Studio/Top bar/TopBar",
   component: TopBar,
   // Wider than the panel a part is shown in: the bar spans the screen.
   decorators: [

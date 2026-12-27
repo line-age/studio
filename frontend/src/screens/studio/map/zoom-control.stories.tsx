@@ -8,6 +8,14 @@ const meta = {
   title: "Studio/Map/ZoomControl",
   component: ZoomControl,
   args: { level: 8.4, onZoomIn: fn(), onZoomOut: fn() },
+  // On the map it is as wide as its buttons.
+  decorators: [
+    (Story) => (
+      <div className="flex">
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof ZoomControl>
 
 export default meta
