@@ -256,7 +256,7 @@ def place_of(url: str) -> tuple[str, int] | str:
         return page
     archive = host_of(url) == "archive.org"
     item = _IA_ITEM.match(urlsplit(url).path) if archive else None
-    return f"archive.org/details/{item.group(1)}" if item else _plain(url)
+    return "https://" + (f"archive.org/details/{item.group(1)}" if item else _plain(url))
 
 
 def link_to_quote(doc: Doc, page_text: str) -> str:
