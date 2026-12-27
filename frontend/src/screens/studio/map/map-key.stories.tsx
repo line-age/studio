@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect } from "storybook/test"
+import { expect, waitFor } from "storybook/test"
 
 import { MapKey } from "./map-key"
 
@@ -35,7 +35,9 @@ export const Folded: Story = {
     await expect(tile).toHaveAttribute("aria-expanded", "false")
     await userEvent.click(tile)
     await expect(tile).toHaveAttribute("aria-expanded", "true")
-    await expect(canvas.getByRole("region", { name: "Map key" })).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByRole("region", { name: "Map key" })).toBeVisible()
+    )
     await expect(localStorage.getItem("studio.map-key-open")).toBe("1")
     await userEvent.click(
       canvas.getByRole("button", { name: "Fold the map key" })

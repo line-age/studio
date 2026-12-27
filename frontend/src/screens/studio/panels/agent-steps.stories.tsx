@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect } from "storybook/test"
+import { expect, waitFor } from "storybook/test"
 
 import type { AgentStep } from "@/data/agent/answer"
 
@@ -122,7 +122,7 @@ export const ToolDone: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: /Read 1 thing/ }))
-    await expect(canvas.getByText("Count")).toBeVisible()
+    await waitFor(() => expect(canvas.getByText("Count")).toBeVisible())
     await expect(canvas.getByText("Counted 2 groups")).toBeVisible()
   },
 }
