@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils"
 import { useCriteria, useStudioData } from "../studio-data"
 import { ALL_SECTIONS, useStudio } from "../studio-store"
 import { useWords } from "../words-context"
-import { columnsFor, footerOf, heldBy } from "./columns"
+import { columnsFor, footerOf, heldBy, originWords } from "./columns"
 import { ColumnsMenu } from "./columns-menu"
 import { FilterButton } from "./filter-button"
 import { groupChoices, groupIdOf, groupKeyOf } from "./group-keys"
@@ -311,6 +311,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
                 type={c.type}
                 width={c.width}
                 name={c.name}
+                origin={originWords(c, w)}
                 sorted={
                   sort?.fact === c.id ? (sort.desc ? "desc" : "asc") : false
                 }

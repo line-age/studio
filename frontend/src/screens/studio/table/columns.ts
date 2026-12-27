@@ -81,6 +81,11 @@ export interface TableColumn {
   fixed?: string
   /** Proposals waiting on the cell's fact. */
   proposals?: (s: ListedSection, w: NetworkWords) => number
+  /**
+   * Where a column that is not an attribute is read from: the section's
+   * record, a link, or the maps that show it. Absent for an attribute.
+   */
+  origin?: "record" | "link" | "maps"
   /** A column a set already says: gone on Unplaced and on one pipeline. */
   onAllOnly?: boolean
   /** A fact a filter and the Group menu ask about, with no column of its own. */
@@ -205,9 +210,10 @@ const COLUMNS: readonly (TableColumn | typeof STATED)[] = [
   },
   {
     id: "added",
+    origin: "record",
     label: () => "Created",
     type: "text",
-    width: 130,
+    width: 160,
     text: (s) => (s.addedAt ? formatDateRange(s.addedAt, s.addedAt) : null),
     sortValue: (s) => s.addedAt,
     footer: "unknown",
@@ -220,6 +226,7 @@ const COLUMNS: readonly (TableColumn | typeof STATED)[] = [
     type: "text",
     width: 176,
     onAllOnly: true,
+    origin: "link",
     text: (s, { network }) => pipelineName(s, network),
     sortValue: (s, { network }) =>
       pipelineName(s, network)?.toLocaleLowerCase() ?? undefined,
@@ -245,9 +252,10 @@ const COLUMNS: readonly (TableColumn | typeof STATED)[] = [
   },
   {
     id: "first_seen",
+    origin: "maps",
     label: () => "First seen",
     type: "number",
-    width: 128,
+    width: 176,
     text: (s, ctx) => {
       const year = firstYear(s, ctx)
       return year === undefined ? null : String(year)
@@ -258,7 +266,8 @@ const COLUMNS: readonly (TableColumn | typeof STATED)[] = [
     fixed: "First seen is worked out from the maps that show the section.",
   },
   {
-    ...claimColumn("last_seen", () => "Last seen", 140, "year"),
+    ...claimColumn("last_seen", () => "Last seen", 176, "year"),
+    origin: "maps",
     footer: "years",
     filter: { type: "text", plural: () => "values" },
   },
@@ -368,9 +377,46 @@ export const factsFor = (w: NetworkWords): TableColumn[] =>
       : [column]
   )
 
-/** The columns the table can show: every fact but those only asked about. */
-export const columnsFor = (w: NetworkWords): TableColumn[] =>
-  factsFor(w).filter((column) => !column.askedOnly)
+/**
+ * The columns the table can show: every fact but those only asked about,
+ * the section's name first, then the ones that are not attributes.
+ */
+export function columnsFor(w: NetworkWords): TableColumn[] {
+  const columns = factsFor(w).filter((column) => !column.askedOnly)
+  return [
+    ...columns.filter((column) => column.name || column.origin),
+    ...columns.filter((column) => !column.name && !column.origin),
+  ]
+}
+
+/**
+ * What a column that is not an attribute says of itself: a word for its
+ * head, and a sentence naming where in the database it is read from.
+ */
+export function originWords(
+  column: Pick<TableColumn, "origin">,
+  w: NetworkWords
+): { word: string; note: string } | undefined {
+  switch (column.origin) {
+    case "record":
+      return {
+        word: "record",
+        note: "Part of the section's record (feature), not an attribute.",
+      }
+    case "link":
+      return {
+        word: "link",
+        note: `A link to the section's ${w.line} (feature_link), not an attribute.`,
+      }
+    case "maps":
+      return {
+        word: "maps",
+        note: "Read from the dates of the maps cited for the section (source), not an attribute.",
+      }
+    default:
+      return undefined
+  }
+}
 
 /**
  * Whether any of the sections has the column's value, or a proposal for it:

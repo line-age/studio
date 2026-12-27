@@ -180,6 +180,11 @@ same pull request; do not add a second line that overrules it.
   itself: Length, State, Build date, Traced by. A filter row and the Group menu still
   ask about those four (`askedOnly`), since the Agent sets filters by them; Build date
   is typed in Details only.
+- A column that is not an attribute says so in a small word after its name: "record"
+  (Created), "link" (the pipeline), "maps" (First seen, Last seen); pointing at the head
+  names the table it is read from (the owner, 2026-12-27; board M, `629:7803`; `origin`
+  and `originWords` in `table/columns.ts`). They stand after Section and before the
+  attributes, which have no word.
 - Each row starts with Zoom to, an icon button in a column of its own after the row's
   number (the owner, 2026-12-27): it moves the map to that section and changes neither
   the selection nor what Details reads. The waiting table has none

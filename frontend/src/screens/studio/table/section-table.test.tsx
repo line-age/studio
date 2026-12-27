@@ -262,7 +262,7 @@ describe("the table", { timeout: 30_000 }, () => {
         (cell.textContent ?? "").replace(/, show only .*$/, "")
       )
     const under = (name: string) =>
-      cells[heads.findIndex((head: string) => head.endsWith(name))]
+      cells[heads.findIndex((head: string) => head.includes(name))]
     expect(under("Section")).toBe("5 sections")
     expect(under("Pipeline")).toBe("1 in no pipeline")
     expect(under("Owner")).toBe("3 Unknown")
@@ -278,6 +278,25 @@ describe("the table", { timeout: 30_000 }, () => {
       expect(
         table.queryByRole("columnheader", { name: new RegExp(`^${name}`) })
       ).toBeNull()
+  })
+
+  it("puts the columns that are not attributes first, each saying where it is from", async () => {
+    const { table } = await openTable()
+    const heads = table
+      .getAllByRole("columnheader")
+      .slice(2)
+      .map(
+        (head: HTMLElement) =>
+          within(head).getAllByRole("button")[0] as HTMLElement
+      )
+    const described = heads.map((head: HTMLElement) =>
+      head.getAttribute("aria-description")
+    )
+    const marked = described.map((words: string | null) => words !== null)
+    expect(marked).toEqual([false, true, true, true, false, false, false])
+    expect(described[1]).toContain("(feature)")
+    expect(described[2]).toContain("section's pipeline (feature_link)")
+    expect(described[3]).toContain("(source)")
   })
 
   it("shows a column only once a section of the network has its value, and offers the rest in Columns", async () => {
