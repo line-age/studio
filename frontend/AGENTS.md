@@ -281,6 +281,10 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 
 **Where the rest of the rules are**
 
+A guide says how things are now. `src/test/guides.guard.test.ts` fails when one, in any
+part of the repo, names a file that is gone or passes its size: a pull request that
+deletes a file fixes the guides that name it.
+
 The rules for one part of the app live beside it. Read the file before changing that
 part (a tool that reads nested `AGENTS.md` or `CLAUDE.md` files loads it by itself):
 

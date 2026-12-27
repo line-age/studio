@@ -19,7 +19,7 @@ import type { FilterFact } from "./table/filter-facts"
  * the map and the counts read are all worked out from here.
  *
  * Adding a filter: its fields and setter in the store, its words in the link
- * (`url-state.ts`), an entry here, and its control in the Filters panel.
+ * (`url-state.ts`), its key in FILTER_KEYS and an entry here.
  */
 
 /** The parts of the screen's state the filters are made of. */
@@ -60,9 +60,7 @@ export interface FilterWords {
 
 /**
  * Every filter's key, in the order its chip is listed. A filter added here
- * must be in FILTERS below (filters.guard.test.ts) and have a row in
- * filters-behaviour.test.tsx, which checks its chip, its group, its Clear and
- * its words in a link.
+ * must be in FILTERS below (filters.guard.test.ts).
  */
 export const FILTER_KEYS = [
   "status",
