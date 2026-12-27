@@ -1,7 +1,8 @@
 """The section graph: prepare -> agent -> finish.
 
 prepare reads the section and asks corpus which journal pages mention it. The agent
-opens those pages, searches the web, limited to the listed sources, and proposes claims.
+opens those pages and proposes claims; with web search on, it also searches the web,
+limited to the listed sources.
 finish settles each claim's confidence and writes what was searched.
 
 The steps are plain functions in their own modules; this file only wires them. The
@@ -30,14 +31,17 @@ from langchain.agents.middleware import (
     ToolCallLimitMiddleware,
     ToolRetryMiddleware,
     wrap_model_call,
+    wrap_tool_call,
 )
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AnyMessage, HumanMessage
+from langchain_core.messages import AnyMessage, HumanMessage, ToolMessage
 from langchain_core.outputs import ChatResult
 from langgraph.config import get_config
 from langgraph.graph import END, START, StateGraph
+from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.runtime import Runtime
+from langgraph.types import Command
 
 from src.cite import prompts, stop, websearch
 from src.cite.agent_limits import MODEL_CALLS, PAGE_READS, TOOL_CALLS, WEB_SEARCHES
@@ -47,9 +51,11 @@ from src.cite.progress import WEB, corpus_line, journals_matched, progress
 from src.cite.schemas import (
     CiteAgentState,
     CiteContext,
+    NotRead,
     SearchStep,
     SearchTerms,
     SectionState,
+    short_id,
 )
 from src.cite.settings import load_sources
 from src.cite.sources.base import SourceUnavailable
@@ -224,6 +230,31 @@ def context_model(
     return response
 
 
+@wrap_tool_call
+def keep_outages(
+    request: ToolCallRequest,
+    handler: Callable[[ToolCallRequest], ToolMessage | Command[Any]],
+) -> ToolMessage | Command[Any]:
+    """A page whose source still does not answer after the retries is kept as not read,
+    so an outage is never reported as "not found"."""
+    try:
+        return handler(request)
+    except SourceUnavailable as e:
+        url = str(request.tool_call["args"].get("url", ""))
+        ctx = cast(CiteContext, request.runtime.context)
+        listed = ctx.source.source_for(url)
+        progress(f"could not read {url}: {e}")
+        missed = NotRead(
+            id=short_id(url),
+            url=url,
+            source=listed.domain if listed else "",
+            reason=str(e),
+            unavailable=True,
+        )
+        reply = ToolMessage(f"Cannot be read now: {e}", tool_call_id=request.tool_call["id"])
+        return Command(update={"not_read": [missed], "messages": [reply]})
+
+
 # Each middleware names its own state and context, which create_agent's types cannot
 # hold in one list; the agent's own state and context are given below.
 _MIDDLEWARE: list[AgentMiddleware[Any, Any, Any]] = [
@@ -231,10 +262,11 @@ _MIDDLEWARE: list[AgentMiddleware[Any, Any, Any]] = [
     ModelCallLimitMiddleware(run_limit=MODEL_CALLS, exit_behavior="end"),
     ToolCallLimitMiddleware(run_limit=TOOL_CALLS, exit_behavior="end"),
     ToolCallLimitMiddleware(tool_name="read_page", run_limit=PAGE_READS, exit_behavior="continue"),
+    keep_outages,
     ToolRetryMiddleware(
         tools=["read_page", "propose_claim"],
         retry_on=(SourceUnavailable,),
-        on_failure="continue",
+        on_failure="error",
     ),
     ModelRetryMiddleware(max_retries=2, on_failure="error"),
     # Every call of a search sends the prompt, the tools and all pages read so far

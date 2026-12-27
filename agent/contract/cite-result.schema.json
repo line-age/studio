@@ -572,6 +572,7 @@
             "no_access",
             "timed_out",
             "busy",
+            "pages_unavailable",
             "other"
           ],
           "type": "string"

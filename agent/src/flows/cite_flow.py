@@ -99,8 +99,12 @@ CITE_LINES = {
         "The search's model is busy right now. Nothing was found and nothing was written; "
         "search again in a minute."
     ),
+    "failed_pages_unavailable": (
+        "The pages our journals listed could not be opened: the site that holds them did not "
+        "answer. Nothing was found and nothing was written; search again in a minute."
+    ),
     "search_off": "Searching is turned off on this Agent, so nothing was searched.",
-    # Drafts, for the owner's review (2026-12-27): not_connected to journals_no_fact.
+    # Drafts, for the owner's review (2026-12-27): not_connected to journals_none_opened.
     "not_connected": "Our journals are not connected, so nothing was searched.",
     "journals_unreachable": (
         "Our journals could not be reached. Nothing was searched and nothing was changed."
@@ -109,6 +113,10 @@ CITE_LINES = {
     "journals_no_fact": (
         "{pages} listed from our journals {mention} its name or towns for {years}, but "
         "{none} the {what}."
+    ),
+    "journals_none_opened": (
+        "{pages} listed from our journals {mention} its name or towns for {years}, but "
+        "{none} opened, so the {what} was not looked for on {them}."
     ),
     "invalid": "cite could not search this section. Nothing was written.",
     "lost": "The search was lost, so nothing came back. Ask again.",
@@ -592,8 +600,18 @@ def _journals_line(step: CiteSearchStep, attributes: list[str], *, found: bool) 
     listed, years = len(step.page_leads), _years(step.years)
     if not listed:
         return CITE_LINES["journals_no_page"].format(years=years)
+    opened = sum(p.opened for p in step.page_leads)
+    one = listed == 1
+    if not found and not opened:
+        return CITE_LINES["journals_none_opened"].format(
+            pages=_pages(listed),
+            mention="mentions" if one else "mention",
+            years=years,
+            none="it was not" if one else "none was",
+            what=" or the ".join(_what(a) for a in attributes),
+            them="it" if one else "them",
+        )
     if not found:
-        one = listed == 1
         return CITE_LINES["journals_no_fact"].format(
             pages=_pages(listed),
             mention="mentions" if one else "mention",
@@ -601,7 +619,6 @@ def _journals_line(step: CiteSearchStep, attributes: list[str], *, found: bool) 
             none="it did not give" if one else "none gave",
             what=" or the ".join(_what(a) for a in attributes),
         )
-    opened = sum(p.opened for p in step.page_leads)
     return f"Searched our journals: {_passages(step.passages or 0)}, {_pages(listed)} listed, {opened} opened."
 
 

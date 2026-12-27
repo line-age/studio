@@ -84,11 +84,13 @@ own; the graph only wires them:
   none are left, and takes up a turn the provider paused. Built-in middleware enforces
   the rest of the budget (`ModelCallLimitMiddleware`, `ToolCallLimitMiddleware`) and
   retries transient failures (`ToolRetryMiddleware` on `SourceUnavailable`,
-  `ModelRetryMiddleware`).
+  `ModelRetryMiddleware`); `keep_outages` keeps a page whose source still does not answer
+  as `not_read`.
 - `finish` (code) settles each claim's confidence (a second source, sources that
   disagree), writes every still-open attribute as `unknown` with a note on what was
   searched, and assembles the `RunResult`. If every web search failed and nothing was
-  read, the result is `failed`, never an empty "not found".
+  read, or no page could be opened because its source did not answer, the result is
+  `failed`, never an empty "not found".
 
 Search is the model's own web search, limited to the domains in `config/sources.toml`,
 at most 6 searches, 6 pages and 10 model calls a run (`agent_limits.py`). There is no
@@ -219,11 +221,11 @@ paragraph each stands in. There are no page images and no word positions.
 `CITE_CORPUS_URL` is the address of corpus; empty, nothing is asked and the step says so.
 Code asks it, never the model (`sources/corpus.py`, `POST /api/v1/search`): any form of
 the section's name, then the name and any of its places in one passage; with no places
-only the first, with no name the places alone. The years are the search window or, without
+only the first; with no name, or a name no passage holds, the places alone. The years are the search window or, without
 one, the five years up to the map. Passages are merged by page, the pages with name and
 place first, and at most 10 become `page_leads`: title, date, printed page, the words
 around each mention, and a link to that page. The model may open 6 pages a run, so it
-chooses among them.
+chooses among them. With web search off, code lets it read those pages and no other.
 
 A link to one page (`archive.org/details/<item>/page/n<leaf>`, exactly) is read as that page alone and
 shown whole. Each of its lines is a paragraph, so a town elsewhere on the page does not

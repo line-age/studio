@@ -171,23 +171,30 @@ def test_the_counts_and_every_page_listed_reach_the_card_in_order():
     [
         (searched(0), "No page in our journals mentions its name or towns for 1929 to 1931."),
         (
-            searched(4, *[lead(n, "Its name") for n in range(4)]),
+            searched(4, *[lead(n, "Its name", opened=n == 0) for n in range(4)]),
             (
                 "4 pages listed from our journals mention its name or towns for 1929 to 1931, "
                 "but none gave the owner or the diameter."
             ),
         ),
         (
-            searched(1, lead(1, "Its name")),
+            searched(1, lead(1, "Its name", opened=True)),
             (
                 "1 page listed from our journals mentions its name or towns for 1929 to 1931, "
                 "but it did not give the owner or the diameter."
             ),
         ),
+        (
+            searched(4, *[lead(n, "Its name") for n in range(4)]),
+            (
+                "4 pages listed from our journals mention its name or towns for 1929 to 1931, "
+                "but none was opened, so the owner or the diameter was not looked for on them."
+            ),
+        ),
     ],
-    ids=["no page", "pages without the fact", "one page"],
+    ids=["no page", "pages without the fact", "one page", "none opened"],
 )
-def test_nothing_found_says_which_of_the_two_it_was(result, line):
+def test_nothing_found_says_why(result, line):
     [step] = cite_flow.search_steps(result, SECTION, ["owner", "diameter"], found=False)
     assert step.text == line and step.journals.listed == len(step.journals.pages)
 
@@ -211,6 +218,16 @@ def test_what_matched_shows_while_it_runs_and_gives_way_to_the_report(world):
     assert max(map(len, seen)) == 1
     [done] = seen[-1]
     assert done["opened"] == 1 and len(done["pages"]) == 2
+
+
+def test_a_search_with_no_page_listed_ends_with_empty_counts(world):
+    s01 = world["codes"]["s01"]
+    chat = Chat(world, request(s01, places=["Sampleton"]), cite=FakeCite("no_page"))
+    out = chat.ask("Find the owner, through Sampleton.", [s01])
+    _, missing, step = out["answer"]["statements"]
+    assert missing["text"].startswith("Searched, not found: the owner of")
+    assert step["text"].startswith("No page in our journals mentions its name or towns")
+    assert step["journals"] == {"passages": 0, "listed": 0, "opened": 0, "pages": []}
 
 
 @pytest.mark.parametrize(

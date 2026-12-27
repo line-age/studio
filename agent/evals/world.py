@@ -1332,7 +1332,9 @@ def nothing_found(section: dict[str, Any]) -> dict[str, Any]:
         "stage": "judge",
         "reason": "reviewer unavailable (TimeoutError); try again later",
     }
-    return result(section, [], [], [attempt, outage])
+    out = result(section, [], [], [attempt, outage])
+    out["searched"][0]["page_leads"] = [{**UNOPENED, "opened": True}]
+    return out
 
 
 def two_diameters(section: dict[str, Any]) -> dict[str, Any]:

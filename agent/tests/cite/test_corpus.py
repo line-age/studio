@@ -1,5 +1,6 @@
 """Corpus first: the pages it lists, reading one of them, and what the result says."""
 
+import dataclasses
 import json
 from contextlib import contextmanager
 from types import SimpleNamespace
@@ -13,6 +14,7 @@ from langsmith.utils import tracing_is_enabled
 from src.cite.graph import graph
 from src.cite.models import cite_session
 from src.cite.scripts import run as script
+from src.cite.sources.base import SourceUnavailable
 from src.config import ROOT
 from tests.cite.corpus_support import (
     AUGUST_17,
@@ -116,6 +118,14 @@ def test_two_searches_are_made_the_name_then_the_name_with_a_place(run):
             "date": {"gte": "1928-01-01", "lte": "1930-12-31"}
         }
         assert (query["from"], query["size"]) == (0, 100)
+
+
+def test_a_name_no_passage_holds_leaves_the_places_to_be_searched_alone(run):
+    corpus = Corpus(answer(), answer(*HITS))
+    result, _ = run(scripted("Done."), corpus)
+    assert [len(phrases(q)) for q in corpus.asked] == [1, 1]
+    assert phrases(corpus.asked[1]) == [["Velmoor"]]
+    assert len(result["searched"][0]["page_leads"]) == 2
 
 
 def test_with_no_places_only_the_name_is_searched_and_with_no_name_only_the_places(run):
@@ -334,6 +344,73 @@ def test_no_match_is_said_of_what_is_loaded_and_costs_nothing_with_the_web_off(r
     assert (result["status"], corpus["ran"], corpus["page_leads"]) == ("ok", True, [])
     [unknown] = result["unknowns"]
     assert "No page loaded in our journals mentions" in unknown["note"]
+
+
+class Down:
+    """A source that answers for no page, or only for those named."""
+
+    def __init__(self, source, *up):
+        self.source, self.up, self.asked = source, up, []
+
+    def __getattr__(self, name):
+        return getattr(self.source, name)
+
+    def get(self, url):
+        self.asked.append(url)
+        if url in self.up:
+            return self.source.get(url)
+        raise SourceUnavailable("archive.org did not answer")
+
+
+@pytest.fixture
+def archive_down(tmp_path, monkeypatch):
+    """Runs a search whose pages are held by a source that is down."""
+    monkeypatch.setattr("time.sleep", lambda _: None)
+
+    def _run(*steps, up=(), web_search=False):
+        ctx = corpus_context(
+            scripted(*steps), Corpus(answer(*HITS)), tmp_path, web_search=web_search
+        )
+        source = Down(ctx.source, *up)
+        ctx = dataclasses.replace(ctx, source=source)
+        result = graph.invoke({"section": section()}, context=ctx)["result"]
+        jsonschema.validate(result, SCHEMA)
+        return result, source
+
+    return _run
+
+
+def test_a_source_that_does_not_answer_for_any_page_is_a_failure_never_not_found(archive_down):
+    both = [("read_page", {"url": MARCH_38}), ("read_page", {"url": AUGUST_17})]
+    result, source = archive_down(both, "Done.")
+    assert (result["status"], result["failure"]) == ("failed", "pages_unavailable")
+    assert len(source.asked) > 2 and result["unknowns"] == []  # each was tried again
+    assert [(n["url"], n["unavailable"]) for n in result["not_read"]] == [
+        (MARCH_38, True),
+        (AUGUST_17, True),
+    ]
+
+
+def test_a_source_down_when_a_quote_is_checked_is_a_failure_too(archive_down):
+    result, _ = archive_down([propose(MARCH_38, QUOTE, SIZE_16)], "Done.")
+    assert (result["status"], result["failure"]) == ("failed", "pages_unavailable")
+
+
+def test_with_one_page_read_the_one_that_did_not_answer_is_listed_as_not_read(archive_down):
+    both = [("read_page", {"url": MARCH_38}), ("read_page", {"url": AUGUST_17})]
+    result, _ = archive_down(both, "Done.", up=[MARCH_38])
+    assert result["status"] == "ok" and len(result["pages_read"]) == 1
+    assert [(n["url"], n["source"]) for n in result["not_read"]] == [(AUGUST_17, "archive.org")]
+
+
+@pytest.mark.parametrize("url", [MARCH_39, IA + MARCH], ids=["the next page", "the whole issue"])
+def test_with_the_web_off_only_a_listed_page_is_read_or_cited(run, url):
+    quote = NEXT_PAGE if url == MARCH_39 else QUOTE
+    model = scripted([("read_page", {"url": url})], [propose(url, quote, SIZE_16)], "Done.")
+    result, out = run(model, Corpus(answer(*HITS)), web_search=False)
+    assert all("only the page leads can be read" in reply for reply in replies(out))
+    assert (result["pages_read"], result["claims"], result["searched"][1]["ran"]) == ([], [], False)
+    assert [a["stage"] for a in result["attempts"]] == ["source"]
 
 
 def test_pages_that_gave_no_claim_are_still_listed(run):

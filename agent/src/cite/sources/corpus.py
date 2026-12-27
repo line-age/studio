@@ -65,15 +65,19 @@ class CorpusSource:
 
     def search(self, terms: SearchTerms) -> Found:
         """The pages that mention the section, best first: those with its name and one
-        of its places in one passage, then those with its name alone. The terms hold a
-        name or a place."""
+        of its places in one passage, then those with its name alone. When no passage
+        holds its name, those with its places alone. The terms hold a name or a place."""
         names = terms.names
         places = [form for forms in terms.places.values() for form in forms]
         years = years_that_fit(terms)
         broadest = self._ask([names or places], years)
         hits = broadest.results
         if names and places:
-            hits = self._ask([names, places], years).results + hits
+            if broadest.results:
+                hits = self._ask([names, places], years).results + hits
+            else:
+                broadest = self._ask([places], years)
+                hits = broadest.results
         return Found(broadest.total, _page_leads(hits, names, places))
 
     def _ask(self, groups: list[list[str]], years: tuple[int, int]) -> _Answer:
