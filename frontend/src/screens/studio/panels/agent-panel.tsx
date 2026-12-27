@@ -384,6 +384,10 @@ export function AgentPanel() {
     })
   }
   const [tagged, setTagged] = useState(false)
+  const typedRef = useRef<{
+    message: string
+    tags: readonly Tag<Mentioned>[]
+  }>({ message: "", tags: [] })
 
   const composer = (agent: Agent | null) => (
     <div
@@ -404,7 +408,7 @@ export function AgentPanel() {
       )}
       {agent && waiting && (
         <SendWhenFree
-          working={agent.working}
+          working={agent.busy}
           onFree={() => {
             setWaiting(null)
             sendNow(agent, waiting)
@@ -421,6 +425,9 @@ export function AgentPanel() {
           agent?.turns.findLast((turn) => turn.answer)?.answer?.statements
         }
         onTagged={setTagged}
+        onWritten={(message, tags) => {
+          typedRef.current = { message, tags }
+        }}
         inputRef={messageRef}
         onStop={agent?.working ? () => void agent.stop() : undefined}
         draft={
@@ -440,7 +447,7 @@ export function AgentPanel() {
           }
           const next: Waiting = { message, tags, written: writtenNow(s), view }
           if (agent) {
-            if (agent.working) {
+            if (agent.busy) {
               // One message waits at a time; a second stays in the box.
               if (waiting) {
                 setHeld("working")
@@ -506,12 +513,32 @@ export function AgentPanel() {
           <AgentConversation
             onCollapse={collapse}
             composer={(agent) => composer(agent)}
-            // A message waiting to be sent goes back to the box, not into a
-            // chat being cleared.
-            onClear={() => {
-              if (!waiting) return
+            // What is typed, and a message waiting to be sent, go to the next
+            // chat's box: never sent into it, never lost.
+            onLeave={(first) => {
+              const s = useStudio.getState()
+              const typed = typedRef.current
+              // The first chat to open takes the cursor from nobody.
+              if (first && !waiting && !typed.message) return
+              const before =
+                waiting && typed.message.trim()
+                  ? `${waiting.message}
+
+`
+                  : (waiting?.message ?? "")
               setWaiting(null)
-              putBack(waiting)
+              s.putBack({
+                ...(waiting?.written ?? writtenNow(s)),
+                agentDraft: before + typed.message || null,
+                agentDraftTags: [
+                  ...(waiting?.tags ?? []),
+                  ...typed.tags.map((tag) => ({
+                    ...tag,
+                    start: tag.start + before.length,
+                    end: tag.end + before.length,
+                  })),
+                ],
+              })
             }}
           />
         </Suspense>

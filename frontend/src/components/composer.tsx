@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useImperativeHandle,
   useLayoutEffect,
@@ -50,6 +51,7 @@ export function Composer<T>({
   onStop,
   mentions,
   onTagged,
+  onWritten,
   inputRef,
   draft,
   disabled = false,
@@ -63,6 +65,8 @@ export function Composer<T>({
   onStop?: () => void
   mentions?: (query: string) => MentionGroup<T>[]
   onTagged?: (tagged: boolean) => void
+  /** What the box holds, each time it changes. */
+  onWritten?: (message: string, tags: readonly Tag<T>[]) => void
   /** The message box, for moving the cursor into it. */
   inputRef?: Ref<HTMLTextAreaElement | null>
   /**
@@ -107,6 +111,8 @@ export function Composer<T>({
   }, [moveTo])
   const tagged = tags.length > 0
   useEffect(() => onTagged?.(tagged), [onTagged, tagged])
+  const tell = useEffectEvent(() => onWritten?.(message, tags))
+  useEffect(() => tell(), [message, tags])
 
   const empty = message.trim().length === 0
   const mention = mentions && focused ? mentionAt(message, caret, tags) : null

@@ -29,12 +29,12 @@ export default defineConfig(({ command, mode }) => {
     local && env.STORE_TOKEN
       ? { Authorization: `Bearer ${env.STORE_TOKEN}` }
       : undefined
-  // With GATE_URL, sign-in, store and the Agent all go through the gate, which
+  // With GATE_URL, sign-in, store, the Agent and its chats all go through the gate, which
   // adds the signed-in person's token (plan 2026-11-21-003). It keeps the
   // paths as they are and sees this origin, as it will behind nginx.
   const gate = env.GATE_URL
     ? Object.fromEntries(
-        ["/auth", "/store", "/agent"].map((path) => [
+        ["/auth", "/store", "/agent", "/chats"].map((path) => [
           path,
           { target: env.GATE_URL },
         ])
@@ -65,6 +65,7 @@ export default defineConfig(({ command, mode }) => {
       include: [
         "@base-ui/react",
         ...[
+          "alert-dialog",
           "button",
           "checkbox",
           "collapsible",

@@ -269,7 +269,7 @@ static `result.html`.
 ## How the Agent runs it
 
 `LocalCite` (`src/cite/local.py`) starts one search at a time in a worker
-thread: `graph.stream({"section": ...}, stream_mode=["custom", "values"])`. Progress
+thread (it refuses a second, which the graph tries again until its turn comes): `graph.stream({"section": ...}, stream_mode=["custom", "values"])`. Progress
 lines become the search's steps, and what corpus matched its counts; the last state's `result` is what `report_cite_search`
 reads (`src/flows/cite_result.py`, against `contract/cite-result.schema.json`). The
 models are made on the first search, so the service starts with no key. The engine runs

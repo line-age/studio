@@ -39,14 +39,6 @@ public static class Echo
     {
         return await StandIn.Start(app =>
         {
-            app.MapGet("/stream", async (HttpContext context) =>
-            {
-                context.Response.ContentType = "text/event-stream";
-                await context.Response.WriteAsync("data: first\n\n");
-                await context.Response.Body.FlushAsync();
-                await Task.Delay(TimeSpan.FromSeconds(2));
-                await context.Response.WriteAsync("data: second\n\n");
-            });
             app.Map("/{**rest}", (HttpContext context) =>
                 context.Request.Path == "/" ? Results.Content(page, "text/html") : Answer(context));
         });

@@ -2,6 +2,7 @@
 both sides, the engine's model scripted and its pages the recorded ones. No network,
 no key."""
 
+import threading
 import time
 
 import pytest
@@ -14,6 +15,7 @@ from src.flows.cite_flow import CITE_LINES
 from tests.cite import support as cite
 from tests.cite.corpus_support import HITS, MARCH_38, QUOTE, Corpus, answer, corpus_context
 from tests.support import scripted as scripted_agent
+from tests.support import studio_message
 from tests.unit.test_cite import Chat, offered, request
 
 GOOD = {
@@ -173,3 +175,93 @@ def test_journals_that_do_not_answer_end_the_search_as_failed_and_say_so(world, 
     chat = LiveChat(world, request(s01, places=["Sampleton"]), cite=engine(corpus=Corpus(503)))
     said = [s["text"] for s in press(chat, world)["answer"]["statements"][1:]]
     assert said == [CITE_LINES["journals_unreachable"]]
+
+
+# One search at a time, and several chats ------------------------------------------------
+
+
+class Held(cite.ScriptedModel):
+    """The engine's model, answering only once it is let go."""
+
+    def _generate(self, *args, **kwargs):
+        GATE.wait(20)
+        return super()._generate(*args, **kwargs)
+
+
+GATE = threading.Event()
+
+
+@pytest.fixture
+def held_engine(engine):
+    GATE.clear()
+    said = [[READ], [("propose_claim", GOOD)], "Done."]
+    yield engine(model=Held(messages=iter(cite.scripted(*said, *said).messages)))
+    GATE.set()
+
+
+def _finish(run):
+    deadline = time.monotonic() + 20
+    while not run.done():
+        assert time.monotonic() < deadline
+        run.touch()
+        time.sleep(0.01)
+
+
+def _states_of_search(chat, world):
+    """The states a pressed Search goes through, as Studio is sent them."""
+    out = chat.ask(
+        "Find who owned it; it runs through Sampleton.", [world["codes"]["s01"]], press=False
+    )
+    action = {"kind": "search", "offer": offered(out)["search"]["id"]}
+    message = studio_message("Search", {"words": "Search", "about": [], "action": action}, id="q9")
+    config = {"configurable": {"thread_id": "t"}, "recursion_limit": 500}
+    return chat.graph.stream({"messages": [message]}, config, stream_mode="values")
+
+
+def test_a_search_waits_for_another_chats_and_then_runs(world, held_engine):
+    other = held_engine.start(cite.section())
+    chat = LiveChat(world, request(world["codes"]["s01"], places=["Sampleton"]), cite=held_engine)
+    shown, state = [], {}
+    for state in _states_of_search(chat, world):
+        steps = [s["text"] for s in state.get("steps") or []]
+        shown.append(steps)
+        other.touch()
+        if "Waiting for another search to finish" in steps:
+            GATE.set()
+    assert ["Starting the search", "Waiting for another search to finish"] in shown
+    assert "Searching our sources" in shown[-1]
+    assert "finding" in [s["kind"] for s in state["answer"]["statements"]]
+    assert other.result() is not None and state["cite_job"] is None
+
+
+def test_a_search_stopped_while_it_waits_never_starts(world, held_engine):
+    other = held_engine.start(cite.section())
+    chat = LiveChat(world, request(world["codes"]["s01"], places=["Sampleton"]), cite=held_engine)
+    for state in _states_of_search(chat, world):
+        if any(s["text"].startswith("Waiting") for s in state.get("steps") or []):
+            break
+    GATE.set()
+    _finish(other)
+    assert list(held_engine._runs) == [other.id]
+
+
+def test_what_a_search_found_is_still_there_once_the_next_has_started(held_engine):
+    GATE.set()
+    first = held_engine.start(cite.section())
+    _finish(first)
+    second = held_engine.start(cite.section())
+    assert held_engine.get(first.id) is first and first.result() is not None
+    _finish(second)
+
+
+def test_only_the_latest_searches_are_kept(engine, monkeypatch):
+    monkeypatch.setattr("src.cite.local.KEPT_RUNS", 2)
+
+    def no_key():
+        raise RuntimeError("no API key")
+
+    service, runs = LocalCite(no_key), []
+    for _ in range(3):
+        runs.append(service.start(cite.section()))
+        _finish(runs[-1])
+    assert [service.get(run.id) for run in runs] == [None, *runs[1:]]
