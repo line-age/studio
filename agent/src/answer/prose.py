@@ -17,6 +17,7 @@ from src.answer.render import Read, feature_name, period_words, source_of, value
 from src.clients import value_rules
 from src.clients.store_client import objects_in
 from src.json_types import Json
+from src.prompts.system import SYSTEM
 
 # Words that open a sentence or are ordinary capitalised words: never a name to check.
 # Capitalised wherever they stand, and never a name to check.
@@ -358,6 +359,12 @@ _SCREEN = frozenset(
     + ["group", "grouping", "sort", "sorting", "zoom", "zooming"]
 )
 
+_ORDINARY_WORDS = frozenset(re.findall(r"\b[a-z]+\b", SYSTEM)) | {
+    "bars",
+    "donut",
+    "pie",
+}
+
 
 def _names_beyond(text: str, held: str, network: str | None) -> list[str]:
     lowered = held.lower()
@@ -373,8 +380,9 @@ def _names_beyond(text: str, held: str, network: str | None) -> list[str]:
             r"(^(?:- )?|[.!?:][\"”’')\]]*\s+|\n\s*(?:- )?)$", text[: found_name.start()]
         )
         ordinary = bare.lower() in labels or re.search(rf"\b{re.escape(bare.lower())}\b", lowered)
-        if not (opens and ordinary):
-            names.append(bare)
+        if opens and (ordinary or (bare[1:].islower() and bare.lower() in _ORDINARY_WORDS)):
+            continue
+        names.append(bare)
     return list(dict.fromkeys(names))
 
 
