@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { z } from "zod"
 
 import type { OutcomeState, Question } from "@/data/question"
 
@@ -10,19 +11,64 @@ import type { OutcomeState, Question } from "@/data/question"
  * at a time in the order made, and kept if the service refuses it, to go when
  * the Agent is next free. Without it a change made in store could lose its
  * record and, after a reload, offer Approve again. What is held belongs to its
- * chat: opened again after another, that chat sends what it still holds.
+ * chat and is kept in this browser: opened again, after another chat or after
+ * Studio was closed, that chat sends what it still holds.
  */
 
-interface Held {
-  id: string
-  state: OutcomeState
-  detail?: string
+const held = z.object({
+  id: z.string(),
+  state: z.enum([
+    "done",
+    "declined",
+    "failed",
+    "out_of_date",
+    "dismissed",
+    "undone",
+  ]),
+  detail: z.string().optional(),
   /** The network the card was pressed on. */
-  network: string
+  network: z.string(),
+})
+type Held = z.infer<typeof held>
+
+/** What each chat holds, by its thread's id. */
+const kept = z.record(z.string(), held.array())
+type Kept = z.infer<typeof kept>
+
+const KEY = "studio.agent-outcomes"
+/** The one chat of someone not signed in. */
+const SHARED = "shared"
+
+/** What a browser that keeps nothing holds, for as long as the page is open. */
+let unkept: Kept | null = null
+
+function read(): Kept {
+  if (unkept) return unkept
+  try {
+    const raw = localStorage.getItem(KEY)
+    const parsed = kept.safeParse(raw === null ? {} : JSON.parse(raw))
+    return parsed.success ? parsed.data : {}
+  } catch {
+    return {}
+  }
 }
 
-/** What each chat holds, by its id, for as long as the page is open. */
-const HELD = new Map<string, readonly Held[]>()
+const heldIn = (chat: string): readonly Held[] => read()[chat] ?? []
+
+function hold(chat: string, outcomes: readonly Held[]) {
+  const all = { ...read() }
+  if (outcomes.length > 0) all[chat] = [...outcomes]
+  else delete all[chat]
+  try {
+    localStorage.setItem(KEY, JSON.stringify(all))
+    unkept = null
+  } catch {
+    unkept = all
+  }
+}
+
+/** Drops what a chat still holds: it was deleted, or cleared. */
+export const forgetOutcomes = (chat = SHARED) => hold(chat, [])
 
 /** The words an outcome is sent with: a press, never shown as a message. */
 const WORDS: Record<OutcomeState, string> = {
@@ -42,7 +88,7 @@ export function useOutcomeQueue(
     ask: (question: Question, onFailed?: () => void) => unknown
   },
   network: string,
-  chat = "shared"
+  chat = SHARED
 ): (id: string, state: OutcomeState, detail?: string) => void {
   // A change to the queue is a reason to look at it again.
   const [added, setAdded] = useState(0)
@@ -50,9 +96,9 @@ export function useOutcomeQueue(
 
   useEffect(() => {
     if (busy) return
-    const [next, ...rest] = HELD.get(chat) ?? []
+    const [next, ...rest] = heldIn(chat)
     if (!next) return
-    HELD.set(chat, rest)
+    hold(chat, rest)
     ask(
       {
         words: WORDS[next.state],
@@ -67,14 +113,14 @@ export function useOutcomeQueue(
       },
       // Refused (a run already going): first in line for the next free turn.
       () => {
-        HELD.set(chat, [next, ...(HELD.get(chat) ?? [])])
+        hold(chat, [next, ...heldIn(chat)])
       }
     )
   }, [busy, ask, added, chat])
 
   return (id, state, detail) => {
-    HELD.set(chat, [
-      ...(HELD.get(chat) ?? []),
+    hold(chat, [
+      ...heldIn(chat),
       { id, state, network, ...(detail ? { detail } : {}) },
     ])
     setAdded((n) => n + 1)

@@ -39,6 +39,7 @@ import {
   useSharedThread,
   type AgentTurn,
 } from "@/data/agent/use-agent"
+import { stopChat } from "@/data/agent/chats"
 import { useChats } from "@/data/agent/use-chats"
 import { networkKey, wordsOf } from "@/data/network-words"
 import type { Question } from "@/data/question"
@@ -77,7 +78,7 @@ import {
 import { AgentSteps } from "./agent-steps"
 import { StepEnd } from "../widgets/step-end"
 import { useChatScroll } from "./use-chat-scroll"
-import { useOutcomeQueue } from "./use-outcome-queue"
+import { forgetOutcomes, useOutcomeQueue } from "./use-outcome-queue"
 import { EmptyChat } from "./empty-chat"
 import { STATEMENT_KINDS } from "./statement-kinds"
 import { StudioWaitingRows } from "./studio-waiting-rows"
@@ -488,6 +489,8 @@ interface SavedChat {
   asked: boolean
   /** It is being deleted. */
   ending: boolean
+  /** Ends the answer being worked on in it. */
+  stop: () => Promise<unknown>
 }
 
 /**
@@ -508,11 +511,20 @@ function Conversation({
   onCollapse?: () => void
   composer: (agent: Agent) => React.ReactNode
 }) {
-  const live = useAgent(saved?.threadId)
+  const live = useAgent(saved?.threadId, saved?.stop)
   const agent: Agent = {
     ...live,
     busy: live.working || live.reading || (saved?.ending ?? false),
   }
+  const stop = () =>
+    void agent
+      .stop()
+      .catch(() =>
+        toastFailed(
+          "Couldn't stop the answer",
+          "The Agent did not answer, so it may still be working. Try again."
+        )
+      )
   useReportAgentActivity(
     agent.searching ? "searching" : agent.working ? "thinking" : "idle"
   )
@@ -616,7 +628,7 @@ function Conversation({
               if (!refused) resolve(true)
             })
           }),
-    stop: () => void agent.stop(),
+    stop,
     ask: agent.busy ? null : (question: Question) => void agent.ask(question),
     draft: (words: string) => askAgent([], { words }),
     fresh: (viewId: string) =>
@@ -648,7 +660,7 @@ function Conversation({
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !agent.working) return
         event.preventDefault()
-        void agent.stop()
+        stop()
       }}
     >
       <AgentHeader
@@ -695,7 +707,7 @@ function Conversation({
                           working={agent.working}
                           last={i === agent.turns.length - 1}
                           liveSteps={agent.liveSteps}
-                          stop={() => void agent.stop()}
+                          stop={stop}
                         />
                       </ProposeFinding>
                     </AgentCards>
@@ -750,7 +762,10 @@ function Conversation({
             onAction={() => {
               setConfirmClear(false)
               onLeave?.(false)
-              void agent.clear().then(onCleared)
+              void agent.clear().then(() => {
+                forgetOutcomes()
+                onCleared?.()
+              })
             }}
             refuse="Cancel"
             onRefuse={() => setConfirmClear(false)}
@@ -889,6 +904,12 @@ function SavedChats({ onLeave, ...props }: ConversationProps) {
         "It may be gone, or the Agent did not answer."
       )
   }
+  const remove = async (id: number) => {
+    const thread = chats.chats?.find((chat) => chat.id === id)?.threadId
+    const removed = await chats.remove(id)
+    if (removed && thread) forgetOutcomes(thread)
+    return removed
+  }
   const listed = chats.chats?.find((chat) => chat.id === current?.id)
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
@@ -906,6 +927,7 @@ function SavedChats({ onLeave, ...props }: ConversationProps) {
               name: listed?.title ?? undefined,
               asked: listed !== undefined,
               ending: chats.deleting === current.id,
+              stop: () => stopChat(current.id),
               onNewChat: () => void start(),
               onChats: list,
             }}
@@ -939,7 +961,7 @@ function SavedChats({ onLeave, ...props }: ConversationProps) {
             onLook={() => void chats.refresh().then((read) => setUnread(!read))}
             onOpen={(id) => void open(id)}
             onRename={chats.rename}
-            onDelete={chats.remove}
+            onDelete={remove}
             waitingIn={({ threadId }) =>
               readChat(threadId).then(
                 (turns) => waitingIn(turns).length,

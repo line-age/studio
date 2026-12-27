@@ -9,6 +9,7 @@ public sealed class ThreadOwnerTests : ChatTest
     [Arguments("GET", "state")]
     [Arguments("POST", "state")]
     [Arguments("POST", "history")]
+    [Arguments("POST", "stream/events")]
     [Arguments("POST", "runs/6f1d1b1e-0000-4000-a000-000000000001/cancel")]
     public async Task What_the_chat_needs_reaches_its_own_thread_only(string method, string rest)
     {

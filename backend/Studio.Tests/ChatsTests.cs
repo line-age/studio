@@ -144,6 +144,7 @@ public sealed class ChatsTests : ChatTest
     [Arguments("DELETE", "")]
     [Arguments("PATCH", "")]
     [Arguments("POST", "/open")]
+    [Arguments("POST", "/stop")]
     public async Task Another_persons_chat_does_not_exist_for_you(string method, string rest)
     {
         var chat = await NewChat();
@@ -156,6 +157,44 @@ public sealed class ChatsTests : ChatTest
         await Assert.That(tried.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         await Assert.That((await List(other))["chats"]!.AsArray()).IsEmpty();
         await Assert.That(await TitleOf(chat)).IsEqualTo("Who owns this?");
+        await Assert.That(Agent.Server.Requests.Any(r => r.Target.Contains("/cancel"))).IsFalse();
+    }
+
+    [Test]
+    public async Task Stopping_a_chat_cancels_its_answer_and_keeps_the_chat()
+    {
+        var chat = await NewChat();
+        await Ask(chat);
+
+        var stopped = await Browser.Send(HttpMethod.Post, $"/chats/{chat.Id}/stop");
+
+        await Assert.That(stopped.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That((await List())["chats"]!.AsArray().Single()!["working"]!.GetValue<bool>()).IsFalse();
+        await Assert.That(Agent.Has(chat.Thread)).IsTrue();
+    }
+
+    [Test]
+    public async Task Stopping_a_chat_that_is_not_being_answered_cancels_nothing()
+    {
+        var chat = await NewChat();
+        Agent.Finish(await Ask(chat));
+
+        var stopped = await Browser.Send(HttpMethod.Post, $"/chats/{chat.Id}/stop");
+
+        await Assert.That(stopped.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(Agent.Server.Requests.Any(r => r.Target.Contains("/cancel"))).IsFalse();
+    }
+
+    [Test]
+    public async Task A_stop_the_Agent_did_not_answer_is_not_said_to_have_worked()
+    {
+        var chat = await NewChat();
+        await Ask(chat);
+        Agent.Refuses = true;
+
+        var stopped = await Browser.Send(HttpMethod.Post, $"/chats/{chat.Id}/stop");
+
+        await Assert.That(stopped.StatusCode).IsEqualTo(HttpStatusCode.BadGateway);
     }
 
     [Test]

@@ -28,6 +28,10 @@ public sealed class ChatsController([FromServices] ChatLibrary chats, [FromServi
     public async Task<Results<HttpResults.Ok<OpenedChat>, JsonHttpResult<ErrorBody>>> Open(long id, CancellationToken cancellationToken) =>
         answers.To(await chats.Open(id, cancellationToken));
 
+    [HttpPost("{id:long}/stop")]
+    public async Task<Results<NoContent, JsonHttpResult<ErrorBody>>> Stop(long id, CancellationToken cancellationToken) =>
+        answers.To(await chats.Stop(id, cancellationToken));
+
     [HttpPatch("{id:long}")]
     public async Task<Results<NoContent, JsonHttpResult<ErrorBody>>> Rename(long id, [FromBody] ChatTitle to,
         CancellationToken cancellationToken) =>

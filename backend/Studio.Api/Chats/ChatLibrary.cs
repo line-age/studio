@@ -79,6 +79,14 @@ public sealed class ChatLibrary(ChatsDb db, AgentClient agent, EarlierChat earli
         return renamed == 0 ? Result.Err(ChatRefusal.NotFound) : Result.Ok();
     }
 
+    public async Task<Result<Done, ChatRefusal>> Stop(long id, CancellationToken cancellationToken)
+    {
+        if (await Mine(id).AsNoTracking().SingleOrDefaultAsync(cancellationToken) is not { } chat) return Result.Err(ChatRefusal.NotFound);
+
+        var stopped = await StopAnswers(chat.ThreadId, cancellationToken);
+        return stopped.IsOk ? Result.Ok() : Result.Err(ChatRefusal.AgentDown);
+    }
+
     public async Task<Result<Done, ChatRefusal>> Delete(long id, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -118,13 +126,19 @@ public sealed class ChatLibrary(ChatsDb db, AgentClient agent, EarlierChat earli
 
     async Task<Result<Done, AgentFailure>> StopAndDelete(Guid thread, CancellationToken cancellationToken)
     {
+        var stopped = await StopAnswers(thread, cancellationToken);
+        return stopped.IsOk ? await agent.DeleteThread(thread, cancellationToken) : stopped;
+    }
+
+    async Task<Result<Done, AgentFailure>> StopAnswers(Guid thread, CancellationToken cancellationToken)
+    {
         var going = await agent.Going(thread, cancellationToken);
         return await going.Match(
-            runs => CancelAndDelete(thread, runs, cancellationToken),
+            runs => CancelAll(thread, runs, cancellationToken),
             failure => Task.FromResult<Result<Done, AgentFailure>>(Result.Err(failure)));
     }
 
-    async Task<Result<Done, AgentFailure>> CancelAndDelete(Guid thread, IReadOnlyList<Guid> runs, CancellationToken cancellationToken)
+    async Task<Result<Done, AgentFailure>> CancelAll(Guid thread, IReadOnlyList<Guid> runs, CancellationToken cancellationToken)
     {
         foreach (var run in runs)
         {
@@ -132,7 +146,7 @@ public sealed class ChatLibrary(ChatsDb db, AgentClient agent, EarlierChat earli
             if (!cancelled.IsOk) return cancelled;
         }
 
-        return await agent.DeleteThread(thread, cancellationToken);
+        return Result.Ok();
     }
 
     async Task<User> Owner(CancellationToken cancellationToken)

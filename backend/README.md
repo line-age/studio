@@ -62,6 +62,7 @@ keeps its chats.
 | `GET /chats` | The chats with a question in them, last asked first, which of them the Agent is working on, and the one last open. |
 | `POST /chats` | A new chat, or the empty one the person already has. |
 | `POST /chats/<id>/open` | Makes it the last open and its thread ready for a question. |
+| `POST /chats/<id>/stop` | Stops its answer, whichever browser asked for it. |
 | `PATCH /chats/<id>` | Renames it: `{"title": "..."}`, up to 120 characters. |
 | `DELETE /chats/<id>` | Stops its answer and deletes its thread, then the chat. If the Agent does not answer, nothing is deleted. Traces and database backups follow their own retention. |
 

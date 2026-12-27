@@ -188,8 +188,24 @@ export function questionMessage(question: Question, id: string) {
   }
 }
 
-/** The conversation in one chat; the shared one when none is named. */
-export function useAgent(threadId: string = SHARED_THREAD_ID) {
+/** Ends every run going on in the shared thread, whichever page started it. */
+async function stopShared() {
+  const runs = await client.runs.list(SHARED_THREAD_ID)
+  for (const run of runs) {
+    if (run.status === "pending" || run.status === "running")
+      await client.runs.cancel(SHARED_THREAD_ID, run.run_id, true)
+  }
+}
+
+/**
+ * The conversation in one chat; the shared one when none is named. `stopRuns`
+ * ends whatever the Agent is working on in it, asked of the server: the stream
+ * knows only a run started from this page since the chat was opened.
+ */
+export function useAgent(
+  threadId: string = SHARED_THREAD_ID,
+  stopRuns: () => Promise<unknown> = stopShared
+) {
   // A question is sent after its details are read; by then the person may have
   // opened another chat, and this one's stream takes nothing any more.
   const here = useRef(true)
@@ -297,7 +313,9 @@ export function useAgent(threadId: string = SHARED_THREAD_ID) {
   // A run stopped mid-graph leaves the thread waiting on its next step, which
   // the stream reads as still running, even after a reload. Ending the graph
   // as a node nothing follows (no search left either) makes it idle again.
+  // Rejects when the Agent could not be told: the answer is then still going on.
   const stop = async () => {
+    await stopRuns()
     await stream.stop({ cancel: true })
     await client.threads
       .updateState(threadId, {

@@ -58,6 +58,9 @@ export const makeChat = async () =>
 export const openChat = async (id: number) =>
   chatRef.parse(await (await send(`/${id}/open`, "POST")).json())
 
+/** Ends the answer being worked on in it, whichever page asked for it. */
+export const stopChat = (id: number) => send(`/${id}/stop`, "POST")
+
 export const renameChat = (id: number, title: string) =>
   send(`/${id}`, "PATCH", { title })
 

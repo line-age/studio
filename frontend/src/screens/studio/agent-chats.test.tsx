@@ -89,14 +89,17 @@ vi.mock("@/data/load-network", async (original) => ({
 vi.mock("./map/map-area", () => ({ MapArea: () => null }))
 vi.mock("@/data/agent/use-agent", async (original) => ({
   ...(await original<typeof import("@/data/agent/use-agent")>()),
-  useAgent: (thread: string) => ({
+  useAgent: (thread: string, stopRuns: () => Promise<unknown>) => ({
     turns: world.lost
       ? []
       : turnsOf(world.chats.find((chat) => threadOf(chat) === thread)),
     liveSteps: [],
     carried: 0,
     ask: world.ask,
-    stop: world.stop,
+    stop: async () => {
+      await stopRuns()
+      await world.stop()
+    },
     clear: () => Promise.resolve(),
     working: world.working,
     reading: world.reading,
@@ -254,6 +257,39 @@ beforeEach(() => {
 })
 
 describe("a person's chats", () => {
+  it("stops the answer of the open chat with the backend, by the chat's id", async () => {
+    world.working = true
+    const { user, agent } = await open()
+    await user.click(agent.getAllByRole("button", { name: /Stop/ })[0])
+    await waitFor(() => expect(world.stop).toHaveBeenCalledOnce())
+    expect(world.requests).toContain("POST /chats/2/stop")
+  })
+
+  it("says so when an answer could not be stopped", async () => {
+    world.working = true
+    world.refuses = ["POST /chats/2/stop"]
+    const { user, agent } = await open()
+    await user.click(agent.getAllByRole("button", { name: /Stop/ })[0])
+    expect(await screen.findByText("Couldn't stop the answer")).toBeVisible()
+    expect(world.stop).not.toHaveBeenCalled()
+  })
+
+  it("forgets what a deleted chat had still to report", async () => {
+    const report = { id: "offer-1", state: "done", network: "gas" }
+    localStorage.setItem(
+      "studio.agent-outcomes",
+      JSON.stringify({ "thread-1": [report], "thread-9": [report] })
+    )
+    const studio = await open()
+    await openList(studio)
+    await deleteChat(studio, "Who owned Alder to Birch?")
+    await waitFor(() =>
+      expect(localStorage.getItem("studio.agent-outcomes")).toBe(
+        JSON.stringify({ "thread-9": [report] })
+      )
+    )
+  })
+
   it("opens on the chat last open, by its name", async () => {
     const { agent } = await open()
     expect(agent.getByRole("heading", { name: "Sizes" })).toBeVisible()
