@@ -267,17 +267,18 @@ def test_no_match_is_said_of_what_is_loaded_and_costs_nothing_with_the_web_off(r
 
 
 class Down:
-    """A source that answers for no page, or only for those named."""
+    """A source that answers for no page, or only for those named, or again after a time."""
 
-    def __init__(self, source, *up):
+    def __init__(self, source, *up, answers_after=1000):
         self.source, self.up, self.asked = source, up, []
+        self.answers_after = answers_after
 
     def __getattr__(self, name):
         return getattr(self.source, name)
 
     def get(self, url):
         self.asked.append(url)
-        if url in self.up:
+        if url in self.up or len(self.asked) > self.answers_after:
             return self.source.get(url)
         raise SourceUnavailable("archive.org did not answer")
 
@@ -287,11 +288,11 @@ def archive_down(tmp_path, monkeypatch):
     """Runs a search whose pages are held by a source that is down."""
     monkeypatch.setattr("time.sleep", lambda _: None)
 
-    def _run(*steps, up=(), web_search=False):
+    def _run(*steps, up=(), web_search=False, **down):
         ctx = corpus_context(
             scripted(*steps), Corpus(answer(*HITS)), tmp_path, web_search=web_search
         )
-        source = Down(ctx.source, *up)
+        source = Down(ctx.source, *up, **down)
         ctx = dataclasses.replace(ctx, source=source)
         result = graph.invoke({"section": section()}, context=ctx)["result"]
         jsonschema.validate(result, SCHEMA)
@@ -321,6 +322,23 @@ def test_with_one_page_read_the_one_that_did_not_answer_is_listed_as_not_read(ar
     result, _ = archive_down(both, "Done.", up=[MARCH_38])
     assert result["status"] == "ok" and len(result["pages_read"]) == 1
     assert [(n["url"], n["source"]) for n in result["not_read"]] == [(AUGUST_17, "archive.org")]
+
+
+def test_a_page_that_opens_on_another_try_is_read_and_not_listed_as_not_read(archive_down):
+    again = [("read_page", {"url": MARCH_38})]
+    first, source = archive_down(again, "Done.")
+    result, _ = archive_down(again, again, "Done.", answers_after=len(source.asked))
+    assert first["status"] == "failed" and result["status"] == "ok"
+    assert [p["url"] for p in result["pages_read"]] == [MARCH_38] and result["not_read"] == []
+
+
+def test_a_page_a_quote_was_checked_on_was_opened_though_never_read_first(archive_down):
+    bad = [propose(MARCH_38, "words that are nowhere on this page at all", SIZE_16)]
+    then_down = [("read_page", {"url": AUGUST_17})]
+    result, _ = archive_down(bad, then_down, "Done.", up=[MARCH_38])
+    assert result["status"] == "ok" and len(result["attempts"]) == 1
+    assert [p["url"] for p in result["pages_read"]] == [MARCH_38]
+    assert result["searched"][0]["pages_read"] == 1
 
 
 @pytest.mark.parametrize("url", [MARCH_39, IA + MARCH], ids=["the next page", "the whole issue"])

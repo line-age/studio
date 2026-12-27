@@ -741,6 +741,9 @@ def test_pages_a_source_refused_are_said_and_not_counted_as_searched():
     steps = cite_flow.search_steps(CiteResult.model_validate(raw), feature)
     assert steps[-1].kind == "search_step"
     assert steps[-1].text.startswith("Could not be read: 1 page a source refused")
+    raw["not_read"] = [{**raw["not_read"][0], "unavailable": True}]
+    steps = cite_flow.search_steps(CiteResult.model_validate(raw), feature)
+    assert steps[-1].text.startswith("Could not be read: 1 page whose site did not answer")
 
 
 def test_the_search_card_says_the_most_a_search_may_do(world):

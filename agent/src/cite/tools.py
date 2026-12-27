@@ -81,8 +81,11 @@ def read_page(url: str, runtime: Runtime, find: list[str] | None = None) -> Comm
         )
         return _reply(runtime, f"Cannot be read: {e}", not_read=[missed])
     progress(f"reading {doc.label}")
-    read = PageRead(id=doc.url, url=doc.url, source=doc.source, title=doc.label)
-    return _reply(runtime, passages(doc, find or []), pages_read=[read])
+    return _reply(runtime, passages(doc, find or []), pages_read=[_page_read(doc)])
+
+
+def _page_read(doc: Doc) -> PageRead:
+    return PageRead(id=doc.url, url=doc.url, source=doc.source, title=doc.label)
 
 
 def passages(doc: Doc, find: list[str]) -> str:
@@ -145,10 +148,13 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
         return _reply(runtime, f"Already rejected: {reasons}. Find another passage.")
 
     terms = state["terms"]
+    # A page a quote is checked on was opened, whether or not read_page asked for it first.
+    opened: list[PageRead] = []
     try:
         if _off_limits(url, runtime):
             raise NotReadable(NOT_LISTED)
         doc = ctx.source.get(url)
+        opened = [_page_read(doc)]
         checked = verifier.check(
             doc,
             quote,
@@ -161,7 +167,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
     except (NotReadable, verifier.Rejected) as e:
         stage = "source" if isinstance(e, NotReadable) else "verifier"
         attempt = _attempt(url, quote, None, stage, str(e))
-        return _reply(runtime, f"Rejected: {e}", attempts=[attempt])
+        return _reply(runtime, f"Rejected: {e}", attempts=[attempt], pages_read=opened)
 
     attempts = [_attempt(url, quote, c, "verifier", why) for c, why in checked.rejected]
     replies = [f"Rejected {c.attribute}={c.value}: {why}" for c, why in checked.rejected]
@@ -238,7 +244,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
     for attempt in attempts:
         if attempt.claim:
             progress(f"rejected {attempt.claim.attribute} {attempt.claim.value}")
-    update: Json = {"attempts": attempts, "usage": usage}
+    update: Json = {"attempts": attempts, "usage": usage, "pages_read": opened}
     if accepted:
         update |= {
             "citations": [citation],

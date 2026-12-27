@@ -300,6 +300,11 @@
         "reason": {
           "title": "Reason",
           "type": "string"
+        },
+        "unavailable": {
+          "default": false,
+          "title": "Unavailable",
+          "type": "boolean"
         }
       },
       "required": [

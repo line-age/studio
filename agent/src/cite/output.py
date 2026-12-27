@@ -15,6 +15,7 @@ from src.cite.schemas import (
     CiteContext,
     Cost,
     Limits,
+    NotRead,
     RunResult,
     SearchStep,
     Section,
@@ -58,7 +59,7 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
     attempts = state.get("attempts", [])
     pages_read = state.get("pages_read", [])
     citations = state.get("citations", [])
-    not_read = state.get("not_read", [])
+    not_read = missed(state)
     failed = [s.error for s in searches if s.error]
     if failed and len(failed) == len(searches) and not pages_read:
         # Nothing could be searched: that is a failure, never "not found".
@@ -123,6 +124,12 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
     )
 
 
+def missed(state: SectionState) -> list[NotRead]:
+    """The addresses that could not be read, without those that opened on another try."""
+    read = {place_of(p.url) for p in state.get("pages_read", [])}
+    return [n for n in state.get("not_read", []) if place_of(n.url) not in read]
+
+
 def searched(state: SectionState, searches: list[WebSearch], ctx: CiteContext) -> list[SearchStep]:
     """The steps of the search in order, each run or not: corpus, then the web.
 
@@ -134,7 +141,7 @@ def searched(state: SectionState, searches: list[WebSearch], ctx: CiteContext) -
     read = state.get("pages_read", [])
     pages_read = [p for p in read if place_of(p.url) not in listed]
     corpus = corpus.model_copy(update={"pages_read": len(read) - len(pages_read)})
-    not_read = state.get("not_read", [])
+    not_read = missed(state)
     ran = [s for s in searches if not s.error]
     sources = [
         SourceSearched(
