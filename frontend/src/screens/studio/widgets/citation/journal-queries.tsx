@@ -3,27 +3,34 @@ import { plural } from "@/data/derive"
 
 import { CardHeading } from "./card-frame"
 
-const STEP: Record<NonNullable<JournalQuery["step"]>, string> = {
+const STEP: Record<
+  Exclude<NonNullable<JournalQuery["step"]>, "two_towns">,
+  string
+> = {
   name: "Its name",
   name_and_town: "Its name with one of its towns",
-  two_towns: "Two of its towns in one passage",
   town_and_line: "A town with a word for a line",
   wider_years: "A town with a word for a line",
   town_alone: "A town alone",
 }
 
+/** "A", "A or B", "A, B or 3 more": the words any one of which was enough. */
+function eitherWords(group: readonly string[]): string {
+  if (group.length <= 2) return group.join(" or ")
+  const more = group.length - 2
+  return `${group[0]}, ${group[1]} or ${more} more`
+}
+
 /** A question in words: code's by its step, the Agent's by what it asked for. */
 function queryWords(query: JournalQuery): string {
   const years = `${query.years[0]} to ${query.years[1]}`
+  if (query.step === "two_towns")
+    return `${query.together.map(([town]) => town).join(" with ")}, in one passage`
   if (query.step)
     return query.step === "wider_years"
       ? `${STEP[query.step]}, ${years}`
       : STEP[query.step]
-  const asked = query.together
-    .map((group) =>
-      group.length > 1 ? `${group[0]} or ${group[1]}` : group[0]
-    )
-    .join(" with ")
+  const asked = query.together.map(eitherWords).join(" with ")
   const without = query.without.length
     ? `, not ${query.without.join(" or ")}`
     : ""

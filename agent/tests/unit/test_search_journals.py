@@ -12,7 +12,7 @@ from src.answer.schemas import Finding, Ref
 from src.flows import cite_flow
 from src.flows.cite_flow import CITE_LINES
 from src.flows.cite_input import default_window
-from src.flows.cite_result import CiteResult
+from src.flows.cite_result import CiteJournalQuery, CiteResult
 from src.worked_out.context import Editions
 from tests.support import scripted, studio_message
 from tests.unit.test_cite import Chat, offered, request
@@ -197,6 +197,58 @@ def test_the_counts_and_every_page_listed_reach_the_card_in_order():
 def test_nothing_found_says_why(result, line):
     [step] = cite_flow.search_steps(result, SECTION, ["owner", "diameter"], found=False)
     assert step.text == line and step.journals.listed == len(step.journals.pages)
+
+
+def asked(by, step, years, passages):
+    return {
+        "by": by,
+        "step": step,
+        "together": [["Sampleton"]],
+        "years": years,
+        "passages": passages,
+        "pages": passages,
+    }
+
+
+@pytest.mark.parametrize(
+    ("queries", "said"),
+    [
+        (
+            [asked("code", "two_towns", (1929, 1931), 2)],
+            "mentions its name or towns for 1929 to 1931",
+        ),
+        (
+            [
+                asked("code", "two_towns", (1929, 1931), 0),
+                asked("code", "wider_years", (1924, 1936), 1),
+            ],
+            "mentions its name or towns for 1924 to 1936",
+        ),
+        (
+            [
+                asked("code", "two_towns", (1929, 1931), 1),
+                asked("model", None, (1929, 1936), 1),
+            ],
+            "mentions what the Agent asked about for 1929 to 1936",
+        ),
+    ],
+)
+def test_pages_are_said_for_the_years_and_words_that_found_them(queries, said):
+    result = searched(1, lead(1, "Its words", opened=True))
+    step = result.searched[0].model_copy(
+        update={"asked": [CiteJournalQuery.model_validate(q) for q in queries]}
+    )
+    result = result.model_copy(update={"searched": [step]})
+    [line] = cite_flow.search_steps(result, SECTION, ["owner"], found=False)
+    assert said in line.text
+
+
+def test_years_the_journals_do_not_cover_are_not_said_to_be_unsearched():
+    result = searched(0)
+    step = result.searched[0].model_copy(update={"empty": "years"})
+    result = result.model_copy(update={"searched": [step]})
+    [line] = cite_flow.search_steps(result, SECTION, ["owner"], found=False)
+    assert line.text == "Our journals hold nothing about a line for 1929 to 1931."
 
 
 def test_what_matched_shows_while_it_runs_and_gives_way_to_the_report(world):

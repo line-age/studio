@@ -120,16 +120,15 @@ CITE_LINES = {
         "Our journals could not be reached. Nothing was searched and nothing was changed."
     ),
     "journals_no_page": "No page in our journals mentions its name or towns for {years}.",
-    "journals_no_years": "Our journals hold nothing for {years}, so nothing was searched.",
+    "journals_no_years": "Our journals hold nothing about a line for {years}.",
     "journals_weak": (
         "Only a town's name alone found these pages, so most will be about something else."
     ),
     "journals_no_fact": (
-        "{pages} listed from our journals {mention} its name or towns for {years}, but "
-        "{none} the {what}."
+        "{pages} listed from our journals {mention} {matched} for {years}, but {none} the {what}."
     ),
     "journals_none_opened": (
-        "{pages} listed from our journals {mention} its name or towns for {years}, but "
+        "{pages} listed from our journals {mention} {matched} for {years}, but "
         "{none} opened, so the {what} was not looked for on {them}."
     ),
     "invalid": "cite could not search this section. Nothing was written.",
@@ -631,13 +630,16 @@ def _journals_line(step: CiteSearchStep, attributes: list[str], *, found: bool) 
 
 
 def _listed_line(step: CiteSearchStep, attributes: list[str], *, found: bool) -> str:
-    listed, years = len(step.page_leads), _years(step.years)
+    listed, years = len(step.page_leads), _years(_years_matched(step))
+    by_model = any(q.by == "model" and q.passages for q in step.asked)
+    matched = "what the Agent asked about" if by_model else "its name or towns"
     opened = sum(p.opened for p in step.page_leads)
     one = listed == 1
     if not found and not opened:
         return CITE_LINES["journals_none_opened"].format(
             pages=_pages(listed),
             mention="mentions" if one else "mention",
+            matched=matched,
             years=years,
             none="it was not" if one else "none was",
             what=" or the ".join(_what(a) for a in attributes),
@@ -647,11 +649,19 @@ def _listed_line(step: CiteSearchStep, attributes: list[str], *, found: bool) ->
         return CITE_LINES["journals_no_fact"].format(
             pages=_pages(listed),
             mention="mentions" if one else "mention",
+            matched=matched,
             years=years,
             none="it did not give" if one else "none gave",
             what=" or the ".join(_what(a) for a in attributes),
         )
     return f"Searched our journals: {_passages(step.passages or 0)}, {_pages(listed)} listed, {opened} opened."
+
+
+def _years_matched(step: CiteSearchStep) -> tuple[int, int] | None:
+    spans = [q.years for q in step.asked if q.passages]
+    if not spans:
+        return step.years
+    return min(first for first, _ in spans), max(last for _, last in spans)
 
 
 def _passages(n: int) -> str:

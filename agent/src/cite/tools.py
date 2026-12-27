@@ -53,11 +53,15 @@ ALLOWANCE_USED = (
 )
 
 
-def _reply(runtime: Runtime, text: str, **update: Any) -> Command[Any]:
+def _reply(
+    runtime: Runtime, text: str, *, journal_words: str | None = None, **update: Any
+) -> Command[Any]:
     return Command(
         update={
             **update,
-            "messages": [ToolMessage(text, tool_call_id=runtime.tool_call_id)],
+            "messages": [
+                ToolMessage(text, tool_call_id=runtime.tool_call_id, artifact=journal_words)
+            ],
         }
     )
 
@@ -82,7 +86,9 @@ def read_page(url: str, runtime: Runtime, find: list[str] | None = None) -> Comm
     except NotReadable as e:
         return _reply(runtime, f"Cannot be read: {e}", not_read=[_refused(url, e, runtime)])
     progress(f"reading {doc.label}")
-    return _reply(runtime, passages(doc, find or []), pages_read=[_page_read(doc)])
+    text = passages(doc, find or [])
+    shown = "\n".join(line for line in text.splitlines() if re.match(r"\[\d+\] ", line))
+    return _reply(runtime, text, journal_words=shown, pages_read=[_page_read(doc)])
 
 
 def _refused(url: str, why: NotReadable, runtime: Runtime) -> NotRead:
@@ -383,13 +389,19 @@ def search_journals(
     ][:NEW_PAGES]
     query = asked.query
     progress(query_line(query.together, query.years, query.passages, query.pages))
-    lines = [
-        f"{query.passages} passages on {query.pages} pages; {len(new)} not listed before."
-        + ("" if new else " Nothing new to open: ask another way, or go on.")
+    said = f"{query.passages} passages on {query.pages} pages; {len(new)} not listed before." + (
+        "" if new else " Nothing new to open: ask another way, or go on."
+    )
+    leads = [
+        line for n, lead in enumerate(new, len(known) + 1) for line in prompts.page_lead(n, lead)
     ]
-    for n, lead in enumerate(new, len(known) + 1):
-        lines += prompts.page_lead(n, lead)
-    return _reply(runtime, "\n".join(lines), journal_queries=[query], leads_found=new)
+    return _reply(
+        runtime,
+        "\n".join([said, *leads]),
+        journal_words="\n".join(leads),
+        journal_queries=[query],
+        leads_found=new,
+    )
 
 
 def _phrases(group: list[str]) -> list[str]:
@@ -412,9 +424,16 @@ def _unseen(phrases: list[str], runtime: Runtime) -> list[str]:
         ),
     ]
     read = [
-        m.content
+        text
         for m in state["messages"]
-        if isinstance(m, (HumanMessage, ToolMessage)) and isinstance(m.content, str)
+        for text in [
+            m.content
+            if isinstance(m, HumanMessage)
+            else m.artifact
+            if isinstance(m, ToolMessage)
+            else None
+        ]
+        if isinstance(text, str)
     ]
     seen = set(_words(" ".join([*given, *read])))
     return [phrase for phrase in phrases if any(word not in seen for word in _words(phrase))]

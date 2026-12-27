@@ -145,7 +145,7 @@ export const NothingFoundWhatWasAsked: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Asked our journals")).toBeVisible()
     await expect(
-      canvas.getByText("Two of its towns in one passage")
+      canvas.getByText("Pell Creek with Orrin, in one passage")
     ).toBeVisible()
     await expect(canvas.getByText("A town alone")).toBeVisible()
   },

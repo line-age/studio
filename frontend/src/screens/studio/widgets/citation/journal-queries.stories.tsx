@@ -26,7 +26,7 @@ export const CodeThenAgent: Story = {
     const rows = canvas.getAllByRole("listitem")
     await expect(rows).toHaveLength(5)
     await expect(rows[0]).toHaveTextContent(
-      "Two of its towns in one passage3 passages"
+      "Pell Creek with Orrin, in one passage3 passages"
     )
     await expect(rows[3]).toHaveTextContent(
       "Harlow Gas Company with Pell Creek, 1947 to 19502 passages"
@@ -80,6 +80,26 @@ export const OneEach: Story = {
     await expect(
       canvas.getByText(
         "The first one before any page was read; the last one by the Agent, from what it read."
+      )
+    ).toBeVisible()
+  },
+}
+
+/** Many words, any one of which was enough: two are named, the rest counted. */
+export const ManyWords: Story = {
+  name: "Many words",
+  args: {
+    queries: [
+      {
+        ...QUERIES[3],
+        together: [["Pell Creek"], ["pipe line", "gas line", "trunk line"]],
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(
+        "Pell Creek with pipe line, gas line or 1 more, 1947 to 1950"
       )
     ).toBeVisible()
   },

@@ -388,7 +388,7 @@ describe("the pages of our journals a search listed", () => {
       it.getByText("81 passages · 2 pages listed · 1 opened · weak leads")
     ).toBeVisible()
     expect(it.getByText("Asked our journals")).toBeVisible()
-    expect(it.getByText("Two of its towns in one passage")).toBeVisible()
+    expect(it.getByText("Pell Creek with Orrin, in one passage")).toBeVisible()
     expect(
       it.getByText("Harlow Gas Company with Pell Creek, 1947 to 1950")
     ).toBeVisible()

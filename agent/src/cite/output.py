@@ -145,7 +145,8 @@ def searched(state: SectionState, searches: list[WebSearch], ctx: CiteContext) -
     corpus = state.get("corpus") or SearchStep(step="corpus", ran=False, why_not="not asked")
     read = state.get("pages_read", [])
     opened = {place_of(p.url) for p in read}
-    found = [*corpus.page_leads, *state.get("leads_found", [])]
+    by_model = state.get("leads_found", [])
+    found = [*corpus.page_leads, *by_model]
     leads = [p.model_copy(update={"opened": place_of(p.url) in opened}) for p in found]
     listed = {place_of(p.url) for p in leads}
     pages_read = [p for p in read if place_of(p.url) not in listed]
@@ -154,6 +155,8 @@ def searched(state: SectionState, searches: list[WebSearch], ctx: CiteContext) -
             "pages_read": len(read) - len(pages_read),
             "page_leads": leads,
             "asked": [*corpus.asked, *state.get("journal_queries", [])],
+            "strength": None if by_model and corpus.strength == "weak" else corpus.strength,
+            "empty": None if by_model else corpus.empty,
         }
     )
     not_read = missed(state)

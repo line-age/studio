@@ -21,6 +21,8 @@ COMPANY_PAGE = page_of(SPRING_DOC, 1)
 DIRECTORY_PAGE = page_of(WINTER_DOC, 0)
 SURNAME_PAGE = page_of(WINTER_DOC, 1)
 COUNTY_PAGE = page_of(WINTER_DOC, 2)
+LATE_PAGE = page_of(LATER_DOC, 0)
+BRANTLEY = {"attribute": "Ownership", "value": "Brantley"}
 
 
 def section(**overrides) -> dict:
@@ -185,6 +187,42 @@ def test_a_query_code_cannot_stand_behind_is_not_asked(run, call, said):
     assert replies(out)[0].startswith("Not asked:") and said in replies(out)[0]
     assert all(q["by"] == "code" for q in result["searched"][0]["asked"])
     assert result["limits"]["journal_queries"]["used"] == 0
+
+
+def test_a_refused_word_is_still_unread_when_it_is_asked_for_again(run):
+    again = [search(["Brantley"])]
+    result, out = run(scripted(again, again, "Done."), journal())
+    assert all("is in nothing you were given" in reply for reply in replies(out))
+    assert result["limits"]["journal_queries"]["used"] == 0
+
+
+def test_a_word_only_looked_for_on_a_page_is_not_one_the_page_gave(run):
+    model = scripted(
+        [("read_page", {"url": LAYING_PAGE, "find": ["Brantley"]})],
+        [("propose_claim", {"url": LAYING_PAGE, "quote": "Brantley", "claims": [BRANTLEY]})],
+        [("mark_unknown", {"attribute": "Ownership", "note": "Brantley was not there."})],
+        [search(["Brantley"])],
+        "Done.",
+    )
+    _, out = run(model, journal())
+    assert "is in nothing you were given" in replies(out)[-1]
+
+
+def test_a_company_in_the_words_of_a_page_lead_may_be_asked_for(run):
+    model = scripted([search(["Pell Creek"], ["12-in. line"])], [search(["Kestrel"])], "Done.")
+    _, out = run(model, journal())
+    assert not replies(out)[-1].startswith("Not asked")
+
+
+def test_leads_are_not_called_weak_once_the_model_found_other_pages(run):
+    model = scripted([search(["Dunmore Supply Co."])], [search(["Harlan Tool Co."])], "Done.")
+    result, _ = run(model, journal(LAYING, COUNTY, PASSAGES[5][3], COMPANY))
+    assert result["searched"][0]["strength"] == "weak"
+    model = scripted(
+        [("read_page", {"url": LATE_PAGE})], [search(["gas line"], to_year=1955)], "Done."
+    )
+    result, _ = run(model, journal(LAYING, COUNTY), section(places=["Wessex"], place_facts=[]))
+    assert result["searched"][0]["strength"] is None
 
 
 def test_the_years_may_be_widened_by_the_model_up_to_five_either_side(run):
