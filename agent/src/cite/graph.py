@@ -245,7 +245,7 @@ def keep_outages(
         listed = ctx.source.source_for(url)
         progress(f"could not read {url}: {e}")
         missed = NotRead(
-            id=short_id(url),
+            id=f"{short_id(url)}:unavailable",  # beside a refusal of the same page
             url=url,
             source=listed.domain if listed else "",
             reason=str(e),

@@ -14,7 +14,8 @@ from langsmith.utils import tracing_is_enabled
 from src.cite.graph import graph
 from src.cite.models import cite_session
 from src.cite.scripts import run as script
-from src.cite.sources.base import SourceUnavailable
+from src.cite.sources.base import NotReadable, SourceUnavailable
+from src.cite.sources.web import place_of
 from src.config import ROOT
 from tests.cite.corpus_support import (
     AUGUST_17,
@@ -421,6 +422,48 @@ def test_a_page_a_quote_was_checked_on_was_opened_though_never_read_first(archiv
     corpus = result["searched"][0]
     assert corpus["pages_read"] == 1
     assert [p["opened"] for p in corpus["page_leads"] if p["url"] == MARCH_38] == [True]
+
+
+@pytest.mark.parametrize("together", [True, False], ids=["in one step", "in two"])
+def test_checking_a_quote_opens_no_page_past_the_allowance(run, monkeypatch, together):
+    monkeypatch.setattr("src.cite.tools.PAGE_READS", 1)
+    read, quote = ("read_page", {"url": AUGUST_17}), propose(MARCH_38, QUOTE, SIZE_16)
+    steps = [[read, quote]] if together else [[read], [quote]]
+    result, _ = run(scripted(*steps, "Done."), Corpus(answer(*HITS)), web_search=False)
+    assert [p["url"] for p in result["pages_read"]] == [AUGUST_17]
+    assert result["claims"] == [] and result["attempts"] == []
+
+
+def test_a_quote_on_a_page_already_open_is_checked_with_the_allowance_used(run, monkeypatch):
+    monkeypatch.setattr("src.cite.tools.PAGE_READS", 1)
+    read, quote = ("read_page", {"url": MARCH_38}), propose(MARCH_38, QUOTE, SIZE_16)
+    result, _ = run(scripted([read], [quote], "Done."), Corpus(answer(*HITS)), web_search=False)
+    assert len(result["claims"]) == 1
+
+
+def test_a_page_that_did_not_answer_and_then_refused_is_a_refusal(archive_down, monkeypatch):
+    again = [("read_page", {"url": MARCH_38})]
+    _, first = archive_down(again, "Done.")
+
+    def refuse(self, url):
+        self.asked.append(url)
+        if len(self.asked) > len(first.asked):
+            raise NotReadable("archive.org refused a program")
+        raise SourceUnavailable("archive.org did not answer")
+
+    monkeypatch.setattr(Down, "get", refuse)
+    result, _ = archive_down(again, again, "Done.")
+    assert result["status"] == "ok"
+    assert [(n["reason"], n["unavailable"]) for n in result["not_read"]] == [
+        ("archive.org refused a program", False)
+    ]
+
+
+def test_an_item_is_one_place_however_its_address_is_written():
+    whole = {place_of(f"https://archive.org/{form}/{MARCH}") for form in ("details", "stream")}
+    assert whole == {IA + MARCH}
+    assert place_of(MARCH_38) == place_of(MARCH_38 + "/") != place_of(MARCH_39)
+    assert place_of("https://example.org/stream/a") == "https://example.org/stream/a"
 
 
 @pytest.mark.parametrize("url", [MARCH_39, IA + MARCH], ids=["the next page", "the whole issue"])

@@ -125,9 +125,15 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
 
 
 def missed(state: SectionState) -> list[NotRead]:
-    """The addresses that could not be read, without those that opened on another try."""
-    read = {place_of(p.url) for p in state.get("pages_read", [])}
-    return [n for n in state.get("not_read", []) if place_of(n.url) not in read]
+    """The addresses that could not be read, each once, without those that opened on
+    another try. A refusal says more than an outage before it: the site did answer."""
+    settled = {place_of(p.url) for p in state.get("pages_read", [])}
+    out: list[NotRead] = []
+    for n in sorted(state.get("not_read", []), key=lambda n: n.unavailable):
+        if place_of(n.url) not in settled:
+            settled.add(place_of(n.url))
+            out.append(n)
+    return out
 
 
 def searched(state: SectionState, searches: list[WebSearch], ctx: CiteContext) -> list[SearchStep]:
