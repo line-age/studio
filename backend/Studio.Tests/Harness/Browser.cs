@@ -2,12 +2,15 @@ using System.Net;
 
 namespace Studio.Tests.Harness;
 
-public sealed class Browser(StudioHost studio) : IDisposable
+public sealed class Browser : IDisposable
 {
-    readonly HttpClient _studio = new(new HttpClientHandler
+    readonly CookieContainer _cookies = new();
+    readonly HttpClient _studio;
+
+    public Browser(StudioHost studio) => _studio = new HttpClient(new HttpClientHandler
     {
         AllowAutoRedirect = false,
-        CookieContainer = new CookieContainer(),
+        CookieContainer = _cookies,
     })
     {
         BaseAddress = studio.Address,
@@ -19,21 +22,40 @@ public sealed class Browser(StudioHost studio) : IDisposable
 
     public Task<HttpResponseMessage> Get(string path) => _studio.GetAsync(path);
 
-    public Task<HttpResponseMessage> Stream(string path) =>
-        _studio.GetAsync(path, HttpCompletionOption.ResponseHeadersRead);
+    public Task<HttpResponseMessage> Stream(HttpMethod method, string path) =>
+        _studio.SendAsync(FromStudio(new HttpRequestMessage(method, path)), HttpCompletionOption.ResponseHeadersRead);
+
+    static HttpRequestMessage FromStudio(HttpRequestMessage request, string? origin = null)
+    {
+        request.Headers.Add("X-Studio", "1");
+        request.Headers.Add("Origin", origin ?? StudioHost.PublicUrl);
+        return request;
+    }
 
     public Task<HttpResponseMessage> Send(HttpMethod method, string path, bool fromStudio = true,
         string? origin = null, HttpContent? content = null, string? authorization = null)
     {
         var request = new HttpRequestMessage(method, path) { Content = content };
-        if (fromStudio)
-        {
-            request.Headers.Add("X-Studio", "1");
-            request.Headers.Add("Origin", origin ?? StudioHost.PublicUrl);
-        }
+        if (fromStudio) FromStudio(request, origin);
 
         if (authorization is not null) request.Headers.TryAddWithoutValidation("Authorization", authorization);
         return _studio.SendAsync(request);
+    }
+
+    public async Task<string> SendRaw(string method, string target)
+    {
+        var studio = _studio.BaseAddress!;
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync(studio.Host, studio.Port);
+        await using var stream = socket.GetStream();
+        string[] lines =
+        [
+            $"{method} {target} HTTP/1.1", "Host: localhost", "X-Studio: 1", $"Origin: {StudioHost.PublicUrl}",
+            $"Cookie: {_cookies.GetCookieHeader(studio)}", "Content-Length: 0", "Connection: close", "", "",
+        ];
+        await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(string.Join("\r\n", lines)));
+        using var reader = new StreamReader(stream);
+        return await reader.ReadToEndAsync();
     }
 
     public Task<HttpResponseMessage> SignOut(bool fromStudio = true) =>

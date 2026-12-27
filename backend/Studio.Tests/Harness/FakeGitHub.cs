@@ -18,6 +18,7 @@ public sealed class FakeGitHub
     public required StandIn Api { get; init; }
 
     public string Token { get; set; } = "gho_thetokenthatmustneverleak0123456789";
+    public long Id { get; set; } = 4242;
     public string Login { get; set; } = "rivera-test";
     public string? Name { get; set; } = "Ana Rivera";
     public string? AuthorizeError { get; set; }
@@ -81,7 +82,7 @@ public sealed class FakeGitHub
         if (UserFails || request.Headers.Authorization != $"Bearer {Token}")
             return Results.StatusCode(StatusCodes.Status500InternalServerError);
 
-        return Results.Json(new { id = 4242, login = Login, name = Name });
+        return Results.Json(new { id = Id, login = Login, name = Name });
     }
 
     async Task<IResult> Revoke()
