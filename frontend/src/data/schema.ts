@@ -151,6 +151,8 @@ const claimEntry = z.object({
   acceptedAt: z.string().min(1).optional(),
   /** The values this claim took the place of, by a person's correction. */
   replaced: z.array(z.string().min(1)).default([]),
+  /** For a traced line: the line it took the place of, to draw it. */
+  replacedLine: geometry.optional(),
   /** The section's history it comes from (a feature id), when not its own. */
   inheritedFrom: z.string().min(1).optional(),
   /** The pipeline it is read from (its id): the section has no value of its own. */
@@ -185,6 +187,9 @@ const claim = z
     fromPipeline: z.literal(true).optional(),
     /** The values a person's edit replaced, where the data keeps no entries. */
     replaced: z.array(z.string().min(1)).optional(),
+    /** The line a person's new one replaced, and who drew that one, there too. */
+    replacedLine: geometry.optional(),
+    setBy: z.string().min(1).optional(),
   })
   .superRefine((c, ctx) => {
     if (c.value !== null && c.citations.length === 0) {

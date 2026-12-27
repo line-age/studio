@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import sample from "../../public/fixtures/sample.json"
+
 import { testNetwork } from "@/test/network"
 
 import {
@@ -330,6 +332,50 @@ describe("applyChange on the sample", () => {
   })
 })
 
+describe("moved lines on the sample", () => {
+  const line = (...coordinates: [number, number][]) => ({
+    type: "LineString" as const,
+    coordinates,
+  })
+  const network = parseNetwork(sample)
+  const [a, b, c] = network.sections
+  const geometryOf = (n: Network, id: string) =>
+    sectionOf(n, id).claims!.find((x) => x.attribute === "Geometry")!
+
+  it("draws each one anew and keeps the line and the map it had", () => {
+    const next = applyChange(
+      network,
+      {
+        kind: "move-lines",
+        moved: [
+          { sectionId: a.id, geometry: line([-100, 31], [-99, 32]) },
+          { sectionId: b.id, geometry: line([-100, 31], [-98, 33]) },
+        ],
+      },
+      "k"
+    )
+    expect(sectionOf(next, a.id).geometry).toEqual(line([-100, 31], [-99, 32]))
+    expect(sectionOf(next, b.id).geometry).toEqual(line([-100, 31], [-98, 33]))
+    expect(sectionOf(next, c.id)).toBe(c)
+    const was = geometryOf(network, a.id)
+    expect(geometryOf(next, a.id)).toMatchObject({
+      value: "2 points, traced",
+      citations: was.citations,
+      setBy: "You",
+      replaced: [was.value],
+      replacedLine: a.geometry,
+    })
+    // The list says the same as the claim, and every other fact is as it was.
+    const values = (n: Network) =>
+      sectionOf(n, a.id).values.filter((v) => v.attribute !== "Geometry")
+    expect(values(next)).toEqual(values(network))
+    expect(
+      sectionOf(next, a.id).values.find((v) => v.attribute === "Geometry")
+        ?.value
+    ).toBe("2 points, traced")
+  })
+})
+
 describe("sendChange to store", () => {
   afterEach(() => vi.unstubAllGlobals())
 
@@ -444,6 +490,62 @@ describe("sendChange to store", () => {
     ])
     await expect(change("   ")).rejects.toThrow(/Give a value/)
     expect(calls()).toHaveLength(1)
+  })
+
+  it("replaces three joined lines in one bundle, with a key for each", async () => {
+    const calls = capture()
+    const geometry = {
+      type: "LineString" as const,
+      coordinates: [
+        [-100, 31],
+        [-99, 32],
+      ] as [number, number][],
+    }
+    await sendChange(
+      testNetwork(),
+      {
+        kind: "move-lines",
+        moved: ["s-1", "s-2", "s-3"].map((sectionId) => ({
+          sectionId,
+          claimId: `route-${sectionId}`,
+          geometry,
+        })),
+      },
+      "save-1"
+    )
+    expect(calls()).toEqual([
+      [
+        "/store/bundles",
+        {
+          corrections: ["s-1", "s-2", "s-3"].map((id, i) => ({
+            ref: `line-${i}`,
+            claim: `route-${id}`,
+            replacement: { value_geom: geometry },
+            external_key: { system: "studio", key: `save-1:${id}` },
+          })),
+        },
+      ],
+    ])
+  })
+
+  it("sends nothing when a moved line's claim has no id", async () => {
+    const calls = capture()
+    await expect(
+      sendChange(
+        testNetwork(),
+        {
+          kind: "move-lines",
+          moved: [
+            {
+              sectionId: "s-1",
+              geometry: sectionOf(testNetwork(), "s-1").geometry,
+            },
+          ],
+        },
+        "k"
+      )
+    ).rejects.toThrow(/not saved yet/)
+    expect(calls()).toEqual([])
   })
 
   it("refuses to move a section whose membership has no id", async () => {

@@ -15,6 +15,7 @@
 import { GAS_WORDS, type NetworkWords } from "@/data/network-words"
 import { z } from "zod"
 
+import type { Geometry } from "../schema"
 import { studioFetch } from "../session"
 
 const bundleAnswer = z.object({ ids: z.record(z.string(), z.unknown()) })
@@ -67,6 +68,14 @@ export interface BundleClaim {
   citations: { citation: string; role: string }[]
 }
 
+/** A person's replacement of one accepted claim: what it leaves out is the old claim's. */
+interface BundleCorrection {
+  ref: string
+  claim: string
+  replacement: { value_geom: Geometry }
+  external_key: { system: string; key: string }
+}
+
 export interface Bundle {
   sources?: {
     ref: string
@@ -81,6 +90,7 @@ export interface Bundle {
     external_key?: { system: string; key: string }
   }[]
   claims?: BundleClaim[]
+  corrections?: BundleCorrection[]
   features?: {
     ref: string
     kind: "line"
@@ -160,6 +170,8 @@ export function mergeBundles(...parts: readonly Bundle[]): Bundle {
   if (citations.length > 0) merged.citations = citations
   const claims = all((p) => p.claims)
   if (claims.length > 0) merged.claims = claims
+  const corrections = all((p) => p.corrections)
+  if (corrections.length > 0) merged.corrections = corrections
   const features = all((p) => p.features)
   if (features.length > 0) merged.features = features
   const reviews = all((p) => p.reviews)
@@ -179,6 +191,32 @@ export function decideMembershipsBundle(
   verdict: "confirm" | "reject"
 ): Bundle {
   return { reviews: linkIds.map((link) => ({ link, verdict })) }
+}
+
+/** A section's traced line as a person moved it, and the claim it replaces. */
+export interface MovedLine {
+  sectionId: string
+  claimId: string
+  geometry: Geometry
+}
+
+/**
+ * Sections' lines replaced together, as one bundle: store takes all of them,
+ * or none when one has been replaced since. The citations are left out, so
+ * each new line cites the map the one before it did.
+ */
+export function moveLinesBundle(
+  moved: readonly MovedLine[],
+  key: string
+): Bundle {
+  return {
+    corrections: moved.map((m, i) => ({
+      ref: `line-${i}`,
+      claim: m.claimId,
+      replacement: { value_geom: m.geometry },
+      external_key: { system: SYSTEM, key: `${key}:${m.sectionId}` },
+    })),
+  }
 }
 
 type WriteErrorKind =

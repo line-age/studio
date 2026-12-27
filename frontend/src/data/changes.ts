@@ -8,6 +8,7 @@ import {
   withDerivedRows,
   type Claim,
   type ClaimEntry,
+  type Geometry,
   type Network,
   type Pipeline,
   type Section,
@@ -19,12 +20,15 @@ import {
   claimIdsOf,
   decideMembershipsBundle,
   mergeBundles,
+  moveLinesBundle,
   placeBundle,
   postBundle,
   reviewClaim,
   reviewLink,
+  type MovedLine,
   type Target,
 } from "./store/write"
+import { tracedWords } from "./traced-words"
 
 /*
  * What a person changes in Studio, in one type. On the sample a change is
@@ -75,6 +79,15 @@ export type Change =
       pipelineId: string
       edits: readonly PipelineEdit[]
       note: string
+    }
+  /**
+   * Sections' lines as a person moved them on the map, all or none: the one
+   * edited and those joined to it. Each names the claim it replaces, where
+   * the data has one.
+   */
+  | {
+      kind: "move-lines"
+      moved: readonly (Omit<MovedLine, "claimId"> & { claimId?: string })[]
     }
   /** A proposed pipeline, decided whole. */
   | { kind: "decide-pipeline"; pipelineId: string; verdict: Verdict }
@@ -227,6 +240,18 @@ export function applyChange(
       // Only store's claims have ids; the sample's Undo puts back the
       // network as it was instead.
       return network
+    case "move-lines": {
+      const lines = new Map(change.moved.map((m) => [m.sectionId, m.geometry]))
+      return {
+        ...network,
+        sections: network.sections.map((s) => {
+          const geometry = lines.get(s.id)
+          return geometry && s.claims
+            ? withClaims({ ...s, geometry }, movedClaims(s, s.claims, geometry))
+            : s
+        }),
+      }
+    }
     case "edit-pipeline": {
       const pipelines = network.pipelines.map((p) => {
         if (p.id !== change.pipelineId) return p
@@ -313,6 +338,26 @@ export function applyChange(
         : withPipelineClaims(network, at.ownerId, decide)
     }
   }
+}
+
+/** The Geometry row after a person moved the line: it cites what it did before. */
+function movedClaims(
+  section: Section,
+  claims: Claim[],
+  geometry: Geometry
+): Claim[] {
+  return claims.map((c) =>
+    c.attribute === "Geometry" && c.value !== null
+      ? {
+          ...c,
+          value: tracedWords(geometry),
+          madeAt: new Date().toISOString().slice(0, 10),
+          setBy: "You",
+          replaced: [c.value],
+          replacedLine: section.geometry,
+        }
+      : c
+  )
 }
 
 /**
@@ -480,7 +525,9 @@ export function inverseOf(
       return [...back([...change.add, ...change.remove])]
     case "edit-pipeline":
       return rejected
-    // A decision is not undone this way (see above).
+    // A decision is not undone this way (see above). Neither is a moved
+    // line: the earlier one is kept, and a person can draw it back.
+    case "move-lines":
     case "reject-claims":
     case "decide-pipeline":
     case "decide-end":
@@ -562,6 +609,17 @@ export async function sendChange(
           )
         ),
       }
+    case "move-lines":
+      await postBundle(
+        moveLinesBundle(
+          change.moved.map(({ claimId, ...line }) => {
+            if (!claimId) throw new MissingIdError("line")
+            return { ...line, claimId }
+          }),
+          key
+        )
+      )
+      return none
     case "reject-claims":
       // One review each: store has no bundle for claim reviews yet.
       for (const id of change.claimIds) await reviewClaim(id, "reject")
