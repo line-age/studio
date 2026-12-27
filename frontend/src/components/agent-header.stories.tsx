@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, fn } from "storybook/test"
 
 import { AgentHeader } from "./agent-header"
-import { ChatsMenu } from "./chats-menu"
 
 /** The Agent panel's head (Figma AgentHeader, `8:787`). Invented words. */
 const meta = {
@@ -31,30 +30,22 @@ export const Default: Story = {
   },
 }
 
-/** With the person's chats: the title is what opens them. */
+/** With the person's chats: Chats goes back to the list of them. */
 export const WithChats: Story = {
   name: "With chats",
-  args: {
-    menu: (
-      <ChatsMenu
-        title="Diameter of Pell Creek to Orrin"
-        chats={[]}
-        current={null}
-        onLook={fn()}
-        onOpen={fn()}
-        onRename={fn()}
-        onDelete={fn()}
-        waitingIn={fn()}
-      />
-    ),
+  args: { onChats: fn() },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Chats" }))
+    await expect(args.onChats).toHaveBeenCalledOnce()
   },
+}
+
+/** Over the list of chats: no title. */
+export const OverTheList: Story = {
+  name: "Over the list",
+  args: { title: undefined },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole("heading", { name: "Diameter of Pell Creek to Orrin" })
-    ).toBeVisible()
-    await expect(
-      canvas.getByRole("button", { name: "Diameter of Pell Creek to Orrin" })
-    ).toHaveAttribute("aria-expanded", "false")
+    await expect(canvas.getByRole("heading", { name: "Chats" })).toBeVisible()
   },
 }
 

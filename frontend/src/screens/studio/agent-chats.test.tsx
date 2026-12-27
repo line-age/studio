@@ -15,8 +15,8 @@ import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 
 /*
- * A signed-in person's chats: Studio opens on the last one, the menu under
- * the chat's name opens, renames and deletes, and New chat keeps the one it
+ * A signed-in person's chats: Studio opens on the last one, Chats goes back to
+ * the list, which opens, renames and deletes, and New chat keeps the one it
  * leaves. The backend and the Agent are stand-ins; everything is invented.
  */
 
@@ -197,10 +197,24 @@ async function open() {
 
 type Opened = Awaited<ReturnType<typeof open>>
 
-async function openMenu({ user, agent }: Opened, title: string) {
-  await user.click(agent.getByRole("button", { name: title }))
-  return within(await screen.findByRole("dialog", { name: "Your chats" }))
+/** Goes back to the list of chats, from Chats in the head. */
+async function openList({ user, agent }: Opened) {
+  await user.click(agent.getByRole("button", { name: "Chats" }))
+  return within(await agent.findByRole("region", { name: "Your chats" }))
 }
+
+/** Rename or Delete, from the "..." of a chat in the list. */
+async function press({ user, agent }: Opened, what: string, chat: string) {
+  await user.click(agent.getByRole("button", { name: `More for ${chat}` }))
+  await user.click(await screen.findByRole("menuitem", { name: what }))
+}
+
+/** The list's own New chat; the open chat under it has one too. */
+const newChatOverList = ({ agent }: Opened) =>
+  agent.getAllByRole("button", { name: "New chat" }).at(-1)!
+
+const listShown = ({ agent }: Opened) =>
+  agent.queryByRole("region", { name: "Your chats" }) !== null
 
 beforeEach(() => {
   Element.prototype.scrollTo = () => undefined
@@ -244,9 +258,7 @@ describe("a person's chats", () => {
     world.lastOpen = null
     const { agent } = await open()
     expect(agent.getByRole("heading", { name: "New chat" })).toBeVisible()
-    expect(
-      agent.queryByRole("button", { name: "New chat" })
-    ).toBeInTheDocument()
+    expect(agent.queryByRole("button", { name: "New chat" })).toBeNull()
   })
 
   it("says so when the Agent lost what was said, and keeps the chat's name", async () => {
@@ -258,17 +270,44 @@ describe("a person's chats", () => {
     ).toBeVisible()
   })
 
-  it("opens another from the menu, named by its first question", async () => {
+  it("opens another from the list, named by its first question", async () => {
     const studio = await open()
-    const menu = await openMenu(studio, "Sizes")
+    const list = await openList(studio)
     await studio.user.click(
-      menu.getByRole("button", { name: /^Who owned Alder to Birch\?/ })
+      list.getByRole("button", { name: /^Who owned Alder to Birch\?/ })
     )
     expect(
       await studio.agent.findByRole("heading", {
         name: "Who owned Alder to Birch?",
       })
     ).toBeVisible()
+    expect(listShown(studio)).toBe(false)
+  })
+
+  it("goes back to the open chat when it is pressed in the list, with nothing opened again", async () => {
+    const studio = await open()
+    await studio.user.type(studio.agent.getByRole("textbox"), "Half a question")
+    const list = await openList(studio)
+    world.requests = []
+    await studio.user.click(list.getByRole("button", { name: "Sizes" }))
+    expect(listShown(studio)).toBe(false)
+    expect(world.requests).toEqual([])
+    expect(studio.agent.getByRole("textbox")).toHaveValue("Half a question")
+  })
+
+  it("starts a new chat from the list", async () => {
+    const studio = await open()
+    await openList(studio)
+    await studio.user.click(newChatOverList(studio))
+    await studio.agent.findByRole("heading", { name: "New chat" })
+    expect(listShown(studio)).toBe(false)
+  })
+
+  it("puts the list away when something is handed to the Agent", async () => {
+    const studio = await open()
+    await openList(studio)
+    act(() => useStudio.getState().askAgent([], { words: "Who owned it?" }))
+    expect(listShown(studio)).toBe(false)
   })
 
   it("keeps the chat it leaves when a new one is started, and asks nothing first", async () => {
@@ -312,54 +351,56 @@ describe("a person's chats", () => {
     expect(words).toMatch(/^First this\n\nWho owned/)
   })
 
-  it("shows a new name in the head once it is saved", async () => {
+  it("shows a new name in the list and the head once it is saved", async () => {
     const studio = await open()
-    const menu = await openMenu(studio, "Sizes")
-    await studio.user.click(menu.getByRole("button", { name: "Rename Sizes" }))
-    const box = menu.getByRole("textbox")
+    const list = await openList(studio)
+    await press(studio, "Rename", "Sizes")
+    const box = list.getByRole("textbox")
     await studio.user.clear(box)
     await studio.user.type(box, "Diameters{Enter}")
     await waitFor(() =>
       expect(
-        studio.agent.getByRole("button", { name: "Diameters" })
+        list.getByRole("button", { name: "Diameters" })
       ).toBeInTheDocument()
     )
+    expect(
+      studio.agent.getByRole("heading", { name: "Diameters" })
+    ).toBeInTheDocument()
   })
 
   it("says what still waits in a chat before deleting it, then opens an empty one", async () => {
     world.chats[1].waits = true
     const studio = await open()
-    const menu = await openMenu(studio, "Sizes")
-    await studio.user.click(menu.getByRole("button", { name: "Delete Sizes" }))
-    expect(await menu.findByText(/1 card in it still waits/)).toBeVisible()
-    await studio.user.click(menu.getByRole("button", { name: "Delete" }))
+    const list = await openList(studio)
+    await press(studio, "Delete", "Sizes")
+    expect(await list.findByText(/1 card in it still waits/)).toBeVisible()
+    await studio.user.click(list.getByRole("button", { name: "Delete" }))
     expect(
       await studio.agent.findByRole("heading", { name: "New chat" })
     ).toBeInTheDocument()
     expect(world.chats.map((chat) => chat.id)).toEqual([1, 3])
+    expect(listShown(studio)).toBe(true)
   })
 
   it("offers the other chats when none could take a deleted one's place", async () => {
     const studio = await open()
     world.refuses = ["POST /chats"]
-    const menu = await openMenu(studio, "Sizes")
-    await studio.user.click(menu.getByRole("button", { name: "Delete Sizes" }))
-    await studio.user.click(menu.getByRole("button", { name: "Delete" }))
+    const list = await openList(studio)
+    await press(studio, "Delete", "Sizes")
+    await studio.user.click(list.getByRole("button", { name: "Delete" }))
     expect(
       await studio.agent.findByText(/The chat could not be opened/)
     ).toBeInTheDocument()
-    expect(
-      studio.agent.getByRole("button", { name: "Your chats" })
-    ).toBeInTheDocument()
+    expect(list.getByRole("button", { name: /^Who owned/ })).toBeInTheDocument()
   })
 
   it("keeps a chat that could not be deleted", async () => {
     world.refuses = ["DELETE /chats/2"]
     const studio = await open()
-    const menu = await openMenu(studio, "Sizes")
-    await studio.user.click(menu.getByRole("button", { name: "Delete Sizes" }))
-    await studio.user.click(menu.getByRole("button", { name: "Delete" }))
-    expect(await menu.findByRole("alert")).toHaveTextContent(
+    const list = await openList(studio)
+    await press(studio, "Delete", "Sizes")
+    await studio.user.click(list.getByRole("button", { name: "Delete" }))
+    expect(await list.findByRole("alert")).toHaveTextContent(
       "The chat could not be deleted."
     )
     expect(world.chats).toHaveLength(2)
@@ -368,21 +409,18 @@ describe("a person's chats", () => {
   it("stays in the open chat when another cannot be opened, and says so", async () => {
     world.refuses = ["POST /chats/1/open"]
     const studio = await open()
-    const menu = await openMenu(studio, "Sizes")
-    await studio.user.click(menu.getByRole("button", { name: /^Who owned/ }))
+    const list = await openList(studio)
+    await studio.user.click(list.getByRole("button", { name: /^Who owned/ }))
     expect(await screen.findByText("Couldn't open the chat")).toBeVisible()
     expect(studio.agent.getByRole("heading", { name: "Sizes" })).toBeVisible()
   })
 
-  it("says the menu could not be read, and that a new chat could not be started", async () => {
+  it("says the list could not be read, and that a new chat could not be started", async () => {
     const studio = await open()
     world.refuses = ["GET /chats", "POST /chats"]
-    const menu = await openMenu(studio, "Sizes")
-    expect(await menu.findByRole("alert")).toBeVisible()
-    await studio.user.keyboard("{Escape}")
-    await studio.user.click(
-      studio.agent.getByRole("button", { name: "New chat" })
-    )
+    const list = await openList(studio)
+    expect(await list.findByRole("alert")).toBeVisible()
+    await studio.user.click(newChatOverList(studio))
     expect(await screen.findByText("Couldn't start a new chat")).toBeVisible()
   })
 
@@ -397,8 +435,8 @@ describe("a person's chats", () => {
     const studio = await open()
     expect(studio.agent.getByText(/The chat could not be opened/)).toBeVisible()
     expect(studio.agent.getByRole("button", { name: "New chat" })).toBeVisible()
-    const menu = await openMenu(studio, "Your chats")
-    await studio.user.click(menu.getByRole("button", { name: /^Who owned/ }))
+    const list = await openList(studio)
+    await studio.user.click(list.getByRole("button", { name: /^Who owned/ }))
     expect(
       await studio.agent.findByRole("heading", {
         name: "Who owned Alder to Birch?",
@@ -453,11 +491,9 @@ describe("chats, when answers are slow", () => {
   it("opens the chat asked for last, however long an earlier one takes", async () => {
     const letGo = hold("POST /chats/1/open")
     const studio = await open()
-    const menu = await openMenu(studio, "Sizes")
-    await studio.user.click(menu.getByRole("button", { name: /^Who owned/ }))
-    await studio.user.click(
-      studio.agent.getByRole("button", { name: "New chat" })
-    )
+    const list = await openList(studio)
+    await studio.user.click(list.getByRole("button", { name: /^Who owned/ }))
+    await studio.user.click(newChatOverList(studio))
     await studio.agent.findByRole("heading", { name: "New chat" })
     await letGo()
     expect(
@@ -468,10 +504,10 @@ describe("chats, when answers are slow", () => {
   it("leaves the chat opened while another was being deleted", async () => {
     const letGo = hold("DELETE /chats/2")
     const studio = await open()
-    const menu = await openMenu(studio, "Sizes")
-    await studio.user.click(menu.getByRole("button", { name: "Delete Sizes" }))
-    await studio.user.click(menu.getByRole("button", { name: "Delete" }))
-    await studio.user.click(menu.getByRole("button", { name: /^Who owned/ }))
+    const list = await openList(studio)
+    await press(studio, "Delete", "Sizes")
+    await studio.user.click(list.getByRole("button", { name: "Delete" }))
+    await studio.user.click(list.getByRole("button", { name: /^Who owned/ }))
     const heading = { name: "Who owned Alder to Birch?" }
     await studio.agent.findByRole("heading", heading)
     await letGo()
@@ -487,9 +523,9 @@ describe("chats, when answers are slow", () => {
       studio.agent.getByRole("textbox"),
       "And the owner?{Enter}"
     )
-    const menu = await openMenu(studio, "Sizes")
-    await studio.user.click(menu.getByRole("button", { name: "Delete Sizes" }))
-    await studio.user.click(menu.getByRole("button", { name: "Delete" }))
+    const list = await openList(studio)
+    await press(studio, "Delete", "Sizes")
+    await studio.user.click(list.getByRole("button", { name: "Delete" }))
     world.working = false
     await letGo()
     await studio.agent.findByRole("heading", { name: "New chat" })
@@ -500,14 +536,12 @@ describe("chats, when answers are slow", () => {
   it("does not list a deleted chat again when an older list arrives late", async () => {
     const studio = await open()
     const letGo = hold("GET /chats")
-    const menu = await openMenu(studio, "Sizes")
-    await studio.user.click(
-      menu.getByRole("button", { name: /^Delete Who owned/ })
-    )
-    await studio.user.click(menu.getByRole("button", { name: "Delete" }))
-    await waitFor(() => expect(menu.queryByText(/Who owned Alder/)).toBeNull())
+    const list = await openList(studio)
+    await press(studio, "Delete", "Who owned Alder to Birch?")
+    await studio.user.click(list.getByRole("button", { name: "Delete" }))
+    await waitFor(() => expect(list.queryByText(/Who owned Alder/)).toBeNull())
     await letGo()
-    expect(menu.queryByText(/Who owned Alder/)).toBeNull()
+    expect(list.queryByText(/Who owned Alder/)).toBeNull()
   })
 })
 

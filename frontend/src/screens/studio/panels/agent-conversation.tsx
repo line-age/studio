@@ -8,7 +8,7 @@ import {
 } from "react"
 
 import { AgentHeader } from "@/components/agent-header"
-import { ChatsMenu } from "@/components/chats-menu"
+import { ChatsList } from "@/components/chats-list"
 import { DoneAction, DoneLine } from "@/components/done-line"
 import { SkeletonThread } from "@/components/skeleton-thread"
 import { toastFailed } from "@/components/toast"
@@ -479,8 +479,10 @@ export type Agent = ReturnType<typeof useAgent> & {
 /** One of the person's chats, as its conversation shows it in the head. */
 interface SavedChat {
   threadId: string
-  /** The menu of chats, under the name the chat goes by. */
-  menu: (firstQuestion: string | undefined) => React.ReactNode
+  /** Its name in the list; without, its first question names it. */
+  name?: string
+  /** Goes back to the list of chats. */
+  onChats: () => void
   onNewChat: () => void
   /** Something was asked in it before it was opened. */
   asked: boolean
@@ -636,7 +638,8 @@ function Conversation({
     start: null,
     ask: null,
   }
-  const title = agent.turns.find((turn) => !isPress(turn))?.question.words
+  const title =
+    saved?.name ?? agent.turns.find((turn) => !isPress(turn))?.question.words
   const empty = agent.turns.length === 0 && !agent.working
   return (
     <div
@@ -650,7 +653,7 @@ function Conversation({
     >
       <AgentHeader
         title={saved && agent.reading ? null : (title ?? "New chat")}
-        menu={saved?.menu(title)}
+        onChats={saved?.onChats}
         onNewChat={
           empty
             ? undefined
@@ -789,8 +792,8 @@ function NoConversation({
 }: Omit<ConversationProps, "onLeave"> & {
   /** Why there is none; without it, it is being opened. */
   down?: string
-  /** The person's other chats, when they could be read. */
-  menu?: React.ReactNode
+  /** Goes back to the list of chats, when they could be read. */
+  onChats?: () => void
   onNewChat?: () => void
 }) {
   return (
@@ -850,73 +853,103 @@ function OneChat({ onLeave, ...props }: ConversationProps) {
   )
 }
 
-/** A signed-in person's chats: one open, the others in the menu. */
+/**
+ * A signed-in person's chats: one open, or the list of them over it. The open
+ * one stays mounted under the list, so its answer, what is typed and where it
+ * was scrolled to are kept.
+ */
 function SavedChats({ onLeave, ...props }: ConversationProps) {
-  const chats = useChats(onLeave)
+  const asked = useStudio((s) => s.agentAsked)
+  // Something handed to the message box from elsewhere puts the list away.
+  const [listedAt, setListedAt] = useState<number | null>(null)
+  const listing = listedAt === asked
+  const chats = useChats((first, deleted) => {
+    onLeave?.(first)
+    setListedAt((at) =>
+      deleted && at !== null ? useStudio.getState().agentAsked : null
+    )
+  })
   const [unread, setUnread] = useState(false)
   const { current } = chats
+  const conversation = useRef<HTMLDivElement>(null)
+  const close = () => {
+    setListedAt(null)
+    requestAnimationFrame(() => conversation.current?.focus())
+  }
+  const list = () => setListedAt(asked)
   const start = async () => {
     if (!(await chats.start()))
       toastFailed("Couldn't start a new chat", "The Agent did not answer.")
   }
-  const menu = (title: string) => (
-    <ChatsMenu
-      title={title}
-      chats={chats.chats}
-      current={current?.id ?? null}
-      failed={unread}
-      onLook={() => void chats.refresh().then((read) => setUnread(!read))}
-      onOpen={(id) =>
-        void chats.open(id).then((opened) => {
-          if (!opened)
-            toastFailed(
-              "Couldn't open the chat",
-              "It may be gone, or the Agent did not answer."
-            )
-        })
-      }
-      onRename={chats.rename}
-      onDelete={chats.remove}
-      waitingIn={({ threadId }) =>
-        readChat(threadId).then(
-          (turns) => waitingIn(turns).length,
-          () => null
-        )
-      }
-    />
-  )
-  if (current === null) {
-    if (!chats.down) return <NoConversation {...props} />
-    if (chats.chats === null)
-      return (
-        <NoConversation
-          {...props}
-          down="Your chats could not be opened. Reload Studio to try again."
-        />
+  const open = async (id: number) => {
+    if (id === current?.id) return close()
+    if (!(await chats.open(id)))
+      toastFailed(
+        "Couldn't open the chat",
+        "It may be gone, or the Agent did not answer."
       )
-    return (
-      <NoConversation
-        {...props}
-        menu={menu("Your chats")}
-        onNewChat={() => void start()}
-        down="The chat could not be opened. Open another from Your chats, or start a new one."
-      />
-    )
   }
-  const listed = chats.chats?.find((chat) => chat.id === current.id)
+  const listed = chats.chats?.find((chat) => chat.id === current?.id)
   return (
-    <Conversation
-      key={current.id}
-      saved={{
-        threadId: current.threadId,
-        asked: listed !== undefined,
-        ending: chats.deleting === current.id,
-        onNewChat: () => void start(),
-        menu: (firstQuestion) =>
-          menu(listed?.title ?? firstQuestion ?? "New chat"),
-      }}
-      {...props}
-    />
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={conversation}
+        tabIndex={-1}
+        inert={listing}
+        className="flex min-h-0 flex-1 flex-col outline-none"
+      >
+        {current ? (
+          <Conversation
+            key={current.id}
+            saved={{
+              threadId: current.threadId,
+              name: listed?.title ?? undefined,
+              asked: listed !== undefined,
+              ending: chats.deleting === current.id,
+              onNewChat: () => void start(),
+              onChats: list,
+            }}
+            {...props}
+          />
+        ) : !chats.down ? (
+          <NoConversation {...props} />
+        ) : chats.chats === null ? (
+          <NoConversation
+            {...props}
+            down="Your chats could not be opened. Reload Studio to try again."
+          />
+        ) : (
+          <NoConversation
+            {...props}
+            onChats={list}
+            onNewChat={() => void start()}
+            down="The chat could not be opened. Open another from Chats, or start a new one."
+          />
+        )}
+      </div>
+      {listing && (
+        <div className="absolute inset-0 flex flex-col bg-sidebar">
+          <AgentHeader
+            onNewChat={() => void start()}
+            onCollapse={props.onCollapse}
+          />
+          <ChatsList
+            chats={chats.chats}
+            failed={unread}
+            onLook={() => void chats.refresh().then((read) => setUnread(!read))}
+            onOpen={(id) => void open(id)}
+            onRename={chats.rename}
+            onDelete={chats.remove}
+            waitingIn={({ threadId }) =>
+              readChat(threadId).then(
+                (turns) => waitingIn(turns).length,
+                () => null
+              )
+            }
+          />
+        </div>
+      )}
+    </div>
   )
 }
 

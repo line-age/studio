@@ -1,31 +1,45 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 
 import { emptyWords } from "@/components/empty-words"
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { WaitingRow } from "@/components/waiting-row"
 import { chatName, type Chat, type ChatRef } from "@/data/agent/chats"
-import { cn } from "@/lib/utils"
 
 /** The most a name holds, as the backend keeps it. */
 const LONGEST_NAME = 120
 
-/** How often an open menu asks again while a chat is being answered. */
+/** How often the list asks again while a chat is being answered. */
 const LOOK_AGAIN = 3000
 
-const day = (at: string) =>
-  new Date(at).toLocaleDateString("en-GB", {
+/** The day a chat was last asked something; the year only when not this one. */
+const day = (at: string) => {
+  const date = new Date(at)
+  const thisYear = date.getFullYear() === new Date().getFullYear()
+  return date.toLocaleDateString("en-GB", {
     day: "numeric",
-    month: "short",
-    year: "numeric",
+    month: "long",
+    ...(thisYear ? {} : { year: "numeric" }),
   })
+}
+
+/** The chats under the day each was last asked, in the order they come. */
+function byDay(chats: readonly Chat[]) {
+  const days = new Map<string, Chat[]>()
+  for (const chat of chats) {
+    const on = day(chat.askedAt)
+    days.set(on, [...(days.get(on) ?? []), chat])
+  }
+  return [...days]
+}
 
 interface ChatActions {
   /** Opens a chat in place of the one on screen. */
@@ -39,106 +53,80 @@ interface ChatActions {
 }
 
 /**
- * The person's chats, from the title in the Agent panel's head: the last
- * asked first, the open one marked, with Rename and Delete on each. Both
- * happen in the row itself: a name is typed in its place, and deleting asks
- * there first.
+ * The person's chats, in place of the conversation (the owner, 2026-12-27):
+ * under the day each was last asked, the newest first. A press opens one;
+ * its "..." holds Rename and Delete. Both happen in the row itself: a name is
+ * typed in its place, and deleting asks there first.
  */
-export function ChatsMenu({
-  title,
+export function ChatsList({
   chats,
-  current,
   failed = false,
   onLook,
   ...actions
 }: ChatActions & {
-  /** The open chat's name. */
-  title: string
   /** The chats, last asked first; null while they are read. */
   chats: readonly Chat[] | null
-  /** The open chat's id. */
-  current: number | null
   /** The chats could not be read. */
   failed?: boolean
-  /** Asks for the chats again: when the menu opens, and while one works. */
+  /** Asks for the chats again: as the list comes up, and while one works. */
   onLook: () => void
 }) {
-  const [open, setOpen] = useState(false)
-  const look = useRef(onLook)
-  useEffect(() => {
-    look.current = onLook
-  })
+  const look = useEffectEvent(onLook)
   const working = chats?.some((chat) => chat.working) ?? false
+  useEffect(() => look(), [])
   useEffect(() => {
-    if (!open || !working) return
-    const timer = setInterval(() => look.current(), LOOK_AGAIN)
+    if (!working) return
+    const timer = setInterval(() => look(), LOOK_AGAIN)
     return () => clearInterval(timer)
-  }, [open, working])
+  }, [working])
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
-        if (next) onLook()
-      }}
+    <section
+      aria-label="Your chats"
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1 pt-2 pb-3"
     >
-      <PopoverTrigger className="-mx-1 flex max-w-full min-w-0 items-center gap-1 rounded-md px-1 py-0.5 type-body text-strong-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted">
-        <span className="truncate">{title}</span>
-        <Icon name="chevron-down" className="size-3.25 shrink-0" />
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        aria-label="Your chats"
-        className="max-h-96 w-80 gap-0 overflow-y-auto p-1"
-      >
-        {failed && (
-          <p role="alert" className="p-2 type-label text-muted-foreground">
-            Your chats could not be read. Try again.
-          </p>
-        )}
-        {chats === null ? (
-          !failed && (
-            <div role="status" className="flex flex-col gap-2 p-2">
-              <span className="sr-only">Reading your chats</span>
-              <Skeleton className="h-3 w-48" />
-              <Skeleton className="h-3 w-56" />
-            </div>
-          )
-        ) : chats.length === 0 ? (
-          <p className="p-2 type-label text-muted-foreground">
-            {emptyWords.nothingYet("chats")} One is listed here once you have
-            asked something in it.
-          </p>
-        ) : (
-          <ul className="flex flex-col">
-            {chats.map((chat) => (
-              <li key={chat.id}>
-                <ChatRow
-                  chat={chat}
-                  current={chat.id === current}
-                  {...actions}
-                  onOpen={(id) => {
-                    setOpen(false)
-                    if (id !== current) actions.onOpen(id)
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </PopoverContent>
-    </Popover>
+      {failed && (
+        <p role="alert" className="px-2 type-label text-muted-foreground">
+          Your chats could not be read. Try again.
+        </p>
+      )}
+      {chats === null ? (
+        !failed && (
+          <div role="status" className="flex flex-col gap-2 px-2">
+            <span className="sr-only">Reading your chats</span>
+            <Skeleton className="h-3 w-48" />
+            <Skeleton className="h-3 w-56" />
+          </div>
+        )
+      ) : chats.length === 0 ? (
+        <p className="px-2 type-label text-muted-foreground">
+          {emptyWords.nothingYet("chats")} One is listed here once you have
+          asked something in it.
+        </p>
+      ) : (
+        byDay(chats).map(([on, asked]) => (
+          <div key={on} className="flex flex-col gap-1">
+            <h3 className="px-2 type-label text-muted-foreground">{on}</h3>
+            <ul aria-label={on} className="flex flex-col">
+              {asked.map((chat) => (
+                <li key={chat.id}>
+                  <ChatRow chat={chat} {...actions} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      )}
+    </section>
   )
 }
 
 function ChatRow({
   chat,
-  current,
   onOpen,
   onRename,
   onDelete,
   waitingIn,
-}: ChatActions & { chat: Chat; current: boolean }) {
+}: ChatActions & { chat: Chat }) {
   const [doing, setDoing] = useState<"rename" | "delete" | null>(null)
   const name = chatName(chat)
   if (doing === "rename")
@@ -160,41 +148,44 @@ function ChatRow({
       />
     )
   return (
-    <div
-      className={cn(
-        "group flex items-center gap-0.5 rounded-md pr-1 hover:bg-muted",
-        current && "bg-selected"
-      )}
-    >
+    <div className="flex items-center gap-0.5 rounded-md pr-1 hover:bg-muted">
       <button
         type="button"
-        aria-current={current || undefined}
         onClick={() => onOpen(chat.id)}
-        className="flex min-w-0 flex-1 flex-col rounded-md px-2 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-w-0 flex-1 flex-col rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span className="w-full truncate type-body text-foreground">
+        <span className="w-full truncate type-body text-strong-foreground">
           {name}
         </span>
-        <span className="type-label text-muted-foreground">
-          {chat.working ? "Working on an answer" : day(chat.askedAt)}
-        </span>
+        {chat.working && (
+          <span className="type-label text-muted-foreground">
+            Working on an answer
+          </span>
+        )}
       </button>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label={`Rename ${name}`}
-        onClick={() => setDoing("rename")}
-      >
-        <Icon name="pencil" className="size-3.5" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label={`Delete ${name}`}
-        onClick={() => setDoing("delete")}
-      >
-        <Icon name="close" className="size-3.5" />
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`More for ${name}`}
+            />
+          }
+        >
+          <Icon name="more" className="size-3.75 rotate-90" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-40">
+          <DropdownMenuItem onClick={() => setDoing("rename")}>
+            <Icon name="pencil" />
+            Rename
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setDoing("delete")}>
+            <Icon name="close" />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   )
 }
@@ -236,7 +227,7 @@ function RenameChat({
           onChange={(event) => setWords(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== "Escape") return
-            // Esc leaves the name as it was; the menu stays open.
+            // Esc leaves the name as it was; the list stays.
             event.preventDefault()
             event.stopPropagation()
             onEnd()

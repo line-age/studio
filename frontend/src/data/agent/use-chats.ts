@@ -23,9 +23,10 @@ async function worked(doing: Promise<unknown>): Promise<boolean> {
 /**
  * The person's chats and the one that is open: at first the one last open, or
  * a new one. `onLeave` runs just before another chat takes the open one's
- * place, told whether it is the first to open. Every change says whether it worked; when not, nothing changed.
+ * place, told whether it is the first to open and whether it only fills the
+ * place of a deleted one. Every change says whether it worked; when not, nothing changed.
  */
-export function useChats(onLeave?: (first: boolean) => void) {
+export function useChats(onLeave?: (first: boolean, deleted: boolean) => void) {
   const [chats, setChats] = useState<readonly Chat[] | null>(null)
   const [current, setCurrent] = useState<ChatRef | null>(null)
   const [down, setDown] = useState(false)
@@ -49,14 +50,17 @@ export function useChats(onLeave?: (first: boolean) => void) {
     return list
   }, [])
 
-  const show = useCallback(async (ready: () => Promise<ChatRef>) => {
-    const mine = ++wanted.current
-    const chat = await ready()
-    if (mine !== wanted.current) return
-    leave.current?.(showing.current === null)
-    showing.current = chat.id
-    setCurrent(chat)
-  }, [])
+  const show = useCallback(
+    async (ready: () => Promise<ChatRef>, deleted = false) => {
+      const mine = ++wanted.current
+      const chat = await ready()
+      if (mine !== wanted.current) return
+      leave.current?.(showing.current === null, deleted)
+      showing.current = chat.id
+      setCurrent(chat)
+    },
+    []
+  )
 
   useEffect(() => {
     const first = async () => {
@@ -96,7 +100,7 @@ export function useChats(onLeave?: (first: boolean) => void) {
       listed.current++
       setChats((list) => list?.filter((chat) => chat.id !== id) ?? null)
       // The open chat is gone: an empty one takes its place, or nothing can.
-      if (id === showing.current && !(await worked(show(makeChat)))) {
+      if (id === showing.current && !(await worked(show(makeChat, true)))) {
         showing.current = null
         setCurrent(null)
         setDown(true)
