@@ -25,6 +25,7 @@ from src.cite.schemas import (
     WebSearch,
 )
 from src.cite.settings import PRICES, WEB_SEARCH_USD
+from src.cite.sources.web import page_of
 from src.clients.store_client import objects_in
 from src.json_types import Json
 
@@ -57,7 +58,6 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
     attempts = state.get("attempts", [])
     pages_read = state.get("pages_read", [])
     citations = state.get("citations", [])
-    web = steps[-1]
     failed = [s.error for s in searches if s.error]
     if failed and len(failed) == len(searches) and not pages_read:
         # Nothing could be searched: that is a failure, never "not found".
@@ -77,7 +77,7 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
             unknowns.pop(attribute, None)
             continue
         agent_note = unknowns[attribute].note if attribute in unknowns else ""
-        note = unknown_note(attribute, web, attempts)
+        note = unknown_note(attribute, steps, attempts, ctx.web_search)
         unknowns[attribute] = Unknown(
             id=attribute,
             attribute=attribute,
@@ -114,7 +114,10 @@ def searched(state: SectionState, searches: list[WebSearch], ctx: CiteContext) -
     read, so "not found" says exactly what it rests on.
     """
     corpus = state.get("corpus") or SearchStep(step="corpus", ran=False, why_not="not asked")
-    pages_read = state.get("pages_read", [])
+    listed = {page_of(p.url) for p in corpus.page_leads}
+    read = state.get("pages_read", [])
+    pages_read = [p for p in read if page_of(p.url) not in listed]
+    corpus = corpus.model_copy(update={"pages_read": len(read) - len(pages_read)})
     not_read = state.get("not_read", [])
     ran = [s for s in searches if not s.error]
     sources = [
@@ -131,9 +134,7 @@ def searched(state: SectionState, searches: list[WebSearch], ctx: CiteContext) -
     web = SearchStep(
         step="web",
         ran=bool(ran or pages_read),
-        why_not=""
-        if ran or pages_read
-        else ("the search failed" if searches else "no search was made"),
+        why_not="" if ran or pages_read else _why_no_web(searches, ctx.web_search),
         queries=[s.query for s in ran],
         sources=sources,
         pages_read=len(pages_read),
@@ -141,6 +142,12 @@ def searched(state: SectionState, searches: list[WebSearch], ctx: CiteContext) -
         errors=sorted({s.error for s in searches if s.error}),
     )
     return [corpus, web]
+
+
+def _why_no_web(searches: list[WebSearch], allowed: bool) -> str:
+    if not allowed:
+        return "web search is off for this run"
+    return "the search failed" if searches else "no search was made"
 
 
 def limits(state: SectionState, searches: list[WebSearch]) -> Limits:
@@ -152,15 +159,32 @@ def limits(state: SectionState, searches: list[WebSearch]) -> Limits:
     )
 
 
-def unknown_note(attribute: str, web: SearchStep, attempts: list[Attempt]) -> str:
-    if not web.ran:
+def unknown_note(
+    attribute: str, steps: list[SearchStep], attempts: list[Attempt], web_search: bool
+) -> str:
+    """What "not found" rests on: what was searched and read, never that there is none."""
+    corpus, web = steps
+    journals = ""
+    if corpus.ran:
+        journals = (
+            f"{len(corpus.page_leads)} pages of our journals listed, {corpus.pages_read} read"
+            if corpus.page_leads
+            else "No page loaded in our journals mentions the section's name or places"
+        )
+    if web.ran:
+        read = [s for s in web.sources if s.pages_read]
+        where = ", ".join(s.name for s in read) or "no page"
+        text = (
+            f"No verified passage. {journals + '; ' if journals else ''}"
+            f"{len(web.queries)} web searches of the listed sources; "
+            f"{web.pages_read} pages read ({where})"
+        )
+    elif journals:
+        text = f"No verified passage. {journals}"
+        if web_search:
+            text += f"; {web.why_not}"
+    else:
         return f"No verified passage; {web.why_not}."
-    read = [s for s in web.sources if s.pages_read]
-    where = ", ".join(s.name for s in read) or "no page"
-    text = (
-        f"No verified passage. {len(web.queries)} web searches of the listed sources; "
-        f"{web.pages_read} pages read ({where})"
-    )
     rejected = [a for a in attempts if a.claim and a.claim.attribute == attribute]
     if rejected:
         text += f"; {len(rejected)} proposed values rejected"
@@ -238,6 +262,16 @@ def render_html(r: RunResult) -> str:
         if not step.ran:
             parts.append(f"<li><b>{name}</b>: {e(step.why_not)}</li>")
             continue
+        if step.step == "corpus":
+            leads = "".join(
+                f"<li><a href='{e(p.url)}'>{e(_at_page(p.title, p.printed_page))}</a></li>"
+                for p in step.page_leads
+            )
+            parts.append(
+                f"<li><b>{name}</b>: {len(step.page_leads)} pages listed, {step.pages_read} "
+                f"read<ul>{leads}</ul></li>"
+            )
+            continue
         sources = "; ".join(
             f"{e(x.name)}: {x.results} results, {x.pages_read} read"
             + (f", {x.not_read} could not be read" if x.not_read else "")
@@ -311,7 +345,12 @@ def _anchor(citation_id: str) -> str:
 
 
 def _reference(c: Citation) -> str:
-    return f"{c.title} ({c.date.isoformat()})" if c.date else c.title
+    title = f"{c.title} ({c.date.isoformat()})" if c.date else c.title
+    return _at_page(title, c.printed_page)
+
+
+def _at_page(title: str, printed: str | None) -> str:
+    return f"{title}, p. {printed}" if printed else title
 
 
 _PAGE = """<!doctype html>

@@ -11,7 +11,8 @@ keeps its own shape: flat modules, one job each, and the graph only wires them.
 
 - **A claim enters only through `tools.propose_claim`**, which runs `verifier.check` and
   then the judge. Never loosen a check (page fetched by code, quote on the page, value
-  in the quote, place looked for) or add another path for claims. A claim that fails
+  in the quote, place looked for) or add another path for claims. A page lead (a page corpus lists) is
+  never evidence: it is opened with `read_page` like any other page before a quote. A claim that fails
   either is an attempt, not a result.
 - **Unknown stays unknown.** An attribute with no verified claim is `unknown`, with a
   note on what was searched. A search that could not run is `failed` with a reason,
@@ -44,7 +45,7 @@ keeps its own shape: flat modules, one job each, and the graph only wires them.
 | `confidence.py` | each claim's checks, its confidence, finding or lead |
 | `judge.py` | called by `propose_claim`: does the quote say this value about this section |
 | `output.py` | `RunResult` assembly; `result.html` for scripts |
-| `sources/` | `base.py` (a document as text), `web.py` (fetch a listed address as text, or read a recorded one), `corpus.py` (the place kept for corpus) |
+| `sources/` | `base.py` (a document as text), `web.py` (fetch a listed address as text, one page of a journal issue included, or read a recorded one), `corpus.py` (which journal pages mention the section) |
 | `models.py` | `cite_session()`: the real models and web source |
 | `stop.py` | a stop token a run checks before each model call |
 | `progress.py` | step lines on the run's custom stream |
@@ -69,11 +70,10 @@ own; the graph only wires them:
     `status: invalid`.
   - `search_terms`: places (plus rule variants and period state forms like "Ill."),
     name variants (hints only) and the years asked for (`search_window`), as given.
-  - `corpus.search`: corpus, our own index of the journals, is asked first, every run.
-    Today it raises `CorpusNotAvailable`, and the step is recorded as not run with that
-    reason. The one `TODO(corpus)` in `sources/corpus.py` says what to implement.
-  - The starting message: the section, the attributes asked for, the listed sources.
-    No page is searched or read before the agent starts.
+  - `ask_corpus`: corpus, our own index of the journals, is asked first, every run (see
+    "Corpus" below). What came of it is the `corpus` step of the result.
+  - The starting message: the section, the attributes asked for, the page leads, the
+    listed sources. No page is read before the agent starts.
 - `agent` runs a LangChain `create_agent` subgraph; if the model keeps failing after
   retries, the node ends the section `status: failed` with the reason. Its state
   (`CiteAgentState`) shares `messages`, `citations`, `claims`, `attempts`, `attributes`,
@@ -212,8 +212,36 @@ paragraph each stands in. There are no page images and no word positions.
 - Every document read is kept as one gzipped file under the cache directory. Offline
   mode (`offline=True`) reads those files only: tests use `tests/cite/fixtures/web/`,
   added with `src.cite.scripts.record`.
-- `corpus.py` is the place kept for corpus. It has the step's shape and raises
-  `CorpusNotAvailable`.
+- `corpus.py` asks corpus which journal pages mention the section ("Corpus", next).
+
+## Corpus
+
+`CITE_CORPUS_URL` is the address of corpus; empty, nothing is asked and the step says so.
+Code asks it, never the model (`sources/corpus.py`, `POST /api/v1/search`): any form of
+the section's name, then the name and any of its places in one passage; with no places
+only the first, with no name the places alone. The years are the search window or, without
+one, the five years up to the map. Passages are merged by page, the pages with name and
+place first, and at most 10 become `page_leads`: title, date, printed page, the words
+around each mention, and a link to that page. The model may open 6 pages a run, so it
+chooses among them.
+
+A link to one page (`archive.org/details/<item>/page/n<leaf>`, exactly) is read as that page alone and
+shown whole. Each of its lines is a paragraph, so a town elsewhere on the page does not
+count as beside the quote. Its citation has `printed_page`, a `url` that opens the page,
+and the issue as its `document`: two pages of one issue are one source.
+
+What can come of it, told apart in the result:
+
+| Outcome | `ran` | `page_leads` |
+|---|---|---|
+| no address set, or no name or place to look for | false, `why_not` | empty |
+| could not be reached | false, `why_not` and `errors` | empty |
+| no match in what is loaded | true | empty |
+| matches; a claim held up, or none did | true | filled |
+
+Web search can be turned off for a run (`CiteContext.web_search`, `run.py --no-web`); it
+is on by default. With it off, a run whose corpus step did not run is `failed` with the
+reason, and one with no match ends without calling the model.
 
 ## Output
 

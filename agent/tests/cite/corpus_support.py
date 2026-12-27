@@ -37,7 +37,7 @@ OTHER = "The Orrin Oil Co. completed a 24-in. line to the coast this week."
 PAGES = {
     MARCH: [
         "Café Émile, naïve façade: the cover\n",
-        f"38\nPIPE LINE NEWS\n{QUOTE}\n{FAR_TOWN}\n{OTHER}\n" + "Filler of no use. " * 500 + "\n",
+        f"38\nPIPE LINE NEWS\n{QUOTE}\n{OTHER}\n" + "Filler of no use. " * 500 + f"\n{FAR_TOWN}\n",
         f"39\n{NEXT_PAGE}\n",
     ],
     AUGUST: ["The Blue Harrow Pipe Line has bought right of way near Velmoor.\n", " \n"],

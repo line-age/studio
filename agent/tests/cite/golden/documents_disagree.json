@@ -13,6 +13,7 @@
     "Patoka",
     "IL"
    ],
+   "printed_page": null,
    "quote": "The Illinois Pipe Line Co. is laying a 10-in. line from Sandoval to Patoka, in southern Illinois, which will tie into its 12-in. line from Patoka to Vandalia.",
    "source": "archive.org",
    "source_name": "Internet Archive",
@@ -29,6 +30,7 @@
    "places_matched": [
     "Sandoval"
    ],
+   "printed_page": null,
    "quote": "A new station is being erected at Sandoval and 7 miles of 10-in. and 7% miles of 12-in. are being laid from Sandoval north to the main line.",
    "source": "archive.org",
    "source_name": "Internet Archive",
@@ -180,6 +182,7 @@
  "searched": [
   {
    "errors": [],
+   "page_leads": [],
    "pages_read": 0,
    "queries": [],
    "ran": false,
@@ -190,6 +193,7 @@
   },
   {
    "errors": [],
+   "page_leads": [],
    "pages_read": 0,
    "queries": [],
    "ran": false,

@@ -24,6 +24,7 @@ from src.cite.schemas import (
     Claim,
     ClaimIn,
     NotRead,
+    PageLead,
     PageRead,
     SearchTerms,
     Section,
@@ -32,7 +33,7 @@ from src.cite.schemas import (
     short_id,
 )
 from src.cite.sources.base import Doc, NotReadable
-from src.cite.sources.web import link_to_quote
+from src.cite.sources.web import link_to_quote, page_of
 from src.json_types import Json
 
 Runtime = ToolRuntime[CiteContext, CiteAgentState]
@@ -54,7 +55,7 @@ def _reply(runtime: Runtime, text: str, **update: Any) -> Command[Any]:
 
 
 class PageArgs(BaseModel):
-    url: str = Field(description="An address from the web search results")
+    url: str = Field(description="A page lead's address, or one from the web search results")
     find: list[str] = Field(
         default=[],
         description="Words or names to find in a long document, e.g. a town, a company",
@@ -82,11 +83,11 @@ def read_page(url: str, runtime: Runtime, find: list[str] | None = None) -> Comm
 
 
 def passages(doc: Doc, find: list[str]) -> str:
-    """The document as numbered paragraphs: all of it when short, else the paragraphs
-    that mention the words asked for, each with the one before and after."""
+    """The document as numbered paragraphs: all of it when short or a single page, else
+    the paragraphs that mention the words asked for, each with the one before and after."""
     paragraphs = doc.paragraphs()
     header = f"{doc.label} ({doc.source_name}); url={doc.url}"
-    if len(doc.words) <= WHOLE_DOC_WORDS:
+    if doc.issue or len(doc.words) <= WHOLE_DOC_WORDS:
         return "\n".join([header, *(f"[{p}] {' '.join(ws)}" for p, ws in paragraphs.items())])
     wanted = [verifier.normalize(f) for f in find if f.strip()]
     if not wanted:
@@ -159,7 +160,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
 
     attempts = [_attempt(url, quote, c, "verifier", why) for c, why in checked.rejected]
     replies = [f"Rejected {c.attribute}={c.value}: {why}" for c, why in checked.rejected]
-    citation = _citation(doc, quote, checked)
+    citation = _citation(doc, quote, checked, printed_page(state["corpus"].page_leads, doc.url))
     section = state["section"]
     checks = confidence.passage_checks(
         checked, doc, terms, ctx.confidence.weights, section.place_facts
@@ -297,16 +298,25 @@ def _attempt(
     )
 
 
-def _citation(doc: Doc, quote: str, checked: verifier.Verification) -> Citation:
+def printed_page(leads: list[PageLead], url: str) -> str | None:
+    """The number printed on a page corpus listed; None: not listed, or not known."""
+    page = page_of(url)
+    return next((p.printed_page for p in leads if page and page_of(p.url) == page), None)
+
+
+def _citation(
+    doc: Doc, quote: str, checked: verifier.Verification, printed: str | None
+) -> Citation:
     ids = checked.match.word_ids
     return Citation(
         id=f"{short_id(doc.url)}:{ids[0]}-{ids[-1]}",
         source=doc.source,
         source_name=doc.source_name,
-        document=doc.url,
+        document=doc.document,
         title=doc.title,
         date=doc.date,
         url=link_to_quote(doc, checked.match.page_text),
+        printed_page=printed,
         quote=quote,
         page_text=checked.match.page_text,
         passage=checked.context,

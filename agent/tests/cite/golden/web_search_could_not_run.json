@@ -38,6 +38,7 @@
  "searched": [
   {
    "errors": [],
+   "page_leads": [],
    "pages_read": 0,
    "queries": [],
    "ran": false,
@@ -50,6 +51,7 @@
    "errors": [
     "unavailable"
    ],
+   "page_leads": [],
    "pages_read": 0,
    "queries": [],
    "ran": false,

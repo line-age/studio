@@ -1,12 +1,18 @@
 """Corpus first: the pages it lists, reading one of them, and what the result says."""
 
 import json
+from contextlib import contextmanager
+from types import SimpleNamespace
 
 import httpx
 import jsonschema
 import pytest
+from langsmith import tracing_context
+from langsmith.utils import tracing_is_enabled
 
 from src.cite.graph import graph
+from src.cite.models import cite_session
+from src.cite.scripts import run as script
 from src.config import ROOT
 from tests.cite.corpus_support import (
     AUGUST_17,
@@ -161,7 +167,7 @@ def test_a_town_elsewhere_on_the_page_does_not_tie_the_passage_to_the_section(ru
     result, _ = run(model, Corpus(answer(*HITS)))
     [claim] = result["claims"]
     town = next(c for c in claim["checks"] if c["name"] == "town_near")
-    assert not town["passed"]  # Velmoor is on the line above, in another paragraph
+    assert not town["passed"]  # Velmoor is on the page, in another paragraph
     assert FAR_TOWN not in result["citations"][0]["passage"]
 
 
@@ -267,11 +273,14 @@ def test_pages_that_gave_no_claim_are_still_listed(run):
     [
         (None, "our journals are not set up (CITE_CORPUS_URL) and web search is off"),
         (Corpus(503), "our journals could not be reached and web search is off"),
+        (Corpus(), "the section has no name or place to look for and web search is off"),
     ],
-    ids=["not set up", "not reached"],
+    ids=["not set up", "not reached", "nothing to ask for"],
 )
 def test_with_the_web_off_and_no_corpus_the_run_fails_and_says_which(run, corpus, reason):
-    result, _ = run(scripted(), corpus, web_search=False)
+    nothing_to_ask = corpus is not None and not corpus.answers
+    raw = section(name=None, places=[], states=["TX"]) if nothing_to_ask else None
+    result, _ = run(scripted(), corpus, raw, web_search=False)
     assert (result["status"], result["reason"]) == ("failed", reason)
     assert result["unknowns"] == [] and len(result["searched"]) == 2
 
@@ -291,3 +300,45 @@ def test_with_the_web_off_the_search_tool_is_not_offered(run):
     run(model(), Corpus(answer(*HITS)))
     off, on = offered
     assert off == [] and len(on) == 1
+
+
+# How a run is set up
+
+
+def test_the_address_comes_from_the_setting_and_is_not_used_offline(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-key")
+    monkeypatch.setenv("CITE_CORPUS_URL", " ")
+    with cite_session() as ctx:
+        assert ctx.corpus is None and ctx.web_search
+    monkeypatch.setenv("CITE_CORPUS_URL", "http://corpus.test/")
+    with cite_session(web_search=False) as ctx:
+        assert ctx.corpus is not None and not ctx.web_search
+    with cite_session(offline=True) as ctx:
+        assert ctx.corpus is None
+
+
+def test_the_script_never_traces_and_can_leave_the_web_out(monkeypatch, tmp_path, capsys):
+    traced, asked = [], {}
+
+    @contextmanager
+    def session(**kwargs):
+        asked.update(kwargs)
+        yield corpus_context(scripted("Done."), Corpus(answer(*HITS)), tmp_path, web_search=False)
+
+    def stream(*args, **kwargs):
+        traced.append(tracing_is_enabled())
+        return graph.stream(*args, **kwargs)
+
+    path = tmp_path / "section.json"
+    path.write_text(json.dumps({"section": section()}))
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.setattr("sys.argv", ["run", str(path), "--no-web"])
+    monkeypatch.setattr(script, "cite_session", session)
+    monkeypatch.setattr(script, "RUNS", tmp_path / "runs")
+    monkeypatch.setattr(script, "graph", SimpleNamespace(stream=stream))
+    with tracing_context(enabled=True):
+        script.main()
+    assert traced == [False] and asked == {"offline": False, "web_search": False}
+    [page] = (tmp_path / "runs").glob("*/result.html")
+    assert "2 pages listed, 0 read" in page.read_text() and "p. 38" in page.read_text()
+    assert "· Our corpus of the journals: searched, 2 pages listed" in capsys.readouterr().out

@@ -116,7 +116,8 @@ class Citation(BaseModel):
     document: str  # the document's own address: the same for every quote from it
     title: str
     date: date | None
-    url: str  # opens the document, at the quote where the source can
+    url: str  # opens the document, at the quote where the source can; one page, that page
+    printed_page: str | None = None  # the number printed on the page, when known
     quote: str  # as proposed by the model
     page_text: str  # the document's words the quote aligned to
     passage: str  # the headline and paragraph around it
@@ -211,6 +212,16 @@ class SourceSearched(BaseModel):
     not_read: int = 0  # tried and refused or unreadable
 
 
+class PageLead(BaseModel):
+    """A journal page corpus found: for the model to open, never evidence itself."""
+
+    title: str  # the issue's, as corpus gives it
+    date: str
+    printed_page: str | None = None
+    snippets: list[str] = []  # each text of the page's passages once
+    url: str  # opens that page
+
+
 class SearchStep(BaseModel):
     """One step of a search, run or not: what "found" and "not found" rest on."""
 
@@ -222,6 +233,7 @@ class SearchStep(BaseModel):
     pages_read: int = 0
     years: tuple[int, int] | None = None  # the years asked for
     errors: list[str] = []
+    page_leads: list[PageLead] = []  # corpus: the pages shown to the model, best first
 
 
 class Used(BaseModel):
@@ -329,6 +341,7 @@ class CiteAgentState(AgentState):
 
     section: Section
     terms: SearchTerms
+    corpus: SearchStep
     attributes: Annotated[dict[str, str], merge_dict]
     citations: Annotated[list[Citation], merge_by_id]
     claims: Annotated[list[Claim], merge_by_id]
@@ -373,3 +386,5 @@ class CiteContext:
     confidence: Confidence
     budget: Budget
     models: dict[str, str]  # role -> model id, for the result
+    corpus: Any = None  # sources.corpus.CorpusSource; None: no address is set
+    web_search: bool = True  # off: the model gets no web search

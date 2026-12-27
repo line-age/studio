@@ -12,6 +12,7 @@ import gzip
 import hashlib
 import json
 import re
+import zlib
 from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
@@ -37,6 +38,13 @@ _TITLE: TypeAdapter[str | list[str] | None] = TypeAdapter(str | list[str] | None
 MAX_BYTES = 6_000_000
 TIMEOUT = 30.0
 _IA_ITEM = re.compile(r"^/(?:details|stream|download)/([^/?#]+)")
+# One page of an item, by its place in the scan: exactly the form corpus links to. Any
+# other address of an item, a viewer's included, is the whole item.
+_IA_PAGE = re.compile(r"^/details/[^/?#]+/page/n(\d+)/?$")
+# A page's place in its item's text: where it starts and ends, in characters.
+_PAGE_INDEX: TypeAdapter[list[tuple[int, int, int, int]]] = TypeAdapter(
+    list[tuple[int, int, int, int]]
+)
 _DATE = re.compile(r"(1[89]\d\d)-(\d\d)-(\d\d)")
 _YEAR = re.compile(r"\b(1[89]\d\d)\b")
 
@@ -94,6 +102,7 @@ class WebSource:
             path.write_bytes(gzip.compress(json.dumps(raw).encode()))
         doc = Doc(
             url=raw["url"],
+            issue=raw.get("issue"),
             source=source.domain,
             source_name=source.name,
             title=" ".join(raw["title"].split()),
@@ -108,14 +117,22 @@ class WebSource:
 
     def _key(self, source: Source, url: str) -> str:
         if source.route == "internet_archive":
-            return f"archive.org/details/{_ia_item(url)}"
+            leaf = _ia_leaf(url)
+            page = "" if leaf is None else f"/page/n{leaf}"
+            return f"archive.org/details/{_ia_item(url)}{page}"
         parts = urlsplit(url)
         query = f"?{parts.query}" if parts.query else ""
         return f"{host_of(url)}{parts.path.rstrip('/')}{query}"
 
     def _fetch(self, source: Source, url: str) -> Json:
         if source.route == "internet_archive":
-            return self._internet_archive(_ia_item(url))
+            leaf = _ia_leaf(url)
+            item = _ia_item(url)
+            return (
+                self._internet_archive(item)
+                if leaf is None
+                else self._internet_archive_page(item, leaf)
+            )
         return self._html(url)
 
     def _request(self, url: str) -> httpx.Response:
@@ -145,9 +162,37 @@ class WebSource:
 
     def _internet_archive(self, item: str) -> Json:
         """An item's plain text file and its catalogue record: text only, no images."""
+        text = self._request(f"https://archive.org/download/{item}/{item}_djvu.txt").text
+        return {**self._ia_record(item), "text": text}
+
+    def _internet_archive_page(self, item: str, leaf: int) -> Json:
+        """One page of an item: its lines, each a paragraph of its own, so a town
+        elsewhere on the page is not taken for one beside the quote."""
+        files = f"https://archive.org/download/{item}/{item}"
+        try:
+            index = _PAGE_INDEX.validate_json(
+                gzip.decompress(self._request(f"{files}_hocr_pageindex.json.gz").content)
+            )
+            text = gzip.decompress(
+                self._request(f"{files}_hocr_searchtext.txt.gz").content
+            ).decode()
+        except (OSError, EOFError, zlib.error, UnicodeDecodeError, ValidationError) as e:
+            raise NotReadable("archive.org: the text of this issue cannot be read") from e
+        if leaf >= len(index):
+            raise NotReadable(f"archive.org: no such page in {item}")
+        start, end, *_ = index[leaf]
+        record = self._ia_record(item)
+        return {
+            **record,
+            "url": f"{record['url']}/page/n{leaf}",
+            "issue": record["url"],
+            "text": "\n\n".join(text[start:end].splitlines()),
+        }
+
+    def _ia_record(self, item: str) -> Json:
+        """An item's address, title and date, from its catalogue record."""
         answer = as_object(self._request(f"https://archive.org/metadata/{item}/metadata").json())
         meta = object_in(answer or {}, "result")
-        text = self._request(f"https://archive.org/download/{item}/{item}_djvu.txt").text
         try:  # one title, or several: the first
             given = _TITLE.validate_python(meta.get("title"))
         except ValidationError:
@@ -160,7 +205,6 @@ class WebSource:
             "title": title or item,
             "date": "-".join(found.groups()) if found else None,
             "year": int(found.group(1)) if found else (int(year.group(1)) if year else None),
-            "text": text,
         }
 
     def _html(self, url: str) -> Json:
@@ -185,9 +229,22 @@ def _ia_item(url: str) -> str:
     return m.group(1)
 
 
+def _ia_leaf(url: str) -> int | None:
+    """The page an address names; None: the whole item."""
+    m = _IA_PAGE.match(urlsplit(url).path)
+    return int(m.group(1)) if m else None
+
+
+def page_of(url: str) -> tuple[str, int] | None:
+    """The item and page an address names, however it is written; None: not one page."""
+    leaf = _ia_leaf(url)
+    return None if leaf is None else (_ia_item(url), leaf)
+
+
 def link_to_quote(doc: Doc, page_text: str) -> str:
-    """Where a person opens the document; on Internet Archive, at the quoted words."""
-    if doc.source != "archive.org":
+    """Where a person opens the document; for an issue on Internet Archive, at the
+    quoted words; for one page, that page."""
+    if doc.source != "archive.org" or doc.issue:
         return doc.url
     words = page_text.split()[:6]
     return f"{doc.url}?q={quote(chr(34) + ' '.join(words) + chr(34))}" if words else doc.url
