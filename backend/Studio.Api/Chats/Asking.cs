@@ -1,91 +1,50 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
-using Studio.Api.Auth;
 using Studio.Api.Chats.Data;
 using Studio.Api.Common;
 using Studio.Api.Services;
 
 namespace Studio.Api.Chats;
 
-public sealed class Asking(ChatsDb db, AgentClient agent, ThreadRestorer threads, AuthenticatedUser user, TimeProvider time, IHostApplicationLifetime life)
+public sealed class Asking(ChatsDb db, ChatLibrary chats, AgentClient agent, TimeProvider time, IHostApplicationLifetime life)
 {
-    public async Task<Result<StartAnswer, ChatRefusal>> Ask(Guid chat, JsonElement command, CancellationToken cancellationToken)
+    public async Task<Result<StartAnswer, ChatRefusal>> Ask(Guid id, JsonElement command, CancellationToken cancellationToken)
     {
-        if (!await db.Chats.AnyAsync(c => c.Id == chat && c.Person!.GithubId == user.GithubId, cancellationToken))
+        if (await chats.Find(id, cancellationToken) is not { } before) return Result.Err(ChatRefusal.NotFound);
+        if (QuestionIn(command) is not { } question) return Result.Err(ChatRefusal.NotAQuestion);
+
+        var askedAt = time.GetUtcNow();
+        await Mark(id, Messages.TitleFrom(question), askedAt);
+        var started = await agent.Start(id, command.GetRawText(), life.ApplicationStopping);
+        if (WasNotTaken(started)) await Unmark(before, askedAt);
+
+        if (await IsGone(id))
+        {
+            await agent.DeleteThread(id, life.ApplicationStopping);
             return Result.Err(ChatRefusal.NotFound);
-        if (QuestionIn(command) is not { } message) return Result.Err(ChatRefusal.NotAQuestion);
-
-        var recorded = await Record(chat, message, cancellationToken);
-        if (!recorded.IsOk) return Result.Err(recorded.Match(_ => ChatRefusal.NotFound, refusal => refusal));
-
-        var turn = message.GetProperty("id").GetGuid();
-        var started = await agent.Start(chat, command.GetRawText(), life.ApplicationStopping);
-        return started.IsOk
-            ? await Started(chat, turn, started.Match(answer => answer, _ => throw new InvalidOperationException()))
-            : await NotStarted(chat, turn, started.Match(_ => throw new InvalidOperationException(), failure => failure));
-    }
-
-    async Task<Result<Done, ChatRefusal>> Record(Guid chat, JsonElement message, CancellationToken cancellationToken)
-    {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var held = await db.Chats.FromSql($"select * from chat where id = {chat} for update").AsNoTracking().ToListAsync(cancellationToken);
-        if (held.Count == 0) return Result.Err(ChatRefusal.NotFound);
-        if (!(await threads.MakeWhole(chat, cancellationToken)).IsOk) return Result.Err(ChatRefusal.AgentDown);
-
-        var last = await db.Turns.Where(turn => turn.ChatId == chat).MaxAsync(turn => (int?)turn.Position, cancellationToken);
-        db.Turns.Add(Messages.Read(message, chat, (last ?? -1) + 1, time.GetUtcNow(), new Answer { State = AnswerState.Running }));
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException refused) when (refused.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            return Result.Err(ChatRefusal.AlreadyAsked);
-        }
-        catch (DbUpdateException refused) when (refused.InnerException is PostgresException { SqlState: PostgresErrorCodes.CheckViolation })
-        {
-            return Result.Err(ChatRefusal.NotAQuestion);
         }
 
-        await transaction.CommitAsync(cancellationToken);
-        return Result.Ok();
+        return started.Match<Result<StartAnswer, ChatRefusal>>(
+            answer => answer.Status < StatusCodes.Status500InternalServerError ? Result.Ok(answer) : Result.Err(ChatRefusal.AgentDown),
+            _ => Result.Err(ChatRefusal.AgentDown));
     }
 
-    async Task<Result<StartAnswer, ChatRefusal>> Started(Guid chat, Guid turn, StartAnswer answer)
-    {
-        if (answer.RunId is not { } run)
-        {
-            if (answer.Status >= StatusCodes.Status500InternalServerError) return await Unconfirmed(chat);
+    Task Mark(Guid id, string? title, DateTimeOffset askedAt) =>
+        db.Chats.Where(chat => chat.Id == id).ExecuteUpdateAsync(set => set
+            .SetProperty(chat => chat.Title, chat => chat.Title ?? title)
+            .SetProperty(chat => chat.LastAskedAt, askedAt));
 
-            await Forget(turn);
-            return Result.Ok(answer);
-        }
+    Task Unmark(Chat before, DateTimeOffset askedAt) =>
+        db.Chats.Where(chat => chat.Id == before.Id && chat.LastAskedAt == askedAt).ExecuteUpdateAsync(set => set
+            .SetProperty(chat => chat.Title, before.Title)
+            .SetProperty(chat => chat.LastAskedAt, before.LastAskedAt));
 
-        var kept = await db.Answers.Where(a => a.TurnId == turn && a.State != AnswerState.Done).ExecuteUpdateAsync(set => set
-            .SetProperty(a => a.RunId, run)
-            .SetProperty(a => a.State, AnswerState.Running)
-            .SetProperty(a => a.FinishedAt, (DateTimeOffset?)null));
-        return kept > 0 || await db.Chats.AnyAsync(c => c.Id == chat) ? Result.Ok(answer) : await Unconfirmed(chat);
-    }
+    async Task<bool> IsGone(Guid id) =>
+        (await db.Chats.FromSql($"select * from chat where id = {id} for update").AsNoTracking().ToListAsync()).Count == 0;
 
-    async Task<Result<StartAnswer, ChatRefusal>> NotStarted(Guid chat, Guid turn, AgentFailure failure)
-    {
-        if (failure.Kind != AgentFailureKind.NeverReached) return await Unconfirmed(chat);
-
-        await Forget(turn);
-        return Result.Err(ChatRefusal.AgentDown);
-    }
-
-    async Task<Result<StartAnswer, ChatRefusal>> Unconfirmed(Guid chat)
-    {
-        if (await db.Chats.AnyAsync(c => c.Id == chat)) return Result.Err(ChatRefusal.AgentDown);
-
-        await agent.DeleteThread(chat, life.ApplicationStopping);
-        return Result.Err(ChatRefusal.NotFound);
-    }
-
-    Task Forget(Guid turn) => db.Turns.Where(t => t.Id == turn).ExecuteDeleteAsync();
+    static bool WasNotTaken(Result<StartAnswer, AgentFailure> started) => started.Match(
+        answer => answer.RunId is null && answer.Status < StatusCodes.Status500InternalServerError,
+        failure => failure.Kind == AgentFailureKind.NeverReached);
 
     static JsonElement? QuestionIn(JsonElement command) =>
         command.ValueKind == JsonValueKind.Object

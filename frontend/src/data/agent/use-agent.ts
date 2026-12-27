@@ -19,7 +19,8 @@ import {
  *
  * Every request goes through studioFetch, as store's do: it says it comes
  * from Studio and a 401 raises "Sign in again". A signed-in person's chats are
- * their own, kept by Studio's backend (chats.ts); a chat's id is its thread's.
+ * their own: Studio's backend keeps the list (chats.ts), the service what was
+ * said, in the thread with the chat's id.
  * With nobody signed in (VITE_AUTH=local) there is one shared thread, kept by
  * the service alone: a reload shows it again, and "Clear chat" deletes it.
  */
@@ -133,6 +134,12 @@ export function turnsFrom(messages: readonly RawMessage[]): AgentTurn[] {
     }
   }
   return turns
+}
+
+/** What was said in a chat, without opening it. */
+export async function readChat(threadId: string): Promise<AgentTurn[]> {
+  const { values } = await client.threads.getState(threadId)
+  return turnsFrom((savedValues.parse(values).messages ?? []).map(savedMessage))
 }
 
 /** Makes sure the shared thread exists; it must before the stream opens it. */

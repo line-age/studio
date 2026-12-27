@@ -14,16 +14,7 @@ public enum AgentFailureKind
 
 public sealed record AgentFailure(AgentFailureKind Kind, string Reason);
 
-public enum RunStatus
-{
-    Going,
-    Succeeded,
-    Stopped,
-    Failed,
-    Missing,
-}
-
-public sealed record AgentThread(bool Busy, DateTimeOffset UpdatedAt, IReadOnlyList<JsonElement> Messages, string? Cite);
+public sealed record AgentThread(string Status, DateTimeOffset UpdatedAt, IReadOnlyList<JsonElement> Messages);
 
 public sealed record StartAnswer(int Status, string Body, Guid? RunId);
 
@@ -31,6 +22,7 @@ public sealed class AgentClient(HttpClient http)
 {
     const string Graph = "agent";
     const string RestingNode = "generate_reply";
+    const int MostListed = 1000;
 
     static readonly TimeSpan LongestStart = TimeSpan.FromMinutes(10);
     static readonly TimeSpan LongestRead = TimeSpan.FromSeconds(15);
@@ -51,19 +43,30 @@ public sealed class AgentClient(HttpClient http)
             failure => Result.Err(failure));
     }
 
-    public async Task<Result<RunStatus, AgentFailure>> Run(Guid thread, Guid run, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlySet<Guid>, AgentFailure>> BusyAmong(IEnumerable<Guid> threads, CancellationToken cancellationToken)
     {
-        var sent = await Read($"threads/{thread}/runs/{run}", cancellationToken);
-        return sent.Match<Result<RunStatus, AgentFailure>>(
-            body => Result.Ok(body is { } json ? StatusIn(json) : RunStatus.Missing),
+        var search = new JsonObject
+        {
+            ["ids"] = new JsonArray([.. threads.Select(id => JsonValue.Create(id.ToString()))]),
+            ["status"] = "busy",
+            ["select"] = new JsonArray("thread_id"),
+            ["limit"] = MostListed,
+        };
+        var sent = await Send(HttpMethod.Post, "threads/search", search.ToJsonString(), cancellationToken);
+        return sent.Match<Result<IReadOnlySet<Guid>, AgentFailure>>(
+            answer => answer.Status == HttpStatusCode.OK
+                ? Result.Ok<IReadOnlySet<Guid>>(IdsIn(JsonElement.Parse(answer.Body), "thread_id").ToHashSet())
+                : Result.Err(Unexpected(answer.Status)),
             failure => Result.Err(failure));
     }
 
-    public async Task<Result<Guid?, AgentFailure>> RunThatTook(Guid thread, Guid message, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<Guid>, AgentFailure>> Going(Guid thread, CancellationToken cancellationToken)
     {
-        var sent = await Read($"threads/{thread}/runs?limit=100", cancellationToken);
-        return sent.Match<Result<Guid?, AgentFailure>>(
-            body => Result.Ok(body is { } json ? RunOf(json, message) : null),
+        var sent = await Read($"threads/{thread}/runs?limit={MostListed}&select=run_id&select=status", cancellationToken);
+        return sent.Match<Result<IReadOnlyList<Guid>, AgentFailure>>(
+            body => Result.Ok<IReadOnlyList<Guid>>(body is { } runs
+                ? [.. IdsIn(runs, "run_id", run => run.GetProperty("status").GetString() is "pending" or "running")]
+                : []),
             failure => Result.Err(failure));
     }
 
@@ -74,23 +77,6 @@ public sealed class AgentClient(HttpClient http)
             ["if_exists"] = "do_nothing",
             ["metadata"] = new JsonObject { ["graph_id"] = Graph },
         }, cancellationToken);
-
-    public Task<Result<Done, AgentFailure>> CreateThread(Guid thread, JsonArray messages, string? cite,
-        CancellationToken cancellationToken)
-    {
-        var values = new JsonObject { ["messages"] = messages };
-        if (cite is not null) values["cite"] = JsonNode.Parse(cite);
-
-        return Post("threads", new JsonObject
-        {
-            ["thread_id"] = thread.ToString(),
-            ["metadata"] = new JsonObject { ["graph_id"] = Graph },
-            ["supersteps"] = new JsonArray(new JsonObject
-            {
-                ["updates"] = new JsonArray(new JsonObject { ["values"] = values, ["as_node"] = RestingNode }),
-            }),
-        }, cancellationToken);
-    }
 
     public async Task<Result<Done, AgentFailure>> Rest(Guid thread, CancellationToken cancellationToken)
     {
@@ -182,29 +168,14 @@ public sealed class AgentClient(HttpClient http)
     {
         var values = thread.TryGetProperty("values", out var kept) && kept.ValueKind == JsonValueKind.Object ? kept : default;
         return new AgentThread(
-            thread.GetProperty("status").GetString() == "busy",
+            thread.GetProperty("status").GetString()!,
             thread.GetProperty("updated_at").GetDateTimeOffset(),
-            Property(values, "messages") is { ValueKind: JsonValueKind.Array } messages ? [.. messages.EnumerateArray()] : [],
-            Property(values, "cite") is { ValueKind: JsonValueKind.Object } cite ? cite.GetRawText() : null);
+            Property(values, "messages") is { ValueKind: JsonValueKind.Array } messages ? [.. messages.EnumerateArray()] : []);
     }
 
     static JsonElement? Property(JsonElement from, string name) =>
         from.ValueKind == JsonValueKind.Object && from.TryGetProperty(name, out var found) ? found : null;
 
-    static RunStatus StatusIn(JsonElement run) => run.GetProperty("status").GetString() switch
-    {
-        "pending" or "running" => RunStatus.Going,
-        "success" => RunStatus.Succeeded,
-        "interrupted" => RunStatus.Stopped,
-        _ => RunStatus.Failed,
-    };
-
-    static Guid? RunOf(JsonElement runs, Guid message)
-    {
-        foreach (var run in runs.EnumerateArray())
-            if (JsonNode.Parse(run.GetRawText())?["kwargs"]?["input"]?["messages"] is JsonArray taken
-                && taken.Any(m => m?["id"]?.GetValue<string>() == message.ToString()))
-                return run.GetProperty("run_id").GetGuid();
-        return null;
-    }
+    static IEnumerable<Guid> IdsIn(JsonElement list, string name, Func<JsonElement, bool>? wanted = null) =>
+        list.EnumerateArray().Where(wanted ?? (_ => true)).Select(item => item.GetProperty(name).GetGuid());
 }

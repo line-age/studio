@@ -10,7 +10,6 @@ import { ChatsMenu } from "./chats-menu"
 const chat = (working: boolean): Chat => ({
   id: "c-1",
   title: "Sizes",
-  firstWords: "Which have no diameter?",
   askedAt: "2026-12-26T10:00:00Z",
   working,
 })

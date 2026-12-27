@@ -11,7 +11,7 @@ through the backend:
 | `POST /auth/logout` | Ends the session and asks GitHub to revoke the token. |
 | `/store/*` | Passed to store with the person's token added. Store's answers, refusals included, come back unchanged. |
 | `/chats` | The person's own Agent chats: list, new, open, rename, delete (below). |
-| `POST /agent/threads/<chat>/commands` | A question: kept, then given to the Agent. |
+| `POST /agent/threads/<chat>/commands` | A question, given to the Agent. The first one names the chat. |
 | `/agent/threads/<chat>/...` | The state, history and stream of the person's own chat, and stopping its answer, passed to the Agent carrying no identity: the Agent reads store with its own token. Everything else under `/agent` is 404. |
 | `/healthz` | For probes. |
 | anything else | Studio's pages, from the frontend's nginx. |
@@ -51,33 +51,34 @@ folder is readable by the backend only.
 
 ## The chats
 
-A person's chats with the Agent are kept in the backend's own PostgreSQL database. Only
-that person sees them, known by their GitHub id, so a changed login keeps its chats.
+The backend keeps the list of a person's chats in its own PostgreSQL database: whose each
+one is, its title and when it was used. What was said in a chat is kept by the Agent, in
+the thread with the chat's id, and nowhere else: back up the Agent's threads as well as
+this database. Only its owner sees a chat, known by their GitHub id, so a changed login
+keeps its chats.
 
 | Request | What it does |
 | --- | --- |
-| `GET /chats` | The chats with a question in them, last asked first, and the one last open. |
+| `GET /chats` | The chats with a question in them, last asked first, which of them the Agent is working on, and the one last open. |
 | `POST /chats` | A new chat, or the empty one the person already has. |
-| `GET /chats/<id>` | The saved messages. |
-| `POST /chats/<id>/open` | Makes it the last open, and gives the chat back to the Agent if the Agent lost it. So does asking a question. |
+| `POST /chats/<id>/open` | Makes it the last open and its thread ready for a question. |
 | `PATCH /chats/<id>` | Renames it: `{"title": "..."}`, up to 120 characters. |
-| `DELETE /chats/<id>` | Stops its answer and deletes it here and in the Agent. Traces and database backups follow their own retention. |
+| `DELETE /chats/<id>` | Stops its answer and deletes its thread, then the chat. If the Agent does not answer, nothing is deleted. Traces and database backups follow their own retention. |
 
-| Table | What a row is |
-| --- | --- |
-| `person` | A person, by GitHub id. |
-| `chat` | A chat: whose, its name, when it was last open. |
-| `turn` | One question: its words, network and what was on screen. |
-| `turn_item` | One thing attached to a question. |
-| `turn_tag` | Where in a question's words a thing is named with `@`. |
-| `turn_tag_item` | Which of the question's attached things a tag names. |
-| `press` | The card button a question stands for, if it is one. |
-| `answer` | How the question ended (`running`, `done`, `stopped`, `failed`) and the Agent's reply, whole. |
-| `agent_state` | What the Agent keeps about the chat's searches, given back with it. Never replaced by a thread that lost earlier answers. |
+| Table | Column | What it is |
+| --- | --- | --- |
+| `person` | `id`, `created_at` | A person who has opened their chats. |
+| | `github_id` | GitHub's number for them, one row each. |
+| `chat` | `id` | The chat, and its thread. |
+| | `person_id` | Whose it is. |
+| | `title` | The start of its first question until it is renamed; empty before that. |
+| | `created_at` | When it was made. |
+| | `opened_at` | When it was last opened: Studio starts on the latest. |
+| | `last_asked_at` | When it was last asked something; empty for a new chat, which is not listed. |
 
-An answer is saved when its run ends, whether or not anyone is looking. The first time a
-person lists their chats, the one chat Studio kept for their login before this is brought
-in, once, unless someone already has it.
+An answer goes on in the Agent whether or not anyone is looking. A person with no chats
+yet is given the one Studio kept for their login before this, if it is still there and
+nobody has it.
 
 ## Settings
 
@@ -93,7 +94,7 @@ section and the name) or from `appsettings*.json` and user secrets when run with
 | `Upstreams__Store` | yes | Where store answers, from the backend. |
 | `Upstreams__Frontend` | yes | Where the frontend's nginx answers, from the backend. |
 | `Upstreams__Agent` | no | Where the Agent answers. Unset: `/agent/*` is 404. |
-| `Database__ConnectionString` | with the Agent | The chats' PostgreSQL database; tested on 19 (`Host=...;Database=...;Username=...;Password=...`). Its tables are made as the backend starts. |
+| `Database__ConnectionString` | with the Agent | The list of chats, a PostgreSQL database; tested on 19 (`Host=...;Database=...;Username=...;Password=...`). Its tables are made as the backend starts. |
 | `DataProtection__Path` | yes | The key ring's folder (above). |
 | `GitHub__RevokeTimeoutSeconds` | no | How long Sign out waits for GitHub to revoke. Default 3. |
 

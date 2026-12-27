@@ -9,9 +9,9 @@ public sealed class FakeAgent
     sealed class Thread
     {
         public JsonArray Messages { get; set; } = [];
-        public JsonObject? Cite { get; set; }
         public ConcurrentDictionary<string, Run> Runs { get; } = new();
-        public bool Busy => Runs.Values.Any(run => run.Status == "running");
+        public string Status => Runs.Values.Any(run => run.Status == "running") ? "busy" : AtRest ? "idle" : "error";
+        public bool AtRest { get; set; } = true;
     }
 
     sealed class Run
@@ -27,35 +27,29 @@ public sealed class FakeAgent
     public bool Refuses { get; set; }
     public bool LosesTheAnswerToStart { get; set; }
     public bool RefusesTheQuestion { get; set; }
-    public bool TakesNothingBack { get; set; }
     public Func<Task> BeforeTaking { get; set; } = () => Task.CompletedTask;
 
     public bool Has(Guid chat) => _threads.ContainsKey(chat.ToString());
 
     public JsonArray MessagesOf(Guid chat) => _threads[chat.ToString()].Messages;
 
-    public JsonObject? CiteOf(Guid chat) => _threads[chat.ToString()].Cite;
-
     public void Forget() => _threads.Clear();
-
-    public void ForgetAllButTheLast(Guid chat)
-    {
-        var thread = _threads[chat.ToString()];
-        thread.Messages = [thread.Messages[^1]!.DeepClone()];
-        thread.Cite = null;
-    }
 
     public void Hold(Guid chat, params JsonNode[] messages) => _threads[chat.ToString()] = new Thread { Messages = [.. messages] };
 
-    public void Finish(Guid turn, string words = "It is Unknown.", JsonObject? cite = null)
+    public void Finish(Guid turn)
     {
         var (thread, run) = Find(turn);
-        thread.Messages.Add(Reply(turn, words));
-        if (cite is not null) thread.Cite = cite;
+        thread.Messages.Add(Reply(turn, "It is Unknown."));
         run.Status = "success";
     }
 
-    public void End(Guid turn, string status) => Find(turn).Run.Status = status;
+    public void Fail(Guid turn)
+    {
+        var (thread, run) = Find(turn);
+        thread.AtRest = false;
+        run.Status = "error";
+    }
 
     public static JsonObject Reply(Guid turn, string words) =>
         new() { ["type"] = "ai", ["id"] = $"answer-{turn}", ["content"] = words };
@@ -75,6 +69,7 @@ public sealed class FakeAgent
                 else await next(context);
             });
             app.MapPost("/threads", (JsonObject body) => agent!.Create(body));
+            app.MapPost("/threads/search", (JsonObject body) => agent!.Search(body));
             app.MapGet("/threads/{id}", (string id) => agent!.Read(id));
             app.MapDelete("/threads/{id}", (string id) =>
                 agent!._threads.TryRemove(id, out _) ? Results.NoContent() : Results.NotFound());
@@ -83,12 +78,14 @@ public sealed class FakeAgent
                 await agent!.BeforeTaking();
                 return agent.Take(id, body);
             });
-            app.MapPost("/threads/{id}/state", () => Results.Json(new { }));
-            app.MapGet("/threads/{id}/runs", (string id) => Results.Json(agent!._threads[id].Runs.Select(run => Shown(run.Key, run.Value))));
-            app.MapGet("/threads/{id}/runs/{run}", (string id, string run) =>
-                agent!._threads.TryGetValue(id, out var thread) && thread.Runs.TryGetValue(run, out var found)
-                    ? Results.Json(Shown(run, found))
-                    : Results.NotFound());
+            app.MapPost("/threads/{id}/state", (string id) =>
+            {
+                agent!._threads[id].AtRest = true;
+                return Results.Json(new { });
+            });
+            app.MapGet("/threads/{id}/runs", (string id) => agent!._threads.TryGetValue(id, out var thread)
+                ? Results.Json(thread.Runs.Select(run => new { run_id = run.Key, status = run.Value.Status }))
+                : Results.NotFound());
             app.MapPost("/threads/{id}/runs/{run}/cancel", (string id, string run) =>
             {
                 agent!._threads[id].Runs[run].Status = "interrupted";
@@ -108,30 +105,22 @@ public sealed class FakeAgent
         return agent;
     }
 
-    IResult Create(JsonObject body)
-    {
-        var id = body["thread_id"]!.GetValue<string>();
-        var thread = new Thread();
-        if (!_threads.TryAdd(id, thread))
-            return body["if_exists"]?.GetValue<string>() == "do_nothing" ? Results.Json(new { }) : Results.StatusCode(409);
+    IResult Create(JsonObject body) =>
+        _threads.TryAdd(body["thread_id"]!.GetValue<string>(), new Thread()) || body["if_exists"]?.GetValue<string>() == "do_nothing"
+            ? Results.Json(new { })
+            : Results.StatusCode(409);
 
-        if (body["supersteps"] is JsonArray steps && !TakesNothingBack)
-        {
-            var values = steps[0]!["updates"]![0]!["values"]!;
-            thread.Messages = values["messages"]!.DeepClone().AsArray();
-            thread.Cite = values["cite"]?.DeepClone().AsObject();
-        }
-
-        return Results.Json(new { }, statusCode: 201);
-    }
+    IResult Search(JsonObject body) => Results.Json(body["ids"]!.AsArray().Select(id => id!.GetValue<string>())
+        .Where(id => _threads.TryGetValue(id, out var thread) && thread.Status == body["status"]!.GetValue<string>())
+        .Select(id => new { thread_id = id }));
 
     IResult Read(string id) => _threads.TryGetValue(id, out var thread)
         ? Results.Json(new JsonObject
         {
             ["thread_id"] = id,
-            ["status"] = thread.Busy ? "busy" : "idle",
+            ["status"] = thread.Status,
             ["updated_at"] = "2026-12-01T10:00:00+00:00",
-            ["values"] = new JsonObject { ["messages"] = thread.Messages.DeepClone(), ["cite"] = thread.Cite?.DeepClone() },
+            ["values"] = new JsonObject { ["messages"] = thread.Messages.DeepClone() },
         })
         : Results.NotFound();
 
@@ -148,11 +137,4 @@ public sealed class FakeAgent
             ? Results.Text("the gateway gave up", statusCode: 502)
             : Results.Json(new { type = "success", id = 1, result = new { run_id = run } });
     }
-
-    static JsonObject Shown(string id, Run run) => new()
-    {
-        ["run_id"] = id,
-        ["status"] = run.Status,
-        ["kwargs"] = new JsonObject { ["input"] = new JsonObject { ["messages"] = new JsonArray(run.Message.DeepClone()) } },
-    };
 }

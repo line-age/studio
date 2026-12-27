@@ -46,9 +46,6 @@ public static class ServicesExtensions
         services.AddScoped<ChatLibrary>();
         services.AddScoped<EarlierChat>();
         services.AddScoped<Asking>();
-        services.AddScoped<ThreadRestorer>();
-        services.AddScoped<AnswerSaver>();
-        services.AddHostedService<AnswerFollower>();
 
         services.AddHttpLogging(options =>
         {

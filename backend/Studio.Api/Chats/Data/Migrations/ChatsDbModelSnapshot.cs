@@ -16,7 +16,7 @@ partial class ChatsDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227013758_Chats";
+    public override string LastMigrationId => "20261227105250_Chats";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,63 +27,6 @@ partial class ChatsDbModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("Studio.Api.Chats.Data.AgentState", b =>
-            {
-                b.Property<Guid>("ChatId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("chat_id");
-
-                b.Property<string>("Cite")
-                    .IsRequired()
-                    .HasColumnType("json")
-                    .HasColumnName("cite");
-
-                b.HasKey("ChatId")
-                    .HasName("pk_agent_state");
-
-                b.ToTable("agent_state");
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.Answer", b =>
-            {
-                b.Property<Guid>("TurnId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("turn_id");
-
-                b.Property<DateTimeOffset?>("FinishedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("finished_at");
-
-                b.Property<string>("Reply")
-                    .HasColumnType("json")
-                    .HasColumnName("reply");
-
-                b.Property<Guid?>("RunId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("run_id");
-
-                b.Property<string>("State")
-                    .IsRequired()
-                    .HasColumnType("text")
-                    .HasColumnName("state");
-
-                b.HasKey("TurnId")
-                    .HasName("pk_answer");
-
-                b.HasIndex("State")
-                    .HasDatabaseName("ix_answer_running")
-                    .HasFilter("state = 'running'");
-
-                b.ToTable("answer", t =>
-                    {
-                        t.HasCheckConstraint("ck_answer_done_has_reply", "state <> 'done' or reply is not null");
-
-                        t.HasCheckConstraint("ck_answer_finished_unless_running", "(state = 'running') = (finished_at is null)");
-
-                        t.HasCheckConstraint("ck_answer_state", "state in ('running', 'done', 'stopped', 'failed')");
-                    });
-            });
-
         modelBuilder.Entity("Studio.Api.Chats.Data.Chat", b =>
             {
                 b.Property<Guid>("Id")
@@ -93,6 +36,10 @@ partial class ChatsDbModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("LastAskedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_asked_at");
 
                 b.Property<DateTimeOffset>("OpenedAt")
                     .HasColumnType("timestamp with time zone")
@@ -130,10 +77,6 @@ partial class ChatsDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
-                b.Property<DateTimeOffset?>("EarlierChatSettledAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("earlier_chat_settled_at");
-
                 b.Property<long>("GithubId")
                     .HasColumnType("bigint")
                     .HasColumnName("github_id");
@@ -148,223 +91,6 @@ partial class ChatsDbModelSnapshot : ModelSnapshot
                 b.ToTable("person");
             });
 
-        modelBuilder.Entity("Studio.Api.Chats.Data.Press", b =>
-            {
-                b.Property<Guid>("TurnId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("turn_id");
-
-                b.Property<string>("Action")
-                    .IsRequired()
-                    .HasColumnType("text")
-                    .HasColumnName("action");
-
-                b.Property<string>("Attribute")
-                    .HasColumnType("text")
-                    .HasColumnName("attribute");
-
-                b.Property<string>("CardId")
-                    .HasColumnType("text")
-                    .HasColumnName("card_id");
-
-                b.Property<string>("Detail")
-                    .HasColumnType("text")
-                    .HasColumnName("detail");
-
-                b.Property<string>("Finding")
-                    .HasColumnType("text")
-                    .HasColumnName("finding");
-
-                b.Property<string>("Outcome")
-                    .HasColumnType("text")
-                    .HasColumnName("outcome");
-
-                b.Property<string>("SectionId")
-                    .HasColumnType("text")
-                    .HasColumnName("section_id");
-
-                b.Property<string>("Target")
-                    .HasColumnType("text")
-                    .HasColumnName("target");
-
-                b.HasKey("TurnId")
-                    .HasName("pk_press");
-
-                b.ToTable("press", t =>
-                    {
-                        t.HasCheckConstraint("ck_press_action", "action in ('propose', 'search', 'outcome', 'fresh_start', 'way')");
-
-                        t.HasCheckConstraint("ck_press_outcome", "outcome is null or outcome in ('done', 'declined', 'failed', 'out_of_date', 'dismissed', 'undone')");
-                    });
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.TagItem", b =>
-            {
-                b.Property<Guid>("TurnId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("turn_id");
-
-                b.Property<int>("TagPosition")
-                    .HasColumnType("integer")
-                    .HasColumnName("tag_position");
-
-                b.Property<int>("ItemPosition")
-                    .HasColumnType("integer")
-                    .HasColumnName("item_position");
-
-                b.HasKey("TurnId", "TagPosition", "ItemPosition")
-                    .HasName("pk_turn_tag_item");
-
-                b.HasIndex("TurnId", "ItemPosition")
-                    .HasDatabaseName("ix_turn_tag_item_turn_id_item_position");
-
-                b.ToTable("turn_tag_item");
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.Turn", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<DateTimeOffset>("AskedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("asked_at");
-
-                b.Property<Guid>("ChatId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("chat_id");
-
-                b.Property<string>("Network")
-                    .HasColumnType("text")
-                    .HasColumnName("network");
-
-                b.Property<int>("Position")
-                    .HasColumnType("integer")
-                    .HasColumnName("position");
-
-                b.Property<string>("Screen")
-                    .HasColumnType("json")
-                    .HasColumnName("screen");
-
-                b.Property<string>("Words")
-                    .IsRequired()
-                    .HasColumnType("text")
-                    .HasColumnName("words");
-
-                b.HasKey("Id")
-                    .HasName("pk_turn");
-
-                b.HasIndex("ChatId", "Position")
-                    .IsUnique()
-                    .HasDatabaseName("ix_turn_chat_id_position");
-
-                b.ToTable("turn", t =>
-                    {
-                        t.HasCheckConstraint("ck_turn_position", "position >= 0");
-                    });
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.TurnItem", b =>
-            {
-                b.Property<Guid>("TurnId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("turn_id");
-
-                b.Property<int>("Position")
-                    .HasColumnType("integer")
-                    .HasColumnName("position");
-
-                b.Property<string>("Attribute")
-                    .HasColumnType("text")
-                    .HasColumnName("attribute");
-
-                b.Property<string>("Kind")
-                    .IsRequired()
-                    .HasColumnType("text")
-                    .HasColumnName("kind");
-
-                b.Property<string>("PipelineId")
-                    .HasColumnType("text")
-                    .HasColumnName("pipeline_id");
-
-                b.Property<string>("SectionId")
-                    .HasColumnType("text")
-                    .HasColumnName("section_id");
-
-                b.Property<string>("StoreId")
-                    .HasColumnType("text")
-                    .HasColumnName("store_id");
-
-                b.HasKey("TurnId", "Position")
-                    .HasName("pk_turn_item");
-
-                b.ToTable("turn_item", t =>
-                    {
-                        t.HasCheckConstraint("ck_turn_item_kind", "kind in ('pipeline', 'section', 'claim', 'citation', 'link')");
-
-                        t.HasCheckConstraint("ck_turn_item_position", "position >= 0");
-                    });
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.TurnTag", b =>
-            {
-                b.Property<Guid>("TurnId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("turn_id");
-
-                b.Property<int>("Position")
-                    .HasColumnType("integer")
-                    .HasColumnName("position");
-
-                b.Property<int>("EndsAt")
-                    .HasColumnType("integer")
-                    .HasColumnName("ends_at");
-
-                b.Property<string>("Kind")
-                    .IsRequired()
-                    .HasColumnType("text")
-                    .HasColumnName("kind");
-
-                b.Property<int>("StartsAt")
-                    .HasColumnType("integer")
-                    .HasColumnName("starts_at");
-
-                b.HasKey("TurnId", "Position")
-                    .HasName("pk_turn_tag");
-
-                b.ToTable("turn_tag", t =>
-                    {
-                        t.HasCheckConstraint("ck_turn_tag_kind", "kind in ('section', 'sections', 'pipeline')");
-
-                        t.HasCheckConstraint("ck_turn_tag_place", "starts_at >= 0 and ends_at > starts_at");
-
-                        t.HasCheckConstraint("ck_turn_tag_position", "position >= 0");
-                    });
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.AgentState", b =>
-            {
-                b.HasOne("Studio.Api.Chats.Data.Chat", null)
-                    .WithOne("AgentState")
-                    .HasForeignKey("Studio.Api.Chats.Data.AgentState", "ChatId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_agent_state_chat_chat_id");
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.Answer", b =>
-            {
-                b.HasOne("Studio.Api.Chats.Data.Turn", "Turn")
-                    .WithOne("Answer")
-                    .HasForeignKey("Studio.Api.Chats.Data.Answer", "TurnId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_answer_turn_turn_id");
-
-                b.Navigation("Turn");
-            });
-
         modelBuilder.Entity("Studio.Api.Chats.Data.Chat", b =>
             {
                 b.HasOne("Studio.Api.Chats.Data.Person", "Person")
@@ -375,89 +101,6 @@ partial class ChatsDbModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_chat_person_person_id");
 
                 b.Navigation("Person");
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.Press", b =>
-            {
-                b.HasOne("Studio.Api.Chats.Data.Turn", null)
-                    .WithOne("Press")
-                    .HasForeignKey("Studio.Api.Chats.Data.Press", "TurnId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_press_turns_turn_id");
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.TagItem", b =>
-            {
-                b.HasOne("Studio.Api.Chats.Data.TurnItem", null)
-                    .WithMany()
-                    .HasForeignKey("TurnId", "ItemPosition")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_turn_tag_item_turn_item_turn_id_item_position");
-
-                b.HasOne("Studio.Api.Chats.Data.TurnTag", null)
-                    .WithMany("Names")
-                    .HasForeignKey("TurnId", "TagPosition")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_turn_tag_item_turn_tag_turn_id_tag_position");
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.Turn", b =>
-            {
-                b.HasOne("Studio.Api.Chats.Data.Chat", "Chat")
-                    .WithMany("Turns")
-                    .HasForeignKey("ChatId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_turn_chat_chat_id");
-
-                b.Navigation("Chat");
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.TurnItem", b =>
-            {
-                b.HasOne("Studio.Api.Chats.Data.Turn", null)
-                    .WithMany("Items")
-                    .HasForeignKey("TurnId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_turn_item_turns_turn_id");
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.TurnTag", b =>
-            {
-                b.HasOne("Studio.Api.Chats.Data.Turn", null)
-                    .WithMany("Tags")
-                    .HasForeignKey("TurnId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_turn_tag_turns_turn_id");
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.Chat", b =>
-            {
-                b.Navigation("AgentState");
-
-                b.Navigation("Turns");
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.Turn", b =>
-            {
-                b.Navigation("Answer")
-                    .IsRequired();
-
-                b.Navigation("Items");
-
-                b.Navigation("Press");
-
-                b.Navigation("Tags");
-            });
-
-        modelBuilder.Entity("Studio.Api.Chats.Data.TurnTag", b =>
-            {
-                b.Navigation("Names");
             });
 #pragma warning restore 612, 618
     }

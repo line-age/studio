@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Studio.Tests;
@@ -38,13 +37,12 @@ public sealed class ChatsTests : ChatTest
         var done = await Ask(second, "When was it built?");
         await Ask(first, "And its diameter?");
         Agent.Finish(done);
-        await Becomes(done, "done");
 
         var chats = (await List())["chats"]!.AsArray();
 
         await Assert.That(chats.Select(chat => chat!["id"]!.GetValue<Guid>())).IsEquivalentTo([first, second]);
         await Assert.That(chats[0]!["id"]!.GetValue<Guid>()).IsEqualTo(first);
-        await Assert.That(chats[0]!["firstWords"]!.GetValue<string>()).IsEqualTo("Who owns the north line?");
+        await Assert.That(chats[0]!["title"]!.GetValue<string>()).IsEqualTo("Who owns the north line?");
         await Assert.That(chats[0]!["working"]!.GetValue<bool>()).IsTrue();
         await Assert.That(chats[1]!["working"]!.GetValue<bool>()).IsFalse();
     }
@@ -101,8 +99,7 @@ public sealed class ChatsTests : ChatTest
         await Assert.That(deleted.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That(Agent.Has(chat)).IsFalse();
         await Assert.That(Agent.Server.Requests.Any(r => r.Target.Contains("/cancel"))).IsTrue();
-        foreach (var table in new[] { "chat", "turn", "turn_item", "press", "answer", "agent_state" })
-            await Assert.That(await TestDatabase.Ask<long>(Database, $"select count(*) from {table}")).IsEqualTo(0);
+        await Assert.That(await TestDatabase.Ask<long>(Database, "select count(*) from chat")).IsEqualTo(0);
     }
 
     [Test]
@@ -119,7 +116,6 @@ public sealed class ChatsTests : ChatTest
     }
 
     [Test]
-    [Arguments("GET", "")]
     [Arguments("DELETE", "")]
     [Arguments("PATCH", "")]
     [Arguments("POST", "/open")]
@@ -134,8 +130,7 @@ public sealed class ChatsTests : ChatTest
 
         await Assert.That(tried.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         await Assert.That((await List(other))["chats"]!.AsArray()).IsEmpty();
-        await Assert.That(await TestDatabase.Ask<string>(Database, $"select coalesce(title, 'none') from chat where id = '{chat}'"))
-            .IsEqualTo("none");
+        await Assert.That(await TitleOf(chat)).IsEqualTo("Who owns this?");
     }
 
     [Test]
@@ -167,28 +162,61 @@ public sealed class ChatsTests : ChatTest
     }
 
     [Test]
-    public async Task The_kinds_the_database_allows_are_the_kinds_the_Agent_knows()
+    public async Task The_list_is_read_without_the_Agent_and_then_marks_nothing_as_working()
     {
-        var contract = JsonNode.Parse(await File.ReadAllTextAsync(ContractPath()))!["$defs"]!.AsObject();
-        var lists = contract.SelectMany(part => Enums(part.Value!)).Select(kinds => string.Join(",", kinds.Order())).ToHashSet();
+        var chat = await NewChat();
+        await Ask(chat);
+        Agent.Refuses = true;
 
-        foreach (var known in new[] { Api.Chats.Data.Press.Actions, Api.Chats.Data.Press.Outcomes, Api.Chats.Data.TurnItem.Kinds })
-            await Assert.That(lists).Contains(string.Join(",", known.Order()));
+        var line = (await List())["chats"]!.AsArray().Single()!;
+
+        await Assert.That(line["title"]!.GetValue<string>()).IsEqualTo("Who owns this?");
+        await Assert.That(line["working"]!.GetValue<bool>()).IsFalse();
     }
 
-    static IEnumerable<string[]> Enums(JsonNode node) => node switch
+    [Test]
+    public async Task Opening_a_chat_whose_answer_failed_leaves_it_free_for_the_next_question()
     {
-        JsonObject part when part["enum"] is JsonArray kinds => [[.. kinds.Select(kind => kind!.ToString())]],
-        JsonObject part => part.Where(child => child.Value is not null).SelectMany(child => Enums(child.Value!)),
-        JsonArray parts => parts.Where(child => child is not null).SelectMany(child => Enums(child!)),
-        _ => [],
-    };
+        var chat = await NewChat();
+        Agent.Fail(await Ask(chat));
 
-    static string ContractPath()
+        await Open(chat);
+
+        await Assert.That(Agent.Server.To($"/threads/{chat}/state").Count()).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Opening_a_chat_that_is_being_answered_leaves_it_alone()
     {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(folder.FullName, "agent/contract/question.schema.json"))) folder = folder.Parent!;
-        return Path.Combine(folder.FullName, "agent/contract/question.schema.json");
+        var chat = await NewChat();
+        await Ask(chat);
+
+        await Open(chat);
+
+        await Assert.That(Agent.Server.To($"/threads/{chat}/state")).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_chat_the_Agent_lost_opens_empty_and_can_be_asked_in()
+    {
+        var chat = await NewChat();
+        await Ask(chat, "Who owns the north line?");
+        Agent.Forget();
+
+        var opened = await Open(chat);
+
+        await Assert.That(opened.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(Agent.MessagesOf(chat)).IsEmpty();
+        await Assert.That(await TitleOf(chat)).IsEqualTo("Who owns the north line?");
+    }
+
+    [Test]
+    public async Task A_chat_does_not_open_while_the_Agent_is_down()
+    {
+        var chat = await NewChat();
+        Agent.Refuses = true;
+
+        await Assert.That((await Open(chat)).StatusCode).IsEqualTo(HttpStatusCode.BadGateway);
     }
 }
 

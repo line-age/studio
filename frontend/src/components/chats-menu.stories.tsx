@@ -14,15 +14,13 @@ const meta = {
     chats: [
       {
         id: "c-1",
-        title: null,
-        firstWords: "Who owned Pell Creek to Orrin?",
+        title: "Who owned Pell Creek to Orrin?",
         askedAt: "2026-12-26T10:00:00Z",
         working: false,
       },
       {
         id: "c-2",
         title: "Diameters in the north",
-        firstWords: "Which sections have no diameter?",
         askedAt: "2026-12-20T10:00:00Z",
         working: true,
       },

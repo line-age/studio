@@ -44,7 +44,7 @@ services:
     networks: [default, store]
     restart: unless-stopped
 
-  # The Agent chats. On this machine only, so its password is not a secret.
+  # The list of Agent chats. On this machine only, so its password is not a secret.
   database:
     image: postgres:19-alpine
     environment:

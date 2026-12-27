@@ -35,11 +35,11 @@ import {
   type AgentStep,
 } from "@/data/agent/answer"
 import {
+  readChat,
   useAgent,
   useSharedThread,
   type AgentTurn,
 } from "@/data/agent/use-agent"
-import { readChat } from "@/data/agent/chats"
 import { useChats } from "@/data/agent/use-chats"
 import { networkKey, wordsOf } from "@/data/network-words"
 import type { Question } from "@/data/question"
@@ -482,6 +482,8 @@ interface SavedChat {
   /** The menu of chats, under the name the chat goes by. */
   menu: (firstQuestion: string | undefined) => React.ReactNode
   onNewChat: () => void
+  /** Something was asked in it before it was opened. */
+  asked: boolean
   /** It is being deleted. */
   ending: boolean
 }
@@ -706,7 +708,13 @@ function Conversation({
             </ProposeOutcomes>
           </PipelineOfSection>
           {agent.turns.length === 0 &&
-            (agent.reading ? <SkeletonThread /> : <EmptyChat />)}
+            (agent.reading ? (
+              <SkeletonThread />
+            ) : saved?.asked && !agent.working && !agent.error ? (
+              <DoneLine sentence="The Agent no longer has what was said in this chat. You can go on in it." />
+            ) : (
+              <EmptyChat />
+            ))}
           <Waits id={EDITING}>
             <StudioWaitingRows />
           </Waits>
@@ -895,19 +903,17 @@ function SavedChats({ onLeave, ...props }: ConversationProps) {
       />
     )
   }
+  const listed = chats.chats?.find((chat) => chat.id === current)
   return (
     <Conversation
       key={current}
       saved={{
         id: current,
+        asked: listed !== undefined,
         ending: chats.deleting === current,
         onNewChat: () => void start(),
         menu: (firstQuestion) =>
-          menu(
-            chats.chats?.find((chat) => chat.id === current)?.title ??
-              firstQuestion ??
-              "New chat"
-          ),
+          menu(listed?.title ?? firstQuestion ?? "New chat"),
       }}
       {...props}
     />

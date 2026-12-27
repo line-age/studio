@@ -10,7 +10,6 @@ public static class ChatRefusals
     {
         ChatRefusal.NotFound => Say(StatusCodes.Status404NotFound, "no such chat"),
         ChatRefusal.AgentDown => Say(StatusCodes.Status502BadGateway, "the Agent did not answer"),
-        ChatRefusal.AlreadyAsked => Say(StatusCodes.Status409Conflict, "this question was already asked"),
         ChatRefusal.NotAQuestion => Say(StatusCodes.Status400BadRequest, "only a question can be sent here"),
     };
 

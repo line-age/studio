@@ -3,7 +3,7 @@
 The front door of Lineage Studio. It signs a person in with GitHub, keeps the session in
 a cookie the page cannot read, and passes Studio's requests on: `/store/*` to store with
 the person's GitHub token, a person's own chats to the Agent with no token, every other
-path to the frontend's pages. It keeps those chats in its own database. Store alone decides who may sign in. What the backend answers and why
+path to the frontend's pages. It keeps the list of those chats in its own database. Store alone decides who may sign in. What the backend answers and why
 is in [`README.md`](README.md); this file says how it is built and the rules for working
 on it. It wins over any file above it for anything inside `backend/`.
 
@@ -27,7 +27,7 @@ on it. It wins over any file above it for anything inside `backend/`.
   it. Check for null only where the type says it may be (`string?`). The same goes for
   every type.
 - What Studio knows about the network lives in store. Studio's own database holds the
-  Agent chats and nothing else. Do not add Identity, or another kind of data, without the
+  list of Agent chats and nothing else. Do not add Identity, or another kind of data, without the
   owner asking.
 
 ## Startup
@@ -78,13 +78,15 @@ lines in `Program.cs`.
   Names are snake_case. A rule the data must keep is a constraint, not only a check in code.
 - Change a class, then `dotnet ef migrations add <Name> -o Chats/Data/Migrations` in
   `Studio.Api`. The backend applies migrations as it starts; EF's lock lets one copy do it.
-- The database is the record; the Agent's thread is a working copy. A question is written
-  before the Agent is asked, an answer once its run has ended.
-- `reply`, `cite` and `screen` are `json`, not `jsonb`: they are given back exactly as they
-  came, and `jsonb` refuses text (`\u0000`) a quoted page can hold.
+- It holds whose a chat is, its title and its times. What was said is in the Agent's thread
+  of the same id: never copy messages, answers or whether a chat is working into a table.
+  Ask the Agent.
+- A chat is marked as asked before its question is sent, and unmarked if the Agent did not
+  take it.
 - Every read of a chat goes through its owner. Someone else's chat answers 404, the same
   as one that does not exist.
-- Whatever writes to a chat holds its row (`for update`) while it does.
+- Deleting holds the chat's row (`for update`) while its thread goes. A question that was
+  being sent meanwhile finds the row gone and deletes the thread again.
 
 ## Configuration
 

@@ -9,8 +9,7 @@ public sealed class Chat
     public string? Title { get; set; }
     public required DateTimeOffset CreatedAt { get; init; }
     public required DateTimeOffset OpenedAt { get; set; }
+    public DateTimeOffset? LastAskedAt { get; set; }
 
     public Person? Person { get; init; }
-    public List<Turn> Turns { get; init; } = [];
-    public AgentState? AgentState { get; set; }
 }

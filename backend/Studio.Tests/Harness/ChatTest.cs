@@ -45,18 +45,9 @@ public abstract class ChatTest : StudioTest
     protected async Task<JsonObject> List(Browser? browser = null) =>
         (await (await (browser ?? Browser).Get("/chats")).Content.ReadFromJsonAsync<JsonObject>())!;
 
-    protected async Task<JsonArray> Saved(Guid chat) =>
-        (await (await Browser.Get($"/chats/{chat}")).Content.ReadFromJsonAsync<JsonObject>())!["messages"]!.AsArray();
+    protected Task<HttpResponseMessage> Open(Guid chat) => Browser.Send(HttpMethod.Post, $"/chats/{chat}/open");
 
-    protected async Task<string?> StateOf(Guid turn) =>
-        await TestDatabase.Ask<string>(Database, $"select state from answer where turn_id = '{turn}'");
-
-    protected async Task Becomes(Guid turn, string state)
-    {
-        var until = DateTime.UtcNow.AddSeconds(20);
-        while (DateTime.UtcNow < until && await StateOf(turn) != state) await Task.Delay(100);
-        await Assert.That(await StateOf(turn)).IsEqualTo(state);
-    }
+    protected Task<string?> TitleOf(Guid chat) => TestDatabase.Ask<string>(Database, $"select title from chat where id = '{chat}'");
 
     protected async Task<Browser> AnotherPerson()
     {

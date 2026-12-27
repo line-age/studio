@@ -22,6 +22,7 @@ import { useCamera, useStudio } from "./studio-store"
 
 interface Kept {
   id: string
+  /** The name it was given; its first question names it until then. */
   title: string | null
   words: string[]
   network?: string
@@ -37,6 +38,8 @@ const world = vi.hoisted(() => ({
   working: false,
   /** What a chat holds is still being read. */
   reading: false,
+  /** The Agent lost what was said in every chat. */
+  lost: false,
   /** Requests that answer only when let go. */
   holds: new Map<string, Promise<void>>(),
   stop: vi.fn(() => Promise.resolve()),
@@ -84,7 +87,9 @@ vi.mock("./map/map-area", () => ({ MapArea: () => null }))
 vi.mock("@/data/agent/use-agent", async (original) => ({
   ...(await original<typeof import("@/data/agent/use-agent")>()),
   useAgent: (id: string) => ({
-    turns: turnsOf(world.chats.find((chat) => chat.id === id)),
+    turns: world.lost
+      ? []
+      : turnsOf(world.chats.find((chat) => chat.id === id)),
     liveSteps: [],
     carried: 0,
     ask: world.ask,
@@ -101,7 +106,7 @@ function backend(url: string, init: RequestInit = {}): Response {
   world.requests.push(`${method} ${url}`)
   if (world.refuses.includes(`${method} ${url}`))
     return new Response("{}", { status: 502 })
-  const [, id] = /^\/chats\/([^/]+)/.exec(url) ?? []
+  const [, id] = /\/(?:chats|agent\/threads)\/([^/]+)/.exec(url) ?? []
   const chat = world.chats.find((c) => c.id === id)
   if (method === "GET" && !id)
     return Response.json({
@@ -109,8 +114,7 @@ function backend(url: string, init: RequestInit = {}): Response {
         .filter((c) => c.words.length > 0)
         .map((c) => ({
           id: c.id,
-          title: c.title,
-          firstWords: c.words[0],
+          title: c.title ?? c.words[0],
           askedAt: "2026-12-26T10:00:00Z",
           working: false,
         })),
@@ -118,20 +122,22 @@ function backend(url: string, init: RequestInit = {}): Response {
     })
   if (method === "GET")
     return Response.json({
-      messages: turnsOf(chat).flatMap((turn) => [
-        {
-          type: "human",
-          id: turn.id,
-          content: turn.question.words,
-          additional_kwargs: { question: turn.question },
-        },
-        {
-          type: "ai",
-          id: `answer-${turn.id}`,
-          content: "",
-          additional_kwargs: { answers: turn.id, answer: turn.answer },
-        },
-      ]),
+      values: {
+        messages: turnsOf(chat).flatMap((turn) => [
+          {
+            type: "human",
+            id: turn.id,
+            content: turn.question.words,
+            additional_kwargs: { question: turn.question },
+          },
+          {
+            type: "ai",
+            id: `answer-${turn.id}`,
+            content: "",
+            additional_kwargs: { answers: turn.id, answer: turn.answer },
+          },
+        ]),
+      },
     })
   if (method === "POST" && !id) {
     const made = { id: "new", title: null, words: [] }
@@ -203,6 +209,7 @@ beforeEach(() => {
   world.requests = []
   world.working = false
   world.reading = false
+  world.lost = false
   world.holds.clear()
   world.ask.mockClear()
   world.stop.mockClear()
@@ -232,6 +239,15 @@ describe("a person's chats", () => {
     expect(
       agent.queryByRole("button", { name: "New chat" })
     ).toBeInTheDocument()
+  })
+
+  it("says so when the Agent lost what was said, and keeps the chat's name", async () => {
+    world.lost = true
+    const { agent } = await open()
+    expect(agent.getByRole("heading", { name: "Sizes" })).toBeVisible()
+    expect(
+      agent.getByText(/no longer has what was said in this chat/)
+    ).toBeVisible()
   })
 
   it("opens another from the menu, named by its first question", async () => {

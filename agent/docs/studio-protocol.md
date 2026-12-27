@@ -7,16 +7,16 @@ Measured with `@langchain/react` 1.2.14 `useStream` against `langgraph dev`
 
 - **Address.** `useStream({ apiUrl: location.origin + "/agent", assistantId: "agent",
   threadId })`. The proxy strips `/agent` and adds nothing: the service takes no token.
-- **One thread per chat.** Studio's backend keeps each signed-in person's chats in its
-  own database, and a chat's id is its thread's id (`backend/README.md`). The backend makes,
-  rebuilds and deletes the threads; its proxy lets a person read and stop only their own.
+- **One thread per chat.** Studio's backend keeps the list of each signed-in person's chats
+  in its own database, and a chat's id is its thread's id (`backend/README.md`). The thread
+  is the only copy of what was said. The backend makes and deletes the threads; its proxy lets a person read and stop only their own.
   With nobody signed in, Studio opens the shared one (`SHARED_THREAD_ID` in
   `frontend/src/data/agent/use-agent.ts`) with
   `threads.create({ threadId, ifExists: "do_nothing" })`. Opening a thread that does not
   exist is a 404, so it is made before the hook mounts.
 - **A question.** The browser sends `run.start` to `/agent/threads/{id}/commands`. For a
-  signed-in person the backend records it, then sends it on, and saves the answer itself
-  by following the run. The stream and the commands take `useStream`'s own `fetch`, not
+  signed-in person the backend checks whose chat it is, notes the time and the first
+  question's words as its title, then sends it on. The stream and the commands take `useStream`'s own `fetch`, not
   the client's: without it they lack `X-Studio` and the backend answers 403.
 - **Several at once.** `serve.py` starts the server with ten jobs
   (`--n-jobs-per-worker`); with its default of one, a second chat's question waits for the

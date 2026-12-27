@@ -244,12 +244,13 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   app's `/agent` path (`src/data/agent/`, `panels/agent-conversation.tsx`): one thread
   per chat, with Stop, and shown again after a reload.
   A signed-in person has their own chats (`src/data/agent/chats.ts`, `use-chats.ts`;
-  `backend/README.md` says how they are kept). The chat's name in the header opens the
+  `backend/README.md` says how the list is kept; what was said is in the chat's thread). The chat's name in the header opens the
   menu (`components/chats-menu.tsx`): open, Rename, Delete, which asks first and says
   what still waits in it. Studio opens on the last one open; New chat keeps the one it
   leaves, and there is no Clear chat. An answer goes on while another chat is open, and
   the menu says "Working on an answer". A chat is named by its first question until
-  renamed; an empty one is not listed. Its cards act only while the network they were
+  renamed; an empty one is not listed. One whose thread the Agent lost says so and can be
+  asked in again. Its cards act only while the network they were
   asked about is on screen, and what they have still to report is held per chat
   (`panels/use-outcome-queue.ts`). With nobody signed in there is the one shared
   thread, no menu, and "Clear chat" (asks first: it clears the chat for everyone).

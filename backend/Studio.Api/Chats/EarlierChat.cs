@@ -6,52 +6,22 @@ using Studio.Api.Services;
 
 namespace Studio.Api.Chats;
 
-public sealed class EarlierChat(ChatsDb db, AgentClient agent, TimeProvider time)
+public sealed class EarlierChat(ChatsDb db, AgentClient agent)
 {
     public async Task BringIn(Person person, AuthenticatedUser user, CancellationToken cancellationToken)
     {
-        if (person.EarlierChatSettledAt is not null) return;
+        if (await db.Chats.AnyAsync(chat => chat.PersonId == person.Id && chat.LastAskedAt != null, cancellationToken)) return;
 
         var id = ThreadIdFor(user.Login);
         var read = await agent.Thread(id, cancellationToken);
-        if (!read.IsOk) return;
+        var questions = read.Match(found => found?.Messages ?? [], _ => []).Where(Messages.IsQuestion).ToList();
+        if (questions.Count == 0) return;
 
-        var thread = read.Match(found => found, _ => null);
-        if (thread is { Busy: true }) return;
-
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.Database.ExecuteSqlAsync($"select 1 from person where id = {person.Id} for update", cancellationToken);
-        await db.Entry(person).ReloadAsync(cancellationToken);
-        if (person.EarlierChatSettledAt is not null) return;
-
-        if (thread is not null && thread.Messages.Any(Messages.IsQuestion) && !await db.Chats.AnyAsync(c => c.Id == id, cancellationToken))
-            db.Chats.Add(ChatFrom(thread, id, person));
-
-        person.EarlierChatSettledAt = time.GetUtcNow();
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-    }
-
-    static Chat ChatFrom(AgentThread thread, Guid id, Person person) => new()
-    {
-        Id = id,
-        PersonId = person.Id,
-        CreatedAt = thread.UpdatedAt,
-        OpenedAt = thread.UpdatedAt,
-        AgentState = thread.Cite is { } cite ? new AgentState { Cite = cite } : null,
-        Turns = [.. thread.Messages.Where(Messages.IsQuestion).Select((message, position) =>
-            Messages.Read(message, id, position, thread.UpdatedAt, AnswerIn(thread, message.GetProperty("id").GetGuid())))],
-    };
-
-    static Answer AnswerIn(AgentThread thread, Guid turn)
-    {
-        var reply = Messages.ReplyTo(turn, thread.Messages);
-        return new Answer
-        {
-            State = reply is null ? AnswerState.Stopped : AnswerState.Done,
-            Reply = reply?.GetRawText(),
-            FinishedAt = thread.UpdatedAt,
-        };
+        var at = read.Match(found => found!.UpdatedAt, _ => throw new InvalidOperationException());
+        var title = questions.Select(Messages.TitleFrom).FirstOrDefault(words => words is not null);
+        await db.Database.ExecuteSqlAsync(
+            $"insert into chat (id, person_id, title, created_at, opened_at, last_asked_at) values ({id}, {person.Id}, {title}, {at}, {at}, {at}) on conflict (id) do nothing",
+            cancellationToken);
     }
 
     public static Guid ThreadIdFor(string login)
