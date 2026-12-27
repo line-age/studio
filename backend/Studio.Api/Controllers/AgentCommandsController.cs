@@ -7,7 +7,7 @@ using Studio.Api.Common;
 namespace Studio.Api.Controllers;
 
 [ApiController]
-[Route("agent/threads/{chat:guid}/commands")]
+[Route("agent/threads/{thread:guid}/commands")]
 [ServiceFilter<AgentIsSetUp>]
 public sealed class AgentCommandsController : ControllerBase
 {
@@ -15,9 +15,9 @@ public sealed class AgentCommandsController : ControllerBase
 
     [HttpPost]
     [RequestSizeLimit(LargestQuestion)]
-    public async Task<Results<ContentHttpResult, JsonHttpResult<ErrorBody>>> Ask(Guid chat, [FromBody] JsonElement command,
+    public async Task<Results<ContentHttpResult, JsonHttpResult<ErrorBody>>> Ask(Guid thread, [FromBody] JsonElement command,
         [FromServices] Asking asking, CancellationToken cancellationToken) =>
-        (await asking.Ask(chat, command, cancellationToken)).Match<Results<ContentHttpResult, JsonHttpResult<ErrorBody>>>(
+        (await asking.Ask(thread, command, cancellationToken)).Match<Results<ContentHttpResult, JsonHttpResult<ErrorBody>>>(
             answer => TypedResults.Text(answer.Body, "application/json", statusCode: answer.Status),
             refusal => refusal.Answer());
 }

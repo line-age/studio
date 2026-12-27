@@ -8,8 +8,6 @@ using HttpResults = Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Studio.Api.Controllers;
 
-public sealed record NewChat(Guid Id);
-
 public sealed record ChatTitle([Required, StringLength(Chat.LongestTitle), RegularExpression("^[^\0]*$")] string Title);
 
 [ApiController]
@@ -23,22 +21,25 @@ public sealed class ChatsController([FromServices] ChatLibrary chats) : Controll
         TypedResults.Ok(await chats.List(cancellationToken));
 
     [HttpPost]
-    public async Task<Results<HttpResults.Ok<NewChat>, JsonHttpResult<ErrorBody>>> New(CancellationToken cancellationToken) =>
-        (await chats.New(cancellationToken)).Match<Results<HttpResults.Ok<NewChat>, JsonHttpResult<ErrorBody>>>(
-            id => TypedResults.Ok(new NewChat(id)), refusal => refusal.Answer());
+    public async Task<Results<HttpResults.Ok<OpenedChat>, JsonHttpResult<ErrorBody>>> New(CancellationToken cancellationToken) =>
+        Answer(await chats.New(cancellationToken));
 
-    [HttpPost("{id:guid}/open")]
-    public async Task<Results<NoContent, JsonHttpResult<ErrorBody>>> Open(Guid id, CancellationToken cancellationToken) =>
+    [HttpPost("{id:long}/open")]
+    public async Task<Results<HttpResults.Ok<OpenedChat>, JsonHttpResult<ErrorBody>>> Open(long id, CancellationToken cancellationToken) =>
         Answer(await chats.Open(id, cancellationToken));
 
-    [HttpPatch("{id:guid}")]
-    public async Task<Results<NoContent, JsonHttpResult<ErrorBody>>> Rename(Guid id, [FromBody] ChatTitle to,
+    [HttpPatch("{id:long}")]
+    public async Task<Results<NoContent, JsonHttpResult<ErrorBody>>> Rename(long id, [FromBody] ChatTitle to,
         CancellationToken cancellationToken) =>
         Answer(await chats.Rename(id, to.Title, cancellationToken));
 
-    [HttpDelete("{id:guid}")]
-    public async Task<Results<NoContent, JsonHttpResult<ErrorBody>>> Delete(Guid id, CancellationToken cancellationToken) =>
+    [HttpDelete("{id:long}")]
+    public async Task<Results<NoContent, JsonHttpResult<ErrorBody>>> Delete(long id, CancellationToken cancellationToken) =>
         Answer(await chats.Delete(id, cancellationToken));
+
+    static Results<HttpResults.Ok<OpenedChat>, JsonHttpResult<ErrorBody>> Answer(Result<OpenedChat, ChatRefusal> opened) =>
+        opened.Match<Results<HttpResults.Ok<OpenedChat>, JsonHttpResult<ErrorBody>>>(
+            chat => TypedResults.Ok(chat), refusal => refusal.Answer());
 
     static Results<NoContent, JsonHttpResult<ErrorBody>> Answer(Result<Done, ChatRefusal> done) =>
         done.Match<Results<NoContent, JsonHttpResult<ErrorBody>>>(_ => TypedResults.NoContent(), refusal => refusal.Answer());

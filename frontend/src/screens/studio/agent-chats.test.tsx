@@ -21,7 +21,7 @@ import { useCamera, useStudio } from "./studio-store"
  */
 
 interface Kept {
-  id: string
+  id: number
   /** The name it was given; its first question names it until then. */
   title: string | null
   words: string[]
@@ -32,7 +32,7 @@ interface Kept {
 
 const world = vi.hoisted(() => ({
   chats: [] as Kept[],
-  lastOpen: null as string | null,
+  lastOpen: null as number | null,
   refuses: [] as string[],
   requests: [] as string[],
   working: false,
@@ -54,9 +54,12 @@ const offer = {
   name: "Alder line",
 }
 
+/** The Agent's thread of a chat, which is not the chat's own id. */
+const threadOf = (chat: Kept) => `thread-${chat.id}`
+
 function turnsOf(chat: Kept | undefined) {
   return (chat?.words ?? []).map((words, n) => ({
-    id: `${chat?.id}-q${n}`,
+    id: `q${chat?.id}-${n}`,
     question: { words, about: [], network: chat?.network ?? "gas" },
     tools: [],
     steps: [],
@@ -86,10 +89,10 @@ vi.mock("@/data/load-network", async (original) => ({
 vi.mock("./map/map-area", () => ({ MapArea: () => null }))
 vi.mock("@/data/agent/use-agent", async (original) => ({
   ...(await original<typeof import("@/data/agent/use-agent")>()),
-  useAgent: (id: string) => ({
+  useAgent: (thread: string) => ({
     turns: world.lost
       ? []
-      : turnsOf(world.chats.find((chat) => chat.id === id)),
+      : turnsOf(world.chats.find((chat) => threadOf(chat) === thread)),
     liveSteps: [],
     carried: 0,
     ask: world.ask,
@@ -107,13 +110,16 @@ function backend(url: string, init: RequestInit = {}): Response {
   if (world.refuses.includes(`${method} ${url}`))
     return new Response("{}", { status: 502 })
   const [, id] = /\/(?:chats|agent\/threads)\/([^/]+)/.exec(url) ?? []
-  const chat = world.chats.find((c) => c.id === id)
+  const chat = world.chats.find(
+    (c) => String(c.id) === id || threadOf(c) === id
+  )
   if (method === "GET" && !id)
     return Response.json({
       chats: world.chats
         .filter((c) => c.words.length > 0)
         .map((c) => ({
           id: c.id,
+          threadId: threadOf(c),
           title: c.title ?? c.words[0],
           askedAt: "2026-12-26T10:00:00Z",
           working: false,
@@ -140,10 +146,12 @@ function backend(url: string, init: RequestInit = {}): Response {
       },
     })
   if (method === "POST" && !id) {
-    const made = { id: "new", title: null, words: [] }
-    if (!world.chats.some((c) => c.id === "new")) world.chats.push(made)
-    return Response.json({ id: "new" })
+    const made = { id: 3, title: null, words: [] }
+    if (!world.chats.some((c) => c.id === 3)) world.chats.push(made)
+    return Response.json({ id: 3, threadId: threadOf(made) })
   }
+  if (method === "POST" && chat)
+    return Response.json({ id: chat.id, threadId: threadOf(chat) })
   if (method === "PATCH" && chat)
     chat.title = (JSON.parse(String(init.body)) as { title: string }).title
   if (method === "DELETE") world.chats = world.chats.filter((c) => c !== chat)
@@ -201,10 +209,10 @@ beforeEach(() => {
   useStudio.setState(useStudio.getInitialState(), true)
   useCamera.setState(useCamera.getInitialState(), true)
   world.chats = [
-    { id: "owners", title: null, words: ["Who owned Alder to Birch?"] },
-    { id: "sizes", title: "Sizes", words: ["Which have no diameter?"] },
+    { id: 1, title: null, words: ["Who owned Alder to Birch?"] },
+    { id: 2, title: "Sizes", words: ["Which have no diameter?"] },
   ]
-  world.lastOpen = "sizes"
+  world.lastOpen = 2
   world.refuses = []
   world.requests = []
   world.working = false
@@ -228,7 +236,7 @@ describe("a person's chats", () => {
     const { agent } = await open()
     expect(agent.getByRole("heading", { name: "Sizes" })).toBeVisible()
     expect(agent.getByText("Which have no diameter?")).toBeVisible()
-    expect(world.requests).toContain("POST /chats/sizes/open")
+    expect(world.requests).toContain("POST /chats/2/open")
   })
 
   it("starts with an empty chat when there is none", async () => {
@@ -270,7 +278,7 @@ describe("a person's chats", () => {
       await agent.findByRole("heading", { name: "New chat" })
     ).toBeVisible()
     expect(agent.queryByRole("article")).toBeNull()
-    expect(world.chats.map((chat) => chat.id)).toContain("sizes")
+    expect(world.chats.map((chat) => chat.id)).toContain(2)
   })
 
   it("takes typed words and a waiting message to the next chat's box, unsent", async () => {
@@ -328,7 +336,7 @@ describe("a person's chats", () => {
     expect(
       await studio.agent.findByRole("heading", { name: "New chat" })
     ).toBeInTheDocument()
-    expect(world.chats.map((chat) => chat.id)).toEqual(["owners", "new"])
+    expect(world.chats.map((chat) => chat.id)).toEqual([1, 3])
   })
 
   it("offers the other chats when none could take a deleted one's place", async () => {
@@ -346,7 +354,7 @@ describe("a person's chats", () => {
   })
 
   it("keeps a chat that could not be deleted", async () => {
-    world.refuses = ["DELETE /chats/sizes"]
+    world.refuses = ["DELETE /chats/2"]
     const studio = await open()
     const menu = await openMenu(studio, "Sizes")
     await studio.user.click(menu.getByRole("button", { name: "Delete Sizes" }))
@@ -358,7 +366,7 @@ describe("a person's chats", () => {
   })
 
   it("stays in the open chat when another cannot be opened, and says so", async () => {
-    world.refuses = ["POST /chats/owners/open"]
+    world.refuses = ["POST /chats/1/open"]
     const studio = await open()
     const menu = await openMenu(studio, "Sizes")
     await studio.user.click(menu.getByRole("button", { name: /^Who owned/ }))
@@ -385,7 +393,7 @@ describe("a person's chats", () => {
   })
 
   it("still offers the other chats when the last one cannot be opened", async () => {
-    world.refuses = ["POST /chats/sizes/open"]
+    world.refuses = ["POST /chats/2/open"]
     const studio = await open()
     expect(studio.agent.getByText(/The chat could not be opened/)).toBeVisible()
     expect(studio.agent.getByRole("button", { name: "New chat" })).toBeVisible()
@@ -409,7 +417,7 @@ describe("a person's chats", () => {
 
 describe("chats, when answers are slow", () => {
   it("takes the cursor from nobody when the first chat opens", async () => {
-    const letGo = hold("POST /chats/sizes/open")
+    const letGo = hold("POST /chats/2/open")
     const { user, agent } = await show()
     const elsewhere = document.createElement("input")
     document.body.append(elsewhere)
@@ -421,7 +429,7 @@ describe("chats, when answers are slow", () => {
   })
 
   it("keeps words typed before the first chat is open", async () => {
-    const letGo = hold("POST /chats/sizes/open")
+    const letGo = hold("POST /chats/2/open")
     const { user, agent } = await show()
     await user.type(agent.getByRole("textbox"), "Who owned")
     await letGo()
@@ -443,7 +451,7 @@ describe("chats, when answers are slow", () => {
   })
 
   it("opens the chat asked for last, however long an earlier one takes", async () => {
-    const letGo = hold("POST /chats/owners/open")
+    const letGo = hold("POST /chats/1/open")
     const studio = await open()
     const menu = await openMenu(studio, "Sizes")
     await studio.user.click(menu.getByRole("button", { name: /^Who owned/ }))
@@ -458,7 +466,7 @@ describe("chats, when answers are slow", () => {
   })
 
   it("leaves the chat opened while another was being deleted", async () => {
-    const letGo = hold("DELETE /chats/sizes")
+    const letGo = hold("DELETE /chats/2")
     const studio = await open()
     const menu = await openMenu(studio, "Sizes")
     await studio.user.click(menu.getByRole("button", { name: "Delete Sizes" }))
@@ -473,7 +481,7 @@ describe("chats, when answers are slow", () => {
 
   it("never sends a waiting message into a chat being deleted", async () => {
     world.working = true
-    const letGo = hold("DELETE /chats/sizes")
+    const letGo = hold("DELETE /chats/2")
     const studio = await open()
     await studio.user.type(
       studio.agent.getByRole("textbox"),

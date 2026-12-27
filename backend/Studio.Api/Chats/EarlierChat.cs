@@ -12,15 +12,15 @@ public sealed class EarlierChat(ChatsDb db, AgentClient agent)
     {
         if (await db.Chats.AnyAsync(chat => chat.UserId == user.Id && chat.LastAskedAt != null, cancellationToken)) return;
 
-        var id = ThreadIdFor(signedIn.Login);
-        var read = await agent.Thread(id, cancellationToken);
+        var thread = ThreadIdFor(signedIn.Login);
+        var read = await agent.Thread(thread, cancellationToken);
         var questions = read.Match(found => found?.Messages ?? [], _ => []).Where(Messages.IsQuestion).ToList();
         if (questions.Count == 0) return;
 
         var at = read.Match(found => found!.UpdatedAt, _ => throw new InvalidOperationException());
         var title = questions.Select(Messages.TitleFrom).FirstOrDefault(words => words is not null);
         await db.Database.ExecuteSqlAsync(
-            $"insert into chats (id, user_id, title, created_at, last_opened_at, last_asked_at) values ({id}, {user.Id}, {title}, {at}, {at}, {at}) on conflict (id) do nothing",
+            $"insert into chats (user_id, thread_id, title, created_at, last_opened_at, last_asked_at) values ({user.Id}, {thread}, {title}, {at}, {at}, {at}) on conflict (thread_id) do nothing",
             cancellationToken);
     }
 

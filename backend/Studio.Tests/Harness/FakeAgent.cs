@@ -105,10 +105,13 @@ public sealed class FakeAgent
         return agent;
     }
 
-    IResult Create(JsonObject body) =>
-        _threads.TryAdd(body["thread_id"]!.GetValue<string>(), new Thread()) || body["if_exists"]?.GetValue<string>() == "do_nothing"
-            ? Results.Json(new { })
+    IResult Create(JsonObject body)
+    {
+        var id = body["thread_id"]?.GetValue<string>() ?? Guid.NewGuid().ToString();
+        return _threads.TryAdd(id, new Thread()) || body["if_exists"]?.GetValue<string>() == "do_nothing"
+            ? Results.Json(new { thread_id = id })
             : Results.StatusCode(409);
+    }
 
     IResult Search(JsonObject body) => Results.Json(body["ids"]!.AsArray().Select(id => id!.GetValue<string>())
         .Where(id => _threads.TryGetValue(id, out var thread) && thread.Status == body["status"]!.GetValue<string>())

@@ -15,8 +15,8 @@ public sealed class AskingTests : ChatTest
 
         await Send(chat, question);
 
-        await Assert.That(JsonNode.DeepEquals(Agent.MessagesOf(chat).Single(), question)).IsTrue();
-        var seen = Agent.Server.To($"/threads/{chat}/commands").Single();
+        await Assert.That(JsonNode.DeepEquals(Agent.MessagesOf(chat.Thread).Single(), question)).IsTrue();
+        var seen = Agent.Server.To($"/threads/{chat.Thread}/commands").Single();
         await Assert.That(seen.Header("Authorization")).IsNull();
         await Assert.That(seen.Header("Cookie")).IsNull();
     }
@@ -36,7 +36,7 @@ public sealed class AskingTests : ChatTest
     public async Task A_question_leaves_a_name_the_person_gave()
     {
         var chat = await NewChat();
-        await Browser.Send(HttpMethod.Patch, $"/chats/{chat}", content: JsonContent.Create(new { title = "Owners" }));
+        await Browser.Send(HttpMethod.Patch, $"/chats/{chat.Id}", content: JsonContent.Create(new { title = "Owners" }));
 
         await Ask(chat);
 
@@ -70,7 +70,7 @@ public sealed class AskingTests : ChatTest
     public async Task New_chat_right_after_a_question_is_another_chat()
     {
         var chat = await NewChat();
-        var another = Guid.Empty;
+        MadeChat? another = null;
         Agent.BeforeTaking = async () => another = await NewChat();
 
         await Ask(chat);
@@ -125,11 +125,11 @@ public sealed class AskingTests : ChatTest
     {
         var chat = await NewChat();
 
-        var sent = await Browser.Send(HttpMethod.Post, $"/agent/threads/{chat}/commands",
+        var sent = await Browser.Send(HttpMethod.Post, $"/agent/threads/{chat.Thread}/commands",
             content: new StringContent(command, System.Text.Encoding.UTF8, "application/json"));
 
         await Assert.That(sent.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        await Assert.That(Agent.Server.To($"/threads/{chat}/commands")).IsEmpty();
+        await Assert.That(Agent.Server.To($"/threads/{chat.Thread}/commands")).IsEmpty();
     }
 
     [Test]
@@ -138,7 +138,7 @@ public sealed class AskingTests : ChatTest
         var chat = await NewChat();
         var command = Command(Question(Guid.NewGuid(), "WORDS")).ToJsonString().Replace("WORDS", "\\ud800");
 
-        var sent = await Browser.Send(HttpMethod.Post, $"/agent/threads/{chat}/commands",
+        var sent = await Browser.Send(HttpMethod.Post, $"/agent/threads/{chat.Thread}/commands",
             content: new StringContent(command, System.Text.Encoding.UTF8, "application/json"));
 
         await Assert.That((int)sent.StatusCode).IsLessThan(500);
@@ -151,11 +151,11 @@ public sealed class AskingTests : ChatTest
     {
         var chat = await NewChat();
         Agent.LosesTheAnswerToStart = answerIsLost;
-        Agent.BeforeTaking = () => Browser.Send(HttpMethod.Delete, $"/chats/{chat}");
+        Agent.BeforeTaking = () => Browser.Send(HttpMethod.Delete, $"/chats/{chat.Id}");
 
         var asked = await Send(chat, Question(Guid.NewGuid(), "Who owns this?"));
 
         await Assert.That(asked.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
-        await Assert.That(Agent.Has(chat)).IsFalse();
+        await Assert.That(Agent.Has(chat.Thread)).IsFalse();
     }
 }

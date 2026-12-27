@@ -2,19 +2,22 @@ using System.Text.Json.Nodes;
 
 namespace Studio.Tests.Harness;
 
+public sealed record MadeChat(long Id, Guid Thread);
+
 public abstract class ChatTest : StudioTest
 {
-    protected async Task<Guid> NewChat(Browser? browser = null)
+    protected async Task<MadeChat> NewChat(Browser? browser = null)
     {
         var made = await (browser ?? Browser).Send(HttpMethod.Post, "/chats");
         await Assert.That(made.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        return (await made.Content.ReadFromJsonAsync<JsonObject>())!["id"]!.GetValue<Guid>();
+        var chat = (await made.Content.ReadFromJsonAsync<JsonObject>())!;
+        return new MadeChat(chat["id"]!.GetValue<long>(), chat["threadId"]!.GetValue<Guid>());
     }
 
-    protected Task<HttpResponseMessage> Send(Guid chat, JsonNode message, Browser? browser = null) =>
-        (browser ?? Browser).Send(HttpMethod.Post, $"/agent/threads/{chat}/commands", content: JsonContent.Create(Command(message)));
+    protected Task<HttpResponseMessage> Send(MadeChat chat, JsonNode message, Browser? browser = null) =>
+        (browser ?? Browser).Send(HttpMethod.Post, $"/agent/threads/{chat.Thread}/commands", content: JsonContent.Create(Command(message)));
 
-    protected async Task<Guid> Ask(Guid chat, string words = "Who owns this?", Browser? browser = null)
+    protected async Task<Guid> Ask(MadeChat chat, string words = "Who owns this?", Browser? browser = null)
     {
         var turn = Guid.NewGuid();
         var asked = await Send(chat, Question(turn, words), browser);
@@ -45,9 +48,9 @@ public abstract class ChatTest : StudioTest
     protected async Task<JsonObject> List(Browser? browser = null) =>
         (await (await (browser ?? Browser).Get("/chats")).Content.ReadFromJsonAsync<JsonObject>())!;
 
-    protected Task<HttpResponseMessage> Open(Guid chat) => Browser.Send(HttpMethod.Post, $"/chats/{chat}/open");
+    protected Task<HttpResponseMessage> Open(MadeChat chat) => Browser.Send(HttpMethod.Post, $"/chats/{chat.Id}/open");
 
-    protected Task<string?> TitleOf(Guid chat) => TestDatabase.Ask<string>(Database, $"select title from chats where id = '{chat}'");
+    protected Task<string?> TitleOf(MadeChat chat) => TestDatabase.Ask<string>(Database, $"select title from chats where id = {chat.Id}");
 
     protected async Task<Browser> AnotherPerson()
     {

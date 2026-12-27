@@ -79,7 +79,7 @@ lines in `Program.cs`.
 - Change a class, then `dotnet ef migrations add <Name> -o Chats/Data/Migrations` in
   `Studio.Api`. The backend applies migrations as it starts; EF's lock lets one copy do it.
 - It holds whose a chat is, its title and its times. What was said is in the Agent's thread
-  of the same id: never copy messages, answers or whether a chat is working into a table.
+  that `thread_id` names: never copy messages, answers or whether a chat is working into a table.
   Ask the Agent.
 - A chat is marked as asked before its question is sent, and unmarked if the Agent did not
   take it.

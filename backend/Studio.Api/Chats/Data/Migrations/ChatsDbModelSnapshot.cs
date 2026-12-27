@@ -16,7 +16,7 @@ partial class ChatsDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227121418_Chats";
+    public override string LastMigrationId => "20261227130218_Chats";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -29,9 +29,12 @@ partial class ChatsDbModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Studio.Api.Chats.Data.Chat", b =>
             {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
                     .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(id);
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
@@ -45,16 +48,24 @@ partial class ChatsDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_opened_at");
 
+                b.Property<Guid>("ThreadId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("thread_id");
+
                 b.Property<string>("Title")
                     .HasColumnType("text")
                     .HasColumnName("title");
 
-                b.Property<Guid>("UserId")
-                    .HasColumnType("uuid")
+                b.Property<long>("UserId")
+                    .HasColumnType("bigint")
                     .HasColumnName("user_id");
 
                 b.HasKey("Id")
                     .HasName("pk_chats");
+
+                b.HasIndex("ThreadId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_chats_thread_id");
 
                 b.HasIndex("UserId", "LastOpenedAt")
                     .IsDescending(false, true)
@@ -68,10 +79,12 @@ partial class ChatsDbModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Studio.Api.Chats.Data.User", b =>
             {
-                b.Property<Guid>("Id")
+                var id = b.Property<long>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid")
+                    .HasColumnType("bigint")
                     .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(id);
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")

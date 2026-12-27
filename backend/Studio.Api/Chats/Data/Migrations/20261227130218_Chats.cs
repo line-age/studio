@@ -1,12 +1,13 @@
 using System;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
 namespace Studio.Api.Chats.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261227121418_Chats : Migration
+public partial class _20261227130218_Chats : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -15,7 +16,8 @@ public partial class _20261227121418_Chats : Migration
             name: "users",
             columns: table => new
             {
-                id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<long>(type: "bigint", nullable: false)
+                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityAlwaysColumn),
                 github_id = table.Column<long>(type: "bigint", nullable: false),
                 created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
             },
@@ -28,8 +30,10 @@ public partial class _20261227121418_Chats : Migration
             name: "chats",
             columns: table => new
             {
-                id = table.Column<Guid>(type: "uuid", nullable: false),
-                user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<long>(type: "bigint", nullable: false)
+                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityAlwaysColumn),
+                user_id = table.Column<long>(type: "bigint", nullable: false),
+                thread_id = table.Column<Guid>(type: "uuid", nullable: false),
                 title = table.Column<string>(type: "text", nullable: true),
                 created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 last_opened_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
@@ -46,6 +50,12 @@ public partial class _20261227121418_Chats : Migration
                     principalColumn: "id",
                     onDelete: ReferentialAction.Cascade);
             });
+
+        migrationBuilder.CreateIndex(
+            name: "ix_chats_thread_id",
+            table: "chats",
+            column: "thread_id",
+            unique: true);
 
         migrationBuilder.CreateIndex(
             name: "ix_chats_user_id_last_opened_at",

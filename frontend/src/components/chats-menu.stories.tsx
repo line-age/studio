@@ -10,16 +10,18 @@ const meta = {
   parameters: { width: "chat" },
   args: {
     title: "Who owned Pell Creek to Orrin?",
-    current: "c-1",
+    current: 1,
     chats: [
       {
-        id: "c-1",
+        id: 1,
+        threadId: "t-1",
         title: "Who owned Pell Creek to Orrin?",
         askedAt: "2026-12-26T10:00:00Z",
         working: false,
       },
       {
-        id: "c-2",
+        id: 2,
+        threadId: "t-2",
         title: "Diameters in the north",
         askedAt: "2026-12-20T10:00:00Z",
         working: true,
@@ -57,7 +59,7 @@ export const Listed: Story = {
         name: /^Diameters in the north.*Working on an answer/,
       })
     )
-    await expect(context.args.onOpen).toHaveBeenCalledWith("c-2")
+    await expect(context.args.onOpen).toHaveBeenCalledWith(2)
   },
 }
 
@@ -85,7 +87,7 @@ export const Renaming: Story = {
     // The name is selected and the cursor is in it: typing replaces it.
     await expect(box).toHaveFocus()
     await userEvent.keyboard("North, by size{Enter}")
-    await expect(args.onRename).toHaveBeenCalledWith("c-2", "North, by size")
+    await expect(args.onRename).toHaveBeenCalledWith(2, "North, by size")
     await waitFor(() => expect(menu().queryByRole("textbox")).toBeNull())
   },
 }
@@ -138,7 +140,7 @@ export const Deleting: Story = {
     ).toBeVisible()
     await expect(context.args.onDelete).not.toHaveBeenCalled()
     await context.userEvent.click(row.getByRole("button", { name: "Delete" }))
-    await expect(context.args.onDelete).toHaveBeenCalledWith("c-2")
+    await expect(context.args.onDelete).toHaveBeenCalledWith(2)
   },
 }
 
@@ -166,7 +168,7 @@ export const DeletingFailed: Story = {
 
 /** Nothing was asked yet. */
 export const Empty: Story = {
-  args: { title: "New chat", chats: [], current: "c-9" },
+  args: { title: "New chat", chats: [], current: 9 },
 }
 
 /** While the chats are read. */

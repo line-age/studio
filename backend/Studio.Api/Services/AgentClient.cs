@@ -70,13 +70,26 @@ public sealed class AgentClient(HttpClient http)
             failure => Result.Err(failure));
     }
 
-    public Task<Result<Done, AgentFailure>> CreateThread(Guid thread, CancellationToken cancellationToken) =>
-        Post("threads", new JsonObject
-        {
-            ["thread_id"] = thread.ToString(),
-            ["if_exists"] = "do_nothing",
-            ["metadata"] = new JsonObject { ["graph_id"] = Graph },
-        }, cancellationToken);
+    public async Task<Result<Guid, AgentFailure>> NewThread(CancellationToken cancellationToken)
+    {
+        var sent = await Send(HttpMethod.Post, "threads", Described().ToJsonString(), cancellationToken);
+        return sent.Match<Result<Guid, AgentFailure>>(
+            answer => (int)answer.Status is >= 200 and < 300
+                ? Result.Ok(JsonElement.Parse(answer.Body).GetProperty("thread_id").GetGuid())
+                : Result.Err(Unexpected(answer.Status)),
+            failure => Result.Err(failure));
+    }
+
+    public async Task<Result<Done, AgentFailure>> RemakeThread(Guid thread, CancellationToken cancellationToken)
+    {
+        var body = Described();
+        body["thread_id"] = thread.ToString();
+        body["if_exists"] = "do_nothing";
+        var sent = await Send(HttpMethod.Post, "threads", body.ToJsonString(), cancellationToken);
+        return sent.Match(answer => Accepted(answer), failure => Result.Err(failure));
+    }
+
+    static JsonObject Described() => new() { ["metadata"] = new JsonObject { ["graph_id"] = Graph } };
 
     public async Task<Result<Done, AgentFailure>> Rest(Guid thread, CancellationToken cancellationToken)
     {
@@ -92,12 +105,6 @@ public sealed class AgentClient(HttpClient http)
 
     public Task<Result<Done, AgentFailure>> DeleteThread(Guid thread, CancellationToken cancellationToken) =>
         SendAway(HttpMethod.Delete, $"threads/{thread}", cancellationToken);
-
-    async Task<Result<Done, AgentFailure>> Post(string path, JsonObject body, CancellationToken cancellationToken)
-    {
-        var sent = await Send(HttpMethod.Post, path, body.ToJsonString(), cancellationToken);
-        return sent.Match(answer => Accepted(answer), failure => Result.Err(failure));
-    }
 
     async Task<Result<Done, AgentFailure>> SendAway(HttpMethod method, string path, CancellationToken cancellationToken)
     {

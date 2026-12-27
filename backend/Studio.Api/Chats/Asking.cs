@@ -8,19 +8,19 @@ namespace Studio.Api.Chats;
 
 public sealed class Asking(ChatsDb db, ChatLibrary chats, AgentClient agent, TimeProvider time, IHostApplicationLifetime life)
 {
-    public async Task<Result<StartAnswer, ChatRefusal>> Ask(Guid id, JsonElement command, CancellationToken cancellationToken)
+    public async Task<Result<StartAnswer, ChatRefusal>> Ask(Guid thread, JsonElement command, CancellationToken cancellationToken)
     {
-        if (await chats.Find(id, cancellationToken) is not { } before) return Result.Err(ChatRefusal.NotFound);
+        if (await chats.Find(thread, cancellationToken) is not { } before) return Result.Err(ChatRefusal.NotFound);
         if (QuestionIn(command) is not { } question) return Result.Err(ChatRefusal.NotAQuestion);
 
         var askedAt = time.GetUtcNow();
-        await Mark(id, Messages.TitleFrom(question), askedAt);
-        var started = await agent.Start(id, command.GetRawText(), life.ApplicationStopping);
+        await Mark(before.Id, Messages.TitleFrom(question), askedAt);
+        var started = await agent.Start(thread, command.GetRawText(), life.ApplicationStopping);
         if (WasNotTaken(started)) await Unmark(before, askedAt);
 
-        if (await IsGone(id))
+        if (await IsGone(before.Id))
         {
-            await agent.DeleteThread(id, life.ApplicationStopping);
+            await agent.DeleteThread(thread, life.ApplicationStopping);
             return Result.Err(ChatRefusal.NotFound);
         }
 
@@ -29,7 +29,7 @@ public sealed class Asking(ChatsDb db, ChatLibrary chats, AgentClient agent, Tim
             _ => Result.Err(ChatRefusal.AgentDown));
     }
 
-    Task Mark(Guid id, string? title, DateTimeOffset askedAt) =>
+    Task Mark(long id, string? title, DateTimeOffset askedAt) =>
         db.Chats.Where(chat => chat.Id == id).ExecuteUpdateAsync(set => set
             .SetProperty(chat => chat.Title, chat => chat.Title ?? title)
             .SetProperty(chat => chat.LastAskedAt, askedAt));
@@ -39,7 +39,7 @@ public sealed class Asking(ChatsDb db, ChatLibrary chats, AgentClient agent, Tim
             .SetProperty(chat => chat.Title, before.Title)
             .SetProperty(chat => chat.LastAskedAt, before.LastAskedAt));
 
-    async Task<bool> IsGone(Guid id) =>
+    async Task<bool> IsGone(long id) =>
         (await db.Chats.FromSql($"select * from chats where id = {id} for update").AsNoTracking().ToListAsync()).Count == 0;
 
     static bool WasNotTaken(Result<StartAnswer, AgentFailure> started) => started.Match(

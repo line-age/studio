@@ -12,8 +12,8 @@ using Studio.Api.Chats.Data;
 namespace Studio.Api.Chats.Data.Migrations;
 
 [DbContext(typeof(ChatsDb))]
-[Migration("20261227121418_Chats")]
-partial class _20261227121418_Chats
+[Migration("20261227130218_Chats")]
+partial class _20261227130218_Chats
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -27,9 +27,12 @@ partial class _20261227121418_Chats
 
         modelBuilder.Entity("Studio.Api.Chats.Data.Chat", b =>
             {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
                     .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(id);
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
@@ -43,16 +46,24 @@ partial class _20261227121418_Chats
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_opened_at");
 
+                b.Property<Guid>("ThreadId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("thread_id");
+
                 b.Property<string>("Title")
                     .HasColumnType("text")
                     .HasColumnName("title");
 
-                b.Property<Guid>("UserId")
-                    .HasColumnType("uuid")
+                b.Property<long>("UserId")
+                    .HasColumnType("bigint")
                     .HasColumnName("user_id");
 
                 b.HasKey("Id")
                     .HasName("pk_chats");
+
+                b.HasIndex("ThreadId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_chats_thread_id");
 
                 b.HasIndex("UserId", "LastOpenedAt")
                     .IsDescending(false, true)
@@ -66,10 +77,12 @@ partial class _20261227121418_Chats
 
         modelBuilder.Entity("Studio.Api.Chats.Data.User", b =>
             {
-                b.Property<Guid>("Id")
+                var id = b.Property<long>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid")
+                    .HasColumnType("bigint")
                     .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(id);
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")

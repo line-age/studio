@@ -7,6 +7,7 @@ import {
   openChat,
   renameChat,
   type Chat,
+  type ChatRef,
 } from "./chats"
 
 /** Whether something worked: the backend may not answer, or say no. */
@@ -26,11 +27,11 @@ async function worked(doing: Promise<unknown>): Promise<boolean> {
  */
 export function useChats(onLeave?: (first: boolean) => void) {
   const [chats, setChats] = useState<readonly Chat[] | null>(null)
-  const [current, setCurrent] = useState<string | null>(null)
+  const [current, setCurrent] = useState<ChatRef | null>(null)
   const [down, setDown] = useState(false)
-  const [deleting, setDeleting] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<number | null>(null)
   // The open chat as it is now, for what comes back after a wait.
-  const showing = useRef<string | null>(null)
+  const showing = useRef<number | null>(null)
   const leave = useRef(onLeave)
   useEffect(() => {
     leave.current = onLeave
@@ -48,21 +49,19 @@ export function useChats(onLeave?: (first: boolean) => void) {
     return list
   }, [])
 
-  const show = useCallback(async (ready: () => Promise<string>) => {
+  const show = useCallback(async (ready: () => Promise<ChatRef>) => {
     const mine = ++wanted.current
-    const id = await ready()
+    const chat = await ready()
     if (mine !== wanted.current) return
     leave.current?.(showing.current === null)
-    showing.current = id
-    setCurrent(id)
+    showing.current = chat.id
+    setCurrent(chat)
   }, [])
 
   useEffect(() => {
     const first = async () => {
       const { lastOpen: last } = await refresh()
-      if (last === null) return makeChat()
-      await openChat(last)
-      return last
+      return last === null ? makeChat() : openChat(last)
     }
     void worked(show(first)).then((ok) => setDown(!ok))
     const opening = wanted
@@ -73,27 +72,21 @@ export function useChats(onLeave?: (first: boolean) => void) {
 
   return {
     chats,
-    /** The open chat's id; null until the first one is ready. */
+    /** The open chat; null until the first one is ready. */
     current,
     /** The chats could not be read, so none is open. */
     down: down && current === null,
     /** The chat being deleted: nothing more is sent into it. */
     deleting,
     refresh: () => worked(refresh()),
-    open: (id: string) =>
-      worked(
-        show(async () => {
-          await openChat(id)
-          return id
-        })
-      ),
+    open: (id: number) => worked(show(() => openChat(id))),
     start: () => worked(show(makeChat)),
-    rename: async (id: string, title: string) => {
+    rename: async (id: number, title: string) => {
       const ok = await worked(renameChat(id, title))
       if (ok) await worked(refresh())
       return ok
     },
-    remove: async (id: string) => {
+    remove: async (id: number) => {
       setDeleting(id)
       const ok = await worked(deleteChat(id))
       if (!ok) {

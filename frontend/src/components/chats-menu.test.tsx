@@ -8,7 +8,8 @@ import { ChatsMenu } from "./chats-menu"
 /* When the open menu asks for the chats again; its states are its stories. */
 
 const chat = (working: boolean): Chat => ({
-  id: "c-1",
+  id: 1,
+  threadId: "t-1",
   title: "Sizes",
   askedAt: "2026-12-26T10:00:00Z",
   working,
@@ -20,7 +21,7 @@ function menu(working: boolean) {
     <ChatsMenu
       title="Sizes"
       chats={[chat(working)]}
-      current="c-1"
+      current={1}
       onLook={onLook}
       onOpen={vi.fn()}
       onRename={vi.fn()}

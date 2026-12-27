@@ -22,10 +22,10 @@ public sealed class ChatsTests : ChatTest
         var made = await Task.WhenAll(NewChat(), NewChat(), NewChat());
 
         await Assert.That(made.Distinct().Count()).IsEqualTo(1);
-        await Assert.That(Agent.Has(made[0])).IsTrue();
+        await Assert.That(Agent.Has(made[0].Thread)).IsTrue();
         var list = await List();
         await Assert.That(list["chats"]!.AsArray()).IsEmpty();
-        await Assert.That(list["lastOpen"]!.GetValue<Guid>()).IsEqualTo(made[0]);
+        await Assert.That(list["lastOpen"]!.GetValue<long>()).IsEqualTo(made[0].Id);
     }
 
     [Test]
@@ -40,11 +40,36 @@ public sealed class ChatsTests : ChatTest
 
         var chats = (await List())["chats"]!.AsArray();
 
-        await Assert.That(chats.Select(chat => chat!["id"]!.GetValue<Guid>())).IsEquivalentTo([first, second]);
-        await Assert.That(chats[0]!["id"]!.GetValue<Guid>()).IsEqualTo(first);
+        await Assert.That(chats.Select(chat => chat!["id"]!.GetValue<long>())).IsEquivalentTo([first.Id, second.Id]);
+        await Assert.That(chats[0]!["id"]!.GetValue<long>()).IsEqualTo(first.Id);
         await Assert.That(chats[0]!["title"]!.GetValue<string>()).IsEqualTo("Who owns the north line?");
         await Assert.That(chats[0]!["working"]!.GetValue<bool>()).IsTrue();
         await Assert.That(chats[1]!["working"]!.GetValue<bool>()).IsFalse();
+    }
+
+    [Test]
+    public async Task Ids_count_up_one_by_one_and_the_thread_is_the_one_the_Agent_made()
+    {
+        var first = await NewChat();
+        await Ask(first);
+        await List();
+        var second = await NewChat();
+
+        await Assert.That(first.Id).IsEqualTo(1);
+        await Assert.That(second.Id).IsEqualTo(2);
+        await Assert.That(Agent.Has(first.Thread) && Agent.Has(second.Thread)).IsTrue();
+        await Assert.That((await List())["chats"]![0]!["threadId"]!.GetValue<Guid>()).IsEqualTo(first.Thread);
+    }
+
+    [Test]
+    public async Task A_new_chat_is_not_made_while_the_Agent_is_down()
+    {
+        Agent.Refuses = true;
+
+        var made = await Browser.Send(HttpMethod.Post, "/chats");
+
+        await Assert.That(made.StatusCode).IsEqualTo(HttpStatusCode.BadGateway);
+        await Assert.That(await TestDatabase.Ask<long>(Database, "select count(*) from chats")).IsEqualTo(0);
     }
 
     [Test]
@@ -54,10 +79,10 @@ public sealed class ChatsTests : ChatTest
         await Ask(first);
         await NewChat();
 
-        var opened = await Browser.Send(HttpMethod.Post, $"/chats/{first}/open");
+        var opened = await Browser.Send(HttpMethod.Post, $"/chats/{first.Id}/open");
 
-        await Assert.That(opened.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That((await List())["lastOpen"]!.GetValue<Guid>()).IsEqualTo(first);
+        await Assert.That(opened.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That((await List())["lastOpen"]!.GetValue<long>()).IsEqualTo(first.Id);
     }
 
     [Test]
@@ -66,7 +91,7 @@ public sealed class ChatsTests : ChatTest
         var chat = await NewChat();
         await Ask(chat);
 
-        var renamed = await Browser.Send(HttpMethod.Patch, $"/chats/{chat}", content: JsonContent.Create(new { title = "  Owners  " }));
+        var renamed = await Browser.Send(HttpMethod.Patch, $"/chats/{chat.Id}", content: JsonContent.Create(new { title = "  Owners  " }));
 
         await Assert.That(renamed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That((await List())["chats"]![0]!["title"]!.GetValue<string>()).IsEqualTo("Owners");
@@ -83,7 +108,7 @@ public sealed class ChatsTests : ChatTest
         var chat = await NewChat();
         if (title == "121") title = new string('a', 121);
 
-        var renamed = await Browser.Send(HttpMethod.Patch, $"/chats/{chat}", content: JsonContent.Create(new { title }));
+        var renamed = await Browser.Send(HttpMethod.Patch, $"/chats/{chat.Id}", content: JsonContent.Create(new { title }));
 
         await Assert.That(renamed.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
     }
@@ -94,10 +119,10 @@ public sealed class ChatsTests : ChatTest
         var chat = await NewChat();
         await Ask(chat);
 
-        var deleted = await Browser.Send(HttpMethod.Delete, $"/chats/{chat}");
+        var deleted = await Browser.Send(HttpMethod.Delete, $"/chats/{chat.Id}");
 
         await Assert.That(deleted.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(Agent.Has(chat)).IsFalse();
+        await Assert.That(Agent.Has(chat.Thread)).IsFalse();
         await Assert.That(Agent.Server.Requests.Any(r => r.Target.Contains("/cancel"))).IsTrue();
         await Assert.That(await TestDatabase.Ask<long>(Database, "select count(*) from chats")).IsEqualTo(0);
     }
@@ -109,7 +134,7 @@ public sealed class ChatsTests : ChatTest
         await Ask(chat);
         Agent.Refuses = true;
 
-        var deleted = await Browser.Send(HttpMethod.Delete, $"/chats/{chat}");
+        var deleted = await Browser.Send(HttpMethod.Delete, $"/chats/{chat.Id}");
 
         await Assert.That(deleted.StatusCode).IsEqualTo(HttpStatusCode.BadGateway);
         await Assert.That((await List())["chats"]!.AsArray().Count).IsEqualTo(1);
@@ -125,7 +150,7 @@ public sealed class ChatsTests : ChatTest
         await Ask(chat);
         using var other = await AnotherPerson();
 
-        var tried = await other.Send(new HttpMethod(method), $"/chats/{chat}{rest}",
+        var tried = await other.Send(new HttpMethod(method), $"/chats/{chat.Id}{rest}",
             content: method == "PATCH" ? JsonContent.Create(new { title = "Mine now" }) : null);
 
         await Assert.That(tried.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
@@ -142,7 +167,7 @@ public sealed class ChatsTests : ChatTest
         using var later = new Browser(Studio);
         await later.SignIn();
 
-        await Assert.That((await List(later))["chats"]![0]!["id"]!.GetValue<Guid>()).IsEqualTo(chat);
+        await Assert.That((await List(later))["chats"]![0]!["id"]!.GetValue<long>()).IsEqualTo(chat.Id);
     }
 
     [Test]
@@ -182,7 +207,7 @@ public sealed class ChatsTests : ChatTest
 
         await Open(chat);
 
-        await Assert.That(Agent.Server.To($"/threads/{chat}/state").Count()).IsEqualTo(1);
+        await Assert.That(Agent.Server.To($"/threads/{chat.Thread}/state").Count()).IsEqualTo(1);
     }
 
     [Test]
@@ -193,7 +218,7 @@ public sealed class ChatsTests : ChatTest
 
         await Open(chat);
 
-        await Assert.That(Agent.Server.To($"/threads/{chat}/state")).IsEmpty();
+        await Assert.That(Agent.Server.To($"/threads/{chat.Thread}/state")).IsEmpty();
     }
 
     [Test]
@@ -205,8 +230,8 @@ public sealed class ChatsTests : ChatTest
 
         var opened = await Open(chat);
 
-        await Assert.That(opened.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(Agent.MessagesOf(chat)).IsEmpty();
+        await Assert.That(opened.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(Agent.MessagesOf(chat.Thread)).IsEmpty();
         await Assert.That(await TitleOf(chat)).IsEqualTo("Who owns the north line?");
     }
 

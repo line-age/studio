@@ -20,7 +20,7 @@ import {
  * Every request goes through studioFetch, as store's do: it says it comes
  * from Studio and a 401 raises "Sign in again". A signed-in person's chats are
  * their own: Studio's backend keeps the list (chats.ts), the service what was
- * said, in the thread with the chat's id.
+ * said, in the thread the chat names.
  * With nobody signed in (VITE_AUTH=local) there is one shared thread, kept by
  * the service alone: a reload shows it again, and "Clear chat" deletes it.
  */

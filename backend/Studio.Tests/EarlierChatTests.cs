@@ -19,9 +19,9 @@ public sealed class EarlierChatTests : ChatTest
     {
         var list = await List();
 
-        await Assert.That(list["chats"]![0]!["id"]!.GetValue<Guid>()).IsEqualTo(Earlier);
+        await Assert.That(list["chats"]![0]!["threadId"]!.GetValue<Guid>()).IsEqualTo(Earlier);
         await Assert.That(list["chats"]![0]!["title"]!.GetValue<string>()).IsEqualTo("Who owned it?");
-        await Assert.That(list["lastOpen"]!.GetValue<Guid>()).IsEqualTo(Earlier);
+        await Assert.That(list["lastOpen"]!.GetValue<long>()).IsEqualTo(list["chats"]![0]!["id"]!.GetValue<long>());
     }
 
     [Test]
@@ -37,9 +37,9 @@ public sealed class EarlierChatTests : ChatTest
     [Test]
     public async Task Deleted_it_does_not_come_back()
     {
-        await List();
+        var id = (await List())["chats"]![0]!["id"]!.GetValue<long>();
 
-        await Browser.Send(HttpMethod.Delete, $"/chats/{Earlier}");
+        await Browser.Send(HttpMethod.Delete, $"/chats/{id}");
 
         await Assert.That((await List())["chats"]!.AsArray()).IsEmpty();
     }

@@ -478,7 +478,7 @@ export type Agent = ReturnType<typeof useAgent> & {
 
 /** One of the person's chats, as its conversation shows it in the head. */
 interface SavedChat {
-  id: string
+  threadId: string
   /** The menu of chats, under the name the chat goes by. */
   menu: (firstQuestion: string | undefined) => React.ReactNode
   onNewChat: () => void
@@ -506,7 +506,7 @@ function Conversation({
   onCollapse?: () => void
   composer: (agent: Agent) => React.ReactNode
 }) {
-  const live = useAgent(saved?.id)
+  const live = useAgent(saved?.threadId)
   const agent: Agent = {
     ...live,
     busy: live.working || live.reading || (saved?.ending ?? false),
@@ -586,7 +586,7 @@ function Conversation({
       setArrived(last?.id ?? null)
     }
   }, [agent.working, last?.id])
-  const report = useOutcomeQueue(agent, networkKey(network), saved?.id)
+  const report = useOutcomeQueue(agent, networkKey(network), saved?.threadId)
   const cards: AgentCardsValue = {
     outcome: (id) => outcomesIn(agent.turns).get(id),
     search: (id) =>
@@ -863,7 +863,7 @@ function SavedChats({ onLeave, ...props }: ConversationProps) {
     <ChatsMenu
       title={title}
       chats={chats.chats}
-      current={current}
+      current={current?.id ?? null}
       failed={unread}
       onLook={() => void chats.refresh().then((read) => setUnread(!read))}
       onOpen={(id) =>
@@ -877,8 +877,8 @@ function SavedChats({ onLeave, ...props }: ConversationProps) {
       }
       onRename={chats.rename}
       onDelete={chats.remove}
-      waitingIn={(id) =>
-        readChat(id).then(
+      waitingIn={({ threadId }) =>
+        readChat(threadId).then(
           (turns) => waitingIn(turns).length,
           () => null
         )
@@ -903,14 +903,14 @@ function SavedChats({ onLeave, ...props }: ConversationProps) {
       />
     )
   }
-  const listed = chats.chats?.find((chat) => chat.id === current)
+  const listed = chats.chats?.find((chat) => chat.id === current.id)
   return (
     <Conversation
-      key={current}
+      key={current.id}
       saved={{
-        id: current,
+        threadId: current.threadId,
         asked: listed !== undefined,
-        ending: chats.deleting === current,
+        ending: chats.deleting === current.id,
         onNewChat: () => void start(),
         menu: (firstQuestion) =>
           menu(listed?.title ?? firstQuestion ?? "New chat"),

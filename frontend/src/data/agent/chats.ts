@@ -5,12 +5,18 @@ import { studioFetch } from "../session"
 /*
  * The list of a person's chats with the Agent, kept by Studio's backend. It
  * answers only for whoever is signed in; a chat that is someone else's does
- * not exist. What was said in a chat is in the Agent's thread of the same id
- * (use-agent.ts).
+ * not exist. What was said in a chat is in the Agent's thread its
+ * `threadId` names (use-agent.ts).
  */
 
-const chat = z.object({
-  id: z.string(),
+const chatRef = z.object({
+  id: z.number(),
+  /** The Agent's thread that holds what was said; traces carry it too. */
+  threadId: z.string(),
+})
+export type ChatRef = z.infer<typeof chatRef>
+
+const chat = chatRef.extend({
   /** The start of its first question, until the person renames it. */
   title: z.string().nullable(),
   askedAt: z.string(),
@@ -21,9 +27,8 @@ export type Chat = z.infer<typeof chat>
 
 const chatList = z.object({
   chats: chat.array(),
-  lastOpen: z.string().nullable(),
+  lastOpen: z.number().nullable(),
 })
-const newChat = z.object({ id: z.string() })
 
 /** What a chat goes by; one asked nothing in words has no title. */
 export const chatName = (of: Pick<Chat, "title">) => of.title ?? "New chat"
@@ -45,14 +50,15 @@ async function send(path: string, method = "GET", body?: unknown) {
 export const listChats = async () =>
   chatList.parse(await (await send("")).json())
 
-/** A new chat's id, or the id of the empty one the person already has. */
+/** A new chat, or the empty one the person already has. */
 export const makeChat = async () =>
-  newChat.parse(await (await send("", "POST")).json()).id
+  chatRef.parse(await (await send("", "POST")).json())
 
 /** Makes a chat the one last open, and ready to go on with. */
-export const openChat = (id: string) => send(`/${id}/open`, "POST")
+export const openChat = async (id: number) =>
+  chatRef.parse(await (await send(`/${id}/open`, "POST")).json())
 
-export const renameChat = (id: string, title: string) =>
+export const renameChat = (id: number, title: string) =>
   send(`/${id}`, "PATCH", { title })
 
-export const deleteChat = (id: string) => send(`/${id}`, "DELETE")
+export const deleteChat = (id: number) => send(`/${id}`, "DELETE")

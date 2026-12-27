@@ -17,6 +17,7 @@ public sealed class ChatsDb(DbContextOptions<ChatsDb> options) : DbContext(optio
     static void Describe(EntityTypeBuilder<User> user)
     {
         user.ToTable("users");
+        user.Property(u => u.Id).UseIdentityAlwaysColumn();
         user.HasIndex(u => u.GithubId).IsUnique();
     }
 
@@ -24,7 +25,8 @@ public sealed class ChatsDb(DbContextOptions<ChatsDb> options) : DbContext(optio
     {
         chat.ToTable("chats", table => table.HasCheckConstraint("ck_chats_title",
             $"title is null or (btrim(title) <> '' and char_length(title) <= {Chat.LongestTitle})"));
-        chat.Property(c => c.Id).ValueGeneratedNever();
+        chat.Property(c => c.Id).UseIdentityAlwaysColumn();
+        chat.HasIndex(c => c.ThreadId).IsUnique();
         chat.HasOne(c => c.User).WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
         chat.HasIndex(c => new { c.UserId, c.LastOpenedAt }).IsDescending(false, true);
     }

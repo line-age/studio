@@ -9,7 +9,7 @@ public static partial class ThreadOwnerCheck
 {
     const string Id = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
-    [GeneratedRegex($@"^/agent/threads/(?<chat>{Id})/(?<rest>state|history|stream/events|runs/{Id}/cancel)(\?.*)?$",
+    [GeneratedRegex($@"^/agent/threads/(?<thread>{Id})/(?<rest>state|history|stream/events|runs/{Id}/cancel)(\?.*)?$",
         RegexOptions.CultureInvariant)]
     private static partial Regex ThreadPath();
 
@@ -33,7 +33,7 @@ public static partial class ThreadOwnerCheck
         if (!path.Success || !Allowed(context.Request.Method, path.Groups["rest"].Value)) return false;
 
         return await context.RequestServices.GetRequiredService<ChatLibrary>()
-            .Owns(Guid.Parse(path.Groups["chat"].Value), context.RequestAborted);
+            .Find(Guid.Parse(path.Groups["thread"].Value), context.RequestAborted) is not null;
     }
 
     static bool Allowed(string method, string rest) =>

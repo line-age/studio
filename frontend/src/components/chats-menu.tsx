@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/popover"
 import { Skeleton } from "@/components/ui/skeleton"
 import { WaitingRow } from "@/components/waiting-row"
-import { chatName, type Chat } from "@/data/agent/chats"
+import { chatName, type Chat, type ChatRef } from "@/data/agent/chats"
 import { cn } from "@/lib/utils"
 
 /** The most a name holds, as the backend keeps it. */
@@ -29,13 +29,13 @@ const day = (at: string) =>
 
 interface ChatActions {
   /** Opens a chat in place of the one on screen. */
-  onOpen: (id: string) => void
+  onOpen: (id: number) => void
   /** Gives a chat a name; false when it could not be saved. */
-  onRename: (id: string, name: string) => Promise<boolean>
+  onRename: (id: number, name: string) => Promise<boolean>
   /** Deletes a chat; false when it could not be. */
-  onDelete: (id: string) => Promise<boolean>
+  onDelete: (id: number) => Promise<boolean>
   /** How many cards in a chat still wait for a press; null when not known. */
-  waitingIn: (id: string) => Promise<number | null>
+  waitingIn: (chat: ChatRef) => Promise<number | null>
 }
 
 /**
@@ -57,7 +57,7 @@ export function ChatsMenu({
   /** The chats, last asked first; null while they are read. */
   chats: readonly Chat[] | null
   /** The open chat's id. */
-  current: string | null
+  current: number | null
   /** The chats could not be read. */
   failed?: boolean
   /** Asks for the chats again: when the menu opens, and while one works. */
@@ -154,7 +154,7 @@ function ChatRow({
       <DeleteChat
         name={name}
         working={chat.working}
-        waitingIn={() => waitingIn(chat.id)}
+        waitingIn={() => waitingIn(chat)}
         onDelete={() => onDelete(chat.id)}
         onCancel={() => setDoing(null)}
       />

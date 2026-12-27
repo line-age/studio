@@ -11,8 +11,8 @@ through the backend:
 | `POST /auth/logout` | Ends the session and asks GitHub to revoke the token. |
 | `/store/*` | Passed to store with the person's token added. Store's answers, refusals included, come back unchanged. |
 | `/chats` | The person's own Agent chats: list, new, open, rename, delete (below). |
-| `POST /agent/threads/<chat>/commands` | A question, given to the Agent. The first one names the chat. |
-| `/agent/threads/<chat>/...` | The state, history and stream of the person's own chat, and stopping its answer, passed to the Agent carrying no identity: the Agent reads store with its own token. Everything else under `/agent` is 404. |
+| `POST /agent/threads/<thread>/commands` | A question, given to the Agent. The first one names the chat. |
+| `/agent/threads/<thread>/...` | The state, history and stream of the person's own chat, and stopping its answer, passed to the Agent carrying no identity: the Agent reads store with its own token. Everything else under `/agent` is 404. |
 | `/healthz` | For probes. |
 | anything else | Studio's pages, from the frontend's nginx. |
 
@@ -53,7 +53,7 @@ folder is readable by the backend only.
 
 The backend keeps the list of a person's chats in its own PostgreSQL database: whose each
 one is, its title and when it was used. What was said in a chat is kept by the Agent, in
-the thread with the chat's id, and nowhere else: back up the Agent's threads as well as
+the thread the chat names (`thread_id`), and nowhere else: back up the Agent's threads as well as
 this database. Only its owner sees a chat, known by their GitHub id, so a changed login
 keeps its chats.
 
@@ -69,7 +69,8 @@ keeps its chats.
 | --- | --- | --- |
 | `users` | `id`, `created_at` | A person who has opened their chats. |
 | | `github_id` | GitHub's number for them, one row each. |
-| `chats` | `id` | The chat, and its thread: the same id. With tracing on, its traces carry it as `thread_id`. |
+| `chats` | `id` | The chat, counted up. |
+| | `thread_id` | The Agent's thread, whose id the Agent makes. With tracing on, the chat's traces carry it under the same name. |
 | | `user_id` | Whose it is. |
 | | `title` | The start of its first question until it is renamed; empty before that. |
 | | `created_at` | When it was made. |

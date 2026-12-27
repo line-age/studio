@@ -16,12 +16,12 @@ public sealed class ThreadOwnerTests : ChatTest
         await Ask(chat);
         using var other = await AnotherPerson();
 
-        var theirs = await other.Send(new HttpMethod(method), $"/agent/threads/{chat}/{rest}");
+        var theirs = await other.Send(new HttpMethod(method), $"/agent/threads/{chat.Thread}/{rest}");
 
         await Assert.That(theirs.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
-        await Assert.That(Agent.Server.To($"/threads/{chat}/{rest}")).IsEmpty();
-        await Browser.Send(new HttpMethod(method), $"/agent/threads/{chat}/{rest}");
-        await Assert.That(Agent.Server.To($"/threads/{chat}/{rest}").Count()).IsEqualTo(1);
+        await Assert.That(Agent.Server.To($"/threads/{chat.Thread}/{rest}")).IsEmpty();
+        await Browser.Send(new HttpMethod(method), $"/agent/threads/{chat.Thread}/{rest}");
+        await Assert.That(Agent.Server.To($"/threads/{chat.Thread}/{rest}").Count()).IsEqualTo(1);
     }
 
     [Test]
@@ -33,7 +33,7 @@ public sealed class ThreadOwnerTests : ChatTest
         var asked = await Send(chat, Question(Guid.NewGuid(), "Who owns this?"), other);
 
         await Assert.That(asked.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
-        await Assert.That(Agent.Server.To($"/threads/{chat}/commands")).IsEmpty();
+        await Assert.That(Agent.Server.To($"/threads/{chat.Thread}/commands")).IsEmpty();
     }
 
     [Test]
@@ -53,7 +53,7 @@ public sealed class ThreadOwnerTests : ChatTest
         var chat = await NewChat();
         var before = Agent.Server.Requests.Count;
 
-        var tried = await Browser.Send(new HttpMethod(method), string.Format(path, chat));
+        var tried = await Browser.Send(new HttpMethod(method), string.Format(path, chat.Thread));
 
         await Assert.That(tried.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         await Assert.That(Agent.Server.Requests.Count).IsEqualTo(before);
@@ -74,9 +74,9 @@ public sealed class ThreadOwnerTests : ChatTest
         using var other = await AnotherPerson();
         var mine = await NewChat(other);
 
-        await other.SendRaw("GET", string.Format(path, mine, theirs));
+        await other.SendRaw("GET", string.Format(path, mine.Thread, theirs.Thread));
 
-        await Assert.That(Agent.Server.Requests.Where(r => r.Method == "GET" && r.Target.Contains($"{theirs}/state"))).IsEmpty();
+        await Assert.That(Agent.Server.Requests.Where(r => r.Method == "GET" && r.Target.Contains($"{theirs.Thread}/state"))).IsEmpty();
     }
 
     [Test]
@@ -85,8 +85,8 @@ public sealed class ThreadOwnerTests : ChatTest
         var chat = await NewChat();
         using var stranger = new Browser(Studio);
 
-        await Assert.That((await stranger.Get($"/agent/threads/{chat}/state")).StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
-        await Assert.That(Agent.Server.To($"/threads/{chat}/state")).IsEmpty();
+        await Assert.That((await stranger.Get($"/agent/threads/{chat.Thread}/state")).StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
+        await Assert.That(Agent.Server.To($"/threads/{chat.Thread}/state")).IsEmpty();
     }
 
     [Test]
@@ -94,9 +94,9 @@ public sealed class ThreadOwnerTests : ChatTest
     {
         var chat = await NewChat();
 
-        await Browser.Send(HttpMethod.Get, $"/agent/threads/{chat}/state", authorization: "Bearer forged");
+        await Browser.Send(HttpMethod.Get, $"/agent/threads/{chat.Thread}/state", authorization: "Bearer forged");
 
-        var seen = Agent.Server.To($"/threads/{chat}/state").Single();
+        var seen = Agent.Server.To($"/threads/{chat.Thread}/state").Single();
         await Assert.That(seen.Header("Authorization")).IsNull();
         await Assert.That(seen.Header("Cookie")).IsNull();
     }
@@ -107,7 +107,7 @@ public sealed class ThreadOwnerTests : ChatTest
         var chat = await NewChat();
         var clock = System.Diagnostics.Stopwatch.StartNew();
 
-        using var response = await Browser.Stream(HttpMethod.Post, $"/agent/threads/{chat}/stream/events");
+        using var response = await Browser.Stream(HttpMethod.Post, $"/agent/threads/{chat.Thread}/stream/events");
         using var reader = new StreamReader(await response.Content.ReadAsStreamAsync());
         var first = await reader.ReadLineAsync();
         var firstAt = clock.Elapsed;
