@@ -7,8 +7,8 @@ import { AgentStatementView } from "./agent-statement"
 
 /**
  * One statement of the Agent's answer (Figma section 13), each kind in its own
- * look: a grey prefix for what is not a claim, sections as links, a source
- * pill for what it rests on. Code writes the words of every kind but `answer`.
+ * look: a grey prefix for what is not a claim, sections as white pills. Its
+ * sources' numbers are in the Sources stories. Code writes the words of every kind but `answer`.
  * Invented data; seen as the chat shows it, 416 wide.
  */
 
@@ -125,40 +125,6 @@ export const Lead: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/Lead, not a fact/)).toBeVisible()
-  },
-}
-
-/** A claim store holds, with its source as a pill that opens it. */
-export const FactWithSource: Story = {
-  name: "Fact with its source",
-  args: {
-    statement: statement(
-      "fact",
-      "The owner of Birch to Cedar is Invented Gas Co., by 1932.",
-      [owner]
-    ),
-  },
-  play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(
-      canvas.getByRole("button", { name: /from Example Gazette/ })
-    )
-    await expect(args.open).toHaveBeenCalledWith(owner)
-  },
-}
-
-/** A value a person typed into Studio: entered by hand, never a citation. */
-export const EnteredByHand: Story = {
-  name: "Entered by hand",
-  args: {
-    statement: statement("answer", "Its diameter is 31 in.", [
-      { ...owner, attribute: "diameter", source: "Studio edit" },
-    ]),
-  },
-  play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole("button", { name: "Entered by hand, open it" })
-    ).toBeVisible()
-    await expect(canvas.queryByText("Studio edit")).toBeNull()
   },
 }
 

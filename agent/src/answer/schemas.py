@@ -761,10 +761,23 @@ class NextStep(_Strict):
     pipeline_id: str | None = None
 
 
+class Piece(_Strict):
+    text: str
+    kind: Literal["words", "value", "thing", "unknown", "proposed"] = "words"
+    ref: int | None = Field(default=None, ge=0)
+    sources: list[int] = Field(default_factory=list)
+
+
+class Line(_Strict):
+    item: bool = False
+    pieces: list[Piece]
+
+
 class Statement(_Strict):
     kind: StatementKind
     text: str
     refs: list[Ref] = Field(default_factory=list)
+    lines: list[Line] = Field(default_factory=list)
     # For kind unknown: what was looked for and not found.
     attribute: str | None = None
     # For kind citation_request: the request, ready for step 2 to send.

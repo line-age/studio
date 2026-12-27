@@ -3,14 +3,17 @@ import { use, useEffect, useRef, useState } from "react"
 import { AgentHeader } from "@/components/agent-header"
 import { DoneAction, DoneLine } from "@/components/done-line"
 import { SkeletonThread } from "@/components/skeleton-thread"
+import { TaggedWords } from "@/components/tagged-words"
 import { WaitingLine } from "@/components/waiting-line"
 import { WaitingRow } from "@/components/waiting-row"
 import { YourMessage } from "@/components/your-message"
 import {
   geometryBounds,
+  intersects,
   pipelineLabel,
   plural,
   sectionLabel,
+  unionBounds,
 } from "@/data/derive"
 import { shortId } from "@/data/short-id"
 import { Icon } from "@/components/icons/icon"
@@ -29,6 +32,7 @@ import {
 } from "@/data/agent/use-agent"
 import { networkKey } from "@/data/network-words"
 import type { Question } from "@/data/question"
+import type { Section } from "@/data/schema"
 
 import { useReportAgentActivity } from "../agent-activity"
 import { useRevealSection, useStudioData } from "../studio-data"
@@ -53,7 +57,11 @@ import {
   WaysTaken,
   type AgentCardsValue,
 } from "./agent-cards"
-import { AgentStatementView, ProposeFinding } from "./agent-statement"
+import {
+  AgentStatementView,
+  ProposeFinding,
+  type Things,
+} from "./agent-statement"
 import { AgentSteps } from "./agent-steps"
 import { StepEnd } from "../widgets/step-end"
 import { useChatScroll } from "./use-chat-scroll"
@@ -70,6 +78,15 @@ import { Waits } from "./waits"
  * the screen itself.
  */
 
+function useBringIntoView(): (sections: readonly Section[]) => void {
+  const requestFit = useStudio((s) => s.requestFit)
+  return (sections) => {
+    const bounds = unionBounds(sections.map((s) => geometryBounds(s.geometry)))
+    const { view } = useStudio.getState()
+    if (bounds && !(view && intersects(view, bounds))) requestFit(bounds)
+  }
+}
+
 function useOpenAgentRef(): (ref: AgentAnswerRef) => void {
   const { network } = useStudioData()
   const selectAttribute = useStudio((s) => s.selectAttribute)
@@ -77,7 +94,7 @@ function useOpenAgentRef(): (ref: AgentAnswerRef) => void {
   const selectPipeline = useStudio((s) => s.selectPipeline)
   const showPipelines = useStudio((s) => s.showPipelines)
   const reveal = useRevealSection()
-  const requestFit = useStudio((s) => s.requestFit)
+  const bringIntoView = useBringIntoView()
   const setClicked = useStudio((s) => s.setClicked)
   const setRightTab = useStudio((s) => s.setRightTab)
   return (ref) => {
@@ -96,13 +113,14 @@ function useOpenAgentRef(): (ref: AgentAnswerRef) => void {
         members.map((s) => s.id)
       )
       setClicked({ kind: "pipeline", id: pipeline.id })
+      bringIntoView(members)
       return
     }
     const section = network.sections.find((s) => s.id === featureId)
     if (!section) return
     const label = ref.attribute ? ATTRIBUTE_LABEL[ref.attribute] : undefined
     setClicked({ kind: "section", id: section.id })
-    // A source pill opens its fact, with its claims and sources, in Details;
+    // A source's number opens its fact, with its claims and sources, in Details;
     // reading is not selecting, and the map stays where it is.
     if (ref.type === "claim" && label) {
       selectAttribute(section.id, label, true)
@@ -111,7 +129,7 @@ function useOpenAgentRef(): (ref: AgentAnswerRef) => void {
     reveal(section.id)
     if (label) selectAttribute(section.id, label)
     else selectSection(section.id)
-    requestFit(geometryBounds(section.geometry))
+    bringIntoView([section])
   }
 }
 
@@ -136,10 +154,12 @@ function AnswerBody({
   turn,
   name,
   open,
+  things,
 }: {
   turn: AgentTurn & { answer: NonNullable<AgentTurn["answer"]> }
   name: (id: string) => string | null
   open: (ref: AgentAnswerRef) => void
+  things: Things
 }) {
   const carried = turn.answer.carried ?? []
   // What the answer is about: what was attached, or what was carried over.
@@ -176,7 +196,7 @@ function AnswerBody({
   )
   if (attached.length < 2 || fixed)
     return (
-      <>
+      <AgentSources statements={statements} name={name} open={open}>
         {from}
         {statements.map((statement, i) => (
           <AgentStatementView
@@ -184,11 +204,12 @@ function AnswerBody({
             statement={statement}
             name={name}
             open={open}
-            // The one thing asked about is "it" in the sentence: no chip for it.
+            // The one thing asked about is "it" in the sentence: no link for it.
             subject={attached.length === 1 ? attached[0] : undefined}
+            things={things}
           />
         ))}
-      </>
+      </AgentSources>
     )
   const set = new Set(attached)
   const groups: { id: string | null; items: AgentStatement[] }[] = []
@@ -201,7 +222,7 @@ function AnswerBody({
   const rest = attached.filter((id) => !groups.some((g) => g.id === id))
   const openSection = (id: string) => open({ type: "feature", id })
   return (
-    <>
+    <AgentSources statements={statements} name={name} open={open}>
       {groups.map((group) => {
         const id = group.id
         return (
@@ -226,6 +247,7 @@ function AnswerBody({
                 statement={statement}
                 name={name}
                 open={open}
+                things={things}
               />
             ))}
           </section>
@@ -253,7 +275,7 @@ function AnswerBody({
           </div>
         </section>
       )}
-    </>
+    </AgentSources>
   )
 }
 
@@ -310,10 +332,25 @@ function Turn({
 }) {
   const { network, sectionById } = useStudioData()
   const open = useOpenAgentRef()
+  const pointAtMany = useStudio((s) => s.pointAtMany)
+  useEffect(() => () => pointAtMany(null), [pointAtMany])
   const name = (id: string) => {
     const section = sectionById.get(id)
     if (section) return sectionLabel(section)
     return network.pipelines.find((p) => p.id === id)?.name ?? null
+  }
+  const things: Things = {
+    isPipeline: (id) => network.pipelines.some((p) => p.id === id),
+    point: (id) =>
+      pointAtMany(
+        id === null
+          ? null
+          : sectionById.has(id)
+            ? [id]
+            : network.sections
+                .filter((s) => s.pipelineId === id)
+                .map((s) => s.id)
+      ),
   }
   const action = turn.question.action?.kind
   // A next step pressed (Figma section 34): the card it brought follows the line,
@@ -330,6 +367,7 @@ function Turn({
           turn={{ ...turn, answer: turn.answer }}
           name={name}
           open={open}
+          things={things}
         />
       </div>
     )
@@ -350,8 +388,8 @@ function Turn({
           turn={{ ...turn, answer: { ...answer, statements: shown } }}
           name={name}
           open={open}
+          things={things}
         />
-        <AgentSources statements={shown} open={open} />
       </div>
     )
   }
@@ -362,8 +400,13 @@ function Turn({
   return (
     <>
       <div className="flex flex-col items-end gap-1.5">
-        <AskedReferences about={turn.question.about} />
-        <YourMessage>{turn.question.words}</YourMessage>
+        <AskedReferences question={turn.question} />
+        <YourMessage>
+          <TaggedWords
+            words={turn.question.words}
+            tags={turn.question.tags ?? []}
+          />
+        </YourMessage>
       </div>
       {turn.answer ? (
         <div
@@ -381,9 +424,9 @@ function Turn({
               turn={{ ...turn, answer: turn.answer }}
               name={name}
               open={open}
+              things={things}
             />
           </CardQuestion>
-          <AgentSources statements={turn.answer.statements} open={open} />
           {!searchingNow && searchLeftUnfinished(turn.answer.statements) && (
             <DoneLine sentence="Stopped before the search finished. Nothing was written." />
           )}

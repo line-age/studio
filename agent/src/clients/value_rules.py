@@ -10,6 +10,7 @@ claim that breaks the rules is caught before it leaves, in the words store uses.
 
 import json
 import re
+from collections.abc import Iterable
 
 from src.config import ROOT
 from src.json_types import Json
@@ -135,7 +136,7 @@ def units_as_stored(text: str) -> str:
     return text
 
 
-def words_pattern(words: dict[str, str]) -> str:
+def words_pattern(words: Iterable[str]) -> str:
     return "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
 
 
