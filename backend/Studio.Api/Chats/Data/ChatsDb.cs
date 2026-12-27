@@ -17,6 +17,8 @@ public sealed class ChatsDb(DbContextOptions<ChatsDb> options) : DbContext(optio
         model.Entity<Chat>(Describe);
         model.Entity<Turn>(Describe);
         model.Entity<TurnItem>(Describe);
+        model.Entity<TurnTag>(Describe);
+        model.Entity<TagItem>(Describe);
         model.Entity<Press>(Describe);
         model.Entity<Answer>(Describe);
         model.Entity<AgentState>(Describe);
@@ -55,6 +57,28 @@ public sealed class ChatsDb(DbContextOptions<ChatsDb> options) : DbContext(optio
         });
         item.HasKey(i => new { i.TurnId, i.Position });
         item.HasOne<Turn>().WithMany(t => t.Items).HasForeignKey(i => i.TurnId).OnDelete(DeleteBehavior.Cascade);
+    }
+
+    static void Describe(EntityTypeBuilder<TurnTag> tag)
+    {
+        tag.ToTable("turn_tag", table =>
+        {
+            table.HasCheckConstraint("ck_turn_tag_position", "position >= 0");
+            table.HasCheckConstraint("ck_turn_tag_kind", OneOf("kind", TurnTag.Kinds));
+            table.HasCheckConstraint("ck_turn_tag_place", "starts_at >= 0 and ends_at > starts_at");
+        });
+        tag.HasKey(t => new { t.TurnId, t.Position });
+        tag.HasOne<Turn>().WithMany(t => t.Tags).HasForeignKey(t => t.TurnId).OnDelete(DeleteBehavior.Cascade);
+    }
+
+    static void Describe(EntityTypeBuilder<TagItem> named)
+    {
+        named.ToTable("turn_tag_item");
+        named.HasKey(n => new { n.TurnId, n.TagPosition, n.ItemPosition });
+        named.HasOne<TurnTag>().WithMany(t => t.Names).HasForeignKey(n => new { n.TurnId, n.TagPosition })
+            .OnDelete(DeleteBehavior.Cascade);
+        named.HasOne<TurnItem>().WithMany().HasForeignKey(n => new { n.TurnId, n.ItemPosition })
+            .OnDelete(DeleteBehavior.Cascade);
     }
 
     static void Describe(EntityTypeBuilder<Press> press)

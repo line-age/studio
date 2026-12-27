@@ -12,8 +12,8 @@ using Studio.Api.Chats.Data;
 namespace Studio.Api.Chats.Data.Migrations;
 
 [DbContext(typeof(ChatsDb))]
-[Migration("20261227000452_Chats")]
-partial class _20261227000452_Chats
+[Migration("20261227013758_Chats")]
+partial class _20261227013758_Chats
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -196,6 +196,29 @@ partial class _20261227000452_Chats
                     });
             });
 
+        modelBuilder.Entity("Studio.Api.Chats.Data.TagItem", b =>
+            {
+                b.Property<Guid>("TurnId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("turn_id");
+
+                b.Property<int>("TagPosition")
+                    .HasColumnType("integer")
+                    .HasColumnName("tag_position");
+
+                b.Property<int>("ItemPosition")
+                    .HasColumnType("integer")
+                    .HasColumnName("item_position");
+
+                b.HasKey("TurnId", "TagPosition", "ItemPosition")
+                    .HasName("pk_turn_tag_item");
+
+                b.HasIndex("TurnId", "ItemPosition")
+                    .HasDatabaseName("ix_turn_tag_item_turn_id_item_position");
+
+                b.ToTable("turn_tag_item");
+            });
+
         modelBuilder.Entity("Studio.Api.Chats.Data.Turn", b =>
             {
                 b.Property<Guid>("Id")
@@ -282,6 +305,42 @@ partial class _20261227000452_Chats
                     });
             });
 
+        modelBuilder.Entity("Studio.Api.Chats.Data.TurnTag", b =>
+            {
+                b.Property<Guid>("TurnId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("turn_id");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer")
+                    .HasColumnName("position");
+
+                b.Property<int>("EndsAt")
+                    .HasColumnType("integer")
+                    .HasColumnName("ends_at");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<int>("StartsAt")
+                    .HasColumnType("integer")
+                    .HasColumnName("starts_at");
+
+                b.HasKey("TurnId", "Position")
+                    .HasName("pk_turn_tag");
+
+                b.ToTable("turn_tag", t =>
+                    {
+                        t.HasCheckConstraint("ck_turn_tag_kind", "kind in ('section', 'sections', 'pipeline')");
+
+                        t.HasCheckConstraint("ck_turn_tag_place", "starts_at >= 0 and ends_at > starts_at");
+
+                        t.HasCheckConstraint("ck_turn_tag_position", "position >= 0");
+                    });
+            });
+
         modelBuilder.Entity("Studio.Api.Chats.Data.AgentState", b =>
             {
                 b.HasOne("Studio.Api.Chats.Data.Chat", null)
@@ -326,6 +385,23 @@ partial class _20261227000452_Chats
                     .HasConstraintName("fk_press_turns_turn_id");
             });
 
+        modelBuilder.Entity("Studio.Api.Chats.Data.TagItem", b =>
+            {
+                b.HasOne("Studio.Api.Chats.Data.TurnItem", null)
+                    .WithMany()
+                    .HasForeignKey("TurnId", "ItemPosition")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_turn_tag_item_turn_item_turn_id_item_position");
+
+                b.HasOne("Studio.Api.Chats.Data.TurnTag", null)
+                    .WithMany("Names")
+                    .HasForeignKey("TurnId", "TagPosition")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_turn_tag_item_turn_tag_turn_id_tag_position");
+            });
+
         modelBuilder.Entity("Studio.Api.Chats.Data.Turn", b =>
             {
                 b.HasOne("Studio.Api.Chats.Data.Chat", "Chat")
@@ -348,6 +424,16 @@ partial class _20261227000452_Chats
                     .HasConstraintName("fk_turn_item_turns_turn_id");
             });
 
+        modelBuilder.Entity("Studio.Api.Chats.Data.TurnTag", b =>
+            {
+                b.HasOne("Studio.Api.Chats.Data.Turn", null)
+                    .WithMany("Tags")
+                    .HasForeignKey("TurnId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_turn_tag_turns_turn_id");
+            });
+
         modelBuilder.Entity("Studio.Api.Chats.Data.Chat", b =>
             {
                 b.Navigation("AgentState");
@@ -363,6 +449,13 @@ partial class _20261227000452_Chats
                 b.Navigation("Items");
 
                 b.Navigation("Press");
+
+                b.Navigation("Tags");
+            });
+
+        modelBuilder.Entity("Studio.Api.Chats.Data.TurnTag", b =>
+            {
+                b.Navigation("Names");
             });
 #pragma warning restore 612, 618
     }

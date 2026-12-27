@@ -5,13 +5,13 @@ import { describe, expect, it, vi } from "vitest"
 import type { AgentAnswerRef, AgentStatement } from "@/data/agent/answer"
 
 import { AgentSources } from "./agent-sources"
-import { AgentStatementView, NOT_LOADED } from "./agent-statement"
+import { AgentStatementView, NOT_LOADED, type Things } from "./agent-statement"
 import { AgentSteps } from "./agent-steps"
 
 /*
- * An answer's parts (Figma section 13), each its own look: the kind as a grey
- * prefix, sections as links in the sentence, what it rests on as a source
- * pill, the store reads folded above, the sources folded below. Invented data.
+ * An answer's parts, each its own look: the kind as a grey prefix, sections and
+ * pipelines as white pills in the sentence, a number after what a source backs,
+ * the sources listed below, the reads folded above. Invented data.
  */
 
 const SECTION = "11111111-1111-4111-8111-111111111111"
@@ -39,8 +39,57 @@ const lead: AgentStatement = {
   refs: [{ type: "feature", id: SECTION, label: "section 11111111" }, owner],
 }
 
+function answered(
+  statements: AgentStatement[],
+  open: (ref: AgentAnswerRef) => void = vi.fn(),
+  things?: Things
+) {
+  return render(
+    <AgentSources statements={statements} name={name} open={open}>
+      {statements.map((statement, i) => (
+        <AgentStatementView
+          key={i}
+          statement={statement}
+          name={name}
+          open={open}
+          things={things}
+        />
+      ))}
+    </AgentSources>
+  )
+}
+
+const cited = (id: string, source: string): AgentAnswerRef => ({
+  ...owner,
+  id,
+  source,
+})
+
+const withLines = (
+  refs: AgentAnswerRef[],
+  lines: AgentStatement["lines"]
+): AgentStatement => ({
+  kind: "answer",
+  text: (lines ?? [])
+    .map((l) => (l.item ? "- " : "") + l.pieces.map((p) => p.text).join(""))
+    .join("\n"),
+  refs,
+  lines,
+})
+
+const words = (text: string, ...sources: number[]) => ({
+  text,
+  kind: "words" as const,
+  sources,
+})
+const value = (text: string, ...sources: number[]) => ({
+  text,
+  kind: "value" as const,
+  sources,
+})
+
 describe("a statement", () => {
-  it("says its kind as a prefix, and its sections are links that open them", async () => {
+  it("says its kind as a prefix, and its sections are pills that open them", async () => {
     const open = vi.fn()
     render(<AgentStatementView statement={lead} name={name} open={open} />)
     expect(screen.getByText(/Lead, not a fact ·/)).toBeInTheDocument()
@@ -71,26 +120,103 @@ describe("a statement", () => {
     )
   })
 
-  it("shows what it rests on as a source pill that opens the claim", async () => {
+  it("has no number when no source is recorded, and a plain claim no prefix", () => {
+    answered([
+      {
+        kind: "fact",
+        text: "The owner is Invented Gas Co., in 1932.",
+        refs: [{ ...owner, source: null }],
+      },
+    ])
+    expect(screen.queryByRole("button", { name: /^Source/ })).toBeNull()
+    expect(screen.queryByRole("region", { name: "Sources" })).toBeNull()
+    expect(screen.queryByText(/not in store ·|Inferred ·/)).toBeNull()
+  })
+
+  it("lights what a pill names while it is pointed at, a pipeline as one", async () => {
+    const things = {
+      isPipeline: (id: string) => id === SECTION,
+      point: vi.fn(),
+    }
+    answered([lead], vi.fn(), things)
+    const [pill] = screen.getAllByRole("button", { name: "section 11111111" })
+    await userEvent.hover(pill)
+    expect(things.point).toHaveBeenLastCalledWith(SECTION)
+    await userEvent.unhover(pill)
+    expect(things.point).toHaveBeenLastCalledWith(null)
+  })
+})
+
+describe("what a line rests on", () => {
+  const GAZETTE = "Example Gazette, vol. 32 no. 3, p. 41"
+  const MAP = "1931 edition"
+  const refs = [cited("c-1", GAZETTE), cited("c-2", MAP), cited("c-3", GAZETTE)]
+  const listed = withLines(refs, [
+    { item: false, pieces: [words("What is recorded:")] },
+    {
+      item: true,
+      pieces: [words("Owner: "), value("Alder Gas Co."), words(", 1931", 0)],
+    },
+    { item: true, pieces: [words("First shown: "), value("1931 map", 1)] },
+    { item: true, pieces: [words("Diameter: "), value("20 in", 2)] },
+  ])
+
+  it("stands as a number after it, the same source with the same number", () => {
+    answered([listed])
+    expect(
+      screen.getAllByRole("listitem").map((item) => item.textContent)
+    ).toEqual([
+      "Owner: Alder Gas Co., 19311",
+      "First shown: 1931 map2",
+      "Diameter: 20 in1",
+      `1 ${GAZETTE}`,
+      `2 ${MAP}`,
+    ])
+  })
+
+  it("opens the claim that number backs there, and the list opens the first", async () => {
     const open = vi.fn()
-    render(<AgentStatementView statement={lead} name={name} open={open} />)
+    answered([listed], open)
+    const numbers = screen.getAllByRole("button", {
+      name: `Source 1, ${GAZETTE}`,
+    })
+    await userEvent.click(numbers[1])
+    expect(open).toHaveBeenLastCalledWith(refs[2])
+    await userEvent.click(screen.getByRole("button", { name: `1 ${GAZETTE}` }))
+    expect(open).toHaveBeenLastCalledWith(refs[0])
+  })
+
+  it("keeps counting across the statements of one answer", () => {
+    answered([
+      listed,
+      withLines(
+        [cited("c-4", "County record, p. 3")],
+        [{ item: false, pieces: [words("It has an operator.", 0)] }]
+      ),
+    ])
+    expect(
+      screen.getByRole("button", { name: "Source 3, County record, p. 3" })
+    ).toBeInTheDocument()
+  })
+
+  it("lists only the sources a number stands for", () => {
+    answered([
+      withLines(refs, [
+        { item: false, pieces: [words("Its owner is not clear.")] },
+      ]),
+    ])
+    expect(screen.queryByRole("region", { name: "Sources" })).toBeNull()
+  })
+
+  it("has its number at the end in an answer from before", async () => {
+    const open = vi.fn()
+    answered([{ ...lead, kind: "fact" }], open)
     await userEvent.click(
       screen.getByRole("button", {
-        name: /from Example Gazette, vol. 32 no. 3, p. 52/,
+        name: "Source 1, Example Gazette, vol. 32 no. 3, p. 52",
       })
     )
     expect(open).toHaveBeenCalledWith(owner)
-  })
-
-  it("says so when no source is recorded, and a plain claim has no prefix", () => {
-    const bare: AgentStatement = {
-      kind: "fact",
-      text: "The owner is Invented Gas Co., in 1932.",
-      refs: [{ ...owner, source: null }],
-    }
-    render(<AgentStatementView statement={bare} name={name} open={vi.fn()} />)
-    expect(screen.getByText("No source recorded")).toBeInTheDocument()
-    expect(screen.queryByText(/not in store ·|Inferred ·/)).toBeNull()
   })
 })
 
@@ -168,18 +294,34 @@ describe("the steps above an answer", () => {
 })
 
 describe("the sources below an answer", () => {
-  it("lists each source once and opens its claim", async () => {
-    const open = vi.fn()
-    const twice: AgentStatement = {
-      kind: "fact",
-      text: "Again.",
-      refs: [owner],
-    }
-    render(<AgentSources statements={[lead, twice]} open={open} />)
-    await userEvent.click(screen.getByRole("button", { name: /Used 1 source/ }))
-    const list = screen.getByRole("list", { name: "Sources" })
-    await userEvent.click(within(list).getByRole("button"))
-    expect(open).toHaveBeenCalledWith(owner)
+  const answerWith = (n: number) => {
+    const refs = Array.from({ length: n }, (_, i) =>
+      cited(`c-${i}`, `Example journal ${i + 1}, p. ${i + 1}`)
+    )
+    return withLines(
+      refs,
+      refs.map((_, i) => ({ item: true, pieces: [words(`Fact ${i}`, i)] }))
+    )
+  }
+  const inList = () =>
+    within(screen.getByRole("region", { name: "Sources" })).getAllByRole(
+      "listitem"
+    )
+
+  it("are all listed up to four", () => {
+    answered([answerWith(4)])
+    expect(inList()).toHaveLength(4)
+    expect(screen.queryByRole("button", { name: /more sources/ })).toBeNull()
+  })
+
+  it("are three from five on, and the rest open in place", async () => {
+    answered([answerWith(5)])
+    expect(inList()).toHaveLength(3)
+    await userEvent.click(
+      screen.getByRole("button", { name: "2 more sources" })
+    )
+    expect(inList()).toHaveLength(5)
+    expect(screen.queryByRole("button", { name: /more sources/ })).toBeNull()
   })
 })
 
@@ -247,8 +389,8 @@ describe("an inferred statement over several lines", () => {
   })
 })
 
-describe("a source pill", () => {
-  it("shows the passage and a link to the source on hover", async () => {
+describe("a source's number", () => {
+  it("shows the passage and a link to the page on hover, and marks its line", async () => {
     const quoted: AgentStatement = {
       ...lead,
       refs: [
@@ -260,18 +402,39 @@ describe("a source pill", () => {
         },
       ],
     }
-    render(<AgentStatementView statement={quoted} name={name} open={vi.fn()} />)
-    await userEvent.hover(
-      screen.getByRole("button", { name: /Open the citation/ })
-    )
+    answered([{ ...quoted, kind: "fact" }])
+    await userEvent.hover(screen.getByRole("button", { name: /^Source 1/ }))
     expect(
       await screen.findByText(/Invented Gas Co\. owns the line to Sampleton\./)
     ).toBeInTheDocument()
     expect(screen.getByText("States it")).toBeInTheDocument()
     expect(screen.getByText("Cited")).toBeInTheDocument()
-    expect(
-      screen.getByRole("link", { name: /Open the source/ })
-    ).toHaveAttribute("href", "https://example.org/gazette/32/3#page=52")
+    expect(screen.getByRole("link", { name: /Open the page/ })).toHaveAttribute(
+      "href",
+      "https://example.org/gazette/32/3#page=52"
+    )
+    for (const button of [/^Source 1/, /^1 /])
+      expect(
+        screen
+          .getByRole("button", { name: button })
+          .querySelector("[data-pointed]")
+      ).not.toBeNull()
+  })
+})
+
+describe("what a source does for a value", () => {
+  it.each([
+    ["map_shows", "1931", "Shown on this map, as of 1931"],
+    ["map_shows", null, "Shown on this map"],
+    ["map_omits", "1946-05", "Not on this map, as of 1946"],
+    ["map_omits", null, "Not on this map"],
+    ["confirms", null, "Confirms it"],
+  ])("%s, %s: %s", async (role, as_of, said) => {
+    answered([
+      { kind: "fact", text: "It is there.", refs: [{ ...owner, role, as_of }] },
+    ])
+    await userEvent.hover(screen.getByRole("button", { name: /^Source 1/ }))
+    expect(await screen.findByText(said)).toBeInTheDocument()
   })
 })
 
@@ -313,10 +476,15 @@ describe("a value entered by hand", () => {
       text: "Its diameter is 31 in.",
       refs: [{ ...owner, attribute: "diameter", source: "Studio edit" }],
     }
-    render(<AgentStatementView statement={byHand} name={name} open={vi.fn()} />)
-    expect(
-      screen.getByRole("button", { name: "Entered by hand, open it" })
-    ).toHaveTextContent("Entered by hand")
+    const open = vi.fn()
+    answered([byHand], open)
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Diameter of section 44444444, entered by hand",
+      })
+    )
+    expect(open).toHaveBeenCalledWith(byHand.refs[0])
+    expect(screen.queryByRole("button", { name: /^Source/ })).toBeNull()
     expect(screen.queryByText("Studio edit")).not.toBeInTheDocument()
     expect(screen.queryByText("Cited")).not.toBeInTheDocument()
   })

@@ -1,0 +1,73 @@
+{
+ "key": "7d7d0a87db43c580",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "where": [
+       {
+        "attribute": "owner",
+        "comparison": "is",
+        "value": "Example Pipe Line Co."
+       }
+      ]
+     },
+     "id": "toolu_0186vEdgrtqNLUT7hkVjP8s2"
+    }
+   ],
+   "tokens_in": 16460,
+   "tokens_out": 81,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D1",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01B75qj1myvREc5sPyy2aYDq"
+    }
+   ],
+   "tokens_in": 16674,
+   "tokens_out": 75,
+   "tokens_cached": 16456
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns 5 of the 20 sections: Sampletown lateral, section 2cf68921, section 66522f8a, section 7707ea05 and section 9349612f.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16826,
+   "tokens_out": 94,
+   "tokens_cached": 16672
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "where": [
+       {
+        "attribute": "owner",
+        "comparison": "is",
+        "value": "Example Pipe Line Co."
+       }
+      ],
+      "then": "select"
+     },
+     "id": "toolu_01NQggVCkExm9cfQ2dXsGfwv"
+    }
+   ],
+   "tokens_in": 16666,
+   "tokens_out": 102,
+   "tokens_cached": 16223
+  }
+ ]
+}

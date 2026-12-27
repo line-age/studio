@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Studio.Api.Chats.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261227000452_Chats : Migration
+public partial class _20261227013758_Chats : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -165,6 +165,55 @@ public partial class _20261227000452_Chats : Migration
                     onDelete: ReferentialAction.Cascade);
             });
 
+        migrationBuilder.CreateTable(
+            name: "turn_tag",
+            columns: table => new
+            {
+                turn_id = table.Column<Guid>(type: "uuid", nullable: false),
+                position = table.Column<int>(type: "integer", nullable: false),
+                kind = table.Column<string>(type: "text", nullable: false),
+                starts_at = table.Column<int>(type: "integer", nullable: false),
+                ends_at = table.Column<int>(type: "integer", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("pk_turn_tag", x => new { x.turn_id, x.position });
+                table.CheckConstraint("ck_turn_tag_kind", "kind in ('section', 'sections', 'pipeline')");
+                table.CheckConstraint("ck_turn_tag_place", "starts_at >= 0 and ends_at > starts_at");
+                table.CheckConstraint("ck_turn_tag_position", "position >= 0");
+                table.ForeignKey(
+                    name: "fk_turn_tag_turns_turn_id",
+                    column: x => x.turn_id,
+                    principalTable: "turn",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "turn_tag_item",
+            columns: table => new
+            {
+                turn_id = table.Column<Guid>(type: "uuid", nullable: false),
+                tag_position = table.Column<int>(type: "integer", nullable: false),
+                item_position = table.Column<int>(type: "integer", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("pk_turn_tag_item", x => new { x.turn_id, x.tag_position, x.item_position });
+                table.ForeignKey(
+                    name: "fk_turn_tag_item_turn_item_turn_id_item_position",
+                    columns: x => new { x.turn_id, x.item_position },
+                    principalTable: "turn_item",
+                    principalColumns: new[] { "turn_id", "position" },
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "fk_turn_tag_item_turn_tag_turn_id_tag_position",
+                    columns: x => new { x.turn_id, x.tag_position },
+                    principalTable: "turn_tag",
+                    principalColumns: new[] { "turn_id", "position" },
+                    onDelete: ReferentialAction.Cascade);
+            });
+
         migrationBuilder.CreateIndex(
             name: "ix_answer_running",
             table: "answer",
@@ -188,6 +237,11 @@ public partial class _20261227000452_Chats : Migration
             table: "turn",
             columns: new[] { "chat_id", "position" },
             unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "ix_turn_tag_item_turn_id_item_position",
+            table: "turn_tag_item",
+            columns: new[] { "turn_id", "item_position" });
     }
 
     /// <inheritdoc />
@@ -203,7 +257,13 @@ public partial class _20261227000452_Chats : Migration
             name: "press");
 
         migrationBuilder.DropTable(
+            name: "turn_tag_item");
+
+        migrationBuilder.DropTable(
             name: "turn_item");
+
+        migrationBuilder.DropTable(
+            name: "turn_tag");
 
         migrationBuilder.DropTable(
             name: "turn");

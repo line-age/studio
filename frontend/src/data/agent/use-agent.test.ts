@@ -140,6 +140,32 @@ describe("turns of the conversation", () => {
   })
 })
 
+describe("the tags of a saved question", () => {
+  const read = (tags: unknown) =>
+    turnsFrom([
+      {
+        id: "q1",
+        type: "human",
+        content: question.words,
+        additional_kwargs: { question, tags },
+      },
+    ])[0].question.tags
+  const tag = { start: 9, end: 21, kind: "section", ids: ["s-1"] }
+
+  it("come back with it", () => {
+    expect(read([tag])).toEqual([tag])
+  })
+
+  it.each([
+    ["not a list", "x"],
+    ["past the end of the words", [{ ...tag, end: 400 }]],
+    ["of a kind Studio does not know", [{ ...tag, kind: "town" }]],
+    ["none", undefined],
+  ])("%s: the words are read plain", (_, tags) => {
+    expect(read(tags)).toBeUndefined()
+  })
+})
+
 describe("the steps sent while the Agent works", () => {
   const steps = [{ text: "count", done: false, phase: "tool", tool: "count" }]
 

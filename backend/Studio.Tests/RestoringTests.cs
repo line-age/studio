@@ -28,6 +28,50 @@ public sealed class RestoringTests : ChatTest
     }
 
     [Test]
+    public async Task What_a_question_names_in_its_words_comes_back_with_it()
+    {
+        var chat = await NewChat();
+        var turn = Guid.NewGuid();
+        var asked = Question(turn, "Compare @A to B and @North line, @A to B", Named());
+        asked["additional_kwargs"]!["tags"] = JsonNode.Parse("""
+            [{"start":8,"end":15,"kind":"section","ids":["s-1"]},
+             {"start":20,"end":31,"kind":"sections","ids":["s-2","s-3"]},
+             {"start":33,"end":40,"kind":"section","ids":["s-1"]}]
+            """);
+        await Send(chat, asked);
+        Agent.Finish(turn);
+        await Becomes(turn, "done");
+        var before = Agent.MessagesOf(chat).ToJsonString();
+        Agent.Forget();
+
+        await Open(chat);
+
+        await Assert.That(JsonNode.DeepEquals(Agent.MessagesOf(chat), JsonNode.Parse(before))).IsTrue();
+    }
+
+    [Test]
+    [Arguments("""[{"start":8,"end":90,"kind":"section","ids":["s-1"]}]""")]
+    [Arguments("""[{"start":8,"end":8,"kind":"section","ids":["s-1"]}]""")]
+    [Arguments("""[{"start":-1,"end":8,"kind":"section","ids":["s-1"]}]""")]
+    [Arguments("""[{"start":0,"end":8,"kind":"town","ids":["s-1"]}]""")]
+    [Arguments("""["x", {"start":"0"}]""")]
+    [Arguments("\"x\"")]
+    public async Task A_tag_that_fits_no_words_is_left_out_and_the_question_kept(string tags)
+    {
+        var chat = await NewChat();
+        var asked = Question(Guid.NewGuid(), "Compare @A to B", Named());
+        asked["additional_kwargs"]!["tags"] = JsonNode.Parse(tags);
+
+        await Assert.That((await Send(chat, asked)).StatusCode).IsEqualTo(HttpStatusCode.OK);
+
+        await Assert.That((await Saved(chat))[0]!["additional_kwargs"]!.AsObject().ContainsKey("tags")).IsFalse();
+    }
+
+    static JsonObject Named() => JsonNode.Parse("""
+        {"about":[{"kind":"section","id":"s-1"},{"kind":"section","id":"s-2"},{"kind":"section","id":"s-3"}],"network":"gas"}
+        """)!.AsObject();
+
+    [Test]
     public async Task A_thread_that_is_behind_the_record_is_replaced()
     {
         var chat = await NewChat();

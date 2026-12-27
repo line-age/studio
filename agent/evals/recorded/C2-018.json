@@ -1,0 +1,19 @@
+{
+ "key": "947717e7ab4dcb54",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"All three sections are first shown on the 1932 map, and Example Pipe Line Co. is recorded as owner of all three. The diameter is the open question: section 9349612f has two accepted values, 16 in and 20 in, which disagree. Together they are about 226 km (141 miles) long as drawn.\",\"card\":true}]}",
+   "tool_calls": [],
+   "tokens_in": 24401,
+   "tokens_out": 124,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"All three share the owner Example Pipe Line Co.; what stands out is that section 9349612f has two accepted diameters, 16 in and 20 in, which disagree.\",\"card\":true}]}",
+   "tool_calls": [],
+   "tokens_in": 24619,
+   "tokens_out": 81,
+   "tokens_cached": 24397
+  }
+ ]
+}

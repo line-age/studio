@@ -42,6 +42,11 @@ def _cut_off(error: Exception) -> bool:
     return getattr(message, "response_metadata", {}).get("stop_reason") == "max_tokens"
 
 
+def _cut_off_empty(error: Exception) -> bool:
+    message = getattr(error, "ai_message", None)
+    return _cut_off(error) and isinstance(message, AIMessage) and not message.text.strip()
+
+
 def ask_model(turn: Turn, again: bool) -> Ran | Json:
     """What the loop gave, or the turn's reply when it failed or the message is not about our app."""
     # Before the first tool is chosen the Agent is thinking (Figma `127:248`).
@@ -77,7 +82,7 @@ def _run(turn: Turn) -> dict[str, Any]:
     try:
         return loop.invoke(asked, turn.config, context=turn.context)
     except Exception as error:
-        if turn.retried or not _passes(error):
+        if turn.retried or not (_passes(error) or _cut_off_empty(error)):
             raise
         # Once per question. Nothing from the failed try counts as already
         # read; the handles stay, so C1 still means C1.

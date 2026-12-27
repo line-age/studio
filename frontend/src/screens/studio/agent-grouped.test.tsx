@@ -112,6 +112,9 @@ describe("an answer about several sections", () => {
     ).toHaveTextContent("Inferred · Alder to Birch is first shown")
     expect(
       within(answer).getByRole("region", { name: "Birch to Cedar" })
+    ).toHaveTextContent("The owner is Example Gas Co., by 1932.1")
+    expect(
+      within(answer).getByRole("region", { name: "Sources" })
     ).toHaveTextContent("Example Gazette, p. 41")
     // s-3 has no statement: listed after, and it opens.
     expect(answer).toHaveTextContent("1 more section is not in this answer.")
@@ -240,7 +243,7 @@ describe("a source under a statement", () => {
     )
     await userEvent.click(
       screen.getByRole("button", {
-        name: "Open the citation, from Example Gazette, p. 41",
+        name: "Source 1, Example Gazette, p. 41",
       })
     )
     const s = useStudio.getState()

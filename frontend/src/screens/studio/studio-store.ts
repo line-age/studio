@@ -1,4 +1,6 @@
 import { create } from "zustand"
+
+import type { Tag } from "@/lib/tagged-text"
 import { z } from "zod"
 
 import { lineColour, type LineColour } from "@/data/agent/widget-spec"
@@ -7,6 +9,7 @@ import {
   refKey,
   type AgentAttachment,
   type AgentRef,
+  type Mentioned,
   type Question,
 } from "@/data/question"
 import type { SectionStatus } from "@/data/status"
@@ -266,10 +269,13 @@ export interface StudioState {
   view: Bounds | null
   fit: FitRequest | null
   agentAttachments: AgentAttachment[]
+  agentSelection: AgentAttachment[]
+  filtersLeftOut: ReadonlySet<string>
   /** Claims, sources and proposals attached to the next question. */
   agentRefs: AgentRef[]
   /** Words a starter question put in the message box; null leaves it alone. */
   agentDraft: string | null
+  agentDraftTags: readonly Tag<Mentioned>[]
   /** Goes up each time something is handed to the Agent; the chat takes focus. */
   agentAsked: number
   /** Bumped by Open in inbox on a card: the Agent's inbox opens. */
@@ -340,12 +346,14 @@ export interface StudioState {
   setView: (view: Bounds) => void
   /** `follow` also moves the "in view" list to the new place. */
   requestFit: (bounds: Bounds | null, follow?: boolean) => void
-  attachToAgent: (items: AgentAttachment[]) => void
   /**
-   * Make the question's attachments what is selected: while the Agent is
-   * open, the selection is what a question is about.
+   * Make the question's selection what is selected: while the Agent is open,
+   * a question is about it, beside what was attached by hand.
    */
   attachSelection: (items: AgentAttachment[]) => void
+  askAboutSelection: (items: AgentAttachment[]) => void
+  putBack: (question: QuestionBeingWritten) => void
+  leaveOutFilter: (key: string) => void
   /** The last hand-over the message box took the cursor for. */
   agentAskFocused: number
   agentAskTaken: () => void
@@ -388,7 +396,11 @@ export interface StudioState {
    */
   askAgent: (
     items: AgentAttachment[],
-    more?: { refs?: readonly AgentRef[]; words?: string }
+    more?: {
+      refs?: readonly AgentRef[]
+      words?: string
+      tags?: readonly Tag<Mentioned>[]
+    }
   ) => void
   detachFromAgent: (pipelineId: string) => void
   detachRef: (key: string) => void
@@ -397,7 +409,7 @@ export interface StudioState {
   /** Empty the composer after a question went to the Agent service. */
   clearAgentDraft: () => void
   /**
-   * The person took the map view's pill off the question being written; it
+   * The person took the map view off the question being written; it
    * comes back with the next one (plan 003, C12).
    */
   mapViewOff: boolean
@@ -416,10 +428,8 @@ export interface StudioState {
     sectionId: string,
     group: { id: string; sectionIds: readonly string[] }
   ) => void
-  /** Takes every section and thing off the question being written. */
-  detachAllFromAgent: () => void
   /** Takes everything off the question being written, the map view too, and ends picking. */
-  clearAgentContext: () => void
+  clearAgentContext: (filters: readonly string[]) => void
   /** Open a change's modal, or close it (null). */
   edit: (editing: Editing | null) => void
   /** Open one fact of a section in place in Details, showing that section. */
@@ -477,6 +487,59 @@ function mergeAttachments(
     }
   }
   return next
+}
+
+function withoutSection(
+  had: AgentAttachment[],
+  sectionId: string,
+  group: { id: string; sectionIds: readonly string[] }
+): AgentAttachment[] | null {
+  const idsOf = (a: AgentAttachment) =>
+    a.sectionIds !== "all"
+      ? a.sectionIds
+      : a.pipelineId === group.id
+        ? group.sectionIds
+        : []
+  if (!had.some((a) => idsOf(a).includes(sectionId))) return null
+  return had.flatMap((a) => {
+    if (!idsOf(a).includes(sectionId)) return [a]
+    const sectionIds = idsOf(a).filter((id) => id !== sectionId)
+    return sectionIds.length > 0 ? [{ ...a, sectionIds }] : []
+  })
+}
+
+export const attachedToQuestion = (
+  s: Pick<StudioState, "agentAttachments" | "agentSelection">
+): AgentAttachment[] => mergeAttachments(s.agentAttachments, s.agentSelection)
+
+export const carriesNothing = (
+  s: Pick<StudioState, "agentAttachments" | "agentSelection" | "agentRefs">
+): boolean =>
+  s.agentAttachments.length === 0 &&
+  s.agentSelection.length === 0 &&
+  s.agentRefs.length === 0
+
+const NONE_LEFT_OUT: ReadonlySet<string> = new Set()
+
+export type QuestionBeingWritten = Pick<
+  StudioState,
+  | "agentAttachments"
+  | "agentSelection"
+  | "agentRefs"
+  | "agentDraft"
+  | "agentDraftTags"
+  | "mapViewOff"
+  | "filtersLeftOut"
+>
+
+const NOTHING_ON_QUESTION: QuestionBeingWritten = {
+  agentAttachments: [],
+  agentSelection: [],
+  agentRefs: [],
+  agentDraft: null,
+  agentDraftTags: [],
+  mapViewOff: false,
+  filtersLeftOut: NONE_LEFT_OUT,
 }
 
 /** The "Ask the Agent" bar shows: something is selected, and not put away. */
@@ -662,8 +725,11 @@ export const useStudio = create<StudioState>((set) => ({
   view: null,
   fit: null,
   agentAttachments: [],
+  agentSelection: [],
+  filtersLeftOut: NONE_LEFT_OUT,
   agentRefs: [],
   agentDraft: null,
+  agentDraftTags: [],
   agentAsked: 0,
   inboxAsked: 0,
   agentAskFocused: 0,
@@ -777,8 +843,6 @@ export const useStudio = create<StudioState>((set) => ({
   setView: (view) => set({ view }),
   requestFit: (bounds, follow = false) =>
     set(bounds ? { fit: { bounds, nonce: (nonce += 1), follow } } : {}),
-  // One attachment per pipeline: adding to a pipeline already attached
-  // widens that attachment.
   agentAskTaken: () => set((s) => ({ agentAskFocused: s.agentAsked })),
   dismissAgentBar: () => set((s) => ({ agentBarDismissed: s.selection })),
   openInbox: () => set((s) => ({ inboxAsked: s.inboxAsked + 1 })),
@@ -891,16 +955,36 @@ export const useStudio = create<StudioState>((set) => ({
         }),
       }
     }),
-  attachToAgent: (items) =>
+  attachSelection: (items) => set({ agentSelection: items }),
+  askAboutSelection: (items) =>
     set((s) => ({
-      agentAttachments: mergeAttachments(s.agentAttachments, items),
+      agentSelection: items,
+      agentDraft: null,
+      agentDraftTags: [],
+      agentAsked: s.agentAsked + 1,
     })),
-  attachSelection: (items) => set({ agentAttachments: items }),
+  putBack: (question) =>
+    set((s) => ({
+      ...question,
+      agentAttachments: mergeAttachments(
+        s.agentAttachments,
+        question.agentAttachments
+      ),
+      agentSelection:
+        s.agentSelection.length > 0
+          ? s.agentSelection
+          : question.agentSelection,
+      agentRefs: mergeRefs(s.agentRefs, question.agentRefs),
+      agentAsked: s.agentAsked + 1,
+    })),
+  leaveOutFilter: (key) =>
+    set((s) => ({ filtersLeftOut: new Set([...s.filtersLeftOut, key]) })),
   askAgent: (items, more = {}) =>
     set((s) => ({
       agentAttachments: mergeAttachments(s.agentAttachments, items),
       agentRefs: mergeRefs(s.agentRefs, more.refs ?? []),
       agentDraft: more.words ?? null,
+      agentDraftTags: more.tags ?? [],
       agentAsked: s.agentAsked + 1,
     })),
   detachRef: (key) =>
@@ -910,57 +994,35 @@ export const useStudio = create<StudioState>((set) => ({
   sendQuestion: (sent) =>
     set((s) => ({
       sentQuestions: [...s.sentQuestions, sent],
-      agentAttachments: [],
-      agentRefs: [],
-      agentDraft: null,
-      mapViewOff: false,
+      ...NOTHING_ON_QUESTION,
     })),
-  clearAgentDraft: () =>
-    set({
-      agentAttachments: [],
-      agentRefs: [],
-      agentDraft: null,
-      mapViewOff: false,
-    }),
+  clearAgentDraft: () => set(NOTHING_ON_QUESTION),
   mapViewOff: false,
   leaveOutMapView: () => set({ mapViewOff: true }),
   agentPicking: false,
   setAgentPicking: (agentPicking) => set({ agentPicking }),
   pickForAgent: (sectionId, group) =>
     set((s) => {
-      const had =
-        s.agentAttachments.find(
-          (a) => a.sectionIds !== "all" && a.sectionIds.includes(sectionId)
-        ) ?? s.agentAttachments.find((a) => a.pipelineId === group.id)
-      const groupId = had?.pipelineId ?? group.id
-      // A whole pipeline on the question: a click takes that one section off.
-      const ids = had?.sectionIds === "all" ? group.sectionIds : had?.sectionIds
-      if (ids?.includes(sectionId)) {
-        const left = ids.filter((id) => id !== sectionId)
+      const attached = withoutSection(s.agentAttachments, sectionId, group)
+      const selection = withoutSection(s.agentSelection, sectionId, group)
+      if (attached || selection)
         return {
-          agentAttachments: s.agentAttachments.flatMap((a) =>
-            a.pipelineId !== groupId
-              ? [a]
-              : left.length > 0
-                ? [{ pipelineId: groupId, sectionIds: left }]
-                : []
-          ),
+          agentAttachments: attached ?? s.agentAttachments,
+          agentSelection: selection ?? s.agentSelection,
         }
-      }
       return {
         agentAttachments: mergeAttachments(s.agentAttachments, [
-          { pipelineId: groupId, sectionIds: [sectionId] },
+          { pipelineId: group.id, sectionIds: [sectionId] },
         ]),
       }
     }),
-  detachAllFromAgent: () => set({ agentAttachments: [], agentRefs: [] }),
-  clearAgentContext: () =>
+  clearAgentContext: (filters) =>
     set((s) => ({
       agentAttachments: [],
+      agentSelection: [],
       agentRefs: [],
-      mapViewOff:
-        s.mapViewOff ||
-        (s.agentAttachments.length === 0 && s.agentRefs.length === 0),
+      filtersLeftOut: new Set(filters),
+      mapViewOff: s.mapViewOff || carriesNothing(s),
       agentPicking: false,
     })),
   edit: (editing) => set({ editing }),

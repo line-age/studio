@@ -7,9 +7,12 @@ from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
+from src.answer.render import feature_name
+from src.config import ANSWER_NEXT
 from src.json_types import Json
-from src.tools.question import AlsoAsked, DataSet, QuestionContext
-from src.worked_out import context, counts, network
+from src.tools.question import After, AlsoAsked, DataSet, QuestionContext
+from src.worked_out import context, counts, facts, network
+from src.worked_out import widget_design as design
 
 
 class WhereArg(BaseModel):
@@ -113,6 +116,13 @@ def find_sections(
     where: Annotated[
         list[WhereArg] | None, Field(description="Rules on a fact's value, all of which must hold.")
     ] = None,
+    count_only: Annotated[
+        bool,
+        Field(
+            description='true when the person asks only how many ("how many have no owner?") or what a filter would show: no table is drawn, and your next step is the answer unless `after` says otherwise. Leave out for "which".'
+        ),
+    ] = False,
+    after: After = "answer",
     then: Annotated[
         Literal["filter", "select", "add", "narrow", "drop"] | None,
         Field(
@@ -149,7 +159,11 @@ def find_sections(
     checked = [w for w in named if not isinstance(w, str)]
     # Sizes that disagree are blank on the row: their sizes are in the summary.
     # The summary also says, per fact, which claims wait as Studio counts them.
-    listing = runtime.context.sections(network_key, bool(checked) or bool(proposal_waiting))
+    plain_is_held = (network_key, False) in runtime.context.listings
+    listing = runtime.context.sections(
+        network_key,
+        bool(checked or proposal_waiting) or (lacking is not None and not plain_is_held),
+    )
     sections = network.sections_of(listing.rows)
     if checked and sections and not any(s.summarised for s in sections):
         return NO_SUMMARY, {}
@@ -185,15 +199,21 @@ def find_sections(
     )
     found, words = network.find(sections, rules, lacking_ids)
     fact = network.network_fact(sections, found, words, cut, handles.worked)
+    gaps = {k for k in (lacking, *(w.attribute for w in checked if w.comparison == "unknown")) if k}
+    fact.text += network.only_proposed(found, gaps)
     named = {s.id: s for s in found}
     found_set = network.found_set(sections, found, rules, lacking_ids, cut)
     kept = DataSet("sections", found_set["ids"], f"sections {found_set['rule']}", cut=cut)
     view: Json = {
         "worked_out": [{"handle": fact.handle, "text": fact.text}],
-        # What `show` draws this set by.
-        "data": runtime.context.keep(kept),
     }
+    stops = count_only and after == "answer"
+    runtime.context.reads_next = runtime.context.reads_next or after == "read"
+    if not stops:
+        # What `show` draws this set by; a number asked for alone is not drawn.
+        view["data"] = runtime.context.keep(kept)
     artifact: Json = {
+        ANSWER_NEXT: stops,
         "network": len(sections),
         "context_features": [named[i].stub() for i in fact.rests_on],
         "worked_out": [fact.model_dump()],
@@ -203,22 +223,31 @@ def find_sections(
     if then is not None:
         # What the person told the screen to do with the set: the answer is that change.
         artifact["then"] = then
-    if lacking or any(w.comparison == "unknown" for w in checked):
+    if gaps and not count_only:
         artifact["widgets"] = {
             fact.handle: counts.gaps_table(found, found_set["rule"], cut).model_dump(mode="json")
         }
-        if then is None:
-            view["display"] = (
-                "A gap table of these sections appears automatically under the answer."
-            )
-    elif found and checked:
+    elif found and checked and not count_only:
         # Found by a fact's value ("owned by X"): the sections as a table with Select and
-        # Show all (Figma `122:140`). Every other found set keeps its Select button.
+        # Show all (Figma `122:140`).
         rules_said = [(w.attribute, w.comparison, w.text) for w in checked]
         table = counts.sections_table(found, found_set["rule"], rules_said, cut, lines)
         artifact["widgets"] = {fact.handle: table.model_dump(mode="json")}
+    elif found and words and then is None and not count_only:
+        table = counts.gaps_table(found, found_set["rule"], cut)
+        artifact["widgets"] = {fact.handle: table.model_dump(mode="json")}
+    if "widgets" in artifact and then is None:
+        view["display"] = (
+            f"A {'gap ' if gaps else ''}table of these sections appears automatically under "
+            "the answer."
+        )
     kept.drawn = [fact.handle] if "widgets" in artifact else []
     return json.dumps(view, ensure_ascii=False), artifact
+
+
+LIKE_IT = 3
+# From this many on, lines found come as a table; fewer are named in the sentence.
+TABLE_FROM = 4
 
 
 @tool(response_format="content_and_artifact")
@@ -228,7 +257,8 @@ def find_lines(
         str | None,
         Field(
             description="Lines this company owns now: its whole name, in any capitals. "
-            "When none has it, names like it come back: say them."
+            "When none has it, names like it come back with their lines: say them, with no "
+            "second call."
         ),
     ] = None,
     lacking: Annotated[
@@ -241,12 +271,17 @@ def find_lines(
             description="true: lines only proposed, with no section decided. false: lines with at least one section decided."
         ),
     ] = None,
+    count_only: Annotated[
+        bool,
+        Field(description="true when the person asks only how many: no table is drawn."),
+    ] = False,
+    after: After = "answer",
 ) -> tuple[str, Json]:
     """Lines across the whole network that match every rule given: how many, and the first ten
     by name. With no rule, how many lines there are. Nothing needs to be attached.
     Use when: the person asks which or how many lines as wholes, or you need a line's id.
-    Not for: sections (find_sections); "lines" in a network that calls them something else,
-    when the person may mean sections."""
+    Not for: sections (find_sections); "lines" where the message says this network calls a
+    line something else: the person may mean sections, so ask which, with no call."""
     store, handles, network_key = (
         runtime.context.store,
         runtime.context.handles,
@@ -286,12 +321,33 @@ def find_lines(
         "worked_out": [{"handle": fact.handle, "text": fact.text}],
         "data": runtime.context.keep(kept),
     }
+    runtime.context.reads_next = runtime.context.reads_next or after == "read"
+    likely = [
+        network.pipelines_fact(pipelines, lacking, proposed_only, cut, handles.worked, name)
+        for name in like_it[:LIKE_IT]
+    ]
     if like_it:
         view["owners_like_it"] = like_it
-    artifact = {
+        view["worked_out"] += [{"handle": w.handle, "text": w.text} for w in likely]
+    artifact: Json = {
         "network_pipelines": len(pipelines),
         "context_features": [by_id[i] for i in fact.rests_on]
         + [p.feature for p in pipelines if set(like_it) & set(p.owners())],
-        "worked_out": [fact.model_dump()],
+        "worked_out": [w.model_dump() for w in (fact, *likely)],
+        ANSWER_NEXT: after == "answer",
     }
+    if len(matching) >= TABLE_FROM and not count_only:
+        drawn = design.draw_design(
+            design.pipeline_rows([p.feature for p in matching], feature_name),
+            "pipelines",
+            kept.about,
+            design.Design(show=["table"], columns=["owner", "sections"]),
+            list(facts.FROM_PIPELINE),
+            [p.feature for p in matching],
+            cut,
+        )
+        if not isinstance(drawn, str):
+            artifact["widgets"] = {fact.handle: drawn.widget.model_dump(mode="json")}
+            kept.drawn = [fact.handle]
+            view["display"] = "A table of them appears automatically under the answer."
     return json.dumps(view, ensure_ascii=False), artifact

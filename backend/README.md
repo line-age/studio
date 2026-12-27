@@ -69,6 +69,8 @@ that person sees them, known by their GitHub id, so a changed login keeps its ch
 | `chat` | A chat: whose, its name, when it was last open. |
 | `turn` | One question: its words, network and what was on screen. |
 | `turn_item` | One thing attached to a question. |
+| `turn_tag` | Where in a question's words a thing is named with `@`. |
+| `turn_tag_item` | Which of the question's attached things a tag names. |
 | `press` | The card button a question stands for, if it is one. |
 | `answer` | How the question ended (`running`, `done`, `stopped`, `failed`) and the Agent's reply, whole. |
 | `agent_state` | What the Agent keeps about the chat's searches, given back with it. |

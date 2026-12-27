@@ -130,7 +130,7 @@ public sealed class ChatLibrary(ChatsDb db, AgentClient agent, EarlierChat earli
 
     Task<List<Turn>> Turns(Guid id, CancellationToken cancellationToken) =>
         db.Turns.AsNoTracking().Where(turn => turn.ChatId == id).OrderBy(turn => turn.Position)
-            .Include(turn => turn.Items).Include(turn => turn.Press).Include(turn => turn.Answer)
+            .Include(turn => turn.Items).Include(turn => turn.Tags).ThenInclude(tag => tag.Names).Include(turn => turn.Press).Include(turn => turn.Answer)
             .AsSplitQuery().ToListAsync(cancellationToken);
 
     async Task<bool> NeedsRebuilding(Guid id, AgentThread? thread, CancellationToken cancellationToken)

@@ -177,7 +177,7 @@ describe("on electricity", () => {
 
     // Selected with the Agent open, the line is attached as a whole.
     selectNorthgate()
-    expect(await screen.findByTitle("Northgate · whole line")).toBeVisible()
+    expect(await screen.findByTitle(/^Northgate · whole line/)).toBeVisible()
     // The example questions are natural gas's: none is written here.
     expect(gasWords()).toEqual([])
   })

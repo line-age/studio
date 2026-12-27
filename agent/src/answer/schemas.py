@@ -336,8 +336,10 @@ class DraftStatement(_Strict):
     card: bool = Field(
         default=False,
         description=(
-            "For answer: true when the person asks about a section as a whole. Code draws its "
-            "card, every fact with its sources, under your one line."
+            "For answer: true when the person asks about a section, several sections or a line "
+            "as a whole. Code draws a section's card, or a table of the sections, under your words, "
+            "so `text` is then one or two short sentences. False for a comparison, for one "
+            "fact, and for one fact asked of several."
         ),
     )
 
@@ -759,10 +761,23 @@ class NextStep(_Strict):
     pipeline_id: str | None = None
 
 
+class Piece(_Strict):
+    text: str
+    kind: Literal["words", "value", "thing", "unknown", "proposed"] = "words"
+    ref: int | None = Field(default=None, ge=0)
+    sources: list[int] = Field(default_factory=list)
+
+
+class Line(_Strict):
+    item: bool = False
+    pieces: list[Piece]
+
+
 class Statement(_Strict):
     kind: StatementKind
     text: str
     refs: list[Ref] = Field(default_factory=list)
+    lines: list[Line] = Field(default_factory=list)
     # For kind unknown: what was looked for and not found.
     attribute: str | None = None
     # For kind citation_request: the request, ready for step 2 to send.

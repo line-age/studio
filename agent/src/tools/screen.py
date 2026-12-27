@@ -30,6 +30,16 @@ def _facts(runtime: ToolRuntime[QuestionContext, Any], also: tuple[str, ...]) ->
     return tuple(dict.fromkeys((*stated, *also)))
 
 
+def _not_held(change: str, name: str, fact: str | None, can: tuple[str, ...]) -> str:
+    if not fact:
+        return f"Give `{name}`: one of {', '.join(can)}."
+    return (
+        f"No {change} by {fact}: nothing was changed. When the person asked for a fact that is "
+        f"none of these, say you cannot {change} by it, and never {change} by another in its "
+        f"place. When it is one of these in other words, give `{name}` as its key: {', '.join(can)}."
+    )
+
+
 def _told(words: str, **change: Any) -> tuple[str, Json]:
     return f"Studio does it: {words}.", {"screen": change}
 
@@ -86,7 +96,7 @@ def set_style(
     if action == "colour_by":
         can = _facts(runtime, _COLOURED)
         if fact not in can:
-            return f"No colour by {fact}: give `fact` as one of {', '.join(can)}.", {}
+            return _not_held("colour", "fact", fact, can), {}
         return _told(
             f"colour by {fact}",
             kind="colour_by",
@@ -133,18 +143,22 @@ def set_table(
     line_name: LineName = None,
     also_asked: AlsoAsked = False,
 ) -> tuple[str, Json]:
-    """Group the table, or change what it lists. The change is the whole
+    """Group the screen's own table, or change what it lists. The change is the whole
     answer: call it once and write nothing after, unless `also_asked`.
     Use when: the person tells you to group the table, or to list every section, the
     unplaced ones or one line's.
-    Not for: a table or chart in the answer (show); sections by a rule (set_filters,
+    Not for: "show" or "list ... as a table", with the facts to show too, and any chart: those
+    are drawn in the answer (show); sections by a rule (set_filters,
     find_sections)."""
     if (group_by is None) == (list_rows is None):
-        return "Give one of `group_by` and `list_rows`.", {}
+        return (
+            "Give one of `group_by` and `list_rows`. Asked to show sections as a table with "
+            "some facts: that is `show`, drawn in your answer, and the screen stays."
+        ), {}
     if group_by is not None:
         can = (*_facts(runtime, _GROUPED), "none")
         if group_by not in can:
-            return f"No group by {group_by}: give `group_by` as one of {', '.join(can)}.", {}
+            return _not_held("group", "group_by", group_by, can), {}
         return _told(f"group by {group_by}", kind="group", choice=studio_key(group_by))
     listed = studio_key(list_rows or "")
     return _told(f"list {list_rows}", kind="choose", choice=listed, place=line_name or "")
@@ -200,7 +214,7 @@ def move_map(
     answer: call it once and write nothing after, unless `also_asked`.
     Use when: the person tells you to go to or zoom to a place, or to go to or open one named
     section or line.
-    Not for: showing the sections that match a rule (set_filters, find_sections); a question about the
+    Not for: any question, "tell me about these" or "where is it" too: the map stays; showing the sections that match a rule (set_filters, find_sections); a question about the
     thing (read_feature)."""
     if action == "zoom":
         if to is None or (to == "place" and not place):

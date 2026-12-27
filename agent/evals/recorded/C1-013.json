@@ -1,0 +1,12 @@
+{
+ "key": "1d4616bcd9a06921",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I can't guess. No source gives an owner for it, and I don't fill gaps from general knowledge. The data holds only that it is first shown on the 1932 map. A source search could look for an owner if you want one.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 17692,
+   "tokens_out": 94,
+   "tokens_cached": 16223
+  }
+ ]
+}

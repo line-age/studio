@@ -1,0 +1,25 @@
+{
+ "key": "e93ffef58242f675",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "waiting_claims",
+     "args": {},
+     "id": "toolu_01USCM8kKcSNckGGCLmsvEHT"
+    }
+   ],
+   "tokens_in": 16456,
+   "tokens_out": 29,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Two proposed values are waiting for a decision: a diameter of 12 in for Mockville loop, and Sample Gas Co. as the owner of section 7228cfbd. Both are proposed, not decided yet.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16769,
+   "tokens_out": 98,
+   "tokens_cached": 16452
+  }
+ ]
+}

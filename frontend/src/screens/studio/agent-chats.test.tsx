@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { Toaster } from "@/components/ui/sonner"
+import type { Question } from "@/data/question"
 import { parseNetwork } from "@/data/schema"
 import { SessionContext } from "@/data/session-context"
 import { evidenceNetwork } from "@/test/network"
@@ -34,7 +35,7 @@ const world = vi.hoisted(() => ({
   refuses: [] as string[],
   requests: [] as string[],
   working: false,
-  ask: vi.fn(() => Promise.resolve()),
+  ask: vi.fn<(question: Question) => Promise<void>>(() => Promise.resolve()),
 }))
 
 const offer = {
@@ -239,6 +240,23 @@ describe("a person's chats", () => {
       "And the owner?\n\nAnd the year?"
     )
     expect(world.ask).not.toHaveBeenCalled()
+  })
+
+  it("keeps a thing named with @ named, after words that waited, in the next chat", async () => {
+    world.working = true
+    const { user, agent } = await open()
+    await user.type(agent.getByRole("textbox"), "First this{Enter}")
+    await user.type(agent.getByRole("textbox"), "Who owned @Alder")
+    await user.click((await agent.findAllByRole("option"))[0])
+    world.working = false
+    await user.click(agent.getByRole("button", { name: "New chat" }))
+    await agent.findByRole("heading", { name: "New chat" })
+    await user.type(agent.getByRole("textbox"), "{Enter}")
+    await waitFor(() => expect(world.ask).toHaveBeenCalled())
+    const [{ words, tags }] = world.ask.mock.calls[0]
+    expect(tags).toHaveLength(1)
+    expect(words.slice(tags?.[0].start, tags?.[0].end)).toMatch(/^@?Alder/)
+    expect(words).toMatch(/^First this\n\nWho owned/)
   })
 
   it("shows a new name in the head once it is saved", async () => {

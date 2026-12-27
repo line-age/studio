@@ -8,7 +8,7 @@ import type { Looking } from "@/data/question"
 import { mapboxToken } from "./map/map-code"
 import { useLengthUnit } from "./units/length-unit-store"
 import { placeAt } from "./map/places"
-import { useStudio, type StudioState } from "./studio-store"
+import { carriesNothing, useStudio } from "./studio-store"
 
 /** A point's place as Mapbox named it, kept by a key ~1 km wide. */
 const named = new Map<string, string | null>()
@@ -53,7 +53,7 @@ export function useNameMapView() {
           named.set(key, place)
           useMapViewPlace.setState({ place })
         })
-        // Not named (offline, refused): the pill says "This part of the map".
+        // Not named (offline, refused): the card says "This part of the map".
         .catch(() => undefined)
     }, 400)
     return () => {
@@ -63,12 +63,8 @@ export function useNameMapView() {
   }, [view])
 }
 
-const carriesNothing = (
-  s: Pick<StudioState, "agentAttachments" | "agentRefs">
-) => s.agentAttachments.length === 0 && s.agentRefs.length === 0
-
 /**
- * The map view's pill words, or none while it is off, no map is drawn, or
+ * The map view's words on the card, or none while it is off, no map is drawn, or
  * something is attached: "here" is then where that is, not the screen.
  */
 export function useMapViewChip(): { value: string; note: string } | null {
@@ -80,11 +76,11 @@ export function useMapViewChip(): { value: string; note: string } | null {
 }
 
 /** The map view as the question goes now, read when Send is pressed. */
-export function mapViewNow(): Looking["map_view"] {
+export function mapViewNow(tagged: boolean): Looking["map_view"] {
   const s = useStudio.getState()
   return mapViewOf(
     s.view,
-    s.mapViewOff || !carriesNothing(s),
+    tagged || s.mapViewOff || !carriesNothing(s),
     useMapViewPlace.getState().place
   )
 }

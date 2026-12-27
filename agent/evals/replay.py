@@ -88,15 +88,28 @@ class Recorder(BaseCallbackHandler):
 
 class Asked(BaseCallbackHandler):
     """The tools the model itself asked for, in order, whoever answers as the model: a
-    recording, a live model or a script. The reads code makes first are not among them."""
+    recording, a live model or a script. The reads code makes first are not among them.
+    `question` starts the count again, so a thread is judged on its last question."""
 
     def __init__(self) -> None:
-        self.tools: list[str] = []
+        self.question()
+
+    def question(self) -> None:
+        self.model_calls = 0
+        self.calls: list[dict[str, Any]] = []
+
+    @property
+    def tools(self) -> list[str]:
+        return [c["name"] for c in self.calls]
 
     def on_llm_end(self, response: LLMResult, **kwargs: Any) -> None:
+        self.model_calls += 1
         for generation in response.generations[0]:
             message = getattr(generation, "message", None)
-            self.tools += [c["name"] for c in getattr(message, "tool_calls", None) or []]
+            self.calls += [
+                {"name": c["name"], "args": c["args"]}
+                for c in getattr(message, "tool_calls", None) or []
+            ]
 
 
 class Replayed(GenericFakeChatModel):

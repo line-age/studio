@@ -27,16 +27,19 @@ public static class Messages
     {
         var extra = Part(message, "additional_kwargs");
         var question = Part(extra, "question");
+        var words = Text(question, "words") ?? Text(message, "content") ?? "";
+        var items = ItemsIn(question);
         return new Turn
         {
             Id = Guid.Parse(Text(message, "id")!),
             ChatId = chat,
             Position = position,
-            Words = Text(question, "words") ?? Text(message, "content") ?? "",
+            Words = words,
             Network = Text(question, "network"),
             Screen = ScreenIn(question, extra),
             AskedAt = askedAt,
-            Items = ItemsIn(question),
+            Items = items,
+            Tags = TagsIn(extra, words, items),
             Press = PressIn(question),
             Answer = answer,
         };
@@ -71,6 +74,8 @@ public static class Messages
             if (shown["map_view"] is { } map) extra["map_view"] = map.DeepClone();
         }
 
+        if (turn.Tags.Count > 0) extra["tags"] = new JsonArray([.. turn.Tags.OrderBy(tag => tag.Position).Select(tag => Write(tag, turn.Items))]);
+
         return new JsonObject
         {
             ["type"] = "human",
@@ -91,6 +96,15 @@ public static class Messages
         if (on.Count > 0) written["on"] = on;
         return written;
     }
+
+    static JsonObject Write(TurnTag tag, List<TurnItem> items) => new()
+    {
+        ["start"] = tag.StartsAt,
+        ["end"] = tag.EndsAt,
+        ["kind"] = tag.Kind,
+        ["ids"] = new JsonArray([.. tag.Names.OrderBy(name => name.ItemPosition)
+            .Select(name => JsonValue.Create(items.Single(item => item.Position == name.ItemPosition).StoreId))]),
+    };
 
     static JsonObject Write(Press press)
     {
@@ -124,6 +138,31 @@ public static class Messages
         })];
     }
 
+    static List<TurnTag> TagsIn(JsonElement extra, string words, List<TurnItem> items)
+    {
+        if (Part(extra, "tags") is not { ValueKind: JsonValueKind.Array } tags) return [];
+
+        return [.. tags.EnumerateArray()
+            .Where(tag => TurnTag.Kinds.Contains(Text(tag, "kind")) && Number(tag, "start") is >= 0 && Number(tag, "end") > Number(tag, "start") && Number(tag, "end") <= words.Length)
+            .Select((tag, position) => new TurnTag
+            {
+                Position = position,
+                Kind = Text(tag, "kind")!,
+                StartsAt = Number(tag, "start")!.Value,
+                EndsAt = Number(tag, "end")!.Value,
+                Names = NamesIn(tag, items),
+            })];
+    }
+
+    static List<TagItem> NamesIn(JsonElement tag, List<TurnItem> items)
+    {
+        if (Part(tag, "ids") is not { ValueKind: JsonValueKind.Array } named) return [];
+
+        var ids = named.EnumerateArray().Where(id => id.ValueKind == JsonValueKind.String).Select(id => id.GetString()).ToHashSet();
+        return [.. items.Where(item => item.StoreId is not null && ids.Contains(item.StoreId))
+            .DistinctBy(item => item.StoreId).Select(item => new TagItem { ItemPosition = item.Position })];
+    }
+
     static Press? PressIn(JsonElement question)
     {
         var action = Part(question, "action");
@@ -152,6 +191,9 @@ public static class Messages
 
     static JsonElement Part(JsonElement from, string name) =>
         from.ValueKind == JsonValueKind.Object && from.TryGetProperty(name, out var part) ? part : default;
+
+    static int? Number(JsonElement from, string name) =>
+        Part(from, name) is { ValueKind: JsonValueKind.Number } number && number.TryGetInt32(out var value) ? value : null;
 
     static string? Text(JsonElement from, string name) =>
         Part(from, name) is { ValueKind: JsonValueKind.String } text ? text.GetString()!.Replace("\0", "") : null;

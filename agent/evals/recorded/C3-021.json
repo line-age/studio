@@ -1,0 +1,45 @@
+{
+ "key": "6dfd9855e5cc7c29",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "line_sections",
+     "args": {
+      "line_id": "adbc7198-9a1e-53c5-b66e-5f418fbd143f"
+     },
+     "id": "toolu_015RecUBmrtooLWLNmYZBhZw"
+    }
+   ],
+   "tokens_in": 19706,
+   "tokens_out": 112,
+   "tokens_cached": 0
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D4",
+      "show_as": [
+       "table"
+      ]
+     },
+     "id": "toolu_01PNrKzXy7sqGysGcQN9i2RM"
+    }
+   ],
+   "tokens_in": 20516,
+   "tokens_out": 75,
+   "tokens_cached": 19702
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Two other sections are in Example trunk line: section 2cf68921 and section 9349612f. Both were first shown on the 1932 map.\",\"card\":true}]}",
+   "tool_calls": [],
+   "tokens_in": 20661,
+   "tokens_out": 71,
+   "tokens_cached": 20514
+  }
+ ]
+}

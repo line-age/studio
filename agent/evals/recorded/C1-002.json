@@ -1,0 +1,12 @@
+{
+ "key": "78d21ae512735912",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns it, as of March 1932, per Example Gazette, vol. 32 no. 3, p. 41.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 18064,
+   "tokens_out": 79,
+   "tokens_cached": 0
+  }
+ ]
+}

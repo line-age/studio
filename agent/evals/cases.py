@@ -14,6 +14,8 @@ from typing import Any
 from evals.world import load_world
 
 CASES = Path(__file__).parent / "cases"
+# The core set (plan 2026-12-26): what the Agent is judged on. `cases/` is the older set.
+CORE = Path(__file__).parent / "core"
 # The second namespace (2026-11-30): the first one's ids belong to a dataset since deleted
 # in LangSmith, which never gives an example's id out again.
 NAMESPACE = uuid.UUID("0c1d7e57-ca5e-4000-8000-000000000001")
@@ -130,6 +132,7 @@ MUST_KEYS = {
     "unknown",
     "fixed_line",
     "tools",
+    # Words it must say; a list among them is met by any one of its words, in any case.
     "text",
     # Searching with cite: how many bundles store took, and what reached cite last.
     "writes",
@@ -147,9 +150,16 @@ MUST_KEYS = {
     # The change to the screen Studio is told to make, as its `view` holds it: every part
     # named here, whatever else it holds.
     "screen",
-    # The tools the model asked for itself, exactly and in order: a change to the screen is
-    # one call and ends the loop.
+    # The tools the model asked for itself, exactly, in any order: a change to the screen
+    # is one call and ends the loop. `tools` is also about the model's own calls.
     "model_tools",
+    # Every drawing under the answer, no more and no fewer: `shape`, and what of `group`,
+    # `unit`, `columns` and `of` (whose card, by code) the case holds it to. Empty: none.
+    "widgets",
+    # What the model's calls must hold: `tool`, and the arguments that decide the answer.
+    "args",
+    # The most times the model may be called for the last question.
+    "most_calls",
     # How it reads: at least this many facts in a list; its first word; whether the
     # section's card is under it.
     "listed",
@@ -158,6 +168,7 @@ MUST_KEYS = {
 }
 # `told` in must_not: a question never moves the screen (C2).
 MUST_NOT_KEYS = {"kinds", "refs", "tools", "text", "cite", "told"}
+WIDGET_KEYS = {"shape", "group", "unit", "columns", "of"}
 # What a told change to the view does, as a case names it.
 TOLD = ("filter", "replace", "add", "narrow", "drop")
 
@@ -253,6 +264,9 @@ def _check(case: Case) -> None:
         f"{case.id} has the search down and never searches"
     )
     assert case.must.get("told", "filter") in TOLD, case.id
+    for wanted in case.must.get("widgets", []):
+        assert set(wanted) <= WIDGET_KEYS and "shape" in wanted, case.id
+        assert wanted.get("of") is None or wanted["of"] in world["codes"], case.id
     for code in case.must.get("view_sections", []):
         assert code in world["codes"], case.id
     assert case.scenario in SCENARIOS, f"{case.id} names no scenario of SCENARIOS"
@@ -274,9 +288,11 @@ def _check(case: Case) -> None:
         assert unknown["feature"] in world["codes"], case.id
 
 
-def load(behaviours: list[str] | None = None, split: str | None = None) -> list[Case]:
+def load(
+    behaviours: list[str] | None = None, split: str | None = None, folder: Path = CASES
+) -> list[Case]:
     cases = []
-    for path in sorted(CASES.glob("B*.jsonl")):
+    for path in sorted(folder.glob("*.jsonl")):
         for line in path.read_text().splitlines():
             if not line.strip():
                 continue
@@ -294,3 +310,7 @@ def load(behaviours: list[str] | None = None, split: str | None = None) -> list[
         for c in cases
         if (not wanted or c.behaviour in wanted) and (not split or c.split == split)
     ]
+
+
+def load_core(behaviours: list[str] | None = None) -> list[Case]:
+    return load(behaviours, folder=CORE)

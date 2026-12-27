@@ -92,12 +92,12 @@ def test_a_section_with_no_owner_of_its_own_reads_its_pipelines(world):
         (
             where("owner", "is_not", "Sample Gas Co."),
             "whose owner is not Sample Gas Co.",
-            ["d19", "s02", "s06", "s07", "s10", "s15", "s16"],
+            ["d19", "s02", "s06", "s07", "s10", "s13", "s15", "s16"],
         ),
         (
             where("owner", "known"),
             "with a known owner",
-            ["d19", "s02", "s06", "s07", "s10", "s15", "s16", "s20"],
+            ["d19", "s02", "s06", "s07", "s10", "s13", "s15", "s16", "s20"],
         ),
         (where("owner", "proposal_waiting"), "with an owner proposed and not decided", ["s03"]),
         (where("operator", "disagree"), "whose sources disagree about its operator", ["s05"]),

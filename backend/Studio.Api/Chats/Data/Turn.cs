@@ -12,6 +12,7 @@ public sealed class Turn
 
     public Chat? Chat { get; init; }
     public List<TurnItem> Items { get; init; } = [];
+    public List<TurnTag> Tags { get; init; } = [];
     public Press? Press { get; init; }
     public required Answer Answer { get; init; }
 }
