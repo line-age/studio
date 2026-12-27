@@ -441,6 +441,13 @@ def test_a_quote_on_a_page_already_open_is_checked_with_the_allowance_used(run, 
     assert len(result["claims"]) == 1
 
 
+def test_an_address_without_https_does_not_hide_that_the_page_did_not_answer(archive_down):
+    bare = f"archive.org/details/{MARCH}"
+    steps = [[("read_page", {"url": url})] for url in (bare, IA + MARCH)]
+    result, _ = archive_down(*steps, "Done.", up=[bare], web_search=True)
+    assert (result["status"], result["failure"]) == ("failed", "pages_unavailable")
+
+
 @pytest.mark.parametrize(
     "then",
     [("read_page", {"url": MARCH_38}), propose(MARCH_38, QUOTE, SIZE_16)],
