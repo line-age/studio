@@ -66,10 +66,16 @@ const isRunning = (s: AgentStatement) =>
   s.journals != null && s.journals.opened == null
 
 /**
- * The line of a search that could not finish. A fact searched for and not
- * found names its fact; this one has none.
+ * The line of a search that could not finish: the first of its report, naming
+ * no fact. Searches saved before 2026-12-06 have such lines further on, for
+ * their steps.
  */
-const isFailure = (s: AgentStatement) => s.kind === "searched" && !s.attribute
+function failureIn(
+  report: readonly AgentStatement[]
+): AgentStatement | undefined {
+  const first = report.find((s) => !isRunning(s))
+  return first?.kind === "searched" && !first.attribute ? first : undefined
+}
 
 /**
  * Every search a person started, by offer id. The last turn, while the
@@ -94,7 +100,7 @@ export function searchesIn(
     const report = after.filter((s) => !isRunning(s))
     const matched = after.find((s) => s.journals)?.journals
     const journals = matched ? { journals: matched } : {}
-    const failure = report.find(isFailure)
+    const failure = failureIn(report)
     if (last && working) {
       out.set(action.offer, {
         state: "searching",
@@ -146,11 +152,10 @@ export function shownOfSearch(turn: AgentTurn): AgentStatement[] {
     (s) => s.kind === "citation_request" && s.request
   )
   // A search's steps, and why it failed, are on its card: not repeated below.
-  return started
-    ? searchStatements(turn).filter(
-        (s) => s.kind !== "search_step" && !isFailure(s)
-      )
-    : []
+  if (!started) return []
+  const report = searchStatements(turn)
+  const failure = failureIn(report)
+  return report.filter((s) => s.kind !== "search_step" && s !== failure)
 }
 
 /** What a card can do, from the conversation. Null while it cannot. */

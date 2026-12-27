@@ -142,6 +142,24 @@ describe("searchesIn", () => {
     expect(shownOfSearch(failed)).toEqual([])
   })
 
+  it("is done when saved with its steps as lines that name no fact, after what it found", () => {
+    const step: AgentStatement = {
+      kind: "searched",
+      text: "The web: 3 searches, 2 pages read.",
+      refs: [],
+    }
+    const saved = turn({ kind: "search", offer: "s1" }, [
+      started,
+      finding,
+      step,
+    ])
+    expect(searchesIn([saved], false, []).get("s1")).toEqual({
+      state: "done",
+      statements: [finding, step],
+    })
+    expect(shownOfSearch(saved)).toEqual([finding, step])
+  })
+
   it("was refused when it never started, in the Agent's words", () => {
     const refusal: AgentStatement = {
       kind: "refusal",
