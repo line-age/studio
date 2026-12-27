@@ -1,19 +1,19 @@
 {
- "key": "ff16152f3b56f6a8",
+ "key": "9b2c072bf074b9b6",
  "calls": [
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Sampletown lateral is owned by Example Pipe Line Co. (1932-03), and it is first shown on the 1932 map. It lies in Oklahoma, about 76 km (47 miles) long as drawn, and it is not in a pipeline. No source gives its name, operator or build date.\",\"card\":true}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Sampletown lateral is owned by Example Pipe Line Co., per Example Gazette, March 1932. It is first shown on the 1932 map and lies in Oklahoma. It is not in a pipeline, and no other section is drawn touching it.\",\"card\":true}]}",
    "tool_calls": [],
-   "tokens_in": 18064,
-   "tokens_out": 122,
-   "tokens_cached": 16223
+   "tokens_in": 18719,
+   "tokens_out": 108,
+   "tokens_cached": 16878
   },
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns it, and it is first shown on the 1932 map. It is not in a pipeline, and no source gives its operator or a build date.\",\"card\":true}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example Pipe Line Co. owns Sampletown lateral, and it is first shown on the 1932 map. It is not in a pipeline.\",\"card\":true}]}",
    "tool_calls": [],
-   "tokens_in": 18280,
-   "tokens_out": 79,
-   "tokens_cached": 18060
+   "tokens_in": 18921,
+   "tokens_out": 73,
+   "tokens_cached": 18715
   }
  ]
 }

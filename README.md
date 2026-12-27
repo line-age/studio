@@ -52,9 +52,8 @@ flowchart LR
 
     maps -->|traced by hand| backport["backport<br/>traces in as sections"]
     maps -.->|later| georef["georef<br/>scans served for review"]
-    press -->|"web search of a short list of sources, read as text"| citeagent
-    press -.->|later| corpus["corpus<br/>passages, ranked"]
-    corpus -.-> citeagent
+    press --> corpus["corpus<br/>our journals, searched by phrase"]
+    corpus -->|"the pages that name the line or its towns"| citeagent
 
     citeagent["<b>Cite agent</b><br/>searches our sources for one section"]
 
@@ -94,11 +93,12 @@ not say". Code checks each answer before it is shown.
 
 **The Cite agent** (`agent/src/cite`) finds what store does not know yet. When you ask the
 Agent to look something up, it hands Cite the section and the towns along its line, or
-the towns you name; it asks you only when none is near. Cite searches the web, limited to a short list of sources, reads pages as text and returns
+the towns you name; it asks you only when none is near. Cite searches our own journals,
+opens the pages that name the line or its towns and returns
 findings: the page's own words, a link, and how sure it is from 0 to 1, with the checks
 behind that number. A result that scores too low is shown as a lead and cannot be
-proposed. Every search says what was searched; our own corpus of the journals is asked
-first and is not available yet.
+proposed. Every search says how many passages matched and lists the pages, found or not.
+With our journals not connected (`CITE_CORPUS_URL`), no search is offered.
 
 Neither writes on its own. Everything that waits on a person waits in the chat:
 
@@ -176,7 +176,7 @@ cp .env.example .env   # ANTHROPIC_API_KEY, STORE_URL, STORE_TOKEN, STORE_CITE_T
 uv sync && uv run python serve.py   # port 47190
 ```
 
-`STORE_TOKEN` can be the one `frontend/scripts/local-token.sh` made. The search alone needs only the key.
+`STORE_TOKEN` can be the one `frontend/scripts/local-token.sh` made. A search also needs our journals' address, `CITE_CORPUS_URL`: without it no search is offered.
 
 > [!IMPORTANT]
 > Every answer and every search spends on a paid model. The Agent's service has no

@@ -1,5 +1,5 @@
 {
- "key": "ab6a50640ab2aca9",
+ "key": "47436df9ca44f5e1",
  "calls": [
   {
    "content": "",
@@ -14,19 +14,19 @@
       "group_by": "owner",
       "title": "Sections by owner"
      },
-     "id": "toolu_013r8uYpBrkMrNKzBJeH9PGZ"
+     "id": "toolu_01BF5MvcNperCoA4mipRiASs"
     }
    ],
-   "tokens_in": 16451,
+   "tokens_in": 17106,
    "tokens_out": 125,
-   "tokens_cached": 16447
+   "tokens_cached": 17102
   },
   {
    "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Of 20 sections, 11 have no known owner. Example Pipe Line Co. owns the most of the rest, with 5 sections.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
    "tool_calls": [],
-   "tokens_in": 16705,
+   "tokens_in": 17360,
    "tokens_out": 96,
-   "tokens_cached": 16703
+   "tokens_cached": 17358
   },
   {
    "content": "",
@@ -38,22 +38,21 @@
       "show_as": [
        "table"
       ],
-      "group_by": "owner",
-      "title": "Sections by owner"
+      "group_by": "owner"
      },
-     "id": "toolu_01B5KfryxJvLMEP7mz9RbXVG"
+     "id": "toolu_01NBffZQWkFdhKZLAcQ7MMDz"
     }
    ],
-   "tokens_in": 16617,
-   "tokens_out": 124,
-   "tokens_cached": 16223
+   "tokens_in": 17272,
+   "tokens_out": 98,
+   "tokens_cached": 16878
   },
   {
    "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Of 20 sections, 11 have no known owner. Example Pipe Line Co. owns the most of the rest, with 5 sections.\",\"refs\":[{\"key\":\"w1\",\"type\":\"worked_out\",\"id\":\"W1\"}]}]}",
    "tool_calls": [],
-   "tokens_in": 16870,
+   "tokens_in": 17499,
    "tokens_out": 96,
-   "tokens_cached": 16613
+   "tokens_cached": 17268
   }
  ]
 }

@@ -10,8 +10,10 @@ from langchain_core.runnables import RunnableConfig
 from evals.world import FakeCite, load_world
 from src.answer.render import FIXED_LINES
 from src.cite.local import LocalCite
+from src.cite.sources.base import SourceUnavailable
 from src.flows.cite_flow import CITE_LINES
 from tests.cite import support as cite
+from tests.cite.corpus_support import HITS, MARCH_38, Corpus, answer, corpus_context
 from tests.support import studio_message
 from tests.unit.test_cite import Chat, offered, request
 from tests.unit.test_cite_local import LiveChat
@@ -110,13 +112,18 @@ def searched(out):
     return [s["text"] for s in out["answer"]["statements"] if s["kind"] == "searched"]
 
 
+def journals(model, cache):
+    """The engine on journals that answer: only its model fails."""
+    return LocalCite(lambda: corpus_context(model, Corpus(answer(*HITS, total=12)), cache))
+
+
 class Refusing(cite.ScriptedModel):
     def _generate(self, *args, **kwargs):
         raise _status(anthropic.AuthenticationError, 401)
 
 
-def test_a_search_whose_model_refuses_the_key_says_searching_again_will_not_help(world):
-    service = LocalCite(lambda: cite.context(Refusing(messages=iter([]))))
+def test_a_search_whose_model_refuses_the_key_says_searching_again_will_not_help(world, tmp_path):
+    service = journals(Refusing(messages=iter([])), tmp_path)
     chat = LiveChat(world, request(world["codes"]["s01"], places=["Sampleton"]), cite=service)
     lines = searched(press(chat, world))
     assert lines[0] == CITE_LINES["failed_no_access"]
@@ -132,14 +139,30 @@ def test_a_search_that_cannot_make_its_model_says_what_failed(world):
     assert searched(press(chat, world)) == [CITE_LINES["failed_no_access"]]
 
 
-def test_a_search_whose_model_timed_out_says_so(world):
+def test_a_search_whose_model_timed_out_says_so(world, tmp_path):
     class Slow(cite.ScriptedModel):
         def _generate(self, *args, **kwargs):
             raise anthropic.APITimeoutError(request=_request())
 
-    service = LocalCite(lambda: cite.context(Slow(messages=iter([]))))
+    service = journals(Slow(messages=iter([])), tmp_path)
     chat = LiveChat(world, request(world["codes"]["s01"], places=["Sampleton"]), cite=service)
     assert searched(press(chat, world))[0] == CITE_LINES["failed_timed_out"]
+
+
+def test_a_search_whose_pages_did_not_open_says_so_and_never_not_found(
+    world, tmp_path, monkeypatch
+):
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    model = cite.scripted([("read_page", {"url": MARCH_38})], "Done.")
+    ctx = corpus_context(model, Corpus(answer(*HITS)), tmp_path)
+
+    def down(url):
+        raise SourceUnavailable("archive.org did not answer")
+
+    monkeypatch.setattr(ctx.source, "get", down)
+    service = LocalCite(lambda: ctx)
+    chat = LiveChat(world, request(world["codes"]["s01"], places=["Sampleton"]), cite=service)
+    assert searched(press(chat, world)) == [CITE_LINES["failed_pages_unavailable"]]
 
 
 def test_a_search_that_cannot_start_never_first_says_it_is_searching(world):

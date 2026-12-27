@@ -2,15 +2,16 @@
 
 `frontend/AGENTS.md` holds the rules for the whole app; this file adds the rules for this part.
 The selection bar and the map's controls are in `src/screens/studio/AGENTS.md`.
-Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a bare
-`panels/`, `map/`, `table/` or `widgets/` is under `src/screens/studio/`.
+Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/`,
+`widgets/`) is from `src/screens/studio/`.
 
 - There is no hover card on the map (the owner, 2026-12-13): a click on a section opens
   Details in the right panel. While the pointer is on a table row, a left list row or a
   button in the chat, the map marks its sections' lines with a wide halo (`pointedIds`
   in the store; never the selection, never in the link). The line under the pointer on
   the map wears the same halo, only when a click would pick it: not while dragging,
-  measuring or with the Lasso. The halo has its own small source: a filter on the
+  measuring or with the Lasso (with the Lasso it does show while a section is being
+  picked for the Agent). The halo has its own small source: a filter on the
   sections' source makes Mapbox rebuild every line.
 - Where lines run close together, a click and the halo take the nearest one, not the one
   on top; within 2 px of each other the one at full strength wins (`map/nearest-line.ts`).

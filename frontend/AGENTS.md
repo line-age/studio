@@ -271,8 +271,8 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 - Notes are off the screen for now (owner, 2026-11-12): no pins, no layer row. The
   fixture still holds them. Do not bring them back without being asked.
 - The selection is a set of sections (`selection` in the Studio store) and may span
-  pipelines. Derive pipelines from it with `groupSelection`; do not store a selected
-  pipeline. Use `aria-label` on icon-only buttons.
+  pipelines. Derive its pipelines from it with `groupSelection`; do not store them. The
+  one pipeline open in Details is `selectedPipelineId`. Use `aria-label` on icon-only buttons.
 - Hide what does not work (the owner, 2026-11-13). The top bar holds the app name,
   the breadcrumb, Help and, on store's data, who is using Studio; the menu, Undo, Redo, Export and "Review changes"
   are in Figma but hidden until the feature behind each exists. Do not wire them to

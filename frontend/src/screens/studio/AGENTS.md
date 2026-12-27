@@ -4,8 +4,8 @@
 The map's rules are in `map/AGENTS.md`, Help's in `help/AGENTS.md`, and the Agent's chat
 (`panels/agent-*`, `widgets/`, `src/data/agent/`) in `docs/agent-chat.md`: read that one before
 touching the chat.
-Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a bare
-`panels/`, `map/`, `table/` or `widgets/` is under `src/screens/studio/`.
+Paths: `src/...` and `docs/...` are from `frontend/`; any other path (`panels/`, `map/`,
+`table/`, `details/`, `widgets/`, `filters.ts`) is from this directory.
 
 This file says how the screen is now. When a rule changes, change its line here in the
 same pull request; do not add a second line that overrules it.
@@ -25,22 +25,22 @@ same pull request; do not add a second line that overrules it.
   the map or on a section (the owner, 2026-12-13).
 - Handing a thing to the Agent reads "Ask", with the sparkle; on a fact's row in Details
   the sparkle is "Find a source" (`details/find-source.ts`). The Agent's
-  icon is the twin sparkle (`components/agent-icon.tsx`), twinkling while it works; the
+  icon is the twin sparkle (`src/components/agent-icon.tsx`), twinkling while it works; the
   app mark is the app's alone (top bar, signing in, the browser tab).
 - A section no source names goes by its code everywhere, with "Unknown name" under it in
   Details. A pipeline no source names reads "Unknown name", the orange word, with its
-  code beside it, in Details' heading; the table, its groups and filters, and a list to
-  move to give its code (`pipelineLabel`).
+  code beside it, in Details' heading and in the left list; the table, its groups and
+  filters, and a list to move to give its code (`pipelineLabel`).
 - In no pipeline is said as "In no pipeline", in the cell, the footer, the group and the
   filter, never as Unknown. A section is placed once a person confirmed it part of a
   pipeline (`isPlaced`); one only proposed for a pipeline is unplaced.
 
 ## The left list
 
-- It chooses a set and nothing else (`panels/network-list.tsx`): All sections, Unplaced,
-  then one row per pipeline under a heading that folds. A click sets what the table lists and the
-  map draws in full, the rest faint (`chosen` in the store, `c` in the link); it never
-  changes the selection. No
+- It chooses a set (`panels/network-list.tsx`): All sections, Unplaced, then one row per
+  pipeline under a heading that folds. A click sets what the table lists and the map
+  draws in full, the rest faint (`chosen` in the store, `c` in the link), and opens the
+  right panel on that set's Details; it never changes the selection. No
   row opens (the owner, 2026-12-12); there is no "Waiting for review" set.
 - Its search finds pipelines by name or code. A row's actions show on pointing and on
   focus: Zoom to, Hide on map, and a menu of Zoom to, History and Ask, which a right click
@@ -89,13 +89,15 @@ same pull request; do not add a second line that overrules it.
   length head its sections' group ("All 7 sections", "199 mi").
 - Details is ruled groups that fold (the owner, 2026-12-26; `371:3310`): Attributes,
   then Worked out for a section, Style and All n sections for a pipeline; a folded one
-  can say a figure. Rows are 24 high, 28 apart, as in the left list (`429:5176`).
+  can say a figure. Rows are 24 high, 28 apart (`429:5176`); the left list's rows are 28 high.
 - A section's or a pipeline's value is a box. A darker one edits in its row on a press,
   with Save and Cancel under it, and its source word opens the claims. A lighter one is
-  read from somewhere else: a press opens its claims and nothing explains why it does
-  not edit (a section's Name, Owner and Operator alone link to its pipeline). Traced by,
-  Length and State have no claims and open nothing. What edits is what store takes
-  (`writableOnStore`): in Details on the sample too, in the table on store's data only.
+  read from somewhere else: a press opens its claims, and only a section's Name, Owner
+  and Operator say why they do not edit ("Owner is set on the pipeline", with a link to
+  it). Traced by, Length and State have no claims and open nothing. A section's fact
+  edits when store takes it (`writableOnStore`): in Details on the sample too, in the
+  table on store's data only. A pipeline's fact edits when its value is typed words or a
+  quantity (`notTypedWords`).
 - A fact opened in Details shows every claim, each with its sources as quote cards: the
   source's words, then the source and where in it (the owner, 2026-12-26; `387:3378`;
   `details/quote-card.tsx`). Nothing folds inside it; past two sources, "Show n more
@@ -141,7 +143,8 @@ same pull request; do not add a second line that overrules it.
 - An edit of one section's fact with exactly one accepted value of its own replaces it:
   store's correction, the old claim kept and tied to the new one, with no Undo
   (`claimToReplace` in `panels/section-edits.ts`). Several sections, two values, Build
-  date or a value read from the pipeline add, with Undo.
+  date, a fact that may hold several values or a value read from the pipeline add, with
+  Undo.
 - An agent's claim is never changed by an edit; it stays a candidate until a review
   accepts or rejects it.
 
@@ -196,7 +199,7 @@ same pull request; do not add a second line that overrules it.
 
 ## The link
 
-- The view is in the address (`url-state.ts`): what the list chose, the filters and
+- The view is in the address (`url-state.ts`): the network, what the list chose, the filters and
   their rows, the search, the table's group, order and whether it is open, the map
   position, and one section or pipeline. Not layout, and not `scope`: a link opens on
   all. What an older link carried and the screen no longer has is read past, never an

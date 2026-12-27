@@ -37,12 +37,18 @@ class Word(BaseModel):
 
 class Doc(BaseModel):
     url: str  # where a person opens it
+    issue: str | None = None  # one page of an issue: the issue's own address
     source: str  # the source's domain, as listed
     source_name: str
     title: str
     date: dt.date | None = None
     year: int | None = None  # known even when only the year is
     words: list[Word]
+
+    @property
+    def document(self) -> str:
+        """What counts as one source: two pages of an issue are the same document."""
+        return self.issue or self.url
 
     @property
     def label(self) -> str:

@@ -108,7 +108,8 @@ def read_once(
     request: ToolCallRequest, handler: Callable[[ToolCallRequest], ToolMessage | Command[Any]]
 ) -> ToolMessage | Command[Any]:
     """The same lookup made again, word for word, reads nothing: its result stands above.
-    Live (2026-12-27) one count was asked for three times in a row."""
+    Live (2026-12-27) one count was asked for three times in a row. A change made beside
+    a question says it is made: live, one filter was set twice."""
     call = request.tool_call
     if call["name"] in LOOKUPS and _made_before(request.state["messages"], call):
         return ToolMessage(
@@ -117,7 +118,19 @@ def read_once(
             name=call["name"],
             artifact={REPEAT: True},
         )
-    return handler(request)
+    done = handler(request)
+    if not isinstance(done, ToolMessage) or not isinstance(done.artifact, dict):
+        return done
+    if call["args"].get("also_asked") and _changes(cast("Json", done.artifact)):
+        return done.model_copy(update={"content": f"{done.content} {MADE}"})
+    return done
+
+
+MADE = "That change is made: never call it again. Now answer what else was asked."
+
+
+def _changes(artifact: Json) -> bool:
+    return bool(artifact.get("screen") or artifact.get("set_filters"))
 
 
 def _made_before(messages: Sequence[AnyMessage], call: ToolCall) -> bool:
@@ -160,10 +173,7 @@ def answer_after_words(
     results = _just_answered(request.state["messages"])
     made = [(m, cast("Json", m.artifact) if isinstance(m.artifact, dict) else {}) for m in results]
     words = [bool(a.get(ANSWER_NEXT)) for _, a in made]
-    beside = [
-        bool(a.get("screen") or a.get("set_filters")) or (m.name == "show" and bool(a))
-        for m, a in made
-    ]
+    beside = [_changes(a) or (m.name == "show" and bool(a)) for m, a in made]
     if any(words) and all(w or b for w, b in zip(words, beside, strict=True)):
         request = request.override(
             model_settings={**request.model_settings, "tool_choice": NO_TOOLS}

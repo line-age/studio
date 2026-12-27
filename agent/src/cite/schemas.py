@@ -116,7 +116,9 @@ class Citation(BaseModel):
     document: str  # the document's own address: the same for every quote from it
     title: str
     date: date | None
-    url: str  # opens the document, at the quote where the source can
+    url: str  # opens the document, at the quote where the source can; one page, that page
+    printed_page: str | None = None  # the number printed on the page, when known
+    in_journals: bool = False  # a page corpus listed; its title is then corpus's
     quote: str  # as proposed by the model
     page_text: str  # the document's words the quote aligned to
     passage: str  # the headline and paragraph around it
@@ -179,6 +181,10 @@ class PageRead(BaseModel):
     title: str
 
 
+# What stopped a search; "pages_unavailable": the site holding the pages did not answer.
+Failure = Literal["no_access", "timed_out", "busy", "pages_unavailable", "other"]
+
+
 class NotRead(BaseModel):
     """An address the agent tried to read and could not: reported, never a finding."""
 
@@ -186,6 +192,8 @@ class NotRead(BaseModel):
     url: str
     source: str  # the listed domain, or "" when the address is off the list
     reason: str
+    # The source did not answer: not a page that cannot be read, and worth another try.
+    unavailable: bool = False
 
 
 class WebResult(BaseModel):
@@ -211,6 +219,26 @@ class SourceSearched(BaseModel):
     not_read: int = 0  # tried and refused or unreadable
 
 
+class Snippet(BaseModel):
+    """A few words of a page around what matched, with where the matches stand in it."""
+
+    text: str
+    phrases: list[str] = []  # each phrase searched for that it holds
+    spans: list[tuple[int, int]] = []  # the matched words, as [start, end) in the text
+
+
+class PageLead(BaseModel):
+    """A journal page corpus found: for the model to open, never evidence itself."""
+
+    title: str  # the issue's, as corpus gives it
+    date: str
+    printed_page: str | None = None
+    # Each text of the page's passages once; one with the name and a place first.
+    snippets: list[Snippet] = []
+    url: str  # opens that page
+    opened: bool = False  # the model read this page in the run
+
+
 class SearchStep(BaseModel):
     """One step of a search, run or not: what "found" and "not found" rest on."""
 
@@ -222,6 +250,10 @@ class SearchStep(BaseModel):
     pages_read: int = 0
     years: tuple[int, int] | None = None  # the years asked for
     errors: list[str] = []
+    page_leads: list[PageLead] = []  # corpus: the pages shown to the model, best first
+    # corpus: the passages its broadest search matched, on however many pages; none when
+    # it did not run.
+    passages: int | None = None
 
 
 class Used(BaseModel):
@@ -263,7 +295,7 @@ class RunResult(BaseModel):
     status: Literal["ok", "invalid", "failed"]
     reason: str = ""
     # What failed, when the run failed on its model.
-    failure: Literal["no_access", "timed_out", "busy", "other"] | None = None
+    failure: Failure | None = None
     section: Json
     terms: SearchTerms | None = None
     citations: list[Citation] = []
@@ -319,7 +351,7 @@ class SectionState(TypedDict, total=False):
     usage: Annotated[list[Usage], merge_by_id]
     status: Literal["running", "invalid", "failed"]
     reason: str
-    failure: Literal["no_access", "timed_out", "busy", "other"]
+    failure: Failure
     started: float
     result: Json
 
@@ -329,6 +361,7 @@ class CiteAgentState(AgentState):
 
     section: Section
     terms: SearchTerms
+    corpus: SearchStep
     attributes: Annotated[dict[str, str], merge_dict]
     citations: Annotated[list[Citation], merge_by_id]
     claims: Annotated[list[Claim], merge_by_id]
@@ -373,3 +406,5 @@ class CiteContext:
     confidence: Confidence
     budget: Budget
     models: dict[str, str]  # role -> model id, for the result
+    corpus: Any = None  # sources.corpus.CorpusSource; None: no address is set
+    web_search: bool = True  # off: the model gets no web search

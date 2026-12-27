@@ -3,7 +3,7 @@ once, when the graph is built."""
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models import BaseChatModel
@@ -29,17 +29,21 @@ class Proposes(Protocol):
 
 
 Writer = Proposes | None
+NoSearch = Literal["search_off", "not_connected"]
 
 
 @dataclass
 class Deps:
     store: StoreClient
     model: Any
-    # None: SEARCH=off, so the Agent offers a search and none can start.
+    # None: no search can start, and none is offered; `no_search` says why.
     cite: CiteService | None
     # None: no proposal token, so Propose says the write failed.
     writer: Writer
     cite_poll: float = CITE_POLL_SECONDS
+    # With no cite, the line of cite_flow.CITE_LINES a person reads: searching is turned
+    # off, or our journals are not connected.
+    no_search: NoSearch = "search_off"
     # The model loop, with the tools: built once; a question passes its own context.
     loop: Any = None
     # Where flags are appended; None: kept nowhere (tests, evals).
@@ -59,10 +63,12 @@ def make_deps(
     """Evals and tests pass a store client over a fake store, and may pass a scripted
     model, a fake cite and a proposal client; otherwise all come from the settings."""
     settings = load()
+    no_search: NoSearch = "search_off"
     if store is None:
         store = StoreClient(settings.store_url, token=settings.store_token)
     if cite is UNSET:
-        cite = LocalCite() if settings.search else None
+        cite = LocalCite() if settings.search and settings.corpus_url else None
+        no_search = "not_connected" if settings.search else "search_off"
     if writer is UNSET:
         writer = (
             store_writer.ProposalClient(settings.store_url, settings.cite_store_token)
@@ -88,6 +94,7 @@ def make_deps(
         cite=cite,
         writer=writer,
         cite_poll=cite_poll,
+        no_search=no_search,
         loop=build_loop(model),
         flags_log=flags_log,
         classifier=classifier,

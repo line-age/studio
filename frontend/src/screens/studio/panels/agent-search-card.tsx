@@ -4,30 +4,27 @@ import { DoneLine } from "@/components/done-line"
 import {
   ATTRIBUTE_LABEL,
   type AgentStatement,
+  type JournalsSearched,
   type SearchOffer,
 } from "@/data/agent/answer"
-import { sectionLabel } from "@/data/derive"
+import { plural, sectionLabel } from "@/data/derive"
 import { valueWords } from "@/data/evidence"
 
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
-import {
-  SearchCard,
-  type Given,
-  type SearchPlace,
-} from "../widgets/citation/search-card"
+import { SearchCard, type Given } from "../widgets/citation/search-card"
 import { useWords } from "../words-context"
 import { AgentCards } from "./agent-cards"
 
 /*
- * A search of our sources, offered before it runs: the citation search card
- * of the redesign (Figma `132:433`), studio#91's SearchCard. What it finds
- * follows it in the thread.
+ * A search of our journals, offered before it runs: the citation search card
+ * of the redesign (Figma `132:433`). What it finds follows it in the thread.
  */
 
 /** What a search's card says it read: "1931 and 1932". */
 export function yearsWords(years: readonly number[]): string {
-  if (years.length === 0) return "Nearest the first map that shows it"
+  if (years.length === 0)
+    return "The five years up to the first map that shows it"
   const [from, to] = [years[0], years[years.length - 1]]
   if (from === to) return String(from)
   return to === from + 1 ? `${from} and ${to}` : `${from} to ${to}`
@@ -43,21 +40,12 @@ function lookingFor(title: string): string | null {
 type YearsBasis = NonNullable<SearchOffer["years_basis"]>
 
 /** Why a search reads its years, in a note under them. */
-export function yearsNote(
-  basis: YearsBasis | null | undefined,
-  years: readonly number[]
-): string | null {
+export function yearsNote(basis: YearsBasis | null | undefined): string | null {
   if (!basis) return null
   if (basis.kind === "maps")
-    return `The ${basis.without} map does not show the line; the ${basis.first} map does. These are the years just before it, when a line is most often reported.`
-  if (basis.kind === "asked") {
-    const same =
-      basis.asked[0] === years[0] && basis.asked.at(-1) === years.at(-1)
-    return same
-      ? "The years you gave."
-      : `From the years you gave, those nearest the ${basis.first} map: one search reads at most two.`
-  }
-  return `No earlier map to count back from, so the years nearest the ${basis.first} map.`
+    return `The ${basis.without} map does not show the line; the ${basis.first} map does.`
+  if (basis.kind === "asked") return "The years you gave."
+  return `The ${basis.first} map shows the line, and there is no earlier map to count back from.`
 }
 
 /** The fact a search looks for, as Details names it: "Owner". */
@@ -86,7 +74,7 @@ function givenOf(offer: SearchOffer, carries: string | null): Given[] {
     {
       label: "Years",
       values: [yearsWords(offer.years)],
-      note: yearsNote(offer.years_basis, offer.years) ?? "",
+      note: yearsNote(offer.years_basis) ?? "",
     },
     {
       label: "Towns",
@@ -109,37 +97,32 @@ function givenOf(offer: SearchOffer, carries: string | null): Given[] {
   ]
 }
 
-/** Our journals: not searched until corpus is reachable (plan 003, C13). */
-const JOURNALS: SearchPlace = {
-  name: "Our journals",
-  note: "Not available yet: not searched.",
-}
-
 /**
- * The web: before it runs, what it costs and the most it does; while and
- * after, what it did (`more`).
+ * What a search did, a line each. The journals' own line is the card's counts;
+ * an answer saved when a search read the web lists its searches too.
  */
-const web = (offer: SearchOffer, more?: Partial<SearchPlace>): SearchPlace =>
-  more
-    ? { name: "The web", note: "Our list of sources only.", ...more }
-    : {
-        name: "The web",
-        cost: "Paid · about 3 min",
-        note: `Our list of sources only: up to ${offer.web_searches} searches and ${offer.pages} pages.`,
-      }
-
-/** What cite did on the web once it ended: each step, its searches under it. */
 function didLines(statements: readonly AgentStatement[]): string[] {
   return statements
-    .filter((s) => s.kind === "search_step")
+    .filter((s) => s.kind === "search_step" && !s.journals)
     .flatMap((step) => [step.text, ...(step.queries ?? [])])
 }
 
-/** "1 passage", "3 passages". */
-const passages = (n: number) => (n === 1 ? "1 passage" : `${n} passages`)
+const passages = (n: number) => plural(n, "passage")
+
+/** "463 passages · 10 pages listed · 5 opened", as far as they are known. */
+function countsWords(journals: JournalsSearched | undefined): string {
+  if (!journals) return ""
+  return [
+    passages(journals.passages),
+    `${plural(journals.listed, "page")} listed`,
+    journals.opened == null ? null : `${journals.opened} opened`,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+}
 
 /**
- * A search of our sources for one fact of one section, as one card from the
+ * A search of our journals for one fact of one section, as one card from the
  * request to the end (Figma `132:437`, `132:774`; plan 003, C5). Nothing runs
  * until Search, a paid run; Not now and Change towns spend nothing. While it
  * runs the card shows cite's latest lines and Stop; once it ends it says what
@@ -210,13 +193,13 @@ export function AgentSearchCard({
         {...base}
         state="searching"
         status="Searching"
-        places={[
-          { ...JOURNALS, state: "waiting" },
-          web(offer, {
-            state: "running",
-            lines: steps.length > 0 ? [...steps] : ["Starting the search"],
-          }),
-        ]}
+        place={{
+          state: "running",
+          note: countsWords(
+            run?.state === "searching" ? run.journals : undefined
+          ),
+          lines: steps.length > 0 ? [...steps] : ["Starting the search"],
+        }}
         note="Stop ends it. Nothing is written until you accept what it finds."
         onStop={cards.stop}
       />
@@ -226,26 +209,25 @@ export function AgentSearchCard({
   if (run?.state === "done") {
     const found = run.statements.filter((s) => s.kind === "finding").length
     const lines = didLines(run.statements)
+    const journals = run.statements.find((s) => s.journals)
     return (
       <SearchCard
         {...base}
         state={found > 0 ? "done" : "nothing"}
         status={found > 0 ? passages(found) : "Nothing found"}
-        places={[
-          { ...JOURNALS, state: "waiting" },
-          web(offer, {
-            state: "done",
-            count: found > 0 ? passages(found) : "Nothing",
-            lines,
-          }),
-        ]}
+        place={{
+          state: "done",
+          note: countsWords(journals?.journals ?? undefined),
+          lines,
+          pages: journals?.journals?.pages,
+        }}
         allSteps={lines.length > 3 ? lines.length : undefined}
         summary={
           found > 0
             ? `${passages(found)} found, below.`
-            : "Nothing found for these years and towns."
+            : (journals?.text ?? "Nothing found for these years and towns.")
         }
-        note="What was searched is above, so nothing found can be trusted."
+        note="What was searched is above."
         onSearchAgain={() => cards.draft(`${title} again`)}
         ways={
           found > 0
@@ -268,18 +250,22 @@ export function AgentSearchCard({
     )
   }
 
-  if (run?.state === "stopped" || run?.state === "refused") {
+  if (run) {
     const stopped = run.state === "stopped"
     return (
       <SearchCard
         {...base}
         state={stopped ? "stopped" : "failed"}
-        status={stopped ? "Stopped" : "Not run"}
-        places={[{ ...JOURNALS, state: "waiting" }, web(offer, {})]}
+        status={
+          stopped ? "Stopped" : run.state === "failed" ? "Failed" : "Not run"
+        }
+        place={{ note: stopped ? countsWords(run.journals) : "" }}
         summary={
           stopped
             ? "Stopped. Nothing was found and nothing was written."
-            : `Not run. ${run.text}`
+            : run.state === "failed"
+              ? run.text
+              : `Not run. ${run.text}`
         }
         note="Nothing was written."
         ways={[stopped ? "Search again" : "Try again"]}
@@ -293,7 +279,13 @@ export function AgentSearchCard({
       {...base}
       state="request"
       status="Waits for you"
-      places={[{ ...JOURNALS, cost: "Free" }, web(offer)]}
+      place={{
+        cost: "Paid",
+        note:
+          offer.pages === 1
+            ? "Reads the page that fits best."
+            : `Reads up to ${offer.pages} of the pages that name it or its towns.`,
+      }}
       note="Nothing runs until you press Search"
       searchDisabled={!offer.ready || busy}
       notNowDisabled={busy}

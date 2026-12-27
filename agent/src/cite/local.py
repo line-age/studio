@@ -1,7 +1,10 @@
 """The search, run in this process: cite's graph (`src/cite`) in a worker thread.
 
+Every search started here reads our journals only: web search is off, whatever context it
+is given. Nothing Studio sends can turn it on.
+
 The graph follows it through `cite_service.py`: lines as they come, then the result. A stop reaches the engine through its stop event, which it
-checks before each model call. The models and the web source are made once, on the
+checks before each model call. The models and the sources are made once, on the
 first search, never at import: the service starts with no key.
 
 The engine is never traced, whatever AGENT_TRACING says: as a service of its own it
@@ -12,6 +15,7 @@ always ran with tracing off, and a search reads what store holds about a section
 # (The edge with LangGraph and LangSmith: their stream and tracing_context carry Unknown
 # in their own signatures. What is read from them is checked by as_object.)
 
+import dataclasses
 import json
 import logging
 import threading
@@ -80,7 +84,7 @@ class LocalCite:
         result, error = None, None
         try:
             if self._context is None:
-                self._context = self._make_context()
+                self._context = dataclasses.replace(self._make_context(), web_search=False)
             with tracing_context(enabled=False), stop.stop_token(engine_stop) as (token, _):
                 config = stop.with_token(
                     {"recursion_limit": RECURSION_LIMIT, "run_name": "cite"}, token
@@ -99,6 +103,8 @@ class LocalCite:
                     if mode == "custom":
                         if data.get("progress"):
                             run.add_line(str(data["progress"]))
+                        elif (counts := as_object(data.get("journals"))) is not None:
+                            run.set_matched(counts)
                     elif (found := as_object(data.get("result"))) is not None:
                         result = found
             if result is not None:

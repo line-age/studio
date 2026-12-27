@@ -18,6 +18,11 @@ from src.cite.verifier import Verification, same_value
 YEARS_BEFORE_MAP = 5
 
 
+def years_that_fit(terms: SearchTerms) -> tuple[int, int]:
+    """The years asked for; without any, those just before the map, up to it."""
+    return terms.window or (terms.map_year - YEARS_BEFORE_MAP, terms.map_year)
+
+
 def passage_checks(
     checked: Verification,
     doc: Doc,
@@ -27,7 +32,7 @@ def passage_checks(
 ) -> list[Check]:
     """The checks one passage can answer by itself. The quote is on the page, or this
     is never reached: the verifier rejects any other quote."""
-    low, high = terms.window or (terms.map_year - YEARS_BEFORE_MAP, terms.map_year)
+    low, high = years_that_fit(terms)
     if doc.year is None:
         date_note = "the document's date is not known"
     elif terms.window:

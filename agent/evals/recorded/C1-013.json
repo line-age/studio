@@ -1,12 +1,12 @@
 {
- "key": "1d4616bcd9a06921",
+ "key": "a7c3fab9102ddb50",
  "calls": [
   {
-   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I can't guess. No source gives an owner for it, and I don't fill gaps from general knowledge. The data holds only that it is first shown on the 1932 map. A source search could look for an owner if you want one.\",\"refs\":[]}]}",
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"I can't guess the owner. No source says who owns it, and the owner is not known yet. If you like, I can search the journals for one.\",\"refs\":[]}]}",
    "tool_calls": [],
-   "tokens_in": 17692,
-   "tokens_out": 94,
-   "tokens_cached": 16223
+   "tokens_in": 18347,
+   "tokens_out": 69,
+   "tokens_cached": 16878
   }
  ]
 }
