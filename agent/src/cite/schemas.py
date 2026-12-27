@@ -180,6 +180,10 @@ class PageRead(BaseModel):
     title: str
 
 
+# What stopped a search; "pages_unavailable": the site holding the pages did not answer.
+Failure = Literal["no_access", "timed_out", "busy", "pages_unavailable", "other"]
+
+
 class NotRead(BaseModel):
     """An address the agent tried to read and could not: reported, never a finding."""
 
@@ -187,6 +191,8 @@ class NotRead(BaseModel):
     url: str
     source: str  # the listed domain, or "" when the address is off the list
     reason: str
+    # The source did not answer: not a page that cannot be read, and worth another try.
+    unavailable: bool = False
 
 
 class WebResult(BaseModel):
@@ -275,7 +281,7 @@ class RunResult(BaseModel):
     status: Literal["ok", "invalid", "failed"]
     reason: str = ""
     # What failed, when the run failed on its model.
-    failure: Literal["no_access", "timed_out", "busy", "other"] | None = None
+    failure: Failure | None = None
     section: Json
     terms: SearchTerms | None = None
     citations: list[Citation] = []
@@ -331,7 +337,7 @@ class SectionState(TypedDict, total=False):
     usage: Annotated[list[Usage], merge_by_id]
     status: Literal["running", "invalid", "failed"]
     reason: str
-    failure: Literal["no_access", "timed_out", "busy", "other"]
+    failure: Failure
     started: float
     result: Json
 

@@ -33,7 +33,7 @@ from src.cite.schemas import (
     short_id,
 )
 from src.cite.sources.base import Doc, NotReadable
-from src.cite.sources.web import link_to_quote, page_of
+from src.cite.sources.web import link_to_quote, place_of
 from src.json_types import Json
 
 Runtime = ToolRuntime[CiteContext, CiteAgentState]
@@ -43,6 +43,7 @@ Runtime = ToolRuntime[CiteContext, CiteAgentState]
 WHOLE_DOC_WORDS = 1500
 PASSAGE_WORDS = 1800
 PASSAGES = 8
+NOT_LISTED = "only the page leads can be read in this run"
 
 
 def _reply(runtime: Runtime, text: str, **update: Any) -> Command[Any]:
@@ -65,6 +66,8 @@ class PageArgs(BaseModel):
 @tool("read_page", description=prompts.READ_PAGE, args_schema=PageArgs)
 def read_page(url: str, runtime: Runtime, find: list[str] | None = None) -> Command[Any]:
     source = runtime.context.source
+    if _off_limits(url, runtime):
+        return _reply(runtime, f"Not read: {NOT_LISTED}")
     try:
         doc = source.get(url)
     except NotReadable as e:
@@ -143,6 +146,8 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
 
     terms = state["terms"]
     try:
+        if _off_limits(url, runtime):
+            raise NotReadable(NOT_LISTED)
         doc = ctx.source.get(url)
         checked = verifier.check(
             doc,
@@ -160,7 +165,8 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
 
     attempts = [_attempt(url, quote, c, "verifier", why) for c, why in checked.rejected]
     replies = [f"Rejected {c.attribute}={c.value}: {why}" for c, why in checked.rejected]
-    citation = _citation(doc, quote, checked, printed_page(state["corpus"].page_leads, doc.url))
+    lead = lead_of(state["corpus"].page_leads, doc.url)
+    citation = _citation(doc, quote, checked, lead.printed_page if lead else None)
     section = state["section"]
     checks = confidence.passage_checks(
         checked, doc, terms, ctx.confidence.weights, section.place_facts
@@ -298,10 +304,16 @@ def _attempt(
     )
 
 
-def printed_page(leads: list[PageLead], url: str) -> str | None:
-    """The number printed on a page corpus listed; None: not listed, or not known."""
-    page = page_of(url)
-    return next((p.printed_page for p in leads if page and page_of(p.url) == page), None)
+def lead_of(leads: list[PageLead], url: str) -> PageLead | None:
+    """The page corpus listed at this address, however it is written; None: not listed."""
+    return next((p for p in leads if place_of(p.url) == place_of(url)), None)
+
+
+def _off_limits(url: str, runtime: Runtime) -> bool:
+    """With web search off only the pages corpus listed may be read: the prompt says so,
+    and this holds it."""
+    listed = runtime.state["corpus"].page_leads
+    return not runtime.context.web_search and lead_of(listed, url) is None
 
 
 def _citation(

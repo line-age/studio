@@ -52,14 +52,17 @@ class CorpusSource:
 
     def search(self, terms: SearchTerms) -> list[PageLead]:
         """The pages that mention the section, best first: those with its name and one
-        of its places in one passage, then those with its name alone. The terms hold a
-        name or a place."""
+        of its places in one passage, then those with its name alone. When no passage
+        holds its name, those with its places alone. The terms hold a name or a place."""
         names = terms.names
         places = [form for forms in terms.places.values() for form in forms]
         years = years_that_fit(terms)
         if names and places:
             alone = self._ask([names], years)
-            hits = self._ask([names, places], years) + alone
+            if alone:
+                hits = self._ask([names, places], years) + alone
+            else:
+                hits = self._ask([places], years)
         else:
             hits = self._ask([names or places], years)
         return _page_leads(hits)

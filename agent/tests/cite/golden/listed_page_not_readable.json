@@ -36,6 +36,7 @@
    "id": "2902faf669ed",
    "reason": "loc.gov/item/sn1 is not among the recorded documents",
    "source": "loc.gov",
+   "unavailable": false,
    "url": "https://www.loc.gov/item/sn1/"
   }
  ],

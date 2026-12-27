@@ -96,6 +96,10 @@ CITE_LINES = {
         "The search's model is busy right now. Nothing was found and nothing was written; "
         "search again in a minute."
     ),
+    "failed_pages_unavailable": (
+        "The pages our journals listed could not be opened: the site that holds them did not "
+        "answer. Nothing was found and nothing was written; search again in a minute."
+    ),
     "search_off": "Searching is turned off on this Agent, so nothing was searched.",
     "invalid": "cite could not search this section. Nothing was written.",
     "lost": "The search was lost, so nothing came back. Ask again.",

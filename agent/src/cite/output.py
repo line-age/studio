@@ -25,7 +25,7 @@ from src.cite.schemas import (
     WebSearch,
 )
 from src.cite.settings import PRICES, WEB_SEARCH_USD
-from src.cite.sources.web import page_of
+from src.cite.sources.web import place_of
 from src.clients.store_client import objects_in
 from src.json_types import Json
 
@@ -58,6 +58,7 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
     attempts = state.get("attempts", [])
     pages_read = state.get("pages_read", [])
     citations = state.get("citations", [])
+    not_read = state.get("not_read", [])
     failed = [s.error for s in searches if s.error]
     if failed and len(failed) == len(searches) and not pages_read:
         # Nothing could be searched: that is a failure, never "not found".
@@ -68,6 +69,21 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
             terms=terms,
             searched=steps,
             web_searches=searches,
+            limits=limits(state, searches),
+            cost=cost(state, ctx, len(searches)),
+            models=ctx.models,
+        )
+    if not pages_read and not citations and any(n.unavailable for n in not_read):
+        # No page could be opened: the same, whatever was listed.
+        return RunResult(
+            status="failed",
+            reason="the pages found could not be opened: their source did not answer",
+            failure="pages_unavailable",
+            section=section,
+            terms=terms,
+            searched=steps,
+            web_searches=searches,
+            not_read=not_read,
             limits=limits(state, searches),
             cost=cost(state, ctx, len(searches)),
             models=ctx.models,
@@ -99,7 +115,7 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
         searched=steps,
         web_searches=searches,
         pages_read=pages_read,
-        not_read=state.get("not_read", []),
+        not_read=not_read,
         limits=limits(state, searches),
         cutoff=ctx.confidence.cutoff,
         cost=cost(state, ctx, len(searches)),
@@ -114,9 +130,9 @@ def searched(state: SectionState, searches: list[WebSearch], ctx: CiteContext) -
     read, so "not found" says exactly what it rests on.
     """
     corpus = state.get("corpus") or SearchStep(step="corpus", ran=False, why_not="not asked")
-    listed = {page_of(p.url) for p in corpus.page_leads}
+    listed = {place_of(p.url) for p in corpus.page_leads}
     read = state.get("pages_read", [])
-    pages_read = [p for p in read if page_of(p.url) not in listed]
+    pages_read = [p for p in read if place_of(p.url) not in listed]
     corpus = corpus.model_copy(update={"pages_read": len(read) - len(pages_read)})
     not_read = state.get("not_read", [])
     ran = [s for s in searches if not s.error]

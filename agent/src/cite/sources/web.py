@@ -241,6 +241,11 @@ def page_of(url: str) -> tuple[str, int] | None:
     return None if leaf is None else (_ia_item(url), leaf)
 
 
+def place_of(url: str) -> tuple[str, int] | str:
+    """What to compare two addresses by: the page they name, or else the address."""
+    return page_of(url) or url
+
+
 def link_to_quote(doc: Doc, page_text: str) -> str:
     """Where a person opens the document; for an issue on Internet Archive, at the
     quoted words; for one page, that page."""
