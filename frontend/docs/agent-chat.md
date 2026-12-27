@@ -1,9 +1,10 @@
 # The Agent's chat in Studio
 
 The rules for the chat's code: `panels/agent-*`, `widgets/`, `src/data/agent/` and
-`src/data/question.ts`. Read before changing any of them. `src/screens/studio/AGENTS.md`
-opens with what the redesign overturns (the action cards, what goes with a question); it
-wins over the rules below. The service's own rules are in `agent/AGENTS.md`.
+`src/data/question.ts`. Read before changing any of them. What goes with a question is in
+`src/screens/studio/AGENTS.md`. The Agent speaks in done lines, waiting rows and one
+working line: a change and a finding, called cards below, are drawn as a waiting row
+(`components/waiting-row.tsx`). The service's own rules are in `agent/AGENTS.md`.
 Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a bare
 `panels/`, `map/`, `table/` or `widgets/` is under `src/screens/studio/`.
 
@@ -13,7 +14,8 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   `components/mention-menu.tsx`). A pick stays in the words as a tag, "@Harlow trunk"
   (redesign file, `434:5812`). The box stays a plain textarea, so typing in any script,
   pasting and screen readers work as they do everywhere; the tag's pill is drawn behind its
-  words (`components/composer.tsx`, `lib/tagged-text.ts`). An edit inside a tag makes it
+  words (`components/composer.tsx`, `lib/tagged-text.ts`). The box has no example
+  typeahead and no promise line, and keeps its soft filled look (the owner, 2026-12-13). An edit inside a tag makes it
   plain words; Backspace takes it off whole. The Agent is sent the name without its mark,
   and the thing first in `about`; where the tags stand goes beside the question, only for
   Studio to draw them again (`data/question-tags.ts`).
@@ -96,12 +98,13 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   only that the search's steps are on its card. What came of a card is sent back as the action `outcome` and read from
   the thread (`panels/agent-cards.ts`): the same for everyone and after a reload. A press
   is drawn on its card, never as a message. Fixed lines are `panels/agent-notice.tsx`. The
-  header reads "Changes nothing until you approve"; the empty chat says what to ask and
-  its box writes examples (`components/use-typed-placeholder.ts`, from
-  `data/agent/composer-examples.json`, the Agent's file held equal by a test): Tab takes
-  one, typing stops them. Stories for the cards run inside `test/studio-story.tsx`'s
+  empty chat says "nothing is changed until you approve it" (`panels/empty-chat.tsx`); the empty message box says
+  "Ask anything, @ for a section" (`panels/agent-placeholder.ts`). Stories for the cards run inside `test/studio-story.tsx`'s
   `inStudio` decorator on the invented test network; the grey block's colours are under
   AA on muted (a token question for the owner, marked `a11y: todo`).
+- Widgets show any data (the owner, 2026-12-15: "model designs, code fills"): the Agent
+  picks the block, the grouping, the columns and the title, and code fills every value.
+  No widget is built for one question or one fact.
 - The Agent sets the view (2026-12-06, Figma section 33, `615:25827`; plan
   `2026-12-06-004`; phase 1: the selection and the map). An answer may carry a change
   to the view (`view_change`, `data/agent/answer.ts`): never to the data. It is one
@@ -282,7 +285,8 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   what it means on hover; "Lead, not in store") and is never shown as a claim. What cite found is a finding card (`panels/agent-finding.tsx`, Figma
   section 29 board B, without the page image: cite reads text only), on the DecisionCard
   like every card: the value as the title, the page's words, the source, How sure (cite's
-  confidence from 0 to 1 and how many of its checks passed, then Passed and Missing), Goes
+  confidence from 0 to 1, as two decimals and never a percent (the owner, 2026-12-14;
+  `confidenceWords`), and how many of its checks passed, then Passed and Missing), Goes
   to (an owner goes to the section's pipeline; "This section only" keeps it on the
   section), why it is in doubt, Open page, Propose and Decline. A lead (below cite's
   cut-off, or its reviewer not sure) is shown with its link and has no Propose. Propose sends the action `{kind: "propose", finding}` and is

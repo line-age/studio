@@ -1,51 +1,53 @@
 # AGENTS.md: the Studio map
 
 `frontend/AGENTS.md` holds the rules for the whole app; this file adds the rules for this part.
-`src/screens/studio/AGENTS.md` opens with what the redesign overturns; it wins over the
-rules below.
-Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a bare
-`panels/`, `map/`, `table/` or `widgets/` is under `src/screens/studio/`.
+The selection bar and the map's controls are in `src/screens/studio/AGENTS.md`.
+Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/`,
+`widgets/`) is from `src/screens/studio/`.
 
-- There is no hover card on the map (the owner, 2026-12-13): a click on a section
-  opens its card at the top right of the map (Figma SectionCard, `6:204`). While the
-  pointer is on a table row, a left list row or a button in the chat, the map marks its
-  sections' lines with a wide halo (`pointedIds` in the store; never the selection, never
-  in the link). The line under the pointer on the map wears the same halo, only when a
-  click would pick it: not while dragging, measuring or with the Lasso. The halo has its
-  own small source: a filter on the sections' source makes Mapbox rebuild every line.
+- There is no hover card on the map (the owner, 2026-12-13): a click on a section opens
+  Details in the right panel. While the pointer is on a table row, a left list row or a
+  button in the chat, the map marks its sections' lines with a wide halo (`pointedIds`
+  in the store; never the selection, never in the link). The line under the pointer on
+  the map wears the same halo, only when a click would pick it: not while dragging,
+  measuring or with the Lasso (with the Lasso it does show while a section is being
+  picked for the Agent). The halo has its own small source: a filter on the
+  sections' source makes Mapbox rebuild every line.
 - Where lines run close together, a click and the halo take the nearest one, not the one
   on top; within 2 px of each other the one at full strength wins (`map/nearest-line.ts`).
 - When a click opens a panel, the place clicked stays under the pointer, or moves just
   far enough to stay on the map (`map/keep-in-view.ts`).
 - Lines are at full width from zoom 7 and thin evenly to half at zoom 4, so a whole
   network can be read; heavy stays twice thin. Not in Figma yet.
-- The map key (`map/map-key.tsx`, Figma `239:10993`) replaces the layers popover and
-  the legend: every section solid, Heavy and Thin (in a pipeline, in none; the two
-  weights are `LINE_WEIGHT` in `components/line-key.tsx`, and colour is never used for
-  this), Dashed (proposed by a tool, with an eye), Faint (sections the filters leave
-  out, with an eye, off until asked for) and Blue (selected). The two eyes are kept in this browser (`studio.map-key`). The
-  map sorts sections by the filters one by one; a faint line cannot be clicked. What
-  the switch leaves out is not faint: it is not drawn at all and cannot be clicked.
+- The map key (`map/map-key.tsx`, Figma `239:10993`) has four rows: in a pipeline (heavy),
+  in no pipeline (thin), a fact is Unknown (dotted) and Proposed (purple, dashed), then
+  the chat's colours while there are any. Weight says placement and colour never does; the
+  widths are `LINE_WIDTH` in `map/map-line.tsx`, read by the map and its key.
+- What the filters leave out, and a hidden pipeline, is not drawn. What the left list's
+  choice or `scope` leaves out is drawn faint, as is what the chat fades
+  (`map/section-features.ts`). A faint line can be clicked; the Lasso does not catch it.
 - The map cannot read CSS variables: colours go through `map/map-colors.ts`, which reads
-  the tokens. No raw colour in map code either.
-- On the map a click selects one section, replacing the selection; a second click on
-  it leaves it selected. With Cmd held on a Mac, Ctrl elsewhere, a click adds a section
-  or takes a selected one off (`map/click-selection.ts`; the owner, 2026-11-15). A click
-  on empty map clears the selection (it never widens it to the
-  pipeline or the edition the section is in); with the key held it changes nothing. The key
-  does nothing in the right panel or the Lasso. While exactly one
-  section is selected and the Select tool is in hand, a quiet line at the top centre
-  of the map names the key ("Hold Cmd to select several"): under the SelectionBar
-  when that shows, never by the tools, no border or shadow (the owner, 2026-11-15);
-  it takes no click.
-- Every selection, whatever made it (the map, the list, a link, the chat), shows the
-  `SelectionBar` ("Ask the Agent") at the top centre of the map, also when the map has
-  no token (`AgentBar`; `agentBarShown` in the store). Esc or Ask puts it away for that
-  selection (`agentBarDismissed`); the next selection brings it back. No caller offers
+  the tokens. No raw colour in map code either, except the colours a person picks for a
+  pipeline (`PALETTE` in `map/pipeline-style.ts`).
+- On the map a click selects one section, replacing the selection; a second click on it
+  leaves it selected. With Shift held, or Cmd on a Mac and Ctrl elsewhere, a click adds
+  a section or takes a selected one off (`map/click-selection.ts`; the owner,
+  2026-11-15). A click on empty map clears the selection (it never widens it to the
+  pipeline or the edition the section is in); with the key held it changes nothing. With
+  the Lasso, Shift held at the release adds what it caught. Only Help names the key.
+- Every selection, whatever made it (the map, the table, a link, the chat), shows the
+  `SelectionBar` at the top of the map, also when the map has no token (`AgentBar`;
+  `agentBarShown` in the store). Esc (only where there is a map) or Ask puts it away for
+  that selection (`agentBarDismissed`); the next selection brings it back. While
+  sections are picked for the Agent, the pick bar stands in its place. No caller offers
   it: a new way to select needs nothing for the bar.
-- Ctrl and drag turns the map (the owner, 2026-11-13); "Reset north" in the zoom group
-  turns it back. The map never tilts. On a Mac, Ctrl and click is a right click, so the
-  map swallows it and the menu does not open. The turn is not in the URL.
+- The map never turns or tilts, so there is no "Reset north".
 - A move the app makes to show a selection is quiet (`requestFit` without `follow`): it
-  does not change the "in view" list. Pass `follow` only when the person asked to go
-  somewhere (search hit, the app name in the breadcrumb).
+  does not change the store's `view`. Pass `follow` only when the person asked to go
+  somewhere ("Zoom to", the network's name in the trail). A place picked in the search
+  moves the map quietly too.
+- Esc does one thing at a time, in a fixed order (`onKeyDown` in `map/studio-map.tsx`):
+  the loop, picking for the Agent, the place search, a measurement, the selection bar, the
+  Lasso. A new thing that Esc closes joins that order.
+- The map's credit has no wordmark, and the scale bar labels its two ends only (the
+  owner, 2026-12-13; `map/map-attribution.tsx`, `map/scale-bar.tsx`).

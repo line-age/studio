@@ -69,7 +69,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   the trace file, so it is kept apart as `file`. It never changes a section because of
   an end store only proposes. In the list the one person named is a section's tracer
   (the owner, 2026-11-19); a section's detail names who found, accepted or set each
-  claim, for the fact window only (`ClaimEntry`; the owner, 2026-11-29); the proposer
+  claim, for Details and History only (`ClaimEntry`; the owner, 2026-11-29); the proposer
   of a link is kept only when it is a tool. Keep it pure and test it with invented
   answers (`src/test/store-payloads.ts`, `src/test/fact-payloads.ts`).
 - A section's facts (studio#21, Figma section 30, `563:24267`; plan
@@ -79,7 +79,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   (`WarningMark`, in the text colour) marks two claims of a one-at-a-time fact whose
   years overlap or are missing, and a section's own name, owner or operator that is
   not its pipeline's; pointing at it says why in one sentence, which is also its
-  spoken label and the fact window's notice. Years that follow each other are history:
+  spoken label. Years that follow each other are history:
   no mark. A fact a section has one value of for its whole life (diameter, by the
   rules file's `fixed_for_life`) follows store instead: two sizes that differ in the
   base unit are marked whatever their years, 10 in and 254 mm are one size, and a size
@@ -88,8 +88,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   it is read from accepted status claims (`buildDateOf`): "1939 to 1940", "Under
   construction in 1939", "In service by 1940"; never from a status store's list gives
   a map's date for. The sample's sections get the same rows when the file is read
-  (`withDerivedRows` in `schema.ts`). A section lists its links to other sections,
-  read only, under its facts ("Other sections", `SectionLinkRow`).
+  (`withDerivedRows` in `schema.ts`).
 - Evidence is worded in `src/data/evidence.ts`, nowhere else: the role ("Shown on",
   "Not on", "States"), a map's date ("1953 edition, as of 31 December 1953"), a period
   (`formatValid`: "by August 1929", "between 1929 and 1931") and a proposed end or cut.
