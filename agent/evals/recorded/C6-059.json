@@ -1,0 +1,63 @@
+{
+ "key": "463ba98b898c559b",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"citation_request\",\"attribute\":\"owner\",\"text\":\"\",\"refs\":[{\"key\":\"f1\",\"type\":\"feature\",\"id\":\"0fc87cac-291d-5c57-9d84-7b1c734d02ec\"}],\"places\":[\"Sampleton\"]}]}",
+   "tool_calls": [],
+   "tokens_in": 17699,
+   "tokens_out": 96,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_nearby",
+     "args": {
+      "section_id": "777952cb-40a0-580a-8be9-2e4b9305bd79"
+     },
+     "id": "toolu_01G3aj2g9zfEwVa5eGh9K1fG"
+    }
+   ],
+   "tokens_in": 18653,
+   "tokens_out": 75,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_nearby",
+     "args": {
+      "section_id": "777952cb-40a0-580a-8be9-2e4b9305bd79"
+     },
+     "id": "toolu_012Q7f3YxRwfQXd9XhwdAGPF"
+    }
+   ],
+   "tokens_in": 20532,
+   "tokens_out": 75,
+   "tokens_cached": 18649
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Nearest sections:\\n- Section fcf4207a: within 1 km, drawn touching it, first shown on the 1932 map\\n- Section 1f0c3ef9: within 1 km, first shown on the 1932 map\\n- Section 7707ea05: about 18 km, first shown on the 1938 map\\n- Section 1754eb75: about 26 km, first shown on the 1938 map\\n- Section a7302236: about 184 km, first shown on the 1938 map\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 20649,
+   "tokens_out": 184,
+   "tokens_cached": 20530
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Closest sections, by distance:\\n- Section fcf4207a: within 1 km, drawn touching it, first shown on the 1932 map\\n- Section 1f0c3ef9: within 1 km, first shown on the 1932 map\\n- Section 7707ea05: about 18 km, first shown on the 1938 map\\n- Section 1754eb75: about 26 km, first shown on the 1938 map\\n- Section a7302236: about 184 km, first shown on the 1938 map\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 20903,
+   "tokens_out": 187,
+   "tokens_cached": 20647
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"By today's towns, it runs along Moffat and Westcliffe, in Colorado. The data gives no distances to them.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 18712,
+   "tokens_out": 266,
+   "tokens_cached": 16223
+  }
+ ]
+}

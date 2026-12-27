@@ -1,0 +1,33 @@
+{
+ "key": "a41d1d4b59352cbc",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "D2",
+      "show_as": [
+       "table"
+      ],
+      "columns": [
+       "state"
+      ]
+     },
+     "id": "toolu_015ogi6YZq7VngcUaNdPJENE"
+    }
+   ],
+   "tokens_in": 18105,
+   "tokens_out": 100,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example trunk line has 3 sections: 2 lie in Arkansas and 1 in Colorado.\",\"refs\":[{\"key\":\"w12\",\"type\":\"worked_out\",\"id\":\"W12\"}],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 18271,
+   "tokens_out": 90,
+   "tokens_cached": 18101
+  }
+ ]
+}

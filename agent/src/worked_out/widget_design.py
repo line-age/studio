@@ -468,8 +468,10 @@ def _block(
         return block, said, title, sets
     if kind_of == "table":
         return _table(rows, kind, about, design, attributes, unit)
+    if kind_of == "facts" and kind == "sections":
+        return "A section's facts are its card: answer with `card` true, and code draws it."
     if kind_of == "facts":
-        return _facts(rows[0], kind, attributes)
+        return _facts(rows[0], attributes)
     # A timeline: who changed one fact of one section read whole.
     if kind != "sections" or not features:
         return "timeline is for one section read with read_feature or read_context."
@@ -584,16 +586,11 @@ def _table(
     )
 
 
-def _facts(
-    row: Row, kind: Literal["sections", "pipelines"], attributes: list[str]
-) -> tuple[Block, str, str, dict[str, list[str]]]:
+def _facts(row: Row, attributes: list[str]) -> tuple[Block, str, str, dict[str, list[str]]]:
     rows = [
         FactRow(label=_column(key), value="; ".join(row.values(key)) or None) for key in attributes
     ]
     states = [row.known(key) for key in attributes]
-    if kind == "sections":
-        rows.append(FactRow(label="First shown", value=str(row.first) if row.first else None))
-        rows.append(FactRow(label="Length", value=draw.long_said(row.km, "km"), note="as drawn"))
     summary = FactsSummary(
         cited=states.count("cited"),
         proposed=states.count("proposed"),

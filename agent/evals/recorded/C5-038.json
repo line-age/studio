@@ -1,0 +1,20 @@
+{
+ "key": "b6f8b3d87319761a",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_table",
+     "args": {
+      "group_by": "state"
+     },
+     "id": "toolu_011PrDDAPhb4crW1vBZuoHFS"
+    }
+   ],
+   "tokens_in": 16454,
+   "tokens_out": 49,
+   "tokens_cached": 16223
+  }
+ ]
+}

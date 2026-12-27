@@ -168,6 +168,9 @@ _COMMON = frozenset(
         "near",
         "about",
         "across",
+        "check",
+        "location",
+        "waiting",
     ]
 )
 _NUMBER_WORDS = {
@@ -296,9 +299,69 @@ _SAYS_CANNOT = re.compile(
 )
 
 
+_ALSO_COLOURED_BY = frozenset(
+    ["state", "length", "line", "pipeline", "edition", "map", "year", "first", "last", "tracer"]
+)
+_NOT_A_FACT = frozenset(["map", "section", "sections", "network"])
+_STANDS_FOR = frozenset(["it", "that", "this", "them", "those"])
+
+
+def _says_wrongly_cannot(text: str, read: Read) -> bool:
+    known = {
+        word for words in value_rules.fact_words(read.network) for word in words.split()
+    } | _ALSO_COLOURED_BY
+    asked = set(re.findall(r"[a-z]+", read.words.lower()))
+    for match in _SAYS_CANNOT.finditer(text):
+        by = re.match(r"[^.;\n]*?\bby (?:the |its |their )?([a-z]+)", text[match.start() :].lower())
+        named = {by.group(1)} if by else set[str]()
+        if named & _STANDS_FOR:
+            before = text[: match.start()].lower()
+            named = set(re.findall(r"\b(?:no|an?|the) ([a-z]+)", before)) & asked - _NOT_A_FACT
+        if not named or named & known or not named <= asked:
+            return True
+    return False
+
+
+def _counts_what_it_lists(text: str, word: str, n: int, known: set[str]) -> bool:
+    for match in re.finditer(rf"\b{word}\b", text, re.IGNORECASE):
+        line, _, below = text[match.start() :].partition("\n")
+        items = 0
+        for listed in below.split("\n"):
+            if not listed.startswith("- "):
+                break
+            items += 1
+        if line.rstrip().endswith(":") and items == n:
+            continue
+        if re.search(r"\bother $", text[: match.start()], re.IGNORECASE) and str(n + 1) in known:
+            continue
+        named = re.match(rf"{word}(?: [\w-]+){{1,3}}, ([^.;:\n]+?),? and ", line, re.IGNORECASE)
+        if named is None or len(named.group(1).split(", ")) + 1 != n:
+            return False
+    return True
+
+
+def _without_months_read(text: str, read: Read) -> str:
+    held = {
+        date
+        for claim in read.claims.values()
+        for date in re.findall(r"\d{4}-\d{2}(?:-\d{2})?", str(claim.get("valid_edtf") or ""))
+    }
+    return re.sub(
+        r"\b(\d{4})-\d{2}(?:-\d{2})?\b",
+        lambda m: m.group(1) if m.group() in held else m.group(),
+        text,
+    )
+
+
+_SCREEN = frozenset(
+    ["colour", "colouring", "filter", "filtering", "select", "selecting"]
+    + ["group", "grouping", "sort", "sorting", "zoom", "zooming"]
+)
+
+
 def _names_beyond(text: str, held: str, network: str | None) -> list[str]:
     lowered = held.lower()
-    labels = _COMMON | {word.split()[0] for word in value_rules.fact_words(network)}
+    labels = _COMMON | _SCREEN | {word.split()[0] for word in value_rules.fact_words(network)}
     names: list[str] = []
     for found_name in re.finditer(r"\b[A-Z][A-Za-z&'-]*", text):
         bare = found_name.group().removesuffix("'s")
@@ -321,7 +384,7 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
     where = f"statement {n}"
     held = material(read)
     found: list[str] = []
-    if _SAYS_CANNOT.search(text):
+    if _says_wrongly_cannot(text, read):
         found.append(
             f"{where}: Studio can filter, select, colour and open; never say it cannot. "
             "Find the set with find_sections and code offers it"
@@ -335,11 +398,15 @@ def problems(text: str, read: Read, n: int = 1) -> list[str]:
     for word in dict.fromkeys(w.lower() for w in _INTERNAL.findall(text)):
         found.append(f"{where}: {word!r} is a word of the system, not the reviewer's")
     known = _numbers(echoed.without_codes(held))
-    for number in sorted(_numbers(echoed.without_codes(text)) - known):
+    for number in sorted(_numbers(_without_months_read(echoed.without_codes(text), read)) - known):
         found.append(f"{where}: the number {number} is in nothing that was read")
     for word, digits in _NUMBER_WORDS.items():
         said = word not in ("zero", "one") and re.search(rf"\b{word}\b", text, re.IGNORECASE)
-        if said and digits not in known:
+        if (
+            said
+            and digits not in known
+            and not _counts_what_it_lists(text, word, int(digits), known)
+        ):
             found.append(f"{where}: {word!r} ({digits}) is in nothing that was read")
     for code in set(re.findall(r"\b[0-9a-f]{8}\b", text)):
         if code not in held:

@@ -1,0 +1,77 @@
+{
+ "key": "d01f49197038037d",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "set_filters",
+     "args": {
+      "settings": [
+       {
+        "filter": "state",
+        "value": "Oklahoma"
+       }
+      ],
+      "also_asked": true
+     },
+     "id": "toolu_01G5tUuRns9RroLMtM1QftsG"
+    },
+    {
+     "name": "set_style",
+     "args": {
+      "action": "colour_by",
+      "fact": "owner",
+      "also_asked": true
+     },
+     "id": "toolu_01RpAamHwfXM4BbSS3pjPioD"
+    },
+    {
+     "name": "find_sections",
+     "args": {
+      "where": [
+       {
+        "attribute": "diameter",
+        "comparison": "unknown"
+       }
+      ],
+      "count_only": true
+     },
+     "id": "toolu_013vRnZKZu96rTH2bYH5gyAo"
+    }
+   ],
+   "tokens_in": 16469,
+   "tokens_out": 277,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "find_sections",
+     "args": {
+      "state": "Oklahoma",
+      "where": [
+       {
+        "attribute": "diameter",
+        "comparison": "unknown"
+       }
+      ],
+      "count_only": true
+     },
+     "id": "toolu_01LsDGfLHN7vJDYsXin9Zqa8"
+    }
+   ],
+   "tokens_in": 17017,
+   "tokens_out": 144,
+   "tokens_cached": 16465
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"In Oklahoma, 5 sections have no diameter recorded. One of them has a proposed diameter that isn't decided yet. Across the whole network, 18 of the 20 sections have none.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 17285,
+   "tokens_out": 95,
+   "tokens_cached": 17015
+  }
+ ]
+}

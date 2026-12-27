@@ -1,0 +1,12 @@
+{
+ "key": "9204602999f1faee",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"help\",\"topic\":\"capabilities\",\"text\":\"\"}]}",
+   "tool_calls": [],
+   "tokens_in": 16450,
+   "tokens_out": 31,
+   "tokens_cached": 0
+  }
+ ]
+}

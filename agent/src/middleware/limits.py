@@ -12,12 +12,15 @@ from langchain.agents.middleware import (
     ToolCallLimitMiddleware,
     before_model,
     wrap_model_call,
+    wrap_tool_call,
 )
+from langchain.agents.middleware.types import ToolCallRequest
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
-from langchain_core.messages import AIMessage, AnyMessage, BaseMessage, ToolMessage
+from langchain_core.messages import AIMessage, AnyMessage, BaseMessage, ToolCall, ToolMessage
 from langgraph.runtime import Runtime
+from langgraph.types import Command
 
-from src.config import MODEL_CALLS, REPEAT, TOOL_CALLS
+from src.config import ANSWER_NEXT, MODEL_CALLS, REPEAT, TOOL_CALLS
 from src.json_types import Json
 
 
@@ -34,6 +37,8 @@ def loop_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
         ToolCallLimitMiddleware(run_limit=TOOL_CALLS, exit_behavior="continue"),
         answer_at_the_tool_limit,
         answer_after_only_repeats,
+        answer_after_a_drawing,
+        answer_after_words,
         told_ends_the_loop,
         AnthropicPromptCachingMiddleware(unsupported_model_behavior="ignore"),
     ]
@@ -87,6 +92,79 @@ def answer_after_only_repeats(
         cast("Json", m.artifact) if isinstance(m.artifact, dict) else {} for m in results
     ]
     if artifacts and all(a.get(REPEAT) for a in artifacts):
+        request = request.override(
+            model_settings={**request.model_settings, "tool_choice": NO_TOOLS}
+        )
+    return handler(request)
+
+
+LOOKUPS = frozenset(
+    ["find_sections", "find_lines", "line_sections", "sections_together", "waiting_claims"]
+)
+
+
+@wrap_tool_call
+def read_once(
+    request: ToolCallRequest, handler: Callable[[ToolCallRequest], ToolMessage | Command[Any]]
+) -> ToolMessage | Command[Any]:
+    """The same lookup made again, word for word, reads nothing: its result stands above.
+    Live (2026-12-27) one count was asked for three times in a row."""
+    call = request.tool_call
+    if call["name"] in LOOKUPS and _made_before(request.state["messages"], call):
+        return ToolMessage(
+            "You already made this call: its result is above and is whole. Answer from it.",
+            tool_call_id=call["id"] or "",
+            name=call["name"],
+            artifact={REPEAT: True},
+        )
+    return handler(request)
+
+
+def _made_before(messages: Sequence[AnyMessage], call: ToolCall) -> bool:
+    answered = {m.tool_call_id for m in messages if isinstance(m, ToolMessage) and m.artifact}
+    return any(
+        made["name"] == call["name"] and made["args"] == call["args"] and made["id"] in answered
+        for m in messages
+        if isinstance(m, AIMessage)
+        for made in m.tool_calls
+    )
+
+
+@wrap_model_call
+def answer_after_a_drawing(
+    request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
+) -> ModelResponse:
+    results = _just_answered(request.state["messages"])
+    drew = [
+        bool(m.artifact)
+        if m.name == "show"
+        else m.name == "waiting_claims" and "widgets" in cast("Json", m.artifact or {})
+        for m in results
+    ]
+    if drew and all(drew):
+        request = request.override(
+            model_settings={**request.model_settings, "tool_choice": NO_TOOLS}
+        )
+    return handler(request)
+
+
+@wrap_model_call
+def answer_after_words(
+    request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
+) -> ModelResponse:
+    """A lookup answered in words (a count, what is near, which lines) is followed by the
+    answer, unless the call said more follows (`after`). Beside it in the same step a
+    change to the screen or a drawing may stand. Live (2026-12-27) the model went on to
+    another call after 10 of 10 such lookups, and answered rightly 6 of 6 times when it
+    could not."""
+    results = _just_answered(request.state["messages"])
+    made = [(m, cast("Json", m.artifact) if isinstance(m.artifact, dict) else {}) for m in results]
+    words = [bool(a.get(ANSWER_NEXT)) for _, a in made]
+    beside = [
+        bool(a.get("screen") or a.get("set_filters")) or (m.name == "show" and bool(a))
+        for m, a in made
+    ]
+    if any(words) and all(w or b for w, b in zip(words, beside, strict=True)):
         request = request.override(
             model_settings={**request.model_settings, "tool_choice": NO_TOOLS}
         )

@@ -76,3 +76,23 @@ describe("where the map is, in the message", () => {
     expect(message.additional_kwargs).not.toHaveProperty("map_view")
   })
 })
+
+describe("the tags of a question, in the message", () => {
+  const tags = [{ start: 8, end: 18, kind: "pipeline" as const, ids: ["p-1"] }]
+  const asked = (words: string) =>
+    questionMessage({ words, about: [], network: "gas", tags }, "q-1")
+
+  it("go beside the question, which the Agent reads strictly", () => {
+    const { additional_kwargs } = asked("Who owns North line?")
+    expect(additional_kwargs.tags).toEqual(tags)
+    expect(additional_kwargs.question).not.toHaveProperty("tags")
+  })
+
+  it("are left out when a secret was taken from the words, which moved them", () => {
+    const message = asked(
+      "Bearer sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789 North line"
+    )
+    expect(message.content).not.toContain("abcdefghijklmnop")
+    expect(message.additional_kwargs).not.toHaveProperty("tags")
+  })
+})

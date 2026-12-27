@@ -5,11 +5,16 @@ from collections import Counter
 
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 
+from src.agent.flags import flag
 from src.agent.generate.check import Checked
 from src.agent.generate.drawn import (
+    asks_whole,
     fact_histories,
+    listed_in,
+    not_drawn_already,
     section_cards,
     titled,
+    whole_set,
     widget_of_the_set,
     widgets_named,
 )
@@ -18,13 +23,15 @@ from src.agent.generate.turn import Ran, Turn
 from src.agent.nodes.cite import with_search
 from src.agent.question import to_read
 from src.answer.grounding import ASKED, FIXED
+from src.answer.lines import add_lines
 from src.answer.render import FIXED_LINES, feature_name, say_once
 from src.answer.schemas import Answer, Ref, Statement
 from src.answer.tracer import name_tracers
-from src.clients.store_client import object_in
+from src.clients.store_client import object_in, objects_in
 from src.flows import next_steps, view_flow
 from src.json_types import Json
 from src.middleware.limits import also_asked
+from src.tools.show import table_of
 
 CHANGES = ("set_style", "set_table", "move_map", "set_filters")
 NOT_ALL_MADE = Statement(kind="refusal", text=FIXED_LINES["not_all_made"])
@@ -128,10 +135,22 @@ def build_reply(turn: Turn, checked: Checked) -> Json:
         return turn.end(rendered)
     # What can be done next, as buttons; nothing spends until one is pressed.
     rendered, ways = next_steps.add_ways(rendered, read)
-    drawn = titled(widgets_named(checked.draft, artifacts), artifacts, read)
-    cards, card_ways = section_cards(checked.draft, question.network, turn.artifacts)
-    ways = {**ways, **card_ways}
+    unclear = add_lines(rendered, read)
     histories = fact_histories(question.words, question.network, turn.artifacts)
+    drawn = not_drawn_already(
+        titled(widgets_named(checked.draft, artifacts), artifacts, read), histories
+    )
+    whole = whole_set(turn.artifacts) if asks_whole(checked.draft) and not drawn else None
+    table = table_of(turn.context, *whole) if whole else None
+    cards, card_ways = section_cards(
+        checked.draft,
+        question.network,
+        turn.artifacts,
+        turn.attached,
+        table,
+        frozenset(listed_in(drawn)),
+    )
+    ways = {**ways, **card_ways}
     rendered.statements += cards + histories + drawn
     # A widget with its own Select takes the set: no second button for it.
     selects = any(w.widget and w.widget.sets for w in drawn)
@@ -144,6 +163,8 @@ def build_reply(turn: Turn, checked: Checked) -> Json:
         # Asked: the same set as a button. Nothing moves until it is pressed.
         rendered.statements.append(change)
     out = turn.end(rendered)
+    if unclear:
+        out["flags"] = [*objects_in(turn.state, "flags"), flag("source", "unclear", count=unclear)]
     if ways:
         cite_state = turn.cite_state
         out["cite"] = {**cite_state, "ways": {**object_in(cite_state, "ways"), **ways}}

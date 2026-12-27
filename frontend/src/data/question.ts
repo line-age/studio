@@ -2,6 +2,8 @@ import { pipelineLabel, sectionLabel } from "./derive"
 import { claimsWith, ownDetail, type DetailLookup } from "./detail"
 import { proposedEndsFor } from "./evidence"
 import { networkKey } from "./network-words"
+import type { QuestionTag } from "./question-tags"
+import type { Tag } from "@/lib/tagged-text"
 import type { AgentRef, Network, Section } from "./schema"
 
 export type { AgentRef }
@@ -98,16 +100,19 @@ export interface AgentAttachment {
   sectionIds: readonly string[] | "all"
 }
 
-/** How many sections the question being written carries: a whole pipeline by its size. */
-export function sectionsOn(
+export function sectionIdsOf(
   attachments: readonly AgentAttachment[],
-  sizeOf: (groupId: string) => number
-): number {
-  return attachments.reduce(
-    (n, a) =>
-      n + (a.sectionIds === "all" ? sizeOf(a.pipelineId) : a.sectionIds.length),
-    0
-  )
+  inPipeline: ReadonlyMap<string, readonly string[]>
+): string[] {
+  return [
+    ...new Set(
+      attachments.flatMap((a) =>
+        a.sectionIds === "all"
+          ? (inPipeline.get(a.pipelineId) ?? [])
+          : a.sectionIds
+      )
+    ),
+  ]
 }
 
 /** One attached thing as the service receives it: its kind and store id. */
@@ -178,7 +183,7 @@ export interface Looking {
   /** What is typed in the search box. */
   query?: string
   /**
-   * Where the map is, while its pill is on the question: the place at its
+   * Where the map is, while its line is on the card: the place at its
    * centre (null where none is named), its width and its bounds.
    */
   map_view?: {
@@ -196,6 +201,7 @@ export interface Question {
   network: string
   action?: QuestionAction
   view?: Looking
+  tags?: QuestionTag[]
 }
 
 function sectionItems(
@@ -273,6 +279,11 @@ function refItem(
   }
 }
 
+export interface Mentioned {
+  kind: QuestionTag["kind"]
+  attachments: readonly AgentAttachment[]
+}
+
 /**
  * The question as it leaves Studio: the words, each thing by kind and id.
  * `details` finds a section's claims: on store's data, read them first
@@ -281,24 +292,49 @@ function refItem(
  */
 export function buildQuestion({
   words,
+  tagged = [],
   sections,
   refs,
   network,
   details = ownDetail,
 }: {
   words: string
+  tagged?: readonly Tag<Mentioned>[]
   sections: readonly AgentAttachment[]
   refs: readonly AgentRef[]
   network: Network
   details?: DetailLookup
 }): Question {
+  const named = tagged.map(({ start, end, item }) => ({
+    start,
+    end,
+    kind: item.kind,
+    items: item.attachments.flatMap((a) => sectionItems(a, network)),
+  }))
+  const seen = new Set<string>()
+  const about = [
+    ...named.flatMap((tag) => tag.items),
+    ...sections.flatMap((s) => sectionItems(s, network)),
+    ...refs.map((ref) => refItem(ref, network, details)),
+  ].filter(({ kind, id }) => {
+    if (id === null) return true
+    const key = `${kind}:${id}`
+    return !seen.has(key) && seen.add(key)
+  })
   return {
     words: words.trim(),
-    about: [
-      ...sections.flatMap((s) => sectionItems(s, network)),
-      ...refs.map((ref) => refItem(ref, network, details)),
-    ],
+    about,
     network: networkKey(network),
+    ...(named.length > 0
+      ? {
+          tags: named.map(({ start, end, kind, items }) => ({
+            start,
+            end,
+            kind,
+            ids: items.flatMap((item) => item.id ?? []),
+          })),
+        }
+      : {}),
   }
 }
 

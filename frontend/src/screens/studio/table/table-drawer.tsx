@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
 import { ResizeHandle } from "@/components/resize-handle"
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
@@ -80,13 +80,13 @@ export function TableDrawer({
       <CollapsibleContent
         // Its own height, not the measured one: that counts the rows scrolled
         // out of sight, and the drawer would jump taller before it closes.
-        style={{ "--drawer-height": `${height}px` } as CSSProperties}
+        style={fill ? undefined : { height }}
         className={
           fill
             ? "flex min-h-0 flex-1 flex-col"
             : // Clipped only past the drag edge, which stands half above the border.
               // While that edge is held the height follows it at once.
-              "h-(--drawer-height) overflow-clip transition-[height] duration-200 [overflow-clip-margin:4px] has-[[role=separator]:is(:active,:focus)]:transition-none data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
+              "overflow-clip transition-[height] duration-200 [overflow-clip-margin:4px] has-[[role=separator]:is(:active,:focus)]:transition-none data-ending-style:h-0! data-starting-style:h-0! motion-reduce:transition-none"
         }
       >
         {drawer}

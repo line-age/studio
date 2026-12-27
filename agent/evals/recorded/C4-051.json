@@ -1,0 +1,32 @@
+{
+ "key": "587efbbd6918d694",
+ "calls": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "show",
+     "args": {
+      "set_handle": "network",
+      "show_as": [
+       "donut"
+      ],
+      "group_by": "known:owner",
+      "title": "Sections with a cited owner"
+     },
+     "id": "toolu_01U42ZrHJEHG2LHR8prTUpHc"
+    }
+   ],
+   "tokens_in": 16459,
+   "tokens_out": 130,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Of 20 sections, 9 have a cited owner. One more has an owner that is only proposed, not decided yet, and for 10 no source gives an owner.\",\"refs\":[]}]}",
+   "tool_calls": [],
+   "tokens_in": 16667,
+   "tokens_out": 79,
+   "tokens_cached": 16455
+  }
+ ]
+}

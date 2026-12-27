@@ -1,0 +1,19 @@
+{
+ "key": "0528c638d6ed32b3",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example trunk line is owned by Example Pipe Line Co. (1932) and has 3 sections, about 195 km (121 miles) long as drawn. Its sections were first shown on the 1932 and 1938 maps. Two lie in Arkansas and one in Colorado.\",\"card\":true}]}",
+   "tool_calls": [],
+   "tokens_in": 18098,
+   "tokens_out": 117,
+   "tokens_cached": 16223
+  },
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"Example trunk line is owned by Example Pipe Line Co. (1932), and its 3 sections are about 195 km (121 miles) long as drawn.\",\"card\":true}]}",
+   "tool_calls": [],
+   "tokens_in": 18309,
+   "tokens_out": 77,
+   "tokens_cached": 18094
+  }
+ ]
+}

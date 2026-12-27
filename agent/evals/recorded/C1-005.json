@@ -1,0 +1,12 @@
+{
+ "key": "928ad360de186f38",
+ "calls": [
+  {
+   "content": "{\"statements\":[{\"kind\":\"answer\",\"text\":\"No source gives an owner for the section itself. Its pipeline, Example trunk line, has the owner Example Pipe Line Co., 1932. That owner is the pipeline's, not the section's, and it is worth checking whether it holds for this section.\",\"refs\":[],\"card\":false}]}",
+   "tool_calls": [],
+   "tokens_in": 19629,
+   "tokens_out": 111,
+   "tokens_cached": 16223
+  }
+ ]
+}
