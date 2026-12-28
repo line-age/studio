@@ -26,7 +26,7 @@ export const Unknown: Story = {
 }
 /** Purple and dashed: waits for a person. */
 export const Proposed: Story = { args: { kind: "proposed" } }
-/** Its own look on a blue band, a thin white gap between. */
+/** Blue and wide. */
 export const Selected: Story = { args: { kind: "selected" } }
 /** A wide pale halo under the line. */
 export const Pointed: Story = { name: "Pointed at", args: { kind: "pointed" } }
