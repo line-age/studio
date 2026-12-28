@@ -12,7 +12,7 @@ import {
 } from "@/data/derive"
 
 import { filterState, filtersInForce } from "../filters"
-import { useRegions } from "../left-panel-context"
+import { useRegionActions } from "../left-panel-context"
 import { useCriteria, useStudioData } from "../studio-data"
 import { ALL_SECTIONS, useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
@@ -46,7 +46,7 @@ export function FilterBuilder() {
   const setRows = useStudio((s) => s.setRows)
   const chosen = useStudio((s) => s.chosen)
   const choose = useStudio((s) => s.choose)
-  const { show } = useRegions()
+  const { show } = useRegionActions()
   const state = useStudio(useShallow(filterState))
   const setScope = useStudio((s) => s.setScope)
   const takeOff = useStudio((s) => s.takeOff)

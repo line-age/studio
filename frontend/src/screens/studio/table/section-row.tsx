@@ -22,7 +22,7 @@ import type { NetworkWords } from "@/data/network-words"
 import { cn } from "@/lib/utils"
 
 import { toastSaved } from "../use-save-change"
-import { useRegions } from "../left-panel-context"
+import { useRegionActions } from "../left-panel-context"
 import {
   editStart,
   savedWords,
@@ -270,7 +270,7 @@ export function SectionRow({
  * it, the right panel opens and the map goes to it.
  */
 function useGoToSection() {
-  const { show } = useRegions()
+  const { show } = useRegionActions()
   return (section: ListedSection) => {
     const s = useStudio.getState()
     s.selectSection(section.id)

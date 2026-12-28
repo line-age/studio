@@ -1,4 +1,4 @@
-import { Suspense, lazy, use, useEffect, useRef, useState } from "react"
+import { Suspense, lazy, useEffect, useRef, useState } from "react"
 
 import { AgentHeader } from "@/components/agent-header"
 import { SkeletonThread } from "@/components/skeleton-thread"
@@ -35,7 +35,7 @@ import { dataSource } from "@/data/load-network"
 import { asSent, type Tag } from "@/lib/tagged-text"
 
 import { useSelectionAttachments } from "../add-to-agent"
-import { RegionsContext } from "../left-panel-context"
+import { useOptionalRegionActions } from "../left-panel-context"
 import type { Agent } from "./agent-conversation"
 import { loadAgentConversation } from "./agent-conversation-code"
 import { StudioWaitingRows } from "./studio-waiting-rows"
@@ -487,7 +487,7 @@ export function AgentPanel() {
     messageRef.current?.focus()
   }, [asked])
 
-  const regions = use(RegionsContext)
+  const regions = useOptionalRegionActions()
   const collapse = regions ? () => regions.toggle("agent") : undefined
   const firstWords =
     sent[0]?.question.words ??
