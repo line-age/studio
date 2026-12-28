@@ -48,7 +48,10 @@ export function usePlace(): (
   return async (sectionIds, target, said) => {
     const key = actionKey()
     try {
-      const undo = await undoable({ kind: "place", sectionIds, target }, key)
+      const { undo } = await undoable(
+        { kind: "place", sectionIds, target },
+        key
+      )
       toastSaved(said, undo, w)
     } catch (error) {
       toastNotSaved(error, w)

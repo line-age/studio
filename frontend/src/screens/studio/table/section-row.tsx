@@ -102,7 +102,7 @@ export function SectionRow({
   }
   const place = async (target: Target, said: string) => {
     try {
-      const undo = await undoable(
+      const { undo } = await undoable(
         { kind: "place", sectionIds: [section.id], target },
         actionKey()
       )

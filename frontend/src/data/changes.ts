@@ -19,6 +19,7 @@ import { editsBundle, PIPELINE_KEYS } from "./store/write-edits"
 import {
   claimIdsOf,
   decideMembershipsBundle,
+  idsOf,
   mergeBundles,
   placeBundle,
   postBundle,
@@ -526,9 +527,17 @@ class MissingIdError extends Error {
   }
 }
 
-/** What a change wrote that its Undo needs: the ids of the claims it made. */
-interface Made {
+/** What a change made: the claims its Undo takes back, and a new pipeline. */
+export interface Made {
   claimIds: string[]
+  pipelineId?: string
+}
+
+/** What a change makes on the sample, where only a pipeline has an id. */
+export function madeOnSample(change: Change, key: string): Made {
+  return change.kind === "place" && change.target.kind === "new"
+    ? { claimIds: [], pipelineId: newPipelineId(key) }
+    : { claimIds: [] }
 }
 
 /** Send `change` to store. Resolves with what it made, for its Undo. */
@@ -558,7 +567,13 @@ export async function sendChange(
             )
           : bundle
       )
-      return { claimIds: claimIdsOf(answer) }
+      const line = idsOf(answer).line
+      return {
+        claimIds: claimIdsOf(answer),
+        ...(change.target.kind === "new" && line != null
+          ? { pipelineId: String(line) }
+          : {}),
+      }
     }
     case "members": {
       const target: Target = { kind: "pipeline", pipelineId: change.pipelineId }
