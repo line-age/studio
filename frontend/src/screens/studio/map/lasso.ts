@@ -12,6 +12,25 @@ export interface ScreenLine {
   paths: Point[][]
 }
 
+type LineGeometry =
+  | { type: "LineString"; coordinates: number[][] }
+  | { type: "MultiLineString"; coordinates: number[][][] }
+
+/** A line's parts, each point where `project` puts it on the screen. */
+export const screenPaths = (
+  geometry: LineGeometry,
+  project: (position: [number, number]) => { x: number; y: number }
+): Point[][] =>
+  (geometry.type === "LineString"
+    ? [geometry.coordinates]
+    : geometry.coordinates
+  ).map((path) =>
+    path.map((position): Point => {
+      const at = project([position[0], position[1]])
+      return [at.x, at.y]
+    })
+  )
+
 /** Ray casting: is `p` inside the closed `loop`? */
 export function pointInLoop(p: Point, loop: readonly Point[]): boolean {
   let inside = false
