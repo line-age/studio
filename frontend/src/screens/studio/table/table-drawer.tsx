@@ -50,6 +50,7 @@ export function TableDrawer({
     <section
       aria-label="Table"
       data-tour="table"
+      data-glide
       style={fill ? undefined : { height }}
       className={cn(
         "relative flex min-h-0 flex-col border-t bg-background",

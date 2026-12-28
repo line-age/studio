@@ -58,6 +58,7 @@ import { placeWords } from "./details/reading-head"
 import { factOf, quantitiesOf } from "@/data/fact-catalogue"
 import { networkKey, wordsOf } from "@/data/network-words"
 import { requiredFor } from "@/data/status"
+import { PanelSlide } from "./panel-slide"
 import { RegionsProvider } from "./regions-provider"
 import { SidePanel } from "./side-panel"
 import { StudioDataProvider, useStudioData } from "./studio-data"
@@ -477,11 +478,12 @@ function Frame({
           <Tour />
         </>
       )}
-      <div className="flex min-h-0 flex-1" aria-busy={busy}>
+      <PanelSlide shown={on} busy={busy}>
         <SidePanel
           side="left"
           open={on.agent}
           label="Agent"
+          above
           storageKey="studio.agent-panel-width"
           widthToken="--layout-agent"
           className="bg-sidebar"
@@ -502,7 +504,7 @@ function Frame({
             {list ?? (busy && <ListLoading />)}
           </div>
         </SidePanel>
-        <div className="relative flex min-w-0 flex-1 flex-col">
+        <div className="relative isolate flex min-w-0 flex-1 flex-col">
           <MapBar
             network={w.name}
             trail={trail}
@@ -525,7 +527,7 @@ function Frame({
             aria-hidden={short && tableOpen && tableSlot ? true : undefined}
             inert={short && tableOpen && tableSlot ? true : undefined}
             className={cn(
-              "relative min-h-0 min-w-0 overflow-hidden bg-map-basemap outline-none",
+              "relative min-h-0 min-w-0 overflow-hidden bg-map-basemap outline-none group-data-sliding/regions:overflow-visible",
               short && tableOpen && tableSlot ? "h-0" : "flex-1"
             )}
           >
@@ -553,7 +555,7 @@ function Frame({
             {right ?? (busy && <DetailsLoading />)}
           </div>
         </SidePanel>
-      </div>
+      </PanelSlide>
     </>
   )
 }
