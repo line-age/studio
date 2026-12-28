@@ -2,8 +2,8 @@
 
 The front door of Lineage Studio. It signs a person in with GitHub, keeps the session in
 a cookie the page cannot read, and passes Studio's requests on: `/store/*` to store with
-the person's GitHub token, a person's own chats to the Agent with no token, every other
-path to the frontend's pages. It keeps the list of those chats in its own database. Store alone decides who may sign in. What the backend answers and why
+the person's GitHub token, a person's own chats to the Agent and `/scans/*` to the map
+scans' tiles with no token, every other path to the frontend's pages. It keeps the list of the chats in its own database. Store alone decides who may sign in. What the backend answers and why
 is in [`README.md`](README.md); this file says how it is built and the rules for working
 on it. It wins over any file above it for anything inside `backend/`.
 
@@ -63,7 +63,7 @@ lines in `Program.cs`.
   team loses access at the next sign-in (store's own five-minute cache aside, see
   `README.md`).
 - Everything requires the default policy, a signed-in person, set once on
-  `MapControllers().RequireAuthorization()` and on the `/store` and `/agent` proxy routes.
+  `MapControllers().RequireAuthorization()` and on the `/store`, `/agent` and `/scans` proxy routes.
   Only the sign-in actions and `/healthz` are `[AllowAnonymous]`, and the pages route,
   because the sign-in page itself must load. Do not add role, admin or UI-specific
   authorization attributes: store decides what a person may do.
@@ -128,8 +128,8 @@ lines in `Program.cs`.
 
 - TUnit, with Bogus for invented values and `FakeTimeProvider` for time.
 - Through the real entry points: the app on Kestrel (`WebApplicationFactory` with
-  `UseKestrel`, see `Harness/StudioHost.cs`) against stand-ins for GitHub, store, the Agent
-  and the frontend, each a small web app on a free port (`Harness/`), driven as a browser
+  `UseKestrel`, see `Harness/StudioHost.cs`) against stand-ins for GitHub, store, the Agent,
+  the map scans and the frontend, each a small web app on a free port (`Harness/`), driven as a browser
   would: a cookie jar, redirects followed by hand (`Harness/Browser.cs`). Each test starts
   its own world; tests run in parallel. A service with logic no endpoint reaches gets its
   own tests through scoped DI.

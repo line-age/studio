@@ -8,6 +8,8 @@
 # The script saves STORE_TOKEN in frontend/.env.local, a token of this store's own
 # for Local developer. nginx sends it to store. It is given to nginx when the
 # container starts, not built into the image or what the browser downloads.
+# SCANS_DIR, if set, is the folder of map scan tiles nginx serves at /scans, with
+# their index.json at its top; a relative one starts with ./.
 # The image is tagged :local so it is never taken for one to deploy.
 
 services:
@@ -20,7 +22,13 @@ services:
     environment:
       STORE_URL: ${STORE_URL:-http://api:8000}
       STORE_TOKEN: ${STORE_TOKEN:?run frontend/scripts/local-token.sh first}
+    volumes:
+      # With no SCANS_DIR, an empty volume: Studio then offers no scan.
+      - ${SCANS_DIR:-scans}:/usr/share/nginx/html/scans:ro
     networks: [default, store]
+
+volumes:
+  scans:
 
 networks:
   # Compose names store's network after its folder.

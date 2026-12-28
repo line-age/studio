@@ -29,12 +29,13 @@ export default defineConfig(({ command, mode }) => {
     local && env.STORE_TOKEN
       ? { Authorization: `Bearer ${env.STORE_TOKEN}` }
       : undefined
-  // With GATE_URL, sign-in, store, the Agent and its chats all go through the gate, which
-  // adds the signed-in person's token (plan 2026-11-21-003). It keeps the
-  // paths as they are and sees this origin, as it will behind nginx.
+  // With GATE_URL, sign-in, store, the Agent, its chats and the map scans all go
+  // through the gate, which adds the signed-in person's token (plan 2026-11-21-003)
+  // where one is needed. It keeps the paths as they are and sees this origin,
+  // as it will behind nginx.
   const gate = env.GATE_URL
     ? Object.fromEntries(
-        ["/auth", "/store", "/agent", "/chats"].map((path) => [
+        ["/auth", "/store", "/agent", "/chats", "/scans"].map((path) => [
           path,
           { target: env.GATE_URL },
         ])
@@ -113,6 +114,16 @@ export default defineConfig(({ command, mode }) => {
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/agent/, ""),
         },
+        // Map scans' tiles and their index. With no SCANS_URL there are none.
+        ...(env.SCANS_URL
+          ? {
+              "/scans": {
+                target: env.SCANS_URL,
+                changeOrigin: true,
+                rewrite: (path: string) => path.replace(/^\/scans/, ""),
+              },
+            }
+          : {}),
       },
     },
     test: {

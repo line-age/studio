@@ -12,5 +12,7 @@ public sealed class UpstreamsConfig : IOptionsConfig
 
     [Url] public string? Agent { get; set; }
 
+    [Url] public string? Scans { get; set; }
+
     public bool HasAgent() => !string.IsNullOrEmpty(Agent);
 }
