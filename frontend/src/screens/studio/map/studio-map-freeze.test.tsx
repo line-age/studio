@@ -1086,7 +1086,7 @@ describe("what the map is given to draw", () => {
         {
           "layers": [
             {
-              "id": "sections-selected-band",
+              "id": "sections-selected",
               "layout": {
                 "line-cap": "round",
                 "line-join": "round",
@@ -1094,87 +1094,31 @@ describe("what the map is given to draw", () => {
               "paint": {
                 "line-color": "token--map-selected",
                 "line-width": [
-                  "interpolate",
+                  "case",
                   [
-                    "linear",
-                  ],
-                  [
-                    "zoom",
-                  ],
-                  4,
-                  [
-                    "case",
+                    "==",
                     [
                       "get",
-                      "placed",
+                      "chat",
                     ],
-                    6.5,
-                    5.75,
+                    "",
                   ],
-                  7,
-                  [
-                    "case",
-                    [
-                      "get",
-                      "placed",
-                    ],
-                    8,
-                    6.5,
-                  ],
-                ],
-              },
-              "type": "line",
-            },
-            {
-              "id": "sections-selected-gap",
-              "layout": {
-                "line-cap": "round",
-                "line-join": "round",
-              },
-              "paint": {
-                "line-color": "token--background",
-                "line-width": [
-                  "interpolate",
-                  [
-                    "linear",
-                  ],
-                  [
-                    "zoom",
-                  ],
-                  4,
-                  [
-                    "case",
-                    [
-                      "get",
-                      "placed",
-                    ],
-                    4.5,
-                    3.75,
-                  ],
-                  7,
-                  [
-                    "case",
-                    [
-                      "get",
-                      "placed",
-                    ],
-                    6,
-                    4.5,
-                  ],
+                  5,
+                  9,
                 ],
               },
               "type": "line",
             },
             {
               "filter": [
-                "==",
+                "!=",
                 [
                   "get",
-                  "unknown",
+                  "chat",
                 ],
-                true,
+                "",
               ],
-              "id": "sections-selected-tint",
+              "id": "sections-selected-chat",
               "layout": {
                 "line-cap": "round",
                 "line-join": "round",
@@ -1182,144 +1126,9 @@ describe("what the map is given to draw", () => {
               "paint": {
                 "line-color": [
                   "get",
-                  "color",
+                  "chat",
                 ],
-                "line-opacity": 0.45,
-                "line-width": [
-                  "interpolate",
-                  [
-                    "linear",
-                  ],
-                  [
-                    "zoom",
-                  ],
-                  4,
-                  [
-                    "case",
-                    [
-                      "get",
-                      "placed",
-                    ],
-                    1.5,
-                    0.75,
-                  ],
-                  7,
-                  [
-                    "case",
-                    [
-                      "get",
-                      "placed",
-                    ],
-                    3,
-                    1.5,
-                  ],
-                ],
-              },
-              "type": "line",
-            },
-            {
-              "filter": [
-                "==",
-                [
-                  "get",
-                  "unknown",
-                ],
-                false,
-              ],
-              "id": "sections-selected-solid",
-              "layout": {
-                "line-cap": "round",
-                "line-join": "round",
-              },
-              "paint": {
-                "line-color": [
-                  "get",
-                  "color",
-                ],
-                "line-width": [
-                  "interpolate",
-                  [
-                    "linear",
-                  ],
-                  [
-                    "zoom",
-                  ],
-                  4,
-                  [
-                    "case",
-                    [
-                      "get",
-                      "placed",
-                    ],
-                    1.5,
-                    0.75,
-                  ],
-                  7,
-                  [
-                    "case",
-                    [
-                      "get",
-                      "placed",
-                    ],
-                    3,
-                    1.5,
-                  ],
-                ],
-              },
-              "type": "line",
-            },
-            {
-              "filter": [
-                "==",
-                [
-                  "get",
-                  "unknown",
-                ],
-                true,
-              ],
-              "id": "sections-selected-dotted",
-              "layout": {
-                "line-cap": "round",
-                "line-join": "round",
-              },
-              "paint": {
-                "line-color": [
-                  "get",
-                  "color",
-                ],
-                "line-dasharray": [
-                  0.1,
-                  2.5,
-                ],
-                "line-width": [
-                  "interpolate",
-                  [
-                    "linear",
-                  ],
-                  [
-                    "zoom",
-                  ],
-                  4,
-                  [
-                    "case",
-                    [
-                      "get",
-                      "placed",
-                    ],
-                    1.5,
-                    0.75,
-                  ],
-                  7,
-                  [
-                    "case",
-                    [
-                      "get",
-                      "placed",
-                    ],
-                    3,
-                    1.5,
-                  ],
-                ],
+                "line-width": 5,
               },
               "type": "line",
             },
