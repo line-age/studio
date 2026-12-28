@@ -8,7 +8,7 @@ import { Kbd } from "./kbd"
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip"
 
 /**
- * shadcn's Tooltip, base-nova (no Figma component yet: Figma open item 5).
+ * shadcn's Tooltip, base-nova.
  * Studio uses it on the filter icon, the filter chips and "List follows the
  * map". The provider is in the preview decorator, as in the app.
  */

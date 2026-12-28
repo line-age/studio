@@ -1,8 +1,10 @@
 # AGENTS.md: Lineage Studio frontend
 
-> **The redesign is in** (line-age/studio#88, merged 2026-12-13). Its Figma file,
-> `JKCKbCn6zXgauIJMBfSC4I`, is the reference for the screen. Read
-> `src/screens/studio/AGENTS.md` before any work on it.
+> **The redesign is in** (line-age/studio#88, merged 2026-12-13). Read
+> `src/screens/studio/AGENTS.md` before any work on the screen.
+>
+> - **Storybook is the source of truth for how Studio looks.** Look a part up there before
+>   building, changing or sketching it. The code never points to a design file.
 >
 > - The palette is Lineage's own (2026-12-13): the logo's electric blue, moved off
 >   Mapbox's `#4264fb`, to `#2463df`, a slate ramp leaning to it, and radii 4, 6, 8, 12, 16. No colour or radius is taken from another product.
@@ -12,14 +14,13 @@
 
 The web app for reviewing traced pipelines: a map desk where a person checks sections,
 attaches cited claims and decides on what the AI proposes. This directory is the React
-app: the theme exported from Figma and one screen, **Studio**, on invented fixture data
+app: the theme, a sign-in page and one screen, **Studio**, on invented fixture data
 or, with `VITE_DATA_SOURCE=store`, on a Lineage store. More screens will follow; each gets its own directory under `src/screens/`.
 
 The repo `README.md` one level up shows Studio with screenshots; keep those current when
 the screen changes visibly.
 
-The workspace `AGENTS.md` two levels up holds the project-wide rules and the full Figma
-notes. This file wins for anything inside this directory.
+The workspace `AGENTS.md` two levels up holds the project-wide rules. This file wins for anything inside this directory.
 
 ## Stack
 
@@ -63,8 +64,8 @@ The workspace `AGENTS.md` two levels up says how, in three sections; they hold h
   story saying why it exists. A story renders the component with its own props (a
   controlled one through `controlled()` in `src/test/controlled.tsx`), so its docs
   show real usage. Every story is also checked for accessibility (axe, through
-  `@storybook/addon-a11y`); a problem fails the test. Only a token question for
-  Figma may be set to `a11y: { test: "todo" }`, with a comment saying which. A
+  `@storybook/addon-a11y`); a problem fails the test. Only a token question
+  for the owner may be set to `a11y: { test: "todo" }`, with a comment saying which. A
   panel, or anything that needs the screen's data and store, gets an RTL test
   instead; a pure function, a unit test. A visible change to a component updates
   its stories. The pull request reports coverage of the changed files.
@@ -125,24 +126,24 @@ frontend-image, agent-check, agent-image, dependency-review.
 
 ## Commands
 
-| Command                             | Does                                                               |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| `pnpm dev`                          | Dev server                                                         |
-| `pnpm build`                        | Type-check and production build                                    |
-| `pnpm check`                        | Everything below, in order. Run before calling work done           |
-| `pnpm tokens:check`                 | `tokens.css` matches the Figma export                              |
-| `pnpm typecheck`                    | `tsc -b`                                                           |
-| `pnpm lint`                         | ESLint                                                             |
-| `pnpm format:check` / `pnpm format` | Prettier                                                           |
-| `pnpm test`                         | Vitest, once: the unit tests and every story                       |
-| `pnpm coverage`                     | The same, with line and branch coverage per file                   |
-| `pnpm test:e2e`                     | The user flows in Chromium, on the built app and the sample        |
-| `pnpm storybook`                    | The stories, to look at beside Figma; MCP for agents (port 6006)   |
-| `pnpm build-storybook`              | Storybook as a static site in `storybook-static/`                  |
-| `pnpm fixtures:sample`              | Rebuild the invented sample `public/fixtures/sample.json`          |
-| `pnpm fixtures:large [n]`           | Write n invented sections (10,000) to `public/fixtures/large/`     |
-| `pnpm measure:table <url>`          | Time the table on a built Studio (`GPU=1` draws with the card)     |
-| `pnpm tokens:build`                 | Regenerate `src/styles/tokens.css` from `tokens/figma-tokens.json` |
+| Command                             | Does                                                           |
+| ----------------------------------- | -------------------------------------------------------------- |
+| `pnpm dev`                          | Dev server                                                     |
+| `pnpm build`                        | Type-check and production build                                |
+| `pnpm check`                        | Everything below, in order. Run before calling work done       |
+| `pnpm tokens:check`                 | `tokens.css` matches `tokens/tokens.json`                      |
+| `pnpm typecheck`                    | `tsc -b`                                                       |
+| `pnpm lint`                         | ESLint                                                         |
+| `pnpm format:check` / `pnpm format` | Prettier                                                       |
+| `pnpm test`                         | Vitest, once: the unit tests and every story                   |
+| `pnpm coverage`                     | The same, with line and branch coverage per file               |
+| `pnpm test:e2e`                     | The user flows in Chromium, on the built app and the sample    |
+| `pnpm storybook`                    | Every part and its states; MCP for agents (port 6006)          |
+| `pnpm build-storybook`              | Storybook as a static site in `storybook-static/`              |
+| `pnpm fixtures:sample`              | Rebuild the invented sample `public/fixtures/sample.json`      |
+| `pnpm fixtures:large [n]`           | Write n invented sections (10,000) to `public/fixtures/large/` |
+| `pnpm measure:table <url>`          | Time the table on a built Studio (`GPU=1` draws with the card) |
+| `pnpm tokens:build`                 | Regenerate `src/styles/tokens.css` from `tokens/tokens.json`   |
 
 ### When a running Studio shows the latest changes
 
@@ -169,22 +170,22 @@ After a restart, confirm before saying it is ready: the page answers, and for a 
 
 ## Layout
 
-| Path                       | What                                                 |
-| -------------------------- | ---------------------------------------------------- |
-| `src/components/ui/`       | shadcn components, added by the CLI                  |
-| `src/components/`          | Lineage parts any screen can use, one per file       |
-| `src/components/icons/`    | Our icon set, from the Figma Icons page              |
-| `src/screens/<screen>/`    | One screen: its layout, panels, map and store        |
-| `src/data/`                | Schema, loader and derived values. The API seam      |
-| `src/data/store/`          | Reads the Lineage store; adapts it to the schema     |
-| `public/fixtures/`         | `sample.json` (invented). `local/` is git-ignored    |
-| `docs/fixtures.md`         | The fixture format                                   |
-| `docs/design-system.md`    | Where things go; how they look and read              |
-| `src/styles/tokens.css`    | Generated theme. Never edit                          |
-| `src/index.css`            | Tailwind entry, imports, base layer                  |
-| `tokens/figma-tokens.json` | What was read from Figma                             |
-| `scripts/`                 | Token generator and checker                          |
-| `.agents/skills/`          | Skills; `SOURCES.md` there says where each came from |
+| Path                    | What                                                 |
+| ----------------------- | ---------------------------------------------------- |
+| `src/components/ui/`    | shadcn components, added by the CLI                  |
+| `src/components/`       | Lineage parts any screen can use, one per file       |
+| `src/components/icons/` | Our icon set                                         |
+| `src/screens/<screen>/` | One screen: its layout, panels, map and store        |
+| `src/data/`             | Schema, loader and derived values. The API seam      |
+| `src/data/store/`       | Reads the Lineage store; adapts it to the schema     |
+| `public/fixtures/`      | `sample.json` (invented). `local/` is git-ignored    |
+| `docs/fixtures.md`      | The fixture format                                   |
+| `docs/design-system.md` | Where things go; how they look and read              |
+| `src/styles/tokens.css` | Generated theme. Never edit                          |
+| `src/index.css`         | Tailwind entry, imports, base layer                  |
+| `tokens/tokens.json`    | The colours, sizes, text styles and shadows          |
+| `scripts/`              | Token generator and checker                          |
+| `.agents/skills/`       | Skills; `SOURCES.md` there says where each came from |
 
 ## Which skill when
 
@@ -194,16 +195,12 @@ directory and follow it before starting the work.
 
 | Doing                                                                    | Skill                    |
 | ------------------------------------------------------------------------ | ------------------------ |
-| Building anything from the design; need a node id, token or naming rule  | `lineage-figma`          |
 | Adding, updating or composing a shadcn component; chat UI; forms         | `shadcn`                 |
 | Designing a component's API; too many boolean props; compound components | `composition-patterns`   |
 | Writing or reviewing React code for performance                          | `react-best-practices`   |
 | Animating between states, panels or list changes                         | `react-view-transitions` |
 | Reviewing UI for accessibility and interface quality                     | `web-design-guidelines`  |
 | Keyboard, focus or selection behaviour of a part shadcn does not provide | `ui-sdk`                 |
-
-The Figma plugin's own skills (`figma-design-to-code`, `figma-use`) are installed for the
-user, not in this directory. Use them for the mechanics of reading and writing Figma.
 
 ## What in the vendored skills does not apply here
 
@@ -219,7 +216,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 - `shadcn`: where it mentions `"use client"` or RSC, ignore; `rsc` is false here. Where
   it says dark mode, see below.
 - `ui-sdk` (installed 2026-11-13 as a trial; beta): standard controls stay shadcn on
-  Base UI, because Figma is specified against it. Do not replace a shadcn component with
+  Base UI, because our parts are built on it. Do not replace a shadcn component with
   a ui-sdk one, do not import `@ui-sdk/core/web.css`, and ignore its "a hand-written
   `role=` is a bug" rule for parts that already exist. Use it only for the behaviour of
   a Lineage part that shadcn does not cover (the pipeline list, the sections tree), and
@@ -229,12 +226,13 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
 
 **Design**
 
-- Where a thing goes (Figma page or section, code folder, doc) and how it looks and
+- Where a thing goes (Storybook group, code folder, doc) and how it looks and
   reads (colour roles, type, space, motion, words) is `docs/design-system.md`. Read it
-  before drawing, building or placing any part; keep it true in the same change.
-- Figma is the reference. Read the `lineage-figma` skill before building from it.
+  before sketching, building or placing any part; keep it true in the same change.
+- Storybook leads: a part's story says how it looks. A sketch leads only for what is not
+  built yet, and its parts are taken from Storybook.
 - Tokens only. No raw colour, radius, shadow or font size in components. If a value is
-  missing, it is missing in Figma: say so; do not add a one-off.
+  missing, say so; do not add a one-off.
 - Use `type-ui-*` for text, not a size class plus a weight class.
 - One light theme. There is no dark mode. Do not write `dark:` classes. The ones inside
   shadcn components are inert and stay untouched.
@@ -278,7 +276,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   one pipeline open in Details is `selectedPipelineId`. Use `aria-label` on icon-only buttons.
 - Hide what does not work (the owner, 2026-11-13). The top bar holds the app name,
   the breadcrumb, Help and, on store's data, who is using Studio; the menu, Undo, Redo, Export and "Review changes"
-  are in Figma but hidden until the feature behind each exists. Do not wire them to
+  are hidden until the feature behind each exists. Do not wire them to
   invented behaviour. The "Scanned map" eye and the draw tools other than Select and
   Lasso are hidden the same way.
 
@@ -323,7 +321,7 @@ part (a tool that reads nested `AGENTS.md` or `CLAUDE.md` files loads it by itse
   questions stay natural gas's: the Agent is not taught another network yet. A new
   network needs an entry in that file, its facts in `attribute-rules.json` (both
   copies) and its data; no screen changes.
-- **One network is on screen** (Figma section 31). The top bar's select names it and
+- **One network is on screen**. The top bar's select names it and
   switches (`NetworkSelect` in `top-bar.tsx`; `switchTo` in `studio-screen.tsx`). The
   data provider is keyed by the network, so a switch starts clean; the store's
   `resetForNetwork` clears the view; the address carries `net` unless it is the

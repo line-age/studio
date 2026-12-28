@@ -6,7 +6,7 @@ import {
 } from "@/components/ui/tooltip"
 
 /**
- * The warning icon after a value: check this (Figma section 30). Drawn in the
+ * The warning icon after a value: check this. Drawn in the
  * text colour, never cut. Pointing at it says why in one sentence; the icon
  * carries the same sentence as its spoken label, and the fact window says it
  * too, so nothing depends on pointing.

@@ -1,5 +1,5 @@
 /**
- * The day over a group of changes in History (Figma DayHeading, `8:587`):
+ * The day over a group of changes in History:
  * Today, Yesterday, then a date ("3 Dec 2026").
  */
 export function DayHeading({ day }: { /** The day in words. */ day: string }) {

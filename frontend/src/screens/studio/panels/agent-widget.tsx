@@ -31,23 +31,24 @@ const lowerFirst = (words: string) =>
   words.charAt(0).toLocaleLowerCase() + words.slice(1)
 
 /**
- * A widget the Agent sent, in the chat (Figma "One shell, nine blocks",
- * `115:1700`). The head's switch (Chart | Table) is the person's and stays in
- * this visit. A bar, a part or an action whose sections the tool sent
- * (`sets`) selects them as a click would, through the same line every chat
- * selection uses (`AgentFoundSet`), all of them: the left list goes to All
- * sections when it left some out; a filter still holds ("Show them"); Undo; a folded "n others" selects every group in it. Pointing at one
- * lights its sections on the map first (`pointedIds`), as pointing at the
- * chat's Select does. Any other action is left off, since a button must do
- * what it says. A donut's whole is said in the head (Figma `118:197`).
+ * A widget the Agent sent, in the chat. The
+ * head's switch (Chart | Table) is the person's and stays in this visit. A bar,
+ * a part or an action whose sections the tool sent (`sets`) selects them as a
+ * click would, through the same line every chat selection uses
+ * (`AgentFoundSet`), all of them: the left list goes to All sections when it
+ * left some out; a filter still holds ("Show them"); Undo; a folded "n others"
+ * selects every group in it. Pointing at one lights its sections on the map
+ * first (`pointedIds`), as pointing at the chat's Select does. Any other action
+ * is left off, since a button must do what it says. A donut's whole is said in
+ * the head.
  *
- * Reading store (Figma `122:140`): Show on map moves the map to the card's
+ * Reading store: Show on map moves the map to the card's
  * section, Show all selects every section found and opens the table under
  * the map, both with Undo through the same line. "Search for" a fact asks the
  * Agent for the search card it offered (`offer`), as a next step's press
  * does: nothing is spent until that card's own Search.
  *
- * Who changed a fact (Figma `128:429`): Show in History opens the right
+ * Who changed a fact: Show in History opens the right
  * panel's History on the section, as the list's History does. It only opens:
  * nothing is selected and there is nothing to undo.
  */

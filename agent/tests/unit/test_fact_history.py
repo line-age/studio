@@ -1,4 +1,4 @@
-"""Who changed one fact (Figma `128:429`, "Data activity", widget 1): every claim of a
+"""Who changed one fact: every claim of a
 section's fact and every review of one, newest first, then what holds now. Code builds it
 from the section store serves; the model never writes it. Invented data only."""
 
@@ -60,7 +60,7 @@ def rows(widget):
     return [(e.who, e.did, e.what) for e in timeline(widget).entries]
 
 
-# What Figma draws ------------------------------------------------------------------------
+# What is drawn ---------------------------------------------------------------------------
 
 
 def test_an_accepted_find_is_one_change_at_its_accept_and_a_ruled_out_one_is_none():

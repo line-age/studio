@@ -9,7 +9,7 @@ import {
 import { isQuietlyFocused } from "@/lib/quiet-focus"
 
 /**
- * An icon-only button, always named by a tooltip (Figma IconButton, `3:74`).
+ * An icon-only button, always named by a tooltip.
  * The name is spoken too. `on` is for a toggle whose thing is open; `tile`
  * sits on a panel heading.
  */

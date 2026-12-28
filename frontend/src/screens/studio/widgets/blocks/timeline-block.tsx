@@ -20,7 +20,7 @@ const MARK: Record<Entry["did"], IconName> = {
 }
 
 /**
- * Who changed a fact, newest first (Figma `128:429`): who and what they did,
+ * Who changed a fact, newest first: who and what they did,
  * the value and its sources, when; then what holds now. From the claims: a
  * proposal and a rejection are kept, so the history is whole.
  */

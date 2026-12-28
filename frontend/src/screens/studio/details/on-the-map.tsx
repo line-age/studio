@@ -17,10 +17,10 @@ import { GroupHead } from "./group-head"
 const FIRST_OWN = "#2f7d6b"
 
 /**
- * How a pipeline is drawn, in Details (issue #86, R14; Figma boards I and J,
- * `371:3310`, `374:3416`): its colour, from the ones offered or any other,
- * and whether its line and its name show. Each change shows at once and is
- * kept in this browser; nothing is saved for others.
+ * How a pipeline is drawn, in Details (issue #86, R14): its colour, from the
+ * ones offered or any other, and whether its line and its name show. Each
+ * change shows at once and is kept in this browser; nothing is saved for
+ * others.
  */
 export function OnTheMap({
   color,

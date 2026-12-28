@@ -19,7 +19,7 @@ import { useWords } from "../words-context"
 import { useMadeOnArrival, useViewChange } from "./use-view-change"
 
 /**
- * Something the chat was told to look at (R54, R55; Figma section 33): what
+ * Something the chat was told to look at (R54, R55): what
  * the screen shows said back, why a section is not on it with "Show it", or
  * a thing opened to read: a section, a fact's sources, a group in the list,
  * the Filters panel. Never a window that edits, and nothing opens while one

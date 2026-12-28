@@ -9,9 +9,9 @@ import { useStudio } from "../studio-store"
 import { AgentStatementView } from "./agent-statement"
 
 /*
- * The Edit form the Agent filled in, drawn as a line with one button (Figma
- * section 36, board B). Invented test network: S-0001 holds a diameter of
- * 12 in, S-0002 none; North line is owned by Yew Fuel Co. now.
+ * The Edit form the Agent filled in, drawn as a line with one button. Invented
+ * test network: S-0001 holds a diameter of 12 in, S-0002 none; North line is
+ * owned by Yew Fuel Co. now.
  */
 
 const NOTE =

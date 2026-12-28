@@ -24,11 +24,10 @@ function unitOf(total: string): string {
 }
 
 /**
- * The numbers behind a chart, as the table block draws them (Figma
- * `119:31`): the same groups in the same order, Unknown last as its own row,
- * its name the Unknown word (a null cell). Bars a chart folds into "n others"
- * are each a row here.
- * A chart is never the only way to read its numbers.
+ * The numbers behind a chart, as the table block draws them: the same groups in
+ * the same order, Unknown last as its own row, its name the Unknown word (a
+ * null cell). Bars a chart folds into "n others" are each a row here. A chart
+ * is never the only way to read its numbers.
  */
 export function chartAsTable(block: ChartBlock): BlockOf<"table"> {
   switch (block.kind) {

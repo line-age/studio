@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { QuotedWords } from "./quoted-words"
 
-/** A source's own words (Figma QuotedWords, `15:1478`). Invented words. */
+/** A source's own words. Invented words. */
 const meta = {
   title: "Studio/Agent/Chat/QuotedWords",
   component: QuotedWords,

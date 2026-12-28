@@ -1,8 +1,7 @@
 # Where these skills come from
 
-Six skills here are unedited copies of public skills, pinned to a commit. One is ours.
-Do not edit a vendored skill; project-specific rules go in `../../AGENTS.md` or in
-`lineage-figma/`.
+The skills here are unedited copies of public skills, pinned to a commit. Do not edit a
+vendored skill; project-specific rules go in `../../AGENTS.md`.
 
 | Skill directory | Source repo | Path in repo | Commit | Files | Licence |
 | --- | --- | --- | --- | --- | --- |
@@ -12,7 +11,6 @@ Do not edit a vendored skill; project-specific rules go in `../../AGENTS.md` or 
 | `web-design-guidelines` | `vercel-labs/agent-skills` | `skills/web-design-guidelines` | same | 1 | same |
 | `shadcn` | `shadcn-ui/ui` | `skills/shadcn` | `dd41d19e2f80ff6891951f7ced74c2c9a650b065` | 21 | MIT (LICENSE.md in repo) |
 | `ui-sdk` | `vercel-labs/ui` | `packages/core/skills/ui-sdk` | `c53df2f45c7502bebf0f52619dfe75007a309eb6` | 8, plus the repo's `LICENSE` | Apache-2.0 (LICENSE in repo, copied beside the skill) |
-| `lineage-figma` | written for this project | | | 1 | |
 
 Copied on 2026-11-12; `ui-sdk` on 2026-11-13.
 

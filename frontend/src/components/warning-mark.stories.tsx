@@ -4,7 +4,7 @@ import { expect } from "storybook/test"
 import { WarningMark } from "./warning-mark"
 
 /**
- * The warning icon after a value (Figma section 30, `563:24267`): two claims
+ * The warning icon after a value: two claims
  * disagree, or a section's own value is not its pipeline's. The sentence is
  * its spoken label and its tooltip. No story points at it: hover in a story
  * was flaky (plan 2026-12-06-001); the tooltip wants an RTL test.

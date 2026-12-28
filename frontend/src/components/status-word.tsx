@@ -10,7 +10,7 @@ const WORDS: Record<StatusWordKind, string> = {
 }
 
 /**
- * A state's word in its colour (Figma StatusWord, `3:165`). Unknown is the
+ * A state's word in its colour. Unknown is the
  * orange word with a dotted underline: never a grey value, a blank or a
  * dash. A state colour always comes with its word.
  */

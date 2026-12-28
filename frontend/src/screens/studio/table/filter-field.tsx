@@ -6,9 +6,10 @@ import { fieldBox } from "@/components/ui/field-box"
 import { cn } from "@/lib/utils"
 
 /**
- * One part of a filter row that opens a menu (Figma FilterField,
- * `13:723`): the fact, the comparison or the values, as a grey pill with a
- * chevron; values not chosen yet as a white box with its prompt. Takes the props a menu's trigger hands it.
+ * One part of a filter row that opens a menu: the fact, the
+ * comparison or the values, as a grey pill with a chevron; values not chosen
+ * yet as a white box with its prompt. Takes the props a menu's trigger hands
+ * it.
  */
 export function FilterField({
   badge,
@@ -19,7 +20,7 @@ export function FilterField({
 }: ComponentProps<"button"> & {
   /** The fact's type badge, on the fact's own field only. */
   badge?: "text" | "number"
-  /** Nothing chosen yet: a white box with its prompt, as Figma's unfinished row. */
+  /** Nothing chosen yet: a white box with its prompt. */
   empty?: boolean
 }) {
   return (

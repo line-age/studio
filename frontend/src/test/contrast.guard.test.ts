@@ -4,8 +4,8 @@ import { readSource, sourceFiles } from "./source-files"
 
 /*
  * The focus ring needs 3:1 against what it sits on (WCAG 2.4.11), and small
- * text 4.5:1 (WCAG 1.4.3). The tokens come from Figma, so a value changed
- * there and built here is checked here. Fields are filled (`--input` is the
+ * text 4.5:1 (WCAG 1.4.3). A value changed in
+ * tokens/tokens.json is checked here. Fields are filled (`--input` is the
  * fill), so their edge is not a control edge; the focus ring is. Dividers
  * (`border`) are not controls and are left light on purpose.
  */

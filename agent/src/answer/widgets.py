@@ -1,5 +1,5 @@
-"""What a tool sends for a widget: the same shape as Studio's `widget-spec.ts` (Figma "One
-shell, nine blocks", `115:1700`). Code builds it from a tool's artifact; the model never
+"""What a tool sends for a widget: the same shape as Studio's `widget-spec.ts` (one shell,
+nine blocks). Code builds it from a tool's artifact; the model never
 writes one, it only names the artifact's handle. It carries no layout, colours or markup,
 so a widget cannot look wrong whatever the model writes. Studio's contract test walks both
 schemas, so a value added on one side and not the other fails there."""
@@ -23,7 +23,7 @@ ToolKey = Literal[
 ]
 SeriesColour = Literal["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "unknown", "muted"]
 # A line's colour on the map: a series colour, a set's state colour, or one of
-# the map's six line colours a group by a fact takes (Figma 121:105).
+# the map's six line colours a group by a fact takes.
 LineColour = Literal[
     "chart-1",
     "chart-2",
@@ -78,7 +78,7 @@ class FactRow(_Strict):
 
 
 class FactsSummary(_Strict):
-    # How many of the facts are cited, only proposed, and Unknown (Figma `122:140`).
+    # How many of the facts are cited, only proposed, and Unknown.
     cited: Count
     proposed: Count
     unknown: Count
@@ -233,7 +233,7 @@ class DonutPart(_Strict):
 class DonutBlock(_Strict):
     kind: Literal["donut"]
     total: Text
-    # One to four parts that add up; more is a bar chart (Figma `118:241`).
+    # One to four parts that add up; more is a bar chart.
     parts: Annotated[list[DonutPart], Field(min_length=1, max_length=4)]
     # What the parts count ("lines") and what they are ("owner"): the table's headings;
     # absent read "Sections" and "Part".
