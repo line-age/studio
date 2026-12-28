@@ -84,9 +84,24 @@ def search_terms(section: Section, vocab: Vocab) -> SearchTerms:
         states={code: vocab.states[code] for code in section.states},
         names=name_variants(section.name, vocab) if section.name else [],
         line_words=line_words(section.line_type, vocab),
+        fact_words=fact_words(section, vocab),
         window=window,
         flags=[] if section.places else ["low_confidence_no_places"],
     )
+
+
+def fact_words(section: Section, vocab: Vocab) -> dict[str, list[str]]:
+    """The words a page writes beside each fact asked for; a fact with none is left out."""
+    facts = {f.key: f for f in section.facts}
+    words: dict[str, list[str]] = {}
+    for key in section.attributes:
+        fact = facts.get(key)
+        words[key] = (
+            [*fact.beside, *(f for forms in fact.units.values() for f in forms), *fact.choices]
+            if fact
+            else vocab.fact_words.get(key, [])
+        )
+    return {key: [w.replace("_", " ") for w in found] for key, found in words.items() if found}
 
 
 def line_words(line_type: str | None, vocab: Vocab) -> list[str]:

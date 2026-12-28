@@ -3,6 +3,7 @@ import pytest
 from src.cite import prompts, verifier
 from src.cite.output import _place
 from src.cite.schemas import ATTRIBUTES, ClaimIn, Fact, SearchStep, Section
+from src.cite.sources.base import Doc, Word
 from src.cite.terms import load_section, search_terms
 from src.cite.verifier import Rejected, Text, split_words
 from tests.cite.support import VOCAB
@@ -101,3 +102,70 @@ def test_the_model_and_the_reviewer_are_told_what_it_means():
 )
 def test_each_kind_says_how_to_give_its_value(fact, words):
     assert prompts.fact_words(fact) == words
+
+
+def test_each_fact_asked_for_brings_the_words_a_page_writes_beside_it():
+    operator = OPERATOR.model_copy(update={"beside": ["operated by"]})
+    raw = {
+        **SECTION,
+        "attributes": ["Size", "operator", "voltage", "stage", "lanes"],
+        "facts": [f.model_dump() for f in (operator, VOLTAGE, STAGE, LANES)],
+    }
+    words = search_terms(load_section(raw, VOCAB), VOCAB).fact_words
+    assert "inch" in words["Size"]
+    assert words["operator"] == ["operated by"]
+    assert words["voltage"] == ["kv.", "kilovolts"]
+    assert words["stage"] == ["under repair", "closed"]
+    assert "lanes" not in words
+
+
+NAMES_THE_LINE = "The Example Gas Co. has begun work on its line from the field to Sampleton."
+SIZE_ALONE = "The pipe throughout is 16-inch in diameter and is welded at every joint."
+
+
+def article(words_between: int) -> Doc:
+    paragraphs = [NAMES_THE_LINE, "filler " * words_between, SIZE_ALONE]
+    return Doc(
+        url="https://example.test/page/n1",
+        source="example.test",
+        source_name="Example Gas Journal",
+        title="Example Gas Journal",
+        year=1930,
+        words=[
+            Word(text=w, paragraph=p) for p, text in enumerate(paragraphs) for w in text.split()
+        ],
+    )
+
+
+def size_of(page: Doc, line_quote: str = "") -> verifier.Verification:
+    terms = search_terms(load_section(SECTION, VOCAB), VOCAB)
+    claims = [ClaimIn(attribute="Size", value="16-inch")]
+    return verifier.check(page, SIZE_ALONE, claims, terms, VOCAB, line_quote=line_quote)
+
+
+def test_a_size_in_another_paragraph_is_tied_by_the_sentence_that_names_the_line():
+    alone, tied = size_of(article(300)), size_of(article(300), NAMES_THE_LINE)
+    assert alone.place_found_in is None
+    assert alone.accepted[0].flags == ["location_unconfirmed"]
+    assert tied.place_found_in == "sentence that names the line"
+    assert tied.accepted[0].flags == []
+    assert "Sampleton" in tied.context and "16-inch" in tied.context
+
+
+def test_a_sentence_from_another_article_ties_nothing():
+    with pytest.raises(Rejected, match="too far"):
+        size_of(article(900), NAMES_THE_LINE)
+
+
+def test_the_sentence_that_names_the_line_must_be_on_the_page():
+    with pytest.raises(Rejected, match="not on"):
+        size_of(article(300), "The Other Gas Co. has begun work on its line to Sampleton Heights.")
+
+
+def test_the_sentence_that_names_the_line_never_proves_the_value():
+    terms = search_terms(load_section(SECTION, VOCAB), VOCAB)
+    claims = [ClaimIn(attribute="Ownership", value="Example Gas Co.")]
+    checked = verifier.check(
+        article(300), SIZE_ALONE, claims, terms, VOCAB, line_quote=NAMES_THE_LINE
+    )
+    assert checked.accepted == [] and len(checked.rejected) == 1

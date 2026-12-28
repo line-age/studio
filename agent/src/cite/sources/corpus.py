@@ -19,6 +19,7 @@ from src.json_types import Json
 MOST_HITS = 100  # the most passages corpus returns to one query
 MOST_LEADS = 10
 WIDER_YEARS = 5
+FEW_PAGES = 6  # fewer than this inside the years: wider years are asked too
 TIMEOUT = 30.0
 
 
@@ -78,8 +79,10 @@ class CorpusSource:
         """The pages that mention the section, best first: those with its name and one
         of its places in one passage, then those with its name alone. When no passage
         holds its name, its places are asked strictest first: two of them in one
-        passage, one with a word for a line, the same over wider years, and only then
-        one alone. The terms hold a name or a place."""
+        passage, one with a word for a line, the same with the words for each fact asked
+        for, the same over wider years when that lists few pages, and one alone. The
+        pages are then ordered by how much of that they hold. The terms hold a name or a
+        place."""
         names = terms.names
         places = [form for forms in terms.places.values() for form in forms]
         years = years_that_fit(terms)
@@ -103,25 +106,30 @@ class CorpusSource:
                 return Found(named.total, _page_leads(hits, names, places), asked, "strong")
             if not places:
                 return Found(0, [], asked, None, self._empty(terms, years))
-        strong: list[_Hit] = []
+        strong: list[tuple[str | None, _Hit]] = []
         matched = 0
         towns = list(terms.places.values())
-        strict: list[tuple[JournalStep, list[list[str]]]] = [
-            ("two_towns", [one, other]) for one, other in itertools.combinations(towns, 2)
-        ]
+        strict: list[tuple[JournalStep, str | None, list[list[str]]]] = []
+        for one, other in itertools.combinations(towns, 2):
+            strict.append(("two_towns", None, [one, other]))
         if terms.line_words:
-            strict.append(("town_and_line", [places, terms.line_words]))
-        for step, together in strict:
+            strict.append(("town_and_line", None, [places, terms.line_words]))
+            for fact, words in terms.fact_words.items():
+                strict.append(("town_and_fact", fact, [places, terms.line_words, words]))
+        for step, fact, together in strict:
             answer = ask(step, together)
-            strong += answer.results
+            strong += [(fact, hit) for hit in answer.results]
             matched = max(matched, answer.total)
-        if not strong and terms.line_words:
+        if terms.line_words and len({hit.page.url for _, hit in strong}) < FEW_PAGES:
             wider = (years[0] - WIDER_YEARS, years[1] + WIDER_YEARS)
             answer = ask("wider_years", [places, terms.line_words], wider)
-            strong, matched = answer.results, answer.total
+            strong += [(None, hit) for hit in answer.results]
+            matched = max(matched, answer.total)
         alone = ask("town_alone", [places])
         if strong:
-            return Found(matched, _page_leads(strong, names, places), asked, "strong")
+            return Found(
+                matched, _page_leads(_best_first(strong, terms), names, places), asked, "strong"
+            )
         if alone.results:
             return Found(alone.total, _page_leads(alone.results, names, places), asked, "weak")
         return Found(0, [], asked, None, self._empty(terms, years))
@@ -191,6 +199,28 @@ def _query(
     if without:
         query["must_not"] = [{"phrase": phrase} for phrase in without]
     return {"query": {"bool": query}, "from": 0, "size": size}
+
+
+def _best_first(found: list[tuple[str | None, _Hit]], terms: SearchTerms) -> list[_Hit]:
+    """The hits by how well their page matches: its towns first (three at most), a word
+    for a line, then each fact whose words it holds beside them. Pages that match alike
+    keep the order they came in."""
+    town_of = {form.casefold(): town for town, forms in terms.places.items() for form in forms}
+    lines = {word.casefold() for word in terms.line_words}
+    towns: dict[str, set[str]] = {}
+    others: dict[str, set[str]] = {}
+    for fact, hit in found:
+        said = {match.phrase.casefold() for match in hit.snippets}
+        towns.setdefault(hit.page.url, set()).update(town_of[s] for s in said if s in town_of)
+        others.setdefault(hit.page.url, set()).update(
+            [*(["a line"] if said & lines else []), *([fact] if fact else [])]
+        )
+
+    def weight(url: str) -> int:
+        about_a_line = "a line" in others[url]
+        return 2 * min(len(towns[url]), 3) + len(others[url]) + about_a_line
+
+    return sorted((hit for _, hit in found), key=lambda hit: -weight(hit.page.url))
 
 
 def page_leads(hits: list[_Hit], names: list[str], places: list[str]) -> list[PageLead]:

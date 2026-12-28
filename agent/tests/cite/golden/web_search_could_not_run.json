@@ -162,6 +162,32 @@
  },
  "status": "failed",
  "terms": {
+  "fact_words": {
+   "Ownership": [
+    "owned by",
+    "company",
+    "corporation",
+    "built by",
+    "purchased",
+    "subsidiary"
+   ],
+   "Size": [
+    "inch",
+    "in. pipe",
+    "in. line",
+    "diameter"
+   ],
+   "YearConstructed": [
+    "laid",
+    "laying",
+    "completed",
+    "construction",
+    "under way",
+    "in service",
+    "placed in operation",
+    "contract"
+   ]
+  },
   "flags": [],
   "line_type": "crude oil",
   "line_words": [

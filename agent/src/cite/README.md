@@ -64,8 +64,9 @@ own; the graph only wires them:
 
 - `prepare` (code) runs, in order:
   - `load_section`: validates and normalizes the input and opens the attribute
-    checklist: the attributes asked for in `section.attributes` (default all four:
-    build date, owner, diameter, type). Values in `ruled_out` are normalized here, and
+    checklist: the attributes asked for in `section.attributes` (default the four
+    with rules of their own: build date, owner, diameter, type; any other is described
+    in `section.facts`: what it means, its kind, its units and the words beside it). Values in `ruled_out` are normalized here, and
     `places_given` must name entries of `places`. A bad section ends here with
     `status: invalid`.
   - `search_terms`: places (plus rule variants and period state forms like "Ill."),
@@ -166,7 +167,10 @@ calling `propose_claim`, which runs `verifier.check`:
    describes laying, completion or entry into operation and states no other year; it
    is never later than the map year.
 4. The section's places (its states only when it has no places) and its name are
-   looked for in the quote, then its paragraph and headline. What was found feeds the
+   looked for in the quote, then its paragraph and headline, then `line_quote`: the
+   sentence of the same article that names the line, for a value given in another
+   paragraph. It must be on the page, within 800 words of the quote, and never proves a
+   value. What was found feeds the
    confidence; nothing is rejected for it.
 5. The date sense is recorded.
 6. A value the input ruled out (`ruled_out`) is rejected as an attempt at stage
@@ -189,7 +193,7 @@ three; no model is asked (`confidence.py`).
 |---|---|---|
 | `quote_on_page` | always, for a claim: the verifier rejects any other quote | 0.40 |
 | `company_near` | the section's name, in any of its forms, is in the quote, its paragraph or headline | 0.20 |
-| `town_near` | a place of the section is in the quote, its paragraph or headline | 0.15 |
+| `town_near` | a place of the section is in the quote, its paragraph, headline or `line_quote`; when only one is named, it is within 8 km of the drawn line | 0.15 |
 | `date_fits` | the document's year is inside the years asked for; without any, within five years up to the map year | 0.10 |
 | `second_source` | another document has a claim with the same attribute and normalized value | 0.15 |
 
@@ -223,8 +227,10 @@ Code asks it first (`sources/corpus.py`, `POST /api/v1/search`): any form of
 the section's name, then the name and any of its places in one passage; with no places
 only the first. With no name, or a name no passage holds, the places are asked strictest
 first: two of them in one passage; one with a word for a line (`line_words` in
-`vocab.toml`, and the line type's own); when neither finds a passage, the same five
-years wider either side; and one alone. Pages from the strict steps are `strength`
+`vocab.toml`, and the line type's own); the same with the words a page writes beside each
+fact asked for (`fact_words`); when all of it lists fewer than six pages, a place with a
+word for a line five years wider either side; and one alone. Pages are ordered by what
+they hold: more of the places first, then a word for a line, then the facts' words. Pages from the strict steps are `strength`
 "strong"; when only a place alone found pages they are "weak", and the model is told so.
 Nothing found at all: `empty` says whether the journals hold nothing for the years
 ("years": no passage with a word for a line in them) or nothing on the places ("towns").

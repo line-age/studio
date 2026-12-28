@@ -24,7 +24,7 @@ Attribute = str
 ATTRIBUTES: tuple[Attribute, ...] = ("YearConstructed", "Ownership", "Size", "LineType")
 DateSense = Literal["by", "laying", "completed", "in_operation"]
 LineType = Literal["crude oil", "natural gas", "manufactured gas", "refined products", "other"]
-PlaceFoundIn = Literal["quote", "paragraph", "headline"]
+PlaceFoundIn = Literal["quote", "paragraph", "headline", "sentence that names the line"]
 AttemptStage = Literal["source", "verifier", "ruled_out", "judge"]
 CheckName = Literal["quote_on_page", "company_near", "town_near", "date_fits", "second_source"]
 
@@ -39,6 +39,8 @@ class Fact(BaseModel):
     # A number's units, each with the ways a page writes it.
     units: dict[str, list[str]] = {}
     choices: list[str] = []
+    # Words a page writes beside it, to find the pages that speak of it.
+    beside: list[str] = []
 
 
 class Observation(BaseModel):
@@ -126,6 +128,8 @@ class SearchTerms(BaseModel):
     states: dict[str, list[str]]  # state code -> period forms ("Illinois", "Ill.")
     names: list[str]  # line/company name variants: hints only
     line_words: list[str] = []
+    # What a page writes beside each fact asked for: it finds pages, and proves nothing.
+    fact_words: dict[str, list[str]] = {}
     # The years the person asked for; None: none given.
     window: tuple[int, int] | None = None
     flags: list[str] = []
@@ -264,7 +268,13 @@ class PageLead(BaseModel):
 
 
 JournalStep = Literal[
-    "name", "name_and_town", "two_towns", "town_and_line", "wider_years", "town_alone"
+    "name",
+    "name_and_town",
+    "two_towns",
+    "town_and_line",
+    "town_and_fact",
+    "wider_years",
+    "town_alone",
 ]
 
 
@@ -434,6 +444,7 @@ class Vocab(BaseModel):
     date_sense: dict[str, list[str]]
     number_words: dict[str, int]
     line_words: list[str] = []
+    fact_words: dict[str, list[str]] = {}
 
 
 class Confidence(BaseModel):

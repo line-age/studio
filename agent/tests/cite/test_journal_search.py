@@ -71,33 +71,40 @@ def search(*together, **more):
 def test_two_towns_in_one_passage_come_first_and_a_town_alone_is_not_listed(run):
     result, _ = run(scripted("Done."), journal())
     corpus = result["searched"][0]
-    assert [p["url"] for p in corpus["page_leads"]] == [LAYING_PAGE, COUNTY_PAGE]
+    assert [p["url"] for p in corpus["page_leads"]] == [
+        LAYING_PAGE,
+        COUNTY_PAGE,
+        LATE_PAGE,
+    ]
     assert corpus["strength"] == "strong" and corpus["empty"] is None
     assert [(q["step"], q["by"], q["passages"]) for q in corpus["asked"]] == [
         ("two_towns", "code", 1),
         ("town_and_line", "code", 1),
+        ("town_and_fact", "code", 0),
+        ("wider_years", "code", 2),
         ("town_alone", "code", 4),
     ]
-    assert corpus["passages"] == 1
+    assert corpus["passages"] == 2
 
 
 def test_a_town_with_a_word_for_a_line_is_asked_when_no_passage_holds_two_towns(run):
     result, _ = run(scripted("Done."), journal(LAYING))
     corpus = result["searched"][0]
-    assert [p["url"] for p in corpus["page_leads"]] == [COUNTY_PAGE]
+    assert [p["url"] for p in corpus["page_leads"]] == [COUNTY_PAGE, LATE_PAGE]
     assert corpus["strength"] == "strong"
 
 
-def test_the_years_are_widened_once_before_a_town_alone_is_settled_for(run):
+def test_the_years_are_widened_when_few_pages_are_found_before_a_town_alone_is_settled_for(run):
     result, _ = run(scripted("Done."), journal(LAYING, COUNTY))
     corpus = result["searched"][0]
     assert [q["step"] for q in corpus["asked"]] == [
         "two_towns",
         "town_and_line",
+        "town_and_fact",
         "wider_years",
         "town_alone",
     ]
-    assert corpus["asked"][2]["years"] == [1942, 1955]
+    assert corpus["asked"][3]["years"] == [1942, 1955]
     assert [p["url"] for p in corpus["page_leads"]] == [page_of(LATER_DOC, 0)]
     assert corpus["strength"] == "strong"
 
@@ -113,6 +120,7 @@ def test_one_town_has_no_pair_to_ask_for(run):
     result, _ = run(scripted("Done."), journal(), section(places=["Pell Creek"], place_facts=[]))
     assert [q["step"] for q in result["searched"][0]["asked"]] == [
         "town_and_line",
+        "town_and_fact",
         "wider_years",
         "town_alone",
     ]
@@ -149,8 +157,13 @@ def test_the_model_asks_for_a_company_it_read_and_may_open_the_page_found(run):
     assert COMPANY_PAGE in found and COMPANY in found and LAYING_PAGE not in found
     assert COMPANY in read
     corpus = result["searched"][0]
-    assert [p["url"] for p in corpus["page_leads"]] == [LAYING_PAGE, COUNTY_PAGE, COMPANY_PAGE]
-    assert [p["opened"] for p in corpus["page_leads"]] == [True, False, True]
+    assert [p["url"] for p in corpus["page_leads"]] == [
+        LAYING_PAGE,
+        COUNTY_PAGE,
+        LATE_PAGE,
+        COMPANY_PAGE,
+    ]
+    assert [p["opened"] for p in corpus["page_leads"]] == [True, False, False, True]
     asked = corpus["asked"][-1]
     assert (asked["by"], asked["step"], asked["together"]) == ("model", None, [["Kestrel Gas Co."]])
     assert (asked["years"], asked["passages"], asked["pages"]) == ([1947, 1950], 2, 2)
@@ -228,7 +241,7 @@ def test_leads_are_not_called_weak_once_the_model_found_other_pages(run):
 def test_the_years_may_be_widened_by_the_model_up_to_five_either_side(run):
     model = scripted([search(["Pell Creek"], ["gas line"], to_year=1955)], "Done.")
     result, out = run(model, journal())
-    assert replies(out)[0].startswith("1 passages on 1 pages; 1 not listed before.")
+    assert replies(out)[0].startswith("1 passages on 1 pages; 0 not listed before.")
     assert result["searched"][0]["asked"][-1]["years"] == [1947, 1955]
 
 
@@ -264,3 +277,9 @@ def test_the_quote_of_a_page_the_model_found_is_cited_as_a_page_of_the_journals(
     )
     result, _ = run(model, journal())
     assert [c["in_journals"] for c in result["citations"]] == [True]
+
+
+def test_the_model_may_ask_with_the_words_of_a_fact_it_looks_for(run):
+    model = scripted([search(["Orrin"], ["owned by", "built by"])], "Done.")
+    _, out = run(model, journal())
+    assert replies(out)[0].startswith("0 passages")

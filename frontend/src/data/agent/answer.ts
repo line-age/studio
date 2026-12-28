@@ -130,6 +130,7 @@ const journalQuery = z.object({
       "name_and_town",
       "two_towns",
       "town_and_line",
+      "town_and_fact",
       "wider_years",
       "town_alone",
     ])

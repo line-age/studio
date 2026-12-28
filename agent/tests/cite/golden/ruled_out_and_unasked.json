@@ -256,6 +256,22 @@
  },
  "status": "ok",
  "terms": {
+  "fact_words": {
+   "Ownership": [
+    "owned by",
+    "company",
+    "corporation",
+    "built by",
+    "purchased",
+    "subsidiary"
+   ],
+   "Size": [
+    "inch",
+    "in. pipe",
+    "in. line",
+    "diameter"
+   ]
+  },
   "flags": [],
   "line_type": "crude oil",
   "line_words": [

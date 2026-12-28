@@ -64,6 +64,8 @@ MEANS = {
         "line's name."
     ),
 }
+# What a page writes beside a fact, to find the pages that speak of it.
+BESIDE = {"operator": ["operated by", "operates", "operating", "operator"]}
 _ASKED = {
     "operator": re.compile(r"\boperat", re.IGNORECASE),
     "name": re.compile(
@@ -134,4 +136,5 @@ def described(key: str) -> Json | None:
         "means": MEANS.get(key, f"The {label} of the line, as the passage states it."),
         "units": {unit: UNIT_WORDS.get(unit, []) for unit in units},
         "choices": rule["enum_values"] or [],
+        "beside": BESIDE.get(key, []),
     }

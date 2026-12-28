@@ -11,6 +11,15 @@ line_words = [
     "transmission line",
 ]
 
+# What a page writes beside a fact: finds the pages that speak of it, proves nothing.
+[fact_words]
+Ownership = ["owned by", "company", "corporation", "built by", "purchased", "subsidiary"]
+Size = ["inch", "in. pipe", "in. line", "diameter"]
+YearConstructed = [
+    "laid", "laying", "completed", "construction", "under way", "in service",
+    "placed in operation", "contract",
+]
+
 [line_types."crude oil"]
 aliases = ["crude oil", "crude", "oil"]
 words = ["crude", "crude oil", "crude-oil", "oil line", "oil pipe line", "oil trunk line"]

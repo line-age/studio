@@ -91,7 +91,13 @@ class CitePageLead(_Read):
 
 
 JournalStep = Literal[
-    "name", "name_and_town", "two_towns", "town_and_line", "wider_years", "town_alone"
+    "name",
+    "name_and_town",
+    "two_towns",
+    "town_and_line",
+    "town_and_fact",
+    "wider_years",
+    "town_alone",
 ]
 
 

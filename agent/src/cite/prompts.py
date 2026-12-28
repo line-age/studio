@@ -26,7 +26,8 @@ How to work:
 ask it yourself. You have few searches and few pages to open, so make each count:
    - Ask strictest first, then loosen: two of the section's towns in one passage; then \
 a town with a word for a line ("pipe line", "gas line": journals of the time write \
-"pipe line", not "pipeline"); then the same over wider years; a town alone only last.
+"pipe line", not "pipeline"); then the same with words for a fact you still miss ("owned by", "inch", "laid"); then over \
+wider years; a town alone only last.
    - A town's name alone is weak. It is also a surname, a first name, a county in \
 another state and an entry in every address list. Leave such pages unopened, and say \
 with `without` what a passage must not hold.
@@ -55,7 +56,10 @@ this section's line.
 4. Call propose_claim with the page's address, one quote and every claim it supports. \
 Copy the quote exactly from read_page text as one contiguous passage, OCR errors \
 included, without ellipses or edits, long enough to show the claim (usually the whole \
-sentence).
+sentence). An article often names the line in one paragraph and gives its size or its \
+builder in another ("The pipe throughout is 10-inch"). Then quote the words with the \
+value and give the sentence that names the line as `line_quote`, only when both are \
+about the same line.
 5. propose_claim checks the quote against the page and each value against the quote, \
 then a reviewer checks that the passage is about this section. If it says Rejected, read \
 the reason; fix the quote or look for a better passage. Do not repeat a rejected proposal.
@@ -84,7 +88,8 @@ five years either side of it when nothing was found inside."""
 
 PROPOSE_CLAIM = """\
 Propose claims backed by one verbatim quote from a page you have read. All claims in one \
-call share the quote. Returns which claims were accepted or rejected, and why."""
+call share the quote. When the quote does not say which line it is about, `line_quote` is \
+the sentence on the same page that does. Returns which claims were accepted or rejected, and why."""
 
 MARK_UNKNOWN = """\
 Record that an attribute could not be established, with a note on what was searched."""
@@ -100,6 +105,7 @@ FOUND_BY = {
     "name_and_town": "its name with one of its towns in one passage",
     "two_towns": "two of its towns in one passage",
     "town_and_line": "one of its towns with a word for a line in one passage",
+    "town_and_fact": "one of its towns with a word for a line and the words for a fact",
     "wider_years": "one of its towns with a word for a line, over wider years",
     "town_alone": "one of its towns alone",
 }

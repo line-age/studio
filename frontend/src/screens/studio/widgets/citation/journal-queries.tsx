@@ -9,7 +9,7 @@ import { CardHeading, LINK } from "./card-frame"
 const SHOWN = 5
 
 const STEP: Record<
-  Exclude<NonNullable<JournalQuery["step"]>, "two_towns">,
+  Exclude<NonNullable<JournalQuery["step"]>, "two_towns" | "town_and_fact">,
   string
 > = {
   name: "Its name",
@@ -31,6 +31,8 @@ function queryWords(query: JournalQuery): string {
   const years = `${query.years[0]} to ${query.years[1]}`
   if (query.step === "two_towns")
     return `${query.together.map(([town]) => town).join(" with ")}, in one passage`
+  if (query.step === "town_and_fact")
+    return `A town with a word for a line and ${eitherWords(query.together[2] ?? [])}`
   if (query.step)
     return query.step === "wider_years"
       ? `${STEP[query.step]}, ${years}`

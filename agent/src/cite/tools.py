@@ -157,11 +157,19 @@ class ProposeArgs(BaseModel):
     url: str = Field(description="The address of the page the quote is on")
     quote: str = Field(description="Verbatim, contiguous text copied from read_page")
     claims: list[ClaimIn] = Field(min_length=1)
+    line_quote: str = Field(
+        default="",
+        description="Only when the quote does not name the line: the sentence on the same "
+        "page, verbatim, that says which line it is about",
+    )
 
 
 @tool("propose_claim", description=prompts.PROPOSE_CLAIM, args_schema=ProposeArgs)
-def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime) -> Command[Any]:
+def propose_claim(
+    url: str, quote: str, claims: list[ClaimIn], runtime: Runtime, line_quote: str = ""
+) -> Command[Any]:
     claims = [ClaimIn.model_validate(c) for c in claims]
+    tried = "\n".join(q for q in (quote, line_quote) if q)
     ctx, state = runtime.context, runtime.state
     asked = state["section"].attributes
     if not_asked := [c for c in claims if c.attribute not in asked]:
@@ -171,7 +179,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
             f"Not asked for in this run: {names}. Propose only {', '.join(asked)}.",
         )
     previous = {a.id: a for a in state.get("attempts", [])}
-    ids = (_attempt_id(url, quote, c) for c in [None, *claims])
+    ids = (_attempt_id(url, tried, c) for c in [None, *claims])
     repeats = [previous[i] for i in ids if i in previous]
     if repeats and (repeats[0].claim is None or len(repeats) == len(claims)):
         reasons = "; ".join(sorted({a.reason for a in repeats}))
@@ -202,10 +210,11 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
             ctx.budget.quote_threshold,
             ctx.budget.min_quote_chars,
             state["section"].facts,
+            line_quote,
         )
     except (NotReadable, verifier.Rejected) as e:
         stage = "source" if isinstance(e, NotReadable) else "verifier"
-        attempt = _attempt(url, quote, None, stage, str(e))
+        attempt = _attempt(url, tried, None, stage, str(e))
         return _reply(
             runtime,
             f"Rejected: {e}",
@@ -214,7 +223,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
             not_read=refused,
         )
 
-    attempts = [_attempt(url, quote, c, "verifier", why) for c, why in checked.rejected]
+    attempts = [_attempt(url, tried, c, "verifier", why) for c, why in checked.rejected]
     replies = [f"Rejected {c.attribute}={c.value}: {why}" for c, why in checked.rejected]
     citation = _citation(doc, quote, checked, lead_of(listed(state), doc.url))
     section = state["section"]
@@ -228,7 +237,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
         c = check.claim
         if _ruled_out(state["section"], c.attribute, check.normalized):
             reason = "this value was ruled out before the run"
-            attempts.append(_attempt(url, quote, c, "ruled_out", reason))
+            attempts.append(_attempt(url, tried, c, "ruled_out", reason))
             replies.append(f"Rejected {c.attribute}={c.value}: {reason}")
             continue
         failure = "the reviewer gave no verdict"
@@ -255,7 +264,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
         ]
         if verdict is None or verdict.verdict == "does_not_support":
             reason = failure if verdict is None else verdict.reason
-            attempt = _attempt(url, quote, c, "judge", reason)
+            attempt = _attempt(url, tried, c, "judge", reason)
             # An outage is not a verdict: keep the id unique so a retry reaches the judge.
             if verdict is None:
                 attempt.id += f":{runtime.tool_call_id}"
@@ -421,6 +430,7 @@ def _unseen(phrases: list[str], runtime: Runtime) -> list[str]:
         *(form for forms in terms.places.values() for form in forms),
         *terms.names,
         *terms.line_words,
+        *(word for words in terms.fact_words.values() for word in words),
         *(form for forms in terms.states.values() for form in forms),
         *(
             form

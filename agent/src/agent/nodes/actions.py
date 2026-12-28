@@ -152,7 +152,7 @@ def outcome(state: AgentState) -> Json:
 
 def search(deps: Deps, state: AgentState) -> Json:
     """The person pressed Search on a search offer: start the search it offered, as
-    the thread keeps it (Studio sends only its id). No model."""
+    the thread keeps it, with what the person changed on its card. No model."""
     message, action = pressed(state)
     offer_id = action.offer or ""
     cite_state = dict(object_in(state, "cite"))

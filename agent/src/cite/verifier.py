@@ -167,6 +167,11 @@ class Match:
     span: Text  # the aligned words, normalized
 
 
+# A sentence that names the line speaks for a quote this many words away at most: past it,
+# a page of several items is likely on another line.
+ONE_ARTICLE_WORDS = 800
+
+
 @dataclass
 class ClaimCheck:
     claim: ClaimIn
@@ -534,14 +539,24 @@ def check(
     threshold: float = 90.0,
     min_chars: int = 20,
     facts: Sequence[Fact] = (),
+    line_quote: str = "",
 ) -> Verification:
-    """Run every check. Raises Rejected if the quote itself fails; claims that fail
+    """Run every check. `line_quote` is where the same page names the line, when the quote
+    does not: it ties the quote to the section and never proves a value. Raises Rejected
+    if either is not on the page; claims that fail
     their value check come back in `rejected`, the rest in `accepted`."""
     match = match_quote(page, quote, threshold, min_chars)
     sense = date_sense(match.span, vocab)
     paragraphs = {page.words[i].paragraph for i in match.word_ids}
     para_ids = _paragraph_words(page, paragraphs)
     head_ids = _headline(page, min(paragraphs))
+    line_ids: list[int] = []
+    if line_quote:
+        line = match_quote(page, line_quote, threshold, min_chars)
+        apart = max(line.word_ids[0] - match.word_ids[-1], match.word_ids[0] - line.word_ids[-1])
+        if apart > ONE_ARTICLE_WORDS:
+            raise Rejected("the sentence that names the line is too far from the quote")
+        line_ids = _paragraph_words(page, {page.words[i].paragraph for i in line.word_ids})
     # A state alone confirms the location only for a section without place names.
     confirming = set(terms.places) or set(terms.states)
     where: PlaceFoundIn | None = None
@@ -550,6 +565,7 @@ def check(
         ("quote", match.span),
         ("paragraph", Text([page.words[i].text for i in para_ids])),
         ("headline", Text([page.words[i].text for i in head_ids])),
+        ("sentence that names the line", Text([page.words[i].text for i in line_ids])),
     )
     for name, text in looked_in:
         found = find_places(text, terms)
@@ -568,8 +584,9 @@ def check(
             rejected.append((claim, str(e)))
             continue
         accepted.append(ClaimCheck(claim, normalized, list(flags)))
-    context = " ".join(page.words[i].text for i in head_ids + para_ids)
-    name_found = find_name(Text([page.words[i].text for i in head_ids + para_ids]), terms)
+    around = [i for i in line_ids if i not in para_ids and i not in head_ids]
+    context = " ".join(page.words[i].text for i in around + head_ids + para_ids)
+    name_found = find_name(Text([page.words[i].text for i in around + head_ids + para_ids]), terms)
     return Verification(
         match=match,
         accepted=accepted,
