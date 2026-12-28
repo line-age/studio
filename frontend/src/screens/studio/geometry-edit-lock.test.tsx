@@ -207,7 +207,9 @@ describe("the screen, with a geometry edit open", () => {
     [
       "another section's name in the table",
       ({ user, table }) =>
-        user.click(table.getByRole("button", { name: /^Dale to Elm/ })),
+        user.click(
+          table.getByRole("button", { name: "Go to Dale to Elm on the map" })
+        ),
     ],
     [
       "the pipeline in the trail",
