@@ -39,38 +39,12 @@ nothing in the browser holds one. With `VITE_AUTH=local` the dev server (and the
 image's nginx, `nginx.local.conf.template`) adds `STORE_TOKEN`, a token of the local
 store's own for "Local developer"; `scripts/local-token.sh` makes it and saves it in
 `.env.local`. With `GATE_URL` set,
-sign-in, `/store`, `/agent` and `/scans` all go through the backend (`../backend`) in place of that: a
+sign-in, `/store` and `/agent` all go through the backend (`../backend`) in place of that: a
 person signs in with GitHub and must be in the team. The backend checks that a write comes
 from its own address, so with `pnpm dev` it needs a GitHub OAuth App whose callback is
 the dev server's address. `.env.example` lists the settings. `src/data/store/client.ts` fetches,
 `src/data/store/to-network.ts` turns the answers into the fixture schema, and nothing
 else in the app knows the difference. The repo `README.md` has the commands.
-
-### Map scans
-
-A map a section is cited to can have its scan here, as Web Mercator tiles listed in one
-index file (`src/data/scans.ts`), keyed by the source's identifier:
-
-```json
-{
-  "version": 1,
-  "scans": [
-    {
-      "identifier": "invented-scan-1937.tif",
-      "tiles": "/scans/invented-1937/{z}/{x}/{y}.webp",
-      "bounds": [-98.7, 35.6, -95.6, 37.05],
-      "minzoom": 3,
-      "maxzoom": 7
-    }
-  ]
-}
-```
-
-On store's data the app reads `/scans/index.json`. The dev server passes `/scans` to
-`SCANS_URL`; the local image's nginx serves the folder `SCANS_DIR` names
-(`compose.store.yaml`); behind the backend, `Upstreams__Scans` says where they are. With
-none set there are no scans, and nothing else changes. The sample has one invented scan,
-for its 1937 map, in `public/fixtures/scans/`; `scripts/make-sample-scan.mjs` draws it.
 
 ## Check
 

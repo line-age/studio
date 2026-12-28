@@ -362,7 +362,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-5",
               "quote": "\"12 IN.\""
             }
@@ -397,7 +396,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. D-5"
             }
           ],
@@ -414,7 +412,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-5"
             }
           ],
@@ -432,7 +429,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-5",
               "file": "traces/1937/base.gpkg"
             }
@@ -474,7 +470,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-6",
               "quote": "\"12 IN.\""
             }
@@ -507,7 +502,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-6"
             }
           ],
@@ -523,7 +517,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-6"
             }
           ],
@@ -540,7 +533,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-6",
               "file": "traces/1937/base.gpkg"
             }
@@ -585,7 +577,6 @@
                 "role": "states",
                 "sourceKind": "map_sheet",
                 "asOf": "1937",
-                "identifier": "invented-scan-1937.tif",
                 "locator": "grid ref. F-7",
                 "quote": "\"12 IN.\""
               }
@@ -609,7 +600,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. F-7"
             }
           ],
@@ -625,7 +615,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. F-7"
             }
           ],
@@ -642,7 +631,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. F-7",
               "file": "traces/1937/base.gpkg"
             }
@@ -691,7 +679,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-6",
               "quote": "\"12 IN.\""
             }
@@ -724,7 +711,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. E-6"
             }
           ],
@@ -740,7 +726,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-6"
             }
           ],
@@ -757,7 +742,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-6",
               "file": "traces/1937/base.gpkg"
             }
@@ -797,7 +781,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-8",
               "quote": "\"12 IN.\""
             }
@@ -821,7 +804,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-8"
             }
           ],
@@ -837,7 +819,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-8"
             }
           ],
@@ -854,7 +835,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-8",
               "file": "traces/1937/base.gpkg"
             }
@@ -894,7 +874,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-9",
               "quote": "\"8 IN.\""
             }
@@ -927,7 +906,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-9"
             }
           ],
@@ -943,7 +921,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-9"
             }
           ],
@@ -960,7 +937,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-9",
               "file": "traces/1937/base.gpkg"
             }
@@ -1000,7 +976,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-8",
               "quote": "\"10 IN.\""
             }
@@ -1033,7 +1008,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. B-8"
             }
           ],
@@ -1057,7 +1031,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-8",
               "file": "traces/1937/base.gpkg"
             }
@@ -1092,7 +1065,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. B-8",
               "file": "traces/1931/base.gpkg"
             },
@@ -1101,7 +1073,6 @@
               "role": "map_omits",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-8",
               "file": "traces/1931_1937/removed.gpkg"
             }
@@ -1134,7 +1105,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. C-9",
               "quote": "\"10 IN.\""
             }
@@ -1158,7 +1128,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. C-9"
             }
           ],
@@ -1174,7 +1143,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. C-9"
             }
           ],
@@ -1191,7 +1159,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. C-9",
               "file": "traces/1937/base.gpkg"
             }
@@ -1226,7 +1193,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. C-9",
               "file": "traces/1931/base.gpkg"
             },
@@ -1235,7 +1201,6 @@
               "role": "map_omits",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. C-9",
               "file": "traces/1931_1937/removed.gpkg"
             }
@@ -1291,7 +1256,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-10"
             }
           ],
@@ -1307,7 +1271,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-10"
             }
           ],
@@ -1324,7 +1287,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-10",
               "file": "traces/1937/base.gpkg"
             }
@@ -1364,7 +1326,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. A-7",
               "quote": "\"10 IN.\""
             }
@@ -1388,7 +1349,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. A-7"
             }
           ],
@@ -1404,7 +1364,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. A-7"
             }
           ],
@@ -1421,7 +1380,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. A-7",
               "file": "traces/1937/base.gpkg"
             }
@@ -1462,7 +1420,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. F-10",
               "quote": "\"16 IN.\""
             }
@@ -1495,7 +1452,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. F-10"
             }
           ],
@@ -1511,7 +1467,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. F-10"
             }
           ],
@@ -1528,7 +1483,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. F-10",
               "file": "traces/1937/base.gpkg"
             }
@@ -1568,7 +1522,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-10",
               "quote": "\"16 IN.\""
             }
@@ -1601,7 +1554,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. H-10"
             }
           ],
@@ -1617,7 +1569,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-10"
             }
           ],
@@ -1634,7 +1585,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-10",
               "file": "traces/1937/base.gpkg"
             }
@@ -1674,7 +1624,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-9",
               "quote": "\"16 IN.\""
             }
@@ -1707,7 +1656,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. H-9"
             }
           ],
@@ -1723,7 +1671,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-9"
             }
           ],
@@ -1740,7 +1687,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-9",
               "file": "traces/1937/base.gpkg"
             }
@@ -1780,7 +1726,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-8",
               "quote": "\"16 IN.\""
             }
@@ -1813,7 +1758,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. H-8"
             }
           ],
@@ -1829,7 +1773,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-8"
             }
           ],
@@ -1846,7 +1789,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-8",
               "file": "traces/1937/base.gpkg"
             }
@@ -1886,7 +1828,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-7",
               "quote": "\"16 IN.\""
             }
@@ -1919,7 +1860,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. H-7"
             }
           ],
@@ -1935,7 +1875,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-7"
             }
           ],
@@ -1952,7 +1891,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-7",
               "file": "traces/1937/base.gpkg"
             }
@@ -1992,7 +1930,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-10",
               "quote": "\"16 IN.\""
             }
@@ -2025,7 +1962,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. G-10"
             }
           ],
@@ -2041,7 +1977,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-10"
             }
           ],
@@ -2058,7 +1993,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-10",
               "file": "traces/1937/base.gpkg"
             }
@@ -2098,7 +2032,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. J-6",
               "quote": "\"16 IN.\""
             }
@@ -2131,7 +2064,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. J-6"
             }
           ],
@@ -2147,7 +2079,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. J-6"
             }
           ],
@@ -2164,7 +2095,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. J-6",
               "file": "traces/1937/base.gpkg"
             }
@@ -2204,7 +2134,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. I-5",
               "quote": "\"16 IN.\""
             }
@@ -2237,7 +2166,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. I-5"
             }
           ],
@@ -2253,7 +2181,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. I-5"
             }
           ],
@@ -2270,7 +2197,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. I-5",
               "file": "traces/1937/base.gpkg"
             }
@@ -2310,7 +2236,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. K-8",
               "quote": "\"8 IN.\""
             }
@@ -2343,7 +2268,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. K-8"
             }
           ],
@@ -2359,7 +2283,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. K-8"
             }
           ],
@@ -2376,7 +2299,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. K-8",
               "file": "traces/1937/base.gpkg"
             }
@@ -2430,7 +2352,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-6"
             }
           ],
@@ -2446,7 +2367,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. H-6"
             }
           ],
@@ -2506,7 +2426,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. I-7"
             }
           ],
@@ -2522,7 +2441,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. I-7"
             }
           ],
@@ -2568,7 +2486,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-4",
               "quote": "\"6 IN.\""
             }
@@ -2592,7 +2509,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-4"
             }
           ],
@@ -2608,7 +2524,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-4"
             }
           ],
@@ -2625,7 +2540,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-4",
               "file": "traces/1937/base.gpkg"
             }
@@ -2688,7 +2602,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. C-3"
             }
           ],
@@ -2704,7 +2617,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. C-3"
             }
           ],
@@ -2721,7 +2633,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. C-3",
               "file": "traces/1937/base.gpkg"
             }
@@ -2762,7 +2673,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-3",
               "quote": "\"6 IN.\""
             }
@@ -2795,7 +2705,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-3"
             }
           ],
@@ -2811,7 +2720,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-3"
             }
           ],
@@ -2828,7 +2736,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-3",
               "file": "traces/1937/base.gpkg"
             }
@@ -2868,7 +2775,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-3",
               "quote": "\"6 IN.\""
             }
@@ -2901,7 +2807,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-3"
             }
           ],
@@ -2917,7 +2822,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-3"
             }
           ],
@@ -2934,7 +2838,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-3",
               "file": "traces/1937/base.gpkg"
             }
@@ -2974,7 +2877,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. A-5",
               "quote": "\"6 IN.\""
             }
@@ -2998,7 +2900,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. A-5"
             }
           ],
@@ -3014,7 +2915,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. A-5"
             }
           ],
@@ -3031,7 +2931,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. A-5",
               "file": "traces/1937/base.gpkg"
             }
@@ -3071,7 +2970,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. F-4",
               "quote": "\"8 IN.\""
             }
@@ -3104,7 +3002,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. F-4"
             }
           ],
@@ -3120,7 +3017,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. F-4"
             }
           ],
@@ -3137,7 +3033,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. F-4",
               "file": "traces/1937/base.gpkg"
             }
@@ -3177,7 +3072,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-3",
               "quote": "\"8 IN.\""
             }
@@ -3210,7 +3104,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-3"
             }
           ],
@@ -3226,7 +3119,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-3"
             }
           ],
@@ -3243,7 +3135,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-3",
               "file": "traces/1937/base.gpkg"
             }
@@ -3283,7 +3174,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-4",
               "quote": "\"8 IN.\""
             }
@@ -3316,7 +3206,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-4"
             }
           ],
@@ -3332,7 +3221,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-4"
             }
           ],
@@ -3349,7 +3237,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-4",
               "file": "traces/1937/base.gpkg"
             }
@@ -3389,7 +3276,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-8",
               "quote": "\"8 IN.\""
             }
@@ -3422,7 +3308,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-8"
             }
           ],
@@ -3438,7 +3323,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-8"
             }
           ],
@@ -3455,7 +3339,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-8",
               "file": "traces/1937/base.gpkg"
             }
@@ -3496,7 +3379,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-10",
               "quote": "\"8 IN.\""
             }
@@ -3520,7 +3402,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-10"
             }
           ],
@@ -3536,7 +3417,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-10"
             }
           ],
@@ -3553,7 +3433,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. B-10",
               "file": "traces/1937/base.gpkg"
             }
@@ -3593,7 +3472,6 @@
               "role": "states",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-8",
               "quote": "\"8 IN.\""
             }
@@ -3626,7 +3504,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-8"
             }
           ],
@@ -3642,7 +3519,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-8"
             }
           ],
@@ -3659,7 +3535,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. D-8",
               "file": "traces/1937/base.gpkg"
             }
@@ -3713,7 +3588,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. J-5"
             }
           ],
@@ -3729,7 +3603,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. J-5"
             }
           ],
@@ -3746,7 +3619,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. J-5",
               "file": "traces/1937/base.gpkg"
             }
@@ -3808,7 +3680,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-4"
             }
           ],
@@ -3824,7 +3695,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-4"
             }
           ],
@@ -3841,7 +3711,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. G-4",
               "file": "traces/1937/base.gpkg"
             }
@@ -3903,7 +3772,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. A-9"
             }
           ],
@@ -3919,7 +3787,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. A-9"
             }
           ],
@@ -3987,7 +3854,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-11"
             }
           ],
@@ -4003,7 +3869,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-11"
             }
           ],
@@ -4020,7 +3885,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. E-11",
               "file": "traces/1937/base.gpkg"
             }
@@ -4075,7 +3939,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. F-7"
             }
           ],
@@ -4091,7 +3954,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. F-7"
             },
             {
@@ -4099,7 +3961,6 @@
               "role": "map_omits",
               "sourceKind": "map_sheet",
               "asOf": "1937",
-              "identifier": "invented-scan-1937.tif",
               "locator": "grid ref. F-7"
             }
           ],
@@ -4117,7 +3978,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. F-7",
               "file": "traces/1931/base.gpkg"
             }
@@ -4179,7 +4039,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. E-9"
             }
           ],
@@ -4195,7 +4054,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. E-9"
             }
           ],
@@ -4212,7 +4070,6 @@
               "role": "map_shows",
               "sourceKind": "map_sheet",
               "asOf": "1931",
-              "identifier": "invented-scan-1931.tif",
               "locator": "grid ref. E-9",
               "file": "traces/1931/base.gpkg"
             }
